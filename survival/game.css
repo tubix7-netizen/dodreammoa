@@ -1661,3 +1661,9 @@ body.svon nav{display:none}
  #sv .bench .inv-grid .req{font-size:11px;min-height:26px}
  #sv .bench .inv-grid .req b{font-size:10.5px}
 }
+
+/* Suspicion, pursuit and the last seconds before contact is lost. */
+#sv #svhud .ear-level .stl b.r{color:#ff9e89}
+#sv #svhud .ear-level .stl b.y{color:#ffd58b}
+#sv #svhud .ear-level .stl b.cool{color:#99e4d1}
+#sv #svhud .ear-level .stl[data-tracking="1"] small{color:#f1ead6;font-variant-numeric:tabular-nums}

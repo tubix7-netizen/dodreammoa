@@ -636,7 +636,7 @@ console.log('all combat checks passed');
 
     // A glimpse leads to the observed position, not the player's new hidden one.
     reset();const watcher=spawnE("archer",54.5,50.5,"wander");
-    watcher.fa=Math.PI;watcher.lk=0;updE(watcher,.01,4);
+    watcher.fa=Math.PI;watcher.lk=0;for(let n=0;n<10;n++)updE(watcher,.05,4);
     assert(watcher.peek&&!watcher.seen);
     st[wall]=WALL;P.y+=.3;watcher.lk=0;updE(watcher,.01,4);
     assert.equal(watcher.s,"go");assert.equal(watcher.ty,50.5);
@@ -742,6 +742,275 @@ console.log('all combat checks passed');
     console.log("Batch crafting, heat, water, storage isolation and interrupted orders passed");
   }
   testWorkbench();
+
+  function testContact(){
+    function attacker(type="shade",nextGrab=false){
+      reset("d40");fightReset();
+      let e=spawnE(type,P.x+.81,P.y,"chase");
+      Object.assign(e,{lk:0,cd:0,fa:Math.PI,swipes:nextGrab?1:0,al:1});
+      updEnemies(1/60);assert.ok(e.wind>0&&e.contact,type);
+      assert.equal(e.wind,e.windMax);
+      return e
+    }
+    for(const dt of [1/20,1/60,1/120]){
+      for(const type of Object.keys(closeAttacks)){
+        for(const exit of ["stand","step","turn","stun","knock"]){
+          let e=attacker(type);
+          const c=e.contact;
+          assert.ok(contactHits(c,e));
+          if(exit==="step")P.x=e.x-c.r-.08;
+          if(exit==="turn"){
+            P.x=c.x+Math.cos(c.a+c.half+.08)*.86;
+            P.y=c.y+Math.sin(c.a+c.half+.08)*.86
+          }
+          if(exit==="stun")e.stun=.55;
+          if(exit==="knock")e.x+=.14;
+          let n=Math.ceil(e.wind/dt);
+          for(let i=1;i<n;i++)updEnemies(dt);
+          assert.equal(P.hp,100);
+          updEnemies(dt);assert.equal(P.hp<100,exit==="stand",type+" "+exit+" "+dt);
+          assert(!P.grabT);
+          if(exit==="stand"){
+            assert.ok(FX.some(f=>f.kind==="hurt"&&f.from===0));
+            const hp=P.hp;updEnemies(.1);assert.equal(P.hp,hp)
+          }
+        }
+      }
+    }
+    let e=attacker("shade",true);
+    assert(e.contact.grab);
+    ticks(.76);assert(P.grabT>0);assert.equal(P.hp,100);
+    shove();ticks(.2);assert.equal(P.grabT,0);assert.equal(P.hp,100);
+    e=attacker("shade",true);ticks(.76);P.x--;ticks(.16);
+    assert(!e.grab&&!P.grabT);assert.equal(P.hp,100);
+    e=attacker("shade",true);ticks(1.8);assert(!P.grabT&&P.hp<100);
+    e=attacker("brute");st[I(51,50)]=DOOR;
+    assert(!contactHits(e.contact,e));ticks(.81);assert.equal(P.hp,100);
+    e=attacker();P.eq.off=give("shield",1);FOCUS.toggle=true;
+    updEnemies(.54);assert.equal(P.hp,100);assert.equal(P.sta,93);
+    assert(FX.some(f=>f.amount==="방어"));
+    e=attacker();P.eq.off=give("shield",1);updEnemies(.54);
+    let soft=P.hp;assert(soft<100);
+    e=attacker();P.eq.off=give("shield",1);P.fa=Math.PI;FOCUS.toggle=true;
+    updEnemies(.54);assert(P.hp<soft);
+    e=attacker();P.eq.off=give("shield",1);FOCUS.toggle=true;
+    hurtP(e,false,{vx:-1,vy:0});assert.equal(P.hp,100);
+    hurtP(e,false,{vx:1,vy:0});assert(P.hp<100);
+    fightReset();reset();
+    console.log("Fixed enemy attack cones, dodges, grabs, shields and interruptions passed")
+  }
+  testContact();
+  {
+    reset();
+    const corner=spawnE("shade",51.5,51.5,"wander");
+    corner.fa=-Math.PI*.75;
+    st[I(51,50)]=WALL;
+    assert.equal(canSee(corner,Math.SQRT2,5),false);
+    st[I(51,50)]=0;
+    assert.equal(canSee(corner,Math.SQRT2,5),true);
+    reset();const pursuer=spawnE("shade",P.x+.8,P.y,"chase");
+    pursuer.fa=Math.PI;pursuer.cd=0;ticks(.06);shove();
+    assert(pursuer.fall>2);
+    P.x-=9;ticks(1.8);assert(pursuer.s!=="chase"&&!pursuer.seen);
+    reset()
+  }
+
+  function testResolution(){
+    reset();resetControls();PANEL=null;
+    const corner=I(51,50);
+    st[corner]=WALL;
+    const diagonal=spawnE('shade',51.5,51.5,'chase');
+    computeVis();
+    assert(!meleeClear(50.5,50.5,51.5,51.5));
+    assert(!meleeClear(51.5,51.5,50.5,50.5));
+    assert(meleeClear(50.5,50.5,51.5,51.92));
+    assert(Math.abs(meleeFraction(50.5,50.5,51.5,51.5)-.42)<.001);
+    attack(diagonal.x,diagonal.y);
+    const swing=P.strike;P.strike=null;resolveStrike(swing);
+    assert.equal(diagonal.hp,ET.shade.hp);
+    assert(handRadius(FX.find(f=>f.k==="arc"),0)<.45);
+    shove(diagonal.x,diagonal.y);
+    assert(!diagonal.fall&&!diagonal.kx&&!diagonal.ky);
+
+    // A door closing during windup stops a committed attack.
+    reset();P.x=50.65;
+    const visible=spawnE('shade',52.32,50.5,'chase');
+    st[corner]=DOORO;computeVis();
+    attack();assert.equal(P.strike.target,visible);
+    st[corner]=DOOR;resolveStrike(P.strike);P.strike=null;
+    assert.equal(visible.hp,ET.shade.hp);
+    st[corner]=WIN;computeVis();assert.equal(handHint(0,1,1.8,false),"가로막힘");
+    st[corner]=DOORO;assert.equal(handHint(0,1,1.8,false),"");
+    visible.x+=1;assert.equal(handHint(0,1,1.8,false),"거리 부족");
+
+    // A precise tap reliably knocks down that body, even in a crowd.
+    reset();P.eq.main=null;
+    const near=spawnE('shade',P.x+.72,P.y+.5,'chase');
+    const selected=spawnE('shade',P.x+1.52,P.y,'chase');computeVis();
+    attack(selected.x,selected.y);assert(selected.fall>0&&!near.fall);
+    assert.equal(selected.hp,ET.shade.hp);assert.equal(near.hp,ET.shade.hp);
+    reset();P.atkT=.09;attack(P.x+.4,P.y);
+    assert.equal(P.queueStrike.angle,0);
+
+    // A finisher checks the same reach and bearing at preview and impact.
+    reset();const down=spawnE('shade',P.x+1.6,P.y,'chase');
+    down.fall=2;computeVis();
+    assert.equal(groundedFoe(0,true),down);
+    attack(down.x,down.y);assert(P.strike.down);
+    down.x=P.x+1.70;resolveStrike(P.strike);P.strike=null;
+    assert.equal(down.hp,ET.shade.hp);
+    down.x=P.x-.5;computeVis();
+    assert(!groundedFoe(0,false));assert(!fightTarget(weapon(),0,null,null,false,false));
+    reset();resetControls();
+    console.log("Melee clearance, aimed shove, contact cues and finisher reach passed");
+  }
+  testResolution();
+
+  function testVolley(){
+    function lock(){
+      reset('d40','bow');
+      const e=spawnE('archer',55.5,50.5,'chase');
+      Object.assign(e,{cd:0,seen:1,fa:Math.PI,lk:0});
+      for(let i=0;i<36&&e.lineX==null;i++)romanTactics(e,.05,5,-5,0);
+      assert.equal(e.lineX,55.5);assert.ok(e.nocking&&e.wind>0);
+      return e
+    }
+    function release(e){
+      for(let i=0;i<24&&e.nocking;i++)romanTactics(e,.05,5,-5,0);
+      return FX.find(f=>f.k==='pj')
+    }
+    for(const dt of [.066,1/30,1/60]){
+      for(const offset of [.25,.30]){
+        const e=lock(),hp=P.hp;
+        P.y+=offset;e.y+=.07;
+        const f=release(e);
+        assert.equal(f.y,50.5);assert.ok(Math.abs(f.vy)<1e-6);
+        for(let n=0;n*dt<.79;n++)updFX(dt);
+        assert.equal(P.hp<hp,offset<.26);
+        if(offset>.26)assert.ok(f.passed)
+      }
+    }
+    let e=lock();e.y+=.2;
+    assert.equal(release(e),undefined);
+    e=lock();
+    const hp=P.hp;
+    release(e);updFX(.08);
+    st[I(52,50)]=DOOR;updFX(.63);
+    assert.equal(P.hp,hp);
+    assert.ok(FX.some(f=>f.k==='shaft'&&f.x>=53&&f.x<53.01));
+    reset('d40','bow');
+    const d=Math.SQRT1_2;
+    st[I(51,50)]=WALL;
+    assert.ok(volleyLength(50.5,50.5,d,d,5)<.71);
+    st[I(51,50)]=0;
+    const far=spawnE('shade',56.6,50.5),near=spawnE('shade',55.95,50.5);
+    assert.equal(volleyFirst(P.x,P.y,1,0,7,false).foe,near);
+    let f={x:P.x,y:P.y,vx:22,vy:0,am:'arrow',dmg:5,precision:true};
+    assert.ok(volleyStep(f,.32));
+    assert.equal(far.hp,ET.shade.hp);assert.ok(near.hp<far.hp);
+    for(const id of ['bow','sling']){
+      reset('d40',id);fightReset();
+      const w=weapon();give(w.ammo,3);
+      const last=spawnE('shade',P.x+w.rng-.04,P.y);
+      FOCUS.right=true;FOCUS.hold=1;FOCUS.angle=0;
+      attack();
+      const shot=FX.find(f=>f.k==='pj');
+      assert.ok(shot.precision);assert.equal(shot.vy,0);
+      updFX(1);assert.ok(last.hp<ET.shade.hp);
+      fightReset()
+    }
+    console.log('Archer lock, sidesteps, door cover, corner clearance and first arrow impact passed')
+  }
+  testVolley();
+
+
+  function testSight(){
+    function watch(distance,type="shade"){
+      reset();G.T=12*60;P.mv=2;
+      const e=spawnE(type,P.x+distance,P.y,"wander");
+      e.fa=Math.PI;e.wt=20;
+      return e
+    }
+    function advance(e,dt){updE(e,dt,hyp(e.x-P.x,e.y-P.y))}
+    // A single glance cannot credit a future polling interval.
+    let e=watch(4),door=I(52,50);
+    advance(e,.01);assert(e.peek&&e.aw>0&&e.aw<.02);
+    st[door]=DOOR;P.y+=.2;advance(e,.05);
+    assert(!e.peek&&!e.aw&&e.s==="wander");
+    e=watch(1);e.fa=0;
+    assert(!canSee(e,1,sightR(e)));
+    for(let i=0;i<8;i++)advance(e,.05);
+    assert(!e.peek&&!e.aw);
+    e.fa=Math.PI;advance(e,.05);assert(e.peek&&e.s==="wander");
+    // A comfortable window for a crossing, sustained close exposure still
+    // alerts. Check the same exposure at different update rates.
+    for(const dt of [1/20,1/60,1/120]){
+      e=watch(4);
+      let elapsed=0;
+      while(e.s!=="chase"&&elapsed<2){advance(e,dt);elapsed+=dt}
+      assert(e.seen&&elapsed>=1.2&&elapsed<1.4);
+      const last=e.tx;
+      st[door-MW]=st[door+MW]=WALL;st[door]=DOOR;shp[door]=80;hordeInvalidate();P.x-=.35;
+      for(let i=0;i<Math.round(1.45/dt);i++)advance(e,dt);
+      assert(e.s==="chase"&&!e.seen&&e.tx===last);
+      for(let i=0;i<Math.round(.25/dt);i++)advance(e,dt);
+      assert(e.s==="go"&&!e.seen&&e.tx===last&&!e.probes);
+      st[door]=0;advance(e,dt);assert(!e.seen&&e.aw<.3);
+      e=watch(3);P.sneak=true;
+      for(let i=0;i<Math.round(2/dt);i++)advance(e,dt);
+      assert(e.peek&&e.aw>0&&e.aw<.8&&!e.seen)
+    }
+    // Running beyond sight works even in an open street. A search ends
+    // without another probing leg if no one actually sees the player.
+    for(const risk of ["story","normal","hard"]){
+      e=watch(2);G.ev.survivor={risk};e.s="chase";advance(e,.03);
+      const last=e.tx;P.x-=16;
+      for(let i=0;i<140;i++)advance(e,.05);
+      assert(e.s==="wander"&&!e.seen&&!e.aw&&e.tx===last)
+    }
+    reset();
+    console.log("Consistent exposure, stealth, line-of-sight breaks and pursuit expiry passed")
+  }
+  testSight();
+
+  function testHearing(){
+    reset();
+    const scout=spawnE("shade",53.5,50.5,"chase");
+    const far=spawnE("shade",55.5,50.5,"wander");
+    const near=spawnE("shade",54.5,50.5,"wander");
+    scout.tx=P.x;scout.ty=P.y;
+    hordeAlert(scout);
+    assert.equal(near.s,"go");assert(!near.seen);
+    assert.equal(far.s,"wander");
+    near.s="chase";hordeAlert(near);
+    assert.equal(far.s,"wander"); // no relay
+    reset();
+    IN.kx=1;footwork(.05,0);
+    const sound=NZ.find(z=>z.foot);
+    assert(sound&&sound[2]<2);
+    const walker=spawnE("shade",P.x+2.1,P.y,"wander");
+    hearNoise();assert.equal(walker.s,"wander");
+    IN.kx=0;
+    reset();
+    const e=spawnE("shade",54.5,50.5,"chase");
+    e.aw=1;e.seen=0;e.fa=0;
+    const step=[50.5,50.5,5.5,1];step.foot=true;
+    NZ.push(step);hearNoise();
+    assert(e.aw<=.22&&e.probes===0&&e.s==="go");
+    const again=[51.5,50.5,5.5,1];again.foot=true;
+    NZ.push(again);hearNoise();assert.equal(e.tx,50.5);
+    P.x=37.5;
+    for(let j=0;j<96;j++)updE(e,.05,hyp(e.x-P.x,e.y-P.y));
+    assert.equal(e.s,"wander");assert(!e.aw&&!e.hear&&!e.seen&&!e.soundMark);
+    reset();
+    const buddy=spawnE("archer",52.5,50.5,"wander");
+    buddy.raid=1;
+    noise(51.5,50.5,6,12);hearNoise();
+    assert.equal(buddy.s,"wander");
+    stealthStone(55.5,50.5);hearNoise();assert(buddy.lured&&buddy.tx===55.5);
+    console.log("Quieter steps, brief searches, limited allies and raid distractions passed");
+  }
+  testHearing();
 
   // Swapping the two journeys must be reversible, with older armed saves preserved.
   setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};

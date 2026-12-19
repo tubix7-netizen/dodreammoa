@@ -80,7 +80,7 @@ helm:{n:"구원의 투구",ic:"⛑️",c:"a",slot:"head",w:.8,def:.15,wd:.5,d:"�
 breast:{n:"의의 흉배",ic:"🦺",c:"a",slot:"body",w:1.5,def:.22,d:"의의 흉배를 붙이라 (엡 6:14). 받는 피해 -22%."},
 belt:{n:"진리의 허리띠",ic:"🎗️",c:"a",slot:"belt",w:.3,cap:8,sr:.35,d:"진리로 너희 허리띠를 띠고 (엡 6:14). 짐 +8, 지구력 회복 +35%."},
 shoes:{n:"평안의 복음의 신",ic:"👡",c:"a",slot:"feet",w:.4,spd:.12,qt:.35,d:"평안의 복음이 준비한 것으로 신을 신고 (엡 6:15). 빠르고 조용히 걸어요."},
-shield:{n:"믿음의 방패",ic:"🛡️",c:"a",slot:"off",w:2,blk:.35,d:"믿음의 방패를 가지고 악한 자의 모든 화전을 소멸하고 (엡 6:16). 공격을 35% 막아요. (등불과 같은 손)"},
+shield:{n:"믿음의 방패",ic:"🛡️",c:"a",slot:"off",w:2,blk:.35,d:"믿음의 방패를 가지고 악한 자의 모든 화전을 소멸하고 (엡 6:16). 정면 피해 35% 감소. 적을 조준하면 지구력을 써서 막아요. (등불과 같은 손)"},
 pack:{n:"가죽 배낭",ic:"🎒",c:"a",slot:"back",w:.6,cap:10,d:"짐을 10만큼 더 들 수 있어요."},
 shofar:{n:"양각나팔",ic:"📯",c:"s",w:.5,uses:3,d:"여리고의 나팔! 불면 가까운 검은 무리가 놀라 도망가요. 하지만 큰 소리에 먼 곳의 무리가 몰려와요. (3번)"},
 harp:{n:"다윗의 수금",ic:"🪕",c:"s",w:1,d:"다윗이 수금을 타면 악신이 떠나더라 (삼상 16:23). 연주하면 두려움이 사라지고 주변 무리가 흩어져 떠나요. (다시 쓰려면 기다려야 해요)"},
@@ -650,9 +650,9 @@ function spawnWave(n,msg){if(EN.length>=MAXE)return 0;n=Math.min(n,MAXE-EN.lengt
     for(var j=0;j<g*3&&g>0;j++){var ox=x+Math.round(Math.random()*4-2),oy=y+Math.round(Math.random()*4-2);if(!freeTile(ox,oy))continue;spawnE(randType(night),ox+.5,oy+.5,"horde");made++;g--}}
   return made}
 function dawnFade(){var n=0;EN.forEach(function(e){if(e.raid||e.dead||e.s==="chase")return;var k=I(e.x|0,e.y|0);if(bid[k]>=0)return;if(hyp(e.x-P.x,e.y-P.y)<9)return;if(Math.random()<.45){e.dead=1;e.dt=0;e.fade=1;n++}});return n}
-function noise(x,y,r,source){r*=townVolume(x,y,source);if(wxK()==="rain")r*=.65;var me=!source&&P&&hyp(x-P.x,y-P.y)<.8;if(me&&r>=(P.nzB||0)*Math.max(0,P.nzBT||0)/.9){P.nzB=r;P.nzBT=.9}NZ.push([x,y,r,me?1:0,source])}
-var FOVA={shade:1.1,runner:1.05,brute:.9,whisper:1.5,archer:1.22};
-function canSee(e,pd,R){if(G.over||pd>R)return false;if(pd>(P.sneak?.82:1.5)&&Math.abs(angD(Math.atan2(P.y-e.y,P.x-e.x),e.fa||0))>(FOVA[e.t]||1.1))return false;return !!stealthTrace(e.x,e.y,P.x,P.y,false)}
+function noise(x,y,r,source){r*=source?.55:townVolume(x,y,source);if(wxK()==="rain")r*=.65;var me=!source&&P&&hyp(x-P.x,y-P.y)<.8;if(me&&r>=(P.nzB||0)*Math.max(0,P.nzBT||0)/.9){P.nzB=r;P.nzBT=.9}NZ.push([x,y,r,me?1:0,source])}
+var FOVA={shade:.94,runner:.91,brute:.82,whisper:1.22,archer:1.05};
+function canSee(e,pd,R){if(G.over||pd>R)return false;if(pd>ET[e.t].r+(e.s==="chase"?.54:.26)&&Math.abs(angD(Math.atan2(P.y-e.y,P.x-e.x),e.fa||0))>(FOVA[e.t]||1.1))return false;return sightOpen(e,pd)}
 /* 시야 (LOS) */
 function los(x0,y0,x1,y1){var dx=x1-x0,dy=y1-y0,d=hyp(dx,dy),n=Math.ceil(d/.33);for(var i=1;i<n;i++){var t=i/n,x=(x0+dx*t)|0,y=(y0+dy*t)|0;if((x!==(x1|0)||y!==(y1|0))&&opaque(I(x,y)))return false}return true}
 function pLit(){return lightR()>0}
@@ -672,33 +672,39 @@ var bowDrill={
   hard:  {range:9.5,draw:1.04,lock:.47,speed:12.5,pause:2.8,limit:3}
 };
 function romanInterrupt(e){
-  e.nocking=e.second=false;e.wind=0;e.cd=Math.max(.68,e.cd);
+  e.nocking=e.second=false;e.lineX=e.lineY=null;e.wind=0;e.cd=Math.max(.68,e.cd);
 }
 function romanTactics(e,dt,pd,dx,dy){
   var risk=challenge(),drill=bowDrill[risk]||bowDrill.normal;
+  dx=P.x-e.x;dy=P.y-e.y;pd=hyp(dx,dy);
   var bearing=Math.atan2(dy,dx);
   if(e.nocking){
     // Once committed, an arrow flies in a straight line. Closing a door
     // during the final half second leaves it in the wood.
-    if(e.wind>drill.lock){
-      if(!e.seen||pd<1.75||pd>drill.range+.35||!clearStrike(e.x,e.y,P.x,P.y)){
+    if(e.lineX!=null&&hyp(e.lineX-e.x,e.lineY-e.y)>.12){romanInterrupt(e);return true}
+    if(e.wind>e.lock){
+      if(!e.seen||pd<1.75||pd>drill.range||volleyLength(e.x,e.y,dx/pd,dy/pd,pd)<pd){
         romanInterrupt(e);return true;
       }
       e.aim=e.fa=bearing;e.mark=pd;
     }
     e.wind=Math.max(0,e.wind-dt);
+    if(e.wind<=e.lock&&e.lineX==null){
+      e.lineX=e.x;e.lineY=e.y;
+      contactAlert(e);sfxAt("bowlock",e.x,e.y,.84)
+    }
     if(e.wind>0)return true;
     e.nocking=false;e.shot=true;e.at=.42;
     e.second=!e.second&&(risk==="hard"||risk==="normal"&&day()>=2);
     e.cd=e.second?.61:drill.pause+Math.random()*.55;
     var speed=drill.speed;
-    FX.push({k:"pj",roman:e,x:e.x,y:e.y,t:0,max:e.reach/speed,am:"arrow",
+    FX.push({k:"pj",roman:e,x:e.lineX,y:e.lineY,t:0,max:e.reach/speed,am:"arrow",
       vx:Math.cos(e.aim)*speed,vy:Math.sin(e.aim)*speed});
     sfxAt("bow",e.x,e.y,1.22);noise(e.x,e.y,4.5,e.id);
     return true;
   }
   if(e.wind>0)return false; // Finishing a close-range strike.
-  if(!e.seen||pd>drill.range||!clearStrike(e.x,e.y,P.x,P.y)){
+  if(!e.seen||pd>drill.range||pd<.01||volleyLength(e.x,e.y,dx/pd,dy/pd,pd)<pd){
     e.second=false;return false;
   }
   if(e.at>0)return true;
@@ -720,7 +726,7 @@ function romanTactics(e,dt,pd,dx,dy){
     }
   }
   if(P.sleep)wake("활시위 당기는 소리에 잠에서 깼어요!");
-  e.nocking=true;e.fa=e.aim=bearing;e.reach=drill.range;e.mark=pd;e.lock=drill.lock;
+  e.nocking=true;e.lineX=e.lineY=null;e.fa=e.aim=bearing;e.reach=drill.range;e.mark=pd;e.lock=drill.lock;
   e.windMax=e.wind=drill.draw;
   sfxAt("drawbow",e.x,e.y,1.25);
   return true;
@@ -729,45 +735,19 @@ function romanDrops(e){
   GI.push({x:e.x,y:e.y,it:{id:"arrow",n:2+Math.floor(Math.random()*3)}});
   if(Math.random()<.23)GI.push({x:e.x+.13,y:e.y-.08,it:{id:"bow",n:1}});
 }
-// Warn on the floor, even when a narrow viewport clips the archer.
-// The chevrons converge on the last aimed point, never on a dodging player.
-function romanWarning(e){
-  if(P.sleep||G.over)return;
-  var a=e.aim,dx=Math.cos(a),dy=Math.sin(a),z=Z;
-  var dist=e.reach*strikeFraction(e.x,e.y,e.x+dx*e.reach,e.y+dy*e.reach);
-  if(!visE(e)&&!clearStrike(e.x,e.y,P.x,P.y))return;
-  var x=sx(e.x,e.y),y=sy(e.x,e.y);
-  var tx=sx(e.x+dx*dist,e.y+dy*dist),ty=sy(e.x+dx*dist,e.y+dy*dist);
-  var mark=Math.min(e.mark,dist),mx=sx(e.x+dx*mark,e.y+dy*mark),my=sy(e.x+dx*mark,e.y+dy*mark);
-  var locked=e.wind<=e.lock,ink=locked?"#ff664a":"#ffc780",pulse=e.wind/e.windMax;
-  cx.save();cx.globalAlpha=locked?.89:.65;
-  if(!locked)cx.setLineDash([3*z,4*z]);
-  cx.beginPath();cx.moveTo(x,y);cx.lineTo(tx,ty);
-  cx.strokeStyle="rgba(41,14,10,.72)";cx.lineWidth=3;cx.stroke();
-  cx.strokeStyle=ink;cx.lineWidth=1.2;cx.stroke();
-  cx.setLineDash([]);cx.translate(mx,my);cx.rotate(Math.atan2(ty-y,tx-x));
-  var radius=(7+6*pulse)*z;
-  for(var i=0;i<2;i++){
-    cx.beginPath();cx.moveTo(-radius-3*z,-3*z);cx.lineTo(-radius,0);cx.lineTo(-radius-3*z,3*z);
-    cx.strokeStyle="#351d16";cx.lineWidth=3.5;cx.stroke();
-    cx.strokeStyle=ink;cx.lineWidth=1.8;cx.stroke();cx.rotate(Math.PI);
-  }
-  cx.restore();
-}
-
 function sightR(e){
-  var nk=nightK(),r=9.5-nk*3.5,lit=nk>.32&&pLit();
-  if(lit)r=12;
+  var nk=nightK(),r=8.4-nk*3.1,lit=nk>.32&&pLit();
+  if(lit)r=10.6;
   else if(nk>.32&&hordeGlow)r=Math.max(r,9);
   if(P.sneak){
-    r*=lit?.78:.48;
+    r*=lit?.7:.46;
     if(!lit&&!hordeGlow)r*=hordeCover();
   }
   if(P.sleep)r*=.6;
   if(G.flashT>0&&nk>.4)r=Math.max(r,8);
   var w=wxK();if(w==="fog")r*=.65;else if(w==="rain")r*=.85;
   r*=skyEnemySight();
-  return r;
+  return Math.min(12,r);
 }
 /* 플레이어 쪽 길 (흐름장) */
 function updPF(force){var px=P.x|0,py=P.y|0;if(!force&&px===PFX&&py===PFY&&PFT>0)return;PFX=px;PFY=py;PFT=.35;dijk(PF,[I(px,py)],px-30,py-30,px+30,py+30,80)}
@@ -818,51 +798,33 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   if(e.shot&&e.at<=0)e.shot=false;
   if(e.nocking&&(!e.wind||e.s!=="chase"||e.scare>0||e.stun>0||e.fall>0||G.over))romanInterrupt(e);
   if(e.kx||e.ky){moveC(e,e.kx*dt,e.ky*dt,d.r);e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);if(Math.abs(e.kx)+Math.abs(e.ky)<.05)e.kx=e.ky=0}
+  pd=hyp(P.x-e.x,P.y-e.y);
+  if(e.contact&&(!e.wind||e.s!=="chase"||e.stun>0||e.scare>0||e.fall>0||G.over||
+      hyp(e.x-e.contact.x,e.y-e.contact.y)>.1)){
+    e.contact=null;e.wind=0;e.cd=Math.max(e.cd,.42)
+  }
+  if(e.s!=="chase"||e.fall>0||e.stun>0||e.scare>0||G.over)e.lunge=e.grab=0;
+  if((e.fall>0||e.stun>0)&&e.s==="chase")loseSight(e,dt);
   if(e.fall>0){e.fall-=dt;if(e.fall<=0)e.cd=Math.max(e.cd,.6);return}if(e.stun>0){e.stun-=dt;return}
-  if(e.grab>0){e.grab-=dt;var gx=P.x-e.x,gy=P.y-e.y,gl=hyp(gx,gy)||1,want=d.r+.32;faceTo(e,Math.atan2(gy,gx),dt*2);if(gl>want+.05)moveC(e,gx/gl*Math.min(gl-want,dt*3),gy/gl*Math.min(gl-want,dt*3),d.r);if(gl>1.6||G.over||!clearStrike(e.x,e.y,P.x,P.y))e.grab=0;
-    e.cd-=dt;if(e.cd<=0&&e.grab>0){e.cd=.95;e.at=.3;hurtP(e,1)}if(e.grab<=0){e.grab=0;e.cd=Math.max(e.cd,1)}return}
+  if(e.grab>0){contactHold(e,dt,pd);return}
   if(e.scare>0){e.scare-=dt;var ax=e.x-P.x,ay=e.y-P.y,al=hyp(ax,ay)||1;moveC(e,ax/al*d.nspd*dt,ay/al*d.nspd*dt,d.r);if(e.scare<=0&&e.s==="chase"){e.s="wander";e.lost=0}return}
   if(e.cd>0)e.cd-=dt;var nk=nightK(),spd=(d.spd+(d.nspd-d.spd)*nk)*(bloodNight()?1.15:1)*(e.t==="runner"?1.24:1.32),dx=P.x-e.x,dy=P.y-e.y;
   /* 보기 */
   if(e.hear>0)e.hear-=dt;
-  if(e.s==="chase"&&e.seen&&e.lk>dt){
-    if(canSee(e,pd,e.rangeSample||sightR(e))){e.tx=P.x;e.ty=P.y}
-    else e.seen=0
-  }
-  e.lk-=dt;if(e.lk<=0){var tick=(pd<5?.12:.25)+Math.random()*.06;e.lk=tick;var R=sightR(e),cs=canSee(e,pd,R);e.rangeSample=R;
-    if(e.s==="chase"){if(cs){e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=1}else e.seen=0}
-    else if(cs){
-      e.peek=true;e.peekX=P.x;e.peekY=P.y;
-      var rate=(1.7-pd/R)*(P.sneak?.5:1)*(P.running?1.7:1)*(e.s==="go"||e.s==="look"?1.5:1)*(P.mv<.1?.75:1);e.aw=(e.aw||0)+rate*tick*1.5;e.seen=0;faceTo(e,Math.atan2(dy,dx),tick*.5);
-      if(e.aw>=1||pd<(P.sneak?.8:1.3)){stealthForget(e);e.aw=1;e.s="chase";e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=1;hordeAlert(e);if(e.t==="whisper"){
-        sfxAt("scream",e.x,e.y,.8);noise(e.x,e.y,14);
+  if(noticePlayer(e,pd,dt)){
+      stealthForget(e);e.aw=1;e.s="chase";e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=1;hordeAlert(e);if(e.t==="whisper"){
+        sfxAt("scream",e.x,e.y,.8);
         FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.75,c:"204,164,255",r:4.5});
       }else if(e.t!=="archer"&&pd<13&&Math.random()<.7)sfxAt("moan",e.x,e.y);
-      spotted(pd)}}
-    else{stealthGlimpse(e);e.aw=Math.max(0,(e.aw||0)-tick*.3);e.seen=0}}
+      spotted(pd)
+  }
   if(stealthTurn(e,dt))return;
   if(e.raid&&e.s!=="chase"&&!(e.hear>0)&&raidMarch(e,dt))return;
   var mx=0,my=0,sp=0,bk=-1;
-  if(e.s==="chase"){if(!e.seen){e.lost+=dt;if(e.lost>stealthMemory()){hordeGo(e,e.tx,e.ty,5,1);e.aw=.55}}
+  if(e.s==="chase"){
     if(e.t==="archer"&&romanTactics(e,dt,pd,dx,dy))return;
-    var meleeReach=d.r+(e.t==="brute"?.87:.67),inReach=pd<meleeReach+.25&&clearStrike(e.x,e.y,P.x,P.y);
-    if(pd<meleeReach&&inReach&&e.seen&&!G.over&&e.cd<=0&&!e.wind){
-      e.windMax=e.wind=e.t==="brute"?.62:e.t==="runner"?.31:.4;
-      e.aim=Math.atan2(dy,dx);e.fa=e.aim;e.lunge=0;
-    }
-    if(e.wind>0){
-      e.wind=Math.max(0,e.wind-dt);
-      if(!e.wind){
-        e.cd=e.t==="brute"?1.55:1.13;e.at=.3;
-        if(inReach&&Math.abs(angD(e.aim,Math.atan2(dy,dx)))<1.25&&!G.over)hurtP(e);
-        else if(pd<5)sfxAt("swing",e.x,e.y,.58);
-      }
-      return;
-    }
-    if(e.lunge>0)e.lunge-=dt;
-    else if(e.t!=="archer"&&e.seen&&pd>1.1&&pd<2.6&&e.cd<=0&&Math.random()<dt*(e.t==="runner"?2.1:e.t==="brute"?.25:.64)){
-      e.lunge=.35;sfxAt("lunge",e.x,e.y);
-    }
+    var inReach=pd<=contactReach(e)&&meleeClear(e.x,e.y,P.x,P.y);
+    if(contactMelee(e,dt,dx,dy,pd,inReach,spd))return;
     // Pursuit stops at the last known position when sound and sight are cut off.
     var step=null;
     if(!e.seen){
@@ -880,7 +842,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
         if(solid(sk)&&isDoorish(st[sk]))bk=sk;
       }else{mx=e.tx-e.x;my=e.ty-e.y}
     }
-    sp=spd*(e.lunge>0?2.45:1);
+    sp=spd;
     if(inReach&&pd<d.r+.49)sp=0;
   }
   else if(e.s==="go"){
@@ -917,8 +879,12 @@ function hearNoise(){
       if(dd>=z[2]||(z[4]&&z[4]===e.id))continue;
       // Shelter dampens footsteps. Loud tools and alarms remain audible outside.
       if(e.lured&&e.hear>0&&!z.stone&&z[2]<=5)continue;
-      var loud=z[2]*stealthTrace(e.x,e.y,z[0],z[1],true)-dd;
-      if(z[4]&&e.s==="go"&&e.hear>0)continue;
+      if(e.peek&&!z.stone)continue;
+      if(z.foot&&e.soundMark>0&&hyp(e.tx-z[0],e.ty-z[1])<2.4)continue;
+      if(z[4]&&(!hordeIdle(e)||e.raid||e.reportUntil>G.T))continue;
+      var transfer=stealthTrace(e.x,e.y,z[0],z[1],true);
+      if(z.foot&&transfer<.9&&z[2]<3)continue;
+      var loud=z[2]*transfer-dd;
       if(loud>strength){strength=loud;winner=z}
     }
     if(!winner)continue;
@@ -943,20 +909,30 @@ function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
   if(chasing)updPF(false);hearNoise();separate();
   for(i=EN.length-1;i>=0;i--)if(EN[i].dead&&EN[i].dt>1.1)EN.splice(i,1)}
 /* 플레이어가 맞음 */
-function hurtP(e,hold,arrow){
+function hurtP(e,hold,arrow,clasp){
   if(G.over||P.guardT>0)return;
   var d=ET[e.t],dm=d.dmg*(1+.04*Math.min(day()-1,20))*(nightK()>.5?1.12:1)*(hold?1.25:1);if(G.mode==="d7")dm*=.85;
-  if(arrow&&P.eq.off&&P.eq.off.id==="shield"){
-    var facing=fightFocused()&&Math.abs(angD(P.fa,Math.atan2(-arrow.vy,-arrow.vx)))<1.12;
-    if(facing||Math.random()<IT.shield.blk){
-      sfx("block");combatImpact(P,0,"parry",true);return;
+  var from=arrow?Math.atan2(-arrow.vy,-arrow.vx):Math.atan2(e.y-P.y,e.x-P.x);
+  var front=!hold&&P.eq.off&&P.eq.off.id==="shield"&&Math.abs(angD(P.fa,from))<=1.12;
+  if(front){
+    var cost=e.t==="brute"?14:7;
+    if(fightFocused()&&P.sta>=cost){
+      P.sta-=cost;P.effortT=.46;
+      if(!arrow){e.kx=(e.x-P.x)*2;e.ky=(e.y-P.y)*2}
+      sfx("block");contactImpact(0,from,"방어",true);return
     }
+    dm*=1-IT.shield.blk
   }
-  if(!arrow&&P.eq.off&&P.eq.off.id==="shield"&&Math.random()<IT.shield.blk){toast("🛡️ 믿음의 방패로 막았어요!","good");sfx("block");e.kx=(e.x-P.x)*3;e.ky=(e.y-P.y)*3;return}
-  goodsClear();if(PANEL==="bag")closePanel();dm*=(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);P.hp-=dm;P.hurtT=.4;P.guardT=.24;
-  combatImpact(P,Math.round(dm),"hurt");
+  if(clasp&&!hold&&!arrow){
+    if(P.grabT>0)return;
+    e.grab=P.grabT=1.55;e.cd=1;goodsClear();
+    if(P.act)cancelAct();
+    sfx("grab");return
+  }
+  goodsClear();if(PANEL==="bag")closePanel();dm*=(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);P.hp-=dm;P.hurtT=.4;P.guardT=.36;
+  contactImpact(Math.round(dm),from,(front?"방패 ":hold?"붙잡힘 ":arrow?"화살 ":"")+"−");
   P.fear=Math.min(100,P.fear+(hold?8:6));SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
-  if(e.t!=="archer"&&!hold&&!e.grab&&!(P.grabT>0&&Math.random()<.5)&&Math.random()<({shade:.38,runner:.22,brute:.5,whisper:.3}[e.t]||.3)){e.grab=1.7;e.cd=.9;P.grabT=1.7;sfx("grab");toast("검은 손이 붙잡았어요! ✋ 밀치거나 쳐서 떨쳐 내세요","bad");say(["놔라!","이거 놔!","주여, 도우소서!"][Math.floor(Math.random()*3)])}try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
+  try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
   medHurt(e,dm,hold);
   if(P.act)cancelAct("공격을 받아 멈췄어요");if(P.sleep)wake("검은 무리의 공격에 잠에서 깼어요!");
   if(P.hp<=0)die(d.n)}
@@ -971,7 +947,7 @@ function attack(tx,ty,stomp,bufferedAngle){
     if(P.atkT<=.16){
       // Preserve a bearing rather than a point: a step while recovering must
       // not flip the queued attack back towards where the character was.
-      var locked=tx==null&&fightFocused()?fightDirection():null;
+      var locked=tx!=null?Math.atan2(ty-P.y,tx-P.x):fightFocused()?fightDirection():null;
       P.queueStrike={x:tx,y:ty,it:P.eq.main,stomp:stomp,angle:locked};
     }
     return;
@@ -981,8 +957,8 @@ function attack(tx,ty,stomp,bufferedAngle){
   var guided=focused||bufferedAngle!=null||tx!=null;
   var aim=bufferedAngle!=null?bufferedAngle:tx!=null?Math.atan2(ty-P.y,tx-P.x):focused?fightDirection():P.fa;
   var target=stomp||fightTarget(w,aim,tx,ty,guided,false);
-  if(stomp&&(stomp.dead||!(stomp.fall>0)))return;
-  var down=!!(target&&target.fall>0&&hyp(target.x-P.x,target.y-P.y)<=1.66);
+  if(stomp&&!canFinish(stomp,aim,.65))return;
+  var down=canFinish(target,aim,guided?.65:1.08);
   // The close finisher also works while carrying a bow, even with an empty quiver.
   if(ranged&&!down&&cnt(w.ammo)<1){
     if(!P.dryT){toast(w.ammo==="stone"?"매끄러운 돌이 없어요":"화살이 없어요","bad");sfx("nope");P.dryT=1.6}
@@ -1013,24 +989,18 @@ function attack(tx,ty,stomp,bufferedAngle){
   if(ranged&&!down){
     take(w.ammo,1);
     var speed=(id==="sling"?17:22)*(1+steady*.12);
-    if(target){
-      var lead=hyp(target.x-P.x,target.y-P.y)/speed*Math.min(3,target.vel||0)*(.5+.5*steady);
-      if(target.fall>0||target.stun>0)lead=0;
-      var intercept=Math.atan2(target.y-P.y+target.mvy*lead,target.x-P.x+target.mvx*lead);
-      // A deliberate mouse shot goes exactly where aimed. A quick shot or
-      // touch release can compensate a few degrees for lateral movement.
-      var correction=!guided||tx!=null?.14:FOCUS.touch?.075:0;
-      aim+=clamp(angD(intercept,aim),-correction,correction);
-    }
-    var spread=(.008+.205*(1-steady)*(1-steady))*(challenge()==="story"?.62:trained?.82:1);
-    aim+=spread*(Math.random()-Math.random());
+    aim=volleyBearing(target,aim,guided,tx,speed,steady);
+    var precise=focused&&steady>=.92&&FOCUS.hold>=.78;
+    var spread=precise?0:volleySpread(steady,trained);
+    if(spread)aim+=spread*(Math.random()-Math.random());
     FX.push({k:"pj",originX:P.x,originY:P.y,x:P.x,y:P.y,vx:Math.cos(aim)*speed,vy:Math.sin(aim)*speed,t:0,max:w.rng/speed,
       am:w.ammo,dmg:w.dmg*(1+.06*skill("fight"))*(P.buf.str>G.T?1.5:1),stun:w.stun,
-      precision:focused&&steady>=.92&&FOCUS.hold>=.78,steady:steady});
+      precision:precise,steady:steady});
     FOCUS.hold=0;
     sfx(w.ammo==="stone"?"sling":"bow");noise(P.x,P.y,3);return;
   }
   var wind=heavy?.39:move[6]==="thrust"?.21:move[6]==="smash"?.33:.28;
+  P.contactFrame=wind;P.missCue=null;
   P.strike={it:it,w:w,delay:Math.min(.27,P.swDur*wind),aim:aim,target:target,counter:counter,braced:braced,
     ambush:P.sneak&&target&&target.s!=="chase"&&Math.abs(angD(target.fa||0,Math.atan2(P.y-target.y,P.x-target.x)))>1.95,
     drive:clamp(((P.kvx||0)*Math.cos(aim)+(P.kvy||0)*Math.sin(aim))/4,-1,1),
@@ -1039,7 +1009,7 @@ function attack(tx,ty,stomp,bufferedAngle){
 }
 function resolveStrike(s){
   if(!armedForStrike()||P.eq.main!==s.it||P.sleep||G.over)return;
-  var t=s.target,w=s.w,heavy=s.heavy,move=s.move,reach=s.down?1.66:meleeReach(w,heavy);
+  var t=s.target,w=s.w,heavy=s.heavy,move=s.move,reach=s.down?finishReach:meleeReach(w,heavy);
   // The bearing is committed through contact. A target can step clear,
   // and another moving into the arc can intercept the blow.
   var half=move[0]+(heavy&&move[6]!=="thrust"?.27:0),hit=0,quiet=true,targets=[];
@@ -1048,7 +1018,7 @@ function resolveStrike(s){
   if(!s.down)base*=1+(s.counter?.42:0)+(s.braced?.15:0)+s.drive*.12;
   var id=s.it.id;
   if(s.down){
-    if(t&&!t.dead&&t.fall>0&&hyp(t.x-P.x,t.y-P.y)<=1.78&&clearStrike(P.x,P.y,t.x,t.y)){
+    if(canFinish(t,s.aim,.65)){
       targets.push({e:t,score:0});
       FX.push({k:"ring",x:t.x,y:t.y,t:0,max:.24,c:"246,209,144",r:.68});
     }
@@ -1057,7 +1027,7 @@ function resolveStrike(s){
     for(var i=0;i<EN.length;i++){
       var e=EN[i];if(e.dead)continue;
       var dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy),angle=Math.abs(angD(Math.atan2(dy,dx),s.aim));
-      if(d>reach+ET[e.t].r||angle>half||!clearStrike(P.x,P.y,e.x,e.y))continue;
+      if(d>reach+ET[e.t].r||angle>half||!meleeClear(P.x,P.y,e.x,e.y))continue;
       if(e.fall>0)continue; // A standing sweep passes over a prone body.
       targets.push({e:e,score:e===t?-1:d+angle*.45});
     }
@@ -1096,6 +1066,7 @@ function resolveStrike(s){
     }
     if(s.down){part(t.x,t.y,"#edc89f",4,1.8);sfx("step",.8)}
   }
+  if(!hit)handMiss(s.aim,half,reach,s.down);
   var loud=quiet?1.6:id==="ehud"?3:heavy?8:5;
   noise(P.x,P.y,hit?loud:P.sneak?1.2:2.4);
 }
@@ -1135,7 +1106,7 @@ function shove(tx,ty,press,queued){
   var shield=P.eq.off&&P.eq.off.id==="shield",focused=fightFocused();
   if(queued)focused=queued.focused;
   var face=queued?queued.angle:tx!=null&&ty!=null?Math.atan2(ty-P.y,tx-P.x):focused?fightDirection():P.fa;
-  var near=fightTarget(weapon(),face,null,null,focused,true);
+  var near=fightTarget(weapon(),face,tx,ty,focused,true);
   if(armed&&!queued&&!near&&!P.grabT){
     var down=groundedFoe(face,focused);
     if(down){attack(down.x,down.y,down);return}
@@ -1163,12 +1134,12 @@ function shove(tx,ty,press,queued){
   P.effortT=.37;P.sprinting=false;P.fastT=0;
   P.strike=null;P.swing=0;P.queueStrike=null;P.atkT=Math.max(.15,Math.min(P.atkT,.24));
   FOCUS.hold=0;sfx("shove");noise(P.x,P.y,3);
-  var arc=shield?1.47:1.23,foes=[];
-  combatArc(P.fa,arc,1.48,"push",0);
+  var arc=swingHalf(true),foes=[];P.missCue=null;
+  combatArc(P.fa,arc,pushReach,"push",0);
   EN.forEach(function(e){
     if(e.dead||e.fall>0)return;
     var dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy)||.001;
-    if(d>1.4+ET[e.t].r||!clearStrike(P.x,P.y,e.x,e.y))return;
+    if(d>pushReach+ET[e.t].r||!meleeClear(P.x,P.y,e.x,e.y))return;
     if(Math.abs(angD(Math.atan2(dy,dx),P.fa))>arc&&!e.grab)return;
     foes.push({e:e,d:d,score:e===near?-10:d-(e.grab>0?5:e.wind>0?2:0)});
   });
@@ -1187,6 +1158,7 @@ function shove(tx,ty,press,queued){
   P.grabT=0;
   for(i=0;i<EN.length;i++)if(!EN[i].dead&&EN[i].grab>P.grabT)P.grabT=EN[i].grab;
   if(foes.length){addXP("fight",parry?1.1:.6);SHK=Math.max(SHK,.38)}
+  else handMiss(P.fa,arc,pushReach,false)
 }
 /* 들켰을 때 */
 function spotted(pd){if(G.T-(G.ev.spotT||-99)>40&&pd<11){sfx("sting");P.fear=Math.min(100,P.fear+5);if(Math.random()<.5)say(["들켰다…!","저기 온다!","오지 마!"][Math.floor(Math.random()*3)])}G.ev.spotT=G.T}
@@ -1196,7 +1168,13 @@ function enemySounds(dt){ESNT-=dt;EMNT-=dt;if(ESNT>0&&EMNT>0)return;var best=nul
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var d=hyp(e.x-P.x,e.y-P.y);if(d<bd&&(e.vel||0)>.15){bd=d;best=e}}
   if(ESNT<=0){ESNT=.42+Math.random()*.2;if(best)foleyPursuer(best,bd)}
   if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||e.t==="archer")continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
-function visE(e){var k=I(e.x|0,e.y|0);return VIS[k]===VST}
+function visE(e){
+  var k=I(e.x|0,e.y|0);
+  if(VIS[k]===VST)return true;
+  // Feet can be in the open when the centre of the tile is behind a jamb.
+  return !!(P&&!P.sleep&&!e.dead&&(e.contact||e.grab>0)&&hyp(e.x-P.x,e.y-P.y)<1.55&&
+    meleeClear(e.x,e.y,P.x,P.y))
+}
 
 /* ---------- 플레이어 갱신 ---------- */
 var IN={jx:0,jy:0,kx:0,ky:0},VIS=new Uint32Array(NT),VST=1,WCACHE=0,WCT=0;
@@ -1268,11 +1246,11 @@ function stride(dx,dy){
 function updPlayer(dt,gm){
   fightTick(dt);
   footworkTick(dt);if(P.shoveWarn>0)P.shoveWarn-=dt;
+  if(P.guardT>0)P.guardT-=dt;
   updFX(dt);
   if(P.atkT>0)P.atkT-=dt;
   if(P.shoveCd>0)P.shoveCd-=dt;
   if(P.shoveT>0)P.shoveT-=dt;
-  if(P.guardT>0)P.guardT-=dt;
   if(P.chainT>0)P.chainT-=dt;
   if(P.dryT)P.dryT=Math.max(0,P.dryT-dt);
   if(P.swing>0){P.swing-=dt;P.swA+=dt*(P.impactT>0?.33:1)}
@@ -1295,7 +1273,7 @@ function updPlayer(dt,gm){
   for(var gi=0;gi<EN.length;gi++){
     var ge=EN[gi];
     if(!ge.dead&&ge.fall>0&&ge.fall<.18&&ge.t!=="brute"&&!P.sleep&&
-      hyp(ge.x-P.x,ge.y-P.y)<.79&&clearStrike(P.x,P.y,ge.x,ge.y))ge.fall=.18;
+      hyp(ge.x-P.x,ge.y-P.y)<.79&&meleeClear(P.x,P.y,ge.x,ge.y))ge.fall=.18;
     if(!ge.dead&&ge.grab>0){gb=Math.max(gb,ge.grab);gn++}
   }
   P.grabT=gb;
@@ -1559,7 +1537,7 @@ function widowF(o){return function(){if(o.done)return toast("과부가 고개 �
   take(food,1);o.done=1;give("meal",1);addXP("faith",15);sfx("holy");showCard("사르밧 과부","떡을 나누어 주자 과부가 작은 통을 건넸어요. “이 통은 비지 않을 거예요.” (왕상 17:16)","마르지 않는 가루통을 얻었어요 · 매일 아침 가루와 기름이 생겨요")}}
 
 /* ---------- 그리기 ---------- */
-var cv=null,cx=null,LC=null,lx=null,CW=360,CH=640,DPR=1,Z=1,HW=24,HH=12,WH=30,CAMX=0,CAMY=0,OX=0,OY=0,TM=0,FRM=0,ZL=[.76,.87,1,1.15,1.32,1.51,1.73],SHK=0;
+var cv=null,cx=null,LC=null,lx=null,CW=360,CH=640,DPR=1,Z=1,HW=24,HH=12,WH=30,CAMX=0,CAMY=0,OX=0,OY=0,TM=0,FRM=0,ZL=[.76,.87,1.08,1.15,1.32,1.51,1.73],SHK=0;
 var CC={};function col(c,f){var key=c[0]+","+c[1]+","+c[2]+"|"+f;var s=CC[key];if(s)return s;s="rgb("+Math.round(c[0]*f)+","+Math.round(c[1]*f)+","+Math.round(c[2]*f)+")";CC[key]=s;return s}
 function colA(c,f,a){return "rgba("+Math.round(c[0]*f)+","+Math.round(c[1]*f)+","+Math.round(c[2]*f)+","+a+")"}
 var FLC=[[[98,138,66],[108,146,70],[92,130,62]],[[166,136,96],[174,144,102],[158,128,90]],[[178,166,144],[170,158,136],[184,172,150]],[[198,186,160],[190,178,152],[204,192,166]],[[152,110,70],[146,104,66],[158,116,76]],[[214,198,152],[206,190,146],[220,204,158]],[[56,108,150],[62,116,156],[50,102,144]],[[196,172,90],[188,164,84],[204,180,98]],[[128,94,60],[122,88,56],[134,100,64]]];
@@ -2120,7 +2098,13 @@ function drawStruct(k,x,y,pb){if(fortDraw(k,x,y,pb))return;
     if(viewZoom!==viewTarget)cx.drawImage(pic,px-20.18*Z,py-65.5*Z,40.36*Z,78.6*Z);
     else cx.drawImage(pic,Math.round(px*DPR-pic.width/2)/DPR,Math.round(py*DPR-pic.height*65/78)/DPR,pic.width/DPR,pic.height/DPR);
     if(B&&!cut&&op&&op!=="window"&&(x===B.x0||x===B.x1||y===B.y0||y===B.y1))paintedSeal(B.type,side,px,py,h);
-    if(!cut&&op==='window'&&!lv&&!opaque(k))windowGlass(k,px,py,side,h);
+    if(!cut&&op==='window'&&!lv&&!opaque(k)){
+      windowGlass(k,px,py,side,h);
+      if(B&&b===pb&&!B.burnt&&!inCave()&&!OPT.low&&visionClear(P.x,P.y,x,y)){
+        windowAir(x,y,side,px,py,B,dayCast);
+        if(moonCast.power>.02)windowAir(x,y,side,px,py,B,moonCast)
+      }
+    }
     if(tall&&!cut&&(x+y)%2===1)box(x+.13,y+.13,x+.87,y+.87,h,h+7*Z,'#bba88b','#907e6d','#6f5c4d');
     if(s===TWALL&&!cut&&((x===46||x===49)&&(y===TY0||y===TY1)||(y===46||y===49)&&(x===TX0||x===TX1)))
       cityStandard(px,py-h,x===TX0||x===TX1);
@@ -2334,7 +2318,7 @@ function combatArc(a,half,r,id,combo){
   var hue=id==="push"?"#a0e8ef":id==="sword"?"#87eeff":combo===3?"#ffb343":
     id==="ehud"||id==="axe"?"#dcfaff":"#ffe3ae";
   FX.push({k:"arc",x:P.x,y:P.y,t:0,max:combo===3?.28:.185,aim:a,half:half,r:r,
-    hue:hue,id:id,combo:combo});
+    hue:hue,id:id,combo:combo,cuts:handStops(a,half,r)});
 }
 function combatImpact(e,amount,kind,big){
   var hurt=kind==="hurt",hue=hurt?"#ff8064":kind==="parry"?"#95edff":kind==="sneak"?"#a8f5d8":
@@ -2349,38 +2333,8 @@ function updFX(dt){
     var f=FX[i],timeLeft=f.max-f.t;f.t+=dt;
     if(f.k==="p"){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=42*dt}
     else if(f.k==="pj"){
-      // A projectile never skips a target or flies through a wall, even on a slow phone.
-      var span=Math.min(dt,timeLeft),steps=Math.max(1,Math.ceil(hyp(f.vx,f.vy)*span/.16)),step=span/steps;
-      var stop=false;
-      for(var n=0;n<steps&&!stop;n++){
-        var nx=f.x+f.vx*step,ny=f.y+f.vy*step;
-        if(!clearStrike(f.x,f.y,nx,ny)){
-          if(!f.roman)dropAmmo(f,f.x,f.y,.85);
-          sfxAt("tock",f.x,f.y,.7);noise(f.x,f.y,4,f.roman&&f.roman.id);stop=true;break;
-        }
-        f.x=nx;f.y=ny;
-        if(f.roman){
-          // Test the actual flight rather than the point the archer saw.
-          if(!romanSurface()){stop=true;break}
-          if(hyp(P.x-nx,P.y-ny)<=.35&&clearStrike(nx,ny,P.x,P.y)){
-            hurtP(f.roman,false,f);
-            noise(nx,ny,3,f.roman.id);stop=true;
-          }
-          continue;
-        }
-        for(var j=0;j<EN.length;j++){
-          var e=EN[j];if(e.dead||hyp(e.x-nx,e.y-ny)>ET[e.t].r+.17||!clearStrike(nx,ny,e.x,e.y))continue;
-          var crit=f.precision||Math.random()<.06+.1*(f.steady||0)+.02*skill("fight");
-          hitE(e,Math.round(f.dmg*(crit?1.62:1)),1.08,crit,f.precision?"precision":f.am);
-          if(!e.dead){
-            e.stun=Math.max(e.stun,f.stun||.5);
-            if(f.originX!=null){e.seen=0;e.tx=f.originX;e.ty=f.originY;e.lk=0}
-          }
-          dropAmmo(f,nx,ny,.6);noise(nx,ny,3.8);addXP("fight",1);stop=true;break;
-        }
-      }
-      if(stop){FX.splice(i,1);continue}
-      if(!f.roman&&f.t>=f.max)dropAmmo(f,f.x,f.y,.85);
+      if(volleyStep(f,Math.min(dt,timeLeft))){FX.splice(i,1);continue}
+      if(!f.roman&&f.t>=f.max)dropAmmo(f,f.x,f.y,.85)
     }
     else if(f.k==="jar"){
       var p=Math.min(1,f.t/f.max);
@@ -2397,17 +2351,17 @@ function drawArc(f){
   var p=f.t/f.max,z=Z,heavy=f.combo===3,push=f.id==="push",dir=f.combo===2?1:-1;
   var head=Math.min(1,.5+p*1.45),tail=Math.max(0,(p-.08)*1.09);
   var x=sx(f.x,f.y),y=sy(f.x,f.y)-(push?13:17)*z;
-  var rad=HW*1.4142*f.r*(push?.61+p*.62:1);
+  var rad=HW*1.4142*f.r*(push?.62+.38*Math.min(1,p*3.5):1),tipRad=rad*handRadius(f,0);
   var girth=(heavy?8:push?4.6:3.8)*z*(1-.53*p);
   cx.save();cx.translate(x,y);
   var style=MOVES[f.id]&&MOVES[f.id][6];
   if(!heavy&&(style==="thrust"||style==="smash")){
-    var end=f.aim+Math.PI*.25,dx=Math.cos(end)*rad,dy=Math.sin(end)*rad*.5;
+    var end=f.aim+Math.PI*.25,dx=Math.cos(end)*tipRad,dy=Math.sin(end)*tipRad*.5;
     var stab=style==="thrust",u=stab?dx*.22:dx*.68,v=stab?dy*.22:dy-27*z;
     cx.translate(u,v);cx.rotate(Math.atan2(dy-v,dx-u));
     var len=hyp(dx-u,dy-v),width=(stab?2.2:4.7)*z*(1-p);
     cx.globalAlpha=1-p;cx.beginPath();cx.moveTo(len*p,0);
-    cx.lineTo(len*.86,-width);cx.lineTo(len*(1+.12*p),0);cx.lineTo(len*.86,width);
+    cx.lineTo(len*.86,-width);cx.lineTo(len,0);cx.lineTo(len*.86,width);
     cx.closePath();cx.fillStyle=f.hue;cx.fill();
     cx.beginPath();cx.moveTo(len*p,0);cx.lineTo(len,0);cx.strokeStyle="#fff9e9";cx.lineWidth=z;cx.stroke();
     cx.restore();return;
@@ -2419,7 +2373,8 @@ function drawArc(f){
       for(var i=0;i<=16;i++){
         var q=pass?1-i/16:i/16;
         var a=f.aim+Math.PI*.25+dir*f.half*(2*(tail+(head-tail)*q)-1);
-        var r=rad-(pass?Math.pow(Math.max(0,Math.sin(Math.PI*q)),.68)*width:0);
+        var offset=dir*(2*(tail+(head-tail)*q)-1);
+        var r=Math.max(0,rad*handRadius(f,offset)-(pass?Math.pow(Math.max(0,Math.sin(Math.PI*q)),.68)*width:0));
         var x0=Math.cos(a)*r,y0=Math.sin(a)*r*.5+(q-.45)*(heavy?8:4)*z;
         if(!i&&!pass)cx.moveTo(x0,y0);else cx.lineTo(x0,y0);
       }
@@ -2430,7 +2385,7 @@ function drawArc(f){
   if(!OPT.low)ribbon(girth*2.1,f.hue,.35);
   ribbon(girth,f.hue,.95);ribbon(girth*.42,"#fffef6",1);
   if(heavy){
-    var endX=Math.cos(f.aim+Math.PI*.25)*rad,endY=Math.sin(f.aim+Math.PI*.25)*rad*.5;
+    var endX=Math.cos(f.aim+Math.PI*.25)*tipRad,endY=Math.sin(f.aim+Math.PI*.25)*tipRad*.5;
     cx.fillStyle="#fffae4";cx.globalAlpha=.85*(1-p);
     cx.beginPath();cx.moveTo(0,-27*z);cx.quadraticCurveTo(endX,-32*z,endX,endY+13*z);
     cx.quadraticCurveTo(endX-5*z,-25*z,0,-27*z);cx.fill();
@@ -2446,11 +2401,12 @@ function drawCombatHud(){
     if(e.nocking&&e.wind>0)romanWarning(e);
     if(!visE(e))continue;
     var d=ET[e.t],x=sx(e.x,e.y),y=sy(e.x,e.y),z=Z;
-    if(e.wind>0){
+    if(e.contact&&e.wind>0&&e.contact.grab)halo("붙잡기",x,y-(e.t==="brute"?52:39)*z,"#ffd794",10);
+    if(e.nocking&&e.wind>0){
       var p=1-e.wind/e.windMax;
       cx.beginPath();
       cx.ellipse(x,y,15*z,7.5*z,0,-Math.PI*.5,(2*p-.5)*Math.PI);
-      cx.strokeStyle=p>.62?"#ff3f2b":"#ffad65";cx.lineWidth=1.7*z;cx.stroke();
+      cx.strokeStyle=e.lineX!=null?"#ff7150":"#ffcd79";cx.lineWidth=1.7*z;cx.stroke();
     }
     if(e.woundT>0&&e.hp>0&&e.hp<d.hp){
       var length=(e.t==="brute"?25:17)*z,top=y+5*z;
@@ -2466,6 +2422,7 @@ function drawCombatHud(){
     var f=FX[i];
     if(f.k==="arc"){drawArc(f);continue}
     if(f.k!=="impact")continue;
+    if(f.from!=null)contactDirection(f);
     var t=f.t/f.max,target=f.target,scale=f.big?1.37:1;
     var height=target.t==="brute"?45:f.low?17:39;
     if(f.hurt||visE(target)){f.x=target.x;f.y=target.y}
@@ -2511,16 +2468,9 @@ function drawFX(f){
   var px=sx(f.x,f.y),py=sy(f.x,f.y);
   if(f.k==="p"){cx.globalAlpha=Math.max(0,1-f.t/f.max);circ(px,py-f.z*Z,1.45*Z,f.c);cx.globalAlpha=1}
   else if(f.k==="pj"){
-    var vx=f.vx-f.vy,vy=(f.vx+f.vy)*.5;
-    cx.save();cx.translate(px,py-15*Z);cx.rotate(Math.atan2(vy,vx));cx.scale(Z,Z);
-    cx.fillStyle=f.roman?"rgba(255,99,61,.85)":"rgba(255,247,195,.55)";cx.beginPath();cx.moveTo(-26,0);cx.lineTo(0,-1.6);cx.lineTo(0,1.6);cx.fill();
-    if(f.am==="stone"){circ(0,0,2.7,"#43382f");circ(-.5,-.75,1.54,"#f1dcbd")}
-    else{
-      cx.fillStyle="#55341f";cx.fillRect(-12,-.75,12,1.5);
-      cx.fillStyle="#fff6e0";cx.beginPath();cx.moveTo(4,0);cx.lineTo(-1,-2.1);cx.lineTo(-1,2.1);cx.fill();
-    }
-    cx.restore();
+    volleyDraw(f,px,py)
   }
+  else if(f.k==="shaft")volleyImpact(f,px,py);
   else if(f.k==="jar"){var p=f.t/f.max,hz=Math.sin(p*Math.PI)*40*Z;drawEmo("🏺",px,py-10*Z-hz,12*Z);circ(px+4*Z,py-16*Z-hz,2.5*Z,"rgba(255,160,60,.9)")}
   else if(f.k==="ring"){var r=f.r*(f.t/f.max)*HW*1.4;cx.strokeStyle="rgba("+f.c+","+(1-f.t/f.max)+")";cx.lineWidth=3*Z;cx.beginPath();cx.ellipse(px,py,Math.max(1,r),Math.max(1,r*.5),0,0,6.28);cx.stroke()}
   else if(f.k==="flash"){var q=1-f.t/f.max;var gg=cx.createRadialGradient(px,py,0,px,py,6*HW);gg.addColorStop(0,"rgba(255,250,220,"+q+")");gg.addColorStop(1,"rgba(255,220,120,0)");cx.fillStyle=gg;cx.fillRect(px-6*HW,py-6*HW,12*HW,12*HW)}}
@@ -2534,7 +2484,7 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   drawFloor(x0,y0,x1,y1);
   weatherFloor(x0,y0,x1,y1);skyShoal();
   if(!inCave()){districtFloor();growDraw();drawHarbour();buildingPass(x0,y0,x1,y1)}
-  codexDraw();guideDots();drawSenses(false);
+  codexDraw();guideDots();drawSenses(false);contactFans();
   /* 그릴 것 모으기 */
   DL.length=0;var pb=bid[I(P.x|0,P.y|0)],x,y,k;
   for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++){
@@ -2573,7 +2523,7 @@ function drawOverlays(){var px=sx(P.x,P.y),py=sy(P.x,P.y);
   var hy0=py-44*Z;
   if(P.act){var a=P.act,p=clamp(a.t/a.d,0,1),bw=44*Z,bx=px-bw/2;cx.fillStyle="rgba(0,0,0,.65)";cx.fillRect(bx-1,hy0-1,bw+2,5*Z+2);cx.fillStyle="#d8d2c0";cx.fillRect(bx,hy0,bw*p,5*Z);halo(a.lb,px,hy0-5*Z,"#fff5da",7.5)}
   else if(P.bub){cx.globalAlpha=Math.min(1,P.bub.t*3);halo(P.bub.txt,px,hy0,"#fff2c4",7.6);cx.globalAlpha=1}
-  if(P.grabT>0){halo("붙잡힘! 밀치세요",px,py+12*Z,"#ff8a7a",10)}
+  if(P.grabT>0){halo("붙잡힘 · "+(ROOT&&ROOT.classList.contains("touch")?"손바닥":OPT.oldKeys?"F":"Space")+" 밀치기",px,py+14*Z,"#ffbe8a",10)}
   /* 조이스틱 */
   if(JS.on){circ(JS.ox,JS.oy,44,"rgba(0,0,0,.18)");cx.strokeStyle="rgba(255,255,255,.3)";cx.lineWidth=1.5;cx.beginPath();cx.arc(JS.ox,JS.oy,44,0,6.28);cx.stroke();circ(JS.ox+IN.jx*42,JS.oy+IN.jy*42,19,"rgba(230,226,214,.42)")}
 
@@ -2740,7 +2690,7 @@ function drawPlayer(){
   var main=P.eq.main&&P.eq.main.id,off=P.eq.off&&P.eq.off.id;
   var w=weapon(),frame=0,sw=P.swing>0&&!(P.shoveT>0)&&!P.sleep;
   var progress=sw?clamp((P.swA||0)/Math.max(.01,P.swDur||w.cd*.9),0,1):0;
-  var heavy=P.combo===3,reverse=P.combo===2,peak=heavy?.4:.28;
+  var heavy=P.combo===3,reverse=P.combo===2,peak=w.rngd&&!heavy?.28:P.contactFrame||.28;
   var sweep=clamp((progress-peak)*2.30+.5,0,1),returning=clamp((progress-.67)*3,0,1);
   var active=!P.sleep&&!(P.shoveT>0)&&!P.act;
   var guard=active&&!sw&&fightFocused();
@@ -2784,11 +2734,21 @@ function drawPlayer(){
     if(off==="shield"){actorGear(3,face,left);return}
     var torch=off==="torch";
     actorGear(torch?6:5,face,left);
-    if(!P.lampOn)return;
-    var xx=left[0],yy=left[1]-(torch?.383:.151),f=.028*Math.sin(TM*15);
-    actorOval(xx,yy,.224,.224,"rgba(255,153,41,.24)");
-    actorOval(xx,yy,.096,.125+f,"#ff8f29");
-    actorOval(xx,yy+.015,.048,.076+f,"#fff7bb");
+    if(!lightR())return;
+    var xx=left[0],yy=left[1]-(torch?.383:.151);
+    var f=OPT.low||stillView&&stillView.matches?0:.018*Math.sin(TM*7)+.009*Math.sin(TM*12);
+    if(!OPT.low){
+      var r=(torch?1.08:.82)+f;
+      cx.save();cx.globalAlpha=.16+.39*nightK()+f;
+      cx.drawImage(paneGlow(0),xx-r,yy-r,r*2,r*2);cx.restore()
+    }
+    if(torch&&!OPT.low){
+      cx.beginPath();cx.moveTo(xx,yy+.1);
+      cx.bezierCurveTo(xx-.16,yy+.08,xx-.072,yy-.08,xx-f*3,yy-.19-f);
+      cx.bezierCurveTo(xx+.015,yy-.06,xx+.185,yy+.037,xx,yy+.1);
+      cx.fillStyle="#ff952b";cx.fill()
+    }else actorOval(xx,yy,.076,.093+f,"#ff8f29");
+    actorOval(xx,yy+.015,.048,.06+f*.48,"#fff7bb");
   }
 
   cx.save();cx.translate(sx(x,y),sy(x,y));cx.scale(Z*24.55,Z*22.6);
@@ -2836,6 +2796,10 @@ function drawEnemy(e,ghost){
   cx.globalAlpha=ghost?Math.min(alpha,.22):alpha;
   if(!ghost)actorShadow(prone,true);
   if(!frame&&!prone)cx.rotate(Math.sin(TM*1.28+e.id)*.019);
+  if(!prone&&!ghost&&!e.nocking&&!e.shot&&(e.wind>0||e.at>0)){
+    var lean=e.wind>0?-.10*Math.sin((1-e.wind/e.windMax)*1.85):.17*clamp(e.at/.27,0,1);
+    cx.rotate(lean*(Math.cos(e.fa)-Math.sin(e.fa))*.707)
+  }
   if(type==="whisper"&&!prone)cx.rotate(.026*Math.sin(gait+e.id));
   var flash=e.fl>0?"rgba(246,185,139,"+Math.min(.74,e.fl*5.9)+")":"";
   actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
@@ -2891,6 +2855,8 @@ case"rustle":nz(.25,.12,3000,.8,"bandpass",1500);break;
 case"splash":nz(.5,.25,1200,.6,"lowpass",300);break;
 case"tock":tn(800,.05,"square",.05,400);break;
 case"sling":nz(.2,.2,600,2,"bandpass",2500);break;
+case"bowlock":tn(660,.085,"triangle",.081*vol,430);nz(.057,.105*vol,3450,2,"bandpass",1130);break;
+case"flyby":nz(.139,.184*vol,5600,4,"bandpass",850);tn(1430,.103,"sine",.029*vol,520);break;
 case"drawbow":tn(180,.45,"triangle",.085*vol,560);nz(.23,.09*vol,1800,2,"bandpass",3300);break;
 case"bow":tn(200,.15,"triangle",.15*vol,120);nz(.1,.15*vol,3000,2);break;
 case"horn":tn(233,1.4,"sawtooth",.12,220);tn(349,1.4,"sawtooth",.07,330,.05);break;
@@ -3586,8 +3552,8 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>함께 사는 사람들</h3><p>공동체에서 동료에게 길을 찾으세요. 음식을 나누고 집까지 안내한 뒤 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
-'<h3>로마 궁병과 악귀</h3><p>• 궁병이 활을 당기면 옆으로 피하거나 벽 뒤에 숨으세요. 방패를 들고 날아오는 쪽을 조준하면 화살을 막습니다.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 가까이 오면 달려들어 <b>붙잡아요</b>. 붙잡히면 <b>밀치기</b>로 떨쳐 내세요. 밀쳐서 쓰러진 무리를 치면 큰 피해를 줘요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
-'<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 모퉁이를 돌거나 문을 닫고 조용히 자리를 옮기세요. 적은 마지막으로 본 곳을 수색해요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
+'<h3>로마 궁병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• 궁병의 조준선이 붉게 고정되면 옆으로 피하거나 벽 뒤에 숨으세요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 밀쳐서 쓰러진 무리를 치면 큰 피해를 줘요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
+'<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 몸을 낮추면 더 늦게 들켜요. 모퉁이를 돌거나 문을 닫고 시야를 2초쯤 벗어나 보세요. 적의 눈 표시가 옅어지면 마지막으로 보였던 곳에서 조용히 멀어지세요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 따거나 부숴야 하지만 물건이 더 많아요 — 방울이 달린 문은 조심! 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 네 성문에서 들어온 수색대가 문을 두드리면 판자로 버티거나 다른 출구를 찾으세요. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
 '<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 기도하고 말씀을 읽으면 두려움이 가라앉고 믿음이 자라요. 믿음 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
@@ -3615,8 +3581,7 @@ function hud(){if(!G||!P||STATE!=="play")return;var a=amb(),wk=wxK();
   var M=moodles(),now=performance.now();M.forEach(function(m){if(!P.moods[m[1]]){MNEW[m[1]]=now;if(m[2]!=="g"&&SAYM[m[1]])say(SAYM[m[1]])}});P.moods={};M.forEach(function(m){P.moods[m[1]]=1});
   setHtml("svmood",M.map(function(m){var cls=m[2]==="g"?"g":"l"+m[2];return '<div class="md pe '+cls+(now-(MNEW[m[1]]||0)<3500?" new":"")+'" data-a="mood" data-k="'+m[1]+'"><i>'+moodIcon(m)+'</i><span>'+m[1]+'</span></div>'}).join(""));
   for(var i=0;i<2;i++){var c=CTX[i],el=$s("svctx"+(i+1));if(!el)continue;var label=c&&P.sneak&&c.lb==="문 열기"?"살며시 열기":c&&c.lb;var t=c?c.ic+label+(c.fn?1:0):"";if(HC["ctx"+i]!==t){HC["ctx"+i]=t;el.innerHTML=c?'<i>'+fieldCue(c)+'</i>'+escH(label)+(i?' <kbd>'+(OPT.oldKeys?'Q':'G')+'</kbd>':' <kbd>E</kbd>'):"";el.style.display=c?"":"none";el.classList.toggle("dis",!!(c&&!c.fn))}}
-  var chs=0,sus=0,lostP=1;for(var ei=0;ei<EN.length;ei++){var en=EN[ei];if(en.dead)continue;var ed=hyp(en.x-P.x,en.y-P.y);if(en.s==="chase"&&ed<22){chs++;lostP=Math.min(lostP,en.seen?0:(en.lost||0)/stealthMemory())}else if(ed<16&&((en.aw||0)>.1||((en.s==="go"||en.s==="look")&&hyp(en.tx-P.x,en.ty-P.y)<7)))sus++}
-  var stl=chs?'<b class="r">들킴</b>'+(lostP>0?'<small>따돌리는 중 '+Math.round(lostP*100)+'%</small>':'<small>'+chs+'명이 쫓아와요</small>'):sus?'<b class="y">의심받는 중</b><small>조용히 움직여요</small>':'<b class="g">숨어 있음</b><small>'+(P.sneak?"살금살금":P.running?"달리면 들려요":"걷는 중")+'</small>';setHtml("svstl",stl);
+  pursuitHud();
   var r=$s("svrun"),s2=$s("svsneak");if(r)r.classList.toggle("on",!!P.run);if(s2)s2.classList.toggle("on",!!P.sneak);
   var w=P.eq.main,wi=w?IT[w.id].ic:ico("hand");setHtml("svatki",w?itemArt(w.id):wi);
   var wd=w&&IT[w.id].dur?Math.round(w.c/IT[w.id].dur*100):-1,amt=w&&IT[w.id].rngd?cnt(IT[w.id].ammo):-1;
@@ -5540,29 +5505,40 @@ function hordeAnchor(x,y){
 }
 function hordeGo(e,x,y,duration,probes){
   stealthForget(e);
-  e.s="go";e.seen=0;e.tx=x;e.ty=y;e.gt=duration;e.hear=2.5;e.probes=probes;e.salience=0;e.lunge=0;
+  e.s="go";e.seen=0;e.aw=Math.min(.22,e.aw||0);e.tx=x;e.ty=y;e.gt=duration;e.hear=2.5;e.probes=probes;e.salience=0;e.lunge=0;
 }
 function hordeIdle(e){
   return !e.dead&&(e.s==="wander"||e.s==="look")&&!(e.scare>0||e.fall>0||e.stun>0||e.grab>0);
 }
+// A sighting can redirect a few nearby allies once. Those allies cannot
+// instantly relay it farther or inherit the scout's certainty.
 function hordeAlert(e){
-  var mode=challenge(),radius=(mode==="story"?3.3:mode==="hard"?6:4.7)+nightK();
-  var left=mode==="story"?1:mode==="hard"?5:3;
-  if(G.ev.openCountry&&!inCave()){
-    var phase=chronicleRank(day());
-    radius+=phase*(mode==="story"?.18:.5);left+=Math.floor(phase/2)
-  }
-  for(var i=0;i<EN.length&&left;i++){
+  if(e.reportUntil>G.T)return;
+  var mode=challenge(),late=G.ev.openCountry&&!inCave()&&chronicleRank(day())>=3;
+  var radius=(mode==="story"?2.2:mode==="hard"?4.1:3)+nightK()*.45+(late?.4:0);
+  var left=mode==="story"?1:mode==="hard"?3:late?2:1;
+  var near=[];
+  for(var i=0;i<EN.length;i++){
     var o=EN[i];
-    if(!hordeIdle(o)||hyp(o.x-e.x,o.y-e.y)>radius||!stealthTrace(o.x,o.y,e.x,e.y,false))continue;
-    // Follow a spotter's cue, not direct aggro. They still need their own sighting.
-    hordeGo(o,e.tx,e.ty,9,1);
-    o.aw=Math.max(o.aw||0,.2);left--;
+    if(o===e||o.peek||!hordeIdle(o)||o.raid||o.reportUntil>G.T)continue;
+    var d=hyp(o.x-e.x,o.y-e.y);
+    if(d<=radius&&stealthTrace(o.x,o.y,e.x,e.y,false))near.push({other:o,d:d})
   }
+  near.sort(function(a,b){return a.d-b.d});
+  for(i=0;i<near.length&&i<left;i++){
+    o=near[i].other;
+    hordeGo(o,e.tx,e.ty,3.2,0);
+    o.reportUntil=G.T+GMS*6;o.hear=1.6;o.listen=.31;
+    o.soundMark=o.soundSpan=1.9
+  }
+  if(e.t==="whisper")hordeShriek(e);
+  e.reportUntil=G.T+GMS*4
 }
 function hordeLook(e){
-  e.s="look";e.scanT=e.lt=e.probes?2.45:2.6+Math.random()*1.8;
-  e.scanA=e.fa||0;e.seen=0;e.aw=Math.min(.44,e.aw||0);e.lunge=0;
+  if(e.s==="chase")e.probes=0;
+  stealthForget(e);
+  e.s="look";e.scanT=e.lt=1.25+Math.random()*.35;
+  e.scanA=e.fa||0;e.seen=e.hear=e.aw=e.lunge=0;
 }
 function hordeProbe(e){
   if(!(e.probes>0))return false;
@@ -5570,7 +5546,7 @@ function hordeProbe(e){
   for(var i=0;i<5;i++,a+=1.26){
     var d=2.1+Math.random()*1.9,x=e.x+Math.cos(a)*d,y=e.y+Math.sin(a)*d;
     if(inb(x|0,y|0)&&ecost(I(x|0,y|0))===1&&clearStrike(e.x,e.y,x,y)){
-      hordeGo(e,x,y,5,e.probes-1);e.hear=0;return true;
+      hordeGo(e,x,y,2.5,e.probes-1);e.hear=0;return true;
     }
   }
   return false;
@@ -5878,13 +5854,13 @@ function swingHalf(push){
   return move[0]+(P.combo===2&&P.chainT>0&&P.chainId===id&&move[6]!=="thrust"?.27:0);
 }
 function fightTarget(w,aim,tx,ty,focused,push){
-  var target=null,best=Infinity,manual=tx!=null,range=push?1.4:w.rngd?w.rng:nextReach(w);
+  var target=null,best=Infinity,manual=tx!=null,range=push?pushReach:w.rngd?w.rng:nextReach(w);
   var half=swingHalf(push);
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
     if(e.dead||push&&e.fall>0||!(visE(e)||e.grab>0))continue;
     var dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy),radius=ET[e.t].r;
-    var down=e.fall>0&&d<=1.66;
+    var down=e.fall>0&&d<=finishReach;
     if(!down&&d>range+(w.rngd&&!push?0:radius))continue;
     if(e.fall>0&&!down&&!w.rngd)continue;
     var a=Math.abs(angD(Math.atan2(dy,dx),aim));
@@ -5893,10 +5869,10 @@ function fightTarget(w,aim,tx,ty,focused,push){
     var arc=down?(focused?.65:1.08):w.rngd&&!push?
       (focused&&!manual&&!FOCUS.touch?Math.asin(Math.min(.55,(radius+.15)/Math.max(d,.1))):.16+radius/(d+.5)):
       half;
-    if(a>arc&&!(push&&e.grab>0)&&!(down&&!focused&&d<.64))continue;
-    if(!clearStrike(P.x,P.y,e.x,e.y))continue;
+    if(a>arc&&!(push&&e.grab>0))continue;
+    if(!(w.rngd&&!push&&!down?clearStrike:meleeClear)(P.x,P.y,e.x,e.y))continue;
     var score=manual?hyp(e.x-tx,e.y-ty):d*.68+a*(focused?2.65:1.1);
-    if(manual&&score>.68)continue;
+    if(manual&&score>(w.rngd&&!push&&!down?.68:.001))continue;
     if(!manual){
       if(e.grab>0)score-=4;
       else if(e.wind>0)score-=focused?.24:.88;
@@ -5917,49 +5893,62 @@ function fightHud(){
   if(P.sleep||G.over)return;
   var focus=fightFocused(),w=weapon(),a=focus?fightDirection():P.fa;
   var target=focus?fightTarget(w,a,null,null,true,!armedForStrike()):null;
+  var s=P.strike;
   if(!focus){
+    if(P.missCue&&P.missCue.until>TM&&!(P.hurtT>0))halo(P.missCue.text,sx(P.x,P.y),sy(P.x,P.y)+19*Z,"#efc497",10);
     if(!armedForStrike()||OPT.sense===0||P.strike||P.swing>0)return;
     target=groundedFoe(a,false);
     if(!target||fightTarget(w,a,null,null,false,true))return;
   }
   var x=sx(P.x,P.y),y=sy(P.x,P.y),z=Z;
-  var finishing=armedForStrike()&&target&&target.fall>0&&hyp(target.x-P.x,target.y-P.y)<=1.66;
+  var finishing=s?s.down:armedForStrike()&&target&&target.fall>0&&hyp(target.x-P.x,target.y-P.y)<=finishReach;
+  if(s){
+    a=s.aim;target=s.target;
+    if(target&&(target.dead||!visE(target)||(s.down?!canFinish(target,s.aim,.65):
+       target.fall>0||hyp(target.x-P.x,target.y-P.y)>meleeReach(w,s.heavy)+ET[target.t].r||
+       Math.abs(angD(Math.atan2(target.y-P.y,target.x-P.x),s.aim))>s.move[0]+(s.heavy&&s.move[6]!=="thrust"?.27:0)||
+       !meleeClear(P.x,P.y,target.x,target.y))))target=null
+  }
   var shoot=w.rngd&&!finishing,steady=fightSteady(),precise=steady>=.92&&FOCUS.hold>=.78;
   var cancel=FOCUS.touch&&FOCUS.touch.cancel,empty=shoot&&cnt(w.ammo)<1;
   var hue=cancel||empty?"#ff967e":finishing||shoot&&precise?"#a3ffd5":shoot?"#ffe3a0":"#fff1c9";
-  if(finishing)a=Math.atan2(target.y-P.y,target.x-P.x);
-  var range=shoot?w.rng:armedForStrike()?nextReach(w):1.4,endpoint=fightTrace(a,range);
+  if(finishing&&target)a=Math.atan2(target.y-P.y,target.x-P.x);
+  var range=shoot?w.rng:s?meleeReach(w,s.heavy):armedForStrike()?nextReach(w):pushReach,endpoint=(shoot?fightTrace:handTrace)(a,range);
   cx.save();
   if(focus&&!finishing){
     if(shoot){
-      var tx=target?sx(target.x,target.y):endpoint[0],ty=(target?sy(target.x,target.y):endpoint[1])-17*z;
-      var blocked=!target&&endpoint[2]<range-.05;
-      if(blocked)hue="#ffae89";
+      var speed=(w.ammo==="stone"?17:22)*(1+steady*.12);
+      a=volleyBearing(target,a,true,null,speed,steady);
+      var dx=Math.cos(a),dy=Math.sin(a),dist=volleyLength(P.x,P.y,dx,dy,range);
+      var preview=volleyFirst(P.x,P.y,dx,dy,dist,true);
+      target=preview&&preview.foe;
+      var blocked=!target&&dist<range-.001,stop=target?preview.at:dist;
+      var tx=sx(P.x+dx*stop,P.y+dy*stop),ty=sy(P.x+dx*stop,P.y+dy*stop)-17*z;
+      if(blocked&&!cancel&&!empty)hue="#ff965d";
       cx.beginPath();cx.moveTo(x,y-17*z);cx.lineTo(tx,ty);
       cx.strokeStyle="rgba(20,14,8,.56)";cx.lineWidth=2.5;cx.stroke();
       cx.strokeStyle=hue;cx.lineWidth=1.15;cx.setLineDash([5,4]);cx.stroke();cx.setLineDash([]);
       cx.save();cx.translate(tx,ty);
-      var gap=(5+12*(1-steady))*z;
+      var gap=(4+11*(1-steady))*z;
       for(var n=0;n<4;n++){
         cx.beginPath();cx.moveTo(gap,0);cx.lineTo(gap+5*z,0);
         cx.strokeStyle="#201914";cx.lineWidth=3.1;cx.stroke();cx.lineWidth=1.6;cx.strokeStyle=hue;cx.stroke();
         cx.rotate(Math.PI*.5);
       }
-      circ(0,0,1.7*z,hue);cx.restore();
+      if(blocked){
+        cx.strokeStyle=hue;cx.lineWidth=1.4;
+        cx.beginPath();cx.moveTo(-3*z,-3*z);cx.lineTo(3*z,3*z);cx.moveTo(-3*z,3*z);cx.lineTo(3*z,-3*z);cx.stroke()
+      }else circ(0,0,1.7*z,hue);
+      cx.restore();
     }else{
-      var arc=swingHalf(!armedForStrike()),steadyStrike=FOCUS.hold>=.78&&P.mv<.4&&
+      var arc=s?s.move[0]+(s.heavy&&s.move[6]!=="thrust"?.27:0):swingHalf(!armedForStrike()),steadyStrike=s?s.braced:FOCUS.hold>=.78&&P.mv<.4&&
         P.sta>=6&&P.ene>=12&&!(P.stumbleT>.1)&&armedForStrike();
       if(steadyStrike)hue="#b8dbc3";
-      // Only the clipped contact edge and a bearing tick. Do not obscure
-      // the ground when circling an enemy or looking through a doorway.
-      cx.beginPath();
-      for(var j=0;j<=18;j++){
-        var p=fightTrace(a+arc*(j/9-1),range);
-        if(j===0)cx.moveTo(p[0],p[1]);else cx.lineTo(p[0],p[1]);
-      }
-      cx.strokeStyle="#10130fac";cx.lineWidth=3;cx.stroke();
-      cx.strokeStyle=steadyStrike?hue:"#ede7dba9";cx.lineWidth=1.1;cx.stroke();
-      var inner=fightTrace(a,Math.max(.02,endpoint[2]-.33));
+      handSweep(a,arc,range,hue,steadyStrike);
+      var hint=!target&&handHint(a,arc,range,false);
+      if(hint)hue="#f4ad81";
+      else if(target&&!steadyStrike)hue="#b1e5b5";
+      var inner=handTrace(a,Math.max(.02,endpoint[2]-.33));
       cx.beginPath();cx.moveTo(inner[0],inner[1]);cx.lineTo(endpoint[0],endpoint[1]);
       cx.strokeStyle=hue;cx.lineWidth=1.9;cx.stroke();
     }
@@ -5972,7 +5961,7 @@ function fightHud(){
     if(finishing)halo("마무리",u,v+20*z,hue,10.5);
   }
   if(focus&&!finishing){
-    var label=cancel?"놓으면 취소":empty?(w.ammo==="stone"?"돌 없음":"화살 없음"):shoot?(precise?"정조준":"조준")+"  "+cnt(w.ammo):!armedForStrike()?"밀치기":steadyStrike?"자세 고정":FOCUS.touch?"놓아 공격":"조준";
+    var label=cancel?"놓으면 취소":hint?hint:empty?(w.ammo==="stone"?"돌 없음":"화살 없음"):shoot?(precise?"정조준":"조준")+"  "+cnt(w.ammo):!armedForStrike()?"밀치기":steadyStrike?"자세 고정":FOCUS.touch?"놓아 공격":"조준";
     var baseline=y+24*z;
     halo(label,x,baseline,hue,10.5);
     if(shoot&&!empty){
@@ -7177,7 +7166,7 @@ function hudDetail(){
   var cause=P.stumbleT>0?"휘청임":P.riposteT>0?(armed?"반격 기회":"공격 저지"):P.sprinting?"전력 질주":P.winded?"숨 고르기":fightFocused()?"조준 중":"";
   var status=$s("svstl").querySelector("small");
   if(status){
-    if(cause){status.textContent=cause;HC.svstl=null}
+    if(cause&&!status.parentNode.dataset.tracking){status.textContent=cause;HC.svstl=null}
     status.parentNode.parentNode.classList.toggle("warn",!!(P.riposteT>0||P.stumbleT>0))
   }
 }
@@ -7323,7 +7312,7 @@ function footwork(dt,handful){
   var step=P.sneak?.70:P.sprinting?1.18:P.running?1.055:focused?(P.backpedal?.63:.76-.085*Math.abs(P.strafe)):.89;
   var phase=moved*Math.PI/step*(P.backpedal?-1:1);
   P.walkPh=(P.walkPh+phase+Math.PI*2)%(Math.PI*2);
-  var nr=P.sneak?.72:P.sprinting?12.5:P.running?8.1:2.65;
+  var nr=P.sneak?.42:P.sprinting?8.8:P.running?5.5:1.85;
   nr*=glass?1.65:brush?1.33:wood?1.19:stone?1.05:sand?.76:1;
   if(P.eq.feet)nr*=1-IT.shoes.qt;
   if(profession("scout"))nr*=.77;if(trait("brave"))nr*=1.28;
@@ -7333,17 +7322,16 @@ function footwork(dt,handful){
   P.noiseT-=moved;
   if(P.noiseT<=0){
     P.noiseT=step+Math.max(-step*.6,P.noiseT);
-    NZ.push([P.x,P.y,nr,1]);
+    var stepSound=[P.x,P.y,nr,1];stepSound.foot=true;NZ.push(stepSound);
     foleyWalk(P.sneak?.13:P.sprinting?.81:P.running?.56:.35,wood,stone,sand,glass,brush,rain&&bid[k]<0)
   }
 }
 function groundedFoe(face,focused){
-  var target=null,nearest=1.42;
+  var target=null,nearest=finishReach;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];if(e.dead||!(e.fall>0))continue;
     var dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy);
-    if(d>nearest||!visE(e)||!clearStrike(P.x,P.y,e.x,e.y))continue;
-    if((focused||d>.64)&&Math.abs(angD(Math.atan2(dy,dx),face))>(focused?.65:1.08))continue;
+    if(d>nearest||!visE(e)||!canFinish(e,face,focused?.65:1.08))continue;
     target=e;nearest=d
   }
   return target;
@@ -8894,7 +8882,7 @@ function fieldState(){
   if(!sh||!P)return;
   sh.classList.toggle("alert",P.grabT>0||P.bleed>0||P.hp<35);
   sh.classList.toggle("braced",fightFocused());
-  sh.classList.toggle("pursued",EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<9}));
+  sh.classList.toggle("pursued",EN.some(function(e){return !e.dead&&e.s==="chase"&&e.seen&&hyp(e.x-P.x,e.y-P.y)<9}));
   sh.classList.toggle("has-ailment",P.sta<64||P.hp<78||P.fear>=40||P.hun<42||P.thi<42||P.ene<28)
 }
 
@@ -9019,7 +9007,9 @@ function windowGlass(k,x,y,side,h){
 function visionSun(h){
   var b=BL[bid[I(P.x|0,P.y|0)]];
   if(!b||b.burnt)return;
-  var dx=dayCast.x,dy=dayCast.y,power=dayCast.power;
+  var dx=dayCast.x,dy=dayCast.y,power=dayCast.power,moon=false;
+  if(skyId()==="sDust")power*=.22;
+  moonPath(h);
   cx.save();cx.transform(HW,HH,-HW,HH,OX,OY);
   cx.beginPath();cx.rect(b.x0+1,b.y0+1,b.x1-b.x0-1,b.y1-b.y0-1);cx.clip();
   cx.fillStyle='rgba(18,19,22,'+(.075+.095*amb())+')';cx.fill();
@@ -9029,24 +9019,32 @@ function visionSun(h){
     var across=horiz?dy:dx;
     if(Math.abs(across)<.14)return;
     var sign=across>0?1:-1,win=s===WIN||s===WINB;
+    if(barLv(k))return;
+    var depth=sillDepth(x,y,horiz,dx,dy,b);if(depth<.1)return;
     cx.save();
     cx.transform(horiz?1:0,horiz?0:1,dx,dy,x+.5+(horiz?0:sign*.48),y+.5+(horiz?sign*.48:0));
     var g=cx.createLinearGradient(0,0,0,1.65);
-    g.addColorStop(0,'#ffdfa577');g.addColorStop(1,'#ffe8ad00');
+    g.addColorStop(0,moon?'#94cfff77':'#ffdfa577');g.addColorStop(1,moon?'#a7ddff00':'#ffe8ad00');
     cx.globalAlpha=power*Math.min(Math.abs(across),1);cx.fillStyle=g;
-    cx.fillRect(-.53,0,1.06,1.65);
-    cx.fillStyle=h>17?'#ffae61':'#ffeaad';
+    cx.fillRect(-.53,0,1.06,depth);
+    cx.fillStyle=moon?'#b6dfff':h>17?'#ffae61':'#ffeaad';
     if(win){
       for(var n=0;n<3;n++){
         var a=n*.23-.34;
-        cx.fillRect(a,.24,.196,.42);cx.fillRect(a,.704,.196,.17)
+        if(depth>.24)cx.fillRect(a,.24,.196,Math.min(.42,depth-.24));
+        if(depth>.704)cx.fillRect(a,.704,.196,Math.min(.17,depth-.704))
       }
-    }else cx.fillRect(-.39,0,.78,1);
+    }else cx.fillRect(-.39,0,.78,Math.min(1,depth));
     cx.restore()
   }
-  if(power>.02){
+  function openings(){
+    if(power<=.02)return;
     for(var i=b.x0+1;i<b.x1;i++)beam(i,dy>0?b.y0:b.y1,true);
     for(i=b.y0+1;i<b.y1;i++)beam(dx>0?b.x0:b.x1,i,false)
+  }
+  openings();
+  if(moonCast.power>.02){
+    moon=true;dx=moonCast.x;dy=moonCast.y;power=moonCast.power;openings()
   }
   cx.restore()
 }
@@ -12806,30 +12804,31 @@ function stealthTrace(x,y,toX,toY,sound){
 }
 function stealthMemory(){
   var mode=challenge();
-  return mode==="hard"?4.6:mode==="story"?2.6:3.5
+  return mode==="hard"?2.1:mode==="story"?1.25:1.6
 }
 function stealthGlimpse(e){
   if(!e.peek)return;
   e.peek=false;
-  if(e.s==="chase"||e.aw<.15)return;
-  hordeGo(e,e.peekX,e.peekY,5,0);
-  e.hear=1.55;
+  if(e.s==="chase"||e.aw<.28)return;
+  hordeGo(e,e.peekX,e.peekY,1.75,0);
+  e.hear=.85;
   e.salience=3
 }
 function stealthForget(e){
   e.peek=e.lured=false;e.listen=e.soundMark=0
 }
 function stealthListen(e,w,target,strength){
-  var newSound=!(e.soundMark>0)||hyp(e.tx-target[0],e.ty-target[1])>1.8;
-  var decoy=!!w.stone;
-  hordeGo(e,target[0],target[1],Math.min(17,6+w[2]*.6),w[2]>=5?1:0);
+  var fresh=!(e.soundMark>0)||hyp(e.tx-target[0],e.ty-target[1])>1.8;
+  var decoy=!!w.stone,loud=w[2]>=9&&!w.foot&&!w[4];
+  // A footstep marks one patch of ground. Keep the much longer pull of a
+  // deliberate lure or alarm, including the short search on arrival.
+  var duration=decoy||loud?Math.min(17,6+w[2]*.6):w.foot?2.35:w[4]?2.65:3.55;
+  hordeGo(e,target[0],target[1],duration,decoy||loud?1:0);
   e.salience=Math.min(9,strength);
-  e.soundMark=e.hear=decoy?4:2.5;
+  e.soundSpan=e.soundMark=e.hear=decoy?4:loud?2.5:1.9;
   e.lured=decoy;
-  // Repeated steps update the remembered position without re-starting
-  // the turn. A second sound elsewhere can still turn the listener around.
-  e.listen=decoy?.35:newSound?.19:0;
-  if(w[3])e.aw=Math.max(e.aw||0,.32)
+  e.listen=decoy?.35:fresh?.31:0;
+  if(w[4])e.reportUntil=G.T+GMS*5
 }
 function stealthTurn(e,dt){
   if(e.soundMark>0)e.soundMark-=dt;
@@ -12864,7 +12863,7 @@ function stealthMarkers(){
   cx.save();cx.lineCap="round";cx.lineJoin="round";
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
-    if(e.dead||e.woundT>0||e.fall>0||e.stun>0||e.scare>0||!visE(e)||e.al<.22)continue;
+    if(e.dead||e.woundT>0||e.fall>0||e.stun>0||e.scare>0||e.contact&&e.contact.grab&&e.wind>0||!visE(e)||e.al<.22)continue;
     var tracking=e.s==="chase",lock=tracking&&e.seen,alert=e.aw||0;
     var heard=e.soundMark>0&&!tracking&&!e.peek;
     if(!tracking&&!heard&&!e.peek&&!(full&&(alert>.05||e.s==="look")))continue;
@@ -12872,9 +12871,9 @@ function stealthMarkers(){
     var px=sx(e.x,e.y),py=sy(e.x,e.y)-(e.raid||e.post?54:44)*(ELK[e.t].sc||1)*Z-9;
     if(px<0||px>CW||py<0||py>CH)continue;
     var size=clamp(Z*.62,.78,1.18);
-    var color=heard?"#9fe2ef":lock?"#ff8767":"#ffd27a";
+    var color=heard?"#9fe2ef":lock?"#ff8767":tracking?"#b2ded0":"#ffd27a";
     cx.save();cx.translate(px,py);cx.scale(size,size);
-    cx.globalAlpha*=full?.98:.87;
+    cx.globalAlpha*=(full?.98:.87)*(tracking&&!lock?1-.52*clamp(e.lost/stealthMemory(),0,1):1);
     cx.fillStyle="#151818de";cx.beginPath();cx.arc(0,0,9.7,0,6.284);cx.fill();
     cx.strokeStyle=cx.fillStyle=color;cx.lineWidth=1.45;
     cx.beginPath();
@@ -12888,7 +12887,7 @@ function stealthMarkers(){
       cx.moveTo(-6,0);cx.quadraticCurveTo(0,-7.2,6,0);cx.quadraticCurveTo(0,7.2,-6,0);cx.stroke();
       cx.beginPath();cx.arc(0,0,1.75,0,6.284);cx.fill()
     }
-    var f=tracking?1-e.lost/stealthMemory():heard?e.soundMark/(e.lured?4:2.5):alert;
+    var f=tracking?1-e.lost/stealthMemory():heard?e.soundMark/(e.soundSpan||2.5):alert;
     if(f>0){cx.lineWidth=1.65;cx.beginPath();cx.arc(0,0,9,-1.57,-1.57+6.28*Math.min(f,1));cx.stroke()}
     cx.restore()
   }
@@ -13473,6 +13472,531 @@ function benchButtons(r,ok,n,max){
   }).join("")+'</div>';
   return qty+'<button class="bt p w" data-a="make" data-i="'+CRS+'"'+(ok?'':' disabled')+'>'+
     (ok?(r.place?"설치":r.cat==="c"?"요리":"만들기")+(r.place?"":" ×"+r.n*n)+" · "+(Math.round(r.t*n*10)/10)+"초":"준비물을 확인하세요")+'</button>'
+}
+
+
+/* A committed attack has one origin, bearing and footprint. The floor
+   warning and the instant of contact both read this same snapshot. */
+var closeAttacks={
+  shade:  {wind:.52,half:.73},
+  runner: {wind:.43,half:.54},
+  brute:  {wind:.76,half:.97},
+  whisper:{wind:.55,half:.70},
+  archer: {wind:.50,half:.62}
+};
+function contactReach(e){return ET[e.t].r+(e.t==="brute"?.87:.67)}
+function contactAlert(e){
+  waitSpeed=1;
+  if(P.sleep)wake(e.nocking?"활시위 소리에 잠이 깼어요!":"바로 옆에서 인기척이 나요!");
+  if(PANEL==="bag")closePanel()
+}
+function contactHits(c,e){
+  var dx=P.x-c.x,dy=P.y-c.y;
+  return hyp(dx,dy)<=c.r&&Math.abs(angD(Math.atan2(dy,dx),c.a))<=c.half&&
+    meleeClear(c.x,c.y,P.x,P.y)&&meleeClear(e.x,e.y,P.x,P.y)
+}
+function contactHold(e,dt,pd){
+  e.grab-=dt;e.cd-=dt;
+  if(pd>contactReach(e)||!meleeClear(e.x,e.y,P.x,P.y)||G.over)e.grab=0;
+  if(e.grab>0&&e.cd<=0){e.at=.3;hurtP(e,1);e.grab=0}
+  if(e.grab<=0){e.grab=P.grabT=0;e.cd=Math.max(e.cd,1)}
+}
+function contactMelee(e,dt,dx,dy,pd,inReach,spd){
+  if(e.at>0||G.over)return true;
+  var c=e.contact;
+  if(c){
+    e.fa=c.a;e.wind=Math.max(0,e.wind-dt);
+    if(e.wind<=1e-6){
+      e.wind=0;e.contact=null;e.cd=e.t==="brute"?1.55:1.13;e.at=.30;
+      if(contactHits(c,e))hurtP(e,false,null,c.grab);
+      else if(pd<5)sfxAt("swing",e.x,e.y,.63)
+    }
+    return true
+  }
+  if(!e.seen||e.cd>0){e.lunge=0;return false}
+  var a=Math.atan2(dy,dx);
+  if(inReach){
+    e.lunge=0;
+    if(Number.isFinite(e.fa)&&Math.abs(angD(e.fa,a))>.74){
+      faceTo(e,a,dt*1.6);return true
+    }
+    var spec=closeAttacks[e.t];
+    e.swipes=(e.swipes||0)+1;
+    var grab=e.t!=="archer"&&e.t!=="runner"&&e.swipes%2===0&&!(P.grabT>0);
+    e.aim=e.fa=a;
+    e.contact={x:e.x,y:e.y,a:a,r:contactReach(e),half:grab?.50:spec.half,grab:grab};
+    e.windMax=e.wind=spec.wind+(grab?.18:0);
+    contactAlert(e);
+    foleyPlay(grab?"breath":e.t==="archer"?"boot":"drag",e.x,e.y,.94,
+              e.t==="brute"?.68:grab?.91:1.18,"windup",.12);
+    return true
+  }
+  // One short step on the initial bearing. A dash cannot turn into a hit.
+  if(e.lunge>0){
+    var step=spd*2.4*Math.min(dt,e.lunge),u=Math.cos(e.dashA),v=Math.sin(e.dashA);
+    e.lunge-=dt;
+    if(dx*u+dy*v<0||hitsSolid(e.x+u*step,e.y+v*step,ET[e.t].r))e.lunge=0;
+    else moveC(e,u*step,v*step,ET[e.t].r);
+    if(e.lunge<=0)e.restStep=.48;
+    return true
+  }
+  if(e.restStep>0)e.restStep-=dt;
+  else if(e.t!=="archer"&&pd>1.35&&pd<2.6&&Math.abs(angD(a,e.fa))<.56&&
+          Math.random()<dt*(e.t==="runner"?1.55:e.t==="brute"?.23:.56)&&meleeClear(e.x,e.y,P.x,P.y)){
+    e.lunge=.28;e.fa=e.dashA=a;sfxAt("lunge",e.x,e.y);return true
+  }
+  return false
+}
+function contactImpact(amount,from,label,blocked){
+  combatImpact(P,amount,blocked?"parry":"hurt",blocked);
+  var f=FX[FX.length-1];f.amount=label+(amount||"");f.from=from;f.max=.55
+}
+function contactDirection(f){
+  var t=f.t/f.max,a=f.from,r=1.12+.27*t;
+  cx.save();cx.lineCap="round";cx.globalAlpha=.98*(1-t*t);
+  cx.beginPath();
+  for(var i=-7;i<=7;i++){
+    var g=a+i*.06,d=r+(i===0?.12:0),x=P.x+Math.cos(g)*d,y=P.y+Math.sin(g)*d;
+    cx.lineTo(sx(x,y),sy(x,y)-8*Z)
+  }
+  cx.strokeStyle="#35140ebe";cx.lineWidth=3.9*Z;cx.stroke();
+  cx.strokeStyle=f.hue;cx.lineWidth=2*Z;cx.stroke();cx.restore()
+}
+function contactFans(){
+  for(var n=0;n<EN.length;n++){
+    var e=EN[n],c=e.contact;
+    if(!c||e.dead||!e.wind||e.fall>0||e.stun>0||!visE(e))continue;
+    var p=clamp(1-e.wind/e.windMax,0,1),risk=contactHits(c,e),warm=e.wind>.19;
+    var ink=risk?(warm?"#ffc071":"#ff6651"):"#deca95";
+    cx.save();cx.lineJoin="round";cx.lineCap="round";
+    var rim=new Path2D(),fan=new Path2D(),x=sx(c.x,c.y),y=sy(c.x,c.y);
+    fan.moveTo(x,y);
+    for(var i=-12;i<=12;i++){
+      var g=c.a+i*c.half/12,u=Math.cos(g)*c.r,v=Math.sin(g)*c.r;
+      var d=meleeFraction(c.x,c.y,c.x+u,c.y+v);
+      var a=sx(c.x+u*d,c.y+v*d),b=sy(c.x+u*d,c.y+v*d);
+      rim.lineTo(a,b);fan.lineTo(a,b)
+    }
+    fan.closePath();cx.globalAlpha=risk?.22+p*.21:.085;
+    cx.fillStyle=c.grab?"#f88b37":"#f3431e";cx.fill(fan);
+    cx.globalAlpha=risk?.94:.52;cx.strokeStyle="#2b160fd1";cx.lineWidth=2.9*Z;cx.stroke(rim);
+    cx.strokeStyle=ink;cx.lineWidth=1.4*Z;cx.stroke(rim);
+    cx.globalAlpha=risk?.78:.42;cx.lineWidth=.67*Z;cx.stroke(fan);
+    cx.translate(x,y);cx.scale(.04+.96*p,.04+.96*p);cx.translate(-x,-y);
+    cx.strokeStyle="#fff2c9";cx.lineWidth=1.1*Z;cx.stroke(rim);cx.restore()
+  }
+}
+// Keep the escape cue in the existing two lines even while sprinting.
+// The last pursuer determines when the player has actually escaped.
+var pursuitOwner=null,pursuitWasHot=false,pursuitUntil=0;
+function pursuitHud(){
+  var hot=0,tracking=0,time=0,probe=false,notice=0;
+  for(var i=0;i<EN.length;i++){
+    var e=EN[i];
+    if(e.dead)continue;
+    var d=hyp(e.x-P.x,e.y-P.y);
+    if(e.s==="chase"&&d<24){
+      if(e.seen)hot++;
+      tracking++;time=Math.max(time,stealthMemory()-(e.lost||0))
+    }else if(d<15){
+      if(e.peek)notice=Math.max(notice,e.aw||0);
+      if((e.s==="go"||e.s==="look")&&hyp(e.tx-P.x,e.ty-P.y)<7)probe=true
+    }
+  }
+  if(pursuitOwner!==P){pursuitOwner=P;pursuitWasHot=false;pursuitUntil=0}
+  if(pursuitWasHot&&!tracking)pursuitUntil=TM+1.65;
+  pursuitWasHot=!!tracking;
+  var title,sub,c,priority=true;
+  if(hot){c="r";title="추격 중";sub=hot+"명에게 발각"}
+  else if(tracking){c="cool";title="따돌리는 중";sub="남은 시간 "+(Math.ceil(time*10)/10).toFixed(1)+"초"}
+  else if(notice>.06){c="y";title="눈치채는 중";sub="의심 "+Math.floor(notice*100)+"%"}
+  else if(TM<pursuitUntil){c="cool";title="따돌렸어요";sub=probe?"근처 수색 중":"추격 종료"}
+  else if(probe){c="y";title="주변 수색 중";sub="조용히 이동"}
+  else{c="g";title="숨어 있음";sub=P.sneak?"살금살금":P.running?"달리면 들려요":"걷는 중";priority=false}
+  var el=$s("svstl");if(!el)return;
+  el.dataset.tracking=priority?"1":"";
+  setHtml("svstl",'<b class="'+c+'">'+title+'</b><small>'+sub+'</small>')
+}
+// Requiring a sliver on each side of the sightline prevents a single
+// diagonal pixel through a corner from exposing a hidden survivor.
+function sightOpen(e,d){
+  if(!stealthTrace(e.x,e.y,P.x,P.y,false))return false;
+  if(d<.15)return true;
+  var u=(P.y-e.y)*.075/d,v=(e.x-P.x)*.075/d;
+  return !!(stealthTrace(e.x+u,e.y+v,P.x+u,P.y+v,false)&&
+    stealthTrace(e.x-u,e.y-v,P.x-u,P.y-v,false))
+}
+
+
+/* Close combat needs room for a hand, not a zero-width line through a jamb.
+   Return the first contact along a short segment. Treat both directions and
+   both sides of a tile identically. Call after the attack's range check. */
+function meleeFraction(x0,y0,x1,y1){
+  if(!Number.isFinite(x0+y0+x1+y1))return 0;
+  var h=.08,dx=x1-x0,dy=y1-y0,first=1;
+  var l=Math.floor(Math.min(x0,x1)-h),r=Math.floor(Math.max(x0,x1)+h);
+  var b=Math.floor(Math.min(y0,y1)-h),t=Math.floor(Math.max(y0,y1)+h);
+  for(var y=b;y<=t;y++)for(var x=l;x<=r;x++){
+    if(!solidXY(x,y))continue;
+    var entry=0,exit=1;
+    if(dx){
+      var a=(x-h-x0)/dx,c=(x+1+h-x0)/dx;
+      entry=Math.max(entry,Math.min(a,c));exit=Math.min(exit,Math.max(a,c))
+    }
+    if(dy){
+      var u=(y-h-y0)/dy,v=(y+1+h-y0)/dy;
+      entry=Math.max(entry,Math.min(u,v));exit=Math.min(exit,Math.max(u,v))
+    }
+    if(entry<=exit)first=Math.min(first,entry,.999999);
+  }
+  return first
+}
+function meleeClear(x0,y0,x1,y1){return meleeFraction(x0,y0,x1,y1)===1}
+var finishReach=1.66,pushReach=1.4;
+function canFinish(e,aim,half){
+  if(!e||e.dead||!(e.fall>0))return false;
+  var dx=e.x-P.x,dy=e.y-P.y;
+  return hyp(dx,dy)<=finishReach&&Math.abs(angD(Math.atan2(dy,dx),aim))<=half&&
+    meleeClear(P.x,P.y,e.x,e.y)
+}
+function handTrace(a,r){
+  var dx=r*Math.cos(a),dy=r*Math.sin(a),t=meleeFraction(P.x,P.y,P.x+dx,P.y+dy);
+  var x=P.x+t*dx,y=P.y+t*dy;
+  return [sx(x,y),sy(x,y),r*t]
+}
+// Freeze occlusion at impact. A door closing after contact must not redraw
+// the previous swing or let its trail appear through the wall.
+function handStops(aim,half,r){
+  var n=36,cuts=null;
+  for(var i=0;i<=n;i++){
+    var a=aim+half*(2*i/n-1);
+    var t=meleeFraction(P.x,P.y,P.x+r*Math.cos(a),P.y+r*Math.sin(a));
+    if(t<1){
+      if(!cuts)cuts=new Float32Array(n+1).fill(1);
+      cuts[i]=t
+    }
+  }
+  return cuts
+}
+function handRadius(f,t){
+  if(!f.cuts)return 1;
+  var u=clamp((1+t)*.5,0,1)*(f.cuts.length-1),i=Math.floor(u),j=Math.ceil(u);
+  return f.cuts[i]*(1-(u-i))+f.cuts[j]*(u-i)
+}
+// Test near misses against visible bodies only. Never disclose someone
+// behind a wall or outside the survivor's vision cone.
+function handHint(aim,arc,reach,finish){
+  var dist=Infinity,msg="";
+  for(var i=0;i<EN.length;i++){
+    var e=EN[i];if(e.dead||!visE(e)||!!(e.fall>0)!==!!finish)continue;
+    var dx=e.x-P.x,dy=e.y-P.y,gap=hyp(dx,dy)-(finish?0:ET[e.t].r);
+    if(gap>=dist||gap>reach+1.15||Math.abs(angD(Math.atan2(dy,dx),aim))>Math.min(.62,arc))continue;
+    dist=gap;msg=!meleeClear(P.x,P.y,e.x,e.y)?"가로막힘":gap>reach?"거리 부족":""
+  }
+  return msg
+}
+function handMiss(aim,arc,r,finishing){
+  var msg=handHint(aim,arc,r,finishing);
+  if(msg)P.missCue={until:TM+.46,text:msg}
+}
+function handSweep(aim,arc,range,hue,steady){
+  var prev=null;
+  for(var i=0;i<=24;i++){
+    var p=handTrace(aim+arc*(i/12-1),range);
+    if(prev){
+      var blocked=Math.min(prev[2],p[2])<range-.002;
+      cx.beginPath();cx.moveTo(prev[0],prev[1]);cx.lineTo(p[0],p[1]);
+      cx.strokeStyle="#10130fac";cx.lineWidth=3;cx.stroke();
+      cx.strokeStyle=blocked?"#ef9565":steady?hue:"#ede7dba9";cx.lineWidth=blocked?1.7:1.2;cx.stroke()
+    }
+    prev=p
+  }
+}
+
+
+/* A projectile and its warning use one ray. A survivor's .238 world radius
+   and .022 of shaft clearance determine the full width of a dangerous lane. */
+var volleyRadius=.26;
+function volleyLength(x,y,dx,dy,len){
+  var ox=-dy*.022,oy=dx*.022;
+  var result=1;
+  for(var i=-1;i<=1;i++){
+    var a=x+i*ox,b=y+i*oy;
+    if(solidXY(Math.floor(a),Math.floor(b)))return 0;
+    result=Math.min(result,strikeFraction(a,b,a+len*dx,b+len*dy))
+  }
+  return len*result
+}
+// Exact first contact with a disk. Test the entire travelled segment,
+// including at low frame rates and when a shot starts next to the target.
+function volleyContact(x,y,dx,dy,len,o,r){
+  var ex=o.x-x,ey=o.y-y,along=ex*dx+ey*dy,cross=ex*dy-ey*dx;
+  if(along < -r||along>len+r||Math.abs(cross)>r)return Infinity;
+  var push=Math.sqrt(Math.max(0,r*r-cross*cross));
+  if(along+push<0||along-push>len)return Infinity;
+  var at=Math.max(0,along-push);
+  return clearStrike(x+at*dx,y+at*dy,o.x,o.y)?at:Infinity
+}
+function volleyFirst(x,y,dx,dy,len,visible){
+  var first=null,best=Infinity;
+  for(var i=0;i<EN.length;i++){
+    var e=EN[i];if(e.dead||visible&&!visE(e))continue;
+    var at=volleyContact(x,y,dx,dy,len,e,ET[e.t].r+.10);
+    if(at<best){best=at;first=e}
+  }
+  return first?{foe:first,at:best}:null
+}
+function volleyBearing(target,aim,guided,tx,speed,steady){
+  if(!target)return aim;
+  var correction=!guided||tx!=null?.14:FOCUS.touch?.075:0;
+  if(!correction)return aim;
+  var lead=hyp(target.x-P.x,target.y-P.y)/speed*Math.min(3,target.vel||0)*(.5+.5*steady);
+  if(target.fall>0||target.stun>0)lead=0;
+  var intercept=Math.atan2(target.y-P.y+target.mvy*lead,target.x-P.x+target.mvx*lead);
+  return aim+clamp(angD(intercept,aim),-correction,correction)
+}
+function volleySpread(steady,trained){
+  return (.008+.205*(1-steady)*(1-steady))*(challenge()==="story"?.62:trained?.82:1)
+}
+function volleyStep(f,dt){
+  if(f.roman&&(!romanSurface()||G.over))return true;
+  var speed=hyp(f.vx,f.vy);if(!speed)return true;
+  var dx=f.vx/speed,dy=f.vy/speed,step=speed*dt;
+  var stop=volleyLength(f.x,f.y,dx,dy,step);
+  var first=f.roman?null:volleyFirst(f.x,f.y,dx,dy,stop,false);
+  var hit=f.roman?volleyContact(f.x,f.y,dx,dy,stop,P,volleyRadius):first?first.at:Infinity;
+  if(hit!==Infinity&&(stop===step||hit<stop)){
+    f.x+=dx*hit;f.y+=dy*hit;
+    if(f.roman){
+      hurtP(f.roman,false,f);
+      noise(f.x,f.y,3,f.roman.id);
+    }else{
+      var e=first.foe,crit=f.precision||Math.random()<.06+.1*(f.steady||0)+.02*skill("fight");
+      hitE(e,Math.round(f.dmg*(crit?1.62:1)),1.08,crit,f.precision?"precision":f.am);
+      if(!e.dead){
+        e.stun=Math.max(e.stun,f.stun||.5);
+        if(f.originX!=null){e.seen=0;e.tx=f.originX;e.ty=f.originY;e.lk=0}
+      }
+      dropAmmo(f,f.x,f.y,.6);noise(f.x,f.y,3.8);addXP("fight",1)
+    }
+    return true
+  }
+  if(f.roman&&!f.passed){
+    var near=(P.x-f.x)*dx+(P.y-f.y)*dy;
+    if(near>=0&&near<=stop){
+      f.passed=true;
+      var u=f.x+dx*near,v=f.y+dy*near;
+      if(hyp(P.x-u,P.y-v)<1.3&&clearStrike(u,v,P.x,P.y))sfxAt("flyby",u,v,.89)
+    }
+  }
+  if(stop<step){
+    var travel=Math.max(0,stop-.002);
+    f.x+=travel*dx;f.y+=travel*dy;
+    if(!f.roman)dropAmmo(f,f.x,f.y,.85);
+    sfxAt("tock",f.x,f.y,.7);noise(f.x,f.y,4,f.roman&&f.roman.id);
+    if(VIS[I(f.x|0,f.y|0)]===VST||hyp(P.x-f.x,P.y-f.y)<2){
+      FX.push({k:"shaft",x:f.x,y:f.y,t:0,max:f.am==="stone"?.21:.64,am:f.am,dx:dx,dy:dy})
+    }
+    return true
+  }
+  f.x+=step*dx;f.y+=step*dy;
+  return false
+}
+// Place the corridor under the feet. Its endpoints respect solid cover.
+// Striping and arrowheads communicate lock without relying on color alone.
+function romanWarning(e){
+  if(P.sleep||G.over)return;
+  var dx=Math.cos(e.aim),dy=Math.sin(e.aim),locked=e.lineX!=null;
+  var x=locked?e.lineX:e.x,y=locked?e.lineY:e.y;
+  var dist=volleyLength(x,y,dx,dy,e.reach),start=0;
+  if(dist<=.15)return;
+  if(!visE(e)){
+    var along=(P.x-x)*dx+(P.y-y)*dy;
+    if(along<-.26||along>dist+.26||Math.abs((P.x-x)*dy-(P.y-y)*dx)>2.4)return;
+    start=Math.max(0,along-3.2)
+  }
+  var v=volleyContact(x,y,dx,dy,dist,P,volleyRadius)!==Infinity;
+  volleyLane(x+start*dx,y+start*dy,dx,dy,dist-start,locked,v,locked?1-e.wind/e.lock:0);
+}
+function volleyLane(x,y,dx,dy,length,locked,threat,phase){
+  if(length<=0)return;
+  var z=Z,ox=-dy*volleyRadius,oy=dx*volleyRadius;
+  var a=sx(x,y),b=sy(x,y),u=sx(x+dx*length,y+dy*length),v=sy(x+dx*length,y+dy*length);
+  var w=(ox-oy)*HW,h=(ox+oy)*HH;
+  var ink=locked?threat?"#ff7150":"#e7a47e":"#ffcd79";
+  cx.save();cx.globalAlpha=locked?(threat?.99:.61):.75;
+  if(locked){
+    cx.beginPath();cx.moveTo(a-w,b-h);cx.lineTo(u-w,v-h);cx.lineTo(u+w,v+h);cx.lineTo(a+w,b+h);cx.closePath();
+    cx.fillStyle=threat?"#ee532c3b":"#ec7e5121";cx.fill();
+    cx.strokeStyle=threat?"#ffaf8955":"#e59c7744";cx.lineWidth=.9;cx.stroke()
+  }else cx.setLineDash([3*z,3*z]);
+  cx.beginPath();cx.moveTo(a,b);cx.lineTo(u,v);
+  cx.strokeStyle="rgba(35,14,7,.82)";cx.lineWidth=3;cx.stroke();
+  cx.strokeStyle=ink;cx.lineWidth=1.45;cx.stroke();cx.setLineDash([]);
+  var len=hyp(u-a,v-b);
+  cx.translate(a,b);cx.rotate(Math.atan2(v-b,u-a));
+  for(var i=0;i<2;i++){
+    var at=(locked?.11+phase*.20:.16)*len+i*len*.37;
+    if(at<6*z||at>len-3*z)continue;
+    cx.beginPath();cx.moveTo(at-3.5*z,-2.2*z);cx.lineTo(at,0);cx.lineTo(at-3.5*z,2.2*z);
+    cx.strokeStyle="#351d16";cx.lineWidth=3.4;cx.stroke();
+    cx.strokeStyle=ink;cx.lineWidth=1.8;cx.stroke()
+  }
+  cx.restore()
+}
+function volleyDraw(f,x,y){
+  var dx=f.vx-f.vy,dy=(f.vx+f.vy)*.5,z=Z;
+  cx.save();
+  // A travelling shadow ties the elevated arrow sprite to its floor contact.
+  cx.translate(x,y);cx.rotate(Math.atan2(dy,dx));cx.scale(z,z);
+  cx.fillStyle="#150e0b66";cx.fillRect(-9,-.65,10,1.3);cx.restore();
+  cx.save();cx.translate(x,y-17*z);cx.rotate(Math.atan2(dy,dx));cx.scale(z,z);
+  cx.fillStyle=f.roman?"rgba(255,116,77,.81)":"rgba(255,247,195,.46)";
+  cx.beginPath();cx.moveTo(-22,0);cx.lineTo(0,-1.65);cx.lineTo(0,1.65);cx.fill();
+  if(f.am==="stone"){circ(0,0,2.3,"#43382f");circ(-.5,-.75,1.36,"#f1dcbd")}
+  else volleyShaft(f.roman);
+  cx.restore()
+}
+function volleyShaft(red){
+  cx.fillStyle="#422819";cx.fillRect(-14,-1.1,12,2.2);
+  cx.fillStyle=red?"#ff936e":"#ffdfa4";cx.fillRect(-14,-.58,12,1.16);
+  cx.beginPath();cx.moveTo(-10,0);cx.lineTo(-13,-1.85);cx.lineTo(-16,-1.85);cx.lineTo(-14,0);cx.lineTo(-16,1.85);cx.lineTo(-13,1.85);cx.fill();
+  cx.fillStyle="#fff8e4";cx.beginPath();cx.moveTo(0,0);cx.lineTo(-4,-1.8);cx.lineTo(-4,1.8);cx.fill()
+}
+function volleyImpact(f,x,y){
+  cx.save();cx.translate(x,y-17*Z);cx.rotate(Math.atan2((f.dx+f.dy)*.5,f.dx-f.dy));cx.scale(Z,Z);
+  cx.globalAlpha=clamp(3*(1-f.t/f.max),0,1);
+  if(f.am!=="stone"){
+    cx.rotate(Math.sin(f.t*93)*.092*Math.exp(-f.t*14));volleyShaft(false)
+  }
+  if(f.t<.17){
+    var t=f.t/.17;
+    cx.globalAlpha=1-t;cx.fillStyle="#ffe1a5";
+    for(var i=-1;i<=1;i++)cx.fillRect(-t*(i?5:8),i*t*6,2,1.3)
+  }
+  cx.restore()
+}
+
+
+// Decorative moonlight only. It never reveals a tile or changes stealth.
+var moonCast={x:0,y:0,power:0},sillGlow=[];
+function moonPath(h){
+  moonCast.power=0;
+  if(h>=6&&h<19||bloodNight()||wxK()||skyId()==="sDust")return;
+  var angle=.78+.055*(h<6?h:h-24);
+  moonCast.x=2.8*Math.cos(angle);moonCast.y=2.8*Math.sin(angle);
+  moonCast.power=.39*clamp((nightK()-.5)*2,0,1)
+}
+// Sample both edges just inside the wall. Stop short of corners, internal
+// walls and closed doors. Short paths cannot escape the room's footprint.
+function sillDepth(x,y,horiz,dx,dy,b){
+  x+=horiz?.5:dx>0?1:0;
+  y+=horiz?dy>0?1:0:.5;
+  var ax=horiz?.49:0,ay=horiz?0:.49;
+  for(var i=1;i<=20;i++){
+    var u=x+dx*i*.0825,v=y+dy*i*.0825;
+    if(u-ax<b.x0+1||u+ax>=b.x1||v-ay<b.y0+1||v+ay>=b.y1||
+       opaque(I(u-ax|0,v-ay|0))||opaque(I(u+ax|0,v+ay|0)))return (i-1)*.0825
+  }
+  return 1.65
+}
+function paneGlow(id){
+  if(sillGlow[id])return sillGlow[id];
+  var c=document.createElement('canvas');c.width=c.height=80;
+  var q=c.getContext('2d'),g=q.createRadialGradient(40,40,1,40,40,40);
+  g.addColorStop(0,id?'#d3eaff':'#ffefb8');
+  g.addColorStop(.37,id?'#93c5ff80':'#ffcd7080');
+  g.addColorStop(1,id?'#739eff00':'#ffbd5600');
+  q.fillStyle=g;q.fillRect(0,0,80,80);
+  return sillGlow[id]=c
+}
+// Draw in wall depth order, before nearer objects, actors, and combat cues.
+// Local origin sits on the centre of the actual window pane.
+function windowAir(x,y,side,px,py,b,cast){
+  if(side?x!==b.x0:y!==b.y0)return;
+  var moon=cast===moonCast;
+  var dx=cast.x,dy=cast.y,across=side?dx:dy;
+  if(across<=.14||cast.power<=.02||wxK()||skyId()==="sDust")return;
+  var depth=Math.min(.87,sillDepth(x,y,!side,dx,dy,b));
+  if(depth<.2)return;
+  var strength=cast.power*Math.min(across,1)*Math.min(depth*2,1)*(.64+.36*visionKnown[I(x,y)]);
+  var dir=side?-1:1,endX=(dx-dy)*17*depth,endY=(dx+dy)*8.5*depth+24;
+  cx.save();cx.translate(px-dir*8.5*Z,py-19.75*Z);cx.scale(Z,Z);
+  cx.globalAlpha=strength*1.35;
+  cx.drawImage(paneGlow(moon?1:0),-21,-21,42,42);
+  var light=cx.createLinearGradient(0,-6,endX,endY);
+  light.addColorStop(0,moon?'#d2efff':'#fff3c4');
+  light.addColorStop(.5,moon?'#a0d0ff73':'#ffdc8d73');
+  light.addColorStop(1,moon?'#92bfff00':'#ffcc7900');
+  cx.fillStyle=light;cx.globalAlpha=strength*.81;
+  cx.beginPath();
+  for(var i=0;i<3;i++){
+    var u=i*4-5.65,v=u+3.32;
+    cx.moveTo(dir*u,-5+u*.5);cx.lineTo(dir*v,-5+v*.5);
+    cx.lineTo(endX+dir*v,endY+v*.5);cx.lineTo(endX+dir*u,endY+u*.5);cx.closePath()
+  }
+  cx.fill();
+  if(!(stillView&&stillView.matches)){
+    cx.fillStyle=moon?'#e4f9ff':'#fff9dc';
+    var time=TM*.1+hash2(x,y);
+    for(i=0;i<9;i++){
+      var t=(time*(.58+i*.093)+i*.361)%1;
+      var drift=4.8*Math.sin(i*2.4+time*5);
+      cx.globalAlpha=Math.min(1,strength*2.1)*Math.sin(Math.PI*t);
+      cx.fillRect(endX*t+drift,endY*t+4*Math.sin(i+time*7),.83,.83)
+    }
+  }
+  cx.restore()
+}
+
+
+// Track an observed position only. Looking away or closing a door freezes
+// that point immediately, even if the player keeps moving on the far side.
+function loseSight(e,dt){
+  e.seen=e.probes=0;
+  e.lost=(e.lost||0)+dt;
+  if(e.lost<stealthMemory())return;
+  hordeGo(e,e.tx,e.ty,.75,0);
+  e.aw=.12;e.hear=0
+}
+// Accumulate time the player was actually exposed. Previously the first
+// glance credited an entire future sampling interval, even behind cover.
+function noticePlayer(e,pd,dt){
+  var tracking=e.s==="chase";
+  if(!tracking&&pd>12&&!e.peek&&!e.aw)return false;
+  var range=sightR(e),visible=canSee(e,pd,range);
+  if(tracking){
+    if(visible){
+      e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=0
+    }else loseSight(e,dt);
+    return false
+  }
+  e.seen=0;
+  if(!visible){
+    stealthGlimpse(e);
+    e.aw=Math.max(0,(e.aw||0)-dt*.81);
+    return false
+  }
+  e.peek=true;e.peekX=P.x;e.peekY=P.y;
+  var mode=challenge(),rate=1.18-.83*pd/range;
+  var side=Math.abs(angD(Math.atan2(P.y-e.y,P.x-e.x),e.fa||0))/(FOVA[e.t]||1);
+  rate*=1-.48*clamp((side-.48)/.52,0,1);
+  if(P.sneak)rate*=.56;
+  else if(P.running)rate*=1.36;
+  if(P.mv<.1)rate*=.86;
+  if(e.s==="go"||e.s==="look")rate*=1.09;
+  if(pd<1.8)rate=Math.max(rate,(P.sneak?.65:1.1)+(1.8-pd)*1.45);
+  rate*=mode==="story"?.8:mode==="hard"?1.14:1;
+  e.aw=Math.min(1,(e.aw||0)+Math.min(dt,.067)*rate);
+  return e.aw>=1
+}
+
+
+// A shriek is a loud report at the screamer, never a second player noise.
+// Use the same source id as door strikes so patrols cannot call one another
+// back indefinitely. The source attenuation in noise() also applies here.
+function hordeShriek(e){
+  noise(e.x,e.y,12,e.id);
 }
 
 window.__sv={get G(){return G},get P(){return P},get EN(){return EN},get OB(){return OB},get BL(){return BL},get st(){return st},get fl(){return fl},I:I,newGame:beginJourney,attack:attack,give:give,findCtx:findCtx,get CTX(){return CTX},saveGame:saveGame,IN:IN,update:update,get STATE(){return STATE},onHour:onHour,spawnE:spawnE,openBag:openBag,openCraft:openCraft,openPray:openPray,openMap:openMap,openMenu:openMenu,openLoot:openLoot,computeVis:computeVis,get GI(){return GI},draw:draw,closePanel:closePanel,readVerse:readVerse,equipIt:equipIt,die:die,ending:ending,trySleep:trySleep,hud:hud,get FX(){return FX},get lck(){return lck},spawnForage:spawnForage,igniteNear:igniteNear,quake:quake,rollEvents:rollEvents,PF:PF,ecost:ecost,stepField:stepField,updPF:updPF,get bid(){return bid},get shp(){return shp},get bhp(){return bhp},RC:RC,craft:craft,canCraft:canCraft,useIt:itAct,journeyPath:journeyPath,journeyHUD:journeyHUD,findCtxAll:function(){findCtx();return CTX},get TICK(){return 0},doAct:function(){if(P.act){P.act.t=P.act.d}},VS:VS,IT:IT,harpAct:harpAct,prayAct:prayAct,onHourAll:onHour,mkObj:mkObj,showModes:showModes};
