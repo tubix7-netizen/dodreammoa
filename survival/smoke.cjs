@@ -24,7 +24,7 @@ function tests(){
     delete sv.g.ev.journey;
     loadGame(sv);
     sessionStart(false);
-    assert.equal(P.eq.main.id,'stick');
+    assert.equal(P.eq.main,null);assert.equal(weapon().dmg,0);
     assert.equal(G.ev.journey.phase,'call');
     assert.equal(P.x,sv.p.x);
     assert.equal(EN.length,sv.en.length);
@@ -94,7 +94,12 @@ console.log('all combat checks passed');
     newGame("inf");
     assert.equal(P.hot.filter(Boolean).length,new Set(P.hot.filter(Boolean)).size);
     assert.equal(G.ev.districts.sites.length,6);
-    assert.equal(cnt("stone"),job==="shepherd"?10:3);
+    assert.equal(cnt("stone"),0);
+    assert.equal(P.eq.main,null);assert.equal(P.eq.off,null);
+    assert(!P.inv.some(it=>IT[it.id].c==="w"));
+    assert(!P.hot.some(id=>id&&IT[id].c==="w"));
+    assert.equal(G.ev.camp.crew.length,3);
+    assert(!armedForStrike());
     if(job==="medic")assert.equal(cnt("bandage"),3);
     if(job==="scout")assert.equal(P.eq.back.id,"pack");
     if(job==="carpenter")assert.equal(skill("carp"),2);
@@ -117,7 +122,7 @@ console.log('all combat checks passed');
   die("검은 무리");assert(hasSave().g.ev.fallen);
   hideScr=()=>{};contGame();assert.equal(G.seed,originalSeed);
   assert.equal(G.ev.packs.length,1);assert.deepEqual(G.ev.packs[0].items,oldPack);
-  assert.equal(P.hp,100);assert.equal(P.inv.length,1);assert.equal(medCount(),0);
+  assert.equal(P.hp,100);assert.equal(P.inv.length,0);assert(!armedForStrike());assert.equal(medCount(),0);
   saveGame();loadGame(hasSave());sessionStart(false);
   assert.equal(G.ev.packs.length,1);assert.equal(profile().deaths,1);
   profile().death="last";die("상처");assert.equal(hasSave(),null);
@@ -145,5 +150,36 @@ console.log('all combat checks passed');
   assert(plan.left>0&&plan.n+plan.left===100);assert.equal(stack.n,100);
   assert.equal(window.__svErr,undefined);assert.equal(window.__svSaveErr,undefined);
   console.log("Profiles, districts, legacy, AI, time, wounds, weather, crops and carry limits passed");
+  // Carrying a weapon is not enough. Primary and secondary inputs are
+  // non-lethal without a weapon in the main hand, even on a downed foe.
+  for(const offhand of [null,"lamp","shield"]){
+    reset();const stick=P.eq.main;unEq(stick);
+    if(offhand)P.eq.off=give(offhand);
+    let e=spawnE("shade",P.x+.85,P.y,"chase");e.wind=.25;computeVis();
+    attack(e.x,e.y);assert(P.shoveT>0&&e.fall>0);
+    ATKH=true;ticks(1.1);ATKH=false;
+    e.fall=1.3;P.shoveCd=0;shove();ticks(.32);attack(e.x,e.y,e);ticks(.27);
+    assert.equal(e.hp,30);assert.equal(G.stats.kills,0);assert(!P.strike);
+    P.eq.main=stick;assert(armedForStrike());
+  }
+  reset();enemy=spawnE("shade",P.x+.85,P.y,"chase");computeVis();
+  attack();unEq(P.eq.main);ticks(.2);assert.equal(enemy.hp,30);
+  // Swapping the two journeys must be reversible, with older armed saves preserved.
+  setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};
+  newGame("d40");P.eq.main=give("staff");const first=G.seed;
+  trainState().picks.fight=1;saveGame();
+  newGame("d7");const second=G.seed;
+  assert.equal(previousJourney().seed,first);assert.notEqual(first,second);
+  assert(!armedForStrike());assert(!talent("fight",0));
+  showTitle=()=>{STATE="title"};showTitle();swapJourney();
+  assert.equal(G.seed,first);assert.equal(P.eq.main.id,"staff");
+  assert.equal(previousJourney().seed,second);assert(talent("fight",0));
+  showTitle();swapJourney();assert.equal(G.seed,second);assert(!armedForStrike());
+  const held=localStorage.setItem;
+  localStorage.setItem=()=>{throw Error("No space")};
+  newGame("inf");assert.equal(hasSave().seed,second);assert.equal(previousJourney().seed,first);
+  localStorage.setItem=held;
+  console.log("Unarmed shove, equipment, talents and previous journey passed");
+
 }
 vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, '('+tests.toString()+')();\n})();'),dom);

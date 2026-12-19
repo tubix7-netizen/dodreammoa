@@ -15,7 +15,8 @@ def embed(path):
     return "data:image/webp;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 assets = {f.stem: embed(f) for f in (here / "art").glob("*.webp")}
-css = css.replace('art/valley.webp', assets.pop('valley'))
+for name in ('valley', 'profiles'):
+    css = css.replace('art/' + name + '.webp', assets.pop(name))
 js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
 for stem in assets:
     js = js.replace(f'"survival/art/{stem}.webp"', f'embeddedArt[{json.dumps(stem)}]')
@@ -34,8 +35,8 @@ body{{margin:0;background:#071419}}
 button{{font:inherit}}
 button:disabled{{opacity:.45}}
 button.w{{width:100%}}
-#sv .sv-back{{display:none}}
 {css}
+#sv .sv-back{{display:none}}
 </style>
 </head>
 <body><main id="sv"></main>
