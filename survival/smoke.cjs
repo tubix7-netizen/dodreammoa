@@ -336,6 +336,171 @@ console.log('all combat checks passed');
   }finally{document.getElementById=getNode;closePanel()}
   console.log("Well contamination, separate water supplies, drink safety and filtering passed");
 
+  function testChronicle(){
+    // Check the draw order separately for the two decks. Searches use fixed windows.
+    const primary=[...townList,...skyList].filter(x=>x.id!=="search");
+    const calendars=new Set(),seenIds=new Set();
+    for(let seed=0;seed<100;seed++){
+      const searches=[],events=[],jobs=[];
+      for(let d=1;d<=40;d++){
+        const {active,errand}=chroniclePlan(seed,d);
+        if(d===1){assert.equal(active.id,"rest");assert(errand)}
+        for(const e of [active,errand]){
+          if(!e)continue;
+          assert.equal(Math.floor(e.start/DAYMIN)+1,d);
+          assert(e.end>e.start&&Number.isInteger(e.seed));
+          assert.equal(e.rank,Math.floor((d-1)/8));
+          if(e.id==="search"){
+            assert(e===active&&d>=(searches.at(-1)||0)+4);searches.push(d);continue
+          }
+          const [pool,draws]=e===active?[primary,events]:[errandList,jobs];
+          const unlocked=pool.filter(def=>def.min<=d);
+          assert(unlocked.some(def=>def.id===e.id),e.id+" locked on day "+d);
+          const gap=Math.min(6,unlocked.length-1);
+          if(gap)assert(!draws.slice(-gap).includes(e.id),"early repeat of "+e.id);
+          draws.push(e.id);seenIds.add(e.id);
+        }
+      }
+      assert.equal(searches.length,7);assert.equal(searches.at(-1),40);
+      calendars.add(JSON.stringify([events,jobs,searches]));
+    }
+    assert(calendars.size>=90);
+    for(const def of [...primary,...errandList])assert(seenIds.has(def.id),def.id);
+
+    newGame("d40",418);
+    function at(time){
+      G.T=time;G.lh=Math.floor(time/60);chronicleTick(.05,.05*GMS);
+      return G.ev.chronicle;
+    }
+    const firstDay=chroniclePlan(G.seed,1);
+    assert(!at(firstDay.active.start-1).active);
+    assert.equal(at(firstDay.active.start).active.id,"rest");
+    assert.equal(at(firstDay.errand.start).errand.id,firstDay.errand.id);
+    assert(!at(firstDay.errand.end).errand);
+    const raid=[4,5,6].map(d=>chroniclePlan(G.seed,d).active).find(e=>e.id==="search");
+    assert(!at(raid.start-1).active);
+    assert.equal(at(raid.start).active.id,"search");
+    const squads=()=>raidSurface().EN.filter(e=>e.raid).map(e=>e.raid).sort();
+    const original=squads();assert(original.length);
+    // A reload must neither lose nor double the teams, including from underground.
+    for(const below of [false,true]){
+      if(below)caveEnter(false);
+      saveGame();loadGame(hasSave());sessionStart(false);
+      assert.equal(inCave(),below);assert.equal(at(G.T).active.end,raid.end);
+      assert.deepEqual(squads(),original);
+      if(below)assert(!EN.some(e=>e.raid));
+    }
+    assert(!at(raid.end).active);assert.equal(squads().length,0);
+    caveLeave();assert.equal(at(raid.end+1).escaped,1);
+    assert.equal(squads().length,0);
+    const later=chroniclePlan(G.seed,120).active;
+    assert.equal(later.id,"search");assert.equal(later.rank,4);
+    assert(later.start>=119*DAYMIN);assert(!at(later.start).active);
+    G.mode="inf";assert.equal(at(later.start).active.start,later.start);
+    assert.deepEqual(chroniclePlan(G.seed,1),firstDay);
+    assert.notEqual(chroniclePlan(G.seed,41).active.seed,firstDay.active.seed);
+    console.log("Calendar variety, search patrols, cave reload and endless events passed");
+  }
+  testChronicle();
+
+
+  function testSkies(){
+    newGame("d40",68);
+    EN=[];G.ev.chronicle={};G.T=14*DAYMIN+12*60;G.lh=G.T/60|0;
+    function start(id){
+      const e={id,seed:7,rank:4,start:G.T,end:G.T+300};
+      G.ev.chronicle.active=e;skyStart(e,4);return e;
+    }
+    P.x=P.y=48.5;
+    const k=I(48,48),t=I(49,48),tree=OB.find(o=>o.t==="ftree");
+    tree.rp=G.T+240;
+    const base=growYield(k,{id:"barley"});start("sBloom");
+    assert.equal(tree.rp,G.T);assert.equal(growYield(k,{id:"barley"}),base+2);
+    const heat=start("sHeat"),water=P.thi;
+    skyTick(heat,1,5);assert(P.thi<water);
+    st[t]=TREE;const shaded=P.thi;skyTick(heat,1,5);assert.equal(P.thi,shaded);st[t]=0;
+    start("sMist");assert.equal(wxK(),"fog");P.sneak=true;assert(skyEnemySight()<1);P.sneak=false;
+    start("sFrost");assert(skyStepNoise()>1);climateTick(1,180);assert(climateState().warm<36);
+    start("sWind");assert(skyStepWind(1,-1)>1);assert(skyStepWind(-1,1)<1);
+    const dust=start("sDust"),stamina=P.sta;
+    P.running=true;skyTick(dust,1,5);assert(P.sta<stamina);P.running=false;
+    start("sRain");const basket=OB.find(o=>o.basket);
+    rainCatch(9);assert.equal(basket.w,1);
+    caveEnter(false);assert.equal(wxK(),"");rainCatch(9);caveLeave();assert.equal(basket.w,2);
+    const shoal=start("sShoal");P.x=P.y=48.5;fl[t]=WATER;
+    for(let i=0;i<3;i++){skyHandFish(t)();finishTask()}
+    assert.equal(shoal.hand,0);assert.equal(cnt("fish"),3);
+    give("net");fishF(t)();finishTask();assert.equal(cnt("fish"),6);
+    skyEnd(shoal);G.T=shoal.end;assert.equal(skyId(),"");
+  }
+  testSkies();
+
+  function testTown(){
+    newGame("d40",99);
+    EN=[];P.x=P.y=48.5;
+    function start(id){
+      const e=chronicleReady().active={id,seed:7,rank:4,start:G.T,end:G.T+300};
+      townStart(e);
+      if(e.room){P.x=e.point.x;P.y=e.point.y;assert.equal(bid[countryCell(P)],e.building)}
+      return e
+    }
+    const toll=start("toll");townTick(toll,.05,.2);
+    const guards=()=>EN.filter(a=>a.post===toll.start&&!a.dead);
+    const posts=()=>new Set(guards().map(a=>[a.postX,a.postY].join(',')));
+    assert.equal(posts().size,2);
+    saveGame();loadGame(hasSave());sessionStart(false);assert.equal(posts().size,2);
+    G.T+=40;const current=chronicleEvent();assert.equal(current.id,"toll");
+    const post=townGate(current.second);EN=EN.filter(a=>a.postX!==post.x||a.postY!==post.y);
+    assert.equal(posts().size,1);townTick(current,.05,.2);assert.equal(posts().size,2);
+    townEnd(current);assert(!guards().length);EN=[];
+    const harvest=start("harvest"),before=cnt("barley");
+    townTick(harvest,.05,14);assert(!harvest.collected);
+    townTick(harvest,.05,1);townTick(harvest,.05,30);assert.equal(cnt("barley"),before+3);
+    const forge=start("forge");give("stick",1);
+    const item=P.inv.find(it=>it.id==="stick");item.c=1;
+    townTick(forge,.05,20);assert.equal(item.c,IT.stick.dur);
+    const care=start("care");P.hp=50;P.bleed=0;provisionState().ill=50;
+    townTick(care,.05,10);assert(P.hp>50);assert.equal(provisionState().ill,0);
+    start("watch");assert.equal(townVolume(48,48),2);assert.equal(townVolume(48,48,1),1);
+    start("pulse");townPrayer();assert(townVolume(P.x,P.y)<1);
+    const whisper=start("whisper");townPrayer();assert.equal(whisper.peace,G.T+120);
+    const spoil=start("spoil");give("fish",1);
+    const food=P.inv.find(it=>it.id==="fish"),sp=food.sp;
+    townTick(spoil,.05,10);assert.equal(food.sp,sp-20);
+    const first=provisionPressure();
+    G.T=39*DAYMIN+8*60;assert(provisionPressure()>first);
+    assert(nightWaveSize(40,MODES.d40)>nightWaveSize(8,MODES.d40));
+    G.T=39*DAYMIN+14*60;delete G.ev.chronicle;chronicleWelcome(false);
+    assert.equal(chronicleHour(40).active.id,"rest");assert.equal(chroniclePlan(G.seed,40).active.id,"search");
+    console.log("Both checkpoints, trades, repairs, healing, noise, food, difficulty and old-save warning passed");
+  }
+  testTown();
+
+  function testErrands(){
+    newGame("d40",341);EN=[];
+    const e=chronicleReady().errand={id:"ebread",start:G.T,end:G.T+470,seed:84};
+    errandStart(e,0);moveToTile(e.point);
+    let a=[];errandContext(a);assert(a.length);
+    const first=countryCell(e.point),rations=cnt("ration");
+    PANEL="errand";errandChoose(1);finishTask();
+    assert.equal(e.stage,1);assert(!e.done);assert.notEqual(countryCell(e.point),first);
+    assert.equal(cnt("ration"),rations);assert.equal(G.ev.pin.news,e.start);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    const restored=errandCurrent();assert(restored.stage);
+    moveToTile(restored.point);PANEL="errand";errandChoose(1);finishTask();
+    assert(!errandCurrent());assert.equal(cnt("ration"),rations+1);
+    PANEL="errand";errandChoose(1);assert(!P.act);closePanel();
+
+    const oil=chronicleReady().errand={id:"elamp",start:G.T,end:G.T+240,seed:18};
+    give("oil",1);const last=cnt("oil");
+    errandStart(oil,0);moveToTile(oil.point);
+    PANEL="errand";errandChoose(1);assert(P.act);
+    G.T=oil.end;errandEnd(oil);assert(!P.act);assert.equal(cnt("oil"),last);
+    assert(!errandCurrent());
+    console.log("Errand handoff, save and delivery, expiry and payment checks passed");
+  }
+  testErrands();
+
   // Swapping the two journeys must be reversible, with older armed saves preserved.
   setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};
   newGame("d40");P.eq.main=give("staff");const first=G.seed;
