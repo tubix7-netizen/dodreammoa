@@ -17,7 +17,8 @@ def embed(path):
 assets = {f.stem: embed(f) for f in (here / "art").glob("*.webp")}
 css = css.replace('art/valley.webp', assets.pop('valley'))
 js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
-js = js.replace('"survival/art/props.webp"', 'embeddedArt.props')
+for stem in assets:
+    js = js.replace(f'"survival/art/{stem}.webp"', f'embeddedArt[{json.dumps(stem)}]')
 # The portal and standalone game deliberately have independent saves.
 js = js.replace('="dm-surv-', '="offline-surv-')
 assert 'survival/art/' not in js

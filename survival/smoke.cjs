@@ -87,5 +87,63 @@ console.log('all combat checks passed');
   assert(Math.abs(P.x-53.5)<.16);
   assert.equal(ATKH,false);
   console.log("Save, rescue, resupply and walking checks passed");
+  // Profiles, controls and district state must survive a round trip in all modes.
+  Math.random=mulberry(2004);
+  for(const job of Object.keys(origins)){
+    setup={job,risk:"normal",trait:"strong",death:"legacy"};
+    newGame("inf");
+    assert.equal(P.hot.filter(Boolean).length,new Set(P.hot.filter(Boolean)).size);
+    assert.equal(G.ev.districts.sites.length,6);
+    assert.equal(cnt("stone"),job==="shepherd"?10:3);
+    if(job==="medic")assert.equal(cnt("bandage"),3);
+    if(job==="scout")assert.equal(P.eq.back.id,"pack");
+    if(job==="carpenter")assert.equal(skill("carp"),2);
+    const start=I(P.x|0,P.y|0);
+    for(const site of G.ev.districts.sites)assert(journeyRoute(start,districtCell(site),true));
+    G.ev.districts.sites[0].read=true;
+    G.ev.pin={x:15.5,y:16.5,label:"나의 표식"};
+    saveGame();loadGame(hasSave());sessionStart(false);
+    assert(profession(job));assert(trait("strong"));assert.equal(districtCount(),1);
+    assert.equal(selectGoal().title,"나의 표식");
+    EN=[];PANEL="bag";const time=G.T;
+    tickWorld(.05);assert(Math.abs(G.T-time-.01*GMS)<.0001);
+    profile().risk="story";const stopped=G.T;tickWorld(.05);assert.equal(G.T,stopped);
+    profile().risk="hard";tickWorld(.05);assert(Math.abs(G.T-stopped-.05*GMS)<.0001);
+    closePanel();
+  }
+  // Simulate reloading the title after death. The fallen survivor's pack
+  // exists once, retains item condition and stays in the existing settlement.
+  const originalSeed=G.seed,oldPack=packI(P.inv);
+  die("검은 무리");assert(hasSave().g.ev.fallen);
+  hideScr=()=>{};contGame();assert.equal(G.seed,originalSeed);
+  assert.equal(G.ev.packs.length,1);assert.deepEqual(G.ev.packs[0].items,oldPack);
+  assert.equal(P.hp,100);assert.equal(P.inv.length,1);assert.equal(medCount(),0);
+  saveGame();loadGame(hasSave());sessionStart(false);
+  assert.equal(G.ev.packs.length,1);assert.equal(profile().deaths,1);
+  profile().death="last";die("상처");assert.equal(hasSave(),null);
+  reset();
+  // A report sends nearby enemies to the reported location, never a moving target.
+  const scout=spawnE("shade",53,50,"chase"),other=spawnE("shade",54,50,"wander");
+  scout.tx=50;scout.ty=50;hordeAlert(scout);P.x=47;
+  assert.equal(other.s,"go");assert.equal(other.tx,50);
+  EN=[];waitToggle();assert.equal(waitSpeed,4);
+  spawnE("shade",48,50,"chase");tickWorld(.018);assert.equal(waitSpeed,1);
+  reset();
+  function complete(){
+    const a=P.act;assert(a);P.act=null;a.fn();
+  }
+  P.bleed=2;assert.equal(medCount(),2);
+  give("bandage",1);medCare(2,"bandage");cancelAct();assert.equal(cnt("bandage"),1);
+  medCare(2,"bandage");complete();assert.equal(P.bleed,1);medCure();assert.equal(medCount(),0);
+  G.wx={k:"rain"};climateTick(1,220);assert(climateState().wet>60);
+  growCell=I(51,50);give("barley",1);growJob("barley");cancelAct();assert.equal(cnt("barley"),1);
+  growJob("barley");complete();assert(growReserved(growCell));assert.equal(cnt("barley"),0);
+  assert(fortWhy(growCell,fortPlans[0]));
+  G.T+=1250;growTick(1,1250);assert(G.ev.grow[growCell].ripe);
+  growJob("pick");complete();assert.equal(cnt("barley"),6);assert(!growReserved(growCell));
+  const stack={id:"plank",n:100},plan=lootPlan([stack],false);
+  assert(plan.left>0&&plan.n+plan.left===100);assert.equal(stack.n,100);
+  assert.equal(window.__svErr,undefined);assert.equal(window.__svSaveErr,undefined);
+  console.log("Profiles, districts, legacy, AI, time, wounds, weather, crops and carry limits passed");
 }
 vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, '('+tests.toString()+')();\n})();'),dom);
