@@ -86,6 +86,11 @@ console.log('all combat checks passed');
   doorF(I(51,50))();walkTo(53.5,50.5);ticks(1.8);
   assert(Math.abs(P.x-53.5)<.16);
   assert.equal(ATKH,false);
+  // Manual steering can clear a jamb but must not open or bypass a shut door.
+  reset();P.y=49.92;IN.kx=.8944;IN.ky=.4472;
+  st[I(51,49)]=st[I(51,51)]=WALL;st[I(51,50)]=DOOR;
+  ticks(.5);assert(P.x<51);assert.equal(st[I(51,50)],DOOR);
+  doorF(I(51,50))();ticks(.6);assert(P.x>52);assert(!hitsSolid(P.x,P.y,.238));
   console.log("Save, rescue, resupply and walking checks passed");
   // Profiles, controls and district state must survive a round trip in all modes.
   Math.random=mulberry(2004);
@@ -166,7 +171,6 @@ console.log('all combat checks passed');
   }
   reset();enemy=spawnE("shade",P.x+.85,P.y,"chase");computeVis();
   attack();unEq(P.eq.main);ticks(.2);assert.equal(enemy.hp,30);
-  // Swapping the two journeys must be reversible, with older armed saves preserved.
   // Each testimony must be reachable. The surface and cave are persistent
   // across a single save, even if that save was made deep underground.
   function moveToTile(p){
@@ -208,14 +212,131 @@ console.log('all combat checks passed');
     EN=[];G.T=MODES[G.mode].days*DAYMIN+T0-.01;
     G.lh=G.T/60|0;update(1/60);assert.equal(G.over,2);
   }
+  assert.equal(completedRuns({clear:{d7:1},outcomes:{gospel:1}}),1);
+  assert.equal(completedRuns({clear:{d40:1},outcomes:{survive:1,escape:1}}),2);
+  assert.equal(completedRuns({outcomes:{escape:2}}),2);
+  assert.equal(completedRuns(),0);assert(!modeAllowed("inf")&&modeAllowed("d40")&&!modeAllowed("d7"));
   deadline();assert.equal(codexState().result,"gospel");
+  assert.equal(completedRuns(),1);goEndless();assert.equal(G.mode,"d7");
+  ending();assert.equal(completedRuns(),1);assert(!endlessOpen());
   newGame("d40");codexState().found=5;deadline();assert.equal(codexState().result,"survive");
-  newGame("inf");moveToTile(harbourSpot());PANEL="embark";
+  assert.equal(completedRuns(),2);assert(modeAllowed("inf"));
+  goEndless();assert.equal(G.mode,"inf");assert(!G.over);
+  beginJourney("inf",123);assert.equal(G.mode,"inf");moveToTile(harbourSpot());PANEL="embark";
   codexCastOff();finishTask();assert.equal(codexState().result,"escape");
   assert.equal(hasSave().g.ev.testimony.result,"escape");
   for(const key of Object.keys(CONCLUSIONS))assert.equal(getRec().outcomes[key],1);
   console.log("Cave, clothing, testimony, deadlines, ship and three ending records passed");
 
+  newGame("d7");EN=[];
+  assert.deepEqual([MW,MH],[148,144]);assert(countryActive());
+  const town=BL.filter(b=>b.x0>TX0&&b.x1<TX1&&b.y0>TY0&&b.y1<TY1);
+  assert(town.includes(BL[G.home]));
+  for(const a of town)for(const b of town)if(a.id<b.id){
+    const gap=Math.max(a.x0-b.x1,b.x0-a.x1,a.y0-b.y1,b.y0-a.y1)-1;
+    assert(gap>=3,"narrow street between "+a.id+" and "+b.id);
+  }
+  const stops=WAYPOINTS.map(p=>{
+    const path=journeyRoute(countryCell(P),countryCell(p),false);
+    assert(path?.length,p.n);assert(!solid(countryCell(path.at(-1))));
+    return path.at(-1);
+  });
+  moveToTile(stops[1]);trailAction(1);
+  const lamb=G.ev.trails.lamb;
+  assert.equal(countryCell(G.ev.pin),countryCell(lamb));
+  moveToTile(lamb);trailAction(3);finishTask();assert(lamb.follow);
+  // Round-trip an escort after switching to the previous generation's map size.
+  saveGame();sizeWorld({g:{ev:{}}});assert.deepEqual([MW,MH],[100,100]);
+  loadGame(hasSave());sessionStart(false);
+  const tr=G.ev.trails;
+  assert(countryActive()&&tr.lamb.follow);assert.equal(countryCell(P),countryCell(tr.lamb));
+  const homeward=journeyRoute(countryCell(tr.lamb),countryCell(WAYPOINTS[1]),false);
+  assert(homeward?.length);
+  for(const step of homeward){
+    moveToTile(step);
+    for(let j=0;j<10;j++){G.T+=GMS*.05;trailTick(.05)}
+  }
+  assert.equal(tr.done,2);assert(!tr.lamb.follow);
+  moveToTile(stops[2]);trailAction(2);assert(!P.act&&!tr.lit);
+  moveToTile(stops[0]);trailFinish(0); // The grape press itself uses the DOM.
+  moveToTile(stops[2]);trailAction(2);finishTask();assert(tr.lit>0);
+  moveToTile(stops[0]);trailTick(.05);assert(!tr.lit&&!trailDone(tr,2));
+  moveToTile(stops[2]);trailAction(2);finishTask();
+  for(let j=0;j<481;j++)trailTick(.05);
+  assert.equal(tr.done,7);assert(!tr.lit);
+  loadGame(hasSave());sessionStart(false);assert.equal(G.ev.trails.done,7);
+  const chest=OB.find(o=>o.b===G.home&&o.t==="chest");
+  const supplies=()=>chest.inv.reduce((n,it)=>n+(it.n||1),0);
+  const before=supplies();G.T+=DAYMIN;trailTick(.05);
+  const after=supplies();assert(after>before);trailTick(.05);assert.equal(supplies(),after);
+  console.log("Wide streets, countryside routes, lamb escort, beacon and daily gifts passed");
+
+  // Reusing a seed replays the map and opening conditions, not later decisions.
+  function startLayout(seed){
+    newGame("d7",seed);
+    assert.equal(G.seed,seed);
+    const plan=countryPlan(seed),cart=OB[oid[countryCell(plan)]];
+    assert(cart&&cart.inv.some(i=>i.id===plan.gear[0][0]));
+    assert(journeyRoute(countryCell(P),countryCell(plan),false));
+    return JSON.stringify([BL,OB,G.ev.waterDay,G.ev.rainHour,G.ev.watchGate,
+      G.ev.trails.lamb,EN.map(e=>[e.t,e.x,e.y])]);
+  }
+  const firstLayout=startLayout(0);
+  assert.notEqual(startLayout(4294967295),firstLayout);
+  assert(startLayout(0)===firstLayout);
+  const basket=OB.find(o=>o.basket);
+  assert(basket&&bid[countryCell(basket)]<0&&!basket.w);
+  G.T=G.ev.rainHour*60;onHour(G.ev.rainHour,1);
+  assert.equal(wxK(),"rain");
+  rainCatch(18);assert.equal(basket.w,1);
+  rainCatch(180);assert.equal(basket.w,5);
+  saveGame();loadGame(hasSave());sessionStart(false);
+  assert.equal(OB.find(o=>o.basket).w,5);
+
+  // All wells change together at 06:00. Legacy saves have no contamination date.
+  newGame("d40",1234);assert.equal(G.seed,1234);
+  const waterDay=G.ev.waterDay,wells=OB.filter(o=>o.t==="well"&&!o.dry);
+  assert(Number.isInteger(waterDay)&&waterDay>=5&&waterDay<=8);assert(wells.length>0);
+  const onset=(waterDay-1)*DAYMIN+360;
+  G.T=onset+DAYMIN;delete G.ev.waterDay;assert(!wellPoisoned());
+  G.ev.waterDay=waterDay;
+  for(const w of wells){
+    const [dx,dy]=D8.slice(0,4).find(([x,y])=>!solidXY(w.x+x,w.y+y));
+    moveToTile({x:w.x+dx+.5,y:w.y+dy+.5});
+    G.T=onset-1;assert(!wellPoisoned());assert.equal(provisionSource(w).bad,0);
+    G.T=onset;assert(wellPoisoned());assert.equal(provisionSource(w).bad,2);
+  }
+  const well=wells.at(-1),clean=waterCont()[0],murky=give("skin",1,{c:1,bad:1});
+  clean.c=1;give("skin",2);P.thi=10;
+  for(const mode of ["drink","both"]){
+    provisionFill(well,mode);assert(!P.act);assert.equal(P.thi,10);
+  }
+  provisionFill(well,"fill");finishTask();
+  assert.equal(clean.c,1);assert(!clean.bad);assert.equal(murky.c,1);assert.equal(murky.bad,1);
+  rmInst(clean);rmInst(murky);
+  const skins=waterCont();
+  assert.equal(skins.length,2);
+  assert(skins.every(it=>it.bad===2&&it.c===IT.skin.cap));
+  assert.deepEqual(unpackI(packI(skins)),skins);
+  drinkIt(skins[0],true);
+  PANEL="provisionWarning";provisionWarningItem=skins[1];provisionAct("provRisk");
+  provisionState().auto=true;provisionTick(.05,.2);
+  assert.equal(P.thi,10);assert(skins.every(it=>it.c===IT.skin.cap));
+  // Supply only the DOM mount, so the real menu sets the source and action state.
+  const getNode=document.getElementById,panel={};
+  document.getElementById=id=>id==="svpan"?panel:null;
+  try{
+    const filters=cnt("purifier");
+    give("purifier",1);provisionOpen(well);
+    assert(panel.innerHTML.includes('data-k="filter"'));
+    assert(provisionAct("provDo",null,"filter"));finishTask();
+    assert.equal(cnt("purifier"),filters);
+    assert.equal(skins.filter(it=>!it.bad&&it.c===IT.skin.cap).length,1);
+    assert.equal(skins.filter(it=>it.bad===2&&it.c===IT.skin.cap).length,1);
+  }finally{document.getElementById=getNode;closePanel()}
+  console.log("Well contamination, separate water supplies, drink safety and filtering passed");
+
+  // Swapping the two journeys must be reversible, with older armed saves preserved.
   setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};
   newGame("d40");P.eq.main=give("staff");const first=G.seed;
   trainState().picks.fight=1;saveGame();
