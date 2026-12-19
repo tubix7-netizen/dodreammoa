@@ -6,7 +6,9 @@
 
 저장소 루트에서 `python3 -m http.server 8000`을 실행한 뒤 [게임 바로가기](http://localhost:8000/#survival)를 엽니다. 처음이라면 성도로 시작한 뒤 드림모아의 게임 선택 화면에서 **환난에서 살아남기**를 고르세요. 배포할 때는 루트의 `index.html`과 `survival` 디렉터리를 함께 유지합니다.
 
-서버 없이 플레이할 파일은 저장소 루트에서 `python3 survival/standalone.py Survival-3.html`로 만듭니다. 생성된 HTML 하나에 게임과 그림이 모두 들어 있습니다.
+첫 화면에서 방향키 ↑와 ↓로 항목을 고르고 Enter로 열 수 있습니다. 생존 안내서와 기록, 여정 준비에서는 Esc를 누르면 처음 화면으로 돌아갑니다.
+
+서버 없이 플레이할 파일은 저장소 루트에서 `python3 survival/standalone.py Survival-3.1.html`로 만듭니다. 생성된 HTML 하나에 게임과 그림이 모두 들어 있습니다.
 
 - 게임은 플레이 중에 자동 저장됩니다. 종료할 때는 일시 정지 메뉴의 **저장하고 처음 화면으로**를 누르세요.
 - 새 여정을 시작하면 진행 중이던 회차를 한 개 보관합니다. 처음 화면의 **이전 여정**을 누르면 현재 회차와 보관한 회차가 서로 바뀝니다. 새 여정을 또 시작하면 가장 최근 회차가 보관됩니다.
@@ -113,6 +115,7 @@
 ## 개발
 
 - `game.js`는 월드 생성과 저장, 이동, 전투, 화면 그리기, UI와 입력을 하나의 함수 범위에서 처리합니다. `game.css`는 전용 화면 스타일입니다.
+- 타이틀의 성문과 한글 로고 원본은 `artwork/title-source.js`에 있습니다. 빈 페이지에서 실행한 뒤 두 그림을 내려받아 `art` 폴더에 넣으면 됩니다.
 - `art`에는 브라우저에서 불러오는 WebP 파일이 있습니다. 건물과 지형은 캔버스에 그리고 이동과 카메라는 프레임 간 시간에 따라 갱신합니다.
 - `blender/actors.blend`, `blender/props.blend`, `blender/districts.blend`는 편집 가능한 모델 모음입니다. 렌더 시트는 동봉한 Blender 4.3용 생성 스크립트에서 만듭니다. 직접 수정한 장면은 생성 스크립트를 다시 실행할 때 자동 반영되지 않습니다.
 - 캐릭터와 장비를 다시 렌더링하려면 저장소 루트에서 `bash survival/blender/actors.sh`를 실행합니다. Blender, ImageMagick 7, Node.js가 필요합니다. 소품과 피난길 배경은 각각 `blender/props.py`, `blender/districts.py` 상단의 명령을 사용합니다.

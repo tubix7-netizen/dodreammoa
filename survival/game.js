@@ -3040,7 +3040,7 @@ function openMenu(){var b='<div style="padding:6px 0"><div class="opt"><span>소
   '<div class="sv-menu-actions"><button class="bt p" data-a="close">계속하기</button><button class="bt" data-a="help">도움말</button><button class="bt" data-a="savequit">저장하고 처음 화면으로</button></div>'+
   '<div style="padding:0 12px 10px;font-size:11px;color:var(--tx2)">'+MODES[G.mode].n+' · '+day()+'일째 '+clockStr()+' · 자동으로 저장돼요</div></div>';
   layer("menu",win("S","일시 정지","",b))}
-var HELP='<div class="help"><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 7일·40일 환난은 마지막 날 아침까지 버티면 구원의 아침이 와요.</p>'+
+var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라”<br>요한복음 16:33</p><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 7일·40일 환난은 마지막 날 아침까지 버티면 구원의 아침이 와요.</p>'+
 '<h3>성읍에서 살아남는 법</h3><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
@@ -3092,24 +3092,61 @@ function renderSleep(){var s=$s("svsleep");if(!s)return;if(P&&P.sleep&&STATE==="
 /* ----- 처음 · 끝 화면 ----- */
 /* Title and expedition selection */
 function titleArt(){
-  var sparks="";
-  if(!OPT.low)for(var i=0;i<24;i++)sparks+='<i style="left:'+(i*13.7%100)+'%;bottom:'+(i*19%73)+'%;animation-delay:-'+(i%9+.5)+'s;animation-duration:'+(5+i%6)+'s"></i>';
-  return '<div class="sv-valley" aria-hidden="true">'+sparks+'</div>'
+  return '<div class="sv-gate'+(OPT.low?'':' sv-weather')+'" aria-hidden="true"></div>'
 }
 function scrOn(){if(ROOT)ROOT.classList.add("scr-on")}
 function scrHtml(cls,h){scrOn();var s=$s("svscr");s.className="scr on "+cls;s.innerHTML=h}
+function titleSelect(menu,target){
+  var old=menu.querySelector(".is-current");
+  if(old===target)return;
+  if(old)old.classList.remove("is-current");
+  target.classList.add("is-current")
+}
+function titleKey(e){
+  if(!ROOT||STATE!=="title"||e.ctrlKey||e.metaKey||e.altKey)return;
+  var screen=$s("svscr"),menu=screen.querySelector(".sv-choices");
+  if(!menu){
+    if(e.key==="Escape"){
+      var back=screen.querySelector('button[data-a="title"]');
+      if(back){e.preventDefault();back.click()}
+    }
+    return
+  }
+  if(e.key==="Enter"){
+    e.preventDefault();
+    if(!e.repeat){
+      var el=document.activeElement;
+      (el&&el.matches(".sv-back")?el:menu.querySelector(".is-current")).click()
+    }
+    return
+  }
+  var step=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
+  if(!step)return;
+  e.preventDefault();
+  var items=menu.querySelectorAll("button"),i=Array.prototype.indexOf.call(items,menu.querySelector(".is-current"));
+  items[(i+items.length+step)%items.length].focus({preventScroll:true})
+}
 function showTitle(){
   STATE="title";closePanel();resetControls();ambOff();G=P=null;
-  var sv=hasSave(),lead=sv?(sv.g&&sv.g.ev&&sv.g.ev.fallen?"다음 생존자로 이어가기":"이어하기"):"새로 시작",details=sv?(MODES[sv.mode]||MODES.d7).n+" · "+(Math.floor(sv.T/DAYMIN)+1)+"일째":"";
-  var h=titleArt()+'<button data-a="pick" class="sv-back"><span>‹</span> 게임 고르기</button>'+
-    '<section class="sv-cover"><div class="sv-kicker">남은 자의 생존기　 /　 03</div>'+
-    '<h1>환난에서<br><span>살아남기</span></h1>'+
-    '<p>해가 지면 성문이 무너진다.<br>오늘 밤, 누구와 함께 버틸 것인가.</p>'+
-    '<button class="sv-venture" data-a="'+(sv?'cont':'newsel')+'">'+lead+(details?'<small>'+details+'</small>':'')+'<span>→</span></button>'+
-    '<div class="sv-links">'+(sv?'<button data-a="newsel">새로 시작</button>':'')+previousButton()+
+  var sv=hasSave(),previous=previousButton(),fallen=sv&&sv.g&&sv.g.ev&&sv.g.ev.fallen;
+  var mark="survival/art/title.webp";
+  var label=fallen?"다음 생존자로 이어가기":sv?"이어하기":"새로 시작";
+  var details=sv&&!fallen?'<small>'+(MODES[sv.mode]||MODES.d7).n+' · '+(Math.floor(sv.T/DAYMIN)+1)+'일째</small>':'';
+  var h=titleArt()+'<section class="sv-cover'+(sv&&previous?' has-extra':'')+'">'+
+    '<h1><img draggable="false" width="1032" height="562" src="'+mark+'" alt="환난에서 살아남기"></h1>'+
+    '<div class="sv-choices" role="group" aria-label="시작 메뉴">'+
+    '<button class="is-current" data-a="'+(sv?'cont':'newsel')+'">'+label+details+'</button>'+
+    (sv?'<button data-a="newsel">새로 시작</button>':'')+previous+
     '<button data-a="help2">생존 안내서</button><button data-a="rec">나의 기록</button></div></section>'+
-    '<div class="sv-verse">“세상에서는 너희가 환난을 당하나 담대하라<br>내가 세상을 이기었노라”<small>요한복음 16:33</small></div>';
-  scrHtml("sv-title",h)
+    '<button data-a="pick" class="sv-back">게임 고르기</button>';
+  scrHtml("sv-title",h);
+  var menu=$s("svscr").querySelector(".sv-choices");
+  function select(e){
+    var b=e.target.closest("button");
+    if(b)titleSelect(menu,b)
+  }
+  menu.addEventListener("pointerover",select);
+  menu.addEventListener("focusin",select)
 }
 
 function showIntro(){
@@ -3748,7 +3785,7 @@ function worldTap(px,py){
 }
 
 var KD={};
-function onKey(e,down){handKey(e,down)}
+function onKey(e,down){if(down&&STATE==="title")titleKey(e);else handKey(e,down)}
 function cycleWeapon(){var W=P.inv.filter(function(it){return IT[it.id].c==="w"&&!(IT[it.id].faith&&skill("faith")<IT[it.id].faith)});if(!W.length)return toast("가진 무기가 없어요");var i=W.indexOf(P.eq.main),n=W[(i+1)%(W.length+1)]||null;P.eq.main=n;sfx("equip");toast((n?IT[n.id].ic+" "+IT[n.id].n:"✊ 맨손")+" 들었어요");HC={};hud()}
 function goFull(on){try{var d=document,el=d.documentElement;if(on===false||(on===undefined&&(d.fullscreenElement||d.webkitFullscreenElement))){if(d.fullscreenElement&&d.exitFullscreen)d.exitFullscreen().catch(function(){});return}
   var pr=el.requestFullscreen?el.requestFullscreen({navigationUI:"hide"}):(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);if(pr&&pr.then)pr.then(function(){try{screen.orientation.lock("landscape").catch(function(){})}catch(e){}}).catch(function(){})}catch(e){}}

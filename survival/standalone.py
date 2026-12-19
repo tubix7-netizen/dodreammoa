@@ -15,7 +15,8 @@ def embed(path):
     return "data:image/webp;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 assets = {f.stem: embed(f) for f in (here / "art").glob("*.webp")}
-for name in ('valley', 'profiles'):
+assets.pop("valley", None)  # Portal selection card only.
+for name in ('gate', 'profiles'):
     css = css.replace('art/' + name + '.webp', assets.pop(name))
 js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
 for stem in assets:

@@ -147,30 +147,58 @@ body.svon nav{display:none}
 .stl{display:flex;flex-direction:column;justify-content:center;padding:4px 9px;background:var(--pan);border:1px solid var(--ln);border-radius:4px;min-width:88px;height:44px;box-sizing:border-box}
 .stl b{font-size:12px}.stl b.g{color:#9ad59f}.stl b.y{color:#ffc04a}.stl b.r{color:#ff6a5a}.stl small{font-size:10px;color:var(--tx2);white-space:nowrap}
 
-/* The same palette carries from the sunset illustration to the field UI. */
+/* Shared UI colors */
 #sv{--pan:rgba(10,23,26,.92);--pan2:rgba(11,25,28,.985);--ln:#c3dcd32b;--ln2:#e0c38d61;--tx:#fbf2df;--tx2:#b4c2bd;--ac:#f7cf82;--good:#91dec0;--bad:#ff8572;--serif:"Noto Serif KR","AppleMyungjo","Batang","Noto Serif CJK KR",serif;--edge:clamp(10px,2.4vmin,24px);container-type:size}
 #sv button:focus-visible{outline:2px solid var(--ac);outline-offset:-3px}
-#sv .sv-valley{position:absolute;inset:0;background:linear-gradient(90deg,#031114c4,transparent 57%),linear-gradient(0deg,#040d11cf,transparent 24%),url(art/valley.webp) center center/cover no-repeat}
-#sv .sv-valley i{position:absolute;width:2px;height:3px;border-radius:50%;background:#ffda91;box-shadow:0 0 5px 1px #ff8a37;opacity:0;animation:svdrift 7s ease-in-out infinite}
-@keyframes svdrift{25%{opacity:.66}80%{opacity:.65}100%{transform:translate(6vmin,-27vmin);opacity:0}}
-#sv .sv-cover{position:absolute;left:calc(8% + var(--sl));top:50%;transform:translateY(-48%);width:40%;color:#f9eed9}
-#sv .sv-kicker{display:flex;gap:1.45vmin;align-items:center;color:#ecca88;font:700 clamp(11px,1.9vmin,18px)/1 var(--serif);letter-spacing:.36em}
-#sv .sv-kicker:before{content:"";width:4.2vmin;height:1px;background:#e6bd77}
-#sv .sv-cover h1{font:900 min(12.4vmin,8.4cqw,142px)/1.17 var(--serif);color:#fff2d4;text-shadow:0 5px 26px #000c;text-align:left;margin:2.7vmin 0 3vmin;letter-spacing:-.055em}
-#sv .sv-cover h1 span{color:#f9d290}
-#sv .sv-cover p{font:500 clamp(12px,2.05vmin,21px)/1.72 var(--serif);margin:0 0 5.7vmin;text-shadow:0 1px 5px #000;color:#eee7d7;letter-spacing:.01em}
-#sv .sv-venture{display:flex;gap:1.6vmin;align-items:center;background:linear-gradient(112deg,#ffe1a2,#e9b363);box-shadow:0 4px 24px #0007,inset 0 0 0 1px #fff3be70;color:#2c2116;min-width:min(34cqw,40vmin);padding:0 3.4vmin;height:clamp(42px,7.6vmin,79px);font:800 clamp(16px,2.7vmin,27px)/1 var(--serif);border-radius:3px;transition:filter .2s}
-#sv .sv-venture small{font:600 clamp(10px,1.6vmin,16px)/1 system-ui;color:#614325}
-#sv .sv-venture span{margin-left:auto;font:500 1.35em/1 system-ui}
-#sv .sv-links{display:flex;margin-top:1.5vmin;align-items:center}
-#sv .sv-links button,#sv .sv-back{color:#e1dacb;font-size:clamp(12px,1.85vmin,18px);font-weight:600;text-shadow:0 1px 3px #000;padding:1.7vmin 0}
-#sv .sv-links button+button:before{content:"";display:inline-block;vertical-align:middle;width:1px;height:.8em;background:#ebdcb066;margin:0 2vmin}
-#sv .sv-verse{position:absolute;bottom:calc(5.5% + var(--sb));right:calc(5% + var(--sr));color:#f4e7cf;text-shadow:0 1px 5px #000,0 1px 8px #000;font:600 clamp(11px,1.9vmin,20px)/1.8 var(--serif);text-align:right}
-#sv .sv-verse small{display:block;color:#e4c38b;font-size:.88em;margin-top:1vmin}
-#sv .sv-back{position:absolute;left:calc(3% + var(--sl));top:calc(2% + var(--st));display:flex;align-items:center;gap:8px;color:#d9d5c8}
-#sv .sv-back span{font:300 1.7em/.6 system-ui}
-#sv .sv-links button:hover,#sv .sv-back:hover{color:#ffdf9b}
-#sv .sv-venture:hover{filter:brightness(1.09)}
+/* Rain at the gate. Only the rain moves, in a single layer, while the title is visible. */
+#sv .sv-gate{position:absolute;inset:0;background:#070b0e url(art/gate.webp) 72% 49% / cover no-repeat;overflow:hidden}
+#sv .sv-title{--start:calc(var(--sl) + 9cqw);--row:clamp(37px,6.6cqh,66px);background:#070b0e}
+#sv .sv-cover{position:absolute;left:var(--start);top:calc(var(--st) + (100% - var(--st) - var(--sb)) * .472);transform:translateY(-50%);text-align:left}
+#sv .sv-cover h1{margin:0 0 clamp(14px,6cqh,65px) -3%;width:min(32cqw,55cqh,530px);font:900 5cqw/1.1 system-ui,sans-serif;color:#e4e3d8;text-align:left}
+#sv .sv-cover h1 img{display:block;width:100%;height:auto;pointer-events:none}
+#sv .sv-choices{display:flex;flex-direction:column;align-items:stretch}
+#sv .sv-choices button{display:flex;align-items:center;gap:.8em;position:relative;text-align:left;color:#aaaead;font-size:clamp(15px,2.9cqh,30px);font-weight:600;line-height:1.1;letter-spacing:-.03em;min-height:var(--row);white-space:nowrap;outline:none;transition:color .12s}
+#sv .sv-choices button small{color:#949c9b;font-weight:500;font-size:.64em;line-height:1.2;letter-spacing:0}
+#sv .sv-choices button.is-current{color:#f4f2e8}
+#sv .sv-choices button.is-current:before{content:"";position:absolute;left:-1.25em;top:50%;transform:translateY(-50%);width:.74em;height:.64em;background:#dc6041;clip-path:polygon(0 0,100% 52%,0 100%,19% 53%)}
+#sv .sv-choices button:active{color:#ef9277}
+#sv .sv-choices button:focus-visible{outline:1px dashed #c2cbca80;outline-offset:2px}
+#sv .sv-back{position:absolute;bottom:calc(var(--sb) + 3cqh);left:var(--start);display:flex;align-items:center;gap:.6em;height:clamp(36px,5.6cqh,56px);font-size:clamp(12px,1.92cqh,20px);font-weight:500;color:#959e9f}
+#sv .sv-back:before{content:"";display:block;width:.47em;height:.47em;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+#sv .sv-back:hover,#sv .sv-back:focus-visible{color:#f0f0e9}
+@media (prefers-reduced-motion:no-preference){
+  #sv .sv-title .sv-weather:after{content:"";position:absolute;inset:-160px -18cqh 0 35%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg width='240' height='160' viewBox='0 0 240 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='%23daecec' stroke-opacity='.19' stroke-width='.85' d='M10 26l0 12 M88 56l0 8 M193 112l0 12 M69 134l0 8 M156 82l0 20 M201 9l0 4 M142 128l0 8'/%3E%3Cpath stroke='%23cadaec' stroke-opacity='.09' stroke-width='1' d='M114 28l0 16 M81 12l0 12 M32 67l0 12 M213 80l0 16 M93 105l0 16 M186 61l0 12 M29 88l0 20 M60 48l0 8 M203 55l0 16 M226 142l0 16 M53 100l0 8 M164 24l0 24'/%3E%3C/svg%3E") repeat;animation:sv-rain .68s steps(16) infinite;transform:skewX(-14deg)}
+}
+@keyframes sv-rain{to{transform:skewX(-14deg) translateY(160px)}}
+@container (max-aspect-ratio: 7/5){
+  #sv .sv-title{--start:calc(var(--sl) + 7cqw)}
+  #sv .sv-gate{background-position:66% 49%}
+  #sv .sv-title .sv-gate:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#04090c9e,transparent 63%)}
+  #sv .sv-cover h1{width:36cqw}
+  #sv .sv-choices button{font-size:clamp(14px,2.55cqh,25px)}
+}
+@container (height < 505px){
+  #sv .sv-title{--row:clamp(32px,10cqh,44px)}
+  #sv .sv-cover{top:calc(var(--st) + (100% - var(--st) - var(--sb)) * .45)}
+  #sv .sv-cover h1{margin-bottom:4.5cqh;width:min(34cqw,54cqh)}
+  #sv .sv-cover.has-extra h1{width:min(34cqw,47cqh);margin-bottom:3cqh}
+  #sv .sv-back{bottom:var(--sb);height:11cqh}
+  #sv .sv-choices button{font-size:clamp(14px,4cqh,18px)}
+}
+@container (height < 322px){
+  #sv .sv-title{--row:10cqh}
+  #sv .sv-cover.has-extra h1{width:min(34cqw,44cqh)}
+  #sv .sv-choices button small{display:none}
+}
+@container (width < 470px){
+  #sv .sv-choices button small{display:none}
+  #sv .sv-title{--start:calc(var(--sl) + 8cqw)}
+}
+@container (height < 251px){
+  #sv .sv-cover.has-extra h1{width:38cqh}
+  #sv .sv-choices button{font-size:12px}
+  #sv .sv-back{font-size:11px}
+}
 #sv .mp{background:linear-gradient(90deg,#041113ed,#07161988 75%);justify-content:flex-start;padding:5vmin calc(8% + var(--sl))}
 #sv .mpw{max-width:610px}
 #sv .mpw h2{font:800 clamp(21px,5vmin,41px)/1.4 var(--serif);color:var(--tx)}
@@ -280,16 +308,7 @@ body.svon nav{display:none}
   #sv .sv-keys{display:none}
   #sv .nt{left:51%;width:28%;top:calc(var(--edge) + var(--st) + 46px)}
   #sv.touch .cxb{bottom:calc(var(--sb) + var(--edge) + 45px);max-width:35%}
-  #sv .sv-links button{font-size:11px}
 }
-@container (height < 450px){
-  #sv .sv-cover{transform:translateY(-44%)}
-  #sv .sv-cover p{margin-bottom:4vmin;font-size:11.5px}
-  #sv .sv-verse{font-size:10.5px}
-  #sv .sv-venture{min-width:30cqw}
-  #sv .sv-back{top:0;font-size:11px}
-}
-@media(prefers-reduced-motion:reduce){#sv .sv-valley i{animation:none}}
 #sv .sv-quest-hint{padding:2px 9px;font-size:11px;color:var(--tx2)}
 #sv .win.S .wb{overscroll-behavior:contain}
 #sv #svatki .inv-art{height:17px;width:17px}
@@ -957,13 +976,6 @@ body.svon nav{display:none}
 #sv .origin-shepherd{background-position:100% 0}
 #sv .origin-carpenter{background-position:0 100%}
 #sv .origin-medic{background-position:100% 100%}
-#sv .sv-title .sv-cover{border-left:1px solid #efc68888;padding-left:clamp(20px,3.4cqw,64px);left:calc(5.5% + var(--sl));width:49%}
-#sv .sv-cover:before,#sv .sv-cover:after{content:"";position:absolute;left:-4px;top:-3px;transform:rotate(45deg);width:7px;height:7px;background:#e5b772}
-#sv .sv-cover:after{bottom:-3px;top:auto}
-#sv .sv-kicker{letter-spacing:.23em;color:#f6cf8d}
-#sv .sv-title .sv-venture{border:1px solid #fac575;border-radius:2px;background:linear-gradient(100deg,#eaca8e,#cd934e);box-shadow:inset 0 0 0 3px #37281525,0 5px 23px #0007}
-#sv .sv-title .sv-venture:hover{background:#ffdc97}
-#sv .sv-cover h1{letter-spacing:-.068em}
 #sv .prep-wrap{background:linear-gradient(100deg,#0d1319ad,#0a111482)}
 #sv .prep{width:min(100%,980px);border-radius:5px;background:linear-gradient(125deg,#282e30fa,#12191efc 80%)}
 #sv .prep header{background:#10171a7a}
@@ -1156,9 +1168,4 @@ body.svon nav{display:none}
 #sv #svhud .ab.unarmed .atk{background:#2e463eeb;border-color:#ebcf95;color:#fff1cd;padding:9px 14px 19px}
 #sv #svhud .ab.unarmed .atk:after{content:"밀치기";position:absolute;bottom:7px;left:0;right:0;font-size:11px;font-weight:700;line-height:1}
 #sv #sveq1>svg{width:50%;height:50%;margin-top:6px;fill:none;stroke:currentColor;stroke-width:1.6}
-#sv .sv-links{flex-wrap:wrap;row-gap:0}
-#sv .sv-links button{white-space:nowrap}
 #sv .save-warning{position:absolute;bottom:0;left:0;right:0;padding:12px;background:#39211a;color:#ffdda9;text-align:center;z-index:10}
-@container (max-width:700px){
-  #sv .sv-links button+button:before{margin:0 1.5vmin}
-}
