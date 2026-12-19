@@ -1,0 +1,50 @@
+"""Export only this game as a self-contained HTML file for offline play."""
+import base64
+import json
+import sys
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+js = (here / 'game.js').read_text(encoding='utf-8')
+css = (here / 'game.css').read_text(encoding='utf-8')
+portal = (here.parent / 'index.html').read_text(encoding='utf-8')
+verses, _ = json.JSONDecoder().raw_decode(portal.split('window.REVV=', 1)[1])
+ending = [v for v in verses if (v[0], v[1]) in {(2,10), (7,14), (7,16), (7,17)}]
+
+def embed(path):
+    return "data:image/webp;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+assets = {f.stem: embed(f) for f in (here / "art").glob("*.webp")}
+css = css.replace('art/valley.webp', assets.pop('valley'))
+js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
+js = js.replace('"survival/art/props.webp"', 'embeddedArt.props')
+# The portal and standalone game deliberately have independent saves.
+js = js.replace('="dm-surv-', '="offline-surv-')
+assert 'survival/art/' not in js
+page = f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>환난에서 살아남기 · 드림모아</title>
+<style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#071419}}
+button{{font:inherit}}
+button:disabled{{opacity:.45}}
+button.w{{width:100%}}
+#sv .sv-back{{display:none}}
+{css}
+</style>
+</head>
+<body><main id="sv"></main>
+<script>
+window.REVV={json.dumps(ending,ensure_ascii=False)};
+const embeddedArt={json.dumps(assets)};
+{js}
+survInit();
+</script>
+</body></html>"""
+output = Path(sys.argv[1] if len(sys.argv) > 1 else "Survival.html")
+output.write_text(page, encoding="utf-8")
+print(output, output.stat().st_size)
