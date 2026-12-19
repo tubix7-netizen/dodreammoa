@@ -1581,3 +1581,83 @@ body.svon nav{display:none}
   #sv #svpan .dispatch-story button,#sv #svpan .dispatch-tail button{padding:7px 10px;font-size:12px}
   #sv .dispatch-tail{padding:5px 10px;font-size:11.5px}
 }
+/* Fit the found objects into the belt. No backdrop or modal layer. */
+#sv #svhud.browsing .cxb,#sv #svhud.browsing .belt,#sv #svfind[hidden]{display:none}
+#sv #svfind{
+  position:absolute;bottom:calc(var(--sb) + var(--edge));left:50%;transform:translateX(-50%);
+  pointer-events:auto;z-index:2;max-width:min(65cqw,790px);width:max-content;min-width:min(380px,65cqw);
+  background:#131713f5;color:#ede9df;border:1px solid #8c88787a;box-shadow:0 4px 12px #0003;
+  --chip:51px;--head:32px;--pic:30px;font-size:13px
+}
+#sv #svfind button{display:inline-flex;align-items:center;justify-content:center;font:inherit;color:inherit;
+  height:var(--head);gap:6px;white-space:nowrap;line-height:1.15;cursor:pointer;padding:0 9px}
+#sv #svfind button:not(:disabled):hover{background:#45473b}
+#sv #svfind button:disabled{opacity:.55;cursor:default}
+#sv #svfind kbd{display:inline-block;line-height:16px;font:11px monospace;border:1px solid #aea9977a;padding:1px 4px;color:#ded4bc}
+#sv #svfind .found-line,#sv #svfind .found-row,#sv #svfind .found-items{display:flex;align-items:center;min-width:0}
+#sv #svfind .found-line{background:linear-gradient(90deg,#37372c99,#262922aa);border-bottom:1px solid #b6b49c40}
+#sv #svfind .found-line strong{padding:0 12px;color:#f5dba6;font-weight:600;white-space:nowrap}
+#sv #svfind .found-line span{flex:1;color:#d2d1c3;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#sv #svfind .found-line button{flex:none;min-width:var(--head);padding:0 8px}
+#sv #svfind .found-line .found-load{color:#d6d6ca;font-size:12px;font-variant-numeric:tabular-nums}
+#sv #svfind .found-line svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}
+#sv #svfind .found-row{align-items:stretch}
+#sv #svfind .found-items{overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:thin;flex:1}
+#sv #svfind .found-item{height:var(--chip);flex:1 0 auto;gap:5px;border-right:1px solid #d5c9b228;touch-action:pan-x}
+#sv #svfind .found-item span{max-width:104px;overflow:hidden;text-overflow:ellipsis}
+#sv #svfind .found-item b{font-size:11px;font-weight:500;color:#e4c88f;font-variant-numeric:tabular-nums}
+#sv #svfind .found-item.unsafe{color:#f8a17c}
+#sv #svfind .found-item i,#sv #svfind .found-item svg{display:block;width:var(--pic);height:var(--pic);font-style:normal;flex:none}
+#sv #svfind .found-take{height:auto;min-width:118px;flex:none;color:#f4ecd7;background:#394938;border-left:1px solid #aebb964d;font-weight:600;display:flex;flex-direction:column;gap:3px}
+#sv #svfind .found-take kbd{color:#222714;background:#e2dece;margin-left:3px}
+#sv #svfind .found-take.heavy{background:#503a2c;color:#ffd3a7}
+#sv #svfind .found-take small{font-size:10px}
+#sv.touch #svfind{left:calc(var(--sl) + 123px);right:calc(var(--sr) + 155px);transform:none;width:auto;min-width:0;max-width:760px;margin:auto;--head:36px}
+#sv.touch #svfind kbd{display:none}
+#sv.touch #svfind .found-take{min-width:90px}
+#sv.touch #svfind .found-items::-webkit-scrollbar{height:2px}
+@container (max-width:930px) or (max-height:460px){
+  #sv #svfind,#sv.touch #svfind{--chip:45px;--pic:24px;--head:31px;font-size:12px}
+  #sv.touch #svfind{left:calc(var(--sl) + 111px);right:calc(var(--sr) + 140px)}
+  #sv #svfind .found-line strong{padding:0 7px}
+  #sv #svfind .found-line span{font-size:11px}
+  #sv #svfind .found-line .found-load{padding:0 5px;font-size:11px}
+  #sv #svfind .found-item{position:relative;flex-direction:column;padding:1px 7px;gap:0;min-width:60px;font-size:11px}
+  #sv #svfind .found-item b{position:absolute;top:3px;right:4px;font-size:10px;text-shadow:0 1px 2px #090a08,0 -1px 2px #090a08}
+  #sv #svfind .found-item span{max-width:74px}
+  #sv.touch #svfind .found-take{min-width:72px;font-size:11px}
+}
+@container (max-width:630px){
+  #sv.touch #svfind{left:calc(var(--sl) + 104px);right:calc(var(--sr) + 122px)}
+  #sv #svfind .found-line span{display:none}
+  #sv #svfind .found-line strong{flex:1}
+}
+#sv #svfind .found-page{height:auto;flex:none;color:#e7d2a3;background:#2b2c26;padding:0 5px;gap:2px;font-size:10px;min-width:36px;font-variant-numeric:tabular-nums}
+#sv #svfind .found-page b{font-size:16px}
+#sv #svfind .found-items{overflow:hidden}
+#sv #svfind .found-item{min-width:0;flex:1 1 auto;touch-action:none}
+#sv #svfind .found-item span{min-width:0;max-width:100%}
+#sv #svfind .found-item b{flex:none}
+@container (max-width:630px){
+  #sv #svfind .found-line span{display:block}
+  #sv #svfind .found-line strong{flex:0 1 auto}
+}
+#sv .bench .bench-from{border-top:1px solid var(--hair);padding:10px 13px}
+#sv .bench .bench-from small{display:block;color:#bac4bc;font-size:12px;line-height:1.4;margin-top:5px;word-break:keep-all}
+#sv .bench .bench-line{display:flex;gap:4px;align-items:center;overflow-x:auto;max-width:100%;flex:none}
+#sv .bench .bench-line button{background:#282e2e;color:#deded8;border:1px solid #999a9150;min-height:35px;padding:5px 12px;white-space:nowrap;font-size:13px;flex:none}
+#sv .bench .bench-line button[aria-pressed=true]{background:#3a4741;border-color:#9cb6a7;color:#f5f2df}
+#sv .bench .bench-line button:disabled{opacity:.4}
+#sv .bench .wf{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+#sv .bench .wf .bt{flex:1 0 auto;white-space:nowrap}
+#sv .bench .req b{font-size:12px}
+@container (height < 510px) or (width < 820px){
+ #sv .bench .bench-from{padding:5px 7px}
+ #sv .bench .bench-from small{font-size:10px;margin-top:3px;line-height:1.25}
+ #sv .bench .bench-line button{font-size:11px;min-height:30px;padding:4px 6px}
+ #sv .bench .wf .bt{font-size:11px;min-height:31px;padding:3px}
+ #sv .bench .wf{padding:4px;gap:4px}
+ #sv .bench .inv-grid .info{padding:6px 8px}
+ #sv .bench .inv-grid .req{font-size:11px;min-height:26px}
+ #sv .bench .inv-grid .req b{font-size:10.5px}
+}

@@ -501,6 +501,248 @@ console.log('all combat checks passed');
   }
   testErrands();
 
+  function testGoods(){
+    setup={job:"scout",risk:"normal",trait:"plain",death:"legacy"};
+    newGame("d40",420);EN=[];GI=[];
+    let box=OB.find(o=>o.b===G.home&&o.t==="chest");
+    let k=I(box.x,box.y);
+    const spot=[1,-1,MW,-MW].map(u=>k+u).find(t=>!solid(t)&&bid[t]===box.b);
+    moveToTile({x:spot%MW+.5,y:(spot/MW|0)+.5});
+    function action(o=box){
+      findCtx(I(o.x,o.y));return nearActions.find(c=>c.box===o)
+    }
+    box.inv=[];addTo(box.inv,"cloth",2);addTo(box.inv,"nails",4);delete box.srch;
+    const before=G.stats.loot;
+    const first=action();assert(first&&first.lb.includes("수색"));
+    first.fn();assert(P.act);cancelAct();
+    assert(!goods&&!box.srch&&G.stats.loot===before);
+    P.sneak=true;first.fn();assert.equal(P.act.nz,1.4);finishTask();
+    assert(goodsLive());assert(!PANEL);assert.equal(G.stats.loot,before+1);
+    const count=cnt("cloth");goodsTake(box.inv[0],true);
+    assert.equal(cnt("cloth"),count+1);assert.equal(box.inv[0].n,1);
+    goodsClear();action().fn();assert(!P.act&&goodsLive());
+    goodsTake();assert(P.act);cancelAct();goodsClear();
+    assert.equal(box.inv.length,2);
+    action().fn();goodsTake();finishTask();
+    assert(!PANEL&&!goods&&!action());assert(!box.inv.length);
+    // Stale keyboard, context menu and direct search actions must all be inert.
+    first.fn();lootSearch(box,false);openLoot(box);
+    assert(!P.act&&!goods&&!PANEL&&G.stats.loot===before+1);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    box=OB[oid[k]];assert(box.srch&&!action());
+    addTo(box.inv,"bandage",1);assert(action().lb.includes("꺼내기"));
+    action().fn();assert(!P.act&&goodsLive());goodsTake();
+    assert(!action()&&!PANEL&&!goods&&G.stats.loot===before+1);
+    // A naturally empty box can still be selected from the bag as storage.
+    delete box.srch;assert(!action());assert(box.srch);assert(nearConts().includes(box));
+    const cell=I(P.x|0,P.y|0);
+    for(const [s,key] of [[TREE,"n"],[BUSH,"s"],[ROCK,"r"]]){
+      const w=cell-1;
+      st[w]=s;oid[w]=-1;FG[w+key]=G.T+1;findCtx(w);
+      assert(!nearActions.some(c=>c.cell===w&&/살피기|살펴보기|꺾기/.test(c.lb)));
+      FG[w+key]=G.T;findCtx(w);
+      assert(nearActions.some(c=>c.cell===w&&/살피기|살펴보기|꺾기/.test(c.lb)))
+    }
+    newGame("d40",24);EN=[];caveEnter(false);EN=[];
+    const locker=OB.find(o=>o.refuge===1);
+    assert(locker.srch&&!locker.inv.length);
+    assert(journeyRoute(countryCell(P),I(locker.x,locker.y),false).length);
+    addTo(locker.inv,"cloth",3);
+    const chest=OB.find(o=>o.refuge===2);
+    assert(journeyRoute(countryCell(P),I(chest.x,chest.y),false).length);
+    const target=I(chest.x,chest.y);
+    const open=[1,-1,MW,-MW].map(d=>target+d).find(t=>!solid(t));
+    moveToTile({x:open%MW+.5,y:(open/MW|0)+.5});
+    const notes=discoveryState().count;action(chest).fn();finishTask();
+    assert(goodsLive()&&chest.srch);assert.equal(discoveryState().count,notes);
+    goodsClear();saveGame();loadGame(hasSave());sessionStart(false);
+    assert(inCave()&&OB[oid[target]].srch);action(OB[oid[target]]).fn();
+    assert(!P.act&&goodsLive());goodsTake();if(P.act)finishTask();
+    assert.equal(OB[oid[target]].inv.length,0);caveLeave();saveGame();loadGame(hasSave());sessionStart(false);
+    caveEnter(false);assert.equal(OB[oid[target]].inv.length,0);
+    assert.equal(OB.find(o=>o.refuge===1).inv[0].n,3);caveLeave();
+    console.log("One-pass searches, partial pickup, interruption, storage, regrowth and cave persistence passed");
+  }
+  testGoods();
+
+  function testControls(){
+    reset();resetControls();resetView();P.eq.main=null;
+    const mv={a:[-1,0],d:[1,0],left:[-1,0],w:[0,-1]};
+    for(const k of ['a','left','w'])directionKey(mv,k,true);
+    assert(IN.kx<0&&IN.kx===IN.ky);
+    directionKey(mv,'w',false);footwork(1/60,0);
+    const x=P.x;
+    directionKey(mv,'d',true);directionKey(mv,'a',true);
+    footwork(1/120,0);assert(P.x>x);
+    directionKey(mv,'d',false);assert.equal(IN.kx,-1);
+    resetControls();resetView();
+    // Impact shake is cosmetic. A buffered shove keeps the requested bearing.
+    FOCUS.right=true;FOCUS.pointer=[CW*.5+HW,cameraHorizon()-.86*VPM*Z+HH];
+    const angle=fightDirection();
+    SHK=1;cameraStep(1/60);assert(Math.abs(angD(angle,fightDirection()))<1e-8);
+    SHK=0;P.shoveCd=.09;hand.aim={};combatPress(false);
+    assert(hand.aim.used&&hand.push);assert.equal(P.sta,100);
+    FOCUS.right=false;P.fa=Math.PI;
+    updPlayer(.05,0);assert.equal(P.sta,100);
+    updPlayer(.05,0);assert(P.sta<100&&P.shoveCd>.7&&Math.abs(angD(P.fa,angle))<.01);
+    const sta=P.sta;
+    combatPress(false);assert(!hand.push);
+    P.shoveCd=.08;combatPress(true);assert(hand.push);
+    resetControls();updPlayer(.1,0);assert(!hand.push&&P.sta===sta);
+    // A diagonal key press brushes the far jamb before entering the door tile.
+    for(const door of [DOORO,DOOR])for(const fps of [20,60,120]){
+      reset();
+      for(let y=45;y<=55;y++)st[I(50,y)]=WALL;
+      st[I(50,50)]=door;P.x=49.15;P.y=50.11;
+      const step=3.12/fps;
+      for(let i=0;i<fps;i++){
+        assert(guidedStride(step*Math.SQRT1_2,step*Math.SQRT1_2)<=step+1e-8);
+        assert(!hitsSolid(P.x,P.y,.238))
+      }
+      assert(door===DOORO?P.x>51.25:P.x<49.77);assert.equal(st[I(50,50)],door)
+    }
+    resetControls();
+    console.log("Key handoffs, shake-independent aim, shove buffering and diagonal door clearance passed")
+  }
+  testControls();
+
+
+  function testStealth(){
+    reset();
+    const wall=I(51,50),otherWall=I(50,51);
+    // A diagonal seam must close in both directions, including a glance that
+    // lasts less than the normal sight polling interval.
+    st[wall]=st[otherWall]=WALL;
+    assert(!stealthTrace(50.5,50.5,51.5,51.5,false));
+    assert(!stealthTrace(51.5,51.5,50.5,50.5,false));
+    st[otherWall]=0;
+    assert(stealthTrace(50.5,50.5,51.5,51.5,false));
+    const across=()=>stealthTrace(50.5,50.5,54.5,50.5,true);
+    const stone=across();st[wall]=DOOR;const door=across();
+    st[wall]=WIN;const pane=across();
+    assert(stone<door&&door<pane&&pane<1);
+    assert(stealthTrace(50.5,50.5,54.5,50.5,false));
+    G.ev.fort={pieces:{},cloth:{[wall]:1}};
+    assert(!stealthTrace(50.5,50.5,54.5,50.5,false));
+    st[wall]=DOOR;st[I(52,50)]=DOOR;assert(across()<door);
+    st[wall]=st[I(52,50)]=0;
+    const e=spawnE("shade",54.5,50.5,"chase");
+    e.fa=Math.PI;e.lk=0;updE(e,.01,4);assert(e.seen);
+    const last=e.tx;
+    st[wall]=DOOR;P.x-=.2;e.lk=.25;
+    updE(e,.01,4.2);assert(!e.seen);assert.equal(e.tx,last);
+    e.lost=stealthMemory();updE(e,.02,4.2);assert.equal(e.s,"go");
+    assert.equal(e.tx,last);assert(!e.seen);
+
+    // A glimpse leads to the observed position, not the player's new hidden one.
+    reset();const watcher=spawnE("archer",54.5,50.5,"wander");
+    watcher.fa=Math.PI;watcher.lk=0;updE(watcher,.01,4);
+    assert(watcher.peek&&!watcher.seen);
+    st[wall]=WALL;P.y+=.3;watcher.lk=0;updE(watcher,.01,4);
+    assert.equal(watcher.s,"go");assert.equal(watcher.ty,50.5);
+
+    // Quiet steps do not break a decoy. Direct sight or a louder report can.
+    reset();const listener=spawnE("shade",52.5,50.5,"wander");
+    stealthStone(57.5,50.5);hearNoise();
+    assert(listener.lured&&listener.listen>0);assert.equal(listener.tx,57.5);
+    noise(P.x,P.y,4);hearNoise();assert.equal(listener.tx,57.5);
+    noise(P.x,P.y,20);hearNoise();assert(!listener.lured);
+    assert.equal(listener.tx,P.x);assert(!listener.seen);
+    listener.s="chase";listener.seen=1;
+    stealthStone(57.5,50.5);hearNoise();assert.equal(listener.s,"chase");
+    // A hit should not reveal a different position occupied after release.
+    reset();const target=spawnE("shade",54.5,50.5,"wander");
+    FX.push({k:"pj",originX:P.x,originY:P.y,x:54,y:50.5,vx:13,vy:0,t:.3,max:1,dmg:1,am:"arrow"});
+    P.y=51.6;updFX(.05);assert(target.stun>0&&!target.seen);
+    assert.equal(target.ty,50.5);
+    console.log("Occlusion, partial glimpses, layered sound and decoys passed");
+  }
+  testStealth();
+
+
+  {
+    newGame("d40",341);EN=[];
+    G.ev.pin={x:P.x+4,y:P.y+4,label:"원래 표식"};
+    assert.equal(keepsakeFind({t:"jar",inv:[]}),"");
+    for(const o of OB.filter(b=>b.inv&&b.inv.length)){
+      o.srch=1;discoverySearch(o);
+      const had=!!discoveryState().pending;
+      const note=keepsakeFind(o);
+      assert(!had||!note);
+      assert.equal(keepsakeFind(o),"");
+      delete discoveryState().pending;
+      if(keepsakeRows().length===2)break
+    }
+    assert.equal(keepsakeRows().length,2);
+    assert(keepsakeList().includes("letterPin"));
+    assert.equal(G.ev.pin.label,"원래 표식");
+    const pair=JSON.stringify(keepsakeRows());
+    saveGame();loadGame(hasSave());sessionStart(false);
+    assert.equal(JSON.stringify(keepsakeRows()),pair);
+    const [first,second]=keepsakeRows();
+    assert.notEqual(first.id,second.id);
+    assert(!solid(countryCell(first))&&keepsakeReserved(countryCell(first)));
+    moveToTile(first);
+    keepsakeOpen(second);assert(!P.act);
+    keepsakeOpen(first);assert(P.act);cancelAct();assert(!first.done);
+    keepsakeOpen(first);finishTask();assert(first.done);
+    keepsakeOpen(first);assert(!P.act);
+    assert(!keepsakeReserved(countryCell(first)));
+    for(const s of Object.values(keepsakeStories))for(const [id,num] of s.goods())assert(IT[id]&&num>0,id);
+  }
+
+  function testWorkbench(){
+    function ready(){
+      reset();resetControls();P.eq.main=null;P.inv=[];PANEL=null;
+      return mkObj("chest",51,50,{srch:1})
+    }
+    function next(){
+      const a=P.act;assert(a);P.act=null;a.fn()
+    }
+    const band=RC.find(r=>r.id==="bandage"&&r.n===1);
+    const arrows=RC.find(r=>r.id==="arrow");
+    const food=RC.find(r=>r.id==="bread");
+    const tea=RC.find(r=>r.id==="tea");
+    const kit=RC.find(r=>r.id==="pack");
+    let box=ready();
+    addTo(box.inv,"cloth",4);
+    assert(!benchPlan(band,1));assert(!have("cloth"));assert(!canCraft(band));
+    box.srch=0;assert(!benchPlan(band,1,box));box.srch=1;
+    give("cloth",1);
+    assert(craft(band,3,box));next();assert.equal(cnt("bandage"),1);
+    assert.equal(box.inv[0].n,4);next();assert.equal(box.inv[0].n,3);
+    cancelAct();assert.equal(cnt("bandage"),2);assert(!P.act);
+    assert(craft(band,3,box));box.srch=0;next();assert.equal(box.inv[0].n,3);assert(!P.act);
+    box.srch=1;assert(craft(band,3,box));P.x-=2;next();assert(!P.act);assert.equal(box.inv[0].n,3);
+    box=ready();give("stick",30);assert(!benchPlan(arrows,13));
+    assert(craft(arrows,3));assert.equal(P.act.d,2);next();next();next();
+    assert.equal(cnt("arrow"),9);assert.equal(cnt("stick"),27);assert(!P.act);
+    box=ready();const oven=mkObj("oven",50,51,{fuel:90});
+    give("skin",1).c=3;addTo(box.inv,"flour",3);
+    assert(craft(food,3,box));
+    next();assert.equal(oven.fuel,60);assert.equal(cnt("bread"),1);assert.equal(have("water"),2);
+    box.inv[0].sp=G.T-1;next();assert.equal(cnt("bread"),1);
+    assert.equal(have("water"),2);assert.equal(oven.fuel,60);assert(!P.act);
+    box=ready();give("flour",5);give("skin",1).c=5;
+    const fire=mkObj("campfire",50,51,{fuel:120});
+    assert(!benchPlan(food,3));assert(craft(food,2));
+    next();fire.fuel=2;next();assert.equal(have("water"),4);assert.equal(cnt("bread"),1);
+    box=ready();give("cloth",10);addTo(box.inv,"skin",1).c=4;
+    assert(!benchPlan(kit,1,box));
+    addTo(box.inv,"oil",2);give("bandage",2);
+    assert(!benchPlan(RC.find(r=>r.id==="obandage"),1,box));
+    box=ready();const stove=mkObj("oven",50,51,{fuel:60});
+    give("skin",1).c=5;give("hyssop",2);addTo(box.inv,"honey",2);
+    assert(craft(tea,2,box));next();next();assert.equal(stove.fuel,0);
+    assert.equal(have("water"),1);assert.equal(cnt("tea"),4);assert.equal(box.inv.length,0);
+    box=ready();const fireKit=RC.find(r=>r.id==="campfire");P.fa=-Math.PI/2;
+    give("log",4);assert(!benchPlan(fireKit,2));assert(craft(fireKit));next();
+    assert.equal(cnt("log"),2);assert(OB.some(o=>o.t==="campfire"&&o.fuel===480));
+    reset();resetControls();
+    console.log("Batch crafting, heat, water, storage isolation and interrupted orders passed");
+  }
+  testWorkbench();
+
   // Swapping the two journeys must be reversible, with older armed saves preserved.
   setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};
   newGame("d40");P.eq.main=give("staff");const first=G.seed;
