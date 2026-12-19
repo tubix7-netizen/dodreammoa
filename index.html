@@ -337,7 +337,7 @@ body.gfull .gsel-back{display:none}
  .gpk-s{background:linear-gradient(90deg,#06161bea,rgba(8,21,24,.64) 56%,rgba(8,21,24,.16)),url('survival/art/valley.webp') 64% 45%/cover;min-height:135px;text-shadow:0 1px 5px #031016}
 .gpk-s .gpk-i{display:none}.gpk-s .gpk-t{padding-left:4px}.gpk-s .gpk-t small{color:#ffe2a1;opacity:1}.gpk-s .gpk-b{background:#f4cd80;color:#251909;text-shadow:none}
 </style>
-<link rel="stylesheet" href="survival/game.css?v=20261219-31">
+<link rel="stylesheet" href="survival/game.css?v=20261219-4">
 </head>
 <body>
 <div id="app"></div>
@@ -1937,7 +1937,7 @@ function view(){
     const bk=`<button class="gsel-back" onclick="gpPick(null)">← 게임 고르기</button>`,rc=k=>S.gsel===k?`<span class="gpk-r">최근에 한 게임</span>`:"";
     if(!gpick)return `<h1>🎮 게임</h1>${m}<div class="mu" style="margin:-8px 0 14px">하고 싶은 게임을 골라 주세요!</div>
     <div class="gpk gpk-c" onclick="gpPick('castle')">${rc("castle")}<div class="gpk-i">🏰</div><div class="gpk-t"><b>믿음의 성 지키기</b><small>디펜스 · 말씀 카드</small><p>몰려오는 적들을 말씀의 힘으로 막아 믿음의 성을 지켜요</p></div><span class="gpk-b">▶ 플레이</span></div>
-    <div class="gpk gpk-s" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-i">🕯️</div><div class="gpk-t"><b>환난에서 살아남기</b><small>성읍 탐색 · 생존자 구조 · 거점 방어</small><p>길 잃은 이들을 구하고, 해가 지기 전에 피난처를 지키세요.</p></div><span class="gpk-b">▶ 플레이</span></div>`;
+    <div class="gpk gpk-s" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-i">🕯️</div><div class="gpk-t"><b>환난에서 살아남기</b><small>초대교회 · 지하 동굴 · 세 갈래의 결말</small><p>로마 궁병을 피해 흩어진 증언을 모으거나, 상선을 타고 떠나세요.</p></div><span class="gpk-b">▶ 플레이</span></div>`;
     if(gpick==="surv")return `<div id="sv"></div>`;
     return bk+`<h1>🏰 믿음의 성 지키기</h1>${m}<div class="card game-shell"><div class="gwrap"><canvas id="gc"></canvas><div id="go"></div></div></div><div class="mu center">다양한 성경 내용을 통해 믿음의 성을 지키세요</div>`;
   }
@@ -9735,7 +9735,7 @@ window.gGachaClose=function(){g.gpop=0;g.glast=null;GL.gachaClose(g);SND.play("t
 })();
 render();
 </script>
-<script id="surv-game" src="survival/game.js?v=20261219-31"></script>
+<script id="surv-game" src="survival/game.js?v=20261219-4"></script>
 <script>
 if (location.hash==="#survival" && S.role && window.survInit) {
   tab="game"; gpPick("surv");

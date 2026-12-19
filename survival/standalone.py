@@ -16,7 +16,7 @@ def embed(path):
 
 assets = {f.stem: embed(f) for f in (here / "art").glob("*.webp")}
 assets.pop("valley", None)  # Portal selection card only.
-for name in ('gate', 'profiles'):
+for name in ('gate', 'profiles', 'shutter'):
     css = css.replace('art/' + name + '.webp', assets.pop(name))
 js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
 for stem in assets:

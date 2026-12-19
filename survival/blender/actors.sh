@@ -11,9 +11,11 @@ else
     render="$1"
 fi
 # Build editable contact sheet separately with blender -b -P blender/actors.py -- "$PWD/blender" scene
-# Three 20-row pages keep the tallest sheet below 4096 physical pixels.
-magick "$render/actors-pilgrim.png" -channel RGB -blur 0x.54 -unsharp 0x.9+1.12+.03 +channel -crop 1344x4000 +repage -quality 82 -define webp:method=4 art/actors-pilgrim-%d.webp
-for name in shade brute runner whisper town; do
+# Four 20-row pages, 126 × 150 pixels per frame, below 4096 px per texture.
+for name in pilgrim tunic cloak; do
+    magick "$render/actors-$name.png" -channel RGB -blur 0x.44 +channel -crop 1344x4000 +repage -filter Lanczos -resize 75% -channel RGB -unsharp 0x.76+1.06+.03 +channel -quality 86 -define webp:method=4 "art/actors-$name-%d.webp"
+done
+for name in shade brute runner whisper archer town; do
     magick "$render/actors-$name.png" -channel RGB -blur 0x.52 +channel -filter Lanczos -resize 62.5% -channel RGB -unsharp 0x.72+1+.03 +channel -define webp:method=4 -quality 83 "art/actors-$name.webp"
 done
 magick "$render/actors-gear.png" -channel RGB -blur 0x.52 +channel -filter Lanczos -resize 75% -channel RGB -unsharp 0x.85+.9+.03 +channel -quality 91 art/actors-gear.webp

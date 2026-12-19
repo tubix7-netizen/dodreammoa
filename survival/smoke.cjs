@@ -101,7 +101,9 @@ console.log('all combat checks passed');
     assert.equal(G.ev.camp.crew.length,3);
     assert(!armedForStrike());
     if(job==="medic")assert.equal(cnt("bandage"),3);
-    if(job==="scout")assert.equal(P.eq.back.id,"pack");
+    assert(Object.values(P.eq).every(it=>it===null));
+    assert(OB.some(o=>o.b===G.home&&o.inv&&o.inv.some(it=>it.id==="tunic")));
+    if(job==="scout")assert(hasTool("pack"));
     if(job==="carpenter")assert.equal(skill("carp"),2);
     const start=I(P.x|0,P.y|0);
     for(const site of G.ev.districts.sites)assert(journeyRoute(start,districtCell(site),true));
@@ -165,6 +167,55 @@ console.log('all combat checks passed');
   reset();enemy=spawnE("shade",P.x+.85,P.y,"chase");computeVis();
   attack();unEq(P.eq.main);ticks(.2);assert.equal(enemy.hp,30);
   // Swapping the two journeys must be reversible, with older armed saves preserved.
+  // Each testimony must be reachable. The surface and cave are persistent
+  // across a single save, even if that save was made deep underground.
+  function moveToTile(p){
+    P.x=p.x;P.y=p.y;P.act=null;P.grabT=0;P.hurtT=0;computeVis();findCtx()
+  }
+  function finishTask(){
+    const action=P.act;assert(action);P.act=null;action.fn()
+  }
+  setup={job:"scout",risk:"normal",trait:"plain",death:"legacy"};
+  for(let n=0;n<6;n++){
+    newGame("d7");
+    const c=codexState(),from=I(P.x|0,P.y|0);
+    assert.equal(c.sites.length,3);assert.equal(c.found,0);assert(!c.placed);
+    assert.equal(new Set(c.sites.map(p=>I(p.x|0,p.y|0))).size,3);
+    for(const p of c.sites.concat([caveMouth(),harbourSpot()])){
+      assert(!solidXY(p.x|0,p.y|0));assert(journeyRoute(from,I(p.x|0,p.y|0),false))
+    }
+    const shirt=give("tunic");equipIt(shirt);assert.equal(defK(),.05);
+    assert(!fullArmor());equipIt(shirt);assert.equal(P.eq.body,null);
+    for(let i=0;i<3;i++){
+      moveToTile(c.sites[i]);assert(CTX[0].lb.startsWith("증언 줍기"));
+      CTX[0].fn();finishTask();assert.equal(codexCount(c),i+1);
+    }
+    moveToTile(c.home);codexLeave();assert(!P.act);
+    const surface=st.slice();
+    caveEnter(false);assert(inCave());assert(!EN.some(e=>e.t==="archer"));
+    const target=caveRelic(),stairs=caveStairs();
+    assert(journeyRoute(I(stairs.x|0,stairs.y|0),I(target.x|0,target.y|0),false));
+    moveToTile(target);assert(codexHere(3));CTX[0].fn();finishTask();
+    assert.equal(c.found,15);
+    loadGame(hasSave());sessionStart(false);assert(inCave());
+    assert.equal(codexCount(codexState()),4);assert.equal(P.x,target.x);
+    caveLeave();assert(!inCave());assert.deepEqual(st,surface);
+    moveToTile(c.home);codexLeave();finishTask();
+    assert(codexState().placed);saveGame();loadGame(hasSave());sessionStart(false);
+    assert(codexState().placed);
+  }
+  function deadline(){
+    EN=[];G.T=MODES[G.mode].days*DAYMIN+T0-.01;
+    G.lh=G.T/60|0;update(1/60);assert.equal(G.over,2);
+  }
+  deadline();assert.equal(codexState().result,"gospel");
+  newGame("d40");codexState().found=5;deadline();assert.equal(codexState().result,"survive");
+  newGame("inf");moveToTile(harbourSpot());PANEL="embark";
+  codexCastOff();finishTask();assert.equal(codexState().result,"escape");
+  assert.equal(hasSave().g.ev.testimony.result,"escape");
+  for(const key of Object.keys(CONCLUSIONS))assert.equal(getRec().outcomes[key],1);
+  console.log("Cave, clothing, testimony, deadlines, ship and three ending records passed");
+
   setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};
   newGame("d40");P.eq.main=give("staff");const first=G.seed;
   trainState().picks.fight=1;saveGame();

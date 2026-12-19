@@ -1,5 +1,5 @@
-"""Build the Pilgrim & the Night Court sprite sheets in Blender 4.3.
-Run with blender -b -t 3 -P actors.py -- output-directory [pilgrim|shade|runner|brute|whisper|town|gear|tools|scene]
+"""Build Acts - Pilgrims and Pursuers sprite sheets in Blender 4.3.
+Run with blender -b -t 3 -P actors.py -- output-directory [pilgrim|tunic|cloak|archer|shade|runner|brute|whisper|town|gear|tools|scene]
 See actors.sh for the transfer into the browser build.
 """
 import bpy, sys, os, math, json
@@ -7,7 +7,7 @@ from math import sin, cos, sqrt, pi, radians
 from mathutils import Vector, Matrix
 args=sys.argv[sys.argv.index('--')+1:]
 out=args[0]; os.makedirs(out,exist_ok=True)
-names=args[1:] or ['pilgrim','shade','runner','brute','whisper','town','gear','tools']
+names=args[1:] or ['pilgrim','tunic','cloak','archer','shade','runner','brute','whisper','town','gear','tools']
 test='test' in names
 if test: names=['test']
 W,H=168,200
@@ -91,75 +91,136 @@ def ribbon(m,part,stations):
     for x,y,z,r,s in stations:
         rings.append([m@V(x+r*cos(i*pi/5),y,z+s*cos(i*pi/5)+.015*sin(i*pi/5)) for i in range(10)])
     S.surface(rings,part)
-cloth='F9E6B9'; linen='F2D19A'; skin='C77949'; ear='B75234'; skinlight='E69660'
-teal='087A83'; hilite='2BC0BA'; dark='113C4C'; gold='*EFB553'; bronze='*AC6835'
-leather='6E3220'; calf='9F512B'; boot='462328'; hair='2B1718'; hair2='431F19'; ink='170F1C'
-night='232437'; dusk='454457'; trim='67526A'; black='080715'
-def face(m,kind):
-    # Stylized swept curls, tapered jaw, sculpted beard and brows.
-    profile(m,skinlight,[(-.194,.053,.069,.043),(-.164,.136,.127,.032),(-.09,.187,.177,.022),(-.03,.199,.195,.005),(.121,.191,.174),(.181,.128,.123),(.196,.035,.042)],18,.84)
-    for s in [-1,1]:
-        ball(m,skinlight,(s*.192,0,-.036),(.04,.03,.061))
-        ball(m,ear,(s*.201,.023,-.04),(.023,.012,.035))
-        ball(m,ink,(s*.091,.184,-.029),(.023,.013,.031),rz(-s*.27))
-        ball(m,'FFDEBB',(s*.092,.195,-.019),(.008,.005,.009),n=6)
-        ball(m,hair,(s*.101,.185,.024),(.058,.016,.016),rz(-s*.36)@ry(-s*.18))
-        ball(m,'C65334',(s*.116,.162,-.066),(.042,.009,.014),rz(-s*.42),n=8)
-    ball(m,skinlight,(0,.198,-.06),(.029,.026,.035))
-    ball(m,'69342A',(0,.190,-.107),(.042,.012,.01))
-    if kind=='widow':
-        profile(m,'344578',[(-.27,.27,.179,-.065),(-.23,.265,.167,-.07),(.05,.224,.189,-.053),(.16,.219,.222,-.01),(.225,.158,.179),(.245,.07,.113)],20,1,.055)
-        for s in (-1,1):
-            ball(m,'354C7D',(s*.19,.1,-.065),(.058,.09,.24),ry(-s*.21))
-            ball(m,'B58D4C',(s*.19,.182,-.064),(.018,.018,.22),ry(-s*.22),8)
-        ball(m,'45629A',(0,.093,.144),(.216,.162,.087),ry(-.05))
-    else:
-        profile(m,hair2,[(-.235,.05,.044,.079),(-.219,.1,.088,.054),(-.162,.159,.146,.03),(-.104,.177,.14,.008),(-.087,.174,.113,-.01)],14,.88)
-        for s in [-1,1]:
-            ball(m,hair2,(s*.165,.077,-.087),(.037,.059,.092),ry(s*.2))
-            ball(m,hair2,(s*.042,.183,-.111),(.06,.02,.02),ry(s*.22))
-            ball(m,hair,(s*.186,.076,.052),(.043,.066,.111),ry(-s*.21))
-        ball(m,hair,(0,-.029,.091),(.228,.219,.182),n=18)
-        for j in range(13):
-            a=TAU*j/13
-            ball(m,hair if j%3 else hair2,(.175*sin(a),.168*cos(a)-.019,.065+.087*cos(a)+.021*sin(a*3)),(.084,.065,.104+.018*cos(5*a)),rz(-a)@ry(.32)@rx(-.31),n=10)
-        for j in range(5):
-            ball(m,hair2 if j in (0,3) else hair,(.083*(j-2),.123+.01*cos(j*3),.187-.016*abs(j-2)),(.058,.092,.114-.018*abs(j-2)),ry(-.72)@rx(-.37),12)
-        ball(m,hair2,(-.011,.207,.12),(.057,.041,.102),ry(-.83))
-        ball(m,hair,(-.075,.204,.115),(.06,.034,.096),ry(-.55))
+# Weathered wool, bleached linen, sun-darkened skin and verdigris.
+cloth='BAAC92'; linen='88755C'; skin='A66A4F'; ear='864D39'; skinlight='C78F69'
+teal='66513D'; hilite='8C7151'; dark='282A28'; gold='*AE8C58'; bronze='*70513D'
+leather='493426'; calf='7B5537'; boot='372F2A'; hair='201B17'; hair2='332720'; ink='161617'
+night='3A3B38'; dusk='4A463F'; trim='958372'; black='0F0F10'
 
-def hood(m,kind):
-    b=kind=='brute'; r=kind=='runner'; w=kind=='whisper'
-    line={'brute':'*CD8B63','runner':'B14F2C','shade':'705672','whisper':'9966BF'}[kind]
-    base={'brute':'391F29','runner':'342132','shade':'252338','whisper':'221A42'}[kind]
-    glow={'brute':'!FF2212','runner':'!FF8309','shade':'!FF123C','whisper':'!BC42FF'}[kind]
-    profile(m,base,[(-.24,.226,.155,-.058),(-.18,.244,.184,-.047),(.07,.239,.244,-.018),(.19,.206,.206,-.04),(.245,.153,.162,-.087),(.272,.091,.083,-.14),(.259,.014,.02,-.27)],16,1,.068)
-    # Sunken cowl with a bright piped lip and a recessed black mask.
-    f=m@T((0,.116,.007))@rx(-1.30)
-    profile(f,line,[(-.06,.205,.208),(.077,.219,.218),(.094,.21,.216)],16,1,.033)
-    profile(f,black,[(.07,.208,.211),(.104,.199,.204),(.123,.14,.178)],16)
+def face(m,kind):
+    # 24 cm crown to chin. Offset cheekbones, angled brows and a defined nose.
+    dead=kind in ('shade','runner','brute','whisper')
+    woman=kind in ('widow','whisper')
+    scalp='3D372C' if dead else hair
+    cheek='8C8771' if dead else skinlight
+    brow='574B46' if dead else skin
+    # Skull, jaw, ears and deep orbital sockets.
+    profile(m,cheek,[(-.109,.028,.039,.037),(-.092,.058,.063,.025),(-.062,.071,.082,.01),(-.027,.078,.093,.003),(.023,.079,.099),(.078,.073,.085,-.007),(.101,.056,.074,-.012),(.119,.02,.033,-.017)],16,.88)
     for s in (-1,1):
-        ball(f,glow,(s*.08,.007,.135),(.057,.022,.015),rz(-s*.34),10)
-        if b or r:
-            ball(f,bronze if b else 'B3927A',(s*.102,.074,.114),(.12,.039,.023),rz(s*.33),10)
-            pipe(f,bronze if b else 'B3927A',(s*.157,.066,.131),(s*.121,-.136,.093),.05,.008)
-        if b:
-            pipe(m,'BAA077',(s*.175,-.06,.12),(s*.312,-.079,.21),.085,.048)
-            pipe(m,'F1D291',(s*.312,-.079,.21),(s*.346,-.04,.344),.048,.001)
-        if w:
-            for j in range(3):
-                pipe(m,line,(s*(.062+j*.072),.087,.118),(s*(.08+j*.09),.044,.42-j*.083),.05,.005)
-    if w:ball(f,glow,(0,.097,.128),(.014,.04,.008),n=8)
-    if r:pipe(f,'D1BB99',(0,.055,.135),(0,-.135,.193),.055,.005)
+        ball(m,brow,(s*.077,-.005,-.022),(.015,.013,.026),n=8)
+        ball(m,brow,(s*.036,.084,-.012),(.032,.014,.018),rz(-s*.4))
+        ball(m,'241817' if dead else '372623',(s*.035,.092,-.008),(.018,.008,.008),rz(-s*.43),n=8)
+        ball(m,scalp,(s*.035,.090,.011),(.032,.011,.008),rz(-s*.38)@ry(-s*.14))
+        if dead:ball(m,'BEA38C',(s*.035,.099,-.009),(.006,.004,.005),n=6)
+    profile(m,cheek,[(-.051,.013,.012,.092),(-.045,.017,.019,.098),(-.033,.012,.016,.097),(.013,.009,.01,.089)],10)
+    ball(m,'472F28' if not dead else '20191A',(0,.087,-.067),(.024,.005,.012 if dead else .004),n=8)
+    if dead:
+        for s in [-1,1]:
+            ball(m,'582E23',(s*.039,.069,-.071),(.015,.008,.022),ry(s*.4),n=8)
+        pipe(m,'50211D',(-.006,.085,-.075),(-.017,.067,-.116),.008,.002)
+    if woman:
+        col='4E4740' if dead else '4E5A5A'
+        profile(m,col,[(-.228,.15,.091,-.065),(-.19,.134,.1,-.066),(.018,.107,.094,-.033),(.088,.099,.115,-.015),(.133,.069,.084),(.143,.028,.041)],20,1,.055,.013 if dead else .004)
+        for s in (-1,1):
+            ball(m,col,(s*.091,.044,-.044),(.027,.047,.134),ry(-s*.14))
+            pipe(m,'74685A' if dead else '9F8F6E',(s*.08,.081,.034),(s*.122,.071,-.191),.01,.014)
+        ball(m,col,(0,.056,.085),(.1,.065,.047),ry(-.13),n=14)
+    else:
+        if not dead:
+            profile(m,hair2,[(-.123,.031,.034,.052),(-.113,.051,.049,.043),(-.083,.072,.062,.026),(-.065,.076,.061,.015),(-.042,.07,.044,-.002)],14,.84)
+            for s in [-1,1]:
+                ball(m,hair2,(s*.068,.038,-.05),(.015,.031,.046),ry(s*.23))
+                ball(m,hair2,(s*.022,.088,-.065),(.028,.009,.008),ry(s*.19))
+                ball(m,hair,(s*.076,.036,.012),(.014,.026,.049),ry(-s*.12))
+        # A retreating hairline distinguishes the sick from the living.
+        ball(m,scalp,(0,-.024,.052),(.086,.105,.083),n=16)
+        for j in range(14):
+            a=TAU*j/14; f=cos(a)
+            if dead and f>.31:continue
+            ball(m,scalp if j%3 else '43382E',(.074*sin(a),.087*f-.013,.025+.044*f+.008*sin(a*3)),(.026,.023,.062+.015*cos(5*a)),rz(-a)@ry(.21)@rx(-.21),n=8)
+        if not dead:
+            for j in range(5):
+                ball(m,hair2 if j in (0,3) else hair,(.031*(j-2),.053+.006*cos(j*3),.089-.008*abs(j-2)),(.026,.041,.054-.011*abs(j-2)),ry(-.9)@rx(-.36),10)
+            for j in (-1,0,1):
+                ball(m,hair,(-.035+.026*j,.091,.062+.011*j),(.023,.017,.042),ry(-.65),8)
+
+# Each spirit has its own jaw, horn silhouette and shoulder growths.
+cinder={'shade':'2E2930','runner':'762C23','brute':'3C2823','whisper':'7A7770'}
+coal={'shade':'211F24','runner':'491C1A','brute':'282225','whisper':'45454E'}
+def horn(m,pts,colors):
+    for i,(a,b) in enumerate(zip(pts,pts[1:])):
+        pipe(m,colors[min(i,len(colors)-1)],a[:3],b[:3],a[3],b[3],n=8)
+        if i:ball(m,colors[min(i,len(colors)-1)],a[:3],(a[3],a[3],a[3]),n=8)
+def hood(m,kind):
+    large=kind=='brute'; thin=kind=='whisper'; fast=kind=='runner'
+    m=m@Matrix.Diagonal((1.45 if large else 1.21,1.106,1.18,1))
+    d=cinder[kind]; bone='AA8968' if not thin else 'D3CFC5'
+    flame='!FF3409' if not thin else '!C9D7EF'
+    profile(m,d,[(-.116,.027,.032,.061),(-.094,.056,.055,.048),(-.061,.071,.074,.039),(-.034,.091,.099,.004),(.022,.094,.11),(.079,.092,.084,-.011),(.117,.076,.061,-.027),(.143,.034,.042,-.058)],16,.84,.042)
+    ball(m,'160E0C',(0,.102,-.066),(.048,.015,.039),n=10)
+    for i in (-1,0,1):
+        pipe(m,bone,(.026*i,.119,-.044),(.027*i,.119,-.07-.008*abs(i)),.009,.002)
+    for x in (-1,1):
+        ball(m,black,(x*.036,.097,-.002),(.044,.021,.026),rz(-x*.41)@ry(-x*.31))
+        ball(m,flame,(x*.041,.112,-.007),(.032,.011,.013),rz(-x*.39)@ry(-x*.42))
+        pipe(m,d,(x*.006,.122,.013),(x*.095,.042,.051),.024,.031)
+        pipe(m,d,(x*.077,.061,-.028),(x*.052,.106,-.094),.018,.009)
+        pipe(m,bone,(x*.042,.103,-.092),(x*.058,.13,-.042),.015,.002)
+        if large:pts=[(.061,0,.069,.069),(.151,.022,.052,.063),(.229,.049,.088,.052),(.269,.063,.164,.029),(.254,.106,.246,.003)]
+        elif thin:pts=[(.068,0,.066,.04),(.106,-.034,.117,.034),(.114,-.087,.188,.027),(.089,-.057,.303,.003)]
+        elif fast:pts=[(.064,.014,.069,.044),(.113,-.039,.096,.041),(.134,-.158,.121,.031),(.117,-.269,.169,.003)]
+        else:pts=[(.056,.011,.076,.049),(.113,.015,.105,.043),(.16,-.031,.176,.031),(.146,-.074,.253,.004)]
+        horn(m,[(x*a,b,c,r) for a,b,c,r in pts],['4F392D','79513B',bone,'C4AC86'])
+        pipe(m,d,(x*.064,.022,.03),(x*.18,-.042,.068),.024,.002)
+    if thin:
+        for i in range(-3,4):
+            ribbon(m,'7B7976',[(.02*i,-.083,.065,.021,.004),(.038*i,-.09,-.088,.021,.012),(.041*i,-.163,-.218+.053*sin(i),.015,.006),(.046*i,-.22,-.31+.031*cos(i),.004,.003)])
+def robe(m,kind,ph,amount,lean):
+    # A linen garment tied with cord. The dyed tunic has two woven clavi.
+    # The mantle is joined across the back and pinned at the right collar.
+    cloak=kind=='cloak'; plain=kind=='pilgrim'
+    fabric={'pilgrim':'F7F5E9','tunic':'426079','cloak':'B7A57B'}[kind]
+    hem=-.35 if plain else -.266
+    profile(m,fabric,[(hem,.294,.22),(hem+.04,.294,.22),(.051,.216,.163),(.115,.205,.156),(.182,.208,.166),(.311,.246,.178),(.442,.269,.162),(.498,.205,.146),(.542,.116,.09)],32,.89,.06,.012)
+    profile(m,'D7CBB6' if plain else 'CFAD7E',[(hem+.021,.297,.223),(hem+.039,.298,.222)],32,.89,.059,.012)
+    profile(m,'D8CFB8' if plain else 'AE8656',[(.50,.175,.144),(.522,.149,.131),(.543,.102,.095)],18,.93,.043)
+    profile(m,linen if plain else leather,[(.055,.212,.174),(.067,.216,.177),(.093 if plain else .124,.217,.176)],28)
+    for i in (1,-1):
+        if plain:
+            # Two strands of knotted hemp.
+            pipe(m,'98866C',(.087,.171,.069),(.09+.024*i,.21,-.119+.038*i),.013,.009)
+        else:
+            ribbon(m,'D6B77D',[(i*.134,.141,.486,.023,.002),(i*.124,.175,.367,.021,.006),(i*.102,.167,.155,.019,.005)])
+            ribbon(m,'C5A06B',[(i*.104,.174,.05,.018,.002),(i*.139,.198,hem+.03,.022,.006)])
+    if plain:
+        ball(m,'A68F6C',(.09,.167,.084),(.034,.022,.03))
+        return
+    block(m,gold,(0,.186,.091),(.048,.013,.035))
+    block(m,calf,(.17,.131,.012),(.078,.055,.084))
+    block(m,leather,(.17,.158,.045),(.079,.042,.038))
+    ball(m,gold,(.17,.201,.03),(.017,.009,.016),n=8)
+    if cloak:
+        wine='792F27'; red='973F32'
+        # Pleats and wind lift in the mantle's trailing edge.
+        drift=.086*amount*cos(ph)
+        lift=min(.24,.137*amount+.3*abs(lean))
+        profile(m,wine,[(-.65+lift,.368,.081,-.263-lift,drift),(-.575+lift,.359,.086,-.258-lift,drift),(-.14,.29,.087,-.22-lift*.3),(.21,.27,.082,-.176),(.46,.318,.12,-.115),(.545,.156,.068,-.085)],32,.75,.125,.022)
+        profile(m,red,[(.351,.292,.193),(.413,.316,.211),(.482,.28,.204),(.551,.162,.146)],30,.91,.071,.032)
+        ball(m,wine,(0,.015,.513),(.191,.166,.065),ry(.14))
+        ball(m,red,(0,.018,.541),(.162,.138,.052),ry(-.19))
+        ribbon(m,wine,[(-.207,.138,.468,.08,.034),(-.176,.203,.326,.066,.013),(-.134,.199,.23,.051,.014),(-.129+drift,.186,.116,.031,.01)])
+        ball(m,gold,(-.173,.193,.431),(.043,.026,.044))
+        ball(m,bronze,(-.173,.21,.431),(.026,.016,.024))
 def body(m,kind,phase,amount,lean):
-    bad=kind not in ('pilgrim','widow','injured'); wide=kind=='brute'; w=kind=='whisper'; pilgrim=kind=='pilgrim'
-    blouse=night if bad else '385381' if kind=='widow' else cloth
-    hem=-.59 if w or kind=='widow' else -.25 if bad else -.167
-    hemrad=.33 if bad else .268
+    if kind in ('pilgrim','tunic','cloak'):return robe(m,kind,phase,amount,lean)
+    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','archer'); wide=kind=='brute'; w=kind=='whisper'
+    blouse={'shade':'26212B','brute':'392A23','runner':'60251F','whisper':'585963','widow':'455654'}.get(kind,cloth)
+    hem=-.65 if w or kind=='widow' else -.31 if bad else -.23
+    hemrad=.32 if w or wide else .282
     # Quilted tunic, leather straps, metal fastenings, and layered mantle.
-    profile(m,blouse,[(hem,hemrad*.97,.21), (hem+.015,hemrad,.216),(.077,.20,.148),(.137,.18,.141),(.337,.24,.161),(.444,.235,.156),(.505,.158,.136)],24,1,.07,.073 if bad else .012)
+    profile(m,blouse,[(hem,hemrad*.97,.21), (hem+.015,hemrad,.216),(.077,.20,.148),(.137,.18,.141),(.337,.24,.161),(.444,.235,.156),(.505,.158,.136)],24,1,.091,.109 if bad else .016)
     if not bad:
-        profile(m,calf if pilgrim else linen,[(hem+.02,hemrad,.219), (hem+.043,hemrad,.216)],24,1,.07,.012)
+        profile(m,linen,[(hem+.02,hemrad,.219), (hem+.043,hemrad,.216)],24,1,.07,.012)
         for s in (-1,1):
             pipe(m,calf,(s*.163,.094,.472), (s*.128,.138,.235),.035,.023)
             pipe(m,leather,(s*.12,.137,.232), (s*.102,.13,.102),.025,.02)
@@ -168,87 +229,187 @@ def body(m,kind,phase,amount,lean):
         block(m,calf,(.167,.094,-.016),(.084,.064,.096),ry(-.13))
         block(m,leather,(.167,.126,.016),(.088,.047,.057),ry(-.13))
         ball(m,gold,(.17,.179,.013),(.015,.01,.015),n=8)
-    profile(m,leather if not bad else '301E32',[(.04,.208,.155),(.06,.214,.164),(.131,.207,.157),(.142,.20,.15)])
+    profile(m,leather if not bad else '322920',[(.04,.208,.155),(.06,.214,.164),(.131,.207,.157),(.142,.20,.15)])
     block(m,gold if not bad else bronze,(0,.168,.09),(.059,.014,.044))
     if bad:
-        main='43263B' if wide else '28263D' if not w else '443060'
-        trimc='*986E5C' if wide else '514357'
-        profile(m,main,[(.233,.32,.237,-.036),(.28,.393,.245,-.012),(.446,.325,.198),(.55,.206,.16)],24,1,.09,.056)
-        profile(m,trimc,[(.374,.357,.24),(.395,.364,.248),(.515,.236,.174)],20,1,.065,.016)
+        main=coal[kind]
+        # Spine plates and swept torn membranes on the shoulder blades.
+        for v in (-1,1):
+            for j in range(3):
+                root=(v*(.145+.05*j),-.054,.478-.027*j)
+                tip=(v*(.207+.082*j),-.146-.24*amount,.613-.059*j)
+                pipe(m,cinder[kind],root,tip,.059,.005)
+            outer=.51 if kind=='shade' else .46 if kind=='whisper' else .35
+            for j in range(4):
+                y=-.37-.033*j-.09*amount
+                z=-.013-.093*j+.055*cos(phase+v)
+                ribbon(m,main,[(v*.17,-.11,.321,.092,.036),(v*(outer-.084*j),-.24,.483-.069*j,.09,.066),(v*(outer+.019-.061*j),y+.11,.19-.098*j,.063,.062),(v*(outer-.016-.03*j),y,z,.003,.02)])
+            for j in range(3):
+                pipe(m,cinder[kind],(v*.031,.202,.419-.084*j),(v*.207,.122,.354-.077*j),.027,.018)
+        # Ragged diagonal layers expose the remains of a belt beneath them.
+        profile(m,main,[(.272,.245,.174),(.362,.258,.186),(.483,.231,.168),(.557,.138,.112)],22,1,.089,.058)
+        pipe(m,'241F1D',(-.177,.121,.46),(.128,.154,.134),.037,.024)
         for s in (-1,1):
-            if wide:
-                for j in range(3):
-                    pipe(m,bronze,(s*(.2+j*.032),.017-j*.03,.393),(s*(.29+j*.063),-.09,.685-j*.072),.083,.005)
-            for j in range(2):
-                ribbon(m,main,[(s*.15,-.105,.446,.093,.01),(s*.22,-.193,.282,.088,.07),(s*(.273+.02*sin(phase)), -.23-.12*j,.05,.078,.029),(s*(.25+.03*cos(phase)),-.36-.12*j-.15*amount,-.32+.2*j+.071*sin(phase+s),.007,.004)])
-        block(m,'*837485',(0,.247,.348),(.04,.012,.05),ry(.78))
+            for j in range(3):
+                k=.19+.024*j
+                ribbon(m,main,[(s*.136,-.083,.438,.081,.01),(s*.173,-.16,.227,.07,.03),(s*k,-.16-.03*j,-.07,.057,.029),(s*(k+.025*cos(phase)), -.22-.05*j-.11*amount,-.41+.074*j+.061*sin(phase+s),.006,.004)])
+        for j in range(5):
+            x=.117*sin(j*1.32)
+            ball(m,'432520',(x,.163-.018*abs(sin(j*1.32)),.24+.094*sin(j*2.17)),(.014+.013*cos(j*2),.013,.067),ry(.21*sin(j)),n=8)
+        if wide:
+            for j in range(3):
+                profile(m,'*5D5349',[(.202+.08*j,.262,.195),(.26+.08*j,.27,.198)],10,.84,.03,.003)
+            pipe(m,'261915',(-.171,.153,.37),(.127,.184,.102),.042,.032)
     else:
-        sc=teal if pilgrim else '565C93' if kind=='widow' else 'A94432'
-        trimc=hilite if pilgrim else linen
-        profile(m,sc,[(.332,.275,.209),(.386,.307,.212),(.462,.288,.213),(.514,.211,.192)],20,1,.04,.016)
-        ball(m,sc,(0,.038,.497),(.246,.215,.11),ry(.15),16)
-        ball(m,trimc,(.017,.056,.512),(.244,.207,.084),ry(-.208),16)
-        ball(m,sc,(0,.048,.525),(.235,.23,.092),ry(-.18),16)
-        block(m,gold,(-.194,.161,.388),(.047,.04,.049),ry(.65))
-        ball(m,'0BE1CF',(-.193,.193,.393),(.025,.022,.026),n=8)
-        if pilgrim:
-            for s in (-1,1):
-                flap=sin(phase*2+s*.66)
-                ribbon(m,sc,[(-.12,-.1,.497,.086,.015),(-.23,-.269,.362,.074,.035),(-.242+s*.056,-.35-.126*amount,.197+.1*amount,.071,.01),(-.268+s*.086+.04*cos(phase),-.42-.324*amount,.067+.27*amount+.09*flap,.054,.015),(-.28+s*.1,-.487-.352*amount,.013+.26*amount+.1*flap,.008,.002)])
-            # Day satchel with a rolled blanket on top. Extra expedition pack is an equip overlay.
-            q=m@T((0,-.199,.253))
-            block(q,leather,(0,0,0),(.166,.094,.178))
-            block(q,calf,(0,-.047,-.027),(.148,.078,.119))
-            block(q,'C97F44',(0,-.061,.06),(.154,.077,.063))
-            pipe(q,linen,(-.202,-.034,.152),(.202,-.034,.152),.076)
-            for s in (-1,1):
-                block(q,leather,(s*.094,-.138,.011),(.021,.012,.086))
-                block(q,gold,(s*.094,-.147,-.017),(.028,.014,.024))
-                pipe(q,leather,(s*.099,-.034,.152),(s*.136,-.034,.152),.081)
+        sc='545D5A' if kind=='widow' else '69413A'
+        profile(m,sc,[(.397,.244,.16),(.434,.257,.166),(.477,.235,.159),(.537,.138,.114)],20,1,.04,.012)
+        ball(m,sc,(0,.014,.511),(.164,.145,.062),ry(.15),16)
+        ball(m,hilite,(.012,.038,.528),(.15,.131,.047),ry(-.208),16)
+        ball(m,sc,(0,.029,.547),(.142,.132,.046),ry(-.18),16)
+        block(m,gold,(-.159,.129,.435),(.025,.022,.027),ry(.57))
 
-def limb(a,b): return T(a)@(b-a).to_track_quat('Z','Y').to_matrix().to_4x4(),(b-a).length
-
-def leg(m,kind,s,wave,lift,run,crouch,strike):
-    bad=kind not in ('pilgrim','widow','injured')
-    top=V(s*.114,0,.01)
-    end=V(s*(.127+.067*strike),wave+s*.174*strike,.105+lift-m.translation.z)
+def leg(m,kind,s,wave,lift,run,crouch,strike,side=None):
+    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','archer')
+    top=V(s*.099,0,.01)
+    end=V(s*(.104+.072*strike),wave+s*.174*strike,.105+lift-m.translation.z)
+    # Lateral steps keep the feet on their own side of the centreline.
+    if side!=None:
+        end.x=s*(.168+.111*sin(side))
+        end.y=.086*s+.023*cos(side)
     mid=(top+end)*.5
     dv=end-top
     norm=V(0,-dv.z,dv.y).normalized()
-    knee=mid+norm*sqrt(max(.0003,.36**2-dv.length_squared*.25))
-    pipe(m,dusk if bad else '674138',top,knee,.116,.084)
-    pipe(m,night if bad else boot,knee,end,.079,.071)
+    knee=mid+norm*sqrt(max(.0003,.403**2-dv.length_squared*.25))
+    if kind in ('pilgrim','tunic','cloak','archer'):
+        # An inner fold covers the raised thigh as each knee advances.
+        lining={'pilgrim':'EAE7DB','tunic':'395169','cloak':'A89569','archer':'84271D'}[kind]
+        pipe(m,lining,top,top.lerp(knee,.84),.094,.081)
+        pipe(m,skinlight,top.lerp(knee,.84),knee,.074,.069)
+        pipe(m,skinlight,knee,end,.067,.049)
+        f=m@T(end)@rx(-lift*2)
+        ball(f,skinlight,(0,.041,-.032),(.058,.131,.052),k=.83)
+        block(f,boot,(0,.041,-.085),(.065,.141,.019))
+        for x in [-1,1]:
+            pipe(f,leather,(x*.051,.082,-.071),(-x*.016,-.026,.012),.021)
+        pipe(f,calf,(-.054,.106,-.033),(.054,.106,-.033),.023)
+        for a in (.58,.72,.84):
+            pipe(m,leather,knee.lerp(end,a),knee.lerp(end,a+.063),.071-.011*a)
+        return end
+    pipe(m,coal[kind] if bad else '50463B' ,top,knee,.092,.071)
+    pipe(m,night if bad else boot,knee,end,.067,.052)
     f=m@T(end)@rx(-lift*2)
-    ball(f,black if bad else boot,(0,.038,-.018),(.084,.154,.078),k=.72)
-    block(f,ink,(0,.045,-.075),(.086,.157,.032))
-    if not bad:ball(f,calf,(0,.09,-.026),(.083,.101,.047),k=.71)
-    for i in (.21,.33,.78):
-        pipe(m,'503445' if bad else calf,knee.lerp(end,i),knee.lerp(end,i+.094),.087-i*.007)
+    ball(f,black if bad else boot,(0,.038,-.018),(.062,.134,.068),k=.72)
+    block(f,ink,(0,.045,-.075),(.064,.138,.03))
+    if not bad:ball(f,calf,(0,.09,-.026),(.063,.086,.045),k=.71)
+    for i in (.33,.44,.78):
+        pipe(m,'423D36' if bad else calf,knee.lerp(end,i),knee.lerp(end,i+.094),.071-i*.012)
     return end
 def arm(m,kind,s,angle,spread,bend,swivel):
-    bad=kind not in ('pilgrim','widow','injured')
-    c=night if bad else '465894' if kind=='widow' else cloth
-    q=m@T((s*.221,0,.396))@rz(swivel)@ry(-s*spread)@rx(angle)
+    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','archer')
+    c=cinder[kind] if bad else {'pilgrim':'F7F5E9','tunic':'426079','cloak':'B7A57B','widow':'465859'}.get(kind,cloth)
+    q=m@T((s*.211,0,.411))@rz(swivel)@ry(-s*spread)@rx(angle)@Matrix.Diagonal((.80,.80,1.064,1))
     profile(q,c,[(-.281,.094,.09),(-.26,.097,.094),(-.07,.105,.101),(.039,.089,.09),(.065,.054,.049),(.073,.023,.026)],14,1,.05)
-    profile(q,bronze if kind=='brute' else dusk if bad else linen,[(-.287,.092,.092),(-.277,.113,.111),(-.209,.11,.109),(-.199,.09,.088)],12,1,.036)
+    profile(q,bronze if kind=='brute' else dusk if bad else 'ECE5D5' if kind=='pilgrim' else linen,[(-.287,.092,.092),(-.277,.113,.111),(-.209,.11,.109),(-.199,.09,.088)],12,1,.036)
     if bad:
-        ball(q,'614454' if kind=='brute' else '39324A',(0,-.004,-.015),(.146,.145,.113),n=10,k=.78)
+        ball(q,'4F4236' if kind=='brute' else '3D3C36',(0,-.004,-.015),(.106,.108,.09),n=10,k=.78)
     el=q@T((0,0,-.248))@rx(bend)
-    pipe(el,trim if bad else skinlight,(0,0,0),(0,0,-.25),.069,.048)
-    profile(el,ink if bad else leather,[(-.237,.059,.061),(-.208,.066,.065),(-.108,.078,.079),(-.099,.062,.066)])
-    for t in (-.223,-.122):
-        pipe(el,'6C5263' if bad else gold,(0,0,t),(0,0,t+.022),.077 if t>-.17 else .067)
-    hand=el@T((0,0,-.291))
-    ball(hand,dusk if bad else skinlight,(0,0,0),(.06,.074,.076),k=.8)
+    pipe(el,cinder[kind] if bad else skinlight,(0,0,0),(0,0,-.25),.069,.048)
+    if kind!='pilgrim':
+        profile(el,ink if bad else leather,[(-.237,.059,.061),(-.208,.066,.065),(-.108,.078,.079),(-.099,.062,.066)])
+        for t in (-.223,-.122):
+            pipe(el,'5D5448' if bad else gold,(0,0,t),(0,0,t+.022),.077 if t>-.17 else .067)
+    hand=el@T((0,0,-.291))@Matrix.Diagonal((1,1,.83,1))
+    ball(hand,cinder[kind] if bad else skinlight,(0,0,0),(.054,.069,.079),k=.8)
     if bad:
         for j in range(3):
-            pipe(hand,'877387',((j-1)*.039,.017,-.036),((j-1)*.053,.074,-.173+.021*abs(j-1)),.023,.003)
+            horn(hand,[((j-1)*.031,.016,-.026,.019),((j-1)*.054,.036,-.104,.014),((j-1)*.061,.082,-.167+.021*abs(j-1),.002)],['A28A65','C6AC87'])
     else:ball(hand,skinlight,(-s*.037,.046,.014),(.029,.051,.033),n=8)
     return hand.translation
+def sagittarius(m,head,action,ph,t,amount):
+    # Auxiliary archer in iron shoulder plates, short madder tunic and a
+    # bronze-trimmed helmet with neck guard and cheek plates.
+    red='932D21'; iron='*66645D'; rim='*BD9A59'; bright='*A3A29C'
+    profile(m,red,[(-.301,.294,.228),(-.271,.294,.225),(.069,.211,.169),(.412,.251,.172),(.508,.179,.146)],28,.96,.071,.017)
+    for i in range(-7,8):
+        a=i*pi/8
+        q=m@rz(a)
+        block(q,calf if i%2 else leather,(0,.202,-.066),(.042,.023,.125),rx(.126))
+        ball(q,rim,(0,.236,-.154),(.018,.013,.016))
+    for j in range(6):
+        r=.211+.011*j
+        profile(m,iron,[(.088+.058*j,r,.191),(.154+.058*j,r+.003,.193)],18,.81)
+        profile(m,bright,[(.09+.058*j,r+.003,.194),(.102+.058*j,r+.004,.195)],18,.81)
+    for v in (-1,1):
+        pipe(m,leather,(v*.111,.162,.476),(v*.085,.198,.249),.023,.019)
+        ball(m,rim,(v*.104,.196,.39),(.027,.016,.027))
+    profile(m,leather,[(.031,.231,.192),(.102,.236,.196)],18,.83)
+    block(m,rim,(0,.198,.064),(.053,.021,.039))
+    profile(m,red,[(.428,.26,.18),(.477,.266,.185),(.535,.155,.14)],19,.92,.05,.012)
+    ball(m,red,(0,.014,.526),(.16,.15,.063))
+    ribbon(m,red,[(-.169,.159,.45,.06,.02),(-.102,.223,.35,.056,.01),(-.18,.21,.251,.04,.01)])
+    # Back quiver and feathered arrows.
+    q=m@T((.01,-.195,.221))@ry(.432)
+    pipe(q,leather,(0,0,-.36),(0,0,.242),.074,.098)
+    for z in (-.331,.118,.212):pipe(q,rim,(0,0,z),(0,0,z+.027),.106)
+    for i in range(6):
+        x=.064*cos(i*1.04); y=.059*sin(i*1.04); h=.39+.052*cos(i*3)
+        pipe(q,'B99461',(x,y,.21),(x*1.38,y,h),.008)
+        ball(q,'E2D7BA' if i%2 else red,(x*1.38,y,h-.013),(.013,.019,.062),ry(x*3))
+    face(head,'archer')
+    profile(head,iron,[(.029,.113,.128),(.059,.114,.129),(.124,.088,.101),(.161,.037,.052),(.166,.01,.012)],18,.94)
+    profile(head,rim,[(.022,.114,.13),(.034,.125,.139),(.052,.119,.132)],18)
+    block(head,iron,(0,-.119,.007),(.132,.061,.032),rx(.28))
+    block(head,rim,(0,.094,.037),(.104,.055,.012),rx(.081))
+    for v in (-1,1):
+        block(head,iron,(v*.078,.058,-.053),(.021,.05,.073),ry(v*.184))
+        pipe(head,rim,(v*.09,.099,.026),(v*.069,.104,-.108),.009)
+        ball(head,rim,(v*.101,.078,-.008),(.012,.024,.022))
+    block(head,bronze,(0,0,.164),(.022,.067,.027))
+    for i in range(-6,7):
+        a=i*.152
+        pipe(head,red if i%2 else 'B53827',(0,.068*sin(a),.157),(0,.187*sin(a),.102+.148*cos(a)),.018,.027)
+    # Bend both elbows in local space. The arrow nock follows the drawing
+    # hand until release, when the string snaps forward and the arms lower.
+    load=action=='draw'; loose=action=='loose'
+    ready=min(1,2.22*t) if load else 1-t*t if loose else .72 if action=='hit' else .43 if action=='wind' else 0
+    pull=max(0,1.56*t-.56) if load else 0
+    walking=amount*sin(ph)
+    left=V(-.347,.36+.113*walking,.065+.066*walking).lerp(V(-.09,.715,.557),ready)
+    right=V(.296,.092-.251*walking,-.037+.09*walking*walking)
+    pivot=left+V(.027,-.199-.385*pull,.028)
+    if load:right=right.lerp(pivot,ready)
+    if loose:right=right.lerp(V(.121,-.034,.511),ready)
+    if action=='hit':right=V(.149,.629,.411)
+    for v,end in ((-1,left),(1,right)):
+        root=V(v*.227,0,.423)
+        dv=end-root; pole=V(v*.51,-.24,-.77+(.89*ready if v>0 else .11*ready))
+        norm=(pole-dv*pole.dot(dv)/dv.length_squared).normalized()
+        elbow=(root+end)*.5+norm*sqrt(max(.003,.365**2-.25*dv.length_squared))
+        pipe(m,skin,root,elbow,.089,.067)
+        pipe(m,red,root,root.lerp(elbow,.7),.112,.098)
+        for i in range(3):
+            pipe(m,bright if i%2==0 else iron,root.lerp(elbow,-.11+.14*i),root.lerp(elbow,.056+.14*i),.119-i*.003)
+        ball(m,iron,(v*.218,0,.424),(.122,.141,.078))
+        pipe(m,skinlight,elbow,end,.075,.043)
+        pipe(m,leather,elbow.lerp(end,.236),elbow.lerp(end,.81),.08,.057)
+        ball(m,skinlight,end,(.058,.064,.053))
+    # Laminated recurve limbs and horn tips.
+    for v in (-1,1):
+        rest=1-ready
+        points=[(0,0,0,.023),(0,.026,v*.201,.027),(.075*v*rest,-.039-.051*pull,v*.374,.022),(.111*v*rest,-.17-.078*pull,v*(.486-.041*pull),.014),(.129*v*rest,-.151-.085*pull,v*(.543-.054*pull),.009)]
+        horn(m@T(left),points,[leather,'AE733D','D4AC6C','FBDB9A'])
+        tip=left+Vector(points[-1][:3])
+        pipe(m,'D4C9A7',tip,pivot,.006)
+    if load and ready>.76:
+        nose=pivot+V(0,.74,0)
+        pipe(m,'B6905B',pivot,nose,.012)
+        pipe(m,bright,nose,nose+V(0,.082,0),.034,.002)
+        ball(m,'F8E8B8',pivot+V(0,.069,0),(.014,.06,.029))
+    return [m@right,m@left]
 def pose(kind,action,t):
     bad=kind in ('shade','runner','brute','whisper')
     run=action=='run' or kind=='runner'
-    moving=action in ('walk','run','sneak')
+    moving=action in ('walk','run','sneak','side','advance')
     amount=(1 if run else .58 if action=='walk' else .32) if moving else 0
     ph=t*TAU
     act=action in ('use','pray')
@@ -257,15 +418,15 @@ def pose(kind,action,t):
     wave=sin(ph)*stride
     rise=(.23 if run else .138)*min(1,amount*1.75)
     strike=action in ('cut','chop','push','shoot')
-    pelvis=.804-.065*(wave/.36)**2+.024*amount*cos(2*ph)-crawl-.066*strike
-    if kind=='whisper':pelvis+=.088+.042*cos(ph)
-    lean=.046+.15*amount+1.91*crawl+(.168 if bad else 0)
+    pelvis=.883-.065*(wave/.36)**2+.024*amount*cos(2*ph)-crawl-.066*strike
+    if kind=='whisper':pelvis+=.011*cos(ph)
+    lean=.046+.15*amount+1.91*crawl+({'runner':.33,'shade':.24,'whisper':.17,'brute':.18}.get(kind,0))
     roll=.064*amount*cos(ph)+(.065 if bad else 0)
     turn=-.247*amount*sin(ph)
     A={}
     for s in (-1,1):
-        if bad:A[s]=(.86+.37*sin(ph*s+s*.72),.28,.41+.24*cos(ph),s*.18)
-        else:A[s]=(.085-s*.72*sin(ph)*amount,.257,.68+.39*amount,s*.08)
+        if bad:A[s]=((.79 if s==1 else .29)+.24*sin(ph*s+s*.72),.19,.27+.14*cos(ph),s*.14)
+        else:A[s]=(-.02-s*.68*sin(ph)*amount,.151,.345+.56*amount,s*.08)
     if strike:
         if action=='cut':
             turn=-.75+1.27*t;lean=.02+.33*sin(t*pi)
@@ -284,6 +445,24 @@ def pose(kind,action,t):
             A[-1]=(1.19,.052,1.79,-.46)
     if act:
         for s in (-1,1):A[s]=(1.1+.27*sin(ph+s),.044,.63,.35*s) if action=='use' else (1.16,0,1.56,.48*s)
+    # Loaded stance. Guarded movement plants the lead foot while the chest
+    # remains square to the target. The same sequence reverses for retreat.
+    side=None
+    if action in ('guard','advance','side'):
+        step=sin(ph) if moving else 0
+        guard=1 if moving else 0
+        lean=.142+.041*step
+        pelvis=.799+.018*guard*cos(2*ph)
+        turn=-.176-.089*step
+        roll=.043*step
+        wave=.197*step
+        rise=.091*guard
+        A[1]=(.42+.08*step,.237,1.22-.08*step,-.075)
+        A[-1]=(.57-.1*step,.16,1.04+.09*step,-.12)
+        if action=='side':
+            side=ph
+        elif action=='guard':
+            side=0
     if action=='hurt':
         lean=-.236; roll=.189
         A[1]=(.45,.28,.04,.04);A[-1]=(.68,.37,.37,-.13)
@@ -295,15 +474,20 @@ def pose(kind,action,t):
         for s in (-1,1):A[s]=(.24,.69,.02,0)
     base=T((0,0,pelvis))
     for s in (-1,1):
-        leg(base,kind,s,wave*s if action!='fall' else .705*t,max(0,cos(ph)*s)*rise if action!='fall' else .04*t,run,crawl,strike)
+        leg(base,kind,s,wave*s if action!='fall' else .705*t,max(0,cos(ph)*s)*rise if action!='fall' else .04*t,run,crawl,strike,side)
     top=base@rz(turn)@ry(roll)@rx(-lean)
-    if kind=='brute':top=top@Matrix.Diagonal((1.31,1.13,1,1))
-    body(top,kind,ph,amount,lean)
-    head=top@T((0,.047 if bad else .018,.725))@rx(lean*.64+.103)@rz(-turn*.56)
+    top=top@Matrix.Diagonal((1.08 if kind=='brute' else .86,.91 if kind=='brute' else .81,1.1,1))
+    if kind!='archer':body(top,kind,ph,amount,lean)
+    # Neck and head are independent of the mantle and its width.
+    pipe(top,cinder[kind] if bad else skin,(0,0,.498),(0,.043,.636),.083,.071)
+    head=top@T((0,.079 if bad else .039,.652))@rx(lean*.64- (.073 if bad else .002))@rz(-turn*.68)
+    head=head@Matrix.Diagonal((1.07,1.26,1,1))
+    if kind=='archer':return sagittarius(top,head,action,ph,t,amount)
+    if action=='fall' and kind=='runner':head=head@Matrix.Diagonal((.96,.71,.94,1))
     if bad:hood(head,kind)
     else:face(head,kind)
     hands=[arm(top,kind,s,*A[s]) for s in (1,-1)]
-    return hands+[head.translation,top@V(0,-.277,.25),top@V(0,.164,.229),top@V(0,.17,.088)]
+    return hands+[head.translation,top@V(0,-.24,.25),top@V(0,.164,.229),top@V(0,.17,.088)]
 def light(name,loc,power,tint,softness):
     data=bpy.data.lights.new(name,'SUN')
     ob=bpy.data.objects.new(name,data)
@@ -314,17 +498,20 @@ def anim(kind,action,n,loop=False):return [(kind,action,i/(n if loop else max(1,
 def frames(kind):
     if kind=='test':
         return [('pilgrim','idle',0),('pilgrim','run',.24),('pilgrim','cut',.5)]+[(k,'walk',.24) for k in ['shade','runner','whisper','brute']]+[('widow','idle',0)]
-    if kind=='pilgrim':
+    if kind in ('pilgrim','tunic','cloak'):
         return (anim(kind,'idle',1)+anim(kind,'walk',12,True)+anim(kind,'run',12,True)+anim(kind,'sneak',8,True)+
                 anim(kind,'cut',7)+anim(kind,'chop',6)+anim(kind,'push',3)+anim(kind,'shoot',1)+
-                anim(kind,'use',6,True)+anim(kind,'pray',1)+anim(kind,'hurt',1)+anim(kind,'fall',2)[1:])
+                anim(kind,'use',6,True)+anim(kind,'pray',1)+anim(kind,'hurt',1)+anim(kind,'fall',2)[1:]+
+                anim(kind,'guard',1)+anim(kind,'side',10,True)+anim(kind,'advance',10,True))
     if kind=='town':
         return anim('widow','idle',1)+anim('widow','walk',8,True)+anim('injured','fall',2)[1:]
-    return (anim(kind,'idle',1)+anim(kind,'walk',10,True)+anim(kind,'wind',1)+anim(kind,'hit',1)+anim(kind,'hurt',1)+anim(kind,'fall',4)[1:])
+    return (anim(kind,'idle',1)+anim(kind,'walk',10,True)+anim(kind,'wind',1)+anim(kind,'hit',1)+anim(kind,'hurt',1)+anim(kind,'fall',4)[1:]+(anim(kind,'draw',8)+anim(kind,'loose',5) if kind=='archer' else []))
 
 def gear(i):
-    m=unit
-    silver='*CADBE1'; steel='*7D96B5'; shade='32546B'
+    # Wearable overlays fit the same revised head, chest and pack dimensions.
+    scale=[.485,.89,.78,.88,.89,.91,.9][i]
+    m=Matrix.Diagonal((scale,scale,scale,1))
+    silver='*A3A499'; steel='*636965'; shade='4F5754'
     # Origins are the projected sockets of the posed figure.
     if i==0:
         profile(m,steel,[(.017,.253,.254),(.033,.272,.267),(.117,.26,.26),(.242,.201,.201),(.315,.098,.099),(.333,.013,.013)],20)
@@ -336,7 +523,7 @@ def gear(i):
         block(m,gold,(0,.261,.078),(.068,.031,.064),ry(pi/4))
         block(m,teal,(0,.291,.078),(.04,.017,.036),ry(pi/4))
         ball(m,'A93532',(0,-.07,.331),(.053,.277,.121),rx(.42),n=14)
-        ball(m,'FF8B4E',(0,-.093,.394),(.033,.234,.043),rx(.38))
+        ball(m,'885643',(0,-.093,.394),(.033,.234,.043),rx(.38))
     elif i==1:
         profile(m,steel,[(-.117,.13,.029),(-.035,.183,.038),(.091,.196,.032),(.115,.17,.021)],12,.56)
         for s in (-1,1):
@@ -347,7 +534,7 @@ def gear(i):
     elif i==2:
         block(m,leather,(0,-.034,-.01),(.233,.14,.211))
         block(m,calf,(0,-.114,-.047),(.214,.086,.121))
-        block(m,'BC6F3A',(0,-.159,.067),(.213,.082,.103))
+        block(m,'7A513A',(0,-.159,.067),(.213,.082,.103))
         pipe(m,teal,(-.252,-.081,.205),(.252,-.081,.205),.08)
         for s in (-1,1):
             pipe(m,gold,(s*.141,-.081,.205),(s*.175,-.081,.205),.085)
@@ -366,7 +553,7 @@ def gear(i):
         block(m,gold,(0,.002,0),(.176,.028,.044))
         block(m,bronze,(0,.04,0),(.066,.026,.056),ry(.786))
         block(m,'*FFE78E',(0,.069,0),(.045,.025,.045),ry(.785))
-        block(m,'087E7F',(0,.09,0),(.023,.019,.023),ry(.785))
+        block(m,'425C56',(0,.09,0),(.023,.019,.023),ry(.785))
     elif i==5:
         profile(m,bronze,[(-.063,.077,.078),(-.034,.126,.116),(.033,.127,.105),(.06,.086,.079)])
         profile(m,gold,[(.055,.109,.109),(.072,.12,.12)])
@@ -459,30 +646,31 @@ for name in names:
     W,H,M,anchor,C=168,200,74,158,8
     bpy.ops.wm.read_factory_settings(use_empty=True); materials.clear()
     scene=bpy.context.scene; scene.render.engine='CYCLES'
-    scene.cycles.samples=6 if test else 14
+    scene.cycles.samples=6 if test else (14 if name in ("brute","shade","whisper","gear","tools","town") else 12)
     scene.cycles.max_bounces=1;scene.cycles.use_denoising=False
     scene.cycles.use_adaptive_sampling=False
     scene.cycles.use_light_tree=False
     scene.render.film_transparent=True
     scene.view_settings.view_transform='Khronos PBR Neutral'
-    scene.view_settings.exposure=-.13
+    scene.view_settings.exposure=-.18
     scene.world=bpy.data.worlds.new('Skylight'); scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes.get('Background')
     bg.inputs['Color'].default_value=color('CBD7FF')
     bg.inputs['Strength'].default_value=.85
-    light('Sunset',(-.76,-.57,1),3.9,'FFE6C5',22)
+    light('Sunset',(-.76,-.57,1),4.1,'FFECD4',22)
     light('Skylight',(.3,-.68,.76),1.2,'D8E4FF',28)
-    light('Edge',(.48,.994,.65),5,'FFD288',17)
+    light('Edge',(.48,.994,.65),5,'EADAC8',17)
     if name=='scene':
         # A compact, editable contact sheet; meshes have disconnected components
         # for selecting garments and accessories via Select Linked in Edit Mode.
-        cast=[('pilgrim','idle',0),('widow','idle',0),('injured','hurt',0),('shade','walk',.2),
+        cast=[('pilgrim','idle',0),('widow','idle',0),('archer','draw',1),('shade','walk',.2),
               ('runner','walk',.25),('brute','wind',0),('whisper','idle',0)]
+        cast=[('cloak','walk',.22)]+cast+[('tunic','guard',0)]
         for i,(role,motion,phase) in enumerate(cast):
             S=Sculpt();pose(role,motion,phase)
             ob=bpy.data.objects.new(role,S.mesh(role))
             scene.collection.objects.link(ob)
-            ob.matrix_world=T(((i-3)*1.42,0,0))@rz(pi-.42)
+            ob.matrix_world=T(((i-4)*1.189,0,0))@rz(pi-.42)
         for i,item in enumerate(['stick','hammer','axe','staff','sword','ehud','goad','jaw','bow','sling']):
             S=Sculpt();handtool(i)
             ob=bpy.data.objects.new(item,S.mesh(item))
@@ -501,7 +689,7 @@ for name in names:
         scene.render.resolution_percentage=100
         scene.render.resolution_x=1920;scene.render.resolution_y=816
         scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
-        scene.name='The Pilgrim and the Night Court'
+        scene.name='Acts - Pilgrims and Pursuers'
         for screen in bpy.data.screens:
             for area in screen.areas:
                 if area.type=='VIEW_3D':
@@ -513,6 +701,7 @@ for name in names:
             material.diffuse_color=color(material.name[-6:])
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,'actors.blend'),compress=True)
         continue
+    W,H,M,anchor,C=168,200,74,158,8
     specs=frames(name)
     if name=='gear':
         W=H=104; anchor=52; M=92
