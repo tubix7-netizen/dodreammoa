@@ -1667,3 +1667,81 @@ body.svon nav{display:none}
 #sv #svhud .ear-level .stl b.y{color:#ffd58b}
 #sv #svhud .ear-level .stl b.cool{color:#99e4d1}
 #sv #svhud .ear-level .stl[data-tracking="1"] small{color:#f1ead6;font-variant-numeric:tabular-nums}
+
+/* While concealed, leave room to see the patrol, even on a narrow screen. */
+#sv #svhush[hidden],#sv #svhud.in-cover :is(.belt,.ab,.jsh,.cxb,#svkeys,#svguide),
+#sv #svhud.in-cover .tb button:not([data-a="menu"]){display:none!important}
+#sv #svhud.in-cover .survivor-bar *{pointer-events:none}
+#sv #svhush{position:absolute;display:flex;align-items:center;gap:10px;left:50%;bottom:calc(var(--sb) + 5cqh);
+ transform:translateX(-50%);z-index:5;color:#f8efdb;padding:9px 11px 9px 16px;background:linear-gradient(135deg,#181915f5,#101419ed);border:1px solid #ecd5a84a;box-shadow:0 4px 20px #0007;border-radius:5px;white-space:nowrap}
+#sv .hush-copy{display:flex;gap:12px;align-items:center;min-width:218px}
+#sv .hush-copy i{color:#9fc9b1;display:flex;align-items:center}
+#sv .hush-copy svg{width:25px;height:25px;stroke-width:1.55;stroke:currentColor;fill:none}
+#sv .hush-copy b,#sv .hush-copy span{display:block}
+#sv .hush-copy b{color:#b8c6af;font-size:12px;margin:0 0 3px}
+#sv .hush-copy span{font-size:14px;letter-spacing:-.02em}
+#sv #svhush:is([data-level="3"],[data-level="4"]) :is(b,i){color:#ffa37d}
+#sv #svhush button{display:flex;gap:7px;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border:1px solid #ffeac947;background:#fffae90c;color:#eee4d3;font-size:13px;border-radius:3px}
+#sv #svhush button[data-a=emerge]{color:#2c2418;background:#f7e4bb;font-weight:700}
+#sv #svhush button:hover{filter:brightness(1.12)}
+#sv #svhush kbd{padding:2px 4px;border:1px solid currentColor;border-radius:2px;font-size:10px;opacity:.75}
+#sv.touch #svhush kbd{display:none}
+@container (max-width:740px) or (max-height:420px){
+ #sv #svhush{gap:6px;bottom:calc(var(--sb) + 8px);padding:5px 7px}
+ #sv .hush-copy{min-width:172px;gap:6px}
+ #sv .hush-copy b{font-size:10px;margin-bottom:1px}
+ #sv .hush-copy span{font-size:11px}
+ #sv #svhush button{font-size:12px;padding:0 9px;min-height:35px}
+}
+
+#sv #svpan .dispatch .road-news{display:flex;align-items:center;gap:10px;background:#22342e;color:#b8dcc6;width:100%;border:0;border-bottom:1px solid #566a60;padding:10px 15px;flex-wrap:wrap;text-align:left;white-space:normal;word-break:keep-all;font:13px/1.5 system-ui}
+#sv .dispatch .road-news svg{width:16px;height:16px;flex-shrink:0}
+#sv .dispatch .road-news span{color:#e9d7a4}
+#sv .dispatch .road-news b{margin-right:auto}
+#sv .dispatch .road-news+.dispatch-grid{min-height:calc(100% - 41px)}
+#sv .road-card .err-heading small{color:#9fceb9}
+#sv .road-card .err-choices button:only-child{align-items:center}
+
+/* The old covers are selectable in the pause menu. */
+#sv .sv-harbor{position:absolute;inset:0;overflow:hidden;background:#70e7f4 url('art/harbor.webp') center/100% 100% no-repeat;pointer-events:none}
+#sv .sv-title:has(.sv-harbor){--start:calc(var(--sl) + 4.8cqw);--row:clamp(34px,6.5cqh,60px)}
+#sv .sv-harbor+.sv-cover{width:min(31cqw,61cqh);top:calc(var(--st) + (100% - var(--st) - var(--sb)) * .47);display:flex;align-items:center;flex-direction:column;gap:5.5cqh}
+#sv .sv-harbor+.sv-cover h1{width:100%;margin:0}
+#sv .sv-harbor+.sv-cover h1 svg{display:block;width:100%;height:auto;filter:drop-shadow(0 .5cqh 0 #1340583d)}
+#sv .sv-harbor+.sv-cover .sv-choices{width:74%;gap:1.1cqh}
+#sv .sv-harbor+.sv-cover .sv-choices button{font-size:clamp(14px,2.5cqh,28px);padding:.15em .5em;justify-content:center;box-sizing:border-box;background:#113852ed;color:#fffce4;font-weight:750;letter-spacing:-.025em;border:2px solid #12334a;box-shadow:inset 0 2px #7398a380,0 3px #0e263e;border-radius:.42em;gap:.5em;transition:background-color .14s,transform .14s}
+#sv .sv-harbor+.sv-cover .sv-choices button.is-current{background:#ffcf4f;color:#112e40;box-shadow:inset 0 3px #fff4a6,inset 0 -4px #ed9138,0 3px #143146;transform:translateY(-1px)}
+#sv .sv-harbor+.sv-cover .sv-choices button.is-current:before{background:#ffdf5a;clip-path:polygon(0 0,33% 0,33% 15%,66% 15%,66% 33%,100% 33%,100% 67%,66% 67%,66% 85%,33% 85%,33% 100%,0 100%);width:.85em;height:1em;left:-1.35em}
+#sv .sv-harbor+.sv-cover .sv-choices button:active{transform:translateY(2px)}
+#sv .sv-harbor+.sv-cover .sv-choices button small{font-size:.65em;opacity:.84;color:inherit;font-weight:650}
+#sv .sv-harbor~.sv-back,#sv .sv-harbor~.sv-sound{font-weight:700;color:#fffce6;text-shadow:0 1px 3px #104059,1px 1px 1px #12384a}
+#sv .sv-harbor~.sv-back{left:calc(var(--sl) + 3cqw);bottom:calc(var(--sb) + 1.5cqh)}
+#sv .sv-harbor~.sv-sound{background:#12334ada;border:2px solid #113852;border-radius:50%;min-width:34px;bottom:calc(var(--sb) + 2.6cqh)}
+#sv .sv-harbor i{position:absolute;top:75%;left:31%;height:3px;width:16px;box-shadow:5px -15px #fff,-25px 17px #fff,-81px 41px #fff,54px 76px #fff,22px -53px #fff;opacity:0}
+#sv .sv-harbor i:nth-child(2){top:65%;left:9%;width:10px}
+#sv .sv-harbor i:nth-child(3){top:82%;left:24%;width:9px}
+@media(prefers-reduced-motion:no-preference){
+  #sv .sv-title .sea-day i{animation:sea-spark 4s steps(6) infinite}
+  #sv .sv-title .sea-day i:nth-child(2){animation-delay:-1.3s}
+  #sv .sv-title .sea-day i:nth-child(3){animation-delay:-2.7s}
+}
+@keyframes sea-spark{0%,42%,100%{opacity:0;transform:translateX(-10px)}16%{opacity:.85;transform:translateX(6px)}41%{transform:translateX(14px)}}
+@container (min-aspect-ratio: 19/10){
+ #sv .sv-harbor{background-size:cover;background-position:50% 54%}
+ #sv .sv-title:has(.sv-harbor){--start:calc(var(--sl) + 5.6cqw)}
+}
+@container (max-aspect-ratio: 3/2){
+ #sv .sv-harbor{background-size:113% 100%;background-position:68% center}
+ #sv .sv-harbor+.sv-cover{width:37cqw;gap:4cqh}
+ #sv .sv-harbor+.sv-cover .sv-choices{width:86%}
+}
+@container (max-height:530px){
+ #sv .sv-title:has(.sv-harbor){--row:clamp(27px,8.7cqh,42px)}
+ #sv .sv-harbor+.sv-cover{width:min(32cqw,52cqh);gap:4cqh;top:calc(var(--st) + (100% - var(--st) - var(--sb)) * .463)}
+ #sv .sv-harbor+.sv-cover .sv-choices{width:90%;gap:1.65cqh}
+ #sv .sv-harbor+.sv-cover .sv-choices button{font-size:clamp(12px,3.56cqh,17px);border-width:1.6px}
+ #sv .sv-harbor+.sv-cover.has-extra{gap:2cqh}
+ #sv .sv-harbor+.sv-cover.has-extra h1{width:79%}
+ #sv .sv-harbor~.sv-back{bottom:var(--sb);font-size:11px;min-height:26px}
+ #sv .sv-harbor~.sv-sound{width:34px}
+}

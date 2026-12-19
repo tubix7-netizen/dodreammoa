@@ -1012,6 +1012,255 @@ console.log('all combat checks passed');
   }
   testHearing();
 
+  function testHiding(){
+    setup={job:"scout",risk:"normal",trait:"plain",death:"legacy"};
+    newGame("d40",420);EN=[];GI=[];NZ=[];PANEL=null;
+    const house=G.home;
+    function beside(kind){
+      const o=OB.find(item=>item.b===house&&item.t===kind);
+      assert(o&&hidePlace(o),kind);
+      const k=I(o.x,o.y);
+      const floor=[-MW,1,-1,MW].map(i=>k+i).find(i=>!solid(i)&&bid[i]===house);
+      assert(floor);moveToTile({x:floor%MW+.5,y:(floor/MW|0)+.5});
+      P.fa=Math.atan2(o.y+.5-P.y,o.x+.5-P.x);
+      findCtx(k);return o
+    }
+    function restore(){
+      saveGame();const sv=hasSave();
+      assert(sv.p.haven&&sv.p.haven.cell===P.haven.cell);
+      loadGame(sv);sessionStart(false);assert(hiding()&&hideObject())
+    }
+    // An interrupted or witnessed entry never teleports the survivor into cover.
+    const bed=beside("bed");
+    assert(CTX[0].lb==="잠자기"&&CTX[1].hide);
+    CTX[1].fn();assert(P.act);cancelAct();assert(!hiding());
+    enterHide(bed);assert(P.act);
+    const watcher=spawnE("archer",P.x,P.y-1,"chase");watcher.fa=Math.PI/2;
+    assert(hideWitness());finishTask();assert(!hiding());
+    enterHide(bed);assert(!P.act&&!hiding());
+    EN=[];enterHide(bed);P.x+=3;finishTask();assert(!hiding());
+    // Crouching gives priority to cover. No light, movement, attack or noise leaks out.
+    P.sneak=true;P.lampOn=true;beside("bed");
+    assert(CTX[0].hide);CTX[0].fn();
+    assert(P.act&&!P.act.nz);finishTask();
+    assert(hiding()&&hideObject()===bed&&!P.lampOn&&!nearActions.length);
+    const at=[P.x,P.y],hp=P.hp;
+    IN.kx=1;footwork(.1,0);IN.kx=0;attack();shove();
+    assert.deepEqual([P.x,P.y],at);assert(!NZ.length&&!P.strike&&!P.shoveT);
+    assert(!canSee(watcher,1,10));hurtP(watcher);assert.equal(P.hp,hp);
+    restore();assert.equal(hideObject().t,"bed");
+    const key={preventDefault(){}};
+    hideInput("e",{...key,repeat:true},true);assert(hiding());
+    hideInput("e",key,true);assert(!hiding()&&P.sneak);
+    assert(canSee(watcher,1,10));
+    // The same home storage stays searchable. Hiding neither rolls nor takes its loot.
+    P.sneak=false;
+    const shelf=beside("shelf"),k=I(shelf.x,shelf.y);
+    assert(closet(shelf)&&CTX[0].box===shelf&&CTX[1].hide);
+    const stock=JSON.stringify(packI(shelf.inv)),searched=!!shelf.srch;
+    const entry=[4,5,6].map(d=>chroniclePlan(G.seed,d).active).find(e=>e.id==="search");
+    G.T=entry.start;G.lh=G.T/60|0;chronicleTick(.05,.05*GMS);
+    findCtx(k);assert(CTX[0].hide);CTX[0].fn();finishTask();
+    assert(hiding()&&hideObject()===shelf);
+    // Follow a scheduled squad from its actual gate through the door and back
+    // outside. Save mid-search and resume with the patrol still in the room.
+    let ev=chronicleEvent();
+    const team=ev.raid.teams.findIndex(t=>t&&t.route.some(s=>s.building===house));
+    assert(team>=0);
+    let entered=false;
+    for(let n=0;n<1400&&!ev.passedHide&&G.T<entry.end;n++){
+      const dt=.05;G.T+=dt*GMS;chronicleTick(dt,dt*GMS);updEnemies(dt);hideTick();
+      const soldier=EN.find(e=>e.raid===team+1);
+      assert(soldier&&soldier.s!=="chase"&&!soldier.seen&&!soldier.nocking);
+      if(!entered&&P.haven.inside){
+        entered=true;assert.equal(bid[I(soldier.x|0,soldier.y|0)],house);
+        assert(P.haven.level>=3);
+        restore();assert(P.haven.inside&&P.haven.cell===k);
+        ev=chronicleEvent()
+      }
+    }
+    assert(entered&&hiding()&&!P.haven.inside);
+    assert.equal(ev.passedHide,"shelf");assert.equal(P.hp,hp);
+    assert.equal(JSON.stringify(packI(hideObject().inv)),stock);
+    assert.equal(!!hideObject().srch,searched);
+    G.T=entry.end;chronicleTick(.05,.05*GMS);
+    assert.equal(G.ev.chronicle.concealed,1);
+    assert(!EN.some(e=>e.raid));leaveHide();assert(!hiding());
+    // An empty, previously searched wardrobe still works. A lost shelter must
+    // release the player, even if its old cell survives in a saved game.
+    const empty=OB[oid[k]];empty.inv=[];empty.srch=1;
+    findCtx(k);assert(CTX[0].hide);CTX[0].fn();finishTask();
+    assert(hiding());saveGame();const stale=hasSave();stale.p.haven.kind="bed";
+    loadGame(stale);sessionStart(false);assert(!hiding());
+    const restored=OB[oid[k]];enterHide(restored);finishTask();assert(hiding());
+    st[k]=0;hideTick();assert(!hiding());st[k]=FURN;
+    console.log("Beds, wardrobes, interrupted entry, real patrol passage, cover save and release passed")
+  }
+  testHiding();
+
+
+  function testRoads(){
+    const draw=(seed)=>{
+      G.seed=seed;
+      const s={count:0,deck:[]};
+      return Array.from({length:13},(_,i)=>roadDeal(s,roadRandom(i)))
+    };
+    reset("inf");fightReset();closePanel();
+    assert.equal(roadStories.length,12);
+    const a=draw(20);
+    assert.equal(new Set(a.slice(0,-1)).size,12);
+    assert.notEqual(a[11],a[12]);
+    assert.deepEqual(a,draw(20));assert.notDeepEqual(a,draw(21));
+    for(const t of roadStories){
+      assert(IT[t.art]);assert.equal(t.choices.length,2);
+      assert(t.choices.some(c=>!c.cost));
+      assert.notEqual(t.choices[0].later,t.choices[1].later);
+      for(const c of t.choices){
+        assert(c.text&&c.reply&&c.later&&c.time>0&&c.gift.length);
+        for(const pair of [...c.gift,...(c.goods||[]),...(c.cost?[c.cost]:[])])assert(IT[pair[0]]&&pair[1]>0)
+      }
+    }
+    newGame("d40",420);EN=[];P.x=P.y=48.5;P.fa=0;G.T=600;
+    computeVis();delete G.ev.roads;
+    for(let i=0;i<300;i++)roadTick(.05);
+    assert(!roadCurrent());
+    let s=roadState();
+    s.walk=10;
+    G.ev.chronicle.active={id:"search",end:G.T+150};
+    roadTick(.05);assert(!roadCurrent());
+    G.ev.chronicle.active=null;
+    roadTick(.05);
+    let v=roadCurrent();assert(v&&v.id);
+    assert(roadReserved(countryCell(v)));
+    assert(!PANEL&&!P.act);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    assert.equal(roadCurrent().key,v.key);
+    v=roadCurrent();P.x=v.x;P.y=v.y;PANEL="road";
+    const story=roadStory(v),index=story.choices.findIndex(c=>!c.cost),c=story.choices[index];
+    roadChoose(index,v.key);assert(P.act);cancelAct();
+    assert(!roadState().back&&roadCurrent()===v);
+    const commit=(i)=>{
+      PANEL="road";roadChoose(i,v.key);
+      let act=P.act;P.act=null;act.fn();act.fn()
+    };
+    commit(index);
+    s=roadState();assert.equal(s.back.choice,index);
+    assert(s.next>day()&&s.next<=day()+3&&v.leaving>0);
+    assert.equal(G.ev.chronicle.history.filter(h=>h[1].includes(c.reply)).length,1);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    s=roadState();assert(s.back.id===v.id);
+    G.T=(s.next-1)*DAYMIN+600;EN=[];P.x=P.y=48.5;P.fa=0;
+    computeVis();roadTick(.05);s.walk=8;roadTick(.05);
+    v=roadCurrent();assert(v&&v.id===story.id&&v.choice===index);
+    P.x=v.x;P.y=v.y;
+    const before=cnt(c.gift[0][0]);
+    commit(0);
+    assert(!s.back&&v.leaving>0);
+    assert.equal(cnt(c.gift[0][0]),before+c.gift[0][1]);
+    assert.equal(G.ev.chronicle.history.filter(h=>h[1].includes(c.later)).length,1);
+    console.log("Seeded road visitors, raid exclusion, interrupted choices, reunion and save continuity passed")
+  }
+  testRoads();
+
+  function testStreetScenes(){
+    newGame("d40",132);
+    const oldDay=day(),c=chronicleReady();
+    delete c.streetEdition;chronicleWelcome(false);
+    assert.equal(c.legacyDay,oldDay);
+    assert.deepEqual(chronicleHour(oldDay),chroniclePlan(G.seed,oldDay,true));
+    assert.deepEqual(chronicleHour(oldDay+1),chroniclePlan(G.seed,oldDay+1));
+    G.T=15*DAYMIN+18*60;
+    EN=[];NZ=[];P.running=false;
+    function begin(id){
+      let e={id,seed:441,start:G.T,end:G.T+240,rank:1};
+      c.active=e;townStart(e);assert(e.point,id);
+      P.x=e.point.x;P.y=e.point.y;P.act=null;
+      assert.equal(streetActive(),e);assert(districtReserved(countryCell(e.point)));
+      assert(dispatchStory(e,e,false).includes("현장 위치 표시"));
+      return e
+    }
+    function collect(e,n=0){
+      const ctx=[];streetContext(ctx);assert(ctx[0],e.id);
+      ctx[0].a[n].fn();assert(P.act,e.id);
+      let job=P.act;P.act=null;job.fn();
+      assert(e.collected,e.id);
+      let count=c.history.length;job.fn();assert.equal(c.history.length,count);
+      assert(!streetAvailable(e))
+    }
+    for(const a of streetScenes){
+      let e=begin(a.id);
+      if(a.id==="loom")assert.equal(townVolume(P.x,P.y),.45);
+      if(a.id==="flock"){streetUse(e,false);assert(!P.act);P.sneak=true}
+      if(a.id==="pitchers"){waterCont()[0].bad=2;P.thi=30}
+      if(a.id==="wick"){streetUse(e,false);assert(!P.act);P.eq.off=give("lamp",1);P.lampOn=true}
+      if(a.id==="embers")assert(climateSite().fire);
+      if(a.id==="clapper"){NZ=[];townTick(e,.05,.23);assert(NZ.length)}
+      collect(e);
+      if(a.id==="pitchers"){assert.equal(P.thi,100);assert(!waterCont()[0].bad)}
+      if(a.id==="wick")assert(streetLit(e));
+      if(a.id==="clapper"){NZ=[];e.next=0;townTick(e,.05,.23);assert(!NZ.length)}
+      if(a.other){
+        e=begin(a.id);collect(e,1);
+        if(a.id==="embers")assert(!climateSite().fire)
+      }
+    }
+    let birds=begin("pigeons");P.running=true;P.sneak=false;NZ=[];
+    townTick(birds,.05,.23);assert(birds.collected&&NZ.length);P.running=false;
+    const net=begin("cast");streetUse(net,false);let pending=P.act;P.act=null;
+    G.T=net.end;pending.fn();assert(!net.collected&&!streetActive());
+    const well=begin("pitchers");collect(well);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    assert(streetActive().collected&&!streetAvailable(streetActive()));
+    console.log("Ten street scenes, legacy calendar, event choices, expiry and save passed")
+  }
+  testStreetScenes();
+
+
+
+  function testFirstPerson(){
+    reset();PANEL=null;
+    assert(!fpActive());
+    G.ev.survivor={view:"first",risk:"normal"};
+    P.fa=0;IN.ky=-1;ticks(.33);
+    assert(P.x>51&&Math.abs(P.y-50.5)<.001&&P.fa===0);
+    IN.ky=0;IN.kx=1;kineticsReset();
+    const x=P.x;ticks(.33);
+    assert(P.y>51&&Math.abs(P.x-x)<.001&&P.fa===0);
+    reset();G.ev.survivor={view:"first",risk:"normal"};
+    const door=I(51,50);
+    st[door]=DOOR;
+    findCtx();assert.equal(fpFocus(),door);
+    assert.equal(CTX[0].lb,"문 열기");
+    assert(foleyPath(P.x,P.y+2).pan>.5);
+    assert(foleyPath(P.x-2,P.y).rear);
+    P.fa=Math.PI;findCtx();
+    assert(foleyPath(P.x,P.y+2).pan<-.5);
+    assert(!foleyPath(P.x-2,P.y).rear);
+    assert(!CTX[0]||CTX[0].cell!==door);
+    assert(nearActions.some(a=>a.cell===door));
+    assert.equal(fpSide(1,0),4);
+    fpAngle=P.fa;fpX=P.x;fpY=P.y;fpFocal=200;
+    assert(!fpProject(P.x+1,P.y,1));
+    assert(Math.abs(fpProject(P.x-1,P.y,1).x-CW/2)<1e-8);
+    P.fa=Math.PI/2;IN.ky=-1;ticks(.33);
+    assert(P.y>51&&Math.abs(P.x-50.5)<.001);
+    IN.ky=0;
+    setup={job:"scout",risk:"normal",trait:"plain",death:"legacy",view:"first"};
+    newGame("d40",420);assert(fpActive()&&!P.eq.main);
+    P.fa=1.1;saveGame();const sv=hasSave();
+    loadGame(sv);sessionStart(false);
+    assert(fpActive()&&Math.abs(P.fa-1.1)<.001);
+    delete G.ev.survivor.view;saveGame();loadGame(hasSave());sessionStart(false);
+    assert(!fpActive()&&G.seed===420);
+    setup=null;
+    console.log("First-person steering, focus, projection, positional audio, save and old default passed")
+  }
+  testFirstPerson();
+
+
+
+
+
   // Swapping the two journeys must be reversible, with older armed saves preserved.
   setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};
   newGame("d40");P.eq.main=give("staff");const first=G.seed;
