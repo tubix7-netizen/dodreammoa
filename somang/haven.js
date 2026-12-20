@@ -186,15 +186,15 @@
    if(at<0){toast('빈 땅이 없어요 · 마을이 자라면 땅이 넓어져요');return}
    pay(cost);S.places[at]={home:i,t:Date.now()};S.folk[i]={st:'home',at};
    save();sound('buddy');closeSheet();render();pop(at);
-   talk([[f.home,f.name,f.thanks]],()=>{advance();render()},'반가워요!');
+   talk([[f.home,f.name,f.thanks]],()=>{advance();render();hero?.say('아멘!')},'반가워요!');
  }
  function heaven(){
-   S.heaven=true;S.level=10;save();render();
+   S.heaven=true;S.level=10;save();render();hero?.say('할렐루야!',3000);
    sound('win');celebrate(innerWidth/2,innerHeight*.4,220);
    setTimeout(()=>talk([['guide0','몽실',STORY.levels[9]],['hero','드림',STORY.ending]],()=>render(),'천국 같은 마을'),900);
  }
  function levelUp(from,to){
-   hero?.cheer();sound('win');celebrate(innerWidth/2,innerHeight*.35,180);
+   hero?.cheer();hero?.say('아멘!',2200);sound('win');celebrate(innerWidth/2,innerHeight*.35,180);
    const opened=Object.keys(BUILD).filter(id=>BUILD[id].level===to&&!BUILD[id].guide).map(id=>BUILD[id].name);
    const land=PLACES.filter(p=>p.lv===to).length;
    const extra=(opened.length?'<p class="opened">새로 지을 수 있어요: <b>'+opened.join(', ')+'</b></p>':'')+(land?'<p class="opened">땅이 넓어졌어요: 빈터 '+land+'곳</p>':'');
@@ -217,7 +217,7 @@
    if(S.streak%7===0)gift.flower=10;
    for(const [k,v] of Object.entries(gift))S.res[k]+=v;
    save();
-   setTimeout(()=>{sound('sale');toast('아침 만나 · '+S.streak+'일째 · '+gainText(gift),3600)},900);
+   setTimeout(()=>{sound('sale');toast('아침 만나 · '+S.streak+'일째 · '+gainText(gift),3600);hero?.say('아멘!')},900);
  }
 
  // ---------------------------------------------------------------- rendering
@@ -410,6 +410,7 @@
      '<p>'+img('buddy0')+'<b>나그네</b> · 마을 어귀에 지친 동물이 찾아와요. 먹을 것과 집을 마련해 주면 이웃이 되고, 새 가게를 열 수 있어요.</p>'+
      '<p>'+img('tile2')+'<b>생기</b> · 건물과 이웃이 늘면 생기가 올라 땅이 푸르러지고 새 땅이 열려요. 열 번째 단계는 천국 같은 마을이에요.</p>'+
      '<p>'+img('hero')+'<b>드림이 걷기</b> · 땅을 누르면 그리로 걸어가고, 꾹 누른 채 밀면 마음대로 움직여요. 키보드 화살표도 돼요. 건물 앞을 지나가면 만든 재료를 저절로 거둬요. 몽실을 누르면 다음 할 일을 알려 줘요.</p>'+
+     '<p>'+img('drum')+'<b>북 치기</b> · 왼쪽 아래 북 버튼을 누르고 화면을 톡톡 두드리면 드림이가 북을 쳐요. 마을 모두가 춤추고, 한 시간에 한 번 열여섯 번을 치면 건물마다 30분 치 재료가 바로 모여요.</p>'+
      '<p>'+img('guide0')+'<b>지금 할 일</b> · 아래 카드가 늘 다음에 할 일을 알려 줘요. 버튼 하나만 누르면 돼요.</p></div>'+
      '<button class="big green" data-act="close">알겠어요</button>');
  }
@@ -423,7 +424,7 @@
 
  // ---------------------------------------------------------------- work
  function goWork(res){
-   closeSheet();clearTimeout(toastTimer);$('toast').classList.remove('show');
+   closeSheet();clearTimeout(toastTimer);$('toast').classList.remove('show');hero?.drum(false);
    const site=SITES.find(s=>s.res===res)||SITES[0];
    $('village').hidden=true;$('work').hidden=false;
    Sounds.scene('puzzle');
@@ -474,6 +475,7 @@
      case 'story':talk(STORY.opening,()=>render(),'시작하기');break;
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
      case 'shep':shepTalk();break;
+     case 'drum':if(hero)hero.drum(!hero.drumming);break;
      case 'reset':
        if(b.dataset.sure){localStorage.removeItem(KEY);location.reload()}
        else{b.dataset.sure='1';b.textContent='정말 처음부터? 한 번 더 누르세요'}
@@ -511,6 +513,40 @@
      const h=document.createElement('b');h.className='heroHeart';h.textContent='♥';w.append(h);setTimeout(()=>h.remove(),1100);
    });
  }
+ // ---------------------------------------------------------------- drum
+ // Dream drums and the village dances. Sixteen strokes once an hour put
+ // heart into every building: half an hour of work is done at once.
+ const DRUM_GOAL=16,DRUM_GAP=60*60*1000,DRUM_BOOST=30*60*1000;
+ function drumChange(on){
+   const b=$('drumBtn');b.classList.toggle('on',on);
+   b.querySelector('b').textContent=on?'그만':'북 치기';
+   $('map').classList.toggle('dancing',on);
+   if(on){
+     hero.say('준비완료!');sound('roll');
+     if(!S.drumTip){S.drumTip=true;save();toast('화면을 톡톡 두드려 북을 쳐요! 열여섯 번이면 마을에 힘이 나요',3600)}
+     else toast(drumReady()?'톡톡 두드려 북을 쳐요 · '+DRUM_GOAL+'번이면 힘이 나요!':'톡톡 두드려 북을 쳐요 · 다 같이 춤춰요!',2200);
+   }
+ }
+ const drumReady=()=>Date.now()-(S.drumT||0)>=DRUM_GAP;
+ function drumBeat(n){
+   sound('beat',n%4===0?3:n%2?1:2);
+   const m=$('map');m.classList.add('beat');clearTimeout(drumBeat.t);drumBeat.t=setTimeout(()=>m.classList.remove('beat'),130);
+   $('drumBtn').querySelector('b').textContent=n+(drumReady()&&n<DRUM_GOAL?' / '+DRUM_GOAL:'번');
+   if(n===DRUM_GOAL){
+     if(drumReady()){
+       S.drumT=Date.now();
+       S.places.forEach(p=>{if(p&&p.t)p.t-=DRUM_BOOST});
+       save();render();sound('win');hero.say('아멘!',2200);
+       celebrate(innerWidth/2,innerHeight*.4,150);
+       toast('북소리에 힘이 나서 건물마다 30분 치 재료가 모였어요! 걸어가서 거둬요',3800);
+     }else{
+       const left=Math.ceil((DRUM_GAP-(Date.now()-(S.drumT||0)))/60000);
+       hero.say('신난다!');toast('마을이 신나게 춤춰요! 힘 내기는 '+left+'분 뒤에 또 돼요',2600);
+     }
+   }else if(n%8===0)hero.say(['좋아요!','둥둥!','준비완료!'][n/8%3]);
+ }
+ const pokes=['안녕!','아멘!','준비완료!','오늘도 힘내요!'];let pokeN=0;
+ function heroPoke(){hero.say(pokes[pokeN++%pokes.length])}
  function heroBlocked(side){
    const now=Date.now();if(now-lastToast<2500)return;lastToast=now;
    toast(side==='w'?'강 건너 서쪽 들판은 마을 단계 4에서 열려요':'강 건너 동쪽 들판은 마을 단계 6에서 열려요');
@@ -531,7 +567,8 @@
    S.level=levelOf(life());
    render();centre();
    if(!hero)hero=HavenHero.create({map:$('map'),wrap:$('mapWrap'),level:()=>S?S.level:1,
-     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:n=>sound(n),blocked:heroBlocked,tick:heroTick});
+     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:n=>sound(n),blocked:heroBlocked,tick:heroTick,
+     drumChange,beat:drumBeat,poke:heroPoke});
    if(!S.intro){
      talk(STORY.opening,()=>{S.intro=true;S.walkTip=true;save();render();walkTip()},'시작하기');
    }else{manna();advance();render();if(!S.walkTip){S.walkTip=true;save();walkTip()}}

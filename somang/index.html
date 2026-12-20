@@ -9,7 +9,7 @@
 <link rel="icon" href="art/hero.webp">
 <link rel="preload" href="art/logo.webp?v=7" as="image">
 <link rel="preload" href="art/squarepark.webp" as="image">
-<link rel="stylesheet" href="haven.css?v=901a6221">
+<link rel="stylesheet" href="haven.css?v=8e2d42ec">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -17,7 +17,7 @@
     <div class="titleSky"></div>
     <h1><img src="art/logo.webp?v=7" alt="드림이의 소망의 마을"></h1>
     <p class="titleLine">메마른 땅에 샘이 솟고<br>나그네가 쉬어 가는 마을</p>
-    <img class="titleDream" src="art/hero.webp" alt="">
+    <img class="titleDream" src="art/hero.webp?v=2" alt="">
     <div class="titleButtons">
       <button class="big green" id="startNew">새로 시작</button>
       <button class="big blue" id="startResume" hidden>이어하기</button>
@@ -37,6 +37,7 @@
         <div id="map"><div id="land"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div></div>
       </div>
       <button id="harvestAll" data-act="harvest" hidden></button>
+      <button id="drumBtn" data-act="drum" aria-label="드림이 북 치기"><img src="art/drum.webp?v=2" alt=""><b>북 치기</b></button>
     </div>
     <footer id="dock">
       <section id="goal" aria-live="polite"></section>
@@ -58,7 +59,7 @@
     <div class="boardWrap"><div id="board" role="grid" aria-label="퍼즐 판"><div id="cells"></div><div id="pieces"></div></div>
       <strong id="comboText" aria-hidden="true"></strong></div>
     <footer class="workFoot">
-      <button class="hintBtn" data-work="hint"><img src="art/dream.webp" alt="">힌트</button>
+      <button class="hintBtn" data-work="hint"><img src="art/dream.webp?v=2" alt=""><i class="drumSpr" aria-hidden="true"></i>힌트</button>
       <p id="workTip">같은 재료 셋을 한 줄로 맞추면 그만큼 가져가요. 실패는 없어요!</p>
     </footer>
   </section>
@@ -71,7 +72,7 @@
 <script src="haven-data.js?v=68d07b1a"></script>
 <script src="effects.js?v=30666643"></script>
 <script src="haven-work.js?v=d8257a37"></script>
-<script src="haven-hero.js?v=d037a675"></script>
-<script src="haven.js?v=aa231c78"></script>
+<script src="haven-hero.js?v=5724f31c"></script>
+<script src="haven.js?v=5dff3af1"></script>
 </body>
 </html>

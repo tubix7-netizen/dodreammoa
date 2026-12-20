@@ -75,6 +75,34 @@ img{-webkit-user-drag:none}
 .stick[hidden]{display:none}
 .stick i{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe9b0 60%,#f2b84a);box-shadow:0 .15em .3em #0004}
 button.who.shepherd{pointer-events:auto}
+/* drumming: twelve cells of drumbeats.webp, feet aligned with the trot cell */
+#hero .drm{position:absolute;left:2.5%;top:.7%;width:95%;height:95%;background:url(art/drumbeats.webp?v=2) 0 0/400% 300% no-repeat;filter:drop-shadow(0 0 .5em #ffae2588) drop-shadow(0 .25em .2em #3a2a1040)}
+#hero .drm[hidden]{display:none}
+.heroNote{position:absolute;left:50%;top:18%;z-index:2;font-style:normal;font-weight:1000;font-size:clamp(14px,2.4vh,24px);-webkit-text-stroke:.14em #fff;paint-order:stroke fill;pointer-events:none;
+  animation:heroNote 1s ease-out forwards}
+@keyframes heroNote{0%{opacity:0;transform:translate(-50%,0) scale(.4)}15%{opacity:1;transform:translate(calc(-50% + var(--dx)*.3),-30%) scale(1.15)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-220%) scale(.9) rotate(15deg)}}
+.heroSay{position:absolute;left:50%;bottom:96%;z-index:3;padding:.3em .7em;border-radius:1em;background:#fff;color:#5b2c0c;font-weight:1000;font-size:clamp(12px,1.9vh,18px);white-space:nowrap;
+  box-shadow:0 .15em .4em #3a2a1033,inset 0 0 0 .12em #f2d9a8;opacity:0;transform:translate(-50%,.4em) scale(.6);transform-origin:50% 100%;transition:opacity .18s,transform .22s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.heroSay:after{content:"";position:absolute;left:50%;top:100%;margin-left:-.35em;border:.35em solid transparent;border-top-color:#fff}
+.heroSay.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#drumBtn{position:absolute;left:.6em;bottom:.6em;z-index:4;display:flex;align-items:center;gap:.3em;padding:.25em .8em .25em .3em;border-radius:1.4em;
+  background:linear-gradient(#fff8e6,#ffe2a6);box-shadow:0 .15em 0 #c58a3b,0 .3em .6em #0003;font-weight:1000;color:#6a3500;font-size:clamp(12px,3.2vw,15px)}
+#drumBtn img{width:2.2em;height:2.2em;object-fit:contain;margin:-.3em 0}
+#drumBtn.on{background:linear-gradient(#ffe16b,#f2a91f);animation:drumOn .5s ease-in-out infinite alternate}
+@keyframes drumOn{to{box-shadow:0 .15em 0 #c58a3b,0 0 1em .2em #ffcf4a}}
+/* the village bounces to the beat */
+#map.dancing .walker{animation-play-state:paused}
+.walker>.sprite,.who.traveller .sprite,.who.shepherd img{transition:translate .12s ease-out}
+.lot.built .bld{transition:scale .12s ease-out}
+#map.beat .walker>.sprite,#map.beat .who.traveller .sprite,#map.beat .who.shepherd img{translate:0 -16%}
+#map.beat .lot.built .bld{scale:1.04 .95}
+/* puzzle: Dream drums on the hint button while the board is on fire */
+.hintBtn .drumSpr{display:none;width:3.4em;height:3.4em;background:url(art/drumbeats.webp?v=2) 0 0/400% 300% no-repeat;animation:drumCycle .6s steps(1) infinite}
+#work.fever .hintBtn img{display:none}
+#work.fever .hintBtn .drumSpr{display:block}
+@keyframes drumCycle{0%{background-position:0 0}8.33%{background-position:33.33% 0}16.67%{background-position:66.67% 0}25%{background-position:100% 0}
+  33.33%{background-position:0 50%}41.67%{background-position:33.33% 50%}50%{background-position:66.67% 50%}58.33%{background-position:100% 50%}
+  66.67%{background-position:0 100%}75%{background-position:33.33% 100%}83.33%{background-position:66.67% 100%}91.67%{background-position:100% 100%}}
 #land{position:absolute;inset:0;background:url(art/squarepark.webp) center/100% 100%;--heal:0;
   filter:saturate(calc(.18 + .82*var(--heal))) sepia(calc(.62 - .62*var(--heal))) brightness(calc(.88 + .12*var(--heal))) hue-rotate(calc(-12deg + 12deg*var(--heal)));transition:filter 1.6s}
 #land::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#d9b77a00 25%,#b98a4e 100%),linear-gradient(#e9cf9d,#caa36a);mix-blend-mode:multiply;opacity:calc(.55 - .55*var(--heal));transition:opacity 1.6s}

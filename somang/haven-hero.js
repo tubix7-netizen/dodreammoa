@@ -4,7 +4,7 @@
 // its height. The trot sheet holds every pose: 10 frames a row.
 (() => {
  'use strict';
- const SHEET='art/trot.webp',COLS=10,ROWS=7;
+ const SHEET='art/trot.webp?v=2',COLS=10,ROWS=7;
  const ROW={s:0,se:1,e:2,ne:3,n:4,rest:5,hello:6};
  const SPEED=34;            // % of map height per second
  const TOP=14,BOTTOM=86;
@@ -17,9 +17,9 @@
  function create(o){
    const map=o.map,wrap=o.wrap;
    const el=document.createElement('div');el.id='hero';el.setAttribute('aria-hidden','true');
-   el.innerHTML='<i class="shadow"></i><i class="spr"></i>';
+   el.innerHTML='<i class="shadow"></i><i class="spr"></i><i class="drm" hidden></i>';
    map.append(el);
-   const spr=el.querySelector('.spr');
+   const spr=el.querySelector('.spr'),drm=el.querySelector('.drm');
    spr.style.backgroundImage='url('+SHEET+')';
    const mark=document.createElement('i');mark.className='heroMark';map.append(mark);
    const stick=document.createElement('div');stick.className='stick';stick.hidden=true;stick.innerHTML='<i></i>';
@@ -27,6 +27,9 @@
 
    let x=50,y=64,face=1,row=ROW.rest,phase=0,path=[],done=null,pose=null,poseT=0,last=0,raf=0,idleT=0;
    let joy=null,keys={},blockedT=0,tickT=0,camX=null;
+   // Drumming: each tap on the map is a stroke; the sheet's mallets land on
+   // cells 0 and 6, so a stroke plays half of the twelve-frame cycle.
+   let drumming=false,strokeT=0,half=0,strokes=0,lastStroke=0;
 
    const open=side=>o.level()>=BANK[side].lv;
    const region=px=>px<26?'w':px>74?'e':'c';
@@ -113,6 +116,12 @@
        }else{ux=dx/d;uy=dy/d;x+=ux*speed*dt/2;y+=uy*speed*dt}
      }
      const moving=!!(ux||uy);
+     if(drumming&&(moving||now-lastStroke>3800))drum(false);
+     if(drumming){
+       const f=half+Math.min(5,Math.floor((now-strokeT)/38));
+       drm.style.backgroundPosition=((f%4)*100/3)+'% '+(Math.floor(f/4)*50)+'%';
+       draw();camera(dt);raf=requestAnimationFrame(tick);return;
+     }
      if(pose&&(moving||now>poseT))pose=null;
      if(moving){
        row=heading(ux,uy);idleT=0;
@@ -167,6 +176,29 @@
      const h=document.createElement('b');h.className='heroHeart';h.textContent=text;el.append(h);
      setTimeout(()=>h.remove(),1100);
    }
+   function drum(on){
+     if(on===drumming)return;
+     drumming=on;drm.hidden=!on;spr.style.visibility=on?'hidden':'';
+     if(on){path=[];done=null;mark.classList.remove('on');strokes=0;lastStroke=performance.now();half=6;strokeT=0}
+     o.drumChange?.(on);wake();
+   }
+   function stroke(){
+     if(!drumming)return;
+     const now=performance.now();
+     half=half?0:6;strokeT=lastStroke=now;strokes++;
+     const n=document.createElement('b');n.className='heroNote';n.textContent=['♪','♫','♩','♬'][strokes%4];
+     n.style.setProperty('--dx',(Math.random()*90-45).toFixed(0)+'%');
+     n.style.color=['#ff5d8f','#ffb020','#3cb4ff','#9a6bff','#3ccf6a'][strokes%5];
+     el.append(n);setTimeout(()=>n.remove(),1000);
+     o.beat?.(strokes);wake();
+   }
+   // A speech bubble over Dream's head.
+   let bubble=null,bubbleT=0;
+   function say(text,ms=1600){
+     if(!bubble){bubble=document.createElement('b');bubble.className='heroSay';el.append(bubble)}
+     bubble.textContent=text;bubble.classList.remove('on');void bubble.offsetWidth;bubble.classList.add('on');
+     clearTimeout(bubbleT);bubbleT=setTimeout(()=>bubble.classList.remove('on'),ms);
+   }
    function placeAt(px,py){const s=settle(px,py);x=s.x;y=s.y;path=[];done=null;draw();camX=null;wake()}
 
    // ------------------------------------------------------------ input
@@ -177,7 +209,8 @@
    }
    map.addEventListener('pointerdown',e=>{
      if(o.frozen()||e.button>0)return;
-     joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:0,vy:0,on:false};
+     if(drumming&&!e.target.closest('button'))stroke();
+     joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:0,vy:0,on:false,drum:drumming};
    });
    map.addEventListener('pointermove',e=>{
      if(!joy||joy.id!==e.pointerId)return;
@@ -202,16 +235,17 @@
        setTimeout(()=>map.removeEventListener('click',stop,true),0);
        return;
      }
-     if(e.type!=='pointerup'||e.target.closest('button'))return;
+     if(e.type!=='pointerup'||e.target.closest('button')||was.drum)return;
      const p=mapPoint(e);
      // Tapping Dream herself says hello.
-     if(Math.abs(p.x-x)<3.2&&p.y<y+1&&p.y>y-11){cheer();return}
+     if(Math.abs(p.x-x)<3.2&&p.y<y+1&&p.y>y-11){cheer();o.poke?.();return}
      walkTo(p.x,p.y);o.sound?.('tap');
    }
    map.addEventListener('pointerup',release);
    map.addEventListener('pointercancel',release);
    const KEYS={ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,w:1,a:1,s:1,d:1};
    addEventListener('keydown',e=>{
+     if(drumming&&(e.key===' '||e.key==='Enter')&&o.visible()&&!o.frozen()){e.preventDefault();if(!e.repeat)stroke();return}
      if(!KEYS[e.key]||!o.visible()||o.frozen()||e.target.closest?.('input,textarea'))return;
      keys[e.key]=true;e.preventDefault();wake();
    });
@@ -219,7 +253,7 @@
    addEventListener('blur',()=>{keys={}});
 
    draw();frame(ROW.rest,0);wake();
-   return {walkTo,visit,hello,cheer,hop,heart,placeAt,get x(){return x},get y(){return y},stand:(px,py)=>settle(px,py+3.5)};
+   return {walkTo,visit,hello,cheer,hop,heart,placeAt,drum,stroke,say,get drumming(){return drumming},get x(){return x},get y(){return y},stand:(px,py)=>settle(px,py+3.5)};
  }
  globalThis.HavenHero={create};
 })();
