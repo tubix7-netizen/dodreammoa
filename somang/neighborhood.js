@@ -287,7 +287,7 @@
          if(id==='first')lesson('walk');
          return true;
        }
-       case 'map':case 'diary':case 'book':life.cancel();dismiss();trip[a]();return true;
+       case 'map':case 'diary':case 'book':case 'fruits':life.cancel();dismiss();trip[a]();return true;
        case 'host':
          if(active()&&state.phase==='hunt'){
            tip(search[d]+' 찾기 · 아래 버튼으로 찾아갈 수 있어요.');pick(clues.findIndex((_,j)=>!state.quiz.includes(j)));return true;

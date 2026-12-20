@@ -782,7 +782,7 @@
      if(fair.action(a,i,b))return;
      if(a==='fairDecor'){home();shopList('decor');return}
      if(a==='menu'){
-       modal('마을 메뉴','<div class="townMenu">'+[['map','p2','지도'],['diary','p1','여행 일지'],['book','p11','복 도감'],['mail','postbox','우편 배달'],['regulars','goods0','단골 수첩'],['help','dream','게임 방법']].map(([op,key,name])=>btn(op,img(key)+name)).join('')+'</div>'+skyChoice()+
+       modal('마을 메뉴','<div class="townMenu">'+[['map','p2','지도'],['diary','p1','여행 일지'],['book','p11','복 도감'],['fruits','apple','열매 나무'],['mail','postbox','우편 배달'],['regulars','goods0','단골 수첩'],['help','dream','게임 방법']].map(([op,key,name])=>btn(op,img(key)+name)).join('')+'</div>'+skyChoice()+
          btn('photoMode','<i></i>내 마을 엽서 찍기','takePostcard')+
          (state.done>=3?'<button data-park="walkPals" class="lambSwitch" aria-pressed="'+!!town.walkPals+'"><span class="littleLamb"><i></i></span><span class="littleLamb lamb1"><i></i></span><b>두리와 솔이</b><strong>'+(town.walkPals?'쉬게 하기':'같이 산책')+'</strong></button>':''));
        return;

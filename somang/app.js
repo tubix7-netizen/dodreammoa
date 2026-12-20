@@ -305,7 +305,15 @@ function countDown(){
 }
 function pulse(power,depth,total){
  clearTimeout(heatTimer);combo++;Rhythm.earn(round,combo,sound,reduced());
+ const record=combo>=4&&combo>(state.best||0)&&!round.recordShown;
  round.peak=Math.max(round.peak,combo);state.best=Math.max(state.best,combo);
+ if(record){
+   round.recordShown=true;
+   const pop=document.createElement('strong');pop.className='recordPop';pop.textContent='새 기록! '+combo+'콤보';
+   $('play').append(pop);
+   const a=anim(pop,[{opacity:0,scale:.4},{opacity:1,scale:1.15,offset:.2},{opacity:1,scale:1,offset:.75},{opacity:0,translate:'-50% -60%'}],1500);
+   if(a)a.onfinish=()=>pop.remove();else setTimeout(()=>pop.remove(),1500);
+ }
  const m=Math.min(combo,8),boost=combo===5&&round.bonus===0;
  if(boost){round.stock[0]++;round.bonus=1}
  const hot=combo>=3,dream=$('dream');
@@ -419,8 +427,12 @@ async function play(a,b,which=-1){
  if(which<0){
    round.left--;round.turns++;sound('swap');progress();
    layout(result.swapped,prev,120);await wait(110);
-   if(result.steps[0]?.duet&&!reduced())await duetIntro(result.steps[0]);
- }else if(!drum){round.stock[which]--;progress();if(which===2)sound('shuffle')}
+   if(result.steps[0]?.duet){
+     const ripe=FruitTree.record(state,{type:'duet'});
+     if(ripe.length)FruitTree.toast(FruitTree.ripeCards(ripe),{sound,celebrate});
+     if(!reduced())await duetIntro(result.steps[0]);
+   }
+ }else if(!drum){round.stock[which]--;round.usedTools=true;progress();if(which===2)sound('shuffle')}
  let depth=0;
  for(const step of result.steps){
    depth++;
@@ -613,8 +625,11 @@ function book(){
  }).join('')+'</div>';
  open('book','복 도감 · 소망 편지',html+actions(btn('여행 일지','diary','','amber'),btn('계속하기','dismiss')),true);
 }
+let afterWin=null;
 function finish(){
  const k=round.k,peak=round.peak;
+ afterWin={ripe:FruitTree.record(state,{type:'win',left:round.left,tools:!!round.usedTools,retried:!!(round.retries||round.graced),order:!!round.order})};
+ afterWin.run=FruitTree.runBonus(state);
  const bonus=FinishSong.amount(round);
  const coins=Market.win(state);
  state.town.coins+=bonus;
@@ -639,6 +654,7 @@ function finish(){
  celebrate(innerWidth/2,innerHeight*.5,123);
 }
 function leaveLoss(){
+ FruitTree.breakRun(state);
  if(round.order)state.orderRound=null;else state.round=null;
  showSquare();
 }
@@ -655,10 +671,11 @@ function lost(){
    round.turns<4?'같은 그림 셋을 한 줄로 맞춰요. 드림이를 누르면 바꿀 두 칸을 알려 줘요.':
    '목표가 잘 안 보이면 드림이를 눌러 봐요. 목표를 모으기 좋은 두 칸을 찾아 줄게요.';
  const support=!round.order&&round.retries>=1;
+ const grace=!round.graced?'<div class="graceMove">'+pic('fire')+'<span>넘어져도 다시 일어나요. 한 판에 한 번, 이동 3번을 선물로 받을 수 있어요.</span></div>':'';
  const cheer=support?'<div class="friendRetry">'+pic('guide'+Math.floor(round.k/12))+'<span>'+names[Math.floor(round.k/12)]+'의 응원 · 이번엔 이동 2번 더!</span></div>':'';
  open('lose','우리 한 번 더 해 볼까?',pic('worried','드림이','reward')+
-  '<h3>다음엔 이것부터 찾아보자!</h3><div class="stillNeeded">'+report+'</div>'+prose(tip)+cheer+
-  actions(btn('마을로','return','','blue'),btn('다시 도전','restart')));
+  '<h3>다음엔 이것부터 찾아보자!</h3><div class="stillNeeded">'+report+'</div>'+prose(tip)+cheer+grace+
+  actions(btn('마을로','return','','blue'),btn('다시 도전','restart'),!round.graced?btn('은혜의 세 걸음 +3','grace','','grass'):''));
 }
 function restorePuzzle(saved){
  // Restoring a failed board must not withdraw anything from the next puzzle.
@@ -689,6 +706,9 @@ function help(){
  line('p1','폴짝! 우편 배달','빨간 우편함을 찾아가세요. 방향 버튼을 누르며 점프하고, 공중에서 한 번 더 누르면 날갯짓해요. 각 마을에서 편지의 60% 이상을 처음 배달하면 퍼즐 망치를 하나 받아요.')+
  line('delight','열정 비행','3.4초 안에 다음 편지를 주우면 콤보가 이어져요. 3통 연속으로 모으면 머리 깃털이 불꽃으로 변하고 4초 동안 날 수 있어요! 상승을 꾹 누르면 올라가고, 떼면 내려와요. 하늘에 나타난 날개 우표 세 장에 도전해 봐요. 마을마다 최고 기록을 늘릴 때 한 장당 15코인을 받아요.')+
  line('p2','넓은 마을 둘러보기','화면이 드림이를 따라가요. 두 손가락으로 확대하거나 축소해요. 네 모서리 버튼으로 마을을 한눈에 보고 다시 누르면 드림이 곁으로 돌아와요. 숨은 우표 세 장을 모으면 망치 하나를 받아요.')+
+ line('apple','열매 나무','퍼즐을 하는 습관마다 사랑·희락·화평·오래 참음·자비·양선·충성·온유·절제의 열매가 자라요. 열매가 꽃 피고, 맺히고, 익을 때마다 코인과 망치를 받아요. 마을 메뉴에서 열어 보세요.')+
+ line('p9','아침 만나','하루에 한 번 마을에 오면 선물이 내려요. 날마다 이어 오면 선물이 커지고, 3일째와 7일째에는 망치도 받아요.')+
+ line('fire','은혜의 세 걸음 · 연속 성공','이동이 다 떨어지면 한 판에 한 번 이동 3번을 선물로 받을 수 있어요. 퍼즐을 연달아 깨면 연속 성공 보너스 코인이 쌓여요.')+
  line('tile1','별과 마을','퍼즐을 깨고 받은 별로 마을을 복구해요. 완성한 건물을 누르면 색과 위치를 바꿀 수 있어요.')+
  line('tile0','같은 조각 셋','옆 조각과 자리를 바꿔 가로나 세로로 세 개 이상 맞춰요. 밀거나 두 칸을 차례로 누르세요.')+
  line('fire','드림이의 연주','3.4초 안에 다음 조각을 맞추면 콤보가 이어져요. 연쇄도 콤보예요! 3콤보에 드림이가 열정 모드로 드럼을 치고, 한 판에 한 번 5콤보에서 망치를 받아요.')+
@@ -740,12 +760,26 @@ function chooseReplay(){
 function showSquare(reward=null){
  Rhythm.stop(true);LearnGame.stop();clearHint();resetHeat();
  state.scene='plaza';round=state.round;pointer=null;
+ // Daily manna and ripe fruit arrive as small cards after the village is drawn.
+ const cards=[],gift=!state.firstWalk&&!state.firstShop&&state.town?FruitTree.daily(state):null;
+ if(gift)cards.push(FruitTree.mannaCard(gift),...FruitTree.ripeCards(gift.ripe));
+ if(afterWin){
+   if(afterWin.run)cards.push(FruitTree.runCard(afterWin.run));
+   cards.push(...FruitTree.ripeCards(afterWin.ripe));
+   if(!afterWin.ripe.length){const nudge=FruitTree.nudgeCard(state);if(nudge)cards.push(nudge)}
+   afterWin=null;
+ }
+ if(cards.length)setTimeout(()=>FruitTree.toast(cards,{sound,celebrate}),760);
  state.area=clamp(state.area??region(),0,region());
  game.dataset.view='plaza';game.dataset.area=state.area;
  $('note').classList.remove('show');close();save();
  Plaza.enter({state,save,sound,quiet:reduced,order:beginOrder,settings,celebrate,reward,
-   trip:{names,regions,supplies,current,chapter,region,task,dArt,map,book,diary,playMail,help,begin,prize,mini,
+   trip:{names,regions,supplies,current,chapter,region,task,dArt,map,book,diary,fruits,playMail,help,begin,prize,mini,
      depart,finishMovie:()=>showScene(3),chooseReplay}});
+}
+function fruits(){
+ sound('page');
+ open('fruits','열매 나무',FruitTree.panel(state)+actions(btn('계속하기','dismiss')),true);
 }
 function prize(){
  const n=chapter();
@@ -862,6 +896,12 @@ function dispatch(action,i,el){
    case 'skip':nextQuest();break;
 
    case 'advance':advance();break;
+   case 'grace':
+    if(menu!=='lose'||!live()||round.graced||round.left>0)break;
+    round.graced=true;round.left=3;close();progress();save();sound('chain',2);
+    showNote('은혜의 세 걸음! 이동이 3번 더 생겼어요.',2600);
+    if(!reduced())anim($('left'),[{scale:1},{scale:1.6},{scale:1}],420);
+    break;
    case 'return':leaveLoss();break;
    case 'drum':if(live())setTool(tool===3?-1:3);break;
    case 'hint':hint(true);break;
@@ -896,6 +936,7 @@ function dispatch(action,i,el){
    case 'help':help();break;
    case 'retry':open('retry','다시 시작할까요?',prose('지금 퍼즐만 새로 시작해요. 모은 복과 마을은 그대로 남아요.')+actions(btn('계속하기','dismiss','','blue'),btn('다시 시작','restart')));break;
    case 'restart':{
+     if(menu==='lose')FruitTree.breakRun(state);
      if(round.order){beginOrder(round.order,true);break}
      const retries=menu==='lose'?(round.retries||0)+1:0;
      close();prepare(round.k,retries);begin(round.k);break;

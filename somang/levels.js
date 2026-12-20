@@ -146,13 +146,13 @@
   }
 
   // Orders reuse some puzzle layouts but have their own independent limits.
-  // The 4th task ends each chapter. Reserve the steepest changes for later
-  // regions where the player can already improve their landmarks.
+  // The 4th task ends each chapter. Later boards got more room: a player who
+  // follows Dream's hints alone now clears most of them on the first try.
   const storyMoves=[
-    13,15,14,14, 14,14,13,12, 14,13,13,12,
-    14,14,14,13, 14,16,14,15, 18,15,17,15,
-    15,16,14,14, 17,15,17,15, 16,15,18,15,
-    17,16,16,16, 18,18,17,17, 19,18,19,17
+    13,15,14,14, 14,14,13,13, 14,13,13,13,
+    14,14,14,15, 14,16,14,19, 18,15,17,18,
+    17,17,18,20, 17,15,19,20, 16,15,18,21,
+    17,18,22,27, 18,26,19,29, 19,26,20,29
   ];
   function create(k,order=false) {
     if (!Number.isInteger(k) || k<0 || k>=stages.length) throw new RangeError('Unknown stage');
