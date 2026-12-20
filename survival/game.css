@@ -1581,67 +1581,79 @@ body.svon nav{display:none}
   #sv #svpan .dispatch-story button,#sv #svpan .dispatch-tail button{padding:7px 10px;font-size:12px}
   #sv .dispatch-tail{padding:5px 10px;font-size:11.5px}
 }
-/* Fit the found objects into the belt. No backdrop or modal layer. */
+/* Live field inventory */
 #sv #svhud.browsing .cxb,#sv #svhud.browsing .belt,#sv #svfind[hidden]{display:none}
 #sv #svfind{
-  position:absolute;bottom:calc(var(--sb) + var(--edge));left:50%;transform:translateX(-50%);
-  pointer-events:auto;z-index:2;max-width:min(65cqw,790px);width:max-content;min-width:min(380px,65cqw);
-  background:#131713f5;color:#ede9df;border:1px solid #8c88787a;box-shadow:0 4px 12px #0003;
-  --chip:51px;--head:32px;--pic:30px;font-size:13px
+  --bar:43px;--row:54px;--art:36px;--ink:#f1ebdd;--warm:#efc886;--sage:#a5cbbb;
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;z-index:12;
+  width:min(746px,76cqw);height:min(401px,68cqh);display:flex;flex-direction:column;
+  background:linear-gradient(125deg,#242925f7,#181b1bfa 60%);color:var(--ink);
+  border:1px solid #ae9976;border-radius:5px;overflow:hidden;
+  box-shadow:0 0 0 3px #16141296,0 16px 48px #0705018a,inset 0 1px #d1b58524;
+  font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #06080938
 }
-#sv #svfind button{display:inline-flex;align-items:center;justify-content:center;font:inherit;color:inherit;
-  height:var(--head);gap:6px;white-space:nowrap;line-height:1.15;cursor:pointer;padding:0 9px}
-#sv #svfind button:not(:disabled):hover{background:#45473b}
-#sv #svfind button:disabled{opacity:.55;cursor:default}
-#sv #svfind kbd{display:inline-block;line-height:16px;font:11px monospace;border:1px solid #aea9977a;padding:1px 4px;color:#ded4bc}
-#sv #svfind .found-line,#sv #svfind .found-row,#sv #svfind .found-items{display:flex;align-items:center;min-width:0}
-#sv #svfind .found-line{background:linear-gradient(90deg,#37372c99,#262922aa);border-bottom:1px solid #b6b49c40}
-#sv #svfind .found-line strong{padding:0 12px;color:#f5dba6;font-weight:600;white-space:nowrap}
-#sv #svfind .found-line span{flex:1;color:#d2d1c3;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-#sv #svfind .found-line button{flex:none;min-width:var(--head);padding:0 8px}
-#sv #svfind .found-line .found-load{color:#d6d6ca;font-size:12px;font-variant-numeric:tabular-nums}
-#sv #svfind .found-line svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}
-#sv #svfind .found-row{align-items:stretch}
-#sv #svfind .found-items{overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:thin;flex:1}
-#sv #svfind .found-item{height:var(--chip);flex:1 0 auto;gap:5px;border-right:1px solid #d5c9b228;touch-action:pan-x}
-#sv #svfind .found-item span{max-width:104px;overflow:hidden;text-overflow:ellipsis}
-#sv #svfind .found-item b{font-size:11px;font-weight:500;color:#e4c88f;font-variant-numeric:tabular-nums}
-#sv #svfind .found-item.unsafe{color:#f8a17c}
-#sv #svfind .found-item i,#sv #svfind .found-item svg{display:block;width:var(--pic);height:var(--pic);font-style:normal;flex:none}
-#sv #svfind .found-take{height:auto;min-width:118px;flex:none;color:#f4ecd7;background:#394938;border-left:1px solid #aebb964d;font-weight:600;display:flex;flex-direction:column;gap:3px}
-#sv #svfind .found-take kbd{color:#222714;background:#e2dece;margin-left:3px}
-#sv #svfind .found-take.heavy{background:#503a2c;color:#ffd3a7}
-#sv #svfind .found-take small{font-size:10px}
-#sv.touch #svfind{left:calc(var(--sl) + 123px);right:calc(var(--sr) + 155px);transform:none;width:auto;min-width:0;max-width:760px;margin:auto;--head:36px}
+#sv #svfind button{display:flex;align-items:center;justify-content:center;gap:7px;color:inherit;font:inherit;
+  background:none;white-space:nowrap;line-height:1.24;cursor:pointer;margin:0;padding:0;border:none}
+#sv #svfind button:not(:disabled):hover{background:#ffe3b019}
+#sv #svfind button:not(:disabled):active{background:#ffe8ab34}
+#sv #svfind button:disabled{opacity:.57;cursor:default}
+#sv #svfind button:focus-visible{outline:2px solid #dfbe85;outline-offset:-2px}
+#sv #svfind .haul-title,#sv #svfind .haul-head,#sv #svfind .haul-row{display:flex;align-items:center;min-width:0}
+#sv #svfind .haul-title{
+  gap:12px;flex:none;height:var(--bar);padding-left:14px;cursor:grab;touch-action:none;
+  background:linear-gradient(100deg,#473b2b,#322f27 46%,#272923);border-bottom:1px solid #afa38860
+}
+#sv #svfind .haul-title:active{cursor:grabbing}
+#sv #svfind .haul-title>i{width:11px;height:16px;background:radial-gradient(circle,#ceba93 1px,transparent 1.5px) 0 0/5px 5px}
+#sv #svfind .haul-title b{font-size:1.1em;color:#ffe2ac;white-space:nowrap}
+#sv #svfind .haul-title button{height:100%;width:var(--bar);border-left:1px solid #dbcca536}
+#sv #svfind .haul-title svg{width:47%;height:47%}
+#sv #svfind .haul-title small{margin-left:auto;font-size:.82em;color:#cee3c4;white-space:nowrap}
+#sv #svfind .haul-title small:before{content:'';display:inline-block;width:6px;height:6px;background:#9dc798;border-radius:50%;margin:0 5px 1px 0}
+#sv #svfind .haul-hint{font-size:.86em;color:#d0c8b9;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sv #svfind .haul-panes{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+#sv #svfind section{display:flex;flex-direction:column;min-width:0;--tone:var(--sage)}
+#sv #svfind section+section{border-left:1px solid #b8a8876e;--tone:var(--warm);background:#49331d14}
+#sv #svfind .haul-head{flex:none;height:var(--bar);position:relative;gap:8px;color:var(--tone);border-bottom:1px solid #d5c8ac30;padding:0 13px;background:#fdefbd06}
+#sv #svfind .haul-head svg{width:1.38em;height:1.38em;flex:none}
+#sv #svfind .haul-head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.06em}
+#sv #svfind .haul-head span{margin-left:auto;white-space:nowrap;font-size:.86em;color:#e1d9c6}
+#sv #svfind .haul-head i{height:2px;left:0;bottom:0;position:absolute;background:var(--tone)}
+#sv #svfind .haul-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-color:#93876976 transparent}
+#sv #svfind .haul-list p{text-align:center;color:#b8b8ab}
+#sv #svfind .haul-row{height:var(--row);border-bottom:1px solid #b0aa901c}
+#sv #svfind .haul-row:nth-child(even){background:#f4e6cd05}
+#sv #svfind .found-item{height:100%;flex:1;min-width:0;text-align:left;padding:0 12px;gap:10px}
+#sv #svfind .found-item i{flex:none;width:var(--art);height:var(--art);display:grid;place-items:center;background:#1516139e;border:1px solid #b4ab943d;border-radius:3px;padding:2px;font-style:normal;font-size:1.42em}
+#sv #svfind .found-item i svg{width:100%;height:100%}
+#sv #svfind .found-item span{flex:1;min-width:0;display:grid;gap:2px}
+#sv #svfind .found-item b,#sv #svfind .found-item small{overflow:hidden;text-overflow:ellipsis;display:block}
+#sv #svfind .found-item b{font-weight:600}
+#sv #svfind .found-item em{color:var(--tone);font-style:normal;font-size:.94em}
+#sv #svfind .found-item small{font-size:.81em;color:#b9bcb2}
+#sv #svfind .unsafe b,#sv #svfind .unsafe small,#sv #svfind .haul-head .unsafe{color:#f7a98d}
+#sv #svfind .found-item strong{flex:none;color:var(--tone);font-size:.93em}
+#sv #svfind .haul-one{background:#dbc79a0e;color:var(--tone);font-size:.91em;height:78%;width:3.2em;margin-right:7px;border:1px solid #b7b99d44;border-radius:3px}
+#sv #svfind .haul-foot{height:var(--bar);border-top:1px solid #d1c6a73d;background:#303a34;font-weight:600;flex:none;color:#cee3d6}
+#sv #svfind .found-take{background:linear-gradient(#eed197,#d6ad69);color:#302516}
+#sv #svfind .found-take.heavy{background:#e5ab82}
+#sv #svfind .found-take:not(:disabled):hover{background:#f5d49b}
+#sv #svfind kbd{line-height:16px;font:12px monospace;border:1px solid currentColor;padding:1px 5px;border-radius:3px;opacity:.7}
 #sv.touch #svfind kbd{display:none}
-#sv.touch #svfind .found-take{min-width:90px}
-#sv.touch #svfind .found-items::-webkit-scrollbar{height:2px}
-@container (max-width:930px) or (max-height:460px){
-  #sv #svfind,#sv.touch #svfind{--chip:45px;--pic:24px;--head:31px;font-size:12px}
-  #sv.touch #svfind{left:calc(var(--sl) + 111px);right:calc(var(--sr) + 140px)}
-  #sv #svfind .found-line strong{padding:0 7px}
-  #sv #svfind .found-line span{font-size:11px}
-  #sv #svfind .found-line .found-load{padding:0 5px;font-size:11px}
-  #sv #svfind .found-item{position:relative;flex-direction:column;padding:1px 7px;gap:0;min-width:60px;font-size:11px}
-  #sv #svfind .found-item b{position:absolute;top:3px;right:4px;font-size:10px;text-shadow:0 1px 2px #090a08,0 -1px 2px #090a08}
-  #sv #svfind .found-item span{max-width:74px}
-  #sv.touch #svfind .found-take{min-width:72px;font-size:11px}
+@container (max-height:530px) or (max-width:930px){
+  #sv #svfind{width:min(650px,73cqw);height:min(354px,71cqh);--bar:36px;--row:42px;--art:31px;font-size:13px}
+  #sv #svfind .found-item{gap:7px;padding:0 9px}
+  #sv #svfind .haul-title{gap:9px;padding-left:11px}
+  #sv #svfind .haul-head{gap:6px;padding:0 10px}
+  #sv #svfind .found-item span{gap:0}
 }
-@container (max-width:630px){
-  #sv.touch #svfind{left:calc(var(--sl) + 104px);right:calc(var(--sr) + 122px)}
-  #sv #svfind .found-line span{display:none}
-  #sv #svfind .found-line strong{flex:1}
+@container (max-width:690px) or (max-height:350px){
+  #sv #svfind{width:min(570px,78cqw);height:73cqh;--bar:33px;--row:39px;--art:28px;font-size:12px}
+  #sv #svfind .found-item{gap:5px;padding:0 5px}
+  #sv #svfind .haul-one{width:2.95em;margin-right:4px}
+  #sv #svfind .haul-head{gap:4px;padding:0 6px}
 }
-#sv #svfind .found-page{height:auto;flex:none;color:#e7d2a3;background:#2b2c26;padding:0 5px;gap:2px;font-size:10px;min-width:36px;font-variant-numeric:tabular-nums}
-#sv #svfind .found-page b{font-size:16px}
-#sv #svfind .found-items{overflow:hidden}
-#sv #svfind .found-item{min-width:0;flex:1 1 auto;touch-action:none}
-#sv #svfind .found-item span{min-width:0;max-width:100%}
-#sv #svfind .found-item b{flex:none}
-@container (max-width:630px){
-  #sv #svfind .found-line span{display:block}
-  #sv #svfind .found-line strong{flex:0 1 auto}
-}
+
 #sv .bench .bench-from{border-top:1px solid var(--hair);padding:10px 13px}
 #sv .bench .bench-from small{display:block;color:#bac4bc;font-size:12px;line-height:1.4;margin-top:5px;word-break:keep-all}
 #sv .bench .bench-line{display:flex;gap:4px;align-items:center;overflow-x:auto;max-width:100%;flex:none}

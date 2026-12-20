@@ -16,6 +16,7 @@ def embed(path):
 
 assets = {f.stem: embed(f) for f in (here / "art").glob("*.webp")}
 assets.pop("valley", None)  # Portal selection card only.
+assets.pop("fp-props", None)  # All field objects use geometry in first person.
 # The first-person characters now use articulated geometry drawn in game.js.
 for name in ("archer", "brute", "close", "runner", "shade", "town", "whisper"):
     assets.pop("fp-" + name, None)

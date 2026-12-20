@@ -253,7 +253,7 @@ console.log('all combat checks passed');
   newGame("d7");EN=[];
   assert.deepEqual([MW,MH],[148,144]);assert(countryActive());
   const town=BL.filter(b=>b.x0>TX0&&b.x1<TX1&&b.y0>TY0&&b.y1<TY1);
-  assert(town.includes(BL[G.home]));
+  assert(!town.includes(BL[G.home]));
   for(const a of town)for(const b of town)if(a.id<b.id){
     const gap=Math.max(a.x0-b.x1,b.x0-a.x1,a.y0-b.y1,b.y0-a.y1)-1;
     assert(gap>=3,"narrow street between "+a.id+" and "+b.id);
@@ -542,6 +542,12 @@ console.log('all combat checks passed');
     assert(goodsLive());assert(!PANEL);assert.equal(G.stats.loot,before+1);
     const count=cnt("cloth");goodsTake(box.inv[0],true);
     assert.equal(cnt("cloth"),count+1);assert.equal(box.inv[0].n,1);
+    const piece=P.inv.find(it=>it.id==="cloth");
+    goodsPut(piece,true);assert.equal(cnt("cloth"),count);assert.equal(box.inv[0].n,2);
+    goodsPut({id:"cloth",n:10});assert.equal(box.inv[0].n,2);
+    goodsTake(box.inv[0],true);assert.equal(cnt("cloth"),count+1);
+    const worn=give("pack");P.eq.back=worn;
+    goodsPut(worn);assert(P.inv.includes(worn)&&!box.inv.includes(worn));rmInst(worn);
     goodsClear();action().fn();assert(!P.act&&goodsLive());
     goodsTake();assert(P.act);cancelAct();goodsClear();
     assert.equal(box.inv.length,2);
@@ -1057,7 +1063,11 @@ console.log('all combat checks passed');
     assert(CTX[0].lb==="잠자기"&&CTX[1].hide);
     CTX[1].fn();assert(P.act);cancelAct();assert(!hiding());
     enterHide(bed);assert(P.act);
-    const watcher=spawnE("archer",P.x,P.y-1,"chase");watcher.fa=Math.PI/2;
+    // The bed can face any wall, so choose an unobstructed witness tile.
+    const sight=[-MW,1,-1,MW].map(d=>countryCell(P)+d).find(k=>!solid(k)&&bid[k]===house);
+    assert(sight);
+    const watcher=spawnE("archer",sight%MW+.5,(sight/MW|0)+.5,"chase");
+    watcher.fa=Math.atan2(P.y-watcher.y,P.x-watcher.x);
     assert(hideWitness());finishTask();assert(!hiding());
     enterHide(bed);assert(!P.act&&!hiding());
     EN=[];enterHide(bed);P.x+=3;finishTask();assert(!hiding());
@@ -1483,6 +1493,101 @@ console.log('all combat checks passed');
     console.log("Outdoor meshes, fixed roots, crop and tree states, wind, cast shadows, window light and cave passed")
   }
   testLandAndLight();
+  function testOutskirts(){
+    const previous=setup,sides=new Set();
+    for(const [seed,risk,minimum,guards] of [[0,"story",19,2],[420,"normal",17,4],
+        [1,"hard",15,5],[2,"normal",17,4],[3,"story",19,2],[4294967295,"hard",15,5]]){
+      setup={job:"scout",trait:"plain",risk,death:"legacy"};
+      newGame("d40",seed);
+      const home=BL[G.home],gate=cottageGate(home),cell=countryCell(P);
+      sides.add(gate);
+      assert(!st[cell]&&bid[cell]===home.id);
+      assert(home.x1<TX0||home.y1<TY0||home.y0>TY1);
+      assert.notEqual(G.ev.watchGate,gate);
+      assert(journeyPath()?.length&&OB.some(o=>o.basket));
+      for(const type of ["bed","shelf","chest"]){
+        const o=OB.find(item=>item.b===home.id&&item.t===type);
+        assert(o&&[1,-1,MW,-MW].some(n=>!solid(countryCell(o)+n)&&bid[countryCell(o)+n]===home.id));
+        if(type==="shelf")assert(closet(o))
+      }
+      assert.equal(EN.length,Math.round(MODES.d40.init*pressure()));
+      assert(EN.every(e=>hyp(e.x-P.x,e.y-P.y)>=minimum&&!hitsSolid(e.x,e.y,ET[e.t].r)));
+      assert.equal(new Set(EN.map(countryCell)).size,EN.length);
+      const onDuty=()=>EN.filter(e=>!e.dead&&e.post<0).map(e=>[e.post,e.postX,e.postY]);
+      for(const b of BL.filter(b=>["tower","smithy","synagogue","shep"].includes(b.type))){
+        const local=EN.filter(e=>e.post===-1-b.id);
+        assert.equal(local.length,guards);
+        assert(local.some(e=>e.t==="archer"));
+        assert(local.every(e=>hyp(e.x-(b.x0+b.x1+1)/2,e.y-(b.y0+b.y1+1)/2)<=6.5))
+      }
+      assert.equal(EN.filter(e=>e.post===-101).length,guards);
+      const assigned=onDuty();
+      dawnFade();assert.deepEqual(onDuty(),assigned);
+      EN.find(e=>e.post===-101).dead=1;
+      saveGame();loadGame(hasSave());sessionStart(false);
+      assert.equal(countryCell(P),cell);
+      assert.equal(onDuty().length,assigned.length-1);
+      assert.equal(EN.filter(e=>e.post===-101).length,guards-1);
+      const event={seed,rank:0};raidStart(event,0);
+      const team=event.raid.teams[gate],soldier=EN.find(e=>e.raid===gate+1);
+      assert.equal(team.route[0].building,G.home);
+      assert(raidRoute(raidSurface(),countryCell(soldier),team.route[0].cell)?.length)
+    }
+    assert.equal(sides.size,3);
+    setup=previous;
+    console.log("Outskirts, guard budgets, persistent losses, home supplies and search routes passed")
+  }
+  testOutskirts();
+
+  function testChestsAndFinds(){
+    reset();PANEL=null;G.ev.survivor={view:"first",risk:"normal"};
+    const room=fpRoom,air=fpAir,sites=districtSprites;
+    const r=fpRoom={w:180,h:120,wallQ:new Float32Array(180),main:{data:new Uint32Array(180*120)}};
+    fpAir={day:1,lamp:0,flicker:1,mist:.04,r:201,g:195,b:182,cave:false,still:false};
+    districtSprites=[];fl.fill(DIRT);fpEye=1.12;
+    function frame(){
+      fpX=P.x;fpY=P.y;r.main.data.fill(0);
+      fpFurniture.prepare(r,1,0,90);fpFurniture.prepareProps(r,1,0,90);
+      fpFurniture.prepareLand(r,1,0,90,48);
+      fpFurniture.draw(r,1,0,90,48)
+    }
+    const c=mkObj("chest",53,50,{inv:[{id:"bread",n:1}]}),looks=new Set();
+    for(const id of ["holy","cavebox","wchest","chest"]){
+      c.t=id;frame();assert.equal(r.items[0].id,id);
+      looks.add(r.main.data.join())
+    }
+    assert.equal(looks.size,4);
+    const lid=()=>Math.max(...r.items[0].mesh.v.filter(p=>p.bone==="lid").map(p=>p.z));
+    const closed=lid();
+    P.act={container:c,t:.45,d:1};frame();const lifting=lid();
+    P.act=null;c.inv=[];frame();assert(closed<lifting&&lifting<lid());
+    c.inv=[{id:"bread",n:1}];frame();assert.equal(lid(),closed);
+    st[I(53,50)]=0;oid[I(53,50)]=-1;OB=[];
+    function extra(id){
+      frame();
+      const item=r.extras.find(it=>it.id===id);
+      assert(item&&r.fDepth.some(q=>q>0),id);
+      const v=item.mesh.v;
+      assert(v.every(p=>Number.isFinite(p.x+p.y+p.z)),id);
+      for(const axis of ["x","y","z"])assert(Math.max(...v.map(p=>p[axis]))-Math.min(...v.map(p=>p[axis]))>.03,id)
+    }
+    const spot={x:53.5,y:50.5};
+    for(const id of ["axe","bread","lamp","shield"]){
+      GI=[{...spot,it:{id,n:1}}];extra("drop:"+id)
+    }
+    r.wallQ.fill(.98);frame();assert(!r.fDepth.some(q=>q));
+    r.wallQ.fill(0);GI=[];frame();assert(!r.extras.some(it=>it.id.startsWith("drop:")));
+    districtSprites=[{...spot,k:I(53,50),t:8,s:1}];extra("site8");districtSprites=[];
+    G.ev.testimony={found:6,sites:[spot]};extra("codex");G.ev.testimony.found=7;
+    G.ev.chronicle={active:{id:"flock",point:spot,start:0,end:G.T+5}};
+    extra("lamb");G.ev.chronicle.active.collected=true;
+    G.ev.cave={mouth:spot};extra("stairsDown");
+    const dock=harbourSpot();P.x=dock.x-5;P.y=dock.y-3;extra("ship");
+    fpRoom=room;fpAir=air;districtSprites=sites;
+    console.log("Distinct chests, animated lids, loose finds, wall occlusion, landmarks, lamb, stairs and ship passed")
+  }
+  testChestsAndFinds();
+
 
 
 
