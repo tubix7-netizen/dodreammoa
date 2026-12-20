@@ -1376,6 +1376,65 @@ console.log('all combat checks passed');
     console.log("3D patrol, bow release, NPC, gait, occlusion and directional footfall lifetimes passed")
   }
   testPatrol();
+  function testContactAndSilhouettes(){
+    function begin(){
+      reset();PANEL=null;G.ev.survivor={view:"first",risk:"normal"};
+      P.eq.main=null;P.fa=0;
+    }
+    begin();shove();assert(!fpThump());
+    begin();let e=spawnE("shade",P.x+1,P.y,"chase");
+    const hp=e.hp;e.fa=Math.PI;shove();
+    assert(fpThump().push);assert(e.fall>0);assert.equal(e.hp,hp);
+    begin();assert(!fpThump());
+    P.eq.main=give("axe");e=spawnE("brute",P.x+1.2,P.y,"chase");
+    e.fa=Math.PI;const before=e.hp;attack();assert(!fpThump());
+    ticks(.25);assert.equal(fpThump().kind,"axe");assert(e.hp<before);
+    ticks(.33);assert(!fpThump());
+    begin();P.eq.main=give("sword");st[I(51,50)]=WALL;
+    e=spawnE("shade",P.x+1.8,P.y,"chase");attack();ticks(.22);
+    assert(!fpThump());assert.equal(e.hp,hp);
+    begin();e=spawnE("shade",P.x+2.1,P.y,"chase");
+    const g=gaitFor(e),oldAir=fpAir,room=fpRoom,ctx=cx,create=document.createElement;
+    fpX=P.x;fpY=P.y;fpEye=1.12;
+    fpAir={day:1,lamp:0,flicker:1,mist:.05,r:200,g:195,b:184,still:true};
+    const r={w:244,h:152,wallQ:new Float32Array(244),main:{data:new Uint32Array(244*152)}};
+    function glowing(angle){
+      g.angle=angle;r.main.data.fill(0);
+      fpFurniture.prepare(r,1,0,122);fpFurniture.draw(r,1,0,122,59);
+      return r.main.data.some(p=>(p&255)>188&&((p>>>8)&255)<87)
+    }
+    for(const kind of ["shade","runner","whisper","brute"]){
+      e.t=kind;r.wallQ.fill(0);assert(glowing(Math.PI),kind);
+      const eyes=r.people[0].mesh.faces.filter(f=>f.tex===5);
+      assert(eyes.length>=16&&eyes.every(f=>f.p.every(p=>p.bone==="head")));
+      assert(!glowing(0),kind);
+      r.wallQ.fill(1);assert(!glowing(Math.PI),kind);
+    }
+    let pixels;
+    document.createElement=()=>({getContext:()=>({
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:im=>{pixels=Array.from(new Uint32Array(im.data.buffer))}
+    })});
+    cx={save(){},restore(){},drawImage(){}};fpRoom=r;
+    function hands(){
+      pixels=null;fpFurniture.hands();
+      assert(pixels&&pixels.some(p=>p)&&pixels.some(p=>!p));
+      return pixels
+    }
+    const bare=hands();P.shoveT=.28;assert.notDeepEqual(hands(),bare);
+    P.shoveT=0;give("arrow",3);give("stone",3);
+    for(const id of ["axe","stick","sword","jaw","goad","ehud","hammer","staff","bow","sling"]){
+      P.eq.main=give(id);const armed=hands();assert.notDeepEqual(armed,bare);
+      P.swDur=P.swing=.5;P.combo=1;P.contactFrame=.28;P.swA=.14;
+      assert.notDeepEqual(hands(),armed);P.swing=0
+    }
+    P.eq.main=null;
+    for(const id of ["shield","lamp","torch"]){P.eq.off=give(id);assert.notDeepEqual(hands(),bare)}
+    fpRoom=room;cx=ctx;document.createElement=create;fpAir=oldAir;
+    console.log("Hand and weapon poses, contact feedback and red eye occlusion passed")
+  }
+  testContactAndSilhouettes();
+
 
 
 
