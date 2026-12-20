@@ -33,7 +33,7 @@
  ].map(l=>({...l,big:false}));
  const PLACES=[...LOTS,...SPOTS];
 
- let garden,market;
+ let garden,market,fair,friends,scenery,moon,flight;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
  function fresh(){
    const res={};RES.forEach(r=>res[r.id]=0);
@@ -273,6 +273,9 @@
      '<i class="walker" data-i="'+i+'" style="z-index:'+(i%2?670:390)+';--y:'+(i%2?67:39)+'%;--from:'+(30+(i*7)%20)+'%;--to:'+(55+(i*11)%15)+'%;--dur:'+(16+i*3)+'s;--delay:-'+(i*2.7)+'s"><i class="sprite" style="--sheet:url('+art(FOLK[i].sheet)+');--row:'+FOLK[i].row+'"></i></i>').join('');
    }
    market.render();
+   friends.render();
+   fair.paint();
+   scenery.paint(fair.view());
    // harvest button
    const all={};S.places.forEach(p=>{if(p)for(const [k,v] of Object.entries(ready(p)))all[k]=(all[k]||0)+v});
    const any=Object.values(all).reduce((a,b)=>a+b,0);
@@ -376,7 +379,7 @@
      const f=FOLK[p.home];
      sheet('<div class="talk">'+img(f.home,'face home')+'<div><b id="sheetTitle">'+f.name+'네 집</b><p>'+f.kind+' '+f.name+' · '+f.thanks+'</p>'+
        '<small class="meta">'+Object.entries(f.make).map(([k,v])=>img(resGem(k))+resName(k)+' +'+v+'/시간').join(' ')+'</small></div></div>'+
-       (got?'<p class="gotLine">거두었어요 · '+gainText(got)+'</p>':'')+garden.button(i)+'<button class="big green" data-act="close">좋아요</button>');
+       (got?'<p class="gotLine">거두었어요 · '+gainText(got)+'</p>':'')+garden.button(i)+'<button class="big berry" data-act="friends" data-i="'+p.home+'">단짝 수첩 열기</button><button class="big green" data-act="close">좋아요</button>');
      return;
    }
    const b=BUILD[p.b],lv=p.lv||1,more=b.cost.length>lv;
@@ -400,9 +403,9 @@
      const st=S.folk[i].st;
      return '<div class="card'+(st==='home'?'':' dim')+'">'+(st==='home'?img(f.home,'thumb'):'<i class="sprite thumb" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i>')+
        '<div><b>'+(st==='away'?'아직 오지 않은 나그네':f.kind+' '+f.name)+'</b><small>'+(st==='home'?f.thanks:st==='waiting'?f.arrive:'마을 단계 '+f.level+' 무렵 찾아와요.')+'</small></div>'+
-       (st==='waiting'?'<button class="mini green" data-act="welcome" data-i="'+i+'">맞이하기</button>':st==='home'?'<span class="tag">이웃</span>':'')+'</div>';
+       (st==='waiting'?'<button class="mini green" data-act="welcome" data-i="'+i+'">맞이하기</button>':st==='home'?'<button class="mini" data-act="friends" data-i="'+i+'">♥ 만나기</button>':'')+'</div>';
    }).join('');
-   sheet('<h2 id="sheetTitle">나그네와 이웃</h2><p class="sub">“나그네를 대접하기를 잊지 말라.” 지친 이를 먹이고 집을 지어 주면 이웃이 되어 마을을 함께 가꿔요.</p><div class="cards">'+rows+'</div>');
+   sheet('<h2 id="sheetTitle">나그네와 이웃</h2><button class="friendLink" data-act="friends">'+img('guide0')+'단짝 수첩 · 우정 ♥ '+friends.total()+' ›</button><p class="sub">“나그네를 대접하기를 잊지 말라.” 지친 이를 먹이고 집을 지어 주면 이웃이 되어 마을을 함께 가꿔요.</p><div class="cards">'+rows+'</div>');
  }
  function workSheet(prefer){
    const order=SITES.slice().sort((a,b)=>(b.res===prefer)-(a.res===prefer));
@@ -425,7 +428,11 @@
  function helpSheet(){
    sheet('<h2 id="sheetTitle">게임 방법</h2><div class="help">'+
      '<p>'+img('gem-plank')+'<b>일터로</b> · 퍼즐에서 같은 재료 셋을 한 줄로 맞춰요. 맞춘 재료는 전부 가져와요. 고른 일터의 재료는 두 배예요. 넷을 맞추면 줄무늬, 다섯이면 무지개 조각! 손길을 다 쓰면 <b>마무리 축복</b>으로 남은 특수 조각이 한꺼번에 터져요. 실패는 없어요.</p>'+
-     '<p>'+img('festival0')+'<b>퍼즐 도전</b> · 별빛 길은 얼음과 편지, 불꽃 길은 연달아 터지는 폭죽이 기다려요. 두 길을 따로 시작할 수 있어요. 모은 별은 장터의 마을 사업에 쓰여요.</p>'+
+     '<p>'+img('festival0')+'<b>퍼즐 도전</b> · 별빛 길은 얼음과 편지, 불꽃 길은 연달아 터지는 폭죽, 구름 바다에는 잠꾸러기 고래가 기다려요. 세 길을 따로 시작할 수 있어요. 별을 모으면 장터의 마을 사업이 열려요.</p>'+
+     '<p>'+img('landmark3')+'<b>소망별 축제</b> · 지도 오른쪽 아래 초대장을 열어요. 편지마다 원하는 목표를 골라 등불을 켜세요. 등불 수첩에서 보너스를 바꾸고 마을의 계절도 골라요. 반짝이는 소망별까지 걸어가면 선물을 받아요.</p>'+
+     '<p>'+img('guide0')+'<b>단짝 수첩</b> · 몽실과 먼저 이야기를 나눠 보세요. 함께 걷는 단짝마다 도구나 불꽃북 충전, 선물처럼 서로 다른 도움을 줘요.</p>'+
+     '<p>'+img('festival2')+'<b>달빛 야시장</b> · 손님이 원하는 간식을 살펴보고, 한 번에 몇 개씩 만들지 정해요. 재료가 남으면 화덕을 한 번 더 쓸 수 있어요.</p>'+
+     '<p>'+img('festival1')+'<b>별똥별 소풍</b> · 열기구로 별을 모아 별자리를 이어요. 소풍 선물은 마을로 배달돼요.</p>'+
      '<p>'+img('drum')+'<b>불꽃북</b> · 조각을 맞추면 한 칸, 연쇄나 특수 조각까지 터지면 최대 세 칸씩 차요. 8칸을 채운 뒤 북을 누르고 세 곳을 찍으면 손길을 쓰지 않고 십자 모양으로 터져요.</p>'+
      '<p>'+img('goods0')+'<b>장터</b> · 가게에서 만든 상품을 진열하면 이웃이 사 가요. 주문에 쓸 상품은 보관하세요. 가게 옆에 주인집이나 장식을 놓으면 판매 금액이 올라요.</p>'+
      '<p>'+img('grove1')+'<b>짓기</b> · 재료로 우물, 나무, 가게, 장식을 지어요. 지은 건물은 매시간 재료를 모아 줘요. 건물을 누르면 거두거나 키울 수 있어요.</p>'+
@@ -446,16 +453,16 @@
 
  // ---------------------------------------------------------------- work
  const stars=()=>S.trail.reduce((n,x)=>n+x,0);
- const pathOffset=id=>id>=12?12:0;
- const firstGift=id=>id>=12?20:12;
+ const pathOffset=id=>12*Math.floor(id/12);
+ const firstGift=id=>[12,20,24][pathOffset(id)/12];
  const unlockedStage=id=>id%12===0||!!S.trail[id-1];
  function trailLink(){
-   const next=HavenWork.challenges.slice(12).find(s=>!S.trail[s.id]);
-   return '<button class="trailLink fireLink" data-act="journey" data-path="12">'+img('drum')+'<span><b>불꽃 길 · 고난도 퍼즐</b><small>'+(next?'다음은 '+(next.id-11)+'길, '+next.name:'열두 곳의 폭죽이 모두 빛나요!')+'</small></span><strong>★ '+stars()+'</strong> ›</button>';
+   const next=HavenWork.challenges.slice(12,24).find(s=>!S.trail[s.id]);
+   return '<button class="trailLink skyLink" data-act="journey" data-path="24">'+img('deco11')+'<span><b>구름 바다 · 새 퍼즐</b><small>떠다니는 꼬마 고래를 깨워요!</small></span> ›</button><button class="trailLink fireLink" data-act="journey" data-path="12">'+img('drum')+'<span><b>불꽃 길 · 고난도 퍼즐</b><small>'+(next?'다음은 '+(next.id-11)+'길, '+next.name:'열두 곳의 폭죽이 모두 빛나요!')+'</small></span><strong>★ '+stars()+'</strong> ›</button>';
  }
  function journey(selected,path){
-   const offset=Number.isInteger(selected)?pathOffset(selected):path===0||path===12?path:S.puzzlePath;
-   const fire=offset===12;
+   const offset=Number.isInteger(selected)?pathOffset(selected):[0,12,24].includes(path)?path:S.puzzlePath;
+   const fire=offset===12,sky=offset===24;
    const stages=HavenWork.challenges.slice(offset,offset+12);
    const current=stages.find(s=>!S.trail[s.id])??stages.at(-1);
    const stage=stages.find(s=>s.id===selected&&unlockedStage(s.id))||current;
@@ -466,13 +473,13 @@
    }).join('');
    const tab=(id,title)=>'<button data-act="journey" data-path="'+id+'" aria-pressed="'+(offset===id)+'">'+title+
      '<small>★ '+S.trail.slice(id,id+12).reduce((n,x)=>n+x,0)+' / 36</small></button>';
-   sheet('<div class="trail'+(fire?' fireTrail':'')+'"><h2 id="sheetTitle">퍼즐 도전 <em>★ '+stars()+' / 72</em></h2>'+
-     '<nav class="pathSwitch">'+tab(0,'별빛 길')+tab(12,'불꽃 길 · 고난도')+'</nav>'+
-     '<p class="sub">'+(fire?'빨간 폭죽 칸을 터뜨리면 상하좌우로 불꽃이 번져요.':'도전에 실패해도 모은 재료는 전부 가져가요.')+'</p>'+
+   sheet('<div class="trail'+(fire?' fireTrail':sky?' skyTrail':'')+'"><h2 id="sheetTitle">퍼즐 도전 <em>★ '+stars()+' / 108</em></h2>'+
+     '<nav class="pathSwitch">'+tab(0,'별빛 길')+tab(12,'불꽃 길')+tab(24,'구름 바다')+'</nav>'+
+     '<p class="sub">'+(sky?'구름을 하나도 못 걷으면 점선 칸에 구름이 생겨요.':fire?'고난도 · 빨간 폭죽을 터뜨리면 상하좌우로 불꽃이 번져요.':'도전에 실패해도 모은 재료는 전부 가져가요.')+'</p>'+
      '<div class="trailGrid">'+nodes+'</div>'+
      '<section><b>'+ (stage.id-offset+1)+'길 · '+stage.name+'</b><strong>'+stage.goal+'</strong><p>'+stage.tip+'</p></section>'+
      '<small>손길 2번을 남기면 ★★, 4번을 남기면 ★★★</small>'+
-     '<button class="big '+(fire?'berry':'green')+'" data-act="challenge" data-i="'+stage.id+'">'+stage.moves+'번 안에 도전'+(S.trail[stage.id]?'':' · 첫 성공 '+img('coin')+' '+firstGift(stage.id))+'</button></div>');
+     '<button class="big '+(fire?'berry':sky?'blue':'green')+'" data-act="challenge" data-i="'+stage.id+'">'+stage.moves+'번 안에 도전'+(S.trail[stage.id]?'':' · 첫 성공 '+img('coin')+' '+firstGift(stage.id))+'</button></div>');
  }
  function goWork(res,challenge){
    hero?.cancelInput();
@@ -480,15 +487,21 @@
    const site=SITES.find(s=>s.res===res)||SITES[0];
    $('village').hidden=true;$('work').hidden=false;
    Sounds.scene('puzzle');
+   const partner=friends.partner();
    HavenWork.start({site,res:RES,sound,celebrate,challenge,
+     partner,
+     festivalBonus:(g,r)=>[fair.bonus(g,r),friends.reward(g,r)?.line].filter(Boolean).join('\n'),
      rewardText:Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · 금화 '+firstGift(challenge)+'개':'',
      done:(gains,result)=>{
+     const earned=Object.values(gains).reduce((a,b)=>a+b,0);
+     fair.round(gains,result);
+     if(earned>=24||result?.won)friends.onRound(gains,result);
      let n=0;for(const [k,v] of Object.entries(gains)){S.res[k]=(S.res[k]||0)+v;n+=v}
      if(result?.won){
        if(!S.trail[challenge])S.market.coins+=firstGift(challenge);
        S.trail[challenge]=Math.max(S.trail[challenge]||0,result.stars);
      }
-     if(n>=24||result?.won)market.newDay();
+     if(earned>=24||result?.won)market.newDay();
      if(n>0){S.stats.works++;S.stats.gathered+=n}
      save();
      if(result?.retry)return goWork(res,challenge);
@@ -502,6 +515,14 @@
      if(n)setTimeout(()=>flyGains(gains,$('goal')),120);
      advance();render();
    }});
+   if(partner){
+     const perk={tool:challenge!=null?'도구 +1':'함께 수확해요!',beat:'불꽃북 +2',gift:'재료 선물'};
+     const tag=document.createElement('div');
+     tag.className='partnerHello';
+     tag.innerHTML=partner.face+'<b>'+partner.name+' · '+perk[partner.boost]+'</b>';
+     $('work').append(tag);
+     setTimeout(()=>tag.remove(),2600);
+   }
  }
 
  // ---------------------------------------------------------------- input
@@ -537,6 +558,8 @@
      case 'welcome':if(b.closest('#sheet'))welcome(i);else welcomeSheet(i);break;
      case 'guide':guideVisit(i);break;
      case 'folk':folkSheet();break;
+     case 'friends':friends.open(Number.isInteger(i)?i:undefined);break;
+     case 'fair':fair.hub();break;
      case 'harvest':harvestAll(b);break;
      case 'levels':levelsSheet();break;
      case 'settings':settingsSheet();break;
@@ -561,6 +584,7 @@
  const greeted={};
  function heroTick(x,y){
    if(!S||dlg.open)return;
+   scenery.tick(x,y);
    // Walking up to a building gathers what it has made.
    for(let i=0;i<PLACES.length;i++){
      const p=S.places[i];if(!p)continue;
@@ -628,13 +652,26 @@
  function centre(){
    const w=$('mapWrap');requestAnimationFrame(()=>{w.scrollLeft=(w.scrollWidth-w.clientWidth)/2});
  }
- function begin(saved){
+ function begin(saved,atFair=false){
    S=saved||fresh();
-   S.puzzlePath=S.puzzlePath===0?0:12;
+   S.puzzlePath=[0,12,24].includes(S.puzzlePath)?S.puzzlePath:24;
    S.trail=HavenWork.challenges.map((_,i)=>Math.max(0,Math.min(3,Math.floor(S.trail?.[i])||0)));
    garden=HavenGarden.create({S,PLACES,isDecor,art,img,save,sheet,render,closeSheet,pop,toast});
    market=HavenMarket.create({S,PLACES,garden,img,art,save,sheet,render,closeSheet,toast,celebrate,stars,
-     pay,canPay,costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet});
+     pay,canPay,costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival:()=>fair?.paint()});
+   const tools={S,flyGains,img,art,save,sheet,render,toast,celebrate,goWork,costChips,canPay,pay,placeOf,closeSheet,
+     back:()=>fair.hub(),notify:(key,n)=>fair.notify(key,n)};
+   friends=HavenFriends.create(tools);
+   moon=HavenMoon.create(tools);
+   flight=HavenFlight.create(tools);
+   scenery=HavenScenery.create(tools);
+   fair=HavenFestival.create({...tools,stars,friends:()=>friends,moon:()=>moon,flight:()=>flight,
+     party:()=>{hero?.hop();scenery.party()},
+     go:key=>({
+       friends:()=>friends.open(),moon:()=>moon.open(),flight:()=>flight.open(),cloud:()=>journey(null,24),
+       fire:()=>journey(null,12),puzzle:()=>journey(),work:()=>workSheet(lacking(nextGoal().cost||{})),
+       folk:folkSheet,market:()=>market.open(),orders:()=>market.open('orders')
+     }[key]?.())});
    save();
    $('title').hidden=true;$('village').hidden=false;
    sound=(n,k)=>{if(S.sound)Sounds.play(n,k)};
@@ -644,9 +681,10 @@
    if(!hero)hero=HavenHero.create({map:$('map'),wrap:$('mapWrap'),level:()=>S?S.level:1,
      visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:n=>sound(n),blocked:heroBlocked,tick:heroTick,
      drumChange,beat:drumBeat,poke:heroPoke});
+   friends.render();fair.paint();
    if(!S.intro){
-     talk(STORY.opening,()=>{S.intro=true;S.walkTip=true;save();render();walkTip()},'시작하기');
-   }else{manna();advance();render();if(!S.walkTip){S.walkTip=true;save();walkTip()}}
+     talk(STORY.opening,()=>{S.intro=true;S.walkTip=true;save();render();if(atFair)fair.hub();else walkTip()},atFair?'축제 초대장 열기':'시작하기');
+   }else{manna();advance();render();if(atFair&&!dlg.open)fair.hub();else if(!S.walkTip){S.walkTip=true;save();walkTip()}}
    setInterval(()=>{if(!$('village').hidden&&!dlg.open)render()},30000);
  }
  function walkTip(){
@@ -657,6 +695,7 @@
  const saved=load();
  if(saved){$('startResume').hidden=false;$('startNew').textContent='새로 시작'}
  $('startResume').onclick=()=>begin(load());
+ $('startFair').onclick=()=>begin(load(),true);
  $('startNew').onclick=()=>{
    if(load()&&!$('startNew').dataset.sure){$('startNew').dataset.sure='1';$('startNew').textContent='예전 마을을 지울까요? 한 번 더';return}
    begin(null);save();

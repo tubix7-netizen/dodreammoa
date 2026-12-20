@@ -1,0 +1,84 @@
+/* The land still heals as neighbours arrive. The four seasonal washes sit
+   behind the actors, so small items remain legible even on a snowy night. */
+#map[data-season] #land{
+ filter:saturate(calc(.47 + var(--heal)*.53)) sepia(calc(.32 - var(--heal)*.32))
+   brightness(calc(.96 + var(--heal)*.04)) hue-rotate(calc(-16deg + var(--heal)*16deg));
+}
+#map[data-season] #land:after{opacity:calc(.31 - var(--heal)*.31)}
+#map[data-season="1"] #land{
+ filter:saturate(calc(.58 + var(--heal)*.46)) hue-rotate(22deg) brightness(calc(.94 + var(--heal)*.07));
+}
+#map[data-season="2"] #land{
+ filter:saturate(calc(.67 + var(--heal)*.52)) hue-rotate(-37deg) sepia(.19);
+}
+#map[data-season="3"] #land{
+ filter:saturate(calc(.46 + var(--heal)*.28)) hue-rotate(119deg) brightness(calc(.66 + var(--heal)*.13));
+}
+#seasonTrim,#seasonSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#seasonTrim{background:linear-gradient(#fc9bb784,transparent 20%,transparent 81%,#ff9c7733 89%,#53c7ff4f 95%)}
+#map[data-season="1"] #seasonTrim{
+ background:linear-gradient(124deg,#ffface79,transparent 24%,#fffcd322 27%,transparent 42%),linear-gradient(transparent 88%,#46d9f16e 95%);
+}
+#map[data-season="2"] #seasonTrim{
+ background:linear-gradient(#f6692385,transparent 28%,transparent 81%,#ffab504f 89%,#6fc8eb72 96%);
+}
+#map[data-season="3"] #seasonTrim{
+ background:radial-gradient(ellipse at 50% 58%,#ad9df031,#1d1e6399),linear-gradient(#8cbfff33,#5a51b344 79%,#1a256f73 95%);
+}
+#map[data-season="3"] .lot.empty{background:radial-gradient(ellipse,#615788 0 50%,#423467 62%,transparent 72%)}
+#map[data-season="3"] .lot.built:before{
+ content:"";position:absolute;inset:12% -16% -22%;pointer-events:none;
+ background:radial-gradient(ellipse,#ffd45ca8,transparent 71%);
+}
+#seasonSky{z-index:1;overflow:hidden}
+#seasonSky i{
+ position:absolute;width:var(--size);height:calc(var(--size)*1.35);
+ border-radius:95% 4% 77% 21%;background:linear-gradient(140deg,#fff8df,#ff769a 85%);
+ animation:scFall var(--fall) ease-in-out var(--delay) infinite;
+}
+#seasonSky[data-season="1"] i{
+ border-radius:50%;width:calc(var(--size)*1.3);background:radial-gradient(circle at 27% 21%,white 9%,transparent 18%),linear-gradient(135deg,#f9ffff25,#30c4ff35 60%,#fffafa7a);
+ border:1px solid #e4fcffa1;animation-direction:reverse;
+}
+#seasonSky[data-season="2"] i{background:linear-gradient(140deg,#ffef60,#f26220 85%)}
+#seasonSky[data-season="3"] i{
+ height:var(--size);background:radial-gradient(white 20%,#f2fcffae,transparent 79%);border-radius:50%;
+ box-shadow:0 0 .3em #b9f4ffb9;
+}
+@keyframes scFall{
+ 0%{transform:translate3d(-10px,-13vh,0) rotate(-20deg);opacity:0}
+ 18%{opacity:.92}
+ 40%{transform:translate3d(19px,-2vh,0) rotate(76deg)}
+ 69%{opacity:.85;transform:translate3d(4px,5vh,0) rotate(120deg)}
+ 100%{opacity:0;transform:translate3d(36px,17vh,0) rotate(222deg)}
+}
+#seasonWish{
+ position:absolute;width:clamp(25px,3.8%,58px);aspect-ratio:1;z-index:700;pointer-events:none;
+ transform:translate(-50%,-50%);text-align:center;
+}
+#seasonWish:before{
+ content:"";position:absolute;inset:-55%;
+ background:radial-gradient(circle,#fffad2 0 12%,#fff9ad99 35%,transparent 66%);
+}
+#seasonWish i{position:absolute;inset:0;animation:scHover 2.5s ease-in-out infinite}
+#seasonWish img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 .14em .18em #c97537)}
+#seasonWish i:before,#seasonWish i:after{
+ content:"";position:absolute;left:-20%;top:46%;width:30%;aspect-ratio:1;
+ background:#fffddf;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+ animation:scWink 1.6s ease-in-out infinite alternate;
+}
+#seasonWish i:after{left:96%;top:14%;animation-delay:-1s}
+#seasonWish b{
+ position:absolute;left:50%;top:108%;transform:translateX(-50%);white-space:nowrap;
+ padding:.2em .55em;font-weight:900;line-height:1.4;
+ font-size:clamp(10px,1.46dvh,15px);color:#753d16;background:#fffaea;
+ box-shadow:0 0 0 .14em #ffb53d,0 .25em .4em #5d35192e;border-radius:1.4em;
+}
+#seasonWish b:after{content:"";position:absolute;bottom:99%;left:45%;border:.38em solid transparent;border-bottom-color:#fffaea}
+@keyframes scHover{0%,100%{transform:translateY(6%) rotate(4deg)}50%{transform:translateY(-9%) rotate(-5deg)}}
+@keyframes scWink{0%{transform:scale(.4)}100%{transform:scale(1.2)}}
+#game:has(#sheet[open]) :is(#seasonSky i,#seasonWish i){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ #seasonSky{display:none}
+ #map[data-season] #land{transition:none}
+}

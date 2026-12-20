@@ -17,13 +17,14 @@ function load(file, transform = s=>s){
 load('haven-data.js');
 load('engine.js');
 load('fire-path.js');
+load('cloud-sea.js');
 load('market.js');
 load('garden.js');
 load('haven-work.js',s=>s.replace('globalThis.HavenWork={start,challenges}',
   'globalThis.HavenWork={challenges,newTask,deliver,applyWave,taskWon,rating,recommend,drumGain,DRUM_MAX}'));
 vm.runInContext('let seed=1942; Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)',env);
-const {HavenWork:W, Puzzle, HavenData:{RES}}=env;
-assert.equal(W.challenges.length,24);
+const {HavenWork:W, Puzzle, CloudSea, HavenData:{RES}}=env;
+assert.equal(W.challenges.length,36);
 assert.equal(W.DRUM_MAX,8);
 const cells=Array.from({length:49},(_,i)=>i);
 const beats=cells.map(i=>Puzzle.beatCells(i));
@@ -42,7 +43,7 @@ assert.equal(W.drumGain(salvo),1+Number(salvo.steps.length>1)+Number(salvo.steps
 
 // Greedily choose visible targets, omitting cells already hit by another beat.
 function aim(grid,t,shape,n=1){
-  const scores=grid.map((tile,i)=>1+6*!!t.ice[i]+6*t.rockets.has(i)+
+  const scores=grid.map((tile,i)=>1+CloudSea.weight(t.sky,i)+6*!!t.ice[i]+6*t.rockets.has(i)+
     5*t.letters.has(tile.id)+5*!!tile.p+3*!!(t.left.need&&RES[tile.c].id===t.stage.res));
   const marks=[];
   while(marks.length<n){
@@ -53,9 +54,40 @@ function aim(grid,t,shape,n=1){
   }
   return marks;
 }
+// When no cloud was cleared, a valid swap grows exactly one on the
+// advertised square. A tool must never tick the weather or move the whale.
+const skyStage=W.challenges[35];
+const cloudTest=W.newTask(skyStage,plain,{boost:'tool'});
+assert.equal(cloudTest.charge,2);
+const startClouds=cloudTest.left.clouds, startWhale=cloudTest.sky.whale;
+const forecast=cloudTest.sky.forecast;
+assert(forecast>=0&&!cloudTest.sky.clouds.has(forecast));
+assert.equal(CloudSea.settle(cloudTest,false),false);
+assert.equal(cloudTest.sky.whale,startWhale);
+assert.equal(cloudTest.left.clouds,startClouds);
+assert.equal(CloudSea.settle(cloudTest,true),true);
+assert.equal(cloudTest.left.clouds,startClouds+1);
+assert(cloudTest.sky.clouds.has(forecast));
+assert.notEqual(cloudTest.sky.whale,startWhale);
+const wave={removed:[forecast,cloudTest.sky.whale],made:[],fired:[{p:'row'}]};
+CloudSea.hit(cloudTest,wave);
+assert.equal(cloudTest.left.whale,skyStage.whale-2);
+assert.equal(CloudSea.settle(cloudTest,true),false);
+assert.equal(cloudTest.left.clouds,startClouds);
+CloudSea.hit(cloudTest,{removed:[...cloudTest.sky.clouds],made:[],fired:[]});
+assert.equal(CloudSea.settle(cloudTest,true),false);
+assert.equal(cloudTest.sky.forecast,-1);
+assert.equal(cloudTest.left.clouds,0);
 let drumUses=0,toolUses=0;
 for(const stage of W.challenges){
-  assert.equal(!!stage.rockets,stage.id>=12);
+  if(stage.id<24)assert.equal(!!stage.rockets,stage.id>=12);
+  assert.equal(!!stage.clouds,stage.id>=24);
+  if(stage.clouds){
+    const all=[...stage.clouds,...stage.rockets||[],...stage.mail||[],
+      ...stage.ice||[],...stage.thick||[],...new Set(stage.route||[])];
+    assert(all.every(i=>cells.includes(i)));
+    assert.equal(all.length,new Set(all).size);
+  }
   assert(stage.goals.length<=3);
   if(stage.rockets){
     assert(stage.rockets.length>=6);
@@ -102,6 +134,16 @@ for(const stage of W.challenges){
         assert.equal(task.left.boom||0,Math.max(0,boom-step.fired.length));
         assert.equal(task.rockets.size,task.left.rockets||0);
       }
+      if(task.sky){
+        const {whale,forecast,cleared,turn}=task.sky;
+        const size=task.left.clouds;
+        const spread=CloudSea.settle(task,swap);
+        assert.equal(spread,swap&&size>0&&!cleared&&forecast>=0);
+        assert.equal(task.left.clouds,size+Number(spread));
+        assert.equal(task.sky.turn,turn+Number(swap));
+        if(!swap)assert.equal(task.sky.whale,whale);
+        if(task.sky.forecast>=0)assert(!task.sky.clouds.has(task.sky.forecast));
+      }
       grid=result.board;W.deliver(task,grid);
       assert.equal(task.ice.reduce((n,m)=>n+m,0),task.left.ice||0);
       assert.equal(task.letters.size,task.left.mail||0);
@@ -116,7 +158,7 @@ for(const stage of W.challenges){
   assert(wins>0,'Unsolved stage '+stage.name);
 }
 assert(drumUses>0&&toolUses>0);
-console.log('24 stages, starter duets, fireworks, drums, ice, delivery, hints, charge and stars passed');
+console.log('36 stages, cloud forecasts, whale encounters, starter duets, fireworks, drums, ice, delivery, hints, charge and stars passed');
 const S={places:[{b:'orchard',lv:1},{home:0},{b:'bakery',lv:1}],res:Object.fromEntries(RES.map(r=>[r.id,80]))};
 const PLACES=[{x:34,y:30},{x:42,y:30},{x:50,y:30}];
 const garden=env.HavenGarden.create({S,PLACES,isDecor:()=>false});

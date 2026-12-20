@@ -28,7 +28,7 @@
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const $=id=>document.getElementById(id);
  function create({S,PLACES,garden,img,art,save,sheet,render,toast,stars,pay,canPay,
-   costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet}){
+   costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival}){
    const {BUILD,RES,FOLK}=HavenData;
    const m=S.market={coins:0,day:0,orders:0,sales:0,stock:{},keep:{},bulk:{},bought:0,plans:[],order:null,...S.market};
    const shops=()=>Object.keys(GOODS).filter(k=>placeOf(k)!==-1);
@@ -36,7 +36,7 @@
    const coin=n=>img('coin','mkCoin')+n;
    const hot=()=>{const ids=shops();return ids[m.day%ids.length]};
    const price=id=>Math.round((GOODS[id].price+(hot()===id?(m.plans[0]?6:3):0))*(1+garden.bonus(placeOf(id))/100));
-   const salePrice=id=>m.bulk[id]?Math.round(price(id)*.76):price(id);
+   const salePrice=id=>(m.bulk[id]?Math.round(price(id)*.76):price(id))+(S.festival?.lamp===4?2:0);
    const batch=id=>1+(S.places[placeOf(id)]?.lv||1)+Number(!!m.plans[3]);
    function cost(id){
      const bill={...GOODS[id].cost};
@@ -60,7 +60,7 @@
      return m.order;
    }
    const ready=o=>o&&Object.keys(o.items).every(k=>count(k)>=o.items[k]);
-   const value=o=>o.reward+(m.plans[1]?8:0);
+   const value=o=>o.reward+(m.plans[1]?8:0)+(S.festival?.lamp===6?10:0);
    const icon=(id,c='')=>img(GOODS[id].art,c,GOODS[id].n);
    let focus='',tab='shops',message='',fromOrder=false;
    function open(next='shops',note=''){
@@ -71,7 +71,7 @@
      const tabs=titles.map(([k,n])=>'<button data-mk="tab" data-key="'+k+'" aria-pressed="'+(k===tab)+'">'+n+'</button>').join('');
      const banner='<div class="mkHead"><b id="sheetTitle">소망 장터</b><strong>'+coin(m.coins)+'</strong><em>★ '+stars()+'</em></div>';
      const body=tab==='plans'?plans():!ids.length?empty():tab==='orders'?orders(o):store(ids,pick);
-     sheet('<section class="market">'+banner+'<nav>'+tabs+'</nav>'+(message?'<div class="mkNote" role="status">'+message+'</div>':'')+body+'</section>');
+     sheet('<section class="market">'+banner+'<nav>'+tabs+'</nav>'+(message?'<div class="mkNote" role="status">'+message+'</div>':'')+body+'<button class="moonLink" data-fair="moon">'+img('festival2')+'달빛 야시장 열기 ›</button></section>');
    }
    function empty(){
      const waiting=S.folk[0].st!=='home';
@@ -238,8 +238,8 @@
        if((clock+=dt)<(m.sales?3800:600))return;
        clock=0;
        const id=ids[cursor++%ids.length],i=placeOf(id),pl=PLACES[i];
-       const pool=FOLK.map((_,k)=>k).filter(k=>S.folk[k].st==='home'&&BUILD[id].by!==k);
-       const k=pool.length?pool[cursor%pool.length]:4,f=FOLK[k];
+       const pool=FOLK.map((_,k)=>k).filter(k=>S.folk[k].st==='home'&&BUILD[id].by!==k&&k!==S.friends?.with);
+       const k=pool.length?pool[cursor%pool.length]:(S.friends?.with===4?5:4),f=FOLK[k];
        const node=document.createElement('i');
        node.className='mkVisitor';
        node.innerHTML='<i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span>'+icon(id)+'</span>';
@@ -263,7 +263,7 @@
      if(v.t>=3100&&!v.paid){
        v.paid=sell(id);
        if(!v.paid)return finish();
-       save();paint();
+       save();paint();refreshFestival?.();
        const badge=document.querySelector('.lot[data-i="'+i+'"] .mkStock');
        if(badge)badge.outerHTML=tag(S.places[i]);
        node.querySelector('span').innerHTML=coin('+'+v.paid);

@@ -1,0 +1,73 @@
+:root{
+ --puffArt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath d='M10 28C-1 28-2 11 8 10C10-2 28-2 30 9C42 9 42 28 30 28Z' stroke='%236055ad' fill='%23fffdfe' stroke-width='2'/%3E%3Cpath d='M4 22Q18 28 36 21Q35 27 28 27H11Q5 26 4 22' fill='%23c4ccff'/%3E%3Cg fill='%23383375'%3E%3Cellipse cx='13' cy='16' rx='2.1' ry='3'/%3E%3Cellipse cx='27' cy='16' rx='2.1' ry='3'/%3E%3C/g%3E%3Cg fill='%23ff94ad'%3E%3Cellipse cx='9' cy='20' rx='3.5' ry='2'/%3E%3Cellipse cx='31' cy='20' rx='3.5' ry='2'/%3E%3C/g%3E%3Cpath d='M18 19Q20 22 22 19' stroke='%23383375' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+ --whaleArt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 44'%3E%3Cpath d='M3 26C3 4 34 2 40 20Q45 30 49 19C42 18 40 13 41 7Q48 5 51 12L56 5Q58 14 53 18C53 32 41 41 22 41Q3 41 3 26' fill='%236fdcff' stroke='%23fffbe7' stroke-linejoin='round' stroke-width='3'/%3E%3Cpath d='M6 30Q23 38 45 28Q39 41 20 40Q10 40 6 30' fill='%23ffe9f0'/%3E%3Cpath d='M11 23Q14 27 17 23M24 23Q27 27 30 23M18 27Q20 30 22 27' stroke='%232c3573' stroke-width='2.3' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23fe7895'%3E%3Cellipse cx='10' cy='28' rx='4' ry='2'/%3E%3Cellipse cx='31' cy='28' rx='4' ry='2'/%3E%3C/g%3E%3Cpath d='M18 9Q11 2 16 2Q20 2 21 6Q24 2 28 3Q30 5 23 9Z' fill='%23e7fdff' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+/* A sunrise over a sea of cotton candy, with a separate tiny forecast
+   on the board. The marker is underneath the fruit so colours stay readable. */
+#work.skyWork{
+ background:
+  radial-gradient(ellipse 12% 13% at 3% 74%,#ffebef 34%,transparent 35%),
+  radial-gradient(ellipse 14% 15% at 10% 79%,#ffcfe5 39%,transparent 40%),
+  radial-gradient(ellipse 14% 16% at 96% 73%,#fde5ff 40%,transparent 41%),
+  radial-gradient(ellipse 14% 13% at 88% 78%,#edc5f8 39%,transparent 40%),
+  radial-gradient(circle at 79% 13%,#fff9cc 0 2.4em,#ffec8077 2.5em,transparent 7em),
+  radial-gradient(ellipse 65% 30% at 50% 64%,#ffe1ae,transparent 64%),
+  linear-gradient(#47bfe1,#a8eaff 21%,#ffe0e3 53%,#ffb7bb 66%,#7073ca 80%,#394795);
+}
+.skyWork .workSite b{color:#163b75;text-shadow:0 .11em #fff}
+.skyWork .workSite small{color:#32477e}
+.skyWork #trailTools{background:#233370cc}
+.skyWork .hintBtn{text-shadow:0 1px 2px #0f296f,0 1px 3px #09276b}
+.skyWork .questCount:not(.met){background:linear-gradient(#327eaa,#195792);box-shadow:0 .12em #123379,inset 0 .15em #ffffff45}
+.skyWork #board{
+ box-shadow:0 0 0 .22em #fffdeb,0 0 0 .41em #93ebff,0 0 0 .56em #427ec2,0 .7em 1.5em #2a356d7d;
+}
+#work.skyWork #cells i:not([data-ice]):not(.fuse){background:#287fb4}
+#work.skyWork #cells i:nth-child(2n):not([data-ice]):not(.fuse){background:#24709e}
+#work.skyWork #cells i.cloud:not([data-ice]){
+ border-radius:19%;background:linear-gradient(142deg,#9485c0,#6254a9 69%,#403d8b);
+ box-shadow:inset 0 0 0 .11em #dccbff,inset 0 .1em .6em #f2cfff80;
+}
+.skyPuff,#work.skyWork #cells i.cloud:after{
+ display:block;content:'';width:1.83em;aspect-ratio:4/3;pointer-events:none;
+ background:center/contain no-repeat var(--puffArt);
+ filter:drop-shadow(0 .12em .06em #29166585);
+}
+#work.skyWork #cells i.cloud:after{
+ position:absolute;left:0;bottom:-3%;width:60%;z-index:2;animation:puffIn .34s cubic-bezier(.24,.68,.42,1.45);
+}
+@keyframes puffIn{from{transform:translateY(-28%) scale(.1);opacity:.28}}
+.skyPuff.lifted{position:absolute;width:14.285714%;z-index:3}
+#work.skyWork #cells i.forecast:after{
+ content:'';position:absolute;z-index:2;inset:5%;border:clamp(2px,.21em,4px) dashed #fff7ac;border-radius:22%;
+ box-shadow:0 0 0 .12em #775ab5,inset 0 0 .42em #ab89ff;pointer-events:none;
+}
+.skyHeart{color:#ff6a91;font:1000 1.55em/1 sans-serif;text-shadow:0 .09em #7e2a79,0 0 .08em white}
+#work.skyWork #cells i.whaleHere:not([data-ice]){
+ background:linear-gradient(150deg,#ffad9e,#d03c92);border-radius:18%;
+ box-shadow:inset 0 0 0 .15em #fff6ab,inset 0 0 .45em .2em #ffdb79;
+}
+#skyWhale{
+ position:absolute;left:0;top:0;width:14.285714%;height:14.285714%;z-index:2;
+ pointer-events:none;transition:transform .28s ease-out;
+}
+#skyWhale i{
+ position:absolute;left:-3%;bottom:-5%;width:76%;height:59%;
+ background:center/contain no-repeat var(--whaleArt);
+ filter:drop-shadow(0 .09em .08em #49256e);animation:floatWhale 1.65s ease-in-out infinite;
+}
+#skyWhale.royal i:before{
+ content:'';position:absolute;top:-9%;left:20%;width:33%;height:32%;transform:rotate(-9deg);
+ background:linear-gradient(#fff799,#ffb821);clip-path:polygon(0 6%,31% 49%,50% 0,70% 49%,100% 8%,90% 100%,9% 100%);
+}
+@keyframes floatWhale{50%{transform:translateY(-8%) rotate(-5deg)}}
+@media (orientation:landscape){#work.skyWork{background:linear-gradient(#7cd9ec,#eedaff 58%,#a881cb 74%,#425aaa)}}
+@media (prefers-reduced-motion:reduce){#skyWhale{transition:none}}
+.skyAwake{
+ display:block;width:2.8em;aspect-ratio:58/44;pointer-events:none;filter:drop-shadow(0 .1em .1em #42528d80);
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 44'%3E%3Cpath d='M3 26C3 4 34 2 40 20Q45 30 49 19C42 18 40 13 41 7Q48 5 51 12L56 5Q58 14 53 18C53 32 41 41 22 41Q3 41 3 26' fill='%236fdcff' stroke='%23fffbe7' stroke-linejoin='round' stroke-width='3'/%3E%3Cpath d='M6 30Q23 38 45 28Q39 41 20 40Q10 40 6 30' fill='%23ffe9f0'/%3E%3Cpath d='M13 22V25M27 22V25M17 26Q20 32 23 26Z' stroke='%232c3573' stroke-width='3' fill='%23ff628f' stroke-linecap='round'/%3E%3Cg fill='%23fe7895'%3E%3Cellipse cx='10' cy='28' rx='4' ry='2'/%3E%3Cellipse cx='31' cy='28' rx='4' ry='2'/%3E%3C/g%3E%3Cpath d='M18 9Q11 2 16 2Q20 2 21 6Q24 2 28 3Q30 5 23 9Z' fill='%23e7fdff' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+.workDone .skyAwake{position:absolute;top:.4em;left:1.2em;animation:floatWhale 1.65s ease-in-out infinite}
+@media (orientation:landscape) and (max-height:620px){
+ .workDone .skyAwake{width:2.3em}
+}

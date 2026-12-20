@@ -44,22 +44,24 @@
     tip:'겹얼음에 먼저 손을 써요. 번개는 가로와 세로로 뻗어요.'},
    {name:'마을 잔치 초대장',res:'flower',moves:11,ice:[1,5,7,13,22,26,35,41,43,47],thick:[0,6,10,15,19,24,29,33,38,42,48],mail:[2,3,4,8,12,16,18],powers:5,
     tip:'가장자리에 남은 얼음은 망치로 콕! 초대장도 모두 보내요.'},
-   ...FirePath
+   ...FirePath,...CloudSea.stages
  ].map((s,id)=>{
    const layers=(s.ice?.length||0)+2*(s.thick?.length||0);
    const goals=[
-     ['ice','얼음',layers],['mail','편지',s.mail?.length],
+     ['clouds','구름',s.clouds?.length],['whale','하트',s.whale],['ice','얼음',layers],['mail','편지',s.mail?.length],
      ['need',({stone:'돌',wheat:'밀',fruit:'과일',flower:'꽃',wood:'나무',water:'물'})[s.res],s.need],
      ['powers','특수 조각',s.powers],['rockets','폭죽',s.rockets?.length],['boom','특수 발동',s.boom]
    ].filter(g=>g[2]);
-   return {...s,id,goals,goal:goals.map(([k,label,n])=>label+' '+n+(k==='mail'?'통':k==='ice'?'겹':k==='boom'?'회':'개')).join(' · ')};
+   return {...s,id,goals,goal:goals.map(([k,label,n])=>k==='clouds'?'구름 모두 걷기':label+' '+n+(k==='mail'?'통':k==='ice'?'겹':k==='boom'?'회':'개')).join(' · ')};
  });
- function newTask(stage,grid){
+ function newTask(stage,grid,partner){
    const ice=Array(N*N).fill(0);
    for(const i of stage.ice||[])ice[i]=1;
    for(const i of stage.thick||[])ice[i]=2;
    const letters=new Set((stage.mail||[]).map(i=>grid[i].id));
-   return {stage,ice,letters,rockets:new Set(stage.rockets||[]),left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:1,tool:''};
+   const t={stage,ice,letters,rockets:new Set(stage.rockets||[]),left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:partner?.boost==='tool'?2:1,tool:''};
+   if(stage.clouds){t.sky=CloudSea.start(stage);CloudSea.forecast(t)}
+   return t;
  }
  function deliver(task,grid){
    for(let i=N*(N-1);i<N*N;i++)task.letters.delete(grid[i].id);
@@ -80,6 +82,7 @@
    if(stage.rockets)left.rockets=task.rockets.size;
    if(left.boom)left.boom=Math.max(0,left.boom-step.fired.length);
    if(left.powers)left.powers=Math.max(0,left.powers-step.made.length);
+   if(task.sky)CloudSea.hit(task,step);
    if(canCharge)task.charge=Math.min(2,task.charge+step.made.length);
  }
  function taskWon(task){return Object.values(task.left).every(n=>n===0)}
@@ -93,7 +96,7 @@
      if(makers.length)return makers[0];
    }
    return Puzzle.recommend({
-     board:grid,colors:COLORS,rockets:task.rockets,boom:task.left.boom,ice:task.ice.flatMap((v,i)=>v?[i]:[]),wood:[],
+     board:grid,colors:COLORS,sky:task.sky,rockets:task.rockets,boom:task.left.boom,ice:task.ice.flatMap((v,i)=>v?[i]:[]),wood:[],
      drops:[...task.letters],goals:task.left.need?[[goal,task.left.need/2]]:[]
    },moves);
  }
@@ -145,7 +148,7 @@
  }
  function beatHint(){
    const used=new Set(marks.flatMap(Puzzle.beatCells));
-   const values=board.map((t,i)=>used.has(i)?0:1+5*!!t.p+6*!!task?.ice[i]+
+   const values=board.map((t,i)=>used.has(i)?0:1+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
      7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res));
    const scores=board.map((t,i)=>marks.includes(i)?-1:Puzzle.beatCells(i).reduce((n,j)=>n+values[j],0));
    showMarks(scores.indexOf(Math.max(...scores)));
@@ -174,6 +177,8 @@
  }
 
  function taskIcon(k){
+   if(k==='clouds')return '<i class="skyPuff"></i>';
+   if(k==='whale')return '<i class="skyHeart">♥</i>';
    if(k==='rockets')return '<i class="sparkBadge"></i>';
    if(k==='boom')return '<i class="sparkStar">✦</i>';
    if(k==='mail')return '<i class="letterStamp"></i>';
@@ -183,12 +188,21 @@
  function goalHTML(){
    return task.stage.goals.map(([k,label,n])=>
      '<span class="questCount'+(!task.left[k]?' met':'')+'">'+taskIcon(k)+
-     '<span>'+(k==='powers'?'제작':k==='boom'?'발동':label)+'</span><b>'+(n-task.left[k])+'/'+n+'</b></span>').join('');
+     '<span>'+(k==='powers'?'제작':k==='boom'?'발동':label)+'</span><b>'+
+     (k==='clouds'?(task.left[k]?task.left[k]+'칸':'맑음'):(n-task.left[k])+'/'+n)+'</b></span>').join('');
  }
  function mountTask(){
    const stage=task.stage;
    $('work').classList.add('trailWork');
-   $('work').classList.toggle('fireWork',!!stage.rockets);
+   $('work').classList.toggle('fireWork',!!stage.rockets||!!task.sky);
+   $('work').classList.toggle('skyWork',!!task.sky);
+   if(task.sky?.whale>=0){
+     const whale=document.createElement('div');
+     whale.id='skyWhale';whale.setAttribute('aria-hidden','true');
+     if(stage.id===35)whale.className='royal';
+     whale.innerHTML='<i></i>';
+     $('board').append(whale);
+   }
    $('siteName').textContent=(stage.id%12+1)+'. '+stage.name;
    $('siteLine').textContent=opts.site.name+' · '+R.find(r=>r.id===stage.res).name+' ×2';
    $('movesLeft').textContent=moves;
@@ -202,7 +216,8 @@
  function unmountTask(){
    if(!task)return;
    task=null;
-   $('work').classList.remove('trailWork','fireWork');
+   $('work').classList.remove('trailWork','fireWork','skyWork');
+   $('skyWhale')?.remove();
    $('trailGoals').remove();$('trailTools').remove();
    for(const cell of $('cells').children){cell.className='';cell.removeAttribute('data-ice');delete cell.dataset.beat}
  }
@@ -218,9 +233,19 @@
    for(let i=0;i<N*N;i++){
      const el=$('cells').children[i],v=task.ice[i];
      el.classList.toggle('fuse',task.rockets.has(i));
+     if(task.sky){
+       el.classList.toggle('cloud',task.sky.clouds.has(i));
+       el.classList.toggle('forecast',i===task.sky.forecast);
+       el.classList.toggle('whaleHere',i===task.sky.whale);
+     }
      if(v===Number(el.dataset.ice||0))continue;
      if(el.dataset.ice&&!calm.matches)anim(el,[{filter:'brightness(3.2)'},{filter:'none'}],410);
      if(v)el.dataset.ice=v;else el.removeAttribute('data-ice');
+   }
+   const whale=$('skyWhale');
+   if(whale){
+     whale.hidden=task.sky.whale<0;
+     if(!whale.hidden)whale.style.transform=pos(task.sky.whale);
    }
    document.querySelectorAll('#trailTools i').forEach((el,i)=>el.classList.toggle('lit',i<task.charge));
    document.querySelectorAll('#trailTools button').forEach(el=>{
@@ -233,6 +258,8 @@
    else if(moves<=2&&task.charge)tip('도구는 손길을 쓰지 않아요. 마지막 손길 전에 써 보세요!');
    else if(rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 찼어요! 세 곳을 찍으면 손길을 쓰지 않고 한꺼번에 터져요.');
    else if(moves===task.stage.moves)tip(task.stage.tip);
+   else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
+   else if(task.left.clouds)tip('남은 구름 '+task.left.clouds+'칸을 걷어 내요. 구름을 놓치면 점선 칸에 하나 더 생겨요.');
    else if(task.left.rockets)tip('빨간 폭죽이 있는 칸을 터뜨리세요. 옆 폭죽도 따라 터져요!');
    else if(task.left.boom)tip('특수 조각을 맞추거나 도구로 터뜨리세요. 두 개를 맞바꾸면 더 강해요!');
    else if(task.left.mail)tip('편지 조각을 맞추거나 맨 아래 줄까지 내리면 배달돼요.');
@@ -445,8 +472,32 @@
    roundFired+=step.fired.length;
    roundRockets+=step.rockets.length;
    if(task){
-     const letters=[...task.letters];
+     const letters=[...task.letters],hearts=task.left.whale;
      applyWave(task,step,R,!task.tool);
+     if(task.sky&&!calm.matches){
+       const vis=$('cells').children;
+       for(const i of [...step.removed,...step.made]){
+         if(!vis[i].classList.contains('cloud'))continue;
+         const puff=document.createElement('i');
+         puff.className='skyPuff lifted';puff.style.left=i%N*100/N+'%';puff.style.top=Math.floor(i/N)*100/N+'%';
+         $('board').append(puff);
+         once(puff,[{opacity:1,transform:'scale(.55)'},{transform:'translateY(-20%) scale(1.05)',offset:.5},
+           {opacity:0,transform:'translateY(-90%) scale(1.25)'}],470);
+       }
+       if(hearts>task.left.whale){
+         const r=$('skyWhale').getBoundingClientRect();
+         plus(r.left+r.width/2,r.top,'♥ +'+(hearts-task.left.whale),'#fe4482','dbl');
+         if(!task.left.whale){
+           const awake=document.createElement('i');
+           awake.className='skyAwake';
+           awake.style.cssText='position:absolute;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px';
+           layer().append(awake);
+           once(awake,[{transform:'scale(.8)'},{transform:'translateY(-55%) scale(1.45) rotate(-12deg)',offset:.42},
+             {opacity:0,transform:'translateY(-80%) scale(1.25) rotate(4deg)'}],750);
+           opts.celebrate(r.left+r.width/2,r.top+r.height/2,72);
+         }
+       }
+     }
      drawTask();
      for(const id of letters)if(!task.letters.has(id)&&!calm.matches){
        const start=$('w'+id)?.getBoundingClientRect(),end=$('trailGoals').querySelector('.letterStamp')?.getBoundingClientRect();
@@ -505,6 +556,10 @@
      await wait(dt);
    }
    roundBest=Math.max(roundBest,res.steps.reduce((n,step)=>n+step.removed.length,0));
+   if(task?.sky){
+     const spread=CloudSea.settle(task,!task.tool);
+     if(spread&&moves>0)announce('구름 한 칸 더!',1);
+   }
    if(task&&res.shuffled)deliver(task,res.board);
    if(res.shuffled){opts.sound('shuffle');const before=res.steps.at(-1)?.after||board;layout(res.board,before,300);await wait(300)}
    return depth;
@@ -529,7 +584,7 @@
    if(task?.tool){
      if(now){
        // Estimate only the visible strike. Do not inspect future drops.
-       const weight=board.map((t,i)=>6*task.rockets.has(i)+5*!!task.ice[i]+6*task.letters.has(t.id)+
+       const weight=board.map((t,i)=>CloudSea.weight(task.sky,i)+6*task.rockets.has(i)+5*!!task.ice[i]+6*task.letters.has(t.id)+
          3*!!(task.left.need&&R[t.c].id===task.stage.res)+2*!!t.p);
        const scores=weight.map((v,i)=>task.tool==='hammer'?v:weight.reduce((sum,w,j)=>
          sum+(i%N===j%N||Math.floor(i/N)===Math.floor(j/N)?w:0),0));
@@ -626,13 +681,22 @@
    for(const r of R){const n=(gains[r.id]||0)-(shown[r.id]||0);if(n)credit(r.id,n)}
    const total=Object.values(gains).reduce((a,b)=>a+b,0),stars=task?rating(task,moves):!total?0:total>=170?3:total>=110?2:1;
    opts.sound(total?'finish':'tap');
-   const title=task?(stars?task.stage.name+' 성공!':'여기까지 잘 왔어요!'):stars===3?'넘치도록 모았어요!':stars===2?'풍성하게 모았어요!':'오늘의 일 끝!';
+   const title=task?(stars?task.stage.whale?'고래가 눈을 떴어요!':task.stage.name+' 성공!':'여기까지 잘 왔어요!'):stars===3?'넘치도록 모았어요!':stars===2?'풍성하게 모았어요!':'오늘의 일 끝!';
    const box=document.createElement('div');box.className='workDone';
    box.innerHTML='<div><div class="stars"><i></i><i></i><i></i></div><h2>'+title+'</h2><p>'+opts.site.name+'에서 모은 재료예요.</p><div class="got">'+
      R.filter(r=>gains[r.id]).map(r=>'<span><img alt="" src="art/'+r.gem+'.webp"><b data-n="'+gains[r.id]+'">+0</b><small>'+r.name+'</small></span>').join('')+
      '</div><p class="total">모두 <b>'+total+'</b>개'+(best>=3?' · 최고 '+best+'연쇄!':'')+'</p><button class="big green" data-work="home">마을로 가져가기</button></div>';
    if(task)taskTally(box,stars);
+   if(stars&&task?.stage.whale){
+     box.querySelector('h2').insertAdjacentHTML('beforebegin','<i class="skyAwake" aria-hidden="true"></i>');
+   }
    if(roundBest){
+     const msg=opts.festivalBonus?.(gains,{burst:roundBest,fired:roundFired,combo:best,rockets:roundRockets,won:!!(task&&stars)});
+     if(msg){
+       const p=document.createElement('p');
+       p.className='lampPrize';p.textContent=msg;
+       box.querySelector('.total').after(p);
+     }
      const stats=['한 번에 '+roundBest+'개',roundFired&&'특수 '+roundFired+'회',roundRockets&&'폭죽 '+roundRockets+'발'];
      box.querySelector('.total').insertAdjacentHTML('afterend','<p class="fireRecord">'+stats.filter(Boolean).join(' · ')+'</p>');
    }
@@ -658,7 +722,8 @@
  }
  function home(action='home'){
    if(!settled||!document.querySelector('.workDone'))return;
-   const result=task?{...resultInfo(),retry:action==='retry',next:action==='next'}:null;
+   const result={...(task?resultInfo():{won:false,stars:0}),retry:action==='retry',next:action==='next',
+     burst:roundBest,fired:roundFired,combo:best,rockets:roundRockets};
    marks=[];aiming=false;showMarks();
    unmountTask();
    const box=document.querySelector('.workDone');box&&box.remove();
@@ -730,10 +795,10 @@
    tip('같은 재료 셋을 한 줄로 맞추면 그만큼 가져가요. 넷이면 줄무늬, 다섯이면 무지개! 실패는 없어요.');
    pointer=null;
    const stage=Number.isInteger(o.challenge)?challenges[o.challenge]:null;
-   rhythm=2;aiming=false;marks=[];roundFired=roundRockets=roundBest=0;
+   rhythm=o.partner?.boost==='beat'?4:2;aiming=false;marks=[];roundFired=roundRockets=roundBest=0;
    updateMeter();
    board=Puzzle.prime(Puzzle.create(COLORS),stage?.id??0);
-   if(stage){task=newTask(stage,board);moves=stage.moves;mountTask()}
+   if(stage){task=newTask(stage,board,o.partner);moves=stage.moves;mountTask()}
    else tip('반짝이는 특수 조각 두 개를 맞바꿔요. 연쇄를 이어 불꽃북을 채워 보세요!');
    $('pieces').replaceChildren();layout(board);gainBar();
    window.addEventListener('keydown',onKey);

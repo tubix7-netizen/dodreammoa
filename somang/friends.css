@@ -1,0 +1,126 @@
+/* The keepsake book uses the villagers' existing walk cycles. */
+.sheetBody:has(.frBook){background:linear-gradient(150deg,#fffef6,#fff0d7);max-height:min(93dvh,calc(100dvh - var(--safeT) - var(--safeB) - 1.1em))}
+.frBook{color:#62392c;word-break:keep-all;line-height:1.38}
+.frBook header{position:relative;display:flex;justify-content:center;align-items:center;min-height:2.3em;margin-bottom:.4em}
+.frBook h2{margin:0 3.25em;font-size:1.2em;line-height:1.16;color:#652e2e}
+.frBook .frBack{position:absolute;left:0;top:0;padding:.46em .82em;font-size:.9em;background:#f9e2c1;color:#794331;border-radius:2em;font-weight:900}
+.frBook nav{display:flex;gap:.25em;background:#f2d8b7;border-radius:1.12em;padding:.25em;margin:.25em 0}
+.frBook nav button{flex:1;padding:.55em .12em;border-radius:.95em;font-weight:900;color:#7b4036}
+.frBook nav button[aria-pressed=true]{background:linear-gradient(#fe7d78,#cd395b);color:white;box-shadow:inset 0 .14em #ffb9a7,0 .14em #9d2751}
+.frBook button:active:not(:disabled){translate:0 .09em}
+.frIntro,.frFoot{display:block;margin:.72em auto 0;color:#7c5038;font-size:.88em;font-weight:700}
+.frItem{width:1.64em;height:1.64em;object-fit:contain;vertical-align:-.43em;margin-right:.12em}
+.frRoll,.frPhotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em;margin-top:.65em}
+.frHue0{--sky:#ffcb91;--pale:#fff2bd}
+.frHue1{--sky:#c7adfa;--pale:#ffe2f0}
+.frHue2{--sky:#ffb3ba;--pale:#fff1da}
+.frHue3{--sky:#8fd9e9;--pale:#eeffe0}
+.frHue4{--sky:#a9db8a;--pale:#fffacb}
+.frHue5{--sky:#fa9d75;--pale:#fff3ad}
+.frHue6{--sky:#787adc;--pale:#e5c3ff}
+.frHue7{--sky:#9ecde8;--pale:#fff3d1}
+.frHue8{--sky:#87d6ff;--pale:#fff1cd}
+.frCard,.frPhoto{display:grid;justify-items:center;align-content:start;padding:.32em .32em .44em;background:white;border-radius:1em;box-shadow:0 .14em #ecc9a3,0 .21em .35em #8538181c;gap:.08em}
+.frCard>span:first-child,.frPhoto>span{background:linear-gradient(var(--sky),var(--pale));border-radius:.8em;position:relative;width:100%;display:grid;place-items:center;height:4.7em}
+.frCard:disabled{opacity:1;color:#825d48}
+.frCard:disabled>span{filter:saturate(.3);opacity:.67}
+.frCard small,.frPhoto small{font-weight:800;font-size:.8em;color:#7e4732}
+.frCount{color:#bd2f54;white-space:nowrap;font-size:.88em;font-weight:900}
+.frActive{outline:.16em solid #ff9852}
+.frCard em{position:absolute;bottom:0;right:-.12em;border-radius:1em;font-size:.73em;padding:.12em .58em;font-weight:900;font-style:normal;background:#b82e5b;color:#fff}
+.frActive em{background:#297450}
+.frFace{width:4em;aspect-ratio:1;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 .12em .1em #68361745)}
+.frCard .frFace,.frPhoto .frFace{width:min(86%,4.25em);animation:none}
+.frActive .frFace{animation:frames .9s steps(8) infinite}
+.frPhotos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.frPhoto>span img:first-child{width:3.8em;position:absolute;right:8%;bottom:6%;height:3.8em;object-fit:contain}
+.frPhoto>span .frFace{justify-self:start;margin-left:8%}
+.frPhoto b{font-size:.94em;padding-top:.24em}
+.frEmpty{display:grid;justify-items:center;gap:.38em;margin-top:1.2em}
+.frEmpty>img{width:7em}
+.frScene{position:relative;height:8.6em;border-radius:1.18em;overflow:hidden;isolation:isolate;background:
+ radial-gradient(ellipse at 50% 122%,#bce581 0 37%,#95d77b 37.5% 41%,transparent 41.5%),
+ radial-gradient(ellipse at 0% 115%,#79c484 0 35%,transparent 35.5%),
+ radial-gradient(ellipse at 99% 120%,#7cc796 0 44%,transparent 44.5%),
+ radial-gradient(circle at 18% 22%,#fff89f 0 1.23em,#fff5b43f 1.26em 1.85em,transparent 1.9em),
+ linear-gradient(var(--sky),var(--pale) 83%);box-shadow:inset 0 .13em .18em #5f3a4230}
+.frScene img,.frScene .frFace{position:absolute;bottom:.46em;height:6.15em;object-fit:contain;width:6.15em}
+.frScene .frFace{right:12%;transform:scaleX(-1);animation-play-state:paused}
+.frScene .frDream{left:12%;width:6.8em;height:6.8em;filter:drop-shadow(0 .22em .12em #65482541)}
+.frScene .frProp{width:3.65em;height:3.65em;left:calc(50% - 1.8em);z-index:1;bottom:.25em;filter:drop-shadow(0 .2em .12em #6548254f)}
+.frScene em{position:absolute;left:50%;top:.6em;translate:-50%;font:900 1.82em/1 sans-serif;color:#f75268;text-shadow:0 .09em #b82b53,0 0 .21em #fff;animation:frPulse 2s ease-in-out infinite}
+.frCloud{position:absolute;width:4em;height:1.24em;border-radius:5em;right:7%;top:23%;background:white;opacity:.78;animation:frFloat 7s ease-in-out infinite alternate}
+.frCloud:before,.frCloud:after{content:'';position:absolute;border-radius:50%;width:2em;height:2em;bottom:0;left:.62em;background:white}
+.frCloud:after{left:1.99em;width:1.61em;height:1.61em}
+@keyframes frFloat{to{translate:-100%}}
+@keyframes frPulse{50%{transform:translateY(-18%) scale(1.12)}}
+.frMeter,.frWish,.frStory{display:flex;align-items:center;justify-content:space-between;gap:.44em;margin:.55em 0}
+.frGauge{display:flex;font:bold 1.38em/1 sans-serif;gap:.09em;color:#ead3c4}
+.frGauge .lit{color:#ef5072;text-shadow:0 .1em #a8244e}
+.frSpeech,.frReply{position:relative;background:white;border-radius:1.1em 1.1em 1.1em .22em;text-align:left;padding:.74em .94em;margin:.48em 0;box-shadow:0 .11em #efd1ab;font-size:1em;font-weight:700;line-height:1.55}
+.frReply{border-radius:1.1em 1.1em .22em 1.1em;background:#ffdea1;width:fit-content;margin-left:auto}
+.frName{display:block;margin-top:.58em;text-align:left;color:#b42d57}
+.frStory,.frChoices button{box-shadow:inset 0 .13em .05em #fff6,0 .15em #92234a;border-radius:1em;padding:.6em .8em;font-weight:900;text-align:left;color:#fff;background:linear-gradient(#ed657a,#c93860);width:100%}
+.frStory img{width:2.8em;height:2.8em;object-fit:contain}
+.frStory span{flex:1;display:grid}
+.frStory small{color:#fff6ce}
+.frStory:disabled{opacity:1;color:#755641;background:#f1debf;box-shadow:0 .13em #d9b68b}
+.frStory:disabled small{color:inherit}
+.frStory:disabled img{filter:grayscale(.6)}
+.frWish{background:#ffedcb;padding:.58em .66em;text-align:left;border-radius:.9em;font-size:.94em}
+.frWish .cost{justify-content:flex-start;margin:.25em 0 0}
+.frWish .mini{font-size:.96em;padding:.72em .9em;flex-shrink:0;color:white}
+.frWish .amber{color:#693419}
+.frSkill{font-size:.9em;background:#fbf1ff;padding:.58em;border-radius:.98em;color:#624388;font-weight:800}
+.frSkill b{color:#fff;background:#8155b6;padding:.15em .5em;border-radius:1em;font-size:.88em}
+.frSkill div{margin-top:.32em}
+.frSkill small{display:block;font-size:.89em;color:#7e537d;margin-top:.42em}
+.frPage .big{width:100%;margin-top:.62em}
+.frChoices{display:grid;gap:.56em;margin-top:.67em}
+.frChoices button{padding:.78em 1.12em;display:flex;align-items:center;justify-content:space-between}
+.frChoices button+button{background:linear-gradient(#8264cd,#6041ae);box-shadow:inset 0 .13em .05em #fff6,0 .15em #492487}
+.frChoices button span{font-size:.89em;padding:.12em .5em;border-radius:.64em;background:#5225524f}
+.frLink{font-weight:900;color:#af3559;padding:.63em .8em}
+#map.frSheepAway .shepherd,#map .walker.frAway,#map:has(.walker.frAway.shopping) .frPal:not([data-pal="8"]){visibility:hidden}
+.frPal{position:absolute;transform:translate(-50%,-96%);width:4.66%;aspect-ratio:1;padding:0}
+.frPal.frReturn{opacity:1;pointer-events:none}
+.frPal[data-pal="8"]{width:5.4%}
+.frPal .frFace{display:block;width:100%;transform:scaleX(var(--frDirection,1));transition:translate .12s;filter:drop-shadow(0 .24em .13em #54270d50)}
+.frPal[data-pal="8"] .frFace{aspect-ratio:auto}
+#map.beat .frPal .frFace{translate:0 -16%}
+.frPal b{font-size:clamp(10px,1.5vh,17px);position:absolute;top:0;right:0;line-height:1;color:#fd4272;text-shadow:0 0 .13em white,0 .08em white;animation:frPulse 1.85s ease-in-out infinite}
+.frPal.frBest b{color:gold;text-shadow:0 0 .25em #ff8644,0 .09em #9e3953}
+@media(max-height:700px){
+ .frPage .frScene{height:7.6em}
+ .frPage .frScene .frFace,.frPage .frScene .frDream{width:5.6em;height:5.6em}
+ .frCard>span:first-child{height:4.2em}
+}
+@media(orientation:landscape) and (max-height:620px){
+ .sheetBody:has(.frBook){width:min(95vw,48em);font-size:clamp(12px,3.5dvh,15px)}
+ .frPage{display:grid;grid-template-columns:1fr 1.35fr;align-items:center;column-gap:1em}
+ .frPage header{grid-column:1/-1}
+ .frRoll{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .frPhotos{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .frCard>span:first-child{height:3.9em}
+ .frIntro,.frFoot{margin:.32em 0 0}
+ .frName{margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){.frBook *,.frPal *{animation:none!important;transition:none!important}}
+@media(orientation:landscape) and (max-height:430px){
+ .sheetBody:has(.frBook){padding-block:.7em}
+ .frBook>.frFoot{margin-top:.22em}
+ .frRoll{margin-top:.34em}
+ .frCard>span:first-child{height:3.3em}
+ .frCard .frFace{width:3.4em}
+ .frPage:has(.frMeter){grid-template-areas:"heading heading" "scene meter" "scene words" "skill story" "walk gift";row-gap:.38em}
+ .frPage:has(.frMeter) header{grid-area:heading;margin:0}
+ .frPage:has(.frMeter) .frScene{grid-area:scene}
+ .frBody:has(.frMeter){display:contents}
+ .frBody:has(.frMeter)>*{margin:0}
+ .frMeter{grid-area:meter}
+ .frBody:has(.frMeter) .frSpeech{grid-area:words}
+ .frSkill{grid-area:skill}
+ .frStory,.frLink{grid-area:story}
+ .frWish{grid-area:gift}
+ .frBody:has(.frMeter) .frFoot,.frBody:has(.frMeter) .big{grid-area:walk}
+}

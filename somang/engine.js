@@ -316,6 +316,12 @@
       const {swapped,hit,upgrades,duet,fired,rockets}=preview(r.board,a,b,r.colors,r.rockets);
       let score=.26*hit.size+(duet?4:0)+Math.min(move.score,12)*.12;
       score+=rockets.length*5+Math.min(fired.length,r.boom||0)*6;
+      if(r.sky){
+        for(const i of [...hit,...upgrades.keys()]){
+          if(r.sky.clouds.has(i))score+=6;
+          if(r.sky.whale===i)score+=fired.length?19:12;
+        }
+      }
       const counts=Array(r.colors).fill(0);
       for(const j of hit){
         counts[swapped[j].c]++;

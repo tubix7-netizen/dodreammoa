@@ -3,28 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#8fbf5a">
+<meta name="theme-color" content="#21194e">
 <title>드림이의 소망의 마을</title>
 <meta name="description" content="아무것도 없는 메마른 땅에 드림이가 우물을 파고 집을 지어요. 지친 나그네 동물들을 먹이고 맞아들이면 마을이 조금씩 푸르러져요. 퍼즐로 재료를 모아 천국 같은 마을을 만들어 보세요.">
 <link rel="icon" href="art/hero.webp">
 <link rel="preload" href="art/logo.webp?v=7" as="image">
+<link rel="preload" href="art/first-feast.webp" as="image">
 <link rel="preload" href="art/squarepark.webp" as="image">
+<link rel="preload" href="art/festival2.webp" as="image">
+<link rel="preload" href="art/deco11.webp" as="image">
 <link rel="stylesheet" href="haven.css?v=8e2d42ec">
 <link rel="stylesheet" href="challenges.css?v=1">
 <link rel="stylesheet" href="garden.css?v=1">
 <link rel="stylesheet" href="market.css?v=1">
 <link rel="stylesheet" href="fireworks.css?v=fire2">
+<link rel="stylesheet" href="cloud-sea.css?v=fair1">
+<link rel="stylesheet" href="scenery.css?v=fair1">
+<link rel="stylesheet" href="friends.css?v=fair1">
+<link rel="stylesheet" href="moon-market.css?v=fair1">
+<link rel="stylesheet" href="starflight.css?v=fair1">
+<link rel="stylesheet" href="festival.css?v=fair1">
 </head>
 <body>
 <main id="game" aria-live="off">
   <section id="title" aria-label="타이틀 화면">
     <div class="titleSky"></div>
     <h1><img src="art/logo.webp?v=7" alt="드림이의 소망의 마을"></h1>
-    <p class="titleLine">불꽃북으로 폭죽을 터뜨리고<br>이웃과 함께 마을을 가꿔요</p>
-    <img class="titleDream" src="art/hero.webp?v=2" alt="">
+    <div class="titleGlints" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="titleLine">✦ &nbsp; 소망별 축제 &nbsp; ✦</p>
     <div class="titleButtons">
-      <button class="big green" id="startNew">새로 시작</button>
-      <button class="big blue" id="startResume" hidden>이어하기</button>
+      <button class="big green" id="startResume" hidden>이어하기</button>
+      <button class="big green" id="startNew">마을로 출발</button>
+      <button class="big berry" id="startFair"><img src="art/goods2.webp" alt="">축제 초대장 열기</button>
     </div>
     <button class="soundToggle" id="titleSound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
     <a class="backMoa" href="../#games">← 드림모아</a>
@@ -34,7 +44,7 @@
     <header id="hud">
       <div class="resBar" id="resBar"></div>
       <button class="levelBadge" id="levelBadge" data-act="levels"><b id="levelNo">1</b><span id="levelName">메마른 땅</span><i><u id="levelFill"></u></i></button>
-      <button class="journeyBadge" data-act="journey" aria-label="퍼즐 도전 · 별빛 길과 고난도 불꽃 길"><span>★</span> 퍼즐 도전 <b id="starCount">0</b></button>
+      <button class="journeyBadge" data-act="journey" aria-label="퍼즐 도전 · 별빛 길, 불꽃 길, 구름 바다"><span>★</span> 퍼즐 도전 <b id="starCount">0</b></button>
       <button class="iconBtn" data-act="settings" aria-label="설정">⚙️</button>
     </header>
     <div id="mapArea">
@@ -42,10 +52,12 @@
         <div id="map"><div id="land"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div><div id="visits" aria-hidden="true"></div></div>
       </div>
       <button id="harvestAll" data-act="harvest" hidden></button>
+      <button id="fairBtn" data-act="fair"><img src="art/festival1.webp" alt=""><span>소망별 축제<small>초대장</small></span></button>
       <button id="drumBtn" data-act="drum" aria-label="드림이 북 치기"><img src="art/drum.webp?v=2" alt=""><b>북 치기</b></button>
     </div>
     <footer id="dock">
       <section id="goal" aria-live="polite"></section>
+      <nav id="fairStatus" aria-label="축제 소식"></nav>
       <nav class="dockRow">
         <button class="big green" data-act="work"><img src="art/gem-plank.webp" alt="">일터로<small>자유 퍼즐</small></button>
         <button class="big blue" data-act="build"><img src="art/shop0.webp" alt="">짓기<small>건물과 장식</small></button>
@@ -74,15 +86,21 @@
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status"></div>
 </main>
-<script src="engine.js?v=fire2"></script>
+<script src="engine.js?v=fair1"></script>
 <script src="sound.js?v=30110deb"></script>
 <script src="haven-data.js?v=68d07b1a"></script>
 <script src="effects.js?v=fire2"></script>
 <script src="fire-path.js?v=fire2"></script>
-<script src="haven-work.js?v=fire2"></script>
+<script src="cloud-sea.js?v=fair1"></script>
+<script src="haven-work.js?v=fair1"></script>
 <script src="haven-hero.js?v=walk2"></script>
 <script src="garden.js?v=1"></script>
-<script src="market.js?v=fire2"></script>
-<script src="haven.js?v=fire2"></script>
+<script src="market.js?v=fair1"></script>
+<script src="friends.js?v=fair1"></script>
+<script src="scenery.js?v=fair1"></script>
+<script src="moon-market.js?v=fair1"></script>
+<script src="starflight.js?v=fair1"></script>
+<script src="festival.js?v=fair1"></script>
+<script src="haven.js?v=fair1"></script>
 </body>
 </html>
