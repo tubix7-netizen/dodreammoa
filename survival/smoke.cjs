@@ -1325,6 +1325,58 @@ console.log('all combat checks passed');
     console.log("Vertical look, wall alignment, world depth, ground contact and furniture states passed")
   }
   testFurnishings();
+  function testPatrol(){
+    reset();PANEL=null;G.ev.survivor={view:"first",risk:"normal"};
+    const e=spawnE("archer",P.x+3,P.y,"go",EN);
+    e.fa=Math.PI;
+    const g=gaitFor(e),waves=listenState.waves;
+    listenReset();footSignal(e,g,1);assert.equal(waves.length,0);
+    startListening();assert.equal(listenState.left,5);
+    for(let i=0;i<15;i++)walkCycle(e,g,e.t,0,0,.05,true);
+    assert.equal(waves.length,0);
+    g.walk=1;g.phase=.95;g.travel=Math.PI;e.x-=.07;
+    walkCycle(e,g,e.t,-.07,0,.05,true);
+    assert.equal(waves.length,1);
+    const mark=waves[0];
+    assert(mark.x<e.x&&mark.y<P.y&&!mark.blocked);
+    const contact=mark.x;
+    e.x+=.2;listenTick(.15);assert.equal(mark.x,contact);
+    assert.equal(NZ.length,0);
+    st[I(52,50)]=WALL;footSignal(e,g,1);assert(waves[1].blocked);
+    e.x+=18;footSignal(e,g,1);e.x-=18;assert.equal(waves.length,2);
+    e.fall=1;footSignal(e,g,1);e.fall=0;assert.equal(waves.length,2);
+    listenTick(5);assert.equal(waves.length,0);assert.equal(listenState.left,0);
+    st[I(52,50)]=0;startListening();footSignal(e,g,1);assert.equal(waves.length,1);
+    P.sleep=1;listenTick(.01);P.sleep=0;assert.equal(waves.length,0);
+    const oldAir=fpAir;
+    fpX=P.x;fpY=P.y;fpEye=1.12;
+    fpAir={day:1,lamp:0,flicker:1,mist:.05,r:200,g:195,b:184};
+    const r={w:132,h:92,wallQ:new Float32Array(132),main:{data:new Uint32Array(132*92)}};
+    function render(){
+      fpFurniture.prepare(r,1,0,66);fpFurniture.draw(r,1,0,66,36);
+      return r.people[0]
+    }
+    for(const kind of Object.keys(ET)){
+      e.t=kind;g.phase=.05;
+      const obj=render();assert.equal(obj.kind,kind);assert(!obj.lying);
+      assert(obj.mesh.v.every(p=>p.inactive||Number.isFinite(p.x+p.y+p.z)),kind);
+      assert(r.fDepth.some(q=>q>.28),kind);
+      let ankle=obj.bones.foot1[7];g.phase=.91;
+      assert(Math.abs(ankle-render().bones.foot1[7])>.2);
+      g.angle=0;render();assert(r.fDepth.some(q=>q>.28),kind);
+      g.angle=Math.PI;
+    }
+    e.t="archer";e.nocking=true;e.wind=.1;e.windMax=1;
+    assert(render().bones.arrow);e.nocking=false;e.wind=0;assert(!render().bones.arrow);
+    r.wallQ.fill(.95);render();assert(!r.fDepth.some(q=>q>0));
+    r.wallQ.fill(0);EN=[];G.ev.camp={crew:[{x:P.x+2.9,y:P.y,id:2}]};
+    assert.equal(render().kind,"healer");
+    assert(r.fDepth.some(q=>q>.29));
+    fpAir=oldAir;listenReset();
+    console.log("3D patrol, bow release, NPC, gait, occlusion and directional footfall lifetimes passed")
+  }
+  testPatrol();
+
 
 
 

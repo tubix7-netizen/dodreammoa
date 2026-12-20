@@ -911,8 +911,18 @@ function separate(){var H={},i,e,k;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead)co
   /* 플레이어와 겹치지 않게 */
   for(i=0;i<EN.length;i++){e=EN[i];if(e.dead)continue;var ddx=e.x-P.x,ddy=e.y-P.y,d2=hyp(ddx,ddy),mm=ET[e.t].r+.26;if(d2<mm&&d2>.001){moveC(e,ddx/d2*(mm-d2),ddy/d2*(mm-d2),ET[e.t].r)}}}
 function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
-  for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead){e.dt=(e.dt||0)+dt;continue}var pd=hyp(e.x-P.x,e.y-P.y);if(e.s==="chase"&&pd<34)chasing=true;
-    if(pd>30&&e.s!=="horde"&&e.s!=="go"){e.acc=(e.acc||0)+dt;if(e.acc<.5)continue;var adt=e.acc;e.acc=0;if(e.s==="chase"){e.s="go";e.gt=6}updE(e,Math.min(adt,.5),pd)}else{updE(e,dt,pd);var mvd=hyp(e.x-e._x,e.y-e._y)/Math.max(.001,dt);e.vel=(e.vel||0)*.82+Math.min(6,mvd)*.18}}
+  listenTick(dt);
+  for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead){
+      e.dt=(e.dt||0)+dt;
+      var pose=gaitBook.get(e);if(pose)pose.down=Math.min(1,pose.down+dt*4.1);
+      continue
+    }var pd=hyp(e.x-P.x,e.y-P.y);if(e.s==="chase"&&pd<34)chasing=true;
+    if(pd>30&&e.s!=="horde"&&e.s!=="go"){e.acc=(e.acc||0)+dt;if(e.acc<.5)continue;var adt=e.acc;e.acc=0;if(e.s==="chase"){e.s="go";e.gt=6}updE(e,Math.min(adt,.5),pd)}else{updE(e,dt,pd);var mvd=hyp(e.x-e._x,e.y-e._y)/Math.max(.001,dt);e.vel=(e.vel||0)*.82+Math.min(6,mvd)*.18;
+      if(pd<24&&(fpActive()||listenState.left>0)){
+        walkCycle(e,gaitFor(e),e.t,e.x-e._x,e.y-e._y,dt,true)
+      }
+    }
+  }
   enemySounds(dt);
   if(chasing)updPF(false);hearNoise();separate();
   for(i=EN.length-1;i>=0;i--)if(EN[i].dead&&EN[i].dt>1.1)EN.splice(i,1)}
@@ -1177,7 +1187,7 @@ var ESNT=0,EMNT=2;
 function enemySounds(dt){ESNT-=dt;EMNT-=dt;if(ESNT>0&&EMNT>0)return;var best=null,bd=8;
   var seat=hideObject(),earX=seat?seat.x+.5:P.x,earY=seat?seat.y+.5:P.y;
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var d=hyp(e.x-earX,e.y-earY);if(d<bd&&(e.vel||0)>.15){bd=d;best=e}}
-  if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(best,bd);else if(best)foleyPursuer(best,bd)}
+  if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(listenState.left>0?null:best,bd);else if(best&&listenState.left<=0)foleyPursuer(best,bd)}
   if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||e.t==="archer")continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
 function visE(e){
   var k=I(e.x|0,e.y|0);
@@ -2545,6 +2555,7 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   viewEdges(nk);
   if(nk>.3||wxK()==="fog")drawSenses(true);
   if(hiding())nookFrame(hideObject());
+  drawStepWaves(false);
   drawMarkers();drawHorde();guideBeacon();drawCombatHud();
   handDraw();
   drawOverlays();
@@ -3580,6 +3591,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
 '<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 멀리 있는 궤나 찬장을 누르면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
+'<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 옷장이나 침대 밑에서도 사용할 수 있어요.</p>'+
 '<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 열기, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 누르면 바로 먹고·마시고·무기를 바꿔요</p>'+
 '<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
 '<h3>식수와 불씨</h3><p>새 여정에서는 우물이 오염되기 하루 전에 경고가 와요. 미리 길어 둔 물은 안전해요. 독이 든 우물물은 빈 가죽부대에 받고 정화석을 쓰거나 화덕에서 끓이세요. 집 밖의 빗물 바구니가 차면 탁한 물을 얻어요. 막대기 두 개와 베 조각으로 더 만들 수 있어요. 탁한 물은 농사와 가열 요리에 먼저 써요. 건강에서 물통과 자동 음수를 관리하세요. 배탈은 쉬거나 우슬초 꿀차로 회복합니다. 화덕은 장작을 넣어 보충하세요.</p>'+
@@ -3743,7 +3755,7 @@ function resetControls(){
   if(P)P.queueStrike=null;
 }
 function sessionStart(fresh){
-  fpPitch=0;fpHintUntil=performance.now()+8200;
+  listenReset();fpPitch=0;fpHintUntil=performance.now()+8200;
   if(ROOT){roomQuiet();if(OPT.snd)windOn()}
   resetControls();resetView();roofOpacity=[];HUDT=VT=CTT=WCT=0;SHK=0;SAVT=20;
   if(!inCave()){journeyStart(fresh);districtStart(fresh);settlersStart(fresh);caveLocate();codexStart();setupTrails()}
@@ -4442,6 +4454,7 @@ function goFull(on){try{var d=document,el=d.documentElement;if(on===false||(on==
   var pr=el.requestFullscreen?el.requestFullscreen({navigationUI:"hide"}):(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);if(pr&&pr.then)pr.then(function(){try{screen.orientation.lock("landscape").catch(function(){})}catch(e){}}).catch(function(){})}catch(e){}}
 /* 버튼 처리 */
 function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.getAttribute?el.getAttribute("data-k"):null;au();if(a==="previous")return swapJourney();
+  if(a==="survey"){startListening();return}
   if(hiding()&&!PANEL&&STATE==="play"&&!$s("svscr").classList.contains("on")){
     if(a==="emerge")return leaveHide();
     if(a!=="menu"&&a!=="pace"&&a!=="chronicle")return
@@ -6846,6 +6859,10 @@ function handKey(e,down){
   if(!ROOT||STATE!=="play"||!G||G.over||$s("svscr").classList.contains("on"))return;
   var k=/^Key[A-Z]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
   if(/^(input|textarea|select)$/i.test((e.target||{}).tagName||""))return;
+  if(P&&!PANEL&&!P.sleep&&k==="y"&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+    if(down&&!e.repeat){au();startListening()}
+    e.preventDefault();return
+  }
   if(fpActive()&&fpKey(k,e,down))return;
   if(hideInput(k,e,down))return;
   if(PANEL==="press"&&(k==="e"||k===" ")){e.preventDefault();if(down&&!e.repeat)pressJuice();return}
@@ -7213,7 +7230,8 @@ function hudLayout(){
     '<div class="vitals" data-a="char"><div class="bar-line hp">'+sigil("heart")+'<span><u id="svhp"></u></span><b id="svvital"></b></div>'+
     '<div class="bar-line st">'+sigil("spark")+'<span><u id="svst"></u></span><b id="svbreath"></b></div>'+
     '<button class="reserves" id="svstats" data-a="char">'+sigil("bread")+'<b id="svfood"></b>'+sigil("drop")+'<b id="svwater"></b>'+sigil("moon")+'<b id="svenergy"></b></button></div>'+
-    '<button class="ear-level" data-a="stl">'+sigil("ear")+'<div class="stl" id="svstl"></div><div id="svmeter"></div></button></div>'+
+    '<button class="ear-level" data-a="stl"><div class="stl" id="svstl"></div><div id="svmeter"></div></button>'+
+    '<button id="svListen" data-a="survey" title="주변 살피기 (Y)" aria-label="주변 살피기">'+sigil("ear")+'<span id="svListenText">주변 살피기</span></button></div>'+
     '<div class="clk"><button id="svpace" data-a="pace" aria-label="4배속 대기" title="4배속 대기 (T)">▷▷</button><b id="svplace"></b><div class="wi" id="svwi"></div><b id="svtime">08:00</b><span><span id="svday">1일째</span><em id="svgoal"></em></span><i id="dayarc"></i></div>'+
     '<button id="svnews" data-a="chronicle" aria-label="성읍 소식" title="성읍 소식 (O)" hidden></button>'+
     '<button class="sv-mission" data-a="map" id="svguide">'+sigil("compass")+'<b id="svmission"></b><em id="svdistance"></em><small id="svdesc"></small></button>'+
@@ -7618,7 +7636,7 @@ function visionVignette(nk){
 // Nearby footsteps suggest an approximate bearing, never a silhouette through a wall.
 var visionSound=new Float32Array(12);
 function visionHearing(){
-  if(P.sleep||OPT.sense===0||G.over)return;
+  if(P.sleep||OPT.sense===0||G.over||listenState.left>0)return;
   visionSound.fill(0);
   var limit=(wxK()==="rain"?4.7:6.5)*(P.running?.8:1);
   for(var i=0;i<EN.length;i++){
@@ -8872,6 +8890,7 @@ function thresholdContext(k,A){
   if(canOpen())A.push({lb:"살며시 열기",ic:"🚪",fn:function(){start(true)}})
 }
 function thresholdListen(k,x,y){
+  startListening();
   // Test the far side of this wall, including when the listener stands diagonally.
   var b=BL[bid[k]],p=fortPiece(k),dx=x-P.x,dy=y-P.y;
   var vertical=p?!!p.face:b&&((x|0)===b.x0||(x|0)===b.x1)?true:
@@ -8890,17 +8909,12 @@ function thresholdListen(k,x,y){
   }
   if(!close&&!steps)return say(rain?"빗소리에 묻혀 잘 안 들려.":"지금은 조용하다…");
   say(close?"바로 너머에서 긁는 소리가 나.":"희미한 발소리가 들린다.");
-  // A local sound cue only. Listening cannot alert enemies or reveal their cells.
-  if(!OPT.snd)return;
+  // Only the scratching hint needs a synthetic cue. Walking uses actual footfalls.
+  if(!OPT.snd||!close)return;
   var pan=PANV;PANV=fpActive()?fpPan(dx,dy):clamp((dx-dy)*.4,-.6,.6);
   try{
-    if(close){
-      nz(.48,.19,980,2.1,"bandpass",390);
-      nz(.27,.11,690,1.4,"bandpass",330,.28);
-    }else{
-      nz(.29,.19,330,.7,"lowpass",150);
-      nz(.24,.16,290,.7,"lowpass",120,.41)
-    }
+    nz(.48,.19,980,2.1,"bandpass",390);
+    nz(.27,.11,690,1.4,"bandpass",330,.28);
   }catch(e){}finally{PANV=pan}
 }
 
@@ -8977,7 +8991,7 @@ function detailedCues(){return OPT.sense===undefined?challenge()==="story":OPT.s
 function fieldState(){
   var sh=$s("svhud");
   if(!sh||!P)return;
-  hideHud(sh);sh.classList.toggle("first-view",fpActive());
+  hideHud(sh);listenHud();sh.classList.toggle("first-view",fpActive());
   if(fpActive())setHtml("svkeys",'<b>드래그</b> 둘러보기　<b>왼쪽 클릭</b> '+(armedForStrike()?'공격':'밀치기')+'<br><b>WASD</b> 이동　<b>E</b> 행동　<b>Tab</b> 주변')
   sh.classList.toggle("alert",P.grabT>0||P.bleed>0||P.hp<35);
   sh.classList.toggle("braced",fightFocused());
@@ -9308,6 +9322,7 @@ function discoveryTick(j){
 function discoveryListen(){
   if(P.act||P.sleep||G.over)return;
   walkTarget=null;
+  startListening();
   startAct("숨죽여 듣는 중",1.45,function(){
     var j=G.ev.journey,nearest=null,best=wxK()==="rain"?7:10;
     for(var i=0;i<EN.length;i++){
@@ -9319,7 +9334,7 @@ function discoveryListen(){
     }
     if(nearest){
       var thump=nearest.bt>.6;
-      sfxAt(thump?"bang":"step",nearest.x,nearest.y,.9);
+      if(thump)sfxAt("bang",nearest.x,nearest.y,.9);
       say(discoveryDirection(nearest.x,nearest.y)+" · "+(thump?"뭔가 두드리는 소리":best<4?"발소리가 가깝다.":"발소리가 난다."));
     }else if(!inCave()&&j&&j.phase==="call"&&!j.heard&&hyp(j.npc.x-P.x,j.npc.y-P.y)<(wxK()==="rain"?15:25)){
       var side=discoveryDirection(j.npc.x,j.npc.y);
@@ -13104,6 +13119,7 @@ function foleyClip(name){
   case "rain":knock(0,.68,113);scrape(.024,.178,.198,3180,670);ring(.053,.075,.029,530,1160);break;
   case "shards":knock(0,.66,165);clink(.024,1864,.69);clink(.069,1404,.48);break;
   case "soil":knock(0,.55,136);scrape(.037,.13,.21,1440,390);break;
+  case "tread":knock(0,1.05,101);ring(.018,.33,.25,89,43);scrape(.025,.16,.18,860,440);break;
   case "boot":knock(0,1.09,131);knock(.041,.32,184);clink(.056,1339,.64);clink(.087,998,.43);break;
   case "drag":knock(0,.86,98);scrape(.033,.245,.216,1180,380);break;
   case "jar":clink(0,626,1.21);clink(.081,791,.63);scrape(.084,.186,.145,1200,330);break;
@@ -15099,7 +15115,8 @@ function fpDraw(){
   fpAngle=P.fa;fpX=CAMX=P.x;fpY=CAMY=P.y;
   cx.save();
   try{
-    fpWorld();fpSprites();fpFrames();fpHands();
+    fpWorld();fpSprites();fpFrames();if(!hiding())drawStepWaves(true);fpHands();
+    if(hiding())drawStepWaves(true);
     if(!hiding()){fpCombat();fpField()}
     fpEdges()
   }finally{cx.restore()}
@@ -15173,19 +15190,1152 @@ function fpInFront(group){
 }
 
 
+// The gait clock advances in metres travelled. The exact same leg phase
+// plants the foot, strikes a surface and emits a short-lived sound wave.
+var gaitBook=new WeakMap(),listenState={left:0,waves:[],player:null,cave:false};
+function actorScale(kind){
+  return kind==="brute"?1.19:kind==="runner"?.94:kind==="whisper"?1.035:kind==="child"?.79:1
+}
+function smoothUnit(x){x=clamp(x,0,1);return x*x*(3-2*x)}
+function gaitFor(e){
+  var g=gaitBook.get(e);
+  if(!g){
+    var seed=hash2(e.x*61|0,e.y*61|0);
+    g={phase:.38+.54*seed+(seed>.5?1:0),seed:seed*6.28,x:e.x,y:e.y,walk:0,travel:0,
+      stride:.53,angle:Number.isFinite(e.fa)?e.fa:0,down:e.fall>0||e.dead?1:0,hurt:0,clock:0,reach:0,head:0,reset:true};
+    gaitBook.set(e,g)
+  }
+  return g
+}
+function listenReset(){
+  listenState.left=0;listenState.waves.length=0;listenState.player=P;listenState.cave=inCave()
+}
+function startListening(){
+  if(!P||!G||P.sleep||G.over||PANEL)return;
+  if(listenState.player!==P||listenState.cave!==inCave())listenReset();
+  waitSpeed=1;listenState.left=5;fpHintUntil=0;HUDT=0;listenHud()
+}
+function listenTick(dt){
+  var l=listenState;
+  if(P.sleep||G.over||l.player!==P||l.cave!==inCave()){listenReset();return}
+  l.left=Math.max(0,l.left-dt);
+  for(var i=l.waves.length-1;i>=0;i--){
+    var w=l.waves[i];w.age+=dt;
+    if(w.age>=w.duration)l.waves.splice(i,1)
+  }
+}
+function listenHud(){
+  if(!ROOT)return;
+  var el=$s("svListen");if(!el)return;
+  var sec=Math.ceil(listenState.left);
+  el.classList.toggle("listening",sec>0);
+  setTxt("svListenText",sec?"살피는 중 "+sec:"주변 살피기")
+}
+function footSignal(e,g,side){
+  if(listenState.left<=0||e.dead||e.fall>0||e.stun>0||P.sleep||G.over)return;
+  var foot=legTarget(g,side),fx=Math.cos(g.angle),fy=Math.sin(g.angle),size=actorScale(e.t);
+  var x=e.x+(foot.x*fy+foot.y*fx)*size,y=e.y+(foot.y*fy-foot.x*fx)*size;
+  var path=foleyPath(x,y),rain=wxK()==="rain";
+  var radius=(rain?7:10)*(P.running?.77:1)*(e.t==="brute"?1.13:1);
+  var distance=path.dist*(1+path.walls*.49);
+  if(distance>=radius)return;
+  var power=1-.64*distance/radius;
+  var waves=listenState.waves;
+  if(waves.length>=14)waves.shift();
+  waves.push({x:x,y:y,age:0,duration:e.t==="brute"?1.18:.98,kind:e.t,blocked:path.walls>.01,power:power});
+  var pitch=e.t==="brute"?.65:e.t==="runner"?1.26:e.t==="whisper"?1.09:e.t==="archer"?1:.9;
+  var sound=e.t==="archer"?"boot":e.t==="runner"?"stone":e.t==="brute"?"tread":"drag";
+  // Dedicated voices keep left and right footsteps distinct. No AI noise.
+  foleyPlay(sound,x,y,1.12+.35*power,pitch*(side===1?1.025:.975),"listen"+e.id,.085)
+}
+function walkCycle(e,g,kind,dx,dy,dt,enemy){
+  var dist=hyp(dx,dy),speed=dist/Math.max(.001,dt),heroDist=hyp(P.x-e.x,P.y-e.y);
+  var locked=enemy&&(e.dead||e.fall>0||e.stun>0||e.grab>0||e.lunge>0||e.wind>0||Math.abs(e.kx||0)+Math.abs(e.ky||0)>.4);
+  var moving=!locked&&speed>.05&&speed<6.8&&dist<.49;
+  var aim=enemy&&e.nocking&&Number.isFinite(e.aim)?e.aim:enemy&&Number.isFinite(e.fa)?e.fa:
+    moving?Math.atan2(dy,dx):!g.reset?g.angle:Number.isFinite(e.fa)?e.fa:
+    heroDist<4.5?Math.atan2(P.y-e.y,P.x-e.x):g.seed;
+  var blend=1-Math.exp(-dt*(enemy&&(e.contact||e.nocking)?24:12));
+  g.angle=g.reset?aim:angD(g.angle+angD(aim,g.angle)*blend,0);
+  // Residents turn their heads to greet a passerby, keeping their feet in place.
+  if(!enemy){
+    var look=angD(Math.atan2(P.y-e.y,P.x-e.x),g.angle);
+    var glance=!moving&&heroDist<3.7&&Math.abs(look)<2.16?clamp(look,-.89,.89):0;
+    g.head+=(glance-g.head)*(1-Math.exp(-dt*6))
+  }
+  g.reach+=((enemy&&(e.grab>0||e.lunge>0)?1:0)-g.reach)*(1-Math.exp(-dt*21));
+  g.reset=false;
+  g.clock+=dt;g.x=e.x;g.y=e.y;
+  var wasWalking=g.walk>.08;
+  g.walk+=((moving?1:0)-g.walk)*(1-Math.exp(-dt*14));
+  g.hurt+=((enemy&&(e.fl>0||e.stun>0)?1:0)-g.hurt)*blend;
+  var fallen=enemy&&(e.dead||e.fall>0);
+  g.down=clamp(g.down+(fallen?dt*3.7:-dt*3.4),0,1);
+  if(moving){
+    var travel=Math.atan2(dy,dx);
+    g.travel=wasWalking?angD(g.travel+angD(travel,g.travel)*blend,0):travel;
+    var old=g.phase;
+    g.stride+=(clamp(.35+speed*.15,.40,.674)-g.stride)*blend;
+    g.phase=(old+dist/(g.stride*actorScale(kind)))%2;
+    if(enemy&&Math.floor(old)!==Math.floor(g.phase))footSignal(e,g,g.phase<1?1:-1)
+  }
+}
+// A planted sole moves backwards in local space, then lifts for the swing.
+function legTarget(g,s){
+  var t=(g.phase+(s>0?0:1))%2,air=Math.max(0,t-1);
+  var lift=Math.sin(air*Math.PI),amt=g.walk;
+  var delta=(t<1?.5-t:smoothUnit(air)-.5)*g.stride*amt;
+  var dir=g.travel-g.angle;
+  return {x:s*.108-Math.sin(dir)*delta*.76,y:Math.cos(dir)*delta,
+    z:.085+amt*lift*(.084+.14*Math.max(0,g.stride-.46)),toe:amt*lift*(air-.58)*.72}
+}
+
+// Footfalls are anchored to a fixed spot on the floor. A second crest trails
+// the first. The short vertical trace is readable even at a grazing angle.
+function drawStepWaves(first){
+  var waves=listenState.waves;
+  if(!waves.length||!P||!G||G.over||P.sleep)return;
+  var covered=hiding();
+  var still=!!(stillView&&stillView.matches),low=OPT.low||still;
+  var scale=clamp(Math.min(CW/780,CH/440),.82,1.7);
+  var co=first?Math.cos(fpAngle):0,si=first?Math.sin(fpAngle):0;
+  var tau=Math.PI*2,slots=0,shown=0,ink="#23191d";
+  function stroke(light,width,alpha){
+    cx.globalAlpha=alpha*.78;cx.strokeStyle=ink;cx.lineWidth=(width+2.15)*scale;cx.stroke();
+    cx.globalAlpha=alpha;cx.strokeStyle=light;cx.lineWidth=width*scale;cx.stroke()
+  }
+  function trace(x,y,size,t,light,opacity){
+    cx.beginPath();
+    for(var j=-3;j<=3;j++){
+      var loud=Math.max(0,1-Math.abs(j)*.29);
+      var tone=still?1:.48+.52*Math.abs(Math.sin(14*t-j*1.96));
+      var h=size*(1.05+tone*(.48+.52*Math.max(0,1-t*3))*(j===0?6:4.7)*loud);
+      var u=x+j*3.4*size;
+      cx.moveTo(u,y-h);cx.lineTo(u,y+h)
+    }
+    stroke(light,2.22,opacity)
+  }
+  // Offscreen footsteps point outwards, inside the controls and status bars.
+  function bearing(x,y,t,color,alpha){
+    var a=Math.atan2(y,x),slot=1<<((Math.round(a*12/tau)+12)%12);
+    if(slots&slot||shown===3)return;
+    slots|=slot;shown++;
+    var u=Math.cos(a),v=Math.sin(a);
+    var px=CW*(.5+.334*u),py=CH*(.48+v*(v>0?.27:.205));
+    if(CH<460&&(px<305||px>CW-173))py=Math.max(py,128);
+    if(CW<670&&px<CW*.47&&$s("svtoast")?.childElementCount)py=Math.max(py,181);
+    if(CW<670&&px>CW-130)py=Math.min(py,CH-142);
+    if(covered)py=Math.min(py,CH-100);
+    cx.save();cx.translate(px,py);cx.rotate(a);
+    var pulse=still?0:Math.min(1,t*1.35);
+    for(var i=0;i<2;i++){
+      cx.beginPath();
+      cx.arc(-13*scale,0,(21+6*i+7*pulse)*scale,-.44,.44);
+      stroke(color,1.8,alpha*(i?.58:.96))
+    }
+    cx.rotate(-a);trace(0,0,scale*.86,t,color,alpha);cx.restore()
+  }
+  function hidden(x,y,d){
+    if(x<0||x>=CW||y<0||y>=CH)return false;
+    if(fpDepth[x|0]+.065<d)return true;
+    var room=fpRoom;
+    return !!(room&&room.fDepth&&room.fDepth[(y*room.h/CH|0)*room.w+(x*room.w/CW|0)]*(d-.075)>1)
+  }
+  function crest(x,y,d,side,radius,blocked,light,width,alpha){
+    cx.beginPath();
+    if(!first){
+      var rx=radius*HW*Math.SQRT2;
+      cx.ellipse(x,y,rx,rx*.5,0,0,tau)
+    }else{
+      // A world-space circle projects asymmetrically near the screen edge.
+      // Drop covered segments, except for deliberately muffled sound cues.
+      var joined=false,count=low?28:46,z=(fpEye-.014)*fpFocal;
+      for(var j=0;j<=count;j++){
+        var theta=j*tau/count,q=d+Math.sin(theta)*radius;
+        if(q<.08){joined=false;continue}
+        var u=CW*.5+(side+Math.cos(theta)*radius)*fpFocal/q,v=fpHorizon+z/q;
+        if(v<0||v>CH+2||u<-3||u>CW+3||!blocked&&hidden(u,v,q)){
+          joined=false;continue
+        }
+        if(joined)cx.lineTo(u,v);else cx.moveTo(u,v);
+        joined=true
+      }
+    }
+    if(blocked)cx.setLineDash([5*scale,4*scale]);
+    stroke(light,width,alpha);
+    if(blocked)cx.setLineDash([])
+  }
+  cx.save();cx.lineJoin="round";cx.lineCap="round";
+  for(var i=waves.length-1;i>=0;i--){
+    var beat=waves[i],t=beat.age/beat.duration;
+    if(t>=1||t<0)continue;
+    var x,y,side,d,off;
+    if(first){
+      var dx=beat.x-fpX,dy=beat.y-fpY;
+      d=dx*co+dy*si;side=dy*co-dx*si;
+      off=d<=.08;
+      if(!off){x=CW*.5+side*fpFocal/d;y=fpHorizon+(fpEye-.014)*fpFocal/d}
+    }else{x=sx(beat.x,beat.y);y=sy(beat.x,beat.y);off=false}
+    var blocked=beat.blocked||first&&!off&&hidden(x,y,d-.34);
+    var power=clamp(beat.power,.35,1),heavy=beat.kind==="brute";
+    var color=blocked?"#e0dcc9":beat.kind==="archer"?"#ffdc87":beat.kind==="whisper"?"#d3bcff":heavy?"#ff9569":"#ffb097";
+    var alpha=(.65+.35*power)*(blocked?.81:1)*clamp(1.48-1.48*t,0,1);
+    if(off||x<9||x>CW-9||y<10||y>CH-(covered?84:12)){
+      if(first&&!off&&x>=9&&x<=CW-9)bearing((x-CW*.5)/CW,y>CH-(covered?84:12)?1:-1,t,color,alpha);
+      else bearing(first?side:x-CW*.5,first?-d:y-CH*.5,t,color,alpha);
+      continue
+    }
+    var maxRadius=(heavy?1.23:beat.kind==="runner"?.84:1.02)*(.77+.23*power);
+    var growth=still?.71:1-(1-t)*(1-t),radius=.08+maxRadius*growth;
+    if(first)radius=Math.min(radius,.64*d);
+    crest(x,y,d,side,radius,blocked,color,heavy?2.55:2.05,alpha);
+    if(!low&&!blocked&&t>.085){
+      crest(x,y,d,side,radius*(.48+.26*t),false,"#fff2cf",1.13,alpha*.7)
+    }
+    if(t<.78||still){
+      var size=scale*(heavy?1.3:1.18)*(blocked?.86:1);
+      trace(x,y,size,t,color,alpha*(still?1:clamp((.78-t)*4,0,1)))
+    }
+  }
+  cx.restore()
+}
+
 /* World-space furniture. All models use floor level z=0 and local +y as
    the front. Keep meshes independent of the camera and of serialized items. */
 var fpFurniture=(function(){
   var library=Object.create(null),grain=null,near=.038;
+  // Affine transforms are relative to the actor's forward axis. Each mesh
+  // keeps one neutral pose and its own set of rigid, articulated sections.
+  function point(a,x,y,z){
+    return [a[0]*x+a[1]*y+a[2]*z+a[3],a[4]*x+a[5]*y+a[6]*z+a[7],a[8]*x+a[9]*y+a[10]*z+a[11]]
+  }
+  function pivot(x,y,z,at,rx,ry,rz){
+    var c=Math.cos(rx),s=Math.sin(rx),u=Math.cos(ry),v=Math.sin(ry),a=Math.cos(rz),b=Math.sin(rz);
+    var m=[a*u,a*v*s-b*c,a*v*c+b*s,0,b*u,b*v*s+a*c,b*v*c-a*s,0,-v,u*s,u*c,0];
+    for(var j=0;j<3;j++)m[4*j+3]=at[j]-x*m[4*j]-y*m[4*j+1]-z*m[4*j+2];
+    return m
+  }
+  function compose(a,b){
+    var m=[];
+    for(var i=0;i<12;i+=4)for(var j=0;j<4;j++)
+      m[i+j]=a[i]*b[j]+a[i+1]*b[4+j]+a[i+2]*b[8+j]+(j===3?a[i+3]:0);
+    return m
+  }
+  function tether(from,to){
+    var x=to[0]-from[0],y=to[1]-from[1],z=to[2]-from[2],h=hyp(x,y);
+    var m=pivot(0,0,0,from,0,Math.atan2(h,z),Math.atan2(y,x));
+    m[2]=x;m[6]=y;m[10]=z;
+    return m
+  }
+  function bowGear(m){
+    for(var n of ["upperString","lowerString","arrow"]){
+      m.part(n);
+      m.cyl(0,0,.5,n==="arrow"?.007:.004,1,n==="arrow"?"#cc9556":"#eee0be","",4)
+    }
+  }
+  function rig(obj){
+    var e=obj.actor,kind=obj.kind,g=obj.gait,clock=g.clock,scale=actorScale(kind);
+    var archer=kind==="archer",fiend=obj.enemy&&!archer,brute=kind==="brute",runner=kind==="runner",wraith=kind==="whisper";
+    var still=fpAir.still,relax=still?0:Math.sin(clock*(fiend?3:2.25)+g.seed);
+    var down=obj.lying?1:smoothUnit(g.down),walk=g.walk*(1-down),phase=Math.PI*g.phase;
+    var stride=walk*Math.cos(phase),running=smoothUnit((g.stride-.54)/.139)*walk;
+    var recovery=obj.enemy&&e.at>0?clamp(e.at/(e.shot?.42:.30),0,1):0;
+    var winding=obj.enemy&&e.wind>0?clamp(1-e.wind/(e.windMax||1),0,1):0;
+    var lift=smoothUnit(winding);
+    var draw=archer&&(e.nocking||e.shot);
+    var raise=draw?(e.shot?smoothUnit(recovery*1.28):smoothUnit(lift*2.15)):0;
+    var pull=draw?(e.shot?Math.pow(recovery,19):smoothUnit((lift-.21)*1.32)):0;
+    // Move from the windup into contact before the hit frame, then relax.
+    var extend=smoothUnit((winding-.72)/.28);
+    var ready=draw?0:smoothUnit(winding/.76)*(1-extend);
+    var swipe=draw?0:Math.max(extend,smoothUnit(recovery*1.24));
+    var reach=Math.max(g.reach,swipe);
+    var hand=(e.swipes||0)%2?1:-1;
+    var rise=walk*(.022+.034*Math.cos(2*phase)),side=.027*walk*Math.sin(phase);
+    var slump=fiend?(runner?.23:brute?.14:.09):0;
+    var bend=slump+.047*walk+.10*running+.26*reach-.13*ready-.23*g.hurt+.012*relax;
+    var a=clamp(1.72-obj.distance,0,1);
+    if(fiend&&fpEye>.95)bend+=.16*a;
+    var height=.709-rise-.046*running-.07*slump-.036*g.hurt-.04*reach-.028*ready;
+    if(fiend&&fpEye>.95)height-=a*(brute?.19:.09);
+    var twist=hand*(.51*ready-.50*reach)+.14*stride+.5*raise;
+    var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down],1.565*down,0,0);
+    var lean=side-.17*g.hurt;
+    var b={hips:pivot(0,0,.72,[side,0,height],0,0,-stride*.085)};
+    b.body=pivot(0,0,.72,[side,0,height+.007*relax],-bend,lean,twist);
+    b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.26*bend+.16*g.hurt+.026*relax,lean*.6,
+        g.head-.04*stride+twist*.14+(still?0:.073*Math.sin(clock*1.4+g.seed)));
+    var strings;
+    for(var s=-1;s<=1;s+=2){
+      var x=s*.108,hip=point(b.hips,x,0,.72),toe=legTarget(g,s);
+      var spread=fiend?.028:.008;
+      var vx=toe.x+s*spread-hip[0],vy=toe.y-hip[1],vz=hip[2]-toe.z;
+      var depth=Math.sqrt(vx*vx+vy*vy+vz*vz),roll=-Math.atan2(vx,vz);
+      // Two-link leg solve. The shin follows the knee, while the planted
+      // ankle compensates for the vertical motion of the pelvis.
+      var angle=Math.atan2(vy,hyp(vx,vz));
+      var knee=Math.acos(clamp((depth*depth+.325*.325-.31*.31)/(.65*depth),-1,1));
+      var thigh=b["thigh"+s]=pivot(x,0,.72,hip,angle+knee,roll,0);
+      var mid=point(thigh,x,0,.395);
+      var shin=b["shin"+s]=pivot(x,0,.395,mid,angle-Math.asin(clamp(.325*Math.sin(knee)/.31,-1,1)),roll,0);
+      var foot=point(shin,x,0,.085);
+      b["foot"+s]=pivot(x,0,.085,foot,toe.toe,0,-s*.09);
+      var shoulder=point(b.body,s*.215,0,1.145);
+      var active=hand===s||e.grab>0||e.contact&&e.contact.grab;
+      var swing=-s*stride*(.40+.35*running);
+      var upper=(fiend?.42:-.12)+swing+.04*relax+.22*g.hurt;
+      var lower=upper+(fiend?.44:.27)+.47*running;
+      var spreadArm=.145+(brute?.24:fiend?.145:0);
+      var elbowTurn=0,palmTurn=0;
+      if(active){
+        upper+=ready*(fiend?1.55:-.62)+reach*(fiend?1.08:1.53);
+        lower+=ready*(fiend?1.78:.92)+reach*(fiend?.59:1.35);
+        spreadArm+=ready*.73-reach*.08
+      }else{
+        upper+=.5*ready-.36*reach;lower+=.58*ready-.28*reach
+      }
+      if(wraith)upper+=.32;
+      if(archer&&s>0){
+        upper+=.30*(1-walk);lower+=.46*(1-walk);
+        upper+=(1.78-upper)*raise;lower+=(1.52-lower)*raise;
+        spreadArm*=1-raise;elbowTurn=.18*raise;palmTurn=.22*raise
+      }
+      if(archer&&s<0){
+        upper+=(1.4-upper)*raise;lower+=(1.82-lower)*raise;
+        spreadArm+=(.33-spreadArm)*raise;
+        elbowTurn=(.45+1.20*pull)*raise;
+        palmTurn=-(.78+.63*pull)*raise
+      }
+      x=s*.215;
+      var arm=b["arm"+s]=pivot(x,0,1.145,shoulder,upper,-s*spreadArm,elbowTurn);
+      var elbow=point(arm,x,0,.865);
+      var fore=b["fore"+s]=pivot(x,0,.865,elbow,lower,-s*spreadArm*.44,palmTurn);
+      var wrist=point(fore,x,0,.61);
+      b["hand"+s]=pivot(x,0,.61,wrist,lower-(fiend?.24:0),-s*.08,palmTurn);
+      if(archer&&s<0)strings=wrist;
+      if(archer&&s>0){
+        b.bow=pivot(0,0,0,wrist,-.14*(1-raise),.94*(1-raise),-.21*(1-raise));
+        var top=point(b.bow,0,-.16,.58),bottom=point(b.bow,0,-.16,-.58);
+        var knot=point(b.bow,0,-.16,0);
+        for(var j=0;j<3;j++)knot[j]+=(strings[j]-knot[j])*pull;
+        b.upperString=tether(knot,top);b.lowerString=tether(knot,bottom);
+        if(e.nocking&&raise>.45)b.arrow=tether(knot,[wrist[0],wrist[1]+.18,wrist[2]+.018])
+      }
+    }
+    for(var name in b){
+      var m=compose(base,b[name]);
+      if(scale!==1)for(var i=0;i<12;i++)m[i]*=scale;
+      b[name]=m
+    }
+    return b
+  }
+
+  // Actors and furniture use the same geometry, wall tests and depth buffer.
+  // Animation data lives outside the save and never steers the AI.
+  var errandAttire={ecart:"porter",enet:"porter",esmith:"guard",ebeacon:"guard",eplot:"shepherd",
+    ehealer:"healer",eplanks:"porter",eshears:"shepherd",efever:"healer",ecellar:"porter",eforge:"guard",efeast:"guide"};
+  var roadsideAttire={whiskers:"trader",soles:"porter",knock:"widow",starter:"healer",garland:"guide",
+    debt:"trader",sparrow:"porter",dye:"guide",cell:"shepherd",name:"child",echo:"guard",lampstand:"shepherd"};
+  function gatherPeople(r,co,si,f){
+    var list=r.people||(r.people=[]),range=OPT.low?14:21;
+    list.length=0;
+    function place(e,kind,enemy,cue,standing,seat){
+      if(!e||e.dead&&e.dt>=.96)return;
+      var x=e.x+(seat?.5:0),y=e.y+(seat?.5:0);
+      var dx=x-fpX,dy=y-fpY,d=dx*co+dy*si,side=dy*co-dx*si;
+      if(d<-.83||d>range||Math.abs(side)>d+1.4)return;
+      var far=Math.min(r.w,Math.ceil(r.w*.5+f*(side+1.5)/Math.max(.01,d)));
+      var col=Math.max(0,Math.floor(r.w*.5+f*(side-1.5)/Math.max(.01,d)));
+      if(d>1){
+        while(col<far&&r.wallQ[col]*(d-.93)>1)col++;
+        if(col>=far)return
+      }
+      var distance=hyp(dx,dy);
+      if(!enemy&&distance<.29)return;
+      var g=gaitFor(e);
+      if(!enemy){
+        var dt=clamp(frameTime,.001,.08);
+        walkCycle(e,g,kind,e.x-g.x,e.y-g.y,dt,false)
+      }
+      var face=g.angle;
+      list.push({actor:e,kind:kind,enemy:enemy,gait:g,distance:distance,cue:cue,lying:!standing,
+        k:I(x|0,y|0),pose:{x:x,y:y,fx:Math.cos(face),fy:Math.sin(face)}})
+    }
+    for(var i=0;i<EN.length;i++)place(EN[i],EN[i].t,true,null,true);
+    if(!inCave()){
+      var ev=G.ev,j=ev.journey;
+      if(j&&j.npc)place(j.npc,"guide",false,"#ffe799",true);
+      if(ev.camp)ev.camp.crew.forEach(function(m){
+        place(m,["shepherd","guard","healer"][m.id]||"porter",false,null,true)
+      });
+      var quest=errandCurrent(),v=roadCurrent();
+      if(quest)place(quest.point,errandAttire[quest.id]||"trader",false,"#ffcf78",true);
+      if(v){
+        place(v,roadsideAttire[v.id]||"guide",false,!v.leaving&&(v.choice!=null?"#ffd77b":"#99f4ce"),true)
+      }
+      for(i=0;i<OB.length;i++){
+        var o=OB[i];
+        if((o.t==="npcT"||o.t==="npcW")&&oid[I(o.x,o.y)]===i)place(o,o.t==="npcT"?"injured":"widow",false,!o.done&&"#ffd893",o.t!=="npcT",true)
+      }
+    }
+    list.sort(function(a,b){return a.distance-b.distance});
+    for(i=0;i<list.length;i++){
+      var item=list[i];
+      item.detail=i<(OPT.low?2:5)&&item.distance<(OPT.low?3.6:5.9);
+      item.mesh=model("@"+item.kind,item.detail,false)
+    }
+  }
+  function footShadow(r,x,y,rx,ry,amount,co,si,f,hz){
+    var dx=x-fpX,dy=y-fpY,d=dx*co+dy*si;
+    if(d<=.12)return;
+    var u=r.w*.5+(dy*co-dx*si)*f/d,v=hz+fpEye*f/d;
+    var w=rx*f/d,h=ry*f/d*clamp(fpEye/d,.1,1),pix=r.main.data;
+    var right=Math.min(r.w,Math.ceil(u+w)),bottom=Math.min(r.h,Math.ceil(v+h));
+    for(var row=Math.max(0,Math.floor(v-h));row<bottom;row++){
+      var t=(row+.5-v)/h;
+      for(var col=Math.max(0,Math.floor(u-w));col<right;col++){
+        var b=(col+.5-u)/w,l=1-t*t-b*b;
+        if(l<=0||r.wallQ[col]*d>1)continue;
+        var k=row*r.w+col,p=pix[k],strength=1-l*amount;
+        pix[k]=fpRGB((p&255)*strength,((p>>8)&255)*strength,((p>>16)&255)*strength)
+      }
+    }
+  }
+  function castPeople(r,co,si,f,hz){
+    gatherPeople(r,co,si,f);
+    for(var i=0;i<r.people.length;i++){
+      var obj=r.people[i],p=obj.pose;
+      obj.bones=rig(obj);
+      var down=obj.lying||obj.gait.down>.45;
+      footShadow(r,p.x,p.y,down?.68:.35,down?.63:.31,.38,co,si,f,hz);
+      if(down||obj.distance>7)continue;
+      for(var s=-1;s<=1;s+=2){
+        var sole=point(obj.bones["foot"+s],s*.108,.033,0);
+        footShadow(r,p.x+sole[0]*p.fy+sole[1]*p.fx,p.y-sole[0]*p.fx+sole[1]*p.fy,
+          .14,.16,clamp(.69-4*sole[2],.08,.69),co,si,f,hz)
+      }
+    }
+  }
+  function skin(obj){
+    var mesh=obj.mesh,bones=obj.bones;
+    for(var i=0;i<mesh.v.length;i++){
+      var p=mesh.v[i],m=bones[p.bone];
+      if(!m){p.inactive=true;continue}
+      p.inactive=false;
+      p.x=m[0]*p.bx+m[1]*p.by+m[2]*p.bz+m[3];
+      p.y=m[4]*p.bx+m[5]*p.by+m[6]*p.bz+m[7];
+      p.z=m[8]*p.bx+m[9]*p.by+m[10]*p.bz+m[11]
+    }
+    for(var i=0;i<mesh.faces.length;i++){
+      var face=mesh.faces[i],m=bones[face.p[0].bone];
+      if(!m)continue;
+      var nx=m[0]*face.ax+m[1]*face.ay+m[2]*face.az;
+      var ny=m[4]*face.ax+m[5]*face.ay+m[6]*face.az;
+      var nz=m[8]*face.ax+m[9]*face.ay+m[10]*face.az;
+      var inv=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+      face.nx=nx*inv;face.ny=ny*inv;face.nz=nz*inv
+    }
+  }
+
+// Roman archer. Rest positions use a common floor, with +Y forward.
+// Iron lames, madder wool, polished brass, a split leather skirt and bow.
+function legionModel(m){
+  var fine=m.detail,i,j,k,s,r,a,b,x,y,z;
+  var red="#a52620",cinnabar="#db4831",fold="#6e191d",rim="#ffcc72",gold="#cc873f",
+      iron="#69747e",steel="#98a3ab",bright="#cdd3ce",slate="#383e49",black="#251c1d",
+      hide="#502a21",trim="#854126",boot="#452821",skin="#bc7050",cheek="#e19868",tan="#874330";
+  var metal="metal",wool="cloth",n=fine?12:6,tau=Math.PI*2;
+  function oval(x,y,z,r,sy,h,c,mat,sides,rows){m.ball(x,y,z,r,sy,h,c,mat,sides,rows)}
+  function plate(x,y,z,rx,ry,h,c,mat){m.box(x,y,z,rx,ry,h,c,mat||metal)}
+  function band(z,r,h,c,mat,d){
+    m.lathe(0,0,[[z,r,c,mat],[z+h,r]],n,d||.78)
+  }
+
+  m.part("hips");
+  // The inner tunic peeks out between the pteruges during long strides.
+  m.lathe(0,0,[[.531,.208,fold,wool],[.56,.212,red,wool],[.796,.17,red,wool],[.827,0]],n,.78);
+  band(.539,.215,.015,cinnabar,wool);
+  if(fine){
+    for(i=0;i<14;i++){
+      a=tau*i/14;
+      var strip=[];
+      for(j=0;j<4;j++){
+        b=a+(j===0||j===3?-.17:.17);
+        var low=j<2;r=low?.22:.179;
+        strip.push([Math.sin(b)*r,Math.cos(b)*r*.8,low?.578:.749])
+      }
+      m.face(strip,i%2?hide:trim,"post");
+      var sx=Math.sin(a),sy=Math.cos(a);
+      m.face([[.218*sx-.01*sy,.175*sy+.01*sx,.608],[.218*sx,.175*sy,.623],
+        [.218*sx+.01*sy,.175*sy-.01*sx,.608],[.218*sx,.175*sy,.593]],rim,metal)
+    }
+  }
+  if(fine)m.lathe(0,0,[[.73,.176,hide],[.744,.19,trim],[.752,.19,hide],[.809,.187,gold,metal],[.816,.183]],n,.84);
+  else band(.73,.19,.082,hide,"post",.84);
+  plate(0,.162,.779,.093,.025,.068,gold);
+  if(fine){
+    plate(0,.176,.78,.065,.009,.043,slate);
+    plate(0,.183,.78,.03,.008,.023,rim);
+    for(s=-1;s<=1;s+=2)plate(s*.092,.139,.777,.018,.022,.06,rim)
+  }
+
+  m.part("body");
+  m.cyl(0,0,1.225,.088,.147,skin,null,7);
+  m.lathe(0,0,[[.756,.162,slate],[.84,.185,iron,metal],[1.1,.221,iron,metal],[1.191,.18,fold,wool],[1.214,.083]],n,.76);
+  if(fine){
+    for(i=0;i<5;i++){
+      z=.81+i*.059;r=.19+i*.009;
+      m.lathe(0,0,[[z,r,slate],[z+.004,r+.005,bright,metal],[z+.014,r+.005,iron,metal],[z+.06,r+.004]],n,.76)
+    }
+  }else{
+    for(i=0;i<3;i++)band(.83+.088*i,.196+.014*i,.021,steel,metal)
+  }
+  // Flared collar. Twin suspension straps across the upper breast.
+  m.lathe(0,0,[[1.104,.232,steel,metal],[1.168,.22,iron,metal],[1.196,.141,red,wool],[1.206,.084]],n,.78);
+  for(s=-1;s<=1;s+=2){
+    if(fine)m.beam(s*.081,.167,.939,s*.126,.149,1.153,.019,hide,"post",5,.023);
+    if(fine)plate(s*.11,.176,1.086,.042,.02,.05,gold);
+    if(fine){
+      plate(s*.11,.19,1.088,.025,.01,.026,rim);
+      m.beam(s*.09,-.157,.917,s*.123,-.146,1.15,.019,hide,"post",5,.024);
+      m.beam(s*.118,.15,1.144,s*.139,.01,1.187,.021,trim,null,5)
+    }
+  }
+  m.lathe(0,0,[[1.168,.157,fold,wool],[1.188,.19,red,wool],[1.215,.163,cinnabar,wool],[1.241,.096]],n,.93);
+  // Knot and two scarf ends, layered in front of the armour.
+  m.face([[-.131,.17,1.194],[-.075,.188,1.174],[-.17,.19,1.026],[-.225,.171,1.068]],red,wool);
+  if(fine){
+    m.face([[-.113,.184,1.18],[-.052,.181,1.176],[-.051,.194,1.107],[-.092,.196,1.127]],cinnabar,wool);
+    oval(-.1,.161,1.178,.052,.04,.046,red,wool,7,3);
+    plate(0,.179,1.134,.061,.021,.045,gold);
+    plate(0,.195,1.137,.022,.011,.019,rim)
+  }
+  // The quiver projects over the draw shoulder.
+  function q(j,r,c){
+    var x=.109-.254*j,z=.755+.496*j;
+    m.beam(x,-.213,z,x-.01,-.213,z+.021,r,c,metal,8)
+  }
+  m.beam(.109,-.213,.755,-.145,-.213,1.251,.061,hide,"post",fine?10:6,.088);
+  if(fine)q(.94,.092,gold);
+  if(fine){q(.049,.069,gold);q(.728,.088,trim)}
+  for(i=0;i<(fine?5:3);i++){
+    x=-.19+i*(fine?.023:.046);y=-.216+.037*Math.cos(i*2.43);
+    z=1.39+(i%3)*.043;
+    var dx=-.082+(i-2)*.016;
+    m.beam(x,y,1.202,x+dx,y,z,.0075,"#d9a164","wood",4);
+    m.face([[x+dx,y,z],[x+dx-.021,y,z-.009],[x+dx+.008,y,z-.085],[x+dx+.046,y,z-.089]],
+      i%2?cinnabar:"#fff3d5",wool);
+    if(fine)m.face([[x+dx,y-.009,z],[x+dx,y+.014,z],[x+dx+.046,y+.014,z-.091],[x+dx+.046,y-.011,z-.089]],i%2?red:"#e8dbc1",wool)
+  }
+
+  m.part("head");
+  // Face. A flat brow, deep eyes, wedge nose, a close-cut beard and moustache.
+  m.lathe(0,.009,[[1.212,0,black],[1.23,.07,black],[1.276,.11,"#442723"],
+    [1.307,.121,skin],[1.387,.127,cheek],[1.446,.118,tan],[1.48,0]],n,1.038);
+  for(s=-1;s<=1;s+=2){
+    function eye(x,z,d){return [s*x,.151-.29*x+d,z]}
+    m.face([eye(.011,1.366,0),eye(.085,1.377,0),eye(.077,1.344,0),eye(.025,1.344,0)],"#442222");
+    m.face([eye(.021,1.362,.002),eye(.075,1.37,.002),eye(.068,1.349,.002),eye(.026,1.349,.002)],"#fff1d0");
+    m.face([eye(.034,1.365,.005),eye(.058,1.368,.005),eye(.055,1.348,.005),eye(.034,1.348,.005)],black);
+    m.face([eye(.007,1.38,.005),eye(.078,1.403,.005),eye(.091,1.387,.005),eye(.015,1.365,.005)],black);
+    if(fine){
+      m.face([eye(.043,1.362,.007),eye(.051,1.363,.007),eye(.05,1.356,.007),eye(.043,1.356,.007)],"#ffeed3");
+      m.face([eye(.025,1.342,.001),eye(.075,1.342,.001),eye(.081,1.321,.001)],cheek);
+      m.beam(s*.006,.14,1.296,s*.059,.111,1.28,.013,"#35201a",null,5,.008)
+    }
+  }
+  m.face([[-.014,.137,1.38],[0,.173,1.317],[.014,.137,1.38]],"#f3ad72");
+  m.face([[0,.173,1.317],[.014,.137,1.38],[.027,.131,1.311]],skin);
+  m.face([[0,.173,1.317],[-.014,.137,1.38],[-.027,.131,1.311]],cheek);
+  m.face([[0,.173,1.317],[.027,.131,1.311],[0,.134,1.303],[-.027,.131,1.311]],tan);
+  plate(0,.126,1.275,.072,.012,.011,black,"cloth");
+  if(fine)plate(0,.125,1.263,.047,.011,.012,skin,"cloth");
+
+  // Iron helmet and flaring neck guard. Brass cheek rims frame the eyes.
+  m.lathe(0,-.009,[[1.388,.132,slate],[1.412,.163,gold,metal],[1.438,.161,iron,metal],
+    [1.507,.135,steel,metal],[1.551,.078,steel,metal],[1.565,0]],n,1.055);
+  plate(0,-.136,1.357,.252,.092,.05,iron);
+  plate(0,-.178,1.34,.255,.019,.018,gold);
+  plate(0,.157,1.415,.246,.056,.021,rim);
+  for(s=-1;s<=1;s+=2){
+    m.face([[s*.15,.077,1.418],[s*.093,.119,1.396],[s*.064,.126,1.254],[s*.125,.06,1.276]],steel,metal);
+    m.face([[s*.154,.078,1.418],[s*.126,.061,1.275],[s*.127,-.055,1.315],[s*.146,-.052,1.412]],iron,metal);
+    m.beam(s*.094,.122,1.405,s*.068,.129,1.251,.01,gold,metal,5);
+    if(fine){
+      m.beam(s*.068,.129,1.251,s*.126,.06,1.275,.008,gold,metal,5);
+      m.beam(s*.115,.105,1.379,s*.125,.12,1.379,.017,rim,metal,7);
+      m.beam(s*.027,.158,1.441,s*.082,.089,1.522,.007,gold,metal,4);
+      m.beam(s*.083,.089,1.522,s*.042,-.014,1.561,.007,rim,metal,4)
+    }
+  }
+  plate(0,0,1.566,.065,.158,.053,gold);
+  // A short fan of dyed horsehair along the ridge.
+  k=fine?9:4;
+  for(i=0;i<k;i++){
+    a=(i/(k-1)-.5)*1.97;
+    m.beam(0,.075*Math.sin(a),1.566,0,.212*Math.sin(a)-.009,1.496+.191*Math.cos(a),.024,
+      i%2?red:cinnabar,wool,fine?6:4,.037)
+  }
+
+  for(s=-1;s<=1;s+=2){
+    x=.215*s;
+    m.part("arm"+s);
+    m.cyl(x,0,.956,.063,.209,skin,null,fine?8:5,.078);
+    m.cyl(x,0,1.056,.09,.17,red,wool,fine?8:5,.102);
+    if(fine)oval(x,0,1.138,.111,.13,.079,iron,metal,10,4);
+    else m.cyl(x,0,1.134,.121,.134,iron,metal,6,.091);
+    if(fine){
+      m.lathe(x,0,[[.966,.087,gold,metal],[.986,.091]],8,1.06);
+      for(j=0;j<3;j++){
+        z=1.033+.044*j;r=.096+j*.008;
+        m.lathe(x,0,[[z,r,bright,metal],[z+.01,r,iron,metal],[z+.043,r-.004]],8,1.1);
+        plate(x,.109+j*.008,z+.021,.015,.012,.015,rim)
+      }
+    }
+    m.part("fore"+s);
+    m.cyl(x,0,.73,.046,.269,cheek,null,fine?8:5,.07);
+    m.cyl(x,0,.736,.057,.161,hide,"post",fine?8:5,.08);
+    if(fine){
+      for(j=0;j<2;j++)m.cyl(x,0,.657+j*.149,.064+j*.02,.019,gold,metal,8);
+      m.cyl(x,0,.711,.073,.024,trim,null,8);
+      oval(x,0,.865,.067,.062,.065,skin,null,7,3)
+    }
+    m.part("hand"+s);
+    if(fine)oval(x,.006,.61,.059,.063,.066,cheek,null,8,3);
+    else m.cyl(x,.008,.61,.065,.123,cheek,null,5);
+    if(fine){
+      oval(x-s*.041,.04,.625,.028,.034,.033,skin,null,6,3);
+      for(j=-1;j<=1;j++)plate(x+s*.009,.06,.609+j*.021,.056,.008,.005,tan,"cloth")
+    }
+
+    x=.108*s;
+    m.part("thigh"+s);
+    m.cyl(x,0,.553,.066,.357,skin,null,fine?9:6,.089);
+    m.part("shin"+s);
+    m.cyl(x,0,.244,.052,.332,cheek,null,fine?9:6,.069);
+    m.cyl(x,0,.188,.062,.242,boot,"post",fine?9:6,.079);
+    if(fine){
+      oval(x,.018,.394,.066,.066,.062,skin,null,7,3);
+      m.cyl(x,0,.308,.083,.035,trim,"post",8);
+      m.cyl(x,0,.328,.084,.01,gold,metal,8);
+      for(i=0;i<2;i++)for(j=-1;j<=1;j+=2){
+        z=.132+i*.076;
+        m.beam(x+j*.047,.047,z,x-j*.047,.057,z+.076,.008,"#bd8053",null,4)
+      }
+    }
+    m.part("foot"+s);
+    if(fine)m.lathe(x,.042,[[0,0,black],[0,.074,black],[.028,.074,boot],[.067,.071,trim],[.094,.058,boot],[.112,0]],8,1.67);
+    else plate(x,.042,.053,.146,.239,.106,boot,"post");
+    if(fine)plate(x,.067,.089,.129,.025,.02,hide,"post")
+  }
+  m.part("bow");
+  m.cyl(0,0,0,.026,.154,hide,"wood",fine?8:5);
+  for(s=-1;s<=1;s+=2){
+    var limbs=fine?[[0,.067,.025,gold],[.011,.104,.025,trim],[.022,.204,.022,"#bc743b"],
+      [-.026,.338,.021,"#d9934d"],[-.118,.458,.018,trim],[-.17,.531,.013,rim],[-.16,.58,.008]]:
+      [[0,.067,.028,trim],[.02,.218,.024,"#c48348"],[-.118,.463,.018,rim],[-.16,.58,.012]];
+    for(i=1;i<limbs.length;i++){
+      a=limbs[i-1];b=limbs[i];
+      m.beam(0,a[0],s*a[1],0,b[0],s*b[1],a[2],a[3],"wood",fine?6:4,b[2])
+    }
+  }
+  return true
+}
+
+// The four spirits share joint positions, not silhouettes. Every point uses
+// the standing bind pose, with +Y toward the face, and the soles at Z=0.
+function fiendModel(kind,m){
+  var brute=kind==="brute",ash=kind==="shade",swift=kind==="runner",veil=kind==="whisper";
+  if(!brute&&!ash&&!swift&&!veil)return false;
+  var detail=m.detail,tau=2*Math.PI;
+  var skin=brute?"#633c34":swift?"#983c2c":veil?"#979ba4":"#4f414f";
+  var sinew=brute?"#8c5340":swift?"#c25738":veil?"#bfc3c5":"#726071";
+  var dark=brute?"#342429":swift?"#471f22":veil?"#3d414f":"#262034";
+  var mantle=brute?"#513029":swift?"#762623":veil?"#626881":"#403351";
+  var horn=brute?"#a27448":swift?"#5c3434":veil?"#a5b4ca":"#94725e";
+  var ivory=veil?"#e2ecf3":swift?"#e4a477":"#eed4a4";
+  var rim=veil?"#8bffff":swift?"#ffbd36":brute?"#ff7821":"#ff481c";
+  var eye=veil?"#ddffff":swift?"#fffbd3":"#ffeb89";
+  var voidColor="#130f1c",iron="#43404a",copper="#b17d4a",edge="#dbae6d";
+  var side,i,j,a,b,c,x,y,z;
+  var sides=detail?9:5;
+  function shaft(x,y,z,u,v,w,r,t,col,mat,n){
+    m.beam(x,y,z,u,v,w,r,col,mat,n||sides,t)
+  }
+  // A faceted oval with an optional offset for each ring. Start the seam
+  // between the eyes rather than at an outer corner of the jaw.
+  function form(cx,cy,rings,n,mat){
+    var last;
+    for(var j=0;j<rings.length;j++){
+      var ring=[],r=rings[j];
+      for(var i=0;i<n;i++){
+        var phi=tau*(i+.5)/n;
+        ring.push([cx+r[1]*Math.sin(phi),cy+r[2]*Math.cos(phi)+(r[4]||0),r[0]])
+      }
+      if(!last)m.face(ring,r[3],mat);
+      else for(var i=0;i<n;i++){
+        var k=(i+1)%n;
+        m.face([last[i],ring[i],ring[k],last[k]],rings[j-1][3],mat)
+      }
+      last=ring
+    }
+    m.face(last,rings[rings.length-1][3],mat)
+  }
+  // Continuous horn with shared mitered rings through each bend.
+  function crown(s,path){
+    var last,n=detail?8:5;
+    for(var j=0;j<path.length;j++){
+      var t=path[j],u=path[Math.max(0,j-1)],v=path[Math.min(path.length-1,j+1)];
+      var dx=v[0]-u[0],dy=v[1]-u[1],dz=v[2]-u[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      dx/=len;dy/=len;dz/=len;
+      var d=Math.sqrt(dx*dx+dz*dz)||1,rx=-dz/d,rz=dx/d;
+      var ring=[];
+      for(var i=0;i<n;i++){
+        var a=tau*i/n,p=Math.cos(a)*t[3],q=Math.sin(a)*t[3];
+        ring.push([s*(t[0]+rx*p-dy*rz*q),t[1]+q*d,t[2]+rz*p+dy*rx*q])
+      }
+      if(last)for(var i=0;i<n;i++){
+        var k=(i+1)%n;
+        m.face(t[3]?[last[i],last[k],ring[k],ring[i]]:[last[i],last[k],ring[i]],path[j-1][4])
+      }
+      last=ring
+    }
+  }
+  // Bezel with opaque sides. At grazing angles, exposed gems and eye
+  // sockets remain embedded in the skull or breastplate.
+  function bezel(points,d,color,mat){
+    for(var j=0;j<points.length;j++){
+      var a=points[j],b=points[(j+1)%points.length];
+      m.face([a,b,[b[0],b[1]-d,b[2]],[a[0],a[1]-d,a[2]]],color,mat)
+    }
+  }
+  m.part("head");
+  var w=brute?1.16:swift?.92:1;
+  form(0,0,[[1.224,.052*w,.06,dark,.056],[1.276,.10*w,.096,skin,.05],
+    [1.357,.143*w,.131,skin,.013],[1.443,.151*w,.138,mantle,-.011],
+    [1.513,.116*w,.104,dark,-.033],[1.546,.057*w,.061,dark,-.044]],detail?12:8);
+  // The inside of the jaws stays in shadow. The ivory fangs catch light
+  // from both sides, including when the shoulders turn ahead of the head.
+  var jaw=[[-.083,.14,1.305],[0,.158,1.326],[.083,.14,1.305],[.046,.154,1.257],[-.046,.154,1.257]];
+  bezel(jaw,.057,dark);
+  m.face(jaw,voidColor);
+  if(detail){
+    m.ball(0,.143,1.285,.083,.026,veil?.047:.04,voidColor,null,8,4);
+    for(i=-2;i<=2;i++){
+      x=.024*i;
+      shaft(x,.163,1.32-Math.abs(x)*.13,x*.93,.174,1.302-.014*(i%2!==0),.011,.001,ivory,null,4)
+    }
+    for(side=-1;side<=1;side+=2){
+      m.face([[0,.169,1.405],[side*.032,.15,1.338],[0,.193,1.331]],sinew);
+      m.face([[0,.193,1.331],[side*.032,.15,1.338],[0,.169,1.318]],dark)
+    }
+  }
+  for(side=-1;side<=1;side+=2){
+    var s=side;
+    // Shadowed sockets with a hotter angular iris and a ridge over each eye.
+    var socket=[[s*.004,.154,1.386],[s*.115,.116,1.432],[s*.122,.119,1.385],
+      [s*.051,.156,1.342],[s*.017,.159,1.353]];
+    bezel(socket,.081,dark);
+    m.face(socket,voidColor);
+    var iris=[[s*.019,.17,1.378],[s*.104,.135,1.404],[s*.081,.15,1.37],[s*.048,.169,1.36]];
+    bezel(iris,.027,voidColor);
+    m.face(iris,rim,"glow");
+    if(detail){
+      m.face([[s*.037,.171,1.377],[s*.093,.149,1.395],[s*.064,.166,1.367],
+        [s*.045,.173,1.367]],eye,"glow");
+      shaft(s*.013,.146,1.402,s*.135,.064,1.455,.021,.038,skin,null,6);
+      shaft(s*.126,.077,1.363,s*.088,.135,1.287,.029,.017,sinew,null,6);
+      shaft(s*.098,.009,1.393,s*(veil?.19:.218),-.079,1.44,.044,.002,skin,null,5);
+      shaft(s*.043,.118,1.251,s*.02,.116,1.217,.026,.01,dark,null,5)
+    }
+    if(!veil)shaft(s*.058,.149,1.256,s*(brute?.101:.072),.185,brute?1.347:1.301,
+      brute?.023:.013,.001,ivory,null,detail?6:4);
+    if(brute)crown(s,[[.089,-.017,1.457,.081,dark],[.204,-.012,1.515,.074,horn],
+      [.302,.036,1.481,.062,copper],[.345,.097,1.389,.049,horn],
+      [.31,.169,1.323,.036,ivory],[.234,.21,1.355,0]]);
+    else if(swift)crown(s,[[.077,.029,1.463,.055,dark],[.153,-.054,1.506,.046,skin],
+      [.157,-.193,1.526,.032,horn],[.104,-.326,1.58,0]]);
+    else if(veil)crown(s,[[.085,.012,1.456,.045,dark],[.14,-.031,1.545,.035,horn],
+      [.126,-.057,1.645,.02,ivory],[.069,-.04,1.717,0]]);
+    else crown(s,[[.09,-.01,1.461,.058,dark],[.183,.01,1.52,.05,horn],
+      [.214,-.021,1.62,.028,ivory],[.165,-.072,1.694,0]]);
+    if(detail&&veil){
+      shaft(s*.135,-.048,1.58,s*.197,-.055,1.63,.018,.002,ivory);
+      shaft(s*.127,.066,1.406,s*.159,.046,1.21,.044,.029,mantle,"cloth");
+      shaft(s*.159,.046,1.21,s*.138,.062,1.082,.029,.001,horn,"cloth")
+    }
+  }
+  if(detail){
+    if(veil){
+      for(i=-3;i<=3;i++){
+        x=i*.039;
+        shaft(x,-.074,1.426,x*1.51,-.155,1.199,.043,.034,i%2?mantle:skin,"cloth",6);
+        shaft(x*1.51,-.155,1.199,x*1.88,-.223,1.016+.062*Math.sin(i*4),.034,.001,
+          i%2?skin:horn,"cloth",5)
+      }
+    }else for(i=0;i<4;i++){
+      y=-.113+.054*i;
+      shaft(0,y,1.477,0,y-(swift?.14:.074),1.535+.05*Math.sin(i+.6),.047,.003,swift?sinew:skin,null,5)
+    }
+    if(ash||veil){
+      var seal=[[0,.127,1.479],[-.016,.147,1.441],[0,.155,1.419],[.016,.147,1.441]];
+      bezel(seal,.035,skin);
+      m.face(seal,rim,"glow")
+    }
+  }
+  m.part("body");
+  var broad=brute?.236:swift?.176:.191;
+  form(0,0,[[.726,.127,.093,dark],[.843,.132,.104,skin],
+    [1.057,broad,.136,skin],[1.148,broad+.009,.132,mantle],[1.216,.119,.099,dark],
+    [1.268,.08,.084,dark,.003]],detail?10:6);
+  // Raised sternum and dorsal scutes; torn folds hang from the shoulder blades.
+  for(side=-1;side<=1;side+=2){
+    s=side;
+    var outer=ash?.445:veil?.397:brute?.331:.279;
+    var hem=veil?.32:ash?.562:swift?.839:.689;
+    var spine=brute?copper:veil?horn:skin;
+    shaft(s*.133,-.066,1.13,s*outer,-.225,1.265,.057,.004,spine,null,detail?7:4);
+    for(i=0;i<(detail?4:2);i++){
+      var f=i/(detail?4:2),u=(i+1)/(detail?4:2);
+      function point(t){return [s*(outer*(1-t)+.079*t),-.206+.084*t,1.258-.14*t]}
+      var p=point(f),q=point(u),tip=[s*(outer*(1-f)+.063*f),-.322-.043*f,hem-.066*(i%2)];
+      var mid=[s*(outer*(1-f)+.131*f),-.262,.98+.065*f];
+      var mid2=[s*(outer*(1-u)+.131*u),-.262,.98+.065*u];
+      m.face([p,mid,mid2],i%2?dark:mantle,"cloth");
+      m.face([p,mid2,q],i%2?mantle:dark,"cloth");
+      m.face([mid,tip,mid2],i%2?mantle:dark,"cloth");
+      if(detail)shaft(p[0],p[1],p[2],mid[0],mid[1],mid[2],.014,.007,spine,null,4)
+    }
+    if(detail){
+      for(i=0;i<4;i++){
+        z=1.143-.074*i;
+        shaft(s*.021,.137-.01*i,z,s*(broad-.021-.012*i),.074,z-.043,
+          brute?.034:.022,.012,brute?iron:sinew,brute?"metal":null,6)
+      }
+      for(i=0;i<3;i++){
+        z=1.09-.1*i;
+        shaft(s*.021,-.115,z,s*.092,-.137,z+.042,.019,.011,spine,null,5)
+      }
+      if(veil){
+        shaft(s*.197,-.007,1.179,s*.034,.129,1.044,.073,.036,horn,"cloth",7);
+        shaft(s*.169,.026,1.176,s*.012,.137,1.1,.047,.028,mantle,"cloth",7)
+      }
+    }
+  }
+  if(!detail){
+    for(side=-1;side<=1;side+=2){
+      for(i=0;i<3;i++){
+        z=1.138-.084*i;
+        m.face([[side*.025,.148,z],[side*(broad-.02),.08,z-.036],
+          [side*(broad-.028),.08,z-.066],[side*.025,.148,z-.03]],brute?copper:sinew)
+      }
+    }
+  }
+  if(detail){
+    for(i=0;i<5;i++){
+      z=1.161-.076*i;
+      shaft(0,-.092,z,0,-.211+.011*i,z+.038,.038,.006,brute?copper:sinew,null,5)
+    }
+    if(brute){
+      for(i=0;i<3;i++){
+        z=1.132-.087*i;
+        form(0,0,[[z-.059,.23-.012*i,.162-.008*i,iron],
+          [z,.237-.012*i,.171-.008*i,copper],[z+.012,.239-.012*i,.172-.008*i,copper]],10,"metal")
+      }
+    }
+    shaft(-.161,.086,1.162,.11,.09,.818,.031,.029,dark,"cloth",5)
+  }
+  var shield=[[0,.189,1.16],[-.051,.174,1.089],[0,.186,.984],[.051,.174,1.089]];
+  bezel(shield,.092,dark);
+  m.face(shield,dark);
+  m.face([[0,.194,1.14],[-.024,.184,1.087],[0,.19,1.024],[.024,.184,1.087]],rim,"glow");
+  m.part("hips");
+  form(0,0,[[.624,.182,.125,dark],[.772,.156,.121,mantle],[.826,.138,.11,dark]],detail?10:6,"cloth");
+  if(detail){
+    m.cyl(0,0,.775,.157,.065,dark,"cloth",10,.142);
+    m.box(0,.146,.779,.095,.028,.068,brute?edge:copper,"metal");
+    m.box(0,.163,.781,.061,.015,.033,dark,"metal")
+  }
+  var n=detail?14:8;
+  for(i=0;i<n;i++){
+    a=tau*i/n;b=tau*(i+1)/n;c=(a+b)*.5;
+    var length=swift?.118:brute?.197:veil?.479:.254;
+    var bottom=.614-length*(.76+.24*Math.sin(i*9));
+    m.face([[.165*Math.sin(a),.124*Math.cos(a),.741],[.165*Math.sin(b),.124*Math.cos(b),.741],
+      [.217*Math.sin(c),.164*Math.cos(c),bottom]],i%2?dark:mantle,"cloth")
+  }
+  for(side=-1;side<=1;side+=2){
+    s=side;x=.215*s;
+    var arm=brute?.102:swift?.073:veil?.06:.079;
+    m.part("arm"+s);
+    shaft(x,0,1.185,x,0,.839,arm,arm*.69,skin,null,detail?8:5);
+    if(detail){
+      m.ball(x,0,1.143,arm*1.2,arm*1.2,arm*1.14,brute?iron:mantle,brute?"metal":"cloth",8,4);
+      m.cyl(x,0,1.127,arm*1.24,.033,brute?copper:dark,brute?"metal":"cloth",9);
+      for(i=0;i<3;i++){
+        shaft(x+s*.051,.037-i*.038,1.147+.011*i,x+s*(.119+.038*i),.041-i*.092,1.213+.017*i,
+          brute?.043:.032,.001,brute?edge:sinew,null,5)
+      }
+      shaft(x,.05,1.073,x,.044,.9,arm*.55,arm*.32,sinew,null,5)
+    }else shaft(x,0,1.143,x+s*.197,-.114,1.224,arm,.004,mantle,null,4);
+    m.part("fore"+s);
+    shaft(x,0,.903,x,0,.588,arm*.85,arm*.51,skin,null,detail?8:5);
+    if(detail){
+      m.cyl(x,0,.717,arm*.83,.138,brute?iron:dark,brute?"metal":"cloth",8,arm*.991);
+      for(i=0;i<2;i++)m.cyl(x,0,.647+.135*i,arm*(.875+.144*i),.022,brute?edge:horn,"metal",8);
+      shaft(x+s*.06,0,.77,x+s*.132,-.051,.87,.032,.001,sinew,null,5)
+    }
+    m.part("hand"+s);
+    var hand=brute?.085:.063;
+    if(detail)m.ball(x,0,.593,hand,hand*.81,hand*1.18,skin,null,8,4);
+    else shaft(x,0,.634,x,0,.553,hand*.66,hand,skin,null,5);
+    for(i=0;i<(detail?3:2);i++){
+      var spread=detail?i-1:i-.5;
+      var xx=x+spread*hand*.74,tip=x+spread*hand*1.13;
+      z=.477+.018*Math.abs(spread);
+      shaft(xx,.008,.58,tip,.042,z,hand*.32,.012,sinew,null,detail?5:3);
+      shaft(tip,.042,z,tip,.09,z-.052,.014,.001,ivory,null,detail?5:3)
+    }
+    if(detail){
+      shaft(x-s*hand*.58,.02,.617,x-s*hand*1.28,.05,.553,.027,.021,skin,null,6);
+      shaft(x-s*hand*1.28,.05,.553,x-s*hand,.098,.514,.019,.001,ivory,null,5)
+    }
+    x=.108*s;
+    m.part("thigh"+s);
+    shaft(x,0,.757,x,0,.373,arm,arm*.77,dark,"cloth",detail?8:5);
+    m.part("shin"+s);
+    shaft(x,0,.432,x,0,.072,arm*.85,arm*.47,skin,null,detail?8:5);
+    if(detail){
+      m.ball(x,.028,.392,arm*.76,arm*.68,.078,brute?copper:sinew,null,6,3);
+      for(i=0;i<2;i++)m.cyl(x,0,.142+.129*i,arm*(i?.793:.622),.032,brute?iron:dark,"metal",7);
+      shaft(x,.066,.351,x,.037,.121,arm*.44,arm*.26,brute?iron:mantle,null,5)
+    }
+    m.part("foot"+s);
+    form(x,.039,[[0,.071,.133,voidColor],[.06,.069,.13,dark],[.117,.042,.06,dark,-.032]],detail?8:5);
+    if(detail)for(j=-1;j<=1;j++){
+      shaft(x+j*.031,.092,.057,x+j*.04,.196-.022*Math.abs(j),.008,.02,.002,horn,null,5)
+    }
+  }
+  return true
+}
+
+// Dress and equipment stay attached to the same joints as the wearer.
+// Rows describe skin, hair, tunic, wrap and the hand-woven border.
+function neighborModel(kind,m){
+  var colors={
+    widow:   ["#bd8057","#625149","#697780","#274754","#dcba84"],
+    injured: ["#cd895c","#432b23","#bd9360","#893d2f","#eac880"],
+    porter:  ["#9f5c3e","#30201e","#e3ad56","#3b6572","#ffcf88"],
+    healer:  ["#cc875b","#322023","#f8e4be","#257568","#e7bd6d"],
+    guard:   ["#b87349","#3c2820","#536c80","#793b30","#e49b46"],
+    guide:   ["#d18e60","#472920","#2b7e82","#e3bc78","#994931"],
+    trader:  ["#ab6544","#2c1f23","#6f465b","#c3793b","#ffda79"],
+    shepherd:["#b87c59","#8b7865","#edcea0","#7e4832","#d59f52"],
+    child:   ["#dc9058","#4f2c1c","#e69339","#4b795c","#ffecb2"]
+  }[kind];
+  if(!colors)return false;
+  var skin=colors[0],hair=colors[1],cloth=colors[2],wrap=colors[3],trim=colors[4],
+      linen="#ffedcb",hide="#653823",saddle="#9b5731",sole="#392729",gold="#eab35a",ink="#29181b";
+  var near=m.detail,n=near?10:6,k=near?8:5;
+  var veil=kind==="widow"||kind==="healer",small=kind==="child",woman=veil||kind==="guide",
+      beard=!woman&&!small,rolled=kind==="trader"||kind==="shepherd",mail=kind==="guard";
+  var s,i,x,z,y,a,b,mid;
+  // Each ring can move independently along Y so cheeks, a jawline, and the
+  // back of a hood can follow the silhouette without flat facing cards.
+  function shape(x,rows,count,mat){
+    var prev;
+    for(var j=0;j<rows.length;j++){
+      var r=rows[j],ring=[];
+      for(var i=0;i<count;i++){
+        var t=Math.PI*2*(i/count+.25);
+        ring.push([x+r[1]*Math.cos(t),r[3]+r[2]*Math.sin(t),r[0]])
+      }
+      if(prev)for(var i=0;i<count;i++){
+        var u=(i+1)%count;
+        m.face([prev[i],prev[u],ring[u],ring[i]],rows[j-1][4],mat,true)
+      }
+      prev=ring
+    }
+  }
+  function strip(a,b,w,c,mat){
+    m.face([[a[0]-w,a[1],a[2]],[a[0]+w,a[1],a[2]],[b[0]+w,b[1],b[2]],[b[0]-w,b[1],b[2]]],c,mat)
+  }
+  function jewel(x,y,z,r){
+    m.beam(x,y,z,x,y+.018,z,r,gold,"metal",7,r*.84)
+  }
+  m.part("body");
+  m.cyl(0,0,1.225,.081,.17,skin,"",k,.072);
+  shape(0,[[.72,.159,.115,0,cloth],[.844,.16,.113,0,cloth],[1.038,.201,.131,0,cloth],
+    [1.141,.222,.108,0,cloth],[1.21,.112,.099,0]],n,"cloth");
+  // A layered mantle, tied at one shoulder.
+  var scarf=mail?hide:wrap;
+  shape(0,[[1.056,.226,.146,0,scarf],[1.138,.244,.145,0,near?trim:scarf],
+    [1.157,.235,.139,0,scarf],[1.217,.124,.103,0,scarf],[1.238,.080,.079,0]],n,"cloth");
+  if(near){
+    m.beam(-.169,.098,1.144,.047,.149,1.072,.026,scarf,"cloth",6,.043);
+    m.beam(.047,.147,1.072,.163,.096,1.151,.042,scarf,"cloth",6,.027);
+    jewel(-.117,.144,1.121,.027);
+    m.box(-.117,.165,1.121,.022,.012,.022,wrap,"metal");
+    // A cross-body strap and stitched edges, front and back.
+    for(s=-1;s<=1;s+=2){
+      var c=woman?trim:hide;
+      m.beam(-.14,.115*s,1.102,-.006,.137*s,.96,.027,c,"cloth",5,.022);
+      m.beam(-.006,.137*s,.96,.137,.083*s,.807,.022,c,"cloth",5,.018)
+    }
+    if(mail){
+      for(i=0;i<4;i++){
+        z=.863+i*.05;
+        m.cyl(0,0,z,.166+.011*i,.045,i%2?"#84604d":"#664537","metal",10)
+      }
+    }
+  }
+  if(veil){
+    shape(0,[[.872,.157,.073,-.081,trim],[.895,.163,.082,-.083,wrap],
+      [1.153,.213,.097,-.065,wrap],[1.244,.121,.086,-.048]],n,"cloth")
+  }else if(kind==="porter"||kind==="shepherd"){
+    m.box(0,-.165,.965,.309,.167,.316,kind==="porter"?saddle:hide,"post");
+    m.beam(-.187,-.184,1.142,.187,-.184,1.142,.077,linen,"cloth",k);
+    if(near){
+      m.box(0,-.258,1.029,.304,.043,.128,hide,"wood");
+      for(s=-1;s<=1;s+=2){
+        m.box(s*.095,-.256,.95,.029,.062,.283,saddle,"post");
+        m.beam(s*.111,-.184,1.142,s*.136,-.184,1.142,.081,hide,"post",8);
+        m.box(s*.095,-.29,.945,.042,.012,.042,gold,"metal")
+      }
+    }
+  }else if(kind==="guide"&&near){
+    m.ball(0,-.148,1.12,.079,.087,.112,hair,"",7,3);
+    m.cyl(0,-.15,1.038,.061,.026,trim,"cloth",7)
+  }
+  m.part("hips");
+  shape(0,[[.582,.209,.141,0,cloth],[.709,.19,.14,0,cloth],[.793,.166,.12,0]],n,"cloth");
+  m.lathe(0,0,[[.751,.19,hide,"post"],[.822,.182]],n,.785);
+  m.box(-.02,.142,.783,.077,.029,.055,gold,"metal");
+  if(near){
+    m.box(-.02,.16,.783,.046,.01,.027,hide,"wood");
+    m.box(.127,.106,.707,.11,.093,.118,saddle,"post");
+    m.box(.127,.147,.734,.119,.034,.054,hide,"wood");
+    jewel(.127,.165,.72,.012);
+    strip([-.106,.106,.759],[-.135,.123,.547],.026,wrap,"cloth");
+    for(i=-1;i<=1;i++)m.beam(.127+i*.029,.082,.785,.127+i*.029,.143,.789,.009,trim,"cloth",4)
+  }
+  for(s=-1;s<=1;s+=2){
+    x=s*.215;
+    m.part("arm"+s);
+    m.cyl(x,0,1.01,.066,.304,cloth,"cloth",k,.083);
+    m.ball(x,0,1.134,.09,.095,.077,mail?hide:cloth,"cloth",k,near?3:2);
+    m.cyl(x,0,.895,.072,.042,trim,"cloth",k);
+    if(near){
+      m.cyl(x,0,.931,.073,.022,wrap,"cloth",k);
+      if(mail)m.cyl(x,0,1.128,.098,.071,saddle,"post",8,.079)
+    }
+    m.part("fore"+s);
+    m.cyl(x,0,.737,.043,.263,veil?cloth:skin,veil?"cloth":"",k,.064);
+    if(near){
+      m.ball(x,0,.868,.061,.061,.045,cloth,"cloth",6,3);
+      m.cyl(x,0,.68,.049,mail?.111:.031,mail?hide:wrap,"post",k,.054);
+      m.cyl(x,0,.651,.048,.016,trim,"cloth",k)
+    }
+    m.part("hand"+s);
+    m.ball(x,.006,.596,.049,.057,.069,skin,"",k,near?4:2);
+    if(near)m.beam(x-s*.021,.032,.621,x-s*.03,.059,.581,.022,skin,"",5,.015);
+    // The lower hem is split and follows the leg through each step.
+    x=s*.108;
+    m.part("thigh"+s);
+    var hem=veil?.395:mail||small?.493:.438;
+    m.cyl(x,0,.55,.069,.337,skin,"",k,.081);
+    m.lathe(x,0,[[hem,.107,trim,"cloth"],[hem+.034,.107,cloth,"cloth"],[.689,.09]],k,1.41);
+    if(near)m.cyl(x,0,.411,.072,.092,skin,"",k);
+    m.part("shin"+s);
+    m.cyl(x,0,.244,.044,.336,skin,"",k,.073);
+    m.cyl(x,0,.141,.053,mail?.212:.113,hide,"post",k,.062);
+    if(near){
+      m.cyl(x,0,.24,.064,.037,saddle,"post",k);
+      for(i=0;i<2;i++){
+        var f=i===0?-1:1;
+        m.beam(x+.038*f,.041,.144,x-.041*f,.042,.235,.011,trim,"post",4)
+      }
+    }
+    m.part("foot"+s);
+    m.box(x,.046,.026,.129,.226,.052,sole,"wood");
+    m.ball(x,.04,.061,.071,.113,.056,mail?saddle:skin,"",k,near?3:2);
+    if(near){
+      m.box(x,.102,.084,.131,.047,.046,hide,"post");
+      m.box(x,.026,.093,.136,.026,.054,saddle,"post");
+      m.box(x,.025,.125,.039,.034,.016,gold,"metal")
+    }
+  }
+  m.part("head");
+  var jaw=small?.089:beard?.103:.079,base=small?1.234:1.227;
+  shape(0,[[base,.043,.056,.045,skin],[1.262,jaw,.093,.033,skin],
+    [1.334,.139,.136,.007,skin],[1.405,.144,.144,0,skin],[1.478,.123,.107,0,skin],
+    [1.513,.054,.061,0]],near?12:8,"");
+  if(near){
+    m.cyl(0,.044,base,.046,.012,skin,"",8);
+    // A small wedge-shaped nose and short upper lip, fitted to the cheek planes.
+    var bridge=[0,.15,1.394],tip=[0,.181,1.332],lip=[0,.141,1.315];
+    for(s=-1;s<=1;s+=2){
+      var cheek=[s*.025,.133,1.329];
+      m.face([bridge,tip,cheek],skin);
+      m.face([cheek,tip,lip],"#9e5439");
+      m.ball(s*.138,-.016,1.342,.026,.029,.043,skin,"",6,3);
+      if(woman)jewel(s*.148,.004,1.308,.012);
+      // The eyes follow the curved face at the temples.
+      m.beam(.022*s,.139,1.38,.089*s,.114,1.373,.017,"#f2cfad","",6,.012);
+      m.ball(.049*s,.145,1.377,.015,.011,.016,ink,"",6,3);
+      m.box(.045*s,.157,1.383,.007,.004,.007,linen);
+      m.beam(.021*s,.144,1.405,.062*s,.132,1.414,.009,hair,"",5,.012);
+      m.beam(.062*s,.132,1.414,.097*s,.104,1.403,.011,hair,"",5,.004)
+    }
+    m.beam(-.034,.13,1.297,0,.138,1.292,.006,"#76332c","",5);
+    m.beam(0,.138,1.292,.034,.13,1.297,.006,"#76332c","",5)
+  }else for(s=-1;s<=1;s+=2)m.box(.05*s,.139,1.387,.029,.017,.023,ink);
+  if(beard){
+    var extent=kind==="shepherd"?1.156:kind==="trader"?1.185:1.204;
+    shape(0,[[extent,.021,.03,.073,hair],[1.248,.111,.102,.036,hair],[1.286,.127,.105,.028]],k,"");
+    if(near)for(s=-1;s<=1;s+=2){
+      m.beam(.024*s,.14,1.308,.082*s,.11,1.286,.014,hair,"",6,.01);
+      m.beam(.113*s,.049,1.336,.093*s,.075,1.256,.028,hair,"",6,.036)
+    }
+  }
+  var hood=veil?wrap:rolled?linen:hair;
+  shape(0,[[1.253,.11,.059,-.08,hood],[1.391,.155,.128,-.037,hood],
+    [1.462,.158,.157,-.013,hood],[1.518,.127,.138,-.012,hood],[1.554,.055,.063,-.018]],n,"cloth");
+  m.cyl(0,-.018,1.551,.06,.026,hood,"cloth",k,.023);
+  if(veil){
+    for(s=-1;s<=1;s+=2){
+      m.beam(s*.122,.054,1.443,s*.16,.043,1.192,.045,hood,"cloth",k,.059);
+      if(near)m.beam(s*.108,.093,1.456,s*.137,.103,1.18,.009,trim,"cloth",5,.012)
+    }
+    m.beam(-.128,.083,1.445,.128,.083,1.445,.046,hood,"cloth",k);
+    if(near)m.beam(-.108,.138,1.448,.108,.138,1.448,.012,trim,"cloth",6)
+  }else if(rolled||kind==="injured"||kind==="guide"){
+    var band=kind==="injured"?linen:wrap;
+    m.cyl(0,-.007,1.461,.171,.058,band,"cloth",n,.16);
+    if(near){
+      m.cyl(0,-.007,1.464,.172,.013,kind==="injured"?"#c5ab90":trim,"cloth",n);
+      m.beam(-.046,-.152,1.459,-.098,-.175,1.276,.033,band,"cloth",5,.022);
+      if(rolled)m.cyl(0,-.008,1.514,.144,.053,linen,"cloth",n,.13)
+    }
+  }else if(near){
+    for(i=0;i<6;i++){
+      a=i*.55+.21;
+      m.ball(.125*Math.cos(a),.127*Math.sin(a),1.462+.017*Math.sin(i*4),
+        .046,.041,small?.058:.048,hair,"",6,3)
+    }
+  }
+  return true
+}
+
   function model(id,detail,lit){
     var key=id+":"+Number(detail)+":"+Number(lit);
     if(key in library)return library[key];
-    var verts=[],faces=[],lookup=new Map(),turn=Math.PI*2;
+    var verts=[],faces=[],lookup=new Map(),turn=Math.PI*2,bone="",actor=id[0]==="@";
     function vertex(v){
-      var tag=(Math.round(v[0]*1e5)+","+Math.round(v[1]*1e5)+","+Math.round(v[2]*1e5));
+      var tag=bone+":"+(Math.round(v[0]*1e5)+","+Math.round(v[1]*1e5)+","+Math.round(v[2]*1e5));
       var p=lookup.get(tag);
       if(!p){
-        p={x:v[0],y:v[1],z:v[2],side:0,d:0,q:0,s:0,t:0};
+        p={bone:bone,bx:v[0],by:v[1],bz:v[2],inactive:false,x:v[0],y:v[1],z:v[2],side:0,d:0,q:0,s:0,t:0};
         verts.push(p);lookup.set(tag,p)
       }
       return p
@@ -15201,12 +16351,12 @@ var fpFurniture=(function(){
       var color=fpRGB(hex>>16,(hex>>8)&255,hex&255);
       var axis=Math.abs(nz)>.72?2:Math.abs(nx)>Math.abs(ny)?0:1;
       var edge=null;
-      if(bevel){
+      if(bevel&&!actor){
         var u0=a[axis===0?1:0],u1=c[axis===0?1:0],v0=a[axis===2?1:2],v1=c[axis===2?1:2];
         var thick=Math.min(.012,Math.abs(u1-u0)*.22,Math.abs(v1-v0)*.22);
         if(thick>.002)edge=[Math.min(u0,u1)+thick,Math.max(u0,u1)-thick,Math.min(v0,v1)+thick,Math.max(v0,v1)-thick]
       }
-      faces.push({p:points.map(vertex),nx:nx,ny:ny,nz:nz,one:!!one,col:color,tex:tex,axis:axis,edge:edge})
+      faces.push({p:points.map(vertex),ax:nx,ay:ny,az:nz,nx:nx,ny:ny,nz:nz,one:!!one,col:color,tex:tex,axis:axis,edge:edge})
     }
     function box(x,y,z,w,d,h,c,m){
       var p=[];
@@ -15259,7 +16409,13 @@ var fpFurniture=(function(){
       lathe(x,y,a,n||8,ry/rx)
     }
     var api={box:box,cyl:cyl,beam:beam,ball:ball,lathe:lathe,face:face,detail:detail,lit:lit,dry:!lit};
-    carpentry(id,api)||pottery(id,api)||marketModel(id,api);
+    if(actor){
+      var kind=id.slice(1);
+      api.part=function(part){bone=part};
+      if(kind==="archer"){legionModel(api);bowGear(api)}
+      else if(ET[kind])fiendModel(kind,api);
+      else neighborModel(kind,api)
+    }else carpentry(id,api)||pottery(id,api)||marketModel(id,api);
     if(!verts.length)return library[key]=null;
     var back=0,front=0,half=0;
     verts.forEach(function(p){back=Math.min(back,p.y);front=Math.max(front,p.y);half=Math.max(half,Math.abs(p.x))});
@@ -15951,7 +17107,9 @@ function marketModel(id,m){
     var eyeX=fx*y-fy*x,eyeY=-fx*x-fy*y;
     var far=0,close=100;
     for(var i=0;i<verts.length;i++){
-      var p=verts[i],dx=x+fy*p.x+fx*p.y,dy=y-fx*p.x+fy*p.y;
+      var p=verts[i];
+      if(p.inactive)continue;
+      var dx=x+fy*p.x+fx*p.y,dy=y-fx*p.x+fy*p.y;
       p.side=dy*co-dx*si;p.d=dx*co+dy*si;
       close=Math.min(close,p.d);far=Math.max(far,p.d);
       if(p.d<near)continue;
@@ -15964,6 +17122,7 @@ function marketModel(id,m){
     var keyX=.066*fy-.278*fx,keyY=.066*fx+.278*fy;
     for(var i=0;i<faces.length;i++){
       var side=faces[i],v=side.p,a=v[0];
+      if(a.inactive)continue;
       var s=(eyeX-a.x)*side.nx+(eyeY-a.y)*side.ny+(fpEye-a.z)*side.nz;
       if(side.one&&s<=0)continue;
       var poly=close<near?clip(v,f,hz,mid):v;
@@ -15975,7 +17134,8 @@ function marketModel(id,m){
       if(middle<.48)strength*=.73+middle*.56;
       if(side.tex===6)strength*=1.10;
       if(side.tex===5)strength=1.1+.10*fpAir.flicker;
-      var color=fpColor(side.col,strength,warmth,fog);
+      if(obj.actor&&obj.actor.fl>0){strength+=obj.actor.fl*2.8}
+      var color=fpColor(side.col,strength,warmth+(obj.actor?obj.actor.fl||0:0)*5,fog);
       raster(r,poly,side,color,obj.detail)
     }
   }
@@ -16024,7 +17184,12 @@ function marketModel(id,m){
     return .57+.43*Math.min(1,(dx*dx+dy*dy)*23)
   }
   function draw(r,co,si,f,hz){
-    for(var i=0;i<r.items.length;i++)drawModel(r,r.items[i],co,si,f,hz)
+    castPeople(r,co,si,f,hz);
+    for(var i=0;i<r.items.length;i++)drawModel(r,r.items[i],co,si,f,hz);
+    for(var i=0;i<r.people.length;i++){
+      var person=r.people[i];
+      skin(person);drawModel(r,person,co,si,f,hz)
+    }
   }
   function glow(r){
     for(var i=0;i<r.items.length;i++){
@@ -16592,28 +17757,19 @@ function fpWorld(){
 }
 
 
-/* Eye-level, eight-angle Blender sheets. Keep the isometric sprites in place
-   as fallbacks until their first-person counterpart has decoded. */
+/* Natural scenery and loose items remain illustrated. */
 var fpSprites=(function(){
-  var sheets={},ink,ship;
-  var urls={
-    props:"survival/art/fp-props.webp",town:"survival/art/fp-town.webp",
-    shade:"survival/art/fp-shade.webp",runner:"survival/art/fp-runner.webp",
-    whisper:"survival/art/fp-whisper.webp",brute:"survival/art/fp-brute.webp",
-    archer:"survival/art/fp-archer.webp",close:"survival/art/fp-close.webp"
-  };
-  var melee=["archer","shade","runner","brute","whisper"];
+  var ink,ship,props;
   var fixtures="chest open wchest holy cavebox jar jug bed shelf smith carp scrollbox table bench anvil logs oven mill press campfire menorah well barrel dry stall0 stall1 stall2 bundle cart camel stash rock stump rocks bush briar bloom cypress thick wild fig figBare olive oliveBare pomeg pomegBare vine vineBare date dateBare oak pine amber elm cedar golden wardrobe".split(" ");
-  function sheet(name){
-    var im=sheets[name];
-    if(!im){im=new Image();im.decoding="async";im.src=urls[name];sheets[name]=im}
-    return im.complete&&im.naturalWidth?im:null
+  function sheet(){
+    if(!props){props=new Image();props.decoding="async";props.src="survival/art/fp-props.webp"}
+    return props.complete&&props.naturalWidth?props:null
   }
   function canvas(w,h){
     var c=document.createElement("canvas");c.width=w;c.height=h;return c
   }
   // Determine which horizontal intervals of a billboard are not behind
-  // masonry. A door may occlude just the left arm of a moving soldier.
+  // masonry. The shared per-pixel mask handles furniture and actors.
   function visible(p,r){
     var l=Math.max(0,Math.floor(p.x-r)),h=Math.min(CW,Math.ceil(p.x+r)),a=-1,cut=false;
     if(l>=h)return 0;
@@ -16667,53 +17823,6 @@ var fpSprites=(function(){
     cx.beginPath();cx.moveTo(p.x,y-r*1.5);cx.lineTo(p.x+r*.34,y);cx.lineTo(p.x,y+r*1.5);cx.lineTo(p.x-r*.34,y);
     cx.closePath();cx.lineWidth=2;cx.strokeStyle="#372f24";cx.stroke();cx.fillStyle=a||"#ffe5a1";cx.fill()
   }
-  function person(p){
-    var e=p.e,name=p.actor||"town",foe=!!p.actor,row=0,face=p.face,tint=p.tint;
-    var look=foe?ELK[name]:{sc:.98,w:.94};
-    if(foe){
-      face=(name==="archer"&&(e.nocking||e.shot)&&Number.isFinite(e.aim))?e.aim:e.fa;
-      if(e.dead||e.fall>0){
-        var f=e.dead?(e.dt||0)*4.6:Math.min(e.fall/.31,(1.76-e.fall)*7);
-        row=13+Math.round(3*clamp(f,0,1))
-      }else if(e.stun>0||e.fl>0)row=13;
-      else if(e.nocking&&e.wind>0)row=17+Math.round(7*clamp((1-e.wind/(e.windMax||1))*1.22,0,1));
-      else if(e.shot&&e.at>0)row=25+Math.round(4*clamp(1-e.at/.42,0,1));
-      else if(e.wind>0)row=11;
-      else if(e.at>.08||e.grab>0||e.lunge>0)row=12;
-      else if(e.vel>.09||e.scare>0)row=1+actorCycle((e.ph||0)*(name==="runner"?1.44:1),10);
-      if(e.fl>0)tint="rgba(255,185,121,"+Math.min(.75,e.fl*6)+")"
-    }else row=p.lie?9:p.walk?1+actorCycle(p.step,8):0;
-    var dir=(Math.round(((face||0)-p.toward)*4/Math.PI))&7;
-    var im=sheet(name),w=168,h=152,m=60,top=126,col=dir+8*(row&1),r=row>>1;
-    // A frontal close-up sheet keeps the eyes, helmet and wind-up readable
-    // when a hostile is right in front of the camera.
-    if(foe&&p.d<4.25&&row<14&&dir===0){
-      var detail=sheet("close");
-      if(detail){im=detail;w=282;h=402;m=180;top=378;col=row;r=melee.indexOf(name)}
-    }
-    if(!im){
-      im=loadActorPage(name);
-      if(!im.naturalWidth)return;
-      w=im.naturalWidth/8;h=Math.round(w*200/168);m=w*74/168;top=w*158/168;col=dir;r=row
-    }
-    var prone=foe?(e.dead||e.fall>0):p.lie;
-    var scale=p.scale*.808;
-    // The attacker stoops into the strike. Keep its feet planted while
-    // letting the player see its face even during the grab animation.
-    if(foe&&!prone&&fpEye>.95)scale*=1-clamp((1.82-p.d)*.14,0,.17)*(name==="brute"?1.21:.71);
-    var sw=scale*look.w,sh=scale*look.sc;
-    var alpha=foe?(e.al==null?1:e.al)*(e.dead?clamp((1.1-e.dt)/.75,0,1):1):clamp((p.d-.2)*2.9,0,1);
-    if(alpha<.025)return;
-    cx.globalAlpha=alpha;
-    shade(p,sw*(prone?.76:.44));
-    var bottom=p.y;
-    if(foe&&!prone&&e.wind>0&&!e.nocking)bottom-=.035*sh*(1-e.wind/e.windMax);
-    if(foe&&e.at>0&&!e.shot&&!prone)bottom+=.065*sh*clamp(e.at/.3,0,1);
-    var a=sw*w/m,b=sh*h/m;
-    paint(p,im,col*w,r*h,w,h,p.x-a*.5,bottom-sh*top/m,a,b,tint);
-    if(!foe&&p.cue&&!prone&&p.d>1.55)spark(p,bottom-1.89*sh,p.cue);
-    cx.globalAlpha=1
-  }
   function item(p){
     var n=p.id,s=p.scale,size=p.size||1;
     if(n==="lamp"){
@@ -16730,7 +17839,7 @@ var fpSprites=(function(){
       return
     }
     var rest=n==="bed"||n==="mill"||n==="bench";
-    var idx=fixtures.indexOf(n),im=sheet("props"),anchor=.865;
+    var idx=fixtures.indexOf(n),im=sheet(),anchor=.865;
     if(!im){
       im=propAtlas;anchor=.80;
       if(n==="wardrobe")idx=8;
@@ -16755,7 +17864,7 @@ var fpSprites=(function(){
   }
   function show(){
     var all=[],near=OPT.low?14:21,cave=inCave();
-    sheet("props");
+    sheet();
     function add(x,y,size){
       var dx=x-fpX,dy=y-fpY;
       if(Math.abs(dx)>near||Math.abs(dy)>near)return;
@@ -16764,12 +17873,6 @@ var fpSprites=(function(){
       if(p.x+width<0||p.x-width>CW)return;
       p.k=I(x|0,y|0);p.w=width;
       all.push(p);return p
-    }
-    function visitor(t,step,cue,tint,lying){
-      if(!t)return;
-      var p=add(t.x,t.y,.92);if(!p)return;
-      p.e=t;p.toward=Math.atan2(fpY-t.y,fpX-t.x);
-      p.face=step?t.fa:p.toward;p.walk=!!step;p.step=step;p.cue=cue;p.tint=tint;p.lie=lying
     }
     function place(t,id,m,cue){
       if(!t)return;
@@ -16784,7 +17887,6 @@ var fpSprites=(function(){
     function object(o,t,k,x,y){
       var id=t,v=hash2(x,y),tree=t==="ftree"||t===TREE;
       if(o){
-        if(t==="npcT"||t==="npcW"){visitor({x:x+.5,y:y+.5},0,!o.done&&"#ffd893",null,t==="npcT");return}
         if(t!=="ftree")return;
         id=o.k+(o.rp<=G.T?"":"Bare")
       }else if(t===TREE)id=propTrees[(hash2(x+8,y+36)*propTrees.length)|0];
@@ -16803,10 +17905,11 @@ var fpSprites=(function(){
         else if(t>=TREE&&t<=STUMP||t===BUSH)object(null,t,k,x,y)
       }
     }
-    for(i=0;i<EN.length;i++){
-      var e=EN[i];if(e.dead&&e.dt>1)continue;
-      var actor=add(e.x,e.y,1.16);if(!actor)continue;
-      actor.e=e;actor.actor=e.t;actor.toward=Math.atan2(fpY-e.y,fpX-e.x)
+    for(i=0;i<fpRoom.people.length;i++){
+      var who=fpRoom.people[i];
+      if(!who.cue||who.lying||who.distance<1.55)continue;
+      var dot=add(who.pose.x,who.pose.y,.12);
+      if(dot){dot.signal=who.cue;dot.height=1.73*actorScale(who.kind)}
     }
     var range=2.2+.35*skill("fora")+(P.sneak?1:0);
     for(i=0;i<GI.length;i++){
@@ -16814,7 +17917,7 @@ var fpSprites=(function(){
       var drop=place(g,"bundle",.5,"#fff0c4");
       if(drop){drop.art=groundStillLife(g,0,0,true);drop.anchor=.74;drop.collect=true}
     }
-    var ev=G.ev,j=ev.journey,c=ev.testimony;
+    var ev=G.ev,c=ev.testimony;
     if(c)for(i=cave?3:0;i<(cave?4:3);i++){
       if(c.found&(1<<i))continue;
       var page=place(codexPage(i),"holy",.64,"#ffda7c");if(page)page.collect=true
@@ -16822,15 +17925,11 @@ var fpSprites=(function(){
     var stairs=caveStairs();
     if(stairs&&hyp(stairs.x-P.x,stairs.y-P.y)<10)card(stairs,grottoStairArt(cave),1.52,.92,"#8ce4ff");
     if(!cave){
-      if(j&&j.npc)visitor(j.npc,j.npc.mv?j.stride:0,"#ffe799");
-      if(ev.camp)ev.camp.crew.forEach(function(m){visitor(m,m.walk?m.step:0,null,settlerTypes[m.id].tint)});
       for(i=0;i<districtSprites.length;i++){
         var site=districtSprites[i],monument=add(site.x,site.y,1.7*site.s);
         if(monument)monument.site=site
       }
-      var delivery=errandCurrent(),v=roadCurrent(),scene=streetActive();
-      if(delivery)visitor(delivery.point,0,"#ffcf78","#af6b291f");
-      if(v)visitor(v,v.walk?v.age*7.1:0,!v.leaving&&(v.choice!=null?"#ffd77b":"#99f4ce"),"#55c1a52a");
+      var scene=streetActive();
       if(scene&&(!scene.collected||scene.id!=="flock")){
         var a=chronicleDef(scene.id),p=scene.point;
         if(a.prop==="lamb")card(p,drawLamb(p.x,p.y,0,0,true),1.15,.66,"#e9e58f");
@@ -16870,7 +17969,8 @@ var fpSprites=(function(){
       fpFrames(all[i].d);
       var entry=all[i],ok=visible(entry,entry.w);if(!ok)continue;
       ok=fpFurniture.mask(entry,ok);
-      if(entry.e)person(entry);else if(entry.site)district(entry);else item(entry);
+      if(entry.signal)spark(entry,entry.y-entry.height*entry.scale,entry.signal);
+      else if(entry.site)district(entry);else item(entry);
       if(ok===2)cx.restore()
     }
     cx.restore()
@@ -17361,11 +18461,11 @@ var fpCombat=(function(){
     }
     var angle=angD(Math.atan2(e.y-fpY,e.x-fpX),fpAngle);
     if(shot&&urgent&&Math.abs(Math.sin(angle))>.72)word="피하기";
-    var mark=fpProject(e.x,e.y,e.t==="brute"?1.73:1.52);
+    var mark=fpProject(e.x,e.y,(shot?1.78:1.67)*actorScale(e.t));
     var col=risk?urgent?"#ff8059":"#ffd180":"#9dd8c6";
     var tx,ty;
     if(open(mark)){
-      tx=mark.x;ty=clamp(mark.y-14*s,CH*.235,CH*.59);
+      tx=mark.x;ty=clamp(mark.y-25*s,CH*.144,CH*.59);
       if(Math.abs(tx-mx)<.19*CW)ty=Math.min(ty,my-34*s)
     }else{
       if(!risk)return;
@@ -17374,7 +18474,7 @@ var fpCombat=(function(){
     }
     tx=clamp(tx,16*s,CW-16*s);ty=clamp(ty,22*s,CH-22*s);
     // Keep side warnings below the health strip and town clock on phones.
-    if(CH<435&&(tx<274||tx>CW-175))ty=Math.max(ty,Math.min(CH*.35,111));
+    if(tx<(CH<491?307:349)||tx>CW-(CH<491?238:278))ty=Math.max(ty,Math.min(CH*.35,112));
     cx.save();
     if(!risk)cx.globalAlpha=.67;
     cx.translate(tx,ty);cx.scale(s,s);

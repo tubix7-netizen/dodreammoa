@@ -1745,3 +1745,22 @@ body.svon nav{display:none}
  #sv .sv-harbor~.sv-back{bottom:var(--sb);font-size:11px;min-height:26px}
  #sv .sv-harbor~.sv-sound{width:34px}
 }
+
+/* Listening shares the status strip, leaving both thumbs free to steer. */
+#sv #svListen{flex:0 0 auto;align-self:stretch;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;color:#ecd6ab;background:none;border:0;border-left:1px solid #fff3d02b;border-radius:0;padding:0 1px 0 9px;min-width:56px;cursor:pointer}
+#sv #svListen svg{display:block;width:23px;height:23px;stroke:currentColor;stroke-width:1.7;fill:none}
+#sv #svListen span{font-size:10.5px;line-height:1.08;white-space:nowrap;letter-spacing:-.04em;font-weight:600;font-variant-numeric:tabular-nums}
+#sv #svListen.listening{color:#95f1de;background:linear-gradient(90deg,#1f6d6766,#2f908421)}
+#sv #svListen:active{color:white}
+#sv #svListen:focus-visible{outline:1px solid #ffde88}
+#sv #svhud .survivor-bar{max-width:54%}
+@container (max-width:980px) or (max-height:490px){
+  #sv #svListen{min-width:47px;gap:2px;padding-left:5px}
+  #sv #svListen svg{width:19px;height:19px}
+  #sv #svListen span{font-size:9px}
+}
+@container (max-width:540px){
+  #sv #svListen{min-width:28px;padding-left:4px}
+  #sv #svListen span{display:none}
+}
+#sv #svhud.in-cover .survivor-bar #svListen{pointer-events:auto}

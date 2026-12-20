@@ -16,6 +16,9 @@ def embed(path):
 
 assets = {f.stem: embed(f) for f in (here / "art").glob("*.webp")}
 assets.pop("valley", None)  # Portal selection card only.
+# The first-person characters now use articulated geometry drawn in game.js.
+for name in ("archer", "brute", "close", "runner", "shade", "town", "whisper"):
+    assets.pop("fp-" + name, None)
 for name in ('gate', 'profiles', 'shutter', 'morning', 'harbor'):
     css = css.replace('art/' + name + '.webp', assets.pop(name))
 js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
