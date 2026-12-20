@@ -745,7 +745,13 @@ function spawnWave(n,msg){if(EN.length>=MAXE)return 0;n=Math.min(n,MAXE-EN.lengt
 function dawnFade(){var n=0;EN.forEach(function(e){if(e.raid||e.post<0||e.dead||e.s==="chase")return;var k=I(e.x|0,e.y|0);if(bid[k]>=0)return;if(hyp(e.x-P.x,e.y-P.y)<9)return;if(Math.random()<.45){e.dead=1;e.dt=0;e.fade=1;n++}});return n}
 function noise(x,y,r,source){r*=source?.55:townVolume(x,y,source);if(wxK()==="rain")r*=.65;var me=!source&&P&&hyp(x-P.x,y-P.y)<.8;if(me&&r>=(P.nzB||0)*Math.max(0,P.nzBT||0)/.9){P.nzB=r;P.nzBT=.9}NZ.push([x,y,r,me?1:0,source])}
 var FOVA={shade:.94,runner:.91,brute:.82,whisper:1.22,archer:1.05};
-function canSee(e,pd,R){if(hiding()||G.over||pd>R)return false;if(pd>ET[e.t].r+(e.s==="chase"?.54:.26)&&Math.abs(angD(Math.atan2(P.y-e.y,P.x-e.x),e.fa||0))>(FOVA[e.t]||1.1))return false;return sightOpen(e,pd)}
+function watchesPosition(e,pd,R){
+  if(pd>R)return false;
+  if(pd>ET[e.t].r+(e.s==="chase"?.54:.26)&&
+     Math.abs(angD(Math.atan2(P.y-e.y,P.x-e.x),e.fa||0))>(FOVA[e.t]||1.1))return false;
+  return sightOpen(e,pd)
+}
+function canSee(e,pd,R){return !hiding()&&!G.over&&watchesPosition(e,pd,R)}
 /* 시야 (LOS) */
 function los(x0,y0,x1,y1){var dx=x1-x0,dy=y1-y0,d=hyp(dx,dy),n=Math.ceil(d/.33);for(var i=1;i<n;i++){var t=i/n,x=(x0+dx*t)|0,y=(y0+dy*t)|0;if((x!==(x1|0)||y!==(y1|0))&&opaque(I(x,y)))return false}return true}
 function pLit(){return lightR()>0}
@@ -1627,7 +1633,10 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       if(od.inv)offerGoods(o,A);
       if(o.t==="bed"||o.t==="shelf"){
         offerHide(o,A);
-        if(A[0]&&A[0].hide&&chronicleIs("search"))sc-=1.6
+        if(A[0]&&A[0].hide){
+          if(coverTarget()===o)sc=-3.8;
+          else if(chronicleIs("search"))sc-=1.6
+        }
       }
       if(o.t==="oven"||o.t==="campfire")A.unshift({lb:"요리하기",ic:"🍳",fn:function(){openCraft("cook")}});
       if(o.t==="campfire")A.push({lb:"장작 넣기 (통나무·막대기)",ic:"🪵",fn:fuelF(o)});
@@ -4465,7 +4474,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
 '<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 조준 중 <b>4초 뒤</b>를 누르면 돌 2개와 베 조각 1개로 돌주머니를 만들어요. 착지하고 4초 뒤에 돌이 쏟아지니 그사이 몸을 숨기세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
-'<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 옷장이나 침대 밑에서도 사용할 수 있어요.</p>'+
+'<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 숨어 있을 때는 아래쪽 귀 버튼을 눌러도 됩니다. 원 안의 빛은 방금 들은 발소리의 방향을 가리킵니다.</p>'+
 '<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 열기, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 누르면 바로 먹고·마시고·무기를 바꿔요</p>'+
 '<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
 '<h3>식수와 불씨</h3><p>새 여정에서는 우물이 오염되기 하루 전에 경고가 와요. 미리 길어 둔 물은 안전해요. 독이 든 우물물은 빈 가죽부대에 받고 정화석을 쓰거나 화덕에서 끓이세요. 집 밖의 빗물 바구니가 차면 탁한 물을 얻어요. 막대기 두 개와 베 조각으로 더 만들 수 있어요. 탁한 물은 농사와 가열 요리에 먼저 써요. 건강에서 물통과 자동 음수를 관리하세요. 배탈은 쉬거나 우슬초 꿀차로 회복합니다. 화덕은 장작을 넣어 보충하세요.</p>'+
@@ -4477,7 +4486,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 몸을 낮추면 더 늦게 들켜요. 모퉁이를 돌거나 문을 닫고 시야를 2초쯤 벗어나 보세요. 적의 눈 표시가 옅어지면 마지막으로 보였던 곳에서 조용히 멀어지세요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 따거나 부숴야 하지만 물건이 더 많아요 — 방울이 달린 문은 조심! 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
-'<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지면 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
+'<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 지도에서 <b>가까운 은신처</b>를 누르면 집이나 이미 발견한 가구까지 갈 수 있는 길을 표시합니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지고 <b>지금이 기회예요</b>가 뜨면 문 쪽을 확인한 뒤 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
 '<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 기도하고 말씀을 읽으면 두려움이 가라앉고 믿음이 자라요. 믿음 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
 '<h3>성경 속 무기와 도구</h3><p>목자의 지팡이 · 소 모는 막대기 · 나귀의 새 턱뼈 · 에훗의 양날 칼 · 다윗의 물매 · 요나단의 활 · 성령의 검 · 양각나팔 · 기드온의 항아리 · 다윗의 수금 · 라합의 붉은 줄 · 하나님의 전신갑주</p></div>';
 function openHelp(){layer("help",win("C","도움말","",HELP))}
@@ -4647,7 +4656,8 @@ function lessonMap(){
   addTo(box.inv,"skin",1,{c:IT.skin.cap});addTo(box.inv,"bread",2,{sp:G.T+5760});
   addTo(box.inv,"bandage",1);addTo(box.inv,"staff",1);addTo(box.inv,"cloth",2);
   mkObj("bed",37,52,{b:G.home});mkObj("shelf",37,54,{b:G.home});
-  mkObj("table",40,52,{b:G.home});mkObj("jar",38,56,{b:G.home});
+  // Keep the route from the chest to the bed and all five window landings clear.
+  mkObj("table",39,56,{b:G.home});mkObj("jar",38,56,{b:G.home});
   mkObj("bench",41,56,{b:G.home});mkObj("menorah",43,55,{b:G.home});
   var mill=house(37,44,43,49,"granary",1,[43,47],[[40,44],[37,47],[41,49]]);
   mkObj("mill",38,45,{b:mill});mkObj("jar",40,48,{b:mill});
@@ -4798,6 +4808,7 @@ function drillChoice(l){
 function drillMessage(s){
   if(s.safe)return "군화 소리가 멀어졌어요. 나와서 몸을 낮춘 채 문으로 가세요.";
   if(s.retry&&s.phase!=="knock")return "다시 숨었어요. 다음 수색이 끝날 때까지 기다리세요.";
+  if(s.phase==="approach")return "병사가 다가와요. 문을 두드려도 나오지 마세요.";
   if(s.phase==="enter")return "문이 열렸어요. 군화 소리가 멎어도 아직 나오지 마세요.";
   if(s.phase==="look")return "바로 앞을 살피고 있어요. 움직이지 말고 기다리세요.";
   if(s.phase==="leaving"||s.phase==="latch"||s.phase==="alley"||s.phase==="north")return "아직 문 근처예요. 발소리가 멀어질 때까지 기다리세요.";
@@ -4823,12 +4834,31 @@ function lessonRank(C){
   if(P.act||P.sleep||hiding())return;
   var m=lesson.map;
   if(codexAtDock())C.push({sc:-30,a:[{lb:"배에 오르기",ic:"⚓",fn:codexBoard}]});
-  var want=!lesson.quick&&!lesson.drank&&!cnt("skin")&&m.box.inv.length?countryCell(lesson.chest):countryCell(m.exit);
+  var needWater=!lesson.quick&&!lesson.out&&!lesson.drank&&!cnt("skin")&&
+    m.box.inv.some(function(it){return it.id==="skin"&&it.c>0});
+  var want=countryCell(needWater?lesson.chest:m.exit);
   for(var i=0;i<C.length;i++){
     var a=C[i].a[0];
     if(a&&a.hide&&drillCover(lesson)){C[i].sc-=12;continue}
     if(a&&a.cell===want&&(a.box===m.box||a.lb==="문 열기"))C[i].sc=-15
   }
+}
+// A window or a detour can put the next marker behind a wall. Point to
+// the next clear walking stretch until the final destination comes into view.
+function lessonTurn(l,t){
+  var a=l.turn,from=countryCell(P);
+  if(!a||a.goal!==t||a.from!==from||l.age>=a.until){
+    a=l.turn={goal:t,from:from,until:l.age+.5}
+  }else if(a.point&&hyp(P.x-a.x,P.y-a.y)<.08)return a.point;
+  a.x=P.x;a.y=P.y;
+  var dx=t.x-P.x,dy=t.y-P.y,d=hyp(dx,dy),n=Math.ceil(d/.2);
+  var stop=t===l.map.exit ? .76 : 0;
+  for(var i=1;i<=n&&d*(1-i/n)>=stop;i++){
+    if(!hitsSolid(P.x+dx*i/n,P.y+dy*i/n,.238))continue;
+    if(!a.path)a.path=journeyRoute(from,countryCell(t),false)||[];
+    return a.point=navHop(a.path)||t
+  }
+  return a.point=t
 }
 function lessonGuide(){
   var l=lesson,m=l.map,first=fpActive(),touch=ROOT&&ROOT.classList.contains("touch");
@@ -4837,6 +4867,9 @@ function lessonGuide(){
   var action=CTX[0]||{},box=m.box,water=P.inv.some(function(it){return it.id==="skin"&&it.c>0&&!it.bad});
   var boat=codexAtDock(),door=st[countryCell(m.exit)];
   if(boat){
+    // The context timer can still be showing the water action on the
+    // frame we reach the ship. Refresh before highlighting the button.
+    if(!P.act&&action.fn!==codexBoard){findCtx();HUDT=0}
     t=null;
     text=P.act?"움직이지 않고 밧줄을 다 풀면 출항해요.":"‘배에 오르기’를 "+use;
     key="#svctx1"
@@ -4844,10 +4877,14 @@ function lessonGuide(){
     t=null;n=2;title="여행 짐 챙기기";
     text=P.act?"물건을 옮기는 동안 제자리에 서 있어요.":water?"수색 창을 닫고 물을 한 모금 마셔요.":"오른쪽 아래 ‘모두 챙기기’를 "+use;
     key=water?'[data-a="goodsHide"]':".found-take"
-  }else if(l.sweep&&hiding()&&bid[P.haven.cell]===G.home&&!l.out){
+  }else if(l.sweep&&hiding()&&bid[P.haven.cell]===G.home&&!l.out&&!l.sweep.skipped){
     t=null;n=5;var s=l.sweep;
     title=s.safe?"지금 나가세요":s.retry?"한 번 더 숨죽이기":"숨죽이기";
     text=drillMessage(s);key=s.safe?'#svhush [data-a="emerge"]':""
+  }else if(hiding()){
+    n=l.stage;t=null;title=P.haven.kind==="bed"?"침대 밑에 숨었어요":"옷장에 숨었어요";
+    text=l.out||l.sweep?"주변이 조용해지면 ‘나오기’를 눌러 부두로 가세요.":"‘나오기’를 눌러 궤에서 물과 짐을 챙기세요.";
+    key='#svhush [data-a="emerge"]'
   }else if(drillCover(l)){
     t=drillChoice(l);aim=t===m.bed?"침대":"옷장";n=4;
     title=l.sweep.retry?"다시 숨으세요":l.sweep.phase==="knock"?"로마군이 문을 두드려요":"로마군이 다가와요";
@@ -4873,7 +4910,7 @@ function lessonGuide(){
     if(action.box===box||P.act&&P.act.container===box){
       n=2;title="궤 수색하기";key="#svctx1";
       text=P.act?"손을 떼고 기다리세요. 움직이면 수색이 멈춰요.":"‘"+(action.lb||"수색")+"’를 "+use
-    }else if(first&&lessonNear(t,1.8)){
+    }else if(first&&lessonNear(t,1.75)){
       text=touch?"오른쪽을 끌어 나무 궤가 정면에 오게 하세요.":"마우스를 끌어 나무 궤를 정면에 두세요."
     }
   }else if(!l.out||bid[countryCell(P)]===G.home){
@@ -4883,7 +4920,13 @@ function lessonGuide(){
       t=null;title="문 여는 중";text="문이 다 열릴 때까지 움직이지 말고 기다리세요."
     }else if(!closed){t=m.outside;aim="골목";text="열린 문으로 나와 돌길에 서세요."}
     else if(action.lb==="문 열기"){
-      text=P.sneak?"‘문틈 엿보기’로 살핀 뒤 ‘살며시 열기’를 누르고 잠시 기다려요.":"‘문 열기’를 "+use;key="#svctx1"
+      key="#svctx1";
+      text=P.sneak?"‘살며시 열기’를 누르고 잠시 기다리세요.":"‘문 열기’를 "+use;
+      if(P.sneak&&!l.peeked&&CTX[1]&&CTX[1].lb==="문틈 엿보기"){
+        text=touch?"‘문틈 엿보기’로 밖을 살피거나 ‘살며시 열기’를 눌러요.":
+          (OPT.oldKeys?"Q":"G")+"로 밖을 살피거나 E로 살며시 여세요.";
+        key="#svctx2"
+      }
     }else text=first?"금빛 표식을 따라 문 앞에서 문을 바라보세요.":"쪽문 앞으로 가서 문을 여세요."
   }else if(l.leg<2){
     n=7;title="궁병 피하기";
@@ -4905,7 +4948,7 @@ function lessonGuide(){
     if(l.listened&&P.sneak&&bag&&!l.leg){
       if(action.fn===courierTake){
         title="전령 가방 · 선택";text="교대표로 궁병의 시야를 읽거나 그냥 지나가세요.";
-        key="#svctx1";aim="가방";t=bag
+        key="#svctx1"
       }else if(!P.act){
         title="돌담 뒤로";text="돌담 쪽으로 가세요. 길에 가방이 떨어져 있어요."
       }
@@ -4921,6 +4964,12 @@ function lessonGuide(){
     if(l.leg===3){t=m.pier;aim="선착장"}
     text=l.leg<4?"돌길 끝에서 바다로 이어지는 부두를 찾으세요.":"나무 부두 끝까지 가서 배에 오르세요."
   }
+  if(n>=6&&t&&!P.act&&key!=="#svctx1"&&key!=="#svctx2"){
+    var turn=lessonTurn(l,t);
+    if(turn!==t){
+      t=turn;aim=st[countryCell(t)]===DOOR?"쪽문":"길목"
+    }
+  }
   if(l.stage!==n){
     if(n>l.stage&&G.T>l.stepTime+1)sfx("tock",.55);
     l.stage=n;l.stepTime=G.T
@@ -4930,7 +4979,8 @@ function lessonGuide(){
 }
 function lessonTick(dt){
   var l=lesson,m=l.map;l.age+=dt;
-  if(!l.out&&P.x>=m.exit.x+.68){
+  // A quiet vault lands outside too. Grant the same gear and guard once.
+  if(!l.out&&bid[countryCell(P)]!==G.home){
     l.out=true;
     P.hot[4]="stone";give("stone",3);give("cloth",1);
     G.ev.courier={x:46.5,y:56.5,angle:-Math.PI/2,kind:0,key:1,end:Infinity};
@@ -4949,7 +4999,9 @@ function lessonTick(dt){
     if(P.sneak)l.sneaked=true;
     if(g&&g.s==="chase")l.alarm=true;
     if(lessonNear(m.cover,1.1)||P.x>m.cover.x&&P.y>m.cover.y-1.2)l.leg=Math.max(1,l.leg);
-    if(P.x>=m.bend.x-.8||lessonNear(m.bend,1.05))l.leg=Math.max(2,l.leg);
+    // Clear the lamp at the turn before pointing north. A player who
+    // already took the short lane can still go straight to the quay.
+    if(P.x>=m.bend.x-.23||(P.x>=m.bend.x-.8&&P.y<55))l.leg=Math.max(2,l.leg);
     if(l.leg>=2&&P.y<=m.shore.y+.8)l.leg=Math.max(3,l.leg);
     if(lessonNear(m.pier,1.08)||P.y<=48.9&&P.x>=58)l.leg=4
   }
@@ -5107,6 +5159,7 @@ function showIntro(){
   }
 }
 function resetControls(){
+  hudTaps.clear();
   if(doorPeeking())peekOff();
   cameraCancel();fpReset();
   walkTarget=null;
@@ -5177,7 +5230,7 @@ function sessionStart(fresh){
   if(P.haven){
     var cover=hideObject();
     if(!cover||P.haven.kind!==cover.t||!hideReach(cover))delete P.haven;
-    else{P.sneak=true;P.run=P.lampOn=false;hideTick()}
+    else{P.sneak=true;P.run=P.lampOn=false;if(!fpActive())P.fa=coverAngle(cover);hideTick()}
   }
   if(!lesson&&!G.ev.trip)routeRemember(fresh?1:22);
   if(!lesson)chronicleWelcome(fresh);
@@ -5879,15 +5932,15 @@ var journeyNav=null, journeyQueue=new Int32Array(NT), journeyPrev=new Int32Array
 function journeyPass(i,locked){
   return !solid(i)||((st[i]===DOOR||st[i]===GATE)&&!bhp[i]&&(locked||!lck[i]));
 }
-function journeyRoute(from,to,locked){
-  if(from===to)return [];
+function journeyRoute(from,to,locked,landings){
+  if(!landings&&from===to)return [];
   journeyPrev.fill(-1);
-  var head=0,tail=0,tx=to%MW,ty=(to/MW)|0,adjacent=!journeyPass(to,true);
+  var head=0,tail=0,tx=to%MW,ty=(to/MW)|0,adjacent=!landings&&!journeyPass(to,true);
   journeyQueue[tail++]=from;
   journeyPrev[from]=from;
   while(head<tail){
     var u=journeyQueue[head++],x=u%MW,y=(u/MW)|0;
-    if(u===to||(adjacent&&Math.abs(tx-x)+Math.abs(ty-y)===1)){
+    if(landings?landings.has(u):u===to||(adjacent&&Math.abs(tx-x)+Math.abs(ty-y)===1)){
       var path=[];
       while(u!==from){
         path.push({x:u%MW+.5,y:((u/MW)|0)+.5});
@@ -5910,8 +5963,10 @@ function journeyPath(){
   if(h.x==null)return [];
   var from=I(P.x|0,P.y|0),to=I(h.x|0,h.y|0),memo=journeyNav;
   if(!memo||memo.from!==from||memo.to!==to||G.T>=memo.until){
+    var cover=coverTarget(),route=cover?coverRoute(cover):null;
     journeyNav={from:from,to:to,until:G.T+3,
-      path:journeyRoute(from,to,false)||journeyRoute(from,to,true)||[]};
+      path:cover?(route?route.path:[]):journeyRoute(from,to,false)||journeyRoute(from,to,true)||[],
+      coverBlocked:!!cover&&!route};
   }
   return journeyNav.path;
 }
@@ -6394,6 +6449,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="goodsPut")return goodsPut(el.goodsItem,k==="one"||!!(ev&&ev.shiftKey));
   if(a==="chronicle")return openChronicle();
   if(a==="newsLog")return openChronicle(true);
+  if(a==="findCover")return markCover();
   if(a==="newsPin")return newsPin(k);
   if(a==="hideout"){if(inCave()&&chronicleIs("search")){closePanel();waitToggle()}return}
   if(a==="outside")return goOutside();
@@ -6438,6 +6494,36 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"ctx1":case"ctx2":if(a==="ctx1"&&P.sneak&&CTX[0]&&CTX[0].lb==="문 열기")return pressNearby(0);walkTarget=null;var c=CTX[a==="ctx1"?0:1];if(c&&c.fn){c.fn();CTT=0}else if(c)toast(c.lb);break;
   case"wep":cycleWeapon();break;case"lamp":if(P.eq.off&&IT[P.eq.off.id].burn)lampToggle();else openChar();HC={};hud();break;case"hot":useHot(+k);break;
   case"mood":if(MOODD[k])toast(k+" · "+MOODD[k]);break}}
+// A second finger often gets no browser click. Commit HUD taps on their
+// own release and leave dragging, held attacks and searches to their handlers.
+var hudTaps=new Map();
+function hudTapStart(e,b,a){
+  e.preventDefault();
+  try{b.setPointerCapture(e.pointerId)}catch(_){}
+  var index=a==="ctx1"?0:a==="ctx2"?1:-1;
+  hudTaps.set(e.pointerId,{b:b,a:a,index:index,action:CTX[index],
+    x:e.clientX,y:e.clientY})
+}
+function hudTapEvent(e){
+  var t=hudTaps.get(e.pointerId);
+  if(!t)return;
+  var drag=hyp(e.clientX-t.x,e.clientY-t.y)>15;
+  if(!drag&&e.type==="pointermove")return;
+  hudTaps.delete(e.pointerId);
+  if(drag||e.type!=="pointerup"||!ROOT||STATE!=="play"||PANEL||!P||G.over||t.b.disabled)return;
+  var el=document.elementFromPoint(e.clientX,e.clientY);
+  if(!el||el.closest("[data-a]")!==t.b)return;
+  if(t.index>=0){
+    // A turn while the button is down can replace it with another action.
+    findCtx();
+    var now=CTX[t.index],was=t.action;
+    if(!was||!now||was.cell!==now.cell||was.lb!==now.lb)return
+  }
+  var prior=P.act;
+  act(t.a,t.b,e);
+  // A held stick must not immediately abort a deliberate timed action.
+  if(P&&P.act&&!prior&&JS.on)dropStickTouch()
+}
 function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
   '<div class="sh" id="svhud">'+
   '<div id="svRock" hidden><div><b id="svRockLabel"></b><span id="svRockHint"></span></div><button id="svRockDelay" data-a="rockDelay" aria-pressed="false" aria-label="돌주머니로 4초 뒤 유인하기 · 돌 2개, 베 조각 1개" title="돌주머니 · 착지 4초 뒤에 소리가 나요 (0)"><strong><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="11" r="7.2"/><path d="M8 1.4h4M10 7v4l3 1.8M16.2 3.2l1 1"/></svg><i id="svDelayTime">4초 뒤</i><kbd>0</kbd></strong><small><i>돌 2</i> · <i>베 1</i></small></button><button data-a="rockCancel">취소</button><button id="svRockGo" data-a="rockThrow" disabled>던지기</button></div>'+
@@ -6452,12 +6538,20 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
   ROOT.addEventListener("pointercancel",lift,true);
   var lastPressed=null;
   ROOT.addEventListener("pointerdown",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");lastPressed=b;if(!b||!ROOT.contains(b)||b.disabled)return;var a=b.getAttribute("data-a");
+    var hudTouch=ev.pointerType==="touch"&&!PANEL&&b.closest("#svhud,#svpeek")&&!b.closest(".svscroll");
+    if(hudTouch){
+      lastPressed=null; // Ignore a later compatibility click.
+      if(hand.touch)hand.touch.moved=true;
+      if(fpDrag&&!fpDrag.mouse)fpDrag.shared=true
+    }
     if(a==="ctx1"&&ev.button===0&&!PANEL&&!P.act&&CTX[0]&&CTX[0].box){
       lastPressed=null;ev.preventDefault();goodsPress(CTX[0],ev.pointerId);return
     }
     if(a==="atk"){ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(e){}ATKH=true;ATKID=ev.pointerId;act(a,b,ev);return}
-    if(a!=="shove"&&a!=="run"&&a!=="sneak")return;ev.preventDefault();act(a,b,ev)});
-  ROOT.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(!b||!ROOT.contains(b)||b.disabled)return;var a=b.getAttribute("data-a");if(ev.detail!==0&&(b!==lastPressed||a==="atk"||a==="run"||a==="shove"||a==="sneak"))return;act(a,b,ev)});
+    if(a==="shove"||a==="run"||a==="sneak"){ev.preventDefault();act(a,b,ev);return}
+    if(hudTouch)hudTapStart(ev,b,a)
+  });
+  ROOT.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(!b||!ROOT.contains(b)||b.disabled)return;var a=b.getAttribute("data-a");if((ev.detail!==0||ev.pointerType==="touch")&&(b!==lastPressed||a==="atk"||a==="run"||a==="shove"||a==="sneak"))return;act(a,b,ev)});
   ROOT.addEventListener("pointerdown",function(ev){if(!(ev.target.closest&&ev.target.closest(".cm,[data-a=it]"))){var m=ROOT.querySelector(".cm");if(m){m.remove();CMI=-1}}},true);
   function atkUp(ev){if(ev.pointerId===ATKID){ATKH=false;ATKID=-1}}ROOT.addEventListener("pointerup",atkUp);ROOT.addEventListener("pointercancel",atkUp);
   ROOT.addEventListener("touchmove",function(ev){if(!(ev.target.closest&&ev.target.closest(".svscroll,.scr,#svtrip")))ev.preventDefault()},{passive:false});
@@ -6603,6 +6697,7 @@ function packDraw(){
 function selectGoal(forRoute){
   if(lesson)return lessonGoal();
   var trail=trailGoal(),pin=G.ev.pin;
+  if(pin&&pin.coverCell!=null)return {x:pin.x,y:pin.y,title:pin.label,detail:"가구 가까이에서 숨기를 누르세요."};
   if(pin)return {x:pin.x,y:pin.y,title:pin.label,detail:trail?trail.title+" · "+trail.detail:"지도를 열면 목적지를 바꿀 수 있어요"};
   if(trail)return trail;
   if(inCave())return {title:"지하 동굴",detail:"지도를 열어 돌아갈 계단을 찾아보세요.",quiet:true};
@@ -6615,6 +6710,17 @@ function selectGoal(forRoute){
 }
 function visitPin(){
   var p=G.ev.pin;
+  // Arrival is the act of hiding. Keep the compass while looking for the
+  // right side of the furniture, including after an interrupted entry.
+  if(p&&p.coverCell!=null){
+    var valid=coverTarget();
+    if(valid)journeyPath();
+    if(!valid||journeyNav&&journeyNav.coverBlocked){
+      delete G.ev.pin;journeyNav=null;HUDT=CTT=0;
+      toast("이곳에는 숨을 수 없어요. 지도에서 다른 곳을 찾으세요.","bad")
+    }
+    return
+  }
   if(p&&hyp(p.x-P.x,p.y-P.y)<1.48&&los(P.x,P.y,p.x,p.y)){
     if(!inCave()&&p.page===3&&!(codexState().found&8)){
       if(!p.atStairs)toast("북문 계단에 도착했어요. 내려가면 증언까지 안내해요.","good");
@@ -6634,7 +6740,7 @@ function mapTools(){
   if(inCave())return caveMapTools(extra);
   return '<div class="map-side svscroll"><h3 class="map-start">길 안내'+(countryActive()?'<button data-a="outside">성 밖 ↓</button>':'')+'</h3>'+
     '<div class="map-tabs">'+
-    (pin?'<button data-a="mapClear">표식 지우기</button>':'')+'<button data-a="mapHome">나의 집</button><button data-a="caveStairs">지하 동굴</button>'+extra+'</div>'+
+    (pin?'<button data-a="mapClear">표식 지우기</button>':'')+'<button data-a="mapHome">나의 집</button>'+(hiding()?'':'<button data-a="findCover">가까운 은신처</button>')+'<button data-a="caveStairs">지하 동굴</button>'+extra+'</div>'+
     (pin?'<button class="map-pin" data-ink="goal" aria-label="표식 확대"><span>◆ '+escH(pin.label)+'　'+Math.ceil(hyp(pin.x-P.x,pin.y-P.y))+' m</span><b>확대</b></button>':'')+(G.ev.trip?routeButton("map","›"):"")+newsMap()+courierNews()+fieldReport()+codexMap()+trailMap()+discoveryMap()+settlersButton()+districtJournalHTML()+atlasList()+'</div>'
 }
 function pinTo(x,y,label){
@@ -9140,7 +9246,7 @@ function handKey(e,down){
     var primary=(k===" ")===classic;
     combatPress(primary);if(primary)ATKH=true
   }else if(k==="e"){
-    if(classic)doNearby(0);else hand.eAt=performance.now()||.1
+    if(classic)pressNearby(0);else hand.eAt=performance.now()||.1
   }else if(k==="q"){
     if(classic)doNearby(1);else voice()
   }else if(k==="g")pressNearby(1);
@@ -9225,6 +9331,7 @@ function endStickPointer(e){
 }
 function beginStickPointer(e){
   if(e.pointerType!=="touch")return;
+  if(e.isPrimary)hudTaps.clear();
   // Recover an abandoned contact before assigning its replacement. A real
   // second thumb can still be holding the other control.
   var t=hand.touch,d=fpDrag;
@@ -9261,6 +9368,8 @@ function endNativeTouch(e){
   }
 }
 function interruptGestures(){
+  hudTaps.clear();
+  if(FOCUS.touch)fightReset();
   if(hordeAiming())lureOff();
   dropStickTouch();cameraCancel();
   if(fpDrag&&!fpDrag.mouse)fpReset()
@@ -9269,6 +9378,9 @@ function bindStickGuards(enabled){
   var bind=enabled?"addEventListener":"removeEventListener";
   var opt={capture:true,passive:true};
   window[bind]("pointerdown",beginStickPointer,opt);
+  ["pointermove","pointerup","pointercancel","lostpointercapture"].forEach(function(type){
+    window[bind](type,hudTapEvent,opt)
+  });
   ["pointerup","pointercancel","lostpointercapture"].forEach(function(type){
     window[bind](type,endStickPointer,opt)
   });
@@ -9282,7 +9394,7 @@ function bindStickGuards(enabled){
 }
 function canvasTouch(e,p){
   var t=hand.touch=contactOrigin(e,p);
-  t.left=p[0]<CW*.5;t.t=performance.now();t.moved=!!FOCUS.touch
+  t.left=p[0]<CW*.5;t.t=performance.now();t.moved=!!(FOCUS.touch||hudTaps.size)
 }
 function fieldTouchDown(e,p){
   if(e.pointerType==="mouse")return false;
@@ -10129,7 +10241,8 @@ function visionSources(nk){
 }
 function visionCast(){
   VST++;
-  var px=P.x,py=P.y,nk=nightK(),fog=wxK()==="fog",rain=wxK()==="rain";
+  var seat=hideObject(),px=seat?seat.x+.5:P.x,py=seat?seat.y+.5:P.y;
+  var nk=nightK(),fog=wxK()==="fog",rain=wxK()==="rain";
   var weather=skyId()==="sDust"&&skyOutside()?.56:fog?.51:rain?.8:1,focus=fightFocused(),scout=profession("scout");
   var reach=Math.max((15-nk*10.3)*weather,lightR()+1.8);
   var cone=(focus?1.19:1.81)+(scout?.13:0)-(P.fear>77?.13:0);
@@ -11852,6 +11965,7 @@ function peekOn(k){
   if(!view||!lootReach(k%MW+.5,(k/MW|0)+.5,1.75))return;
   resetControls();kineticsReset();
   startAct("문틈 엿보기",5,peekOff,{peek:view});
+  if(lesson&&k===countryCell(lesson.map.exit))lesson.peeked=true;
   startListening();
   if(ROOT)ROOT.classList.add("peeking")
 }
@@ -15491,7 +15605,7 @@ function chronicleWarn(c,e){
     if(P.sleep)wake("멀리 군화 소리가 들려요.");
     sfx("horn",.68);
     chronicleNote(time+" 수색 예고 · 옷장이나 침대 밑에 숨거나 북문 동굴로 피하세요.");
-    toast(time+" 가택 수색 · 옷장, 침대 밑, 북문 동굴에 숨으세요.","bad")
+    toast(time+" 가택 수색 · "+(inCave()?"동굴에서 철수를 기다리세요.":"지도에서 가까운 은신처를 찾으세요."),"bad")
   }else if(chronicleDef(e.id).danger)toast(time+" · "+name+" 예고","bad")
 }
 function chronicleBegin(c,key,entry){
@@ -16665,7 +16779,7 @@ function dispatchStory(e,active,side){
     if(inCave()){
       text="수색대는 지하로 따라오지 않아요. "+chapterAt(e.end)+"에 철수할 때까지 지하의 악귀를 경계하세요.";
       if(current)cta='<button class="dispatch-go" data-a="hideout">동굴에서 4배속 대기</button>'
-    }else cta=newsRoute("cave","동굴 피신로 표시")
+    }else cta='<div class="shelter-actions">'+(hiding()?'':'<button data-a="findCover">가까운 은신처</button>')+newsRoute("cave","동굴 피신로 표시")+'</div>'
   }else if(current&&!side){
     small=townQuiet(active);
     if(a.scene&&active.point&&!active.collected&&!inCave())cta=newsRoute("main","현장 위치 표시");
@@ -18300,6 +18414,43 @@ function hideReach(o){
 }
 function hiding(){return !!(P&&P.haven&&G&&!G.over)}
 function hideObject(){return hiding()?OB[oid[P.haven.cell]]||null:null}
+// Search once, on request, for the closest usable floor square next to
+// known furniture. Never route into a locked house or through its window.
+function coverTarget(){
+  var p=G.ev.pin;
+  if(!p||p.coverCell==null||inCave())return null;
+  var o=OB[oid[p.coverCell]];
+  return o&&I(o.x,o.y)===p.coverCell&&hidePlace(o)?o:null
+}
+function coverRoute(only){
+  if(!G||!P||lesson||inCave()||G.over)return null;
+  var from=countryCell(P),spots=new Map();
+  function consider(o){
+    if(!hidePlace(o))return;
+    var k=I(o.x,o.y),room=bid[k];
+    if(!seen[k]&&room!==G.home)return;
+    for(var i=0;i<4;i++){
+      var v=k+D8[i][0]+MW*D8[i][1];
+      if(bid[v]===room&&!solid(v)&&!isDoorish(st[v])&&!spots.has(v))spots.set(v,o)
+    }
+    if(hideReach(o)&&!spots.has(from))spots.set(from,o)
+  }
+  if(only)consider(only);else OB.forEach(consider);
+  if(!spots.size)return null;
+  var path=journeyRoute(from,-1,false,spots);
+  if(!path)return null;
+  var o=spots.get(path.length?countryCell(path[path.length-1]):from);
+  return {o:o,path:path}
+}
+function markCover(){
+  if(!G||!P||lesson||inCave()||G.over||hiding())return;
+  var route=coverRoute();
+  if(!route)return toast("알고 있는 은신처까지 갈 수 없어요. 문이 막혔는지 확인하세요.","bad");
+  var o=route.o;
+  G.ev.pin={x:o.x+.5,y:o.y+.5,label:"은신처 · "+(o.t==="bed"?"침대 밑":"옷장"),coverCell:I(o.x,o.y)};
+  journeyNav=null;CTT=HUDT=0;
+  openMap()
+}
 function hideWitness(){
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
@@ -18313,7 +18464,22 @@ function hideWitness(){
 function offerHide(o,A){
   if(!hideReach(o))return;
   var a={lb:o.t==="bed"?"침대 밑에 숨기":"옷장에 숨기",ic:"◒",hide:true,fn:function(){enterHide(o)}};
-  if(chronicleIs("search")||P.sneak||lesson&&drillCover(lesson))A.unshift(a);else A.push(a)
+  if(chronicleIs("search")||P.sneak||lesson&&drillCover(lesson)||coverTarget()===o)A.unshift(a);else A.push(a)
+}
+// A sheltered viewer looks out into the room, instead of continuing to
+// look at the back of the cupboard. Choose a visible entrance only once.
+function coverAngle(o){
+  var b=BL[bid[I(o.x,o.y)]],angle=Math.atan2(P.y-o.y-.5,P.x-o.x-.5),best=Infinity;
+  if(lesson&&b.id===G.home)return Math.atan2(54.5-o.y-.5,40.35-o.x-.5);
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    var k=I(x,y),s=st[k];
+    if(s!==DOOR&&s!==DOORO&&s!==DOORB)continue;
+    var d=hyp(x-o.x,y-o.y);
+    if(d<best&&visionClear(o.x+.5,o.y+.5,x,y)){
+      angle=Math.atan2(y-o.y,x-o.x);best=d
+    }
+  }
+  return angle
 }
 function enterHide(o){
   if(!P||G.over||PANEL||P.sleep||P.act||hiding()||!hideReach(o))return;
@@ -18325,11 +18491,9 @@ function enterHide(o){
     if(actor!==P||!hideReach(o)||P.grabT>0||G.over)return;
     if(hideWitness())return toast("눈이 마주쳤어요. 먼저 몸을 가리세요.","bad");
     resetControls();P.bub=null;P.run=P.lampOn=false;P.sneak=true;
+    if(G.ev.pin&&G.ev.pin.coverCell!=null){delete G.ev.pin;journeyNav=null}
     P.haven={cell:k,kind:o.t,entered:G.T};
-    if(fpActive()){
-      fpPitch=0;
-      P.fa=lesson&&bid[k]===G.home?Math.atan2(54.5-o.y-.5,40.35-o.x-.5):Math.atan2(P.y-o.y-.5,P.x-o.x-.5)
-    }
+    fpPitch=0;P.fa=coverAngle(o);
     if(lesson&&drillCover(lesson)){
       lesson.sweep.last=bed?lesson.map.bed:lesson.map.closet;
       startListening()
@@ -18340,14 +18504,14 @@ function enterHide(o){
   })
 }
 function hideRefresh(){
-  CTT=HUDT=VT=0;findCtx();
+  CTT=HUDT=VT=0;computeVis();findCtx();
   if(ROOT)hud()
 }
 function leaveHide(){
   if(!hiding())return;
   var o=hideObject();delete P.haven;fpPitch=0;
   resetControls();P.sneak=true;P.run=false;
-  if(o)P.fa=Math.atan2(P.y-o.y-.5,P.x-o.x-.5);
+  if(o&&!fpActive())P.fa=Math.atan2(P.y-o.y-.5,P.x-o.x-.5);
   foleyPlay("cloth",null,null,.52,1.12,"hide",.16);
   hideRefresh()
 }
@@ -18358,10 +18522,17 @@ function hideTick(){
   if(!o||o.t!==h.kind||!hideReach(o)){
     leaveHide();toast("여기는 더 숨을 수 없어요. 자리를 옮기세요.","bad");return
   }
-  var room=bid[h.cell],level=0,troops=false,ev=chronicleEvent();
+  var room=bid[h.cell],level=0,troops=false,ev=chronicleEvent(),watch=false,close=false;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];if(e.dead||e.fall>0)continue;
     var d=hyp(e.x-o.x-.5,e.y-o.y-.5),same=bid[I(e.x|0,e.y|0)]===room;
+    // The eye is in the furniture. The player's original standing point
+    // is the place that will be exposed, sometimes on the other side of a jamb.
+    var gap=hyp(e.x-P.x,e.y-P.y);
+    if(gap<=12&&!(e.stun>0||e.scare>0)){
+      if(!watch&&watchesPosition(e,gap,sightR(e)))watch=true;
+      if(gap<1.65&&meleeClear(e.x,e.y,P.x,P.y))close=true
+    }
     if(!same&&d>5)continue;
     if(e.drill&&same)troops=true;
     if(e.raid&&same&&ev&&ev.raid){
@@ -18376,7 +18547,25 @@ function hideTick(){
     chronicleNote((o.t==="bed"?"침대 밑에서":"옷장 안에서")+" 숨을 죽였다. 수색대가 방을 지나갔다.")
   }
   if(h.level>=3&&level<3)h.receding=G.T+GMS*3;
-  h.inside=troops;h.level=level
+  h.inside=troops;h.level=level;
+  var old=h.cue,drill=lesson&&lesson.sweep&&!lesson.sweep.skipped&&!lesson.out&&room===G.home;
+  var tight=watch||close||level>=3;
+  // A brief turn through a blind arc, or just one guard leaving, does
+  // not mean the room is clear. This clock stops with the simulation.
+  if(tight)h.checked=true;
+  if(tight||level>1)h.quietSince=null;
+  else if(h.checked&&h.quietSince==null)h.quietSince=G.T;
+  var silent=h.quietSince==null?0:(G.T-h.quietSince)/GMS;
+  if(drill&&lesson.sweep.safe&&!tight)h.cue="clear";
+  else if(watch||close)h.cue="danger";
+  else if(tight||drill||h.checked&&(h.quietSince==null||silent<1.2))h.cue="wait";
+  else if(h.checked&&silent<10)h.cue="clear";
+  else h.cue="still";
+  if(old!==h.cue){
+    HUDT=0;
+    if(h.cue==="danger"||h.cue==="clear")waitSpeed=1;
+    if(!lesson&&h.cue==="clear"&&old)sfx("tock",.48)
+  }
 }
 function hideHud(sh){
   var active=hiding(),bar=$s("svhush");
@@ -18386,16 +18575,60 @@ function hideHud(sh){
   var h=P.haven,n=h.level||0,bed=h.kind==="bed",sound=h.boot?"군화 소리":"발소리";
   var note=n===4?"바로 앞에서 "+sound+"가 나요":n===3?h.inside?"로마군이 방 안을 살펴요":"방 안에 누군가 있어요":
     h.receding>G.T?"발소리가 멀어져요":n===2?"문밖에서 "+sound+"가 나요":n===1?"멀리서 "+sound+"가 나요":"주변이 조용해요";
-  if(lesson&&drillCover(lesson)&&!n)note="귀를 기울여 기다려요";
-  setTxt("svhushSpot",bed?"침대 밑":"옷장 안");setTxt("svhushEar",note);
+  var cue=h.cue||"still",status=bed?"침대 밑":"옷장 안";
+  if(cue==="danger"){status+=" · 위험";note="나오면 들킬 수 있어요"}
+  else if(cue==="wait"){
+    status+=" · 기다리세요";
+    if(n<3)note=h.checked?(n===2?"문밖에 인기척이 있어요":"잠시 더 귀를 기울이세요"):"군화 소리를 들어 보세요"
+  }else if(cue==="clear"){status+=" · 지금이 기회예요";note="방 안이 조용해졌어요"}
+  if(bar.dataset.cue!==cue)bar.dataset.cue=cue;
+  setTxt("svhushSpot",status);setTxt("svhushEar",note);
+  drawCoverEar(h,cue);
   if(bar.dataset.level!==String(n))bar.dataset.level=n;
   setTxt("svhushTime",waitSpeed===1?"4배속 대기":"보통 속도");
   var el=$s("svstl");
   el.dataset.tracking="1";
   setHtml("svstl",'<b class="cool">숨죽이는 중</b><small>'+(h.inside?"수색 중":n>=3?"아주 가까움":"은신 중")+'</small>')
 }
+// Recent footfalls stay on the floor when the viewer turns. This small
+// instrument updates on HUD ticks only. No scene scans or new sound events.
+var coverSounds=new WeakMap();
+function coverBearing(dx,dy){
+  return fpActive()?angD(Math.atan2(dy,dx),P.fa)-Math.PI/2:Math.atan2((dx+dy)*.5,dx-dy)
+}
+function drawCoverEar(h,cue){
+  var button=$s("svhushListen");
+  if(!button)return;
+  var canvas=button.firstElementChild,q=canvas.getContext("2d"),steps=coverSounds.get(h);
+  var survey=listenState.left>0,quiet=!!(stillView&&stillView.matches);
+  button.classList.toggle("listening",survey);
+  q.clearRect(0,0,96,96);
+  q.save();q.translate(48,48);q.lineCap="round";
+  var c=cue==="danger"?"#ff997d":cue==="clear"?"#8eedc8":"#f6d193";
+  q.strokeStyle=c;q.lineWidth=2;
+  for(var i=0;i<24;i++){
+    q.globalAlpha=i%6?.25:.68;
+    q.beginPath();q.moveTo(0,-39);q.lineTo(0,i%6?-41:-45);q.stroke();
+    q.rotate(Math.PI/12)
+  }
+  if(survey){
+    q.globalAlpha=.92;q.strokeStyle="#9df5d9";q.lineWidth=2.5;
+    q.beginPath();q.arc(0,0,31,-Math.PI/2,Math.PI*(listenState.left*.4-.5));q.stroke()
+  }
+  if(steps){
+    var o=hideObject();
+    for(var step of steps){
+      var age=(G.T-step.at)/GMS;
+      if(age<0||age>=1.35)continue;
+      var a=coverBearing(step.x-o.x-.5,step.y-o.y-.5);
+      q.lineWidth=6;q.globalAlpha=(quiet?.85:1-age/1.35)*(.65+.35*step.power);
+      q.strokeStyle=c;q.beginPath();q.arc(0,0,40,a-.26,a+.26);q.stroke()
+    }
+  }
+  q.restore()
+}
 function hideControls(){
-  return '<div id="svhush" hidden><div class="hush-copy"><i aria-hidden="true">'+sigil("ear")+'</i><div><b id="svhushSpot"></b><span id="svhushEar"></span></div></div>'+
+  return '<div id="svhush" hidden><div class="hush-copy"><button id="svhushListen" data-a="survey" aria-label="발소리 방향 살피기" title="주변 살피기 (Y)"><canvas width="96" height="96" aria-hidden="true"></canvas>'+sigil("ear")+'</button><div><b id="svhushSpot"></b><span id="svhushEar"></span></div></div>'+
     '<button data-a="pace"><span id="svhushTime"></span><kbd>T</kbd></button><button data-a="emerge">나오기<kbd>E</kbd></button></div>'
 }
 function hideInput(k,e,down){
@@ -19413,7 +19646,7 @@ function fpBind(){
     if(fpDrag)return;
     fpDrag=contactOrigin(e,p);
     fpDrag.mouse=mouse;fpDrag.right=mouse&&e.button===2;
-    fpDrag.shared=!mouse&&!!(hand.touch||FOCUS.touch);
+    fpDrag.shared=!mouse&&!!(hand.touch||FOCUS.touch||hudTaps.size);
     fpDrag.dx=fpDrag.dy=fpDrag.dist=0;
     if(fpDrag.right&&!hiding()){FOCUS.right=true;FOCUS.angle=P.fa}
   },true);
@@ -19627,6 +19860,11 @@ function footSignal(e,g,side){
   if(distance>=radius)return;
   var power=1-.64*distance/radius;
   if(hidden&&distance<8){
+    // Save an audible footfall, never a live reference to a moving enemy.
+    var steps=coverSounds.get(P.haven);
+    if(!steps){steps=[];coverSounds.set(P.haven,steps)}
+    if(steps.length===6)steps.shift();
+    steps.push({x:x,y:y,at:G.T,power:power});
     // A brief glint on the side we heard. No bearings for inaudible steps.
     var hud=$s("svhush");
     if(hud){

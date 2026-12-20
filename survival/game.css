@@ -2186,3 +2186,31 @@ body.svon nav{display:none}
  #sv .final-body h2{margin:5px 0 7px}
  #sv .final-body .witness-tail{margin:8px auto;line-height:1.5}
 }
+
+/* The shelter dial follows the same camera as the sound mix. */
+#sv #svpan .shelter-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+#sv #svpan .shelter-actions button{margin:0;padding:10px 12px}
+#sv #svpan .shelter-actions button[data-a=findCover],#sv #svpan .map-tabs button[data-a=findCover]{color:#b9e7d6;border-color:#76b39e;background:#244740}
+#sv #svhush{--cue:#efd4a2;--rim:#ae916c8c;border-color:var(--rim);padding:7px 10px;gap:9px;border-radius:8px;background:linear-gradient(110deg,#172521f7,#11181af5)}
+#sv #svhush .hush-copy{min-width:238px;gap:10px}
+#sv #svhush .hush-copy b{color:var(--cue);font-size:13px;font-weight:700;letter-spacing:-.015em}
+#sv #svhush .hush-copy span{font-size:14px}
+#sv #svhush button{min-height:43px;font-size:14px;border-radius:5px}
+#sv #svhush #svhushListen{display:grid;place-items:center;border:none;color:var(--cue);width:48px;height:48px;padding:0;border-radius:50%;background:#080e1066}
+#sv #svhush #svhushListen.listening{background:#23584d70}
+#sv #svhush #svhushListen :is(svg,canvas){grid-area:1/1;pointer-events:none}
+#sv #svhush #svhushListen canvas{width:48px;height:48px}
+#sv #svhush #svhushListen svg{width:23px;height:23px}
+#sv #svhush[data-cue=danger]{--cue:#ffad92;--rim:#e29172bf;background:linear-gradient(105deg,#391e1af7,#201d1dfa)}
+#sv #svhush[data-cue=danger] button[data-a=emerge]{background:#593331;color:#ffdfcc;border-color:#ec9c80aa}
+#sv #svhush[data-cue=wait] button[data-a=emerge]{background:#483b2e;color:#ffe1af}
+#sv #svhush[data-cue=clear]{--cue:#aff3d9;--rim:#91d6bdab;background:linear-gradient(105deg,#143831f7,#111d1cf5)}
+#sv #svhush[data-cue=clear] button[data-a=emerge]{background:#ade6cf;color:#142d24}
+@container (max-width:740px) or (max-height:440px){
+  #sv #svhush{padding:4px 7px;gap:7px}
+  #sv #svhush .hush-copy{min-width:206px;gap:6px}
+  #sv #svhush .hush-copy b{font-size:12px}
+  #sv #svhush button,#sv #svhush .hush-copy span{font-size:13px}
+  #sv #svhush button{min-height:40px}
+  #sv #svhush #svhushListen,#sv #svhush #svhushListen canvas{width:44px;height:44px}
+}

@@ -1308,6 +1308,73 @@ console.log('all combat checks passed');
     console.log("Beds, wardrobes, interrupted entry, real patrol passage, cover save and release passed")
   }
   testHiding();
+  function testShelterGuide(){
+    const oldOpen=openMap;
+    openMap=()=>{};
+    try{
+      for(const seed of [1,37,420,1921,4410,50000]){
+        setup={job:"scout",risk:"normal",trait:"plain",death:"legacy",view:seed%2?"first":"quarter"};
+        newGame("d40",seed);EN=[];GI=[];NZ=[];PANEL=null;seen.fill(0);
+        // The player knows home. Unseen neighbouring houses cannot be selected.
+        const b=BL[G.home],door=[];
+        for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){
+          const k=I(x,y);
+          if(st[k]===DOOR||st[k]===DOORO)door.push(k)
+        }
+        assert(door.length);
+        const k=door[0],outside=[k+1,k-1,k+MW,k-MW].find(j=>bid[j]<0&&!solid(j));
+        assert(outside);
+        P.x=outside%MW+.5;P.y=(outside/MW|0)+.5;
+        door.forEach(k=>{st[k]=DOOR;lck[k]=1});
+        assert.equal(coverRoute(),null,"locked door");
+        door.forEach(k=>{lck[k]=0;bhp[k]=100});
+        assert.equal(coverRoute(),null,"barricade");
+        door.forEach(k=>bhp[k]=0);
+        G.fires=[{b:G.home}];assert.equal(coverRoute(),null,"fire");G.fires=[];
+        markCover();
+        assert(coverTarget()&&coverTarget().b===b.id);
+        const way=journeyPath();
+        assert(way.length&&way.some(p=>countryCell(p)===k));
+        const pin=G.ev.pin.coverCell;
+        saveGame();loadGame(hasSave());sessionStart(false);
+        assert.equal(G.ev.pin.coverCell,pin);
+        const target=coverTarget();
+        for(const p of way){
+          const v=countryCell(p);
+          if(st[v]===DOOR)st[v]=DOORO;
+          assert(!solid(v));P.x=p.x;P.y=p.y;visitPin();
+          assert(G.ev.pin,"walking close must not dismiss the shelter")
+        }
+        assert(hideReach(target));
+        P.fa=Math.atan2(target.y+.5-P.y,target.x+.5-P.x);
+        findCtx();assert(CTX[0]?.hide&&CTX[0].cell===pin);
+        pressNearby(0);cancelAct();assert(coverTarget()===target);
+        enterHide(target);finishTask();assert(hiding()&&!G.ev.pin);
+        hideTick();assert.equal(P.haven.cue,"still");
+        const pos=countryCell(P);
+        const approach=[1,-1,MW,-MW].map(n=>pos+n).find(v=>!solid(v)&&bid[v]===b.id);
+        assert(approach);
+        const guard=spawnE("archer",approach%MW+.5,(approach/MW|0)+.5,"go");
+        guard.fa=Math.atan2(P.y-guard.y,P.x-guard.x);
+        assert(watchesPosition(guard,1,10)&&!canSee(guard,1,10));
+        waitSpeed=4;hideTick();assert.equal(waitSpeed,1);assert.equal(P.haven.cue,"danger");
+        guard.fa+=Math.PI;hideTick();assert.notEqual(P.haven.cue,"clear");
+        EN=[];hideTick();G.T+=GMS*.8;hideTick();assert.equal(P.haven.cue,"wait");
+        // A second guard enters while we are listening. Require another full lull.
+        EN=[guard];hideTick();G.T+=GMS;EN=[];hideTick();assert.equal(P.haven.cue,"wait");
+        G.T+=GMS*1.3;hideTick();assert.equal(P.haven.cue,"clear");
+        saveGame();loadGame(hasSave());sessionStart(false);assert.equal(P.haven.cue,"clear");
+        const first=fpActive();P.fa=.91;
+        if(first)assert(Math.abs(Math.cos(coverBearing(Math.cos(P.fa),Math.sin(P.fa))))<1e-6);
+        leaveHide();assert(P.sneak&&(!first||P.fa===.91));
+        G.ev.pin={coverCell:pin,x:pin%MW+.5,y:(pin/MW|0)+.5};
+        G.fires=[{b:G.home}];visitPin();assert(!G.ev.pin)
+      }
+    }finally{openMap=oldOpen}
+    console.log("Known shelters, locked doors, fire, arrival, interrupted entry, two guards and saved exit cues passed")
+  }
+  testShelterGuide();
+
 
 
   function testRoads(){
@@ -1497,6 +1564,42 @@ console.log('all combat checks passed');
     OPT.turnTouch=gain;fpPitch=0
   }
   testDualLook();
+  function testHudTaps(){
+    reset();resetControls();PANEL=null;STATE="play";
+    const oldRoot=ROOT,hit=document.elementFromPoint;
+    const button={setPointerCapture(){},closest(){return this}};
+    const tap={pointerId:12,clientX:230,clientY:104,preventDefault(){}};
+    const release={...tap,type:"pointerup"};
+    const door=I(51,50);
+    st[door]=DOOR;lck[door]=0;P.sneak=true;findCtx();
+    ROOT={};document.elementFromPoint=()=>button;
+    try{
+      hudTapStart(tap,button,"ctx1");
+      hudTapEvent({...tap,type:"pointermove",clientX:260});
+      hudTapEvent(release);assert(!P.act);
+      hudTapStart(tap,button,"ctx1");
+      hudTapEvent({...tap,type:"pointercancel"});hudTapEvent(release);
+      assert(!P.act&&!hudTaps.size);
+      hudTapStart(tap,button,"ctx1");
+      st[door]=DOORO;hudTapEvent(release);
+      assert.equal(st[door],DOORO);
+      st[door]=DOOR;findCtx();hudTapStart(tap,button,"ctx1");
+      canvasTouch({pointerId:7},[CW*.25,130]);
+      assert(hand.touch.moved);
+      moveStick(hand.touch,[CW*.25,80]);assert(JS.on);
+      hudTapEvent({...release,pointerId:7});assert(JS.on&&!P.act);
+      hudTapEvent(release);
+      assert(P.act&&!JS.on&&!hand.touch&&!hudTaps.size);
+      assert.equal(P.act.lb,"문을 살며시 여는 중");
+      hudTapStart(tap,button,"survey");
+      FOCUS.touch={auto:true};ATKH=true;interruptGestures();
+      assert(!FOCUS.touch&&!ATKH&&!hudTaps.size)
+    }finally{
+      ROOT=oldRoot;document.elementFromPoint=hit;resetControls()
+    }
+    console.log("Independent touch controls, changed targets, quiet door and rotation cancellation passed")
+  }
+  testHudTaps();
   function testHarbourLesson(){
     const keys=[SKEY,SKEY+"-previous",RKEY],snapshot=()=>keys.map(k=>localStorage.getItem(k));
     const original=snapshot();
@@ -1914,6 +2017,39 @@ console.log('all combat checks passed');
 
   testDamagedTown();
   testHideLesson();
+  function testLessonDetours(){
+    for(const view of ["first","quarter"]){
+      STATE="title";startLesson(view);
+      P.x=38.5;P.y=52.5;P.fa=Math.PI;
+      enterHide(OB[oid[countryCell(lesson.map.bed)]]);
+      ticks(.8,.04);
+      assert(hiding()&&!lesson.sweep&&!lesson.target&&lesson.key.includes("emerge"));
+      leaveHide();ticks(.16,.04);
+      assert.equal(lesson.target,lesson.chest);
+      exitLesson();
+      for(const [x,y,dx,dy] of [[38,51,0,1],[42,51,0,1],[40,57,0,-1],[44,52,-1,0],[44,56,-1,0]]){
+        startLesson(view);
+        P.x=x+.5+dx;P.y=y+.5+dy;P.fa=Math.atan2(-dy,-dx);
+        assert(!hitsSolid(P.x,P.y,.238)&&fortClimbEnd(I(x,y)));
+        fortWindowJob(I(x,y),"cross");ticks(1.92,.04);
+        assert(lesson.out&&lesson.stage===7&&EN.length===1&&cnt("stone")===3);
+        startListening();P.sneak=true;
+        // Follow the displayed marker, including turns around the house.
+        for(let i=0;i<600&&!codexAtDock();i++){
+          const t=lesson.target,angle=Math.atan2(t.y-P.y,t.x-P.x);
+          P.fa=angle;guidedStride(.1*Math.cos(angle),.1*Math.sin(angle));
+          if(i%4===0)findCtx();
+          lessonTick(.06);
+        }
+        assert(codexAtDock()&&lesson.stage===8&&CTX[0].fn===codexBoard);
+        assert.equal(EN.length,1);assert.equal(cnt("stone"),3);
+        exitLesson()
+      }
+    }
+    STATE="play";reset();resetControls();
+    console.log("Early hiding, five window exits, marker-guided routes and immediate boarding passed")
+  }
+  testLessonDetours();
   function testDoorSlit(){
     for(const view of ["first","quarter"]){
       STATE="title";startLesson(view);
@@ -1921,10 +2057,12 @@ console.log('all combat checks passed');
       lesson.map.box.inv=[];P.sneak=true;
       P.x=43.48;P.y=54.5;P.fa=0;
       findCtx();assert.equal(CTX[0].lb,"문 열기");
-      assert.equal(CTX[1].lb,"문틈 엿보기");pressNearby(1);
+      assert.equal(CTX[1].lb,"문틈 엿보기");lessonGuide();
+      assert.equal(lesson.key,"#svctx2");pressNearby(1);
       assert(doorPeeking()&&doorPeeking().axis===0&&listenState.left>4);
       ticks(.24,.04);assert.equal(st[k],DOOR);assert.equal(P.x,43.48);
       assert(!los(P.x,P.y,45.5,54.5));assert.equal(P.fa,0);
+      assert(lesson.peeked&&lesson.key==="#svctx1");
       st[k]=DOORO;ticks(.12,.04);assert(!P.act);
       st[k]=DOOR;P.x=45.5;P.fa=Math.PI;
       peekOn(k);assert(Math.abs(doorPeeking().axis)===Math.PI);
