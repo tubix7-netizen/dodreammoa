@@ -3459,76 +3459,104 @@ function drawHuman(o){
   cx.restore()
 }
 
-var AC=null,MG=null,NB=null,WIND=null,RAIN=null,DRONE=null,BUZZ=null,PANV=0,OPT={snd:1,zoom:1,low:0};
+var AC=null,MG=null,WIND=null,RAIN=null,DRONE=null,BUZZ=null,PANV=0,OPT={snd:1,zoom:1,low:0};
 try{var oo=JSON.parse(localStorage.getItem(OKEY));if(oo)for(var q0 in oo)OPT[q0]=oo[q0]}catch(e){}
 function saveOpt(){foleyMaster();try{localStorage.setItem(OKEY,JSON.stringify(OPT))}catch(e){}}
-function au(){if(!OPT.snd)return null;if(!AC){try{var C=window.AudioContext||window.webkitAudioContext;AC=new C();MG=AC.createGain();MG.gain.value=.55;MG.connect(AC.destination);var len=AC.sampleRate;NB=AC.createBuffer(1,len,AC.sampleRate);var dd=NB.getChannelData(0);for(var i=0;i<len;i++)dd[i]=Math.random()*2-1}catch(e){AC=null}}if(AC&&AC.state==="suspended"){try{AC.resume()}catch(e){}}return AC}
-function tn(f,d,type,v,f2,dl){var a=au();if(!a)return;var t=a.currentTime+(dl||0),o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(outN(a));o.start(t);o.stop(t+d+.05)}
-function nz(d,v,f,q,type,f2,dl){var a=au();if(!a)return;var t=a.currentTime+(dl||0),s=a.createBufferSource(),bq=a.createBiquadFilter(),g=a.createGain();s.buffer=NB;bq.type=type||"bandpass";bq.frequency.setValueAtTime(f,t);if(f2)bq.frequency.exponentialRampToValueAtTime(f2,t+d);bq.Q.value=q||1;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(bq);bq.connect(g);g.connect(outN(a));s.start(t,Math.random()*.5);s.stop(t+d+.05)}
+/* Recorded and modelled sound (see sound-lab/). The files decode after the
+   first tap. A cue whose file is still loading is skipped, never delayed. */
+var SV_SFX={swing:2,rustle:3,harp:6,cricket:2,bird:2},SV_FOLEY={stone:3,wood:3,sand:3,soil:3,leaves:3,rain:3,shards:3,boot:3,drag:2,tread:2,drip:3,bird:4,insect:2};
+var SV_LOOP={"music/title":55.38463,"music/vigil":64,"music/bed":38.4,"music/cave":38.4,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
+var SVA={buf:Object.create(null),wait:Object.create(null),busy:0,warm:false,last:Object.create(null)};
+function svList(){
+  var out=[],k,i;
+  "tap nope pick rustle swing hit crit hurt crack bang door gate shove lunge grab moan poof block bow sling flyby drawbow bowlock eat drink heal craft equip page splash fire chop nail holy lvl horn hum sleep wake dawn night sting step thunder rumble scream drum crash howl bell heart cricket bird bleat rubble scratch gust shutter distantCall glass boom harp".split(" ").forEach(function(n){
+    if(SV_SFX[n])for(i=1;i<=SV_SFX[n];i++)out.push("sfx/"+n+i);else out.push("sfx/"+n)
+  });
+  for(k in SV_FOLEY)for(i=1;i<=SV_FOLEY[k];i++)out.push("foley/"+k+i);
+  "patrol palm brace weight edge open gate close rap bash splinter glass jar tools cloth paper chest hush breath embers water pebbles".split(" ").forEach(function(n){out.push("foley/"+n)});
+  return out
+}
+function svURL(p){var d=window.SV_AUDIO;return d&&d[p]||"survival/audio/"+p+".mp3"}
+function svLoad(p){
+  if(SVA.buf[p])return Promise.resolve(SVA.buf[p]);
+  if(SVA.wait[p])return SVA.wait[p];
+  var a=AC;if(!a||!window.fetch||!window.Promise)return Promise.resolve(null);
+  var job=fetch(svURL(p)).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(function(data){
+    return new Promise(function(ok,bad){var q=a.decodeAudioData(data,ok,bad);if(q&&q.then)q.then(ok,bad)})
+  }).then(function(b){
+    // Skip MP3 padding or silence before the attack so contact sounds stay tight.
+    var d=b.getChannelData(0),end=Math.min(d.length,b.sampleRate*.06|0),lead=0;
+    for(var i=0;i<end;i++)if(Math.abs(d[i])>.0016){lead=Math.max(0,i-24)/b.sampleRate;break}
+    if(p.indexOf("music/")===0||p.indexOf("amb/")===0)lead=0;
+    b.svLead=lead;if(SVA.wait[p]===job)SVA.buf[p]=b;return b
+  }).catch(function(){return null}).then(function(b){if(SVA.wait[p]===job)delete SVA.wait[p];return b});
+  SVA.wait[p]=job;return job
+}
+function svFree(p){delete SVA.buf[p];delete SVA.wait[p]}
+function svWarm(){
+  if(SVA.warm||!AC)return;SVA.warm=true;
+  var list=svList();
+  (function pump(){while(SVA.busy<4&&list.length){SVA.busy++;svLoad(list.shift()).then(function(){SVA.busy--;pump()})}})()
+}
+// Pick a numbered take, never the same one twice in a row.
+function svTake(kind,name,count){
+  if(!count)return kind+"/"+name;
+  var key=kind+name,i=1+Math.floor(foleyRand()*count);
+  if(count>1&&i===SVA.last[key])i=i%count+1;
+  SVA.last[key]=i;return kind+"/"+name+i
+}
+function svPlay(p,gain,dest,when,rate){
+  var a=AC,b=SVA.buf[p];if(!a||!b)return null;
+  try{
+    var s=a.createBufferSource(),g=a.createGain();
+    s.buffer=b;if(rate)s.playbackRate.value=rate;g.gain.value=gain;
+    s.connect(g);g.connect(dest||MG);
+    s.onended=function(){s.disconnect();g.disconnect()};
+    s.start(Math.max(a.currentTime,when||0),b.svLead||0);return s
+  }catch(e){return null}
+}
+/* A loop is a file of period + tail seconds. Each pass starts exactly one
+   period after the last, so tails overlap and browsers' MP3 padding never
+   opens a gap. L.g behaves like the old noise loops' gain node. */
+function svLoop(p,dest,level,fade){
+  var a=AC,g=a.createGain(),period=SV_LOOP[p],L={g:g,p:p,next:0,live:[],dead:false,timer:0};
+  g.gain.value=fade?0:level;g.connect(dest);
+  if(fade)g.gain.setTargetAtTime(level,a.currentTime,fade);
+  function tick(){
+    if(L.dead)return;
+    var b=SVA.buf[p];if(!b)return;
+    if(!L.next)L.next=a.currentTime+.05;
+    while(L.next<a.currentTime+1.5){
+      var s=a.createBufferSource(),late=Math.max(0,a.currentTime+.02-L.next);
+      s.buffer=b;s.connect(g);
+      try{s.start(L.next+late,late)}catch(e){}
+      L.live.push(s);if(L.live.length>4)L.live.shift();
+      L.next+=period
+    }
+  }
+  L.stop=function(t60,free){
+    if(L.dead)return;L.dead=true;clearInterval(L.timer);
+    var t=a.currentTime,tc=t60||.05;
+    try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.setTargetAtTime(0,t,tc)}catch(e){}
+    L.live.forEach(function(s){try{s.stop(t+tc*6)}catch(e){}});
+    setTimeout(function(){g.disconnect();if(free)svFree(p)},tc*6000+120)
+  };
+  svLoad(p).then(tick);L.timer=setInterval(tick,400);
+  return L
+}
+function au(){if(!OPT.snd)return null;if(!AC){try{var C=window.AudioContext||window.webkitAudioContext;try{AC=new C({latencyHint:"interactive"})}catch(e){AC=new C()}MG=AC.createGain();MG.gain.value=.55;MG.connect(AC.destination);svWarm()}catch(e){AC=null}}if(AC&&AC.state==="suspended"){try{AC.resume()}catch(e){}}return AC}
 var SFXT={};
-function sfx(k,vol){if(!OPT.snd)return;var now=performance.now();if(SFXT[k]&&now-SFXT[k]<50)return;SFXT[k]=now;vol=vol===undefined?1:vol;var i;try{switch(k){
-case"bleat":tn(387,.21,"triangle",.071*vol,478);tn(471,.42,"triangle",.065*vol,339,.16);tn(930,.26,"sine",.022*vol,708,.16);break;
-case"swing":nz(.16,.22*vol,900,1.2,"bandpass",2400);break;
-case"hit":nz(.12,.5*vol,300,1,"lowpass",120);tn(120,.12,"sine",.35*vol,60);break;
-case"crit":nz(.18,.6*vol,500,1,"lowpass",150);tn(160,.18,"triangle",.4*vol,50);break;
-case"poof":nz(.5,.22*vol,1200,.7,"bandpass",300);tn(660,.25,"sine",.1*vol,1320);break;
-case"hurt":tn(220,.18,"sawtooth",.16*vol,110);nz(.15,.3*vol,500,1,"lowpass");break;
-case"moan":nz(.9,.12*vol,260,6,"bandpass",160);tn(70,.9,"sawtooth",.05*vol,55);break;
-case"door":tn(180,.08,"square",.07*vol,140);nz(.18,.2*vol,700,2,"bandpass",400);break;
-case"gate":tn(90,.4,"sawtooth",.08*vol,60);nz(.5,.25*vol,300,2,"bandpass",180);break;
-case"bang":nz(.2,.6*vol,180,1,"lowpass",80);tn(80,.2,"sine",.4*vol,45);break;
-case"crack":nz(.25,.42*vol,1500,1,"highpass",600);break;
-case"glass":for(i=0;i<4;i++)tn(1800+Math.random()*1800,.15,"triangle",.06*vol,0,i*.03);break;
-case"pick":tn(660,.06,"sine",.15,990);tn(990,.08,"sine",.12,0,.05);break;
-case"eat":for(i=0;i<3;i++)nz(.06,.25,1800,2,"bandpass",0,i*.12);break;
-case"drink":case"gulp":for(i=0;i<2;i++)tn(300+i*40,.1,"sine",.18,180,i*.15);break;
-case"heal":tn(523,.15,"sine",.12);tn(784,.25,"sine",.1,0,.1);break;
-case"distantCall":heardAtWell(vol);break;
-case"holy":[523,659,784,1047].forEach(function(f,j){tn(f,.9,"sine",.08,0,j*.09)});break;
-case"lvl":[392,523,659,784].forEach(function(f,j){tn(f,.3,"triangle",.1,0,j*.07)});break;
-case"nail":tn(1400,.05,"square",.05);nz(.08,.3,2400,2,"bandpass");break;
-case"chop":nz(.12,.5,600,1,"lowpass",200);tn(140,.1,"sine",.25,70);break;
-case"rustle":nz(.25,.12,3000,.8,"bandpass",1500);break;
-case"splash":nz(.5,.25,1200,.6,"lowpass",300);break;
-case"tock":tn(800,.05,"square",.05,400);break;
-case"sling":nz(.2,.2,600,2,"bandpass",2500);break;
-case"bowlock":tn(660,.085,"triangle",.081*vol,430);nz(.057,.105*vol,3450,2,"bandpass",1130);break;
-case"flyby":nz(.139,.184*vol,5600,4,"bandpass",850);tn(1430,.103,"sine",.029*vol,520);break;
-case"drawbow":tn(180,.45,"triangle",.085*vol,560);nz(.23,.09*vol,1800,2,"bandpass",3300);break;
-case"bow":tn(200,.15,"triangle",.15*vol,120);nz(.1,.15*vol,3000,2);break;
-case"horn":tn(233,1.4,"sawtooth",.12,220);tn(349,1.4,"sawtooth",.07,330,.05);break;
-case"harp":var nt=[523,587,659,784,880,1047];tn(nt[Math.floor(Math.random()*6)],.8,"triangle",.12);break;
-case"hum":tn(262,1.2,"sine",.05);tn(392,1.2,"sine",.03);break;
-case"page":nz(.3,.12,4000,.8,"bandpass",2000);break;
-case"boom":nz(.9,.7,800,.5,"lowpass",60);tn(60,.8,"sine",.5,30);break;
-case"block":tn(900,.12,"triangle",.18,600);nz(.1,.3,2000,2,"bandpass");break;
-case"fire":nz(.6,.15,500,.5,"lowpass",900);break;
-case"craft":nz(.1,.2,1500,1.5);tn(500,.08,"triangle",.08,700,.08);break;
-case"equip":tn(440,.06,"triangle",.1,660);break;
-case"tap":tn(700,.04,"sine",.07);break;
-case"nope":tn(200,.15,"square",.05,150);break;
-case"sleep":[392,330,262].forEach(function(f,j){tn(f,.6,"sine",.08,0,j*.25)});break;
-case"wake":[262,330,392,523].forEach(function(f,j){tn(f,.4,"sine",.09,0,j*.12)});break;
-case"dawn":[392,523,659,784,1047].forEach(function(f,j){tn(f,1.6,"sine",.06,0,j*.18)});break;
-case"night":tn(110,2.5,"sawtooth",.04,82);nz(2,.06,200,3,"bandpass",120);break;
-case"shove":nz(.14,.45*vol,500,1,"lowpass",180);tn(150,.1,"triangle",.2*vol,90);break;
-case"lunge":nz(.35,.22*vol,700,3,"bandpass",300);tn(110,.3,"sawtooth",.06*vol,70);break;
-case"grab":nz(.25,.4*vol,900,2,"bandpass",400);tn(90,.35,"sawtooth",.12*vol,60);break;
-case"sting":tn(185,.9,"sawtooth",.05);tn(196,.9,"sawtooth",.05);tn(277,.9,"triangle",.04);nz(.6,.08,3000,4,"bandpass",800);break;
-case"step":nz(.09,.14*vol,260,1.5,"lowpass",120);break;
-case"thunder":nz(2.2,.5,300,.6,"lowpass",60);break;
-case"rumble":nz(2.4,.45,120,.7,"lowpass",50);tn(40,2.2,"sine",.25,30);break;
-case"scream":tn(900,.9,"sawtooth",.05*vol,1300);tn(950,.9,"triangle",.04*vol,700,.1);break;
-case"drum":for(i=0;i<4;i++){tn(70,.25,"sine",.35*vol,45,i*.38);nz(.15,.2*vol,200,1,"lowpass",0,i*.38)}break;
-case"crash":nz(1.4,.5*vol,700,.6,"lowpass",90);for(i=0;i<3;i++)nz(.3,.25*vol,1800,1,"bandpass",600,.2+i*.25);break;
-case"howl":tn(380,1.6,"sine",.08*vol,520);tn(520,1.2,"sine",.06*vol,300,.8);break;
-case"bell":for(i=0;i<3;i++){tn(1568,.5,"triangle",.09*vol,0,i*.16);tn(2093,.4,"sine",.05*vol,0,i*.16)}break;
-case"heart":tn(60,.12,"sine",.3*vol,40);tn(55,.12,"sine",.22*vol,38,.18);break;
-case"cricket":for(i=0;i<3;i++)tn(4300,.025,"sine",.025*vol,0,i*.06);break;
-case"bird":tn(2200+Math.random()*900,.08,"sine",.03,3200);tn(2600,.06,"sine",.025,2000,.12);break;
-}}catch(e){}}
-function windOn(){var a=au();if(!a||WIND)return;try{var s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=NB;s.loop=true;f.type="lowpass";f.frequency.value=380;g.gain.value=.035;s.connect(f);f.connect(g);g.connect(foleyScene().air);s.start();WIND={s:s,g:g}}catch(e){}}
-function windOff(){if(WIND){try{WIND.s.stop()}catch(e){}WIND=null}}
+var SFX_ALIAS={gulp:"drink"};
+var SFX_GAIN={pick:.6,rustle:.5,holy:.7,horn:.6,drink:.5,craft:.6,heal:.5,lvl:.5,eat:.6,page:.45,night:.4,dawn:.5,sleep:.6,wake:.6,bell:.5,moan:.6,scream:.4,howl:.45,drum:.7,crash:.8,
+  sting:.45,bleat:.5,heart:.9,cricket:.6,bird:.45,nope:.6,equip:.5,swing:.6,hurt:.9,block:.9,fire:.5,nail:.8,splash:.7,tock:.4,sling:.7,bowlock:.5,flyby:.6,drawbow:.6,bow:.6,harp:.55,hum:.4,
+  poof:.7,shove:.8,lunge:.8,grab:.8,step:.8,rumble:.9,glass:.6,door:.8,gate:.8,scratch:.6,gust:.5,shutter:.6,rubble:.8};
+function sfx(k,vol){if(!OPT.snd)return;var now=performance.now();if(SFXT[k]&&now-SFXT[k]<50)return;SFXT[k]=now;vol=vol===undefined?1:vol;
+  if(k==="distantCall")return heardAtWell(vol);
+  var a=au();if(!a)return;k=SFX_ALIAS[k]||k;
+  var gain=vol*(SFX_GAIN[k]||1);if(gain<.004)return;
+  svPlay(svTake("sfx",k,SV_SFX[k]),gain,outN(a))}
+function windOn(){var a=au();if(!a||WIND)return;try{WIND=svLoop("amb/wind",foleyScene().air,.035*4.7,.8)}catch(e){}}
+function windOff(){if(WIND){WIND.stop(.2);WIND=null}}
 function outN(a){if(!PANV||!a.createStereoPanner)return MG;try{var p=a.createStereoPanner();p.pan.value=clamp(PANV,-1,1);p.connect(MG);return p}catch(e){return MG}}
 function sfxAt(k,x,y,vol){
   if(!P)return sfx(k,vol);
@@ -3537,14 +3565,22 @@ function sfxAt(k,x,y,vol){
   if(k==="moan")return foleyFoeVoice(x,y,vol);
   if(k==="bang")return foleyPlay("bash",x,y,vol,.97,"bash",.157);
   var d=hyp(x-P.x,y-P.y),v=(vol===undefined?1:vol)*Math.max(0,1-d/17);if(v<.05)return;PANV=fpActive()?fpPan(x-P.x,y-P.y):clamp(((x-y)-(P.x-P.y))/7,-1,1)*.85;sfx(k,v);PANV=0}
-function loopN(f,type,gain,q){var a=au();if(!a)return null;try{var s=a.createBufferSource(),bq=a.createBiquadFilter(),g=a.createGain();s.buffer=NB;s.loop=true;bq.type=type;bq.frequency.value=f;bq.Q.value=q||.7;g.gain.value=gain;s.connect(bq);bq.connect(g);g.connect(foleyScene().air);s.start();return{s:s,g:g}}catch(e){return null}}
-function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=G?wxK():"";
-  if(!DRONE){try{var o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=55;o2.type="triangle";o2.frequency.value=82.5;g.gain.value=0;o.connect(g);o2.connect(g);g.connect(foleyScene().air);o.start();o2.start();DRONE={o:o,o2:o2,g:g}}catch(e){}}
-  if(DRONE)DRONE.g.gain.setTargetAtTime((STATE==="play"?.018+nk*.035+(P&&P.fear>60?.02:0):0),AC.currentTime,1.5);
-  if(w==="rain"&&STATE==="play"){if(!RAIN)RAIN=loopN(1700,"bandpass",.0001,.64);if(RAIN)RAIN.g.gain.setTargetAtTime(bid[I(P.x|0,P.y|0)]>=0?.019:.061,AC.currentTime,.62)}else if(RAIN){RAIN.g.gain.setTargetAtTime(.0001,AC.currentTime,.8)}
-  var loc=G&&G.ev&&G.ev.loc&&G.ev.loc.e>G.T&&STATE==="play";if(loc&&!BUZZ)BUZZ=loopN(620,"bandpass",.0001,2.5);if(BUZZ)BUZZ.g.gain.setTargetAtTime(loc?(bid[I(P.x|0,P.y|0)]>=0?.03:.09):.0001,AC.currentTime,1);
+/* Beds under play: a string pad (darker below ground), rain and the swarm.
+   Levels keep the old drone's response to night and fear. */
+function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=G?wxK():"",play=STATE==="play"&&!!P,cave=play&&inCave(),t=AC.currentTime;
+  var lv=play?(.018+nk*.035+(P&&P.fear>60?.02:0))*12.7:0;
+  if(!DRONE&&play)DRONE={};
+  if(DRONE){
+    if(!DRONE.bed&&play&&!cave)DRONE.bed=svLoop("music/bed",foleyScene().air,0);
+    if(!DRONE.cave&&cave)DRONE.cave=svLoop("music/cave",foleyScene().air,0);
+    if(DRONE.bed)DRONE.bed.g.gain.setTargetAtTime(cave?0:lv,t,1.5);
+    if(DRONE.cave)DRONE.cave.g.gain.setTargetAtTime(cave?lv*1.1:0,t,1.5)
+  }
+  var indoors=play&&bid[I(P.x|0,P.y|0)]>=0;
+  if(w==="rain"&&play&&!cave){if(!RAIN)RAIN=svLoop("amb/rain",foleyScene().air,0);RAIN.g.gain.setTargetAtTime((indoors?.019:.061)*8.9,t,.62)}else if(RAIN){RAIN.g.gain.setTargetAtTime(0,t,.8)}
+  var loc=G&&G.ev&&G.ev.loc&&G.ev.loc.e>G.T&&STATE==="play";if(loc&&!BUZZ)BUZZ=svLoop("amb/swarm",foleyScene().air,0);if(BUZZ)BUZZ.g.gain.setTargetAtTime(loc?(indoors?.03:.09)*3.4:0,t,1);
   foleyAround()}
-function ambOff(){foleyClose();[RAIN,DRONE,BUZZ].forEach(function(n){if(n)try{(n.s||n.o).stop();if(n.o2)n.o2.stop()}catch(e){}});RAIN=null;DRONE=null;BUZZ=null}
+function ambOff(){foleyClose();[RAIN,BUZZ,DRONE&&DRONE.bed,DRONE&&DRONE.cave].forEach(function(n){if(n)n.stop(.05)});RAIN=null;DRONE=null;BUZZ=null}
 
 /* ---------- 화면 (HUD · 창) ---------- */
 var ATKID=-1,ROOT=null,STATE="title",PANEL=null,RAF=0,LAST=0,SAVT=30,HUDT=0,VT=0,AMBT=0,HBT=0,JS={on:false,id:-1,ox:0,oy:0},SAFEB=0,ATKH=false,ROT=false;
@@ -4550,20 +4586,7 @@ function titleSoundState(){
 /* A distant, muffled call. Its bearing comes from the actual village. */
 function heardAtWell(vol){
   var a=au();if(!a)return;
-  var mic=a.createGain(),t=a.currentTime+.08;
-  mic.gain.setValueAtTime(.0001,t);
-  mic.gain.exponentialRampToValueAtTime(.041*vol+.0001,t+.14);
-  mic.gain.exponentialRampToValueAtTime(.024*vol+.0001,t+.32);
-  mic.gain.exponentialRampToValueAtTime(.0001,t+1.12);
-  var voice=a.createOscillator(),throat=a.createBiquadFilter();
-  voice.type="sawtooth";throat.type="bandpass";throat.frequency.value=730;throat.Q.value=1.75;
-  voice.frequency.setValueAtTime(266,t);voice.frequency.linearRampToValueAtTime(369,t+.135);
-  voice.frequency.linearRampToValueAtTime(325,t+.23);voice.frequency.linearRampToValueAtTime(349,t+.36);
-  voice.frequency.exponentialRampToValueAtTime(172,t+.94);
-  voice.connect(throat);throat.connect(mic);mic.connect(outN(a));
-  voice.start(t);voice.stop(t+1.15);
-  voice.onended=function(){voice.disconnect();throat.disconnect();mic.disconnect()};
-  nz(.74,.048*vol,820,1.8,"bandpass",542,.14)
+  svPlay("sfx/distantCall",.42*vol,outN(a),a.currentTime+.08)
 }
 function scrOn(){if(ROOT)ROOT.classList.add("scr-on")}
 function scrHtml(cls,h){scrOn();var s=$s("svscr");s.className="scr on "+cls;s.innerHTML=h}
@@ -11860,74 +11883,30 @@ function settlersAct(a,i,key){
   y=ROOT&&ROOT.querySelector(".camp-copy");if(y)y.scrollTop=top;return true
 }
 
-/* Rain behind wood. A single gain controls the whole title soundscape,
-   including the short echoes still playing when a journey starts. */
+/* Rain behind wood with a slow string vigil. Gusts and a loose shutter
+   break the rain now and then. */
 var roomTrack=null;
 function roomQuiet(){
   dawnQuiet();
   var r=roomTrack;if(!r)return;
   roomTrack=null;clearTimeout(r.timer);
-  var t=r.bus.context.currentTime,g=r.bus.gain;
-  g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.035);
-  r.sources.forEach(function(s){try{s.stop(t+.2)}catch(e){}});
-  setTimeout(function(){r.bus.disconnect()},225)
+  r.music.stop(.12,true);r.rain.stop(.12)
 }
 function roomAmbience(){
   if(!OPT.snd||document.hidden)return roomQuiet();
-  var a=au();if(!a||!NB||roomTrack)return;
-  var bus=a.createGain(),r=roomTrack={bus:bus,sources:new Set(),timer:0};
-  bus.gain.value=0;bus.gain.setTargetAtTime(1,a.currentTime,.65);bus.connect(MG);
-  function voice(source,tail,vol,pan,t,length,attack){
-    var amp=a.createGain(),p=amp.gain;
-    tail.connect(amp);
-    if(a.createStereoPanner&&pan){
-      var side=a.createStereoPanner();side.pan.value=pan;
-      amp.connect(side);side.connect(bus)
-    }else amp.connect(bus);
-    if(length){
-      p.setValueAtTime(0,t);p.linearRampToValueAtTime(vol,t+attack);
-      p.exponentialRampToValueAtTime(.00001,t+length)
-    }else p.value=vol;
-    r.sources.add(source);
-    source.onended=function(){r.sources.delete(source);source.disconnect();amp.disconnect()};
-    source.start(t);
-    if(length)source.stop(t+length+.02)
-  }
-  function pane(freq,Q,rate,pan,amount,type,t,length,attack,end){
-    var s=a.createBufferSource(),f=a.createBiquadFilter();
-    s.buffer=NB;s.loop=true;s.playbackRate.value=rate;
-    f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(freq,t);
-    if(end)f.frequency.exponentialRampToValueAtTime(end,t+length);
-    s.connect(f);voice(s,f,amount,pan,t,length,attack)
-  }
-  function hum(freq,amount,t,length,end){
-    var o=a.createOscillator();o.frequency.setValueAtTime(freq,t);
-    if(end)o.frequency.exponentialRampToValueAtTime(end,t+length);
-    voice(o,o,amount,length ? .2 : 0,t,length,.007)
-  }
-  function knock(t,v){
-    pane(720,1.25,1,.24,.19*v,"bandpass",t,.16,.004,280);
-    hum(132,.085*v,t,.29,89);hum(233,.041*v,t,.12,219);
-    hum(105,.021*v,t+.086,.28,86)
-  }
+  var a=au();if(!a||roomTrack)return;
+  var r=roomTrack={music:svLoop("music/vigil",MG,.78,.9),rain:svLoop("amb/rainroom",MG,.85,.5),timer:0};
   function shutter(){
     if(r!==roomTrack)return;
     if(!OPT.snd||document.hidden)return roomQuiet();
     if(a.state==="running"){
-      var t=a.currentTime+.03;
-      if(Math.random()<.42){
-        pane(321,23,.9,.24,.3,"bandpass",t,1.9,.49,169);
-        pane(510,5,.8,.22,.08,"bandpass",t,1.5,.36,240)
-      }else{
-        knock(t,.8);if(Math.random()<.58)knock(t+.34+Math.random()*.43,.49)
-      }
+      var roll=Math.random();
+      if(roll<.4)svPlay("sfx/gust",.42,MG);
+      else if(roll<.88){svPlay("sfx/shutter",.5,MG);if(Math.random()<.5)svPlay("sfx/shutter",.3,MG,a.currentTime+.38+Math.random()*.4,.94)}
+      else svPlay("sfx/thunder",.22,MG)
     }
     r.timer=setTimeout(shutter,7000+Math.random()*11000)
   }
-  var now=a.currentTime;
-  pane(1290,-2,.87,-.38,.065,"lowpass",now);
-  pane(1870,1.1,1.13,.5,.037,"bandpass",now);
-  hum(74,.013,now);hum(74.18,.009,now);
   r.timer=setTimeout(shutter,3300+Math.random()*2500)
 }
 
@@ -12067,10 +12046,7 @@ function thresholdListen(k,x,y){
   // Only the scratching hint needs a synthetic cue. Walking uses actual footfalls.
   if(!OPT.snd||!close)return;
   var pan=PANV;PANV=fpActive()?fpPan(dx,dy):clamp((dx-dy)*.4,-.6,.6);
-  try{
-    nz(.48,.19,980,2.1,"bandpass",390);
-    nz(.27,.11,690,1.4,"bandpass",330,.28);
-  }catch(e){}finally{PANV=pan}
+  try{sfx("scratch",.9)}finally{PANV=pan}
 }
 
 /* Read the tile at the moment of the command. Do not open an obstacle the player
@@ -14974,119 +14950,20 @@ function drawLamb(x,y,dir,walk,asImage){
   cx.drawImage(art,sx(x,y)-16*Z,sy(x,y)-21*Z,32*Z,28*Z)
 }
 
-/* 첫 빛 — a quiet 6/8 air for the title. Keep just the next bar scheduled so
-   mobile audio interruptions don't leave a queue of notes to play at once. */
+/* 첫 빛 — a slow 6/8 air in D dorian on harp, English horn and flute, with
+   waves on the shore beneath it. */
 var dawnTrack=null;
 function dawnQuiet(){
   var song=dawnTrack;
   if(!song)return;
-  dawnTrack=null;clearTimeout(song.timer);
-  var a=song.bus.context,t=a.currentTime,g=song.bus.gain;
-  a.removeEventListener("statechange",song.schedule);
-  g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.045);
-  song.sources.forEach(function(s){try{s.stop(t+.26)}catch(e){}});
-  setTimeout(function(){song.bus.disconnect()},310)
+  dawnTrack=null;
+  song.music.stop(.1,true);song.sea.stop(.1)
 }
 function dawnMusic(){
   if(!OPT.snd||document.hidden)return dawnQuiet();
   if(roomTrack)roomQuiet();
-  var a=au();if(!a||!NB||dawnTrack)return;
-  var bus=a.createGain(),song=dawnTrack={bus:bus,sources:new Set(),timer:0,schedule:schedule};
-  var now=a.currentTime,pulse=.392,next=now+.065,bar=0;
-  bus.gain.value=0;bus.gain.setTargetAtTime(1,now,.42);bus.connect(MG);
-  function stereo(side){
-    if(!a.createStereoPanner)return bus;
-    var p=a.createStereoPanner();p.pan.value=side;p.connect(bus);return p
-  }
-  var near=stereo(-.21),far=stereo(.24),sky=stereo(.58);
-  // A single quiet, dark reflection behind the strings.
-  var echo=a.createDelay(1),damp=a.createBiquadFilter(),wet=a.createGain();
-  echo.delayTime.value=.294;damp.frequency.value=1280;wet.gain.value=.16;
-  echo.connect(damp);damp.connect(wet);wet.connect(far);
-  function wave(partials){
-    return a.createPeriodicWave(new Float32Array(partials.length),new Float32Array(partials))
-  }
-  var string=wave([0,1,.43,.19,.07,.064,.032,.011]),reed=wave([0,1,.137,.076,.021,.017]);
-  function play(src,t,length){
-    song.sources.add(src);
-    src.onended=function(){src.disconnect();song.sources.delete(src)};
-    src.start(t);if(length)src.stop(t+length+.018)
-  }
-  function pitch(note){return 440*Math.pow(2,(note-69)/12)}
-  function pluck(t,n,level){
-    var o=a.createOscillator(),g=a.createGain(),p=g.gain;
-    var f=pitch(n),duration=n<53?2.98:1.98;
-    o.setPeriodicWave(string);
-    o.frequency.setValueAtTime(f*1.004,t);o.frequency.exponentialRampToValueAtTime(f,t+.042);
-    p.setValueAtTime(0,t);p.linearRampToValueAtTime(level,t+.009);
-    p.exponentialRampToValueAtTime(level*.37,t+.2);
-    p.exponentialRampToValueAtTime(.00002,t+duration);
-    o.connect(g);g.connect(near);g.connect(echo);play(o,t,duration)
-  }
-  function flute(t,n,beats){
-    var o=a.createOscillator(),g=a.createGain(),p=g.gain,f=pitch(n),d=pulse*beats;
-    o.setPeriodicWave(reed);
-    o.frequency.setValueAtTime(f*.987,t);o.frequency.linearRampToValueAtTime(f,t+.092);
-    for(var i=1;i*.099<d;i++)o.frequency.linearRampToValueAtTime(f*(1+(i%2?1:-1)*.0026),t+.092+i*.099);
-    p.setValueAtTime(0,t);p.linearRampToValueAtTime(.034,t+.145);
-    p.linearRampToValueAtTime(.029,t+d*.74);p.exponentialRampToValueAtTime(.00001,t+d+.16);
-    o.connect(g);g.connect(far);play(o,t,d+.16)
-  }
-  function birds(t,f){
-    [0,.185,.48].forEach(function(gap,i){
-      var o=a.createOscillator(),g=a.createGain(),p=g.gain,b=t+gap,d=i===2?.21:.135;
-      o.frequency.setValueAtTime(f*(i===1?1.14:1),b);
-      o.frequency.exponentialRampToValueAtTime(f*(i===2?1.08:1.34),b+.043);
-      o.frequency.exponentialRampToValueAtTime(f*(i===2?.73:.94),b+d);
-      p.setValueAtTime(0,b);p.linearRampToValueAtTime(.008-i*.0015,b+.036);
-      p.exponentialRampToValueAtTime(.00001,b+d);o.connect(g);g.connect(sky);play(o,b,d)
-    })
-  }
-  // D major. Each row supplies the open bass and inner harmony. Zeroes let
-  // the string ring, leaving space for the answering flute to breathe.
-  var chords=[
-    [50,57,0,66,0,69],[49,0,57,64,0,0],[47,54,62,0,66,0],[43,50,0,59,0,62],
-    [50,57,0,66,0,64],[45,0,52,61,0,0],[43,50,59,0,62,0],[45,52,0,62,61,0],
-    [50,0,57,66,0,0],[42,49,0,57,0,62],[43,50,0,59,0,0],[50,0,57,64,66,0],
-    [47,54,0,62,0,0],[43,50,0,59,0,64],[45,52,0,62,0,61],[50,57,0,0,0,0],
-    [43,50,59,0,62,66],[45,52,0,64,0,61],[47,54,62,0,66,69],[42,49,0,57,0,0],
-    [43,50,0,59,62,0],[45,0,52,62,61,0],[50,57,0,66,0,62],[0,0,0,0,0,0]
-  ];
-  var air={
-    1:[[3,69,1.7],[5,71,1]],2:[[0,74,3.5],[4,69,1.7]],3:[[0,67,3.8]],
-    5:[[1,64,1.8],[3,69,2.7]],6:[[0,71,3.5],[4,69,2]],7:[[0,64,3.4]],
-    8:[[2,66,1],[3,69,3]],9:[[0,74,4],[4,76,1.9]],10:[[0,74,3.8],[4,71,1.8]],
-    11:[[0,69,3.4]],12:[[0,66,2.8],[3,69,1],[4,71,1.8]],13:[[0,67,3],[3,66,1],[4,64,1.8]],
-    14:[[0,62,3],[3,61,2.8]],15:[[0,62,3.8]],
-    18:[[3,69,1.7],[5,71,1]],19:[[0,74,3.4],[4,69,1.8]],20:[[0,67,2.9],[3,71,2.8]],
-    21:[[0,69,2],[2,64,2.8]],22:[[0,62,4.1]]
-  };
-  function schedule(){
-    if(song!==dawnTrack)return;
-    clearTimeout(song.timer);
-    if(!OPT.snd||document.hidden)return dawnQuiet();
-    if(a.state!=="running")return;
-    var t=a.currentTime;
-    if(next<t)next=t+.04;
-    if(next<t+.48){
-      chords[bar].forEach(function(note,i){
-        if(note)pluck(next+i*pulse+(i%3===1?.012:0),note,i===0?.112:i===3?.082:.064)
-      });
-      (air[bar]||[]).forEach(function(n){flute(next+n[0]*pulse,n[1],n[2])});
-      if(bar===0||bar===7||bar===16||bar===23)birds(next+.76,bar%2?1740:2130);
-      next+=6*pulse;bar=(bar+1)%chords.length
-    }
-    song.timer=setTimeout(schedule,Math.max(75,(next-a.currentTime-.38)*1000))
-  }
-  var breeze=a.createBufferSource(),wind=a.createBiquadFilter(),volume=a.createGain();
-  breeze.buffer=NB;breeze.loop=true;breeze.playbackRate.value=.67;
-  wind.type="lowpass";wind.frequency.value=810;wind.Q.value=-4;
-  volume.gain.value=.037;
-  breeze.connect(wind);wind.connect(volume);volume.connect(bus);play(breeze,now);
-  var swell=a.createOscillator(),depth=a.createGain();
-  swell.frequency.value=.083;depth.gain.value=.015;
-  swell.connect(depth);depth.connect(volume.gain);play(swell,now);
-  a.addEventListener("statechange",schedule);schedule()
+  var a=au();if(!a||dawnTrack)return;
+  dawnTrack={music:svLoop("music/title",MG,.92,.7),sea:svLoop("amb/sea",MG,coverMode()===3?.26:.16,1.2)}
 }
 
 /* 세 곳의 불빛. Optional countryside journeys do not change the gospel ending. */
@@ -17209,7 +17086,7 @@ function stealthMarkers(){
 
 /* Environmental sound is mixed separately from the title and UI. All
    variation uses a private sequence so hearing a sound cannot roll loot. */
-var foleyRoom=null,foleyCache=Object.create(null),foleyRand=mulberry(14677);
+var foleyRoom=null,foleyRand=mulberry(14677);
 function foleyPaused(){
   return !ROOT||!OPT.snd||document.hidden||STATE!=="play"||!G||G.over||
     !!(PANEL&&(PANEL!=="bag"||challenge()==="story"))
@@ -17255,100 +17132,9 @@ function foleyScene(){
     next:0,air:air,level:1,threat:0};
   foleyMix();return foleyRoom
 }
-/* A few short attacks, filtered scrapes and damped resonances form each
-   mono clip. Render once per material. A busy street reuses the same PCM. */
-function foleyClip(name){
-  var clip=foleyCache[name];if(clip)return clip;
-  var rate=22050,data=new Float32Array(rate*.78|0),last=0,r=mulberry(9381+name.charCodeAt(0)*177+name.length);
-  function part(at,duration,volume,start,end,noise){
-    var index=at*rate|0,n=duration*rate|0,phase=0,bass=0,treble=0;
-    for(var i=0;i<n;i++){
-      var t=i/n,f=start+(end-start)*t;
-      var envelope=Math.min(1,i/Math.min(n*.18,73), (n-i)/106);
-      envelope*=volume*(1-t)*(1-t)*(1-t);
-      var sample;
-      if(noise){
-        var a=Math.min(.94,f*.00022);
-        bass+=a*(r()*2-1-bass);treble+=a*.21*(bass-treble);
-        sample=bass-treble
-      }else{
-        phase+=f*6.2831853/rate;sample=Math.sin(phase)
-      }
-      data[index+i]+=sample*envelope
-    }
-    last=Math.max(index+n,last)
-  }
-  function scrape(at,d,v,a,b){part(at,d,v,a,b,true)}
-  function ring(at,d,v,a,b){part(at,d,v,a,b||a,false)}
-  function knock(at,n,pitch){
-    scrape(at,.091,n*.47,1470,275);
-    ring(at,.118,n*.12,pitch,pitch*.64);
-    ring(at+.006,.065,n*.042,pitch*2.13,pitch*1.94)
-  }
-  function clink(at,f,g){
-    scrape(at,.037,.108*g,2750,1130);
-    ring(at,.26,.062*g,f,f*.996);ring(at,.133,.028*g,f*1.71)
-  }
-  switch(name){
-  case "pebbles":
-    scrape(0,.09,.21,1320,2725);knock(.02,1.24,260);knock(.079,1.13,353);
-    clink(.084,1208,.72);knock(.169,.84,284);knock(.252,.62,314);
-    scrape(.24,.28,.24,1962,625);knock(.39,.43,351);break;
-  case "stone":knock(0,.81,157);scrape(.036,.098,.109,2940,980);break;
-  case "wood":knock(0,.78,123);ring(.012,.13,.042,318,288);scrape(.061,.114,.11,680,930);break;
-  case "leaves":knock(0,.34,141);scrape(.012,.23,.189,1380,3600);scrape(.07,.074,.12,3500,700);break;
-  case "sand":knock(0,.43,125);scrape(.022,.21,.22,1650,690);scrape(.086,.075,.125,2350,1170);break;
-  case "rain":knock(0,.68,113);scrape(.024,.178,.198,3180,670);ring(.053,.075,.029,530,1160);break;
-  case "shards":knock(0,.66,165);clink(.024,1864,.69);clink(.069,1404,.48);break;
-  case "soil":knock(0,.55,136);scrape(.037,.13,.21,1440,390);break;
-  case "palm":knock(0,1.1,128);ring(.004,.19,.28,144,53);scrape(.013,.12,.16,1840,210);break;
-  case "brace":knock(0,1.1,103);ring(.007,.24,.31,133,49);clink(.016,774,.93);clink(.048,1142,.6);break;
-  case "weight":knock(0,1.28,97);ring(0,.22,.30,144,37);scrape(.018,.112,.19,3610,532);break;
-  case "edge":scrape(0,.085,.42,3701,886);ring(.009,.168,.26,123,48);clink(.012,1720,.82);clink(.021,2545,.72);break;
-  case "tread":knock(0,1.05,101);ring(.018,.33,.25,89,43);scrape(.025,.16,.18,860,440);break;
-  case "boot":knock(0,1.09,131);knock(.041,.32,184);clink(.056,1339,.64);clink(.087,998,.43);break;
-  case "drag":knock(0,.86,98);scrape(.033,.245,.216,1180,380);break;
-  case "jar":clink(0,626,1.21);clink(.081,791,.63);scrape(.084,.186,.145,1200,330);break;
-  case "tools":knock(0,.44,208);clink(.017,1544,.87);clink(.083,940,.65);clink(.12,1241,.43);break;
-  case "cloth":scrape(0,.304,.234,1050,2580);scrape(.088,.217,.139,3210,1380);break;
-  case "paper":scrape(0,.16,.212,3850,1060);scrape(.075,.205,.131,2110,5400);scrape(.176,.083,.114,3600,1090);break;
-  case "rap":knock(0,1.2,116);knock(.19,.99,138);knock(.47,1.3,112);ring(.48,.22,.19,188,134);break;
-  case "chest":knock(0,.58,230);scrape(.024,.29,.26,560,870);ring(.052,.212,.037,304,472);knock(.179,.25,172);break;
-  case "open":case "gate":
-    knock(0,.87,194);clink(.035,730,.39);
-    scrape(.059,.404,.261,725,361);
-    for(var j=0;j<5;j++){
-      ring(.084+.051*j,.129,.028,474-41*j,436-33*j);
-      scrape(.085+.051*j,.081,.182,675,234)
-    }
-    if(name==="gate"){knock(.104,1,86);knock(.313,.67,121);clink(.237,671,.7)}
-    break;
-  case "close":scrape(0,.169,.23,470,870);knock(.064,1.24,114);knock(.111,.6,268);clink(.14,852,.46);break;
-  case "bash":knock(0,1.69,119);ring(.015,.239,.182,86,53);knock(.055,.63,218);scrape(.031,.277,.358,980,166);break;
-  case "splinter":knock(0,1.1,88);scrape(0,.23,.31,2800,500);knock(.084,.62,221);scrape(.1,.34,.215,1920,490);break;
-  case "glass":knock(0,.8,134);scrape(0,.174,.25,3750,1560);
-    for(j=0;j<7;j++)clink(.018+j*.043,1340+r()*1120,.9-j*.08);
-    break;
-  case "patrol":
-    knock(0,1.09,119);knock(.056,.39,137);scrape(.082,.152,.2,1337,645);
-    clink(.049,1046,.47);clink(.082,731,.43);clink(.142,1341,.19);break;
-  case "hush":
-    for(j=0;j<6;j++)scrape(.058*j,.27,.038+.052*Math.sin(.58*j),1150-j*42,750-j*43);
-    for(j=0;j<5;j++)scrape(.46+.036*j,.17,.094-j*.012,820,403);
-    break;
-  case "breath":
-    scrape(0,.646,.23,674,190);ring(.029,.68,.076,112,66);
-    ring(.112,.51,.045,202,136);scrape(.248,.462,.19,480,215);break;
-  case "drip":ring(0,.083,.064,546,1260);ring(.061,.128,.03,466,730);scrape(.03,.198,.087,1160,540);break;
-  case "embers":scrape(0,.309,.145,1170,440);knock(.028,.19,670);knock(.093,.15,410);knock(.214,.115,583);break;
-  case "water":scrape(0,.57,.13,800,1750);scrape(.163,.48,.12,1500,440);break;
-  case "bird":ring(0,.148,.041,1430,2190);ring(.129,.08,.038,1990,1360);ring(.241,.18,.03,1520,2190);break;
-  case "insect":for(j=0;j<5;j++)ring(j*.077,.064,.03,2810+58*j,2890+61*j);break;
-  }
-  clip=AC.createBuffer(1,last,rate);
-  clip.getChannelData(0).set(data.subarray(0,last));foleyCache[name]=clip;
-  return clip
-}
+/* Footsteps, doors, searches and wildlife are recorded or modelled takes in
+   survival/audio/foley. Frequent materials have several takes. */
+function foleyClip(name){return SVA.buf[svTake("foley",name,SV_FOLEY[name])]||null}
 // Pan with the current camera. Closed doors pass more sound than
 // masonry. This path has no connection to the enemy hearing simulation.
 function foleyPath(x,y){
@@ -17384,8 +17170,9 @@ function foleyPlay(name,x,y,volume,pitch,group,gap){
       if(volume<.045)return;
       if(wxK()==="rain")volume*=.83;
     }
+    var clip=foleyClip(name);if(!clip)return;
     var src=AC.createBufferSource(),g=AC.createGain(),last=g;
-    src.buffer=foleyClip(name);src.playbackRate.value=pitch*(.955+.09*foleyRand());
+    src.buffer=clip;src.playbackRate.value=pitch*(.955+.09*foleyRand());
     g.gain.value=Math.min(volume,1.24);src.connect(g);
     if(path&&path.walls){
       var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1500/(.56+path.walls);lp.Q.value=.42;
@@ -17398,7 +17185,7 @@ function foleyPlay(name,x,y,volume,pitch,group,gap){
     if((group==="enemy"||group==="bash")&&volume>.26)f.threat=t+1.18;
     last.connect(ambient?f.air:f.dry);
     src.onended=function(){f.live.delete(src);src.disconnect();last.disconnect()};
-    f.times[group]=t+gap;f.live.add(src);src.start()
+    f.times[group]=t+gap;f.live.add(src);src.start(0,clip.svLead||0)
   }catch(_){}
 }
 function foleyWalk(gain,wood,stone,sand,glass,brush,wet){
@@ -17436,7 +17223,7 @@ function foleyAround(){
   f.next=t+1.25+foleyRand()*1.7;
   var cave=inCave(),night=nightK(),indoors=bid[I(P.x|0,P.y|0)]>=0;
   var rain=wxK()==="rain",wind=skyId()==="sWind"||skyId()==="sDust";
-  if(WIND)WIND.g.gain.setTargetAtTime(cave?.006:indoors?.017:wind?.082:.026+night*.018,t,.4);
+  if(WIND)WIND.g.gain.setTargetAtTime(4.7*(cave?.006:indoors?.017:wind?.082:.026+night*.018),t,.4);
   var x=P.x|0,y=P.y|0,water=-1,near=Infinity;
   for(var j=y-4;j<=y+4;j++)for(var i=x-4;i<=x+4;i++){
     if(!inb(i,j))continue;

@@ -1,0 +1,10 @@
+Music and sound effects for 드림모아, made with sound-lab/ in this repository.
+
+- Compositions: original, written for this game.
+- Instrument recordings: MuseScore General SoundFont, MIT License
+  (some samples CC0 / public domain).
+  Copyright (c) 2018-2021 S. Christian Collins;
+  Fluid (R3) GM SoundFont Copyright (c) 2000-2002, 2008 Frank Wen.
+- Some textures (pops, paper, splash, swishes, impacts, latches, thunder):
+  SFX Kit by Wyzowl, CC0 1.0 (via npm @fastmotion/sfx).
+- Everything else: modelled in sound-lab/foley.py and sound-lab/survival_amb.py.

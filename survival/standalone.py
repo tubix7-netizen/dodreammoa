@@ -24,6 +24,10 @@ for name in ("brute", "runner", "shade", "whisper"):
     assets.pop("actors-" + name, None)
 for name in ('gate', 'profiles', 'shutter', 'morning', 'harbor'):
     css = css.replace('art/' + name + '.webp', assets.pop(name))
+# Sound files travel inside the page too; game.js reads window.SV_AUDIO first.
+audio = {f.relative_to(here / "audio").with_suffix("").as_posix():
+         "data:audio/mpeg;base64," + base64.b64encode(f.read_bytes()).decode("ascii")
+         for f in sorted((here / "audio").rglob("*.mp3"))}
 js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
 for stem in assets:
     js = js.replace(f'"survival/art/{stem}.webp"', f'embeddedArt[{json.dumps(stem)}]')
@@ -50,6 +54,7 @@ button.w{{width:100%}}
 <script>
 window.REVV={json.dumps(ending,ensure_ascii=False)};
 const embeddedArt={json.dumps(assets)};
+window.SV_AUDIO={json.dumps(audio)};
 {js}
 survInit();
 </script>
