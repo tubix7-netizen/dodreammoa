@@ -1,6 +1,6 @@
 // 일터 — a gathering puzzle on the shared 7×7 engine. Every matched tile is
-// brought home; the chosen site's material counts double. No way to lose.
-// Matched pieces fly into the bar, chains are cheered, and every round ends
+// brought home; the chosen site's material counts double even on a failed challenge.
+// Matched pieces fly into the bar, chains are cheered, and free gathering ends
 // with a blessing that sets off the specials left on the board.
 (() => {
  'use strict';
@@ -15,6 +15,198 @@
  const pos=i=>'translate3d('+(i%N)*100+'%,'+Math.floor(i/N)*100+'%,0)';
  let R=null,board=[],moves=0,gains={},shown={},busy=false,sel=-1,hintTimer=0,twinkleTimer=0,coolTimer=0,
    opts=null,combo=0,best=0,pointer=null,picked=0,moveTotal=0,run=0,settled=false;
+
+ // The terrain stays in place. Letters travel with the tile ID, including
+ // through gravity, power upgrades and a reshuffle. Animation and scoring
+ // consume the same immutable steps as ordinary gathering.
+ const challenges=[
+   {name:'깨어나는 샘',res:'water',moves:12,ice:[16,18,24,30,32],
+    tip:'파란 칸 위에서 조각을 맞추면 얼음이 녹아요.'},
+   {name:'우물가 돌다리',res:'stone',moves:13,ice:[15,16,17,31,32,33],need:14,
+    tip:'얼음을 녹이면서 돌도 모아요. 돌 하나가 두 개로 쌓여요.'},
+   {name:'토실이의 편지',res:'wheat',moves:13,mail:[8,10,12],need:18,
+    tip:'편지 조각을 맞추거나 맨 아래 줄까지 내려 보내요.'},
+   {name:'첫 수확 잔치',res:'fruit',moves:16,powers:2,need:18,
+    tip:'넷 이상 또는 ㄱ·ㅗ 모양으로 맞춰 특수 조각을 만들어요.'},
+   {name:'한겨울 숲길',res:'wood',moves:14,ice:[9,11,15,19,29,33,37,39],thick:[17,31],
+    tip:'진한 파란 칸은 두 겹이에요. 같은 자리에서 두 번 맞춰요.'},
+   {name:'꽃씨 배달부',res:'flower',moves:16,mail:[2,4,15,19],ice:[14,16,24,26,30,32,38],need:24,
+    tip:'편지 아래 얼음부터 녹이면 편지도 함께 내려와요.'},
+   {name:'숲속 우체국',res:'wood',moves:15,mail:[1,5,8,12,24],thick:[22,26,38],need:20,
+    tip:'두 겹 얼음 위의 편지를 맞춰 두 가지 일을 한 번에 해 봐요.'},
+   {name:'별빛 언덕',res:'stone',moves:17,ice:[10,16,18,22,26,30,32,38],thick:[24],powers:3,
+    tip:'특수 조각끼리 바꾸면 큰 합주가 일어나요. 얼음을 겨냥해 봐요.'},
+   {name:'이삭 밭 징검돌',res:'wheat',moves:16,ice:[7,12,22,26,36,41],thick:[10,24,38],need:30,
+    tip:'가장자리부터 공략해 봐요. 한 줄을 따라 번개가 닿아요.'},
+   {name:'노을빛 과수원',res:'fruit',moves:18,mail:[1,3,5,14,20,24],need:32,powers:4,
+    tip:'과일을 모으면서 편지를 내려요. 다섯을 맞추면 무지개가 생겨요.'},
+   {name:'구름 위 옹달샘',res:'water',moves:16,ice:[8,12,15,19,29,33,36,40],thick:[3,16,18,30,32,45],mail:[0,6,10,24],
+    tip:'겹얼음에 먼저 손을 써요. 번개는 가로와 세로로 뻗어요.'},
+   {name:'마을 잔치 초대장',res:'flower',moves:18,ice:[1,5,7,13,22,26,35,41,43,47],thick:[10,15,19,24,38],mail:[0,3,6,16,18],powers:4,
+    tip:'가장자리에 남은 얼음은 망치로 콕! 초대장도 모두 보내요.'}
+ ].map((s,id)=>{
+   const layers=(s.ice?.length||0)+2*(s.thick?.length||0);
+   const goals=[
+     ['ice','얼음',layers],['mail','편지',s.mail?.length],
+     ['need',({stone:'돌',wheat:'밀',fruit:'과일',flower:'꽃',wood:'나무',water:'물'})[s.res],s.need],
+     ['powers','특수 조각',s.powers]
+   ].filter(g=>g[2]);
+   return {...s,id,goals,goal:goals.map(([k,label,n])=>label+' '+n+(k==='mail'?'통':k==='ice'?'겹':'개')).join(' · ')};
+ });
+ function newTask(stage,grid){
+   const ice=Array(N*N).fill(0);
+   for(const i of stage.ice||[])ice[i]=1;
+   for(const i of stage.thick||[])ice[i]=2;
+   const letters=new Set((stage.mail||[]).map(i=>grid[i].id));
+   return {stage,ice,letters,left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:1,tool:''};
+ }
+ function deliver(task,grid){
+   for(let i=N*(N-1);i<N*N;i++)task.letters.delete(grid[i].id);
+   if(task.stage.mail)task.left.mail=task.letters.size;
+ }
+ function applyWave(task,step,resources,canCharge){
+   const {ice,letters,left,stage}=task;
+   for(const i of [...step.removed,...step.made]){
+     if(ice[i]){ice[i]--;left.ice--}
+     letters.delete(step.before[i].id);
+   }
+   deliver(task,step.after);
+   if(left.need){
+     const picked=step.removed.filter(i=>resources[step.before[i].c].id===stage.res).length;
+     left.need=Math.max(0,left.need-2*picked);
+   }
+   if(left.powers)left.powers=Math.max(0,left.powers-step.made.length);
+   if(canCharge)task.charge=Math.min(2,task.charge+step.made.length);
+ }
+ function taskWon(task){return Object.values(task.left).every(n=>n===0)}
+ function rating(task,remaining){return !taskWon(task)?0:remaining>=4?3:remaining>=2?2:1}
+ function recommend(task,grid,resources){
+   const goal=resources.findIndex(r=>r.id===task.stage.res);
+   const moves=Puzzle.moves(grid);
+   if(task.left.powers){
+     // Keep hints tied to what a player can see, without guessing the next refill.
+     const makers=moves.filter(m=>m.score>3&&Puzzle.preview(grid,m.a,m.b,COLORS).upgrades.size);
+     if(makers.length)return makers[0];
+   }
+   return Puzzle.recommend({
+     board:grid,colors:COLORS,ice:task.ice.flatMap((v,i)=>v?[i]:[]),wood:[],
+     drops:[...task.letters],goals:task.left.need?[[goal,task.left.need/2]]:[]
+   },moves);
+ }
+
+ // The two tools share a meter. They can trigger any powers they hit, but
+ // only ordinary swaps can recharge the meter. A tool costs no moves.
+ const prices={hammer:1,cross:2};
+ let task=null;
+ function taskIcon(k){
+   if(k==='mail')return '<i class="letterStamp"></i>';
+   const src=k==='ice'?'ice.svg':k==='need'?R.find(r=>r.id===task.stage.res).gem+'.webp':'gem-rainbow.webp';
+   return '<img alt="" src="art/'+src+'">';
+ }
+ function goalHTML(){
+   return task.stage.goals.map(([k,label,n])=>
+     '<span class="questCount'+(!task.left[k]?' met':'')+'">'+taskIcon(k)+
+     '<span>'+(k==='powers'?'특수':label)+'</span><b>'+(n-task.left[k])+'/'+n+'</b></span>').join('');
+ }
+ function mountTask(){
+   const stage=task.stage;
+   $('work').classList.add('trailWork');
+   $('siteName').textContent=(stage.id+1)+'. '+stage.name;
+   $('siteLine').textContent=opts.site.name+' · '+R.find(r=>r.id===stage.res).name+' ×2';
+   $('movesLeft').textContent=moves;
+   $('gainBar').insertAdjacentHTML('afterend','<div id="trailGoals" aria-live="polite"></div>');
+   document.querySelector('.workFoot').insertAdjacentHTML('beforebegin',
+     '<div id="trailTools"><div><b>도구 충전 <i></i><i></i></b><small>특수 조각 만들면 +1</small></div>'+
+     '<button data-work="hammer" aria-label="망치로 한 칸 깨기, 충전 1 사용"><img src="art/tool0.webp" alt="">망치 <b>1</b></button>'+
+     '<button data-work="cross" aria-label="번개로 가로 세로 깨기, 충전 2 사용"><img src="art/tool1.webp" alt="">번개 <b>2</b></button></div>');
+   drawTask();
+ }
+ function unmountTask(){
+   if(!task)return;
+   task=null;
+   $('work').classList.remove('trailWork');
+   $('trailGoals').remove();$('trailTools').remove();
+   for(const cell of $('cells').children){cell.className='';cell.removeAttribute('data-ice')}
+ }
+ function drawTask(){
+   const html=goalHTML(),goals=$('trailGoals');
+   if(goals.innerHTML!==html){
+     const text=[...goals.children].map(e=>e.textContent);
+     goals.innerHTML=html;
+     if(!calm.matches)[...goals.children].forEach((e,i)=>{
+       if(text[i]&&text[i]!==e.textContent)anim(e,[{transform:'scale(1.06)',filter:'brightness(1.5)'},{transform:'none',filter:'none'}],320);
+     });
+   }
+   for(let i=0;i<N*N;i++){
+     const el=$('cells').children[i],v=task.ice[i];
+     if(v===Number(el.dataset.ice||0))continue;
+     if(el.dataset.ice&&!calm.matches)anim(el,[{filter:'brightness(3.2)'},{filter:'none'}],410);
+     if(v)el.dataset.ice=v;else el.removeAttribute('data-ice');
+   }
+   document.querySelectorAll('#trailTools i').forEach((el,i)=>el.classList.toggle('lit',i<task.charge));
+   document.querySelectorAll('#trailTools button').forEach(el=>{
+     el.disabled=task.charge<prices[el.dataset.work];
+     el.setAttribute('aria-pressed',task.tool===el.dataset.work?'true':'false');
+   });
+   if(task.tool)tip((task.tool==='hammer'?'깰 한 칸':'가로세로를 비울 중심')+'을 눌러요. 손길은 그대로! 도구를 다시 누르면 취소돼요.');
+   else if(taskWon(task))tip('모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
+   else if(moves<=2&&task.charge)tip('도구는 손길을 쓰지 않아요. 마지막 손길 전에 써 보세요!');
+   else if(moves===task.stage.moves)tip(task.stage.tip);
+   else if(task.left.mail)tip('편지 조각을 맞추거나 맨 아래 줄까지 내리면 배달돼요.');
+   else if(task.left.ice)tip(task.ice.includes(2)?'숫자 2가 적힌 진한 얼음은 같은 자리에서 두 번 맞춰요.':'하늘색 칸에서 조각을 맞춰 남은 얼음을 녹여요.');
+   else if(task.left.powers)tip('넷 이상, ㄱ 또는 ㅗ 모양으로 맞춰 특수 조각을 만들어요.');
+   else tip(R.find(r=>r.id===task.stage.res).name+' 조각을 '+Math.ceil(task.left.need/2)+'개 더 맞춰요. 하나에 두 개씩 모여요!');
+ }
+ function markTool(i){
+   if(!task)return;
+   for(let j=0;j<N*N;j++){
+     const on=i>=0&&(j===i||task.tool==='cross'&&(i%N===j%N||Math.floor(i/N)===Math.floor(j/N)));
+     $('cells').children[j].classList.toggle('toolTarget',on);
+   }
+ }
+ function armTool(kind){
+   if(!task||busy||pointer||task.charge<prices[kind])return;
+   task.tool=task.tool===kind?'':kind;
+   clearHint();choose(-1);markTool(-1);drawTask();
+   if(!task.tool)hint(false);
+ }
+ async function fireTool(i){
+   if(!task||busy||i<0||!task.tool||task.charge<prices[task.tool])return;
+   const token=run,res=Puzzle.use(board,i,task.tool,COLORS);
+   if(!res)return;
+   busy=true;
+   task.charge-=prices[task.tool];
+   moveTotal=0;
+   await cascade(res,token);
+   if(token!==run)return;
+   task.tool='';
+   board=res.board;
+   heat(false);endTurn();
+ }
+ function endTurn(){
+   deliver(task,board);drawTask();
+   if(taskWon(task)||moves<=0){finish();return}
+   busy=false;hint(false);
+ }
+ function resultInfo(){
+   return {id:task.stage.id,won:taskWon(task),stars:rating(task,moves),remaining:moves};
+ }
+ function taskTally(box,stars){
+   const note=box.querySelector('p');
+   note.className='trailNote';
+   note.textContent=stars
+     ?'남은 손길 '+moves+'번'+(opts.rewardText?' · '+opts.rewardText:'')
+     :'이번에 모은 재료도 마을에 쌓여요.';
+   note.insertAdjacentHTML('afterend','<div class="trailSummary">'+goalHTML()+'</div>');
+   if(!stars&&!Object.keys(gains).length){
+     box.querySelector('h2').textContent='다음에 다시 만나요!';
+     note.textContent='재료를 모으기 전에 일터를 나왔어요.';
+     box.querySelector('.total').remove();
+     box.querySelector('[data-work="home"]').textContent='마을로 돌아가기';
+   }
+   if(!stars)box.querySelector('[data-work="home"]').insertAdjacentHTML('beforebegin',
+     '<button class="big blue" data-work="retry">다시 도전</button>');
+ }
 
  const anim=(el,frames,ms,easing='ease-out',delay=0)=>el&&el.animate?el.animate(frames,{duration:calm.matches?1:ms,easing,delay:calm.matches?0:delay,fill:'backwards'}):null;
  // Play once, then drop the element, with or without Web Animations.
@@ -41,6 +233,7 @@
      const g=el.firstChild;
      if(g.dataset.c!=t.c){g.firstChild.src=gem(t.c);g.dataset.c=t.c}
      g.dataset.p=t.p||'';
+     if(task)el.classList.toggle('carriesLetter',task.letters.has(t.id));
      el.dataset.i=i;el.style.transform=pos(i);
      if(!duration)return;
      let prev=old.get(t.id);
@@ -160,6 +353,19 @@
 
  // ---------------------------------------------------------------- resolve
  function burst(step,depth){
+   if(task){
+     const letters=[...task.letters];
+     applyWave(task,step,R,!task.tool);
+     drawTask();
+     for(const id of letters)if(!task.letters.has(id)&&!calm.matches){
+       const start=$('w'+id)?.getBoundingClientRect(),end=$('trailGoals').querySelector('.letterStamp')?.getBoundingClientRect();
+       if(!start||!end)continue;
+       const tag=document.createElement('i');tag.className='letterStamp';
+       tag.style.cssText='position:absolute;left:'+start.left+'px;top:'+start.top+'px';layer().append(tag);
+       once(tag,[{transform:'scale(.7)'},{transform:'translateY(-12px) scale(1.45) rotate(-18deg)',offset:.25},
+         {transform:'translate('+(end.left-start.left)+'px,'+(end.top-start.top)+'px) rotate(12deg) scale(.75)'}],560);
+     }
+   }
    const rect=$('board').getBoundingClientRect(),s=rect.width/N,cells=[],groups=new Map();
    for(const i of step.removed){
      const t=step.before[i];
@@ -202,6 +408,7 @@
      }
      await wait(dt);
    }
+   if(task&&res.shuffled)deliver(task,res.board);
    if(res.shuffled){opts.sound('shuffle');const before=res.steps.at(-1)?.after||board;layout(res.board,before,300);await wait(300)}
    return depth;
  }
@@ -212,6 +419,7 @@
    }else if(moveTotal>=16&&!duet){announce('와르르!',2);opts.sound('cheer',1)}
  }
  function best1(){
+   if(task)return recommend(task,board,R);
    let top=null;
    for(const m of Puzzle.moves(board))if(!top||m.score>top.score)top=m;
    return top;
@@ -219,6 +427,19 @@
  function clearHint(){clearTimeout(hintTimer);document.querySelectorAll('#pieces .hint').forEach(e=>e.classList.remove('hint'))}
  function hint(now){
    clearHint();
+   if(busy)return;
+   if(task?.tool){
+     if(now){
+       // Estimate only the visible strike. Do not inspect future drops.
+       const weight=board.map((t,i)=>5*!!task.ice[i]+6*task.letters.has(t.id)+
+         3*!!(task.left.need&&R[t.c].id===task.stage.res)+2*!!t.p);
+       const scores=weight.map((v,i)=>task.tool==='hammer'?v:weight.reduce((sum,w,j)=>
+         sum+(i%N===j%N||Math.floor(i/N)===Math.floor(j/N)?w:0),0));
+       const i=scores.indexOf(Math.max(...scores));
+       markTool(i);$('w'+board[i].id)?.classList.add('hint');
+     }
+     return;
+   }
    const show=()=>{const m=best1();if(!m||busy)return;for(const i of [m.a,m.b])$('w'+board[i].id)?.classList.add('hint')};
    if(now)show();else hintTimer=setTimeout(show,5200);
  }
@@ -251,6 +472,7 @@
    if(token!==run)return;
    board=res.board;
    praise(depth,!!duet);heat(false);
+   if(task){endTurn();return}
    if(moves<=0){await finale(token);if(token===run)finish();return}
    busy=false;
    if(moves===5)tip('손길이 다섯 번 남았어요. 특수 조각을 터뜨려 한꺼번에 모아 봐요!');
@@ -293,7 +515,7 @@
  }
  function tip(t){$('workTip').textContent=t}
  function finish(){
-   clearHint();clearTimeout(twinkleTimer);busy=true;
+   clearHint();clearTimeout(twinkleTimer);pointer=null;busy=true;
    const token=run;
    // Let pieces still in the air land before the tally.
    setTimeout(()=>{if(token===run)tally()},calm.matches?0:620);
@@ -301,13 +523,14 @@
  function tally(){
    settled=true;
    for(const r of R){const n=(gains[r.id]||0)-(shown[r.id]||0);if(n)credit(r.id,n)}
-   const total=Object.values(gains).reduce((a,b)=>a+b,0),stars=!total?0:total>=170?3:total>=110?2:1;
+   const total=Object.values(gains).reduce((a,b)=>a+b,0),stars=task?rating(task,moves):!total?0:total>=170?3:total>=110?2:1;
    opts.sound(total?'finish':'tap');
-   const title=stars===3?'넘치도록 모았어요!':stars===2?'풍성하게 모았어요!':'오늘의 일 끝!';
+   const title=task?(stars?task.stage.name+' 성공!':'여기까지 잘 왔어요!'):stars===3?'넘치도록 모았어요!':stars===2?'풍성하게 모았어요!':'오늘의 일 끝!';
    const box=document.createElement('div');box.className='workDone';
    box.innerHTML='<div><div class="stars"><i></i><i></i><i></i></div><h2>'+title+'</h2><p>'+opts.site.name+'에서 모은 재료예요.</p><div class="got">'+
      R.filter(r=>gains[r.id]).map(r=>'<span><img alt="" src="art/'+r.gem+'.webp"><b data-n="'+gains[r.id]+'">+0</b><small>'+r.name+'</small></span>').join('')+
      '</div><p class="total">모두 <b>'+total+'</b>개'+(best>=3?' · 최고 '+best+'연쇄!':'')+'</p><button class="big green" data-work="home">마을로 가져가기</button></div>';
+   if(task)taskTally(box,stars);
    $('work').append(box);
    anim(box.firstChild,[{transform:'scale(.7)',opacity:0},{transform:'scale(1.04)',opacity:1,offset:.7},{transform:'none'}],380);
    box.querySelectorAll('.got span').forEach((el,i)=>{
@@ -328,13 +551,16 @@
    });
    if(total)setTimeout(()=>{if(box.isConnected)opts.celebrate(innerWidth/2,innerHeight*.4,140)},calm.matches?0:520+stars*300);
  }
- function home(){
+ function home(retry=false){
+   if(!settled||!document.querySelector('.workDone'))return;
+   const result=task?{...resultInfo(),retry}:null;
+   unmountTask();
    const box=document.querySelector('.workDone');box&&box.remove();
    run++;clearTimeout(twinkleTimer);clearTimeout(coolTimer);$('work').classList.remove('fever');
    $('flyLayer')?.replaceChildren();
    const out=gains;gains={};
    window.removeEventListener('keydown',onKey);
-   opts.done(out);
+   opts.done(out,result);
  }
  // ---------------------------------------------------------------- input
  function cellAt(e){
@@ -342,14 +568,16 @@
    return x<0||y<0||x>=N||y>=N?-1:y*N+x;
  }
  function onDown(e){
-   if(busy||moves<=0||e.button>0)return;
+   if(busy||pointer||moves<=0||e.button>0)return;
    const i=cellAt(e);if(i<0)return;
    e.preventDefault();clearHint();
    pointer={id:e.pointerId,i,x:e.clientX,y:e.clientY,done:false};
+   if(task?.tool)markTool(i);
    try{$('board').setPointerCapture(e.pointerId)}catch{}
  }
  function onMove(e){
    const p=pointer;if(!p||p.id!==e.pointerId||p.done)return;
+   if(task?.tool){markTool(cellAt(e));return}
    const dx=e.clientX-p.x,dy=e.clientY-p.y,s=$('board').getBoundingClientRect().width/N;
    if(Math.max(Math.abs(dx),Math.abs(dy))<s*.32)return;
    p.done=true;
@@ -359,7 +587,8 @@
  function onUp(e){
    const p=pointer;if(!p||p.id!==e.pointerId)return;
    pointer=null;
-   if(p.done)return;
+   if(p.done||busy)return;
+   if(task?.tool){markTool(-1);fireTool(cellAt(e));return}
    if(sel>=0&&adjacent(sel,p.i))play(sel,p.i);
    else{opts.sound('tap');choose(sel===p.i?-1:p.i);hint(false)}
  }
@@ -370,13 +599,18 @@
  for(const el of [$('work'),$('game')])el?.addEventListener('scroll',()=>{if(el.scrollTop||el.scrollLeft){el.scrollTop=0;el.scrollLeft=0}},{passive:true});
  const B=$('board');
  B.addEventListener('pointerdown',onDown);B.addEventListener('pointermove',onMove);
- B.addEventListener('pointerup',onUp);B.addEventListener('pointercancel',()=>{pointer=null});
+ B.addEventListener('pointerup',onUp);
+ for(const type of ['pointercancel','lostpointercapture'])B.addEventListener(type,e=>{
+   if(pointer?.id===e.pointerId){pointer=null;markTool(-1)}
+ });
  document.addEventListener('click',e=>{
    const b=e.target.closest('[data-work]');if(!b)return;
    const a=b.dataset.work;
    if(a==='hint'){opts?.sound('tap');hint(true)}
    else if(a==='quit')quit();
    else if(a==='home')home();
+   else if(a==='retry')home(true);
+   else if(a==='hammer'||a==='cross')armTool(a);
  });
 
  function start(o){
@@ -386,7 +620,10 @@
    $('work').classList.remove('fever');layer().replaceChildren();
    if(!$('cells').children.length)$('cells').innerHTML='<i></i>'.repeat(N*N);
    tip('같은 재료 셋을 한 줄로 맞추면 그만큼 가져가요. 넷이면 줄무늬, 다섯이면 무지개! 실패는 없어요.');
-   board=Puzzle.create(COLORS);$('pieces').replaceChildren();layout(board);gainBar();
+   board=Puzzle.create(COLORS);pointer=null;
+   const stage=Number.isInteger(o.challenge)?challenges[o.challenge]:null;
+   if(stage){task=newTask(stage,board);moves=stage.moves;mountTask()}
+   $('pieces').replaceChildren();layout(board);gainBar();
    window.addEventListener('keydown',onKey);
    anim($('board'),[{transform:'scale(.85)',opacity:.3},{transform:'none',opacity:1}],300);
    // Pieces drop in row by row.
@@ -396,5 +633,5 @@
    });
    hint(false);twinkle();
  }
- globalThis.HavenWork={start};
+ globalThis.HavenWork={start,challenges};
 })();

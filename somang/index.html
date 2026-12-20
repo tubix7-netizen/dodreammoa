@@ -10,13 +10,16 @@
 <link rel="preload" href="art/logo.webp?v=7" as="image">
 <link rel="preload" href="art/squarepark.webp" as="image">
 <link rel="stylesheet" href="haven.css?v=8e2d42ec">
+<link rel="stylesheet" href="challenges.css?v=1">
+<link rel="stylesheet" href="garden.css?v=1">
+<link rel="stylesheet" href="market.css?v=1">
 </head>
 <body>
 <main id="game" aria-live="off">
   <section id="title" aria-label="타이틀 화면">
     <div class="titleSky"></div>
     <h1><img src="art/logo.webp?v=7" alt="드림이의 소망의 마을"></h1>
-    <p class="titleLine">메마른 땅에 샘이 솟고<br>나그네가 쉬어 가는 마을</p>
+    <p class="titleLine">퍼즐로 샘을 깨우고<br>이웃과 함께 가게를 열어요</p>
     <img class="titleDream" src="art/hero.webp?v=2" alt="">
     <div class="titleButtons">
       <button class="big green" id="startNew">새로 시작</button>
@@ -30,11 +33,12 @@
     <header id="hud">
       <div class="resBar" id="resBar"></div>
       <button class="levelBadge" id="levelBadge" data-act="levels"><b id="levelNo">1</b><span id="levelName">메마른 땅</span><i><u id="levelFill"></u></i></button>
+      <button class="journeyBadge" data-act="journey" aria-label="별빛 길 도전 퍼즐"><span>★</span> 별빛 길 <b id="starCount">0</b></button>
       <button class="iconBtn" data-act="settings" aria-label="설정">⚙️</button>
     </header>
     <div id="mapArea">
       <div id="mapWrap">
-        <div id="map"><div id="land"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div></div>
+        <div id="map"><div id="land"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div><div id="visits" aria-hidden="true"></div></div>
       </div>
       <button id="harvestAll" data-act="harvest" hidden></button>
       <button id="drumBtn" data-act="drum" aria-label="드림이 북 치기"><img src="art/drum.webp?v=2" alt=""><b>북 치기</b></button>
@@ -42,8 +46,9 @@
     <footer id="dock">
       <section id="goal" aria-live="polite"></section>
       <nav class="dockRow">
-        <button class="big green" data-act="work"><img src="art/gem-plank.webp" alt="">일터로<small>퍼즐로 재료 모으기</small></button>
+        <button class="big green" data-act="work"><img src="art/gem-plank.webp" alt="">일터로<small>자유 퍼즐</small></button>
         <button class="big blue" data-act="build"><img src="art/shop0.webp" alt="">짓기<small>건물과 장식</small></button>
+        <button class="big berry" data-act="market"><img src="art/goods0.webp" alt="">장터<small id="marketCount">가게와 주문</small></button>
         <button class="big amber" data-act="folk"><img src="art/guide0.webp" alt="">이웃<small id="folkCount">0 / 8</small></button>
       </nav>
     </footer>
@@ -71,8 +76,10 @@
 <script src="sound.js?v=30110deb"></script>
 <script src="haven-data.js?v=68d07b1a"></script>
 <script src="effects.js?v=30666643"></script>
-<script src="haven-work.js?v=d8257a37"></script>
-<script src="haven-hero.js?v=5724f31c"></script>
-<script src="haven.js?v=5dff3af1"></script>
+<script src="haven-work.js?v=trail1"></script>
+<script src="haven-hero.js?v=walk2"></script>
+<script src="garden.js?v=1"></script>
+<script src="market.js?v=1"></script>
+<script src="haven.js?v=town2"></script>
 </body>
 </html>

@@ -1,0 +1,138 @@
+/* The challenge board keeps its material counters and gains a goal ribbon. */
+#work.trailWork{
+  background:radial-gradient(ellipse at 5% 2%,#fffbe59c,transparent 31%),
+    radial-gradient(ellipse at 95% 82%,#cfed82a8,transparent 34%),
+    linear-gradient(#85cfef,#d5f1dc 51%,#acd67f);
+  gap:.68em;
+}
+.trailWork .workSite b{color:#284a4f;text-shadow:0 .06em #fffd}
+.trailWork .boardWrap{
+  flex:none;margin:.26em 0;
+  width:min(94vw,calc(100dvh - var(--safeT) - var(--safeB) - 21em),31em);
+}
+#trailGoals,.trailSummary{
+  display:flex;align-items:center;justify-content:center;gap:.4em;
+  width:min(100%,30em);max-width:100%;
+}
+.questCount{
+  display:inline-flex;justify-content:center;align-items:center;gap:.24em;
+  flex:1 1 0;min-height:2.48em;white-space:nowrap;
+  font-size:.89em;font-weight:900;color:#fff7df;
+  background:linear-gradient(#467780,#29505c);border-radius:1em;
+  box-shadow:0 .12em 0 #123b47,inset 0 .1em #ffffff36;
+}
+.questCount b{color:#ffeb96;font-variant-numeric:tabular-nums}
+.questCount.met{background:linear-gradient(#4d913c,#386d30);box-shadow:0 .12em 0 #23591b}
+.questCount.met b,.questCount.met span{color:#fff}
+.questCount.met b:after{content:' ✓';color:#deffa4}
+.questCount img{width:1.6em;height:1.6em;object-fit:contain}
+.trailWork #cells i{position:relative}
+.trailWork #cells [data-ice]{
+  background:linear-gradient(138deg,#dcffff 5%,#66f0ff 18%,#bcfaff 26%,#77e9ff 31%,#4ab0ff 72%,#b4f7ff);
+  border-radius:15%;box-shadow:inset 0 0 0 .11em #e9ffff,inset 0 0 0 .24em #42beed;
+}
+.trailWork #cells [data-ice="2"]{
+  background:linear-gradient(133deg,#a9efff 5%,#548ae5 15%,#7ba7ff 28%,#3372d9 41%,#003984 75%,#33b1fa);
+  box-shadow:inset 0 0 0 .12em #e4feff,inset 0 0 0 .29em #3872e0,inset 0 0 0 .39em #8ed5ff;
+}
+.trailWork #cells [data-ice]:after{
+  content:'';position:absolute;z-index:1;left:-1%;bottom:0;width:35%;height:35%;
+  background:center/contain no-repeat url(art/ice.svg);filter:drop-shadow(0 1px 1px #104b79);
+}
+.trailWork #cells [data-ice="2"]:after{
+  content:'2';display:grid;place-items:center;font:1000 clamp(11px,1.6dvh,16px)/1 sans-serif;
+  color:#fff;background:#134993;border-radius:34%;box-shadow:0 0 0 .08em white;
+}
+.letterStamp,.trailWork .carriesLetter:after{
+  display:block;content:'';width:1.5em;aspect-ratio:1.3;
+  background:radial-gradient(circle at 50% 56%,#ed5953 14%,#ae4235 15% 19%,transparent 20%),
+    linear-gradient(34deg,transparent 48%,#c28131 49% 54%,transparent 55%) 0 0/50% 74% no-repeat,
+    linear-gradient(-34deg,transparent 48%,#c28131 49% 54%,transparent 55%) 100% 0/50% 74% no-repeat,
+    linear-gradient(#fffff1,#ffde82);
+  border-radius:17%;box-shadow:0 0 0 .09em #ab661f,0 .13em .18em #46300ac7;
+  transform:rotate(9deg);
+}
+.trailWork .carriesLetter:after{
+  position:absolute;top:5%;right:5%;z-index:2;width:49%;pointer-events:none;
+  box-shadow:0 0 0 .09em #9a5c1f,0 0 0 .17em #fffce2,0 .17em .21em #46300ac7;
+}
+.trailWork #cells .toolTarget:before{
+  position:absolute;inset:1%;z-index:2;content:'';background:#ffe6494d;
+  box-shadow:inset 0 0 0 .19em #fffba4,inset 0 0 .6em #ffe648;border-radius:15%;
+}
+#trailTools{
+  width:min(100%,30em);display:flex;align-items:center;justify-content:center;gap:.45em;
+  padding:.35em .45em;background:#598b4642;border-radius:1.25em;
+}
+#trailTools>div{display:grid;line-height:1.22;gap:.16em;justify-items:center;flex:1}
+#trailTools>div>b{display:flex;align-items:center;gap:.22em;font-size:.96em;color:#294b20;font-weight:1000}
+#trailTools small{font-size:.75em;font-weight:800;color:#38592c;white-space:nowrap}
+#trailTools i{display:block;width:.86em;height:.86em;border-radius:50%;background:#7ba967;box-shadow:inset 0 .12em .14em #244d2499,0 .07em #fff9}
+#trailTools i.lit{background:radial-gradient(circle at 30% 30%,white,#ffe042 30%,#f6901b 74%);box-shadow:0 0 0 .08em #af6d23,0 0 .35em #ffeb7b}
+#trailTools button{
+  padding:.3em .58em;border-radius:1.2em;min-height:3em;
+  display:flex;justify-content:center;align-items:center;gap:.24em;font-size:.94em;
+  background:linear-gradient(#fffdfa,#ffdf96);box-shadow:0 .17em #a26820;
+  font-weight:1000;white-space:nowrap;
+}
+#trailTools button[aria-pressed="true"]{background:#fff4af;box-shadow:0 0 0 .18em #ef8d17,0 0 .6em .12em #fff9ae}
+#trailTools button:disabled{opacity:.63;filter:grayscale(.7)}
+#trailTools button img{width:1.94em;height:1.94em;object-fit:contain}
+#trailTools button b{min-width:1.3em;border-radius:50%;background:#a05715;color:white;font-size:.92em}
+.trailWork .workFoot{min-height:3.9em}
+.trailWork #workTip{font-size:.92em}
+.trailWork .workDone>div{max-height:calc(100dvh - var(--safeT) - var(--safeB) - 1em);overflow:auto}
+.trailWork .workDone .trailNote{font-size:.9em;margin:.36em auto .68em;color:#705435;word-break:keep-all}
+.trailSummary{font-size:.91em;margin:0 auto .5em}
+.trailWork .workDone button{font-size:.96em;padding:.5em .72em}
+.trailWork .workDone button+button{margin-left:.5em}
+
+@media(max-width:375px){
+  .trailWork .workDone>div{width:95vw;padding:1em .6em}
+  .questCount{gap:.17em;font-size:.84em}
+  .trailSummary{font-size:1em}
+  #trailTools button{padding:.3em .48em}
+}
+@media(max-height:680px) and (orientation:portrait){
+  #work.trailWork{gap:.48em;font-size:13px}
+  .trailWork .boardWrap{width:min(94vw,calc(100dvh - var(--safeT) - var(--safeB) - 19.4em))}
+}
+@media(orientation:landscape) and (max-height:620px){
+  #work.trailWork{
+    display:grid;grid-template-columns:minmax(0,20em) auto;
+    grid-template-areas:"top board" "gain board" "goals board" "tools board" "foot board";
+    grid-template-rows:repeat(5,auto);align-content:center;column-gap:1.4em;row-gap:.53em;
+    font-size:clamp(12px,3.6dvh,16px);
+  }
+  .trailWork .boardWrap{grid-area:board;width:min(calc(100dvh - var(--safeT) - var(--safeB) - 2.6em),54vw)}
+  .trailWork .workTop{grid-area:top;width:auto}
+  .trailWork .gainBar{grid-area:gain;width:auto;grid-template-columns:repeat(3,1fr)}
+  #trailGoals{grid-area:goals}
+  .trailWork .questCount{font-size:.8em;gap:.12em}
+  .trailWork .questCount.met b:after{display:none}
+  #trailTools{grid-area:tools;gap:.33em}
+  #trailTools button{padding:.3em .4em;font-size:.89em}
+  .trailWork .workFoot{grid-area:foot;width:auto}
+  .trailWork .workDone>div{width:min(92vw,36em);padding:.6em .8em}
+  .trailWork .workDone .trailNote{margin:.15em auto .38em}
+  .trailWork .workDone .got{flex-wrap:nowrap}
+}
+@media(orientation:landscape) and (max-width:639px){
+  .trailWork .boardWrap{width:min(calc(100dvh - var(--safeT) - var(--safeB) - 2.6em),48vw)}
+}
+@media(max-width:375px){
+  .trailWork .questCount.met b:after{display:none}
+}
+@media(min-aspect-ratio:6/5) and (min-height:621px){
+  #work.trailWork{
+    display:grid;grid-template-columns:minmax(0,25em) auto;
+    grid-template-areas:"top board" "gain board" "goals board" "tools board" "foot board";
+    grid-template-rows:repeat(5,auto);align-content:center;column-gap:2em;row-gap:.8em;
+  }
+  .trailWork .boardWrap{grid-area:board;width:min(calc(100dvh - var(--safeT) - var(--safeB) - 3em),52vw,36em)}
+  .trailWork .workTop{grid-area:top;width:auto}
+  .trailWork .gainBar{grid-area:gain;width:auto;grid-template-columns:repeat(3,1fr)}
+  #trailGoals{grid-area:goals}
+  #trailTools{grid-area:tools}
+  .trailWork .workFoot{grid-area:foot;width:auto}
+}

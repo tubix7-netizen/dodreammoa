@@ -612,7 +612,7 @@ function saveGame(){if(lesson||!G||G.over&&!G.ev.fallen)return;try{
   var stc=new Array(NT);for(var k=0;k<NT;k++)stc[k]=String.fromCharCode(65+st[k]);
   var sh=[],bh=[],lk=[];for(k=0;k<NT;k++){if(shp[k])sh.push(k,shp[k]);if(bhp[k])bh.push(k,bhp[k]);if(lck[k])lk.push(k,lck[k])}
   var eqi={};for(var s in P.eq)if(P.eq[s])eqi[s]=P.inv.indexOf(P.eq[s]);
-  var p={};["x","y","fa","hp","hun","thi","ene","fear","sta","bleed","xp","lampOn","buf","harpT","prayT","prayN","sneak","hot","haven"].forEach(function(q){p[q]=P[q]});p.inv=packI(P.inv);p.eq=eqi;
+  var p={};["x","y","fa","hp","hun","thi","ene","fear","sta","bleed","xp","lampOn","buf","harpT","prayT","prayN","sneak","hot","haven","grassStill","grassLeft"].forEach(function(q){p[q]=P[q]});p.inv=packI(P.inv);p.eq=eqi;
   if(inCave()){var entry=caveMouth();p.x=entry.x;p.y=entry.y}
   var o={v:1,seed:G.seed,mode:G.mode,T:G.T,g:{recK:G.recK||0,stats:G.stats,ev:world.ev,eid:G.eid,lh:G.lh,home:G.home,wx:G.wx,fires:G.fires||[],wplan:G.wplan||null,alarm:G.alarm||null},bu:BL.filter(function(b){return b.burnt}).map(function(b){return b.id}),p:p,st:stc.join(""),sh:sh,bh:bh,lk:lk,seen:packBits(seen),
     ob:OB.map(function(o){var q={};for(var f in o){if(f==="inv")q.inv=packI(o.inv);else q[f]=o[f]}return q}),
@@ -863,6 +863,9 @@ function sightR(e){
   if(G.flashT>0&&nk>.4)r=Math.max(r,8);
   var w=wxK();if(w==="fog")r*=.65;else if(w==="rain")r*=.85;
   r*=skyEnemySight();
+  // The same radius feeds the patrol overlays and the simulation.
+  if(P.grassLeft>0&&P.sneak&&!lit&&!hordeGlow)
+    r=Math.min(r,grassAt(I(P.x|0,P.y|0))?1.35:2.05);
   return Math.min(12,r);
 }
 /* 플레이어 쪽 길 (흐름장) */
@@ -1057,6 +1060,7 @@ function hunterTick(e,dt,pd,spd,nk){
 }
 
 function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.woundT-=dt;e.ph+=dt*(1.8+Math.min(10,(e.vel||0)*3.9));if(e.fl>0)e.fl-=dt;if(e.at>0)e.at-=dt;if(e.al<1)e.al=Math.min(1,e.al+dt*1.5);
+  if(G.ev.wayposts)waypostTrap(e);
   if(e.shot&&e.at<=0)e.shot=false;
   if(e.nocking&&(!e.wind||!e.quarry&&e.s!=="chase"||e.scare>0||e.stun>0||e.fall>0||G.over))romanInterrupt(e);
   if(e.kx||e.ky){moveC(e,e.kx*dt,e.ky*dt,d.r);e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);if(Math.abs(e.kx)+Math.abs(e.ky)<.05)e.kx=e.ky=0}
@@ -1187,7 +1191,7 @@ function separate(){var H={},i,e,k;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead)co
   /* 플레이어와 겹치지 않게 */
   for(i=0;i<EN.length;i++){e=EN[i];if(e.dead)continue;var ddx=e.x-P.x,ddy=e.y-P.y,d2=hyp(ddx,ddy),mm=ET[e.t].r+.26;if(d2<mm&&d2>.001){moveC(e,ddx/d2*(mm-d2),ddy/d2*(mm-d2),ET[e.t].r)}}}
 function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
-  listenTick(dt);
+  grassTick(dt);listenTick(dt);
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead){
       e.dt=(e.dt||0)+dt;
       var pose=gaitBook.get(e);if(pose)pose.down=Math.min(1,pose.down+dt*4.1);
@@ -1655,6 +1659,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
           else if(chronicleIs("search"))sc-=1.6
         }
       }
+      if(od.inv){waypostOffer(o,A);if(A.length&&A[0].ic==="⌂"&&chosen!==k)sc+=.6}
       if(o.t==="oven"||o.t==="campfire")A.unshift({lb:"요리하기",ic:"🍳",fn:function(){openCraft("cook")}});
       if(o.t==="campfire")A.push({lb:"장작 넣기 (통나무·막대기)",ic:"🪵",fn:fuelF(o)});
       if(o.t==="mill")A.push({lb:"맷돌 갈기",ic:"⚙️",fn:function(){openCraft("mill")}});
@@ -1679,6 +1684,15 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
   nearActions=[];C.forEach(function(group){group.a.forEach(function(a){nearActions.push(a)})});
   if(fpActive())C=C.filter(fpInFront);
   var c0=C[0],c1=C[1];CTX[0]=c0?c0.a[0]:null;CTX[1]=c0&&c0.a[1]?c0.a[1]:(c1?c1.a[0]:null);
+  // A field can contain several identical harvest prompts. Keep every
+  // cell in the full list but offer a different action on the second key.
+  if(CTX[0]&&CTX[1]&&CTX[0].lb===CTX[1].lb&&CTX[0].lb==="보리 거두기"){
+    CTX[1]=null;
+    for(var fieldChoice of C){
+      var other=fieldChoice.a.find(function(a){return a.lb!==CTX[0].lb});
+      if(other){CTX[1]=other;break}
+    }
+  }
   // A focused window may offer two actions. Always keep the hatch
   // underfoot available without hiding the first interaction.
   if(c0&&!CTX[0].hatch&&C.length>1){
@@ -2973,8 +2987,8 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   viewEdges(nk);
   if(nk>.3||wxK()==="fog")drawSenses(true);
   if(hiding())nookFrame(hideObject());
-  drawStepWaves(false);civilianSpeech(false);
-  drawMarkers();drawHorde();lureFeedback(false);guideBeacon();drawCombatHud();
+  grassDraw(false);drawStepWaves(false);civilianSpeech(false);
+  waypostBadge(false);drawMarkers();drawHorde();lureFeedback(false);guideBeacon();drawCombatHud();
   handDraw();
   drawOverlays();if(lesson)lessonMarker();
 }
@@ -3290,6 +3304,7 @@ function drawPlayer(){
     frame=60+actorCycle(lateral*P.walkPh,10);
   }else if(guard&&!P.sneak)frame=70+actorCycle(P.walkPh,10);
   else if(P.mv>.07)frame=P.sneak?25+actorCycle(P.walkPh,8):(P.running?13:1)+actorCycle(P.walkPh,12);
+  else if(P.sneak&&(P.grassStill>0||P.grassLeft>0))frame=25;
 
   // 화면과 같은 30° 정사영을 써서 무기와 장구가 매 프레임 손을 따라간다.
   function project(r,f,u){var depth=f*c-r*s;return [-r*c-f*s,depth*.5-u*.8660254,depth]}
@@ -3880,6 +3895,9 @@ function openInv(o){
     var batch=panPlan();
     apply='<button class="bt p" data-a="panGo"'+(!batch.length?' disabled':'')+'>'+panCaption(batch)+' <kbd>E</kbd></button>';
   }
+  if(!panMarks.length&&LOOT&&!locked&&waypostNear(I(LOOT.x,LOOT.y))){
+    apply='<button class="bt" data-a="wayposts" data-i="'+I(LOOT.x,LOOT.y)+'">쉼터</button>'+apply
+  }
   var foot=panMarks.length?'작업 도중 움직이면 끝낸 물건까지만 옮겨요.':
     ROOT.classList.contains('touch')?'물건을 눌러 사용하거나 옮기세요. 왼쪽 칸을 체크하면 여러 개를 고를 수 있어요.':
     '끌기　옮기기　　　 · 　　　우클릭　물건 관리　　　 · 　　　Shift + 클릭　한 개　　　 · 　　　체크　여러 개 선택';
@@ -4462,6 +4480,11 @@ function openMap(){
       return
     }
     if(mark)return inkRoute(mark);
+    if(!inCave()&&!hiding()&&waypostAll().some(function(p){
+      var o=OB[oid[p.k]];
+      if(hyp(X(o.x+.5,o.y+.5)-u,Y(o.x+.5,o.y+.5)-v)>9)return false;
+      waypostOpen(p.k);return true
+    }))return;
     if(passageSites().some(function(s){
       if(hyp(X(s.x,s.y)-u,Y(s.x,s.y)-v)>8)return false;
       passagePin(s);return true
@@ -4493,6 +4516,10 @@ function openMap(){
   keepsakeMarker(q,X,Y);
   newsMarkers(X,Y,note,diamond);roadMarker(X,Y,note);courierMap(q,X,Y,note,diamond);passageMarkers(q,X,Y,note);
   countryNotes(X,Y,note);
+  if(!inCave())waypostAll().forEach(function(p){
+    var o=OB[oid[p.k]];
+    if(!G.ev.pin||countryCell(G.ev.pin)!==p.k)waypostMark(q,X(o.x+.5,o.y+.5),Y(o.x+.5,o.y+.5),8,p)
+  });
   note(stairs.x,stairs.y,inCave()?"지상 계단":"지하 동굴","#ffe2b0",0,13);
   if(goal.x!=null){var u=X(goal.x,goal.y),v=Y(goal.x,goal.y);diamond(u,v,10,"#523920");diamond(u,v,7,"#ffd779");note(goal.x,goal.y,G.ev.pin?"표식":"목표","#ffe4a7",0,-17)}
   inkDraw(q,X,Y,z);
@@ -4530,6 +4557,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 조준 중 <b>4초 뒤</b>를 누르면 돌 2개와 베 조각 1개로 돌주머니를 만들어요. 착지하고 4초 뒤에 돌이 쏟아지니 그사이 몸을 숨기세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
 '<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 숨어 있을 때는 아래쪽 귀 버튼을 눌러도 됩니다. 원 안의 빛은 방금 들은 발소리의 방향을 가리킵니다.</p>'+
+'<h3>풀숲에 숨기</h3><p>들판에서 <b>주변 살피기</b>를 누르면 시야 안의 덤불과 다 자란 보리에 잎사귀가 떠요. 그 자리에 들어가 <b>살금(C)</b>을 켜고 1초 멈추세요. 초록 고리가 차면 적이 가까이 와야 나를 볼 수 있어요.</p><p>몸을 낮춘 채 풀숲을 벗어나면 <b>2초</b> 동안 덜 들켜요. 다음 풀숲에서 다시 멈추면 시간이 차요. 거둔 보리는 몸을 가려 주지 않아요. 일어서거나 공격하거나 작업을 하면 은신이 풀리고 밤에는 불빛도 조심해야 해요. 풀숲은 소리와 화살을 막아 주지 않아요.</p>'+
 '<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 열기, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 누르면 바로 먹고·마시고·무기를 바꿔요</p>'+
 '<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
 '<h3>식수와 불씨</h3><p>새 여정에서는 우물이 오염되기 하루 전에 경고가 와요. 미리 길어 둔 물은 안전해요. 독이 든 우물물은 빈 가죽부대에 받고 정화석을 쓰거나 화덕에서 끓이세요. 집 밖의 빗물 바구니가 차면 탁한 물을 얻어요. 막대기 두 개와 베 조각으로 더 만들 수 있어요. 탁한 물은 농사와 가열 요리에 먼저 써요. 건강에서 물통과 자동 음수를 관리하세요. 배탈은 쉬거나 우슬초 꿀차로 회복합니다. 화덕은 장작을 넣어 보충하세요.</p>'+
@@ -6440,7 +6468,7 @@ function worldTap(px,py,walk){
     var order=chronicleIs("search")||P.sneak?"hide":"menu";
     goObject(q,order);return
   }
-  if(q&&q.obj&&goodsEmpty(q))return;
+  if(q&&q.obj&&goodsEmpty(q)&&!waypostNear(q.k))return;
   if(q&&q.obj&&!OPT.oldKeys){
     if(!q.near){goObject(q,goodsTarget(q)?"goods":"approach");return}
   }
@@ -6496,6 +6524,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="chronicle")return openChronicle();
   if(a==="newsLog")return openChronicle(true);
   if(a==="findCover")return markCover();
+  if(a&&a.startsWith("waypost"))return waypostAct(a,i,k);
   if(a==="newsPin")return newsPin(k);
   if(a==="hideout"){if(inCave()&&chronicleIs("search")){closePanel();waitToggle()}return}
   if(a==="outside")return goOutside();
@@ -6829,7 +6858,7 @@ function visitPin(){
 function mapTools(){
   var pin=G.ev.pin;
   var extra=(G.ev.packs||[]).map(function(p,i){return '<button data-a="mapPack" data-i="'+i+'">유품 '+p.n+'</button>'}).join('');
-  extra=passageCrewTabs()+passageTab()+extra;
+  extra=waypostTab()+passageCrewTabs()+passageTab()+extra;
   if(inCave())return caveMapTools(extra);
   return '<div class="map-side svscroll"><h3 class="map-start">길 안내'+(countryActive()?'<button data-a="outside">성 밖 ↓</button>':'')+'</h3>'+
     '<div class="map-tabs">'+
@@ -7791,6 +7820,134 @@ function hordeFollow(e){
     var n=hyp(e.wx,e.wy)||1;e.wx/=n;e.wy/=n;
   }
 }
+// Crouch in a bush or standing grain, then cross a short gap between
+// patches. Only visual contact changes. A guard can still walk onto the
+// last known position, investigate a sound or hit the survivor at range.
+var GRASS_SPAN=2;
+function grassAt(k){
+  if(bid[k]>=0||solid(k))return 0;
+  if(st[k]===BUSH)return 1;
+  if(growReserved(k)){
+    var plant=G.ev.grow[k];
+    return plant.id==="barley"&&plant.ripe&&!plant.dead?2:0
+  }
+  return fl[k]===FIELD&&!(FG[k+"b"]>G.T)?2:0
+}
+function grassLit(){
+  return hordeGlow||nightK()>.32&&(pLit()||G.flashT>0)
+}
+function grassBusy(){
+  return P.act||P.sleep||P.grabT>0||P.hurtT>0||P.swing>0||P.shoveT>0||
+         P.strike||P.stumbleT>0||P.running
+}
+function grassTick(dt){
+  var k=I(P.x|0,P.y|0);
+  if(!P.sneak||lesson||G.over||inCave()||hiding()||bid[k]>=0||grassBusy()||grassLit()){
+    P.grassStill=P.grassLeft=0;
+    return
+  }
+  var patch=grassAt(k);
+  P.grassStill=patch&&P.mv<.08?Math.min(1,(P.grassStill||0)+dt):0;
+  if(P.grassStill>=1-1e-6)P.grassLeft=GRASS_SPAN;
+  else if(!patch)P.grassLeft=P.grassLeft>dt+1e-6?Math.min(GRASS_SPAN,P.grassLeft-dt):0;
+  else if(P.grassStill>0&&P.grassLeft>0)P.grassLeft=Math.min(GRASS_SPAN,P.grassLeft+GRASS_SPAN*dt)
+}
+function grassSeconds(){
+  return (Math.ceil(P.grassLeft*10)/10).toFixed(1)+"초"
+}
+// Leaf markers are opt-in through "survey". Sample only visible tiles,
+// and show one marker per nearby patch instead of one per stalk.
+function grassLeaf(x,y,size,progress,warm){
+  var ink=warm?"#ffcd7d":"#acffbf";
+  cx.save();cx.translate(x,y);cx.scale(size,size);
+  cx.fillStyle="#0b221cde";cx.beginPath();cx.arc(0,0,11,0,Math.PI*2);cx.fill();
+  cx.strokeStyle="#8cbd916e";cx.lineWidth=1;cx.stroke();
+  if(progress>0){
+    cx.beginPath();cx.arc(0,0,10,-Math.PI*.5,Math.PI*(2*progress-.5));
+    cx.lineWidth=2;cx.lineCap="round";cx.strokeStyle=ink;cx.stroke()
+  }
+  cx.beginPath();cx.moveTo(-4,4);cx.quadraticCurveTo(-7,-4,5.7,-5.4);
+  cx.quadraticCurveTo(6.4,6.3,-4,4);cx.fillStyle=ink;cx.fill();
+  cx.strokeStyle="#246044";cx.lineWidth=1.25;
+  cx.beginPath();cx.moveTo(-4,4);cx.lineTo(3,-3);cx.stroke();
+  cx.strokeStyle=ink;cx.beginPath();cx.moveTo(-4,4);cx.lineTo(-6,6);cx.stroke();
+  cx.restore()
+}
+function grassSurvey(fp,u){
+  var spots=[],patches=new Map(),px=P.x|0,py=P.y|0;
+  var centerX=fp?CW*.5:sx(P.x,P.y),centerY=fp?CH*.63:sy(P.x,P.y)+Math.max(23,13*Z);
+  for(var y=Math.max(0,py-7);y<=Math.min(py+7,MH-1);y++){
+    for(var x=Math.max(0,px-7);x<=Math.min(px+7,MW-1);x++){
+      var k=I(x,y);
+      if(VIS[k]!==VST)continue;
+      var kind=grassAt(k);if(!kind)continue;
+      var a=x+.5,b=y+.5,d=hyp(a-P.x,b-P.y);
+      if(d>7||!visionClear(P.x,P.y,x,y))continue;
+      patches.set(k,kind);
+      if(d<1.2)continue;
+      var X,Y;
+      if(fp){
+        var p=fpProject(a,b,.76);
+        if(!p||p.d<.65||p.x<14||p.x>CW-14)continue;
+        var i=p.x*fpRoom.w/CW|0,j=p.y*fpRoom.h/CH|0;
+        if(j<0||j>=fpRoom.h||fpRoom.wallQ[i]*p.d>1.01||
+           fpRoom.fDepth[j*fpRoom.w+i]*(p.d-.48)>1)continue;
+        X=p.x;Y=p.y
+      }else{X=sx(a,b);Y=sy(a,b)-14*Z}
+      if(X<15||X>CW-15||Y<42||Y>CH-34)continue;
+      if(Math.abs(X-centerX)<59*u&&Math.abs(Y-15*u-centerY)<24*u)continue;
+      if(Math.abs(X-centerX)<25*u&&Math.abs(Y-15*u-CH*.49)<34*u)continue;
+      spots.push({x:X,y:Y,d:d,k:k})
+    }
+  }
+  var drawn=[];
+  spots.sort(function(a,b){return a.d-b.d});
+  cx.save();
+  cx.globalAlpha=clamp(listenState.left*3,0,1);
+  for(var j=0;j<spots.length&&drawn.length<4;j++){
+    var v=spots[j];
+    if(!patches.has(v.k)||drawn.some(function(q){return hyp(q.x-v.x,q.y-v.y)<45*u}))continue;
+    // A whole field gets a single marker. Only walk cells found in this
+    // survey, so unseen crops cannot connect two patches across a wall.
+    var queue=[v.k],type=patches.get(v.k);
+    patches.delete(v.k);
+    while(queue.length){
+      var t=queue.pop();
+      for(var n of [t-1,t+1,t-MW,t+MW]){
+        if(patches.get(n)===type){patches.delete(n);queue.push(n)}
+      }
+    }
+    drawn.push(v);
+    var size=clamp(1.08-.044*v.d,.74,1)*u;
+    cx.fillStyle="#143529ec";cx.beginPath();cx.moveTo(v.x-6*size,v.y-8*size);
+    cx.lineTo(v.x,v.y);cx.lineTo(v.x+6*size,v.y-8*size);cx.fill();
+    grassLeaf(v.x,v.y-15*size,size,1,false)
+  }
+  cx.restore()
+}
+function grassDraw(fp){
+  if(lesson||inCave()||G.over||P.sleep||hiding()||doorPeeking())return;
+  var u=clamp(CH/470,.92,1.32),survey=listenState.left>0;
+  if(survey)grassSurvey(fp,u);
+  if(grassBusy()||hordeAiming()||fightFocused())return;
+  var here=grassAt(I(P.x|0,P.y|0)),active=P.grassLeft>0;
+  if(!active&&(!here||!P.sneak&&P.mv>.08))return;
+  var lit=grassLit();
+  var label=lit?"불빛에 보여요":!P.sneak?"살금으로 숨기":
+    active?(here?(here===1?"덤불 은신":"보리밭 은신"):"은신 "+grassSeconds()):
+    P.grassStill>0?"숨죽이는 중":"1초 멈춰요";
+  var q=active?P.grassLeft/GRASS_SPAN:P.grassStill||0;
+  var X=fp?CW*.5:sx(P.x,P.y),Y=fp?CH*.63:sy(P.x,P.y)+Math.max(23,13*Z);
+  cx.save();cx.translate(X,Y);cx.scale(u,u);
+  cx.font="bold 12px system-ui,sans-serif";cx.textBaseline="middle";cx.textAlign="left";
+  var w=cx.measureText(label).width+12;
+  cx.fillStyle="#0b211ce0";cx.beginPath();cx.arc(-w*.5,0,11,Math.PI*.5,Math.PI*1.5);
+  cx.arc(w*.5,0,11,-Math.PI*.5,Math.PI*.5);cx.closePath();cx.fill();
+  grassLeaf(-w*.5,0,1,q,lit||active&&q<.3);
+  cx.fillStyle=lit?"#ffdb9f":"#edfff0";cx.fillText(label,-w*.5+16,0);
+  cx.restore()
+}
+
 function hordeCover(){
   var x=P.x|0,y=P.y|0,k=I(x,y),c=1;
   if(st[k]===BUSH||fl[k]===FIELD)c=.67;
@@ -10178,6 +10335,7 @@ function footwork(dt,handful){
   if(profession("scout"))nr*=.77;if(trait("brave"))nr*=1.28;
   if(rain)nr*=.65;
   if(P.sneak&&talent("quiet",0))nr*=.7;nr*=climateStep()*(1+excess*.26)*skyStepNoise();
+  if(waypostMat(bid[I(P.x|0,P.y|0)]))nr*=.45;
   P.nzR=nr;
   P.noiseT-=moved;
   if(P.noiseT<=0){
@@ -11922,7 +12080,7 @@ function settlersOpen(index){
   }
   if(c.log.length)info+='<div class="camp-log">'+c.log.slice(0,3).map(function(s){return '<p>'+escH(s)+'</p>'}).join("")+'</div>';
   layer("settlers",'<div class="win camp-panel"><div class="wh"><b>공동체</b><small>정착 '+total+'명　·　'+(home?"나의 집":"외출 중")+'</small><button class="x" data-a="close">'+ico("close")+'</button></div>'+
-    '<div class="camp-grid"><div class="camp-names svscroll">'+names+'<button class="camp-map" data-a="map">성읍 지도</button></div><div class="camp-copy svscroll"><h3>'+t.name+'<small>'+t.trade+'</small></h3>'+info+'</div></div></div>')
+    '<div class="camp-grid"><div class="camp-names svscroll">'+names+'<button class="camp-map" data-a="map">성읍 지도</button>'+waypostTab()+'</div><div class="camp-copy svscroll"><h3>'+t.name+'<small>'+t.trade+'</small></h3>'+info+'</div></div></div>')
 }
 function settlersAct(a,i,key){
   if(a==="settlers"){settlersOpen();return true}
@@ -11969,6 +12127,369 @@ function settlersAct(a,i,key){
   sfx("tap");saveGame();
   var y=ROOT&&ROOT.querySelector(".camp-copy"),top=y?y.scrollTop:0;settlersOpen(+i);
   y=ROOT&&ROOT.querySelector(".camp-copy");if(y)y.scrollTop=top;return true
+}
+
+/* 골목 쉼터. Salvage stays on the actual piece of furniture. A waypost
+   uses its surface building id and cell, never a mutable OB array index. */
+var WAYPOST_LIMIT=3;
+var waypostPlans={
+  mat:{n:"겹돗자리",icon:"cloth",cost:{cloth:2,nails:2},secs:3.8,nz:1.4,desc:"발소리가 퍼지는 범위가 55% 줄고 두 배 빨리 숨어요."},
+  dew:{n:"이슬받이",icon:"skin",cost:{plank:1,cloth:1},secs:4,nz:5,desc:"아침 6시마다 식수 한 모금, 최대 두 모금을 모아요."},
+  snare:{n:"경계끈",icon:"nails",cost:{plank:1,nails:2},secs:3,nz:6,desc:"첫 적을 3초 잡아요. 거인은 1초. 베 조각으로 다시 매요."}
+};
+var waypostTasks={
+  soft:{n:"안감 풀기",secs:3.5,nz:1.4,parts:{cloth:2,nails:2}},
+  hard:{n:"덧판 떼기",secs:1.6,nz:11,parts:{plank:1,cloth:1,nails:3}},
+  drink:{n:"식수 마시기",secs:1,nz:.7},fill:{n:"식수 담기",secs:1.2,nz:1},
+  reset:{n:"경계끈 다시 매기",cost:{cloth:1},secs:2,nz:1.4},
+  remove:{n:"쉼터 접기",secs:2.6,nz:4}
+};
+function waypostSource(k){
+  if(lesson||!G||!P||inCave()||!Number.isInteger(k)||k<0||k>=NT||st[k]!==FURN)return null;
+  var o=OB[oid[k]],b=BL[bid[k]];
+  if(!o||o.fort||!o.inv||!b||b.burnt||!(o.t==="chest"||o.t==="shelf"||o.t==="wchest"||o.t==="carp"||o.t==="smith"))return null;
+  return o
+}
+function waypostAt(room){
+  if(room<0||!G.ev.wayposts)return null;
+  var p=G.ev.wayposts[room];
+  return p&&bid[p.k]===room&&waypostSource(p.k)&&waypostPlans[p.kind]?p:null
+}
+function waypostAll(){
+  return Object.keys(G.ev.wayposts||{}).map(function(room){return waypostAt(+room)}).filter(Boolean)
+}
+function waypostNear(k){
+  var o=waypostSource(k);
+  return !!(o&&waypostInside(P,bid[k])&&lootReach(o.x+.5,o.y+.5,1.75))
+}
+function waypostName(k){
+  var room=bid[k];
+  return room===G.home?"나의 집":(BNAME[BL[room].type]||"성읍")+" "+(room+1)
+}
+function waypostMat(room){
+  var p=waypostAt(room);
+  return !!(p&&p.kind==="mat")
+}
+function waypostTrap(e){
+  if(e.dead||e.stun>0||e.fall>0||e.drill||G.over)return;
+  var room=bid[countryCell(e)],p=waypostAt(room);
+  if(!p||p.kind!=="snare"||!p.armed||!waypostInside(e,room))return;
+  p.armed=false;
+  e.stun=e.t==="brute"?1:3;e.wind=e.lunge=e.grab=0;
+  if(visE(e))FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.55,c:"158,246,198",r:1.2});
+  var msg=waypostName(p.k)+" 경계끈에 적이 걸렸어요.";
+  chronicleNote(msg);
+  if(hyp(P.x-e.x,P.y-e.y)<12){
+    waitSpeed=1;if(P.sleep)wake(msg);else toast(msg+" "+e.stun+"초 동안 움직일 수 없어요.","good")
+  }
+}
+function waypostInside(e,room){
+  var b=BL[room];
+  return !!(b&&e.x>=b.x0+1&&e.x<b.x1&&e.y>=b.y0+1&&e.y<b.y1&&bid[countryCell(e)]===room)
+}
+// Count dawns, not frames. Sleep, long waits and cave visits need no special timer.
+function waypostMorning(){return Math.floor((G.T-360)/DAYMIN)}
+function waypostWater(p){
+  return p&&p.kind==="dew"?clamp((p.sips||0)+waypostMorning()-p.morning,0,2):0
+}
+function waypostBottle(){
+  return waterCont().find(function(it){return (!it.bad||!it.c)&&(it.c||0)<IT[it.id].cap})
+}
+function waypostIssue(k,cmd){
+  var o=waypostSource(k),room=bid[k],p=waypostAt(room),plan=waypostPlans[cmd],task=plan||waypostTasks[cmd];
+  if(!o||!o.srch||!task||!waypostNear(k))return "수색한 가구 앞에 서세요.";
+  if(hiding()||G.over||P.sleep||P.grabT>0)return "지금은 작업할 수 없어요.";
+  if((G.fires||[]).some(function(f){return f.b===room}))return "불이 난 곳에서는 작업할 수 없어요.";
+  if(task.parts)return o.salvaged?"이미 자투리 재료를 거뒀어요.":"";
+  if(plan){
+    if(p)return "한 건물에는 쉼터를 한 곳만 둘 수 있어요.";
+    if(waypostAll().length>=WAYPOST_LIMIT)return "다른 쉼터를 먼저 접어 주세요."
+  }else if(!p||k!==p.k)return "쉼터가 있는 가구로 가세요.";
+  if(cmd==="reset"&&(p.kind!=="snare"||p.armed))return "다시 맬 끈이 없어요.";
+  if((cmd==="snare"||cmd==="reset")&&EN.some(function(e){return !e.dead&&waypostInside(e,room)}))return "실내에 적이 있어요.";
+  if(cmd==="drink"||cmd==="fill"){
+    if(!waypostWater(p))return "아침 6시에 이슬이 맺혀요.";
+    if(cmd==="drink"&&P.thi>=100)return "수분이 가득 찼어요.";
+    if(cmd==="fill"&&!waypostBottle())return "빈 물통이나 여유 있는 식수통이 필요해요.";
+    if(cmd==="fill"&&P.inv.reduce(function(n,it){return n+itW(it)},0)+.2>capW()*1.3+.001)return "짐을 조금 내려놓으세요."
+  }
+  return task.cost&&!fortEnough(task.cost)?"가방에 재료가 부족해요.":""
+}
+function waypostTime(cmd){
+  var plan=waypostPlans[cmd];
+  return plan?fortTime(plan.secs):waypostTasks[cmd].secs
+}
+function waypostParts(parts){
+  return Object.keys(parts).map(function(id){return IT[id].n+" "+parts[id]}).join(" · ")
+}
+function waypostJob(k,cmd){
+  if(!G||!P||P.act||lesson||inCave()||!(Object.prototype.hasOwnProperty.call(waypostPlans,cmd)||Object.prototype.hasOwnProperty.call(waypostTasks,cmd)))return;
+  var problem=waypostIssue(k,cmd);
+  if(problem)return toast(problem,"bad");
+  var actor=P,o=waypostSource(k),room=bid[k],p=waypostAt(room),plan=waypostPlans[cmd],task=plan||waypostTasks[cmd];
+  goodsClear();closePanel();standForSearch();waitSpeed=1;
+  startAct(task.n+" · 작업 중",waypostTime(cmd),function(){
+    if(actor!==P||waypostSource(k)!==o||waypostAt(room)!==p)return;
+    var issue=waypostIssue(k,cmd);
+    if(issue)return toast(issue,"bad");
+    if(task.cost)fortPay(task.cost);
+    var msg;
+    if(task.parts){
+      o.salvaged=1;
+      trailGift(Object.entries(task.parts));
+      msg=waypostParts(task.parts)+" 획득";
+      addXP("carp",1)
+    }else if(plan){
+      if(!G.ev.wayposts)G.ev.wayposts={};
+      G.ev.wayposts[room]={k:k,kind:cmd,armed:cmd==="snare",morning:waypostMorning(),sips:0};
+      msg=waypostName(k)+"에 "+plan.n+" 설치 완료";
+      chronicleNote(msg);addXP("carp",4)
+    }else if(cmd==="remove"){
+      delete G.ev.wayposts[room];
+      msg=waypostName(k)+" 쉼터를 접었어요. 보관한 짐은 그대로예요."
+    }else if(cmd==="reset"){
+      p.armed=true;msg="경계끈을 다시 맸어요."
+    }else{
+      p.sips=waypostWater(p)-1;p.morning=waypostMorning();
+      if(cmd==="fill"){
+        var bottle=waypostBottle();bottle.c=(bottle.c||0)+1;delete bottle.bad;
+        msg=IT[bottle.id].n+"에 식수 한 모금을 담았어요."
+      }else{
+        var gain=Math.min(28,100-P.thi);
+        P.thi+=gain;msg="수분 +"+Math.round(gain)
+      }
+      msg+=" · 남은 물 "+p.sips
+    }
+    WCT=CTT=HUDT=0;saveGame();toast(msg,"good")
+  },{nz:task.nz})
+}
+function waypostLabel(p){
+  return p.kind==="dew"?"식수 "+waypostWater(p)+"/2":p.kind==="snare"?p.armed?"경계 중":"끈 교체 필요":"발소리 −55%"
+}
+function waypostOffer(o,A){
+  if(!o.srch||lesson)return;
+  var k=I(o.x,o.y);
+  if(!waypostNear(k))return;
+  var p=waypostAt(bid[k]),active=p&&p.k===k;
+  if(!active&&o.salvaged&&p)return;
+  // Opening drawers or ducking into a wardrobe must stay ahead of management.
+  A.push({lb:active?"쉼터 · "+waypostLabel(p):o.salvaged?"쉼터 꾸미기":"재료 회수 · 쉼터",ic:"⌂",fn:function(){waypostOpen(k)}})
+}
+
+// The workbench and the route book share one list. Off-site cards only
+// give directions. All transactions still need a reachable, searched box.
+function waypostTab(){
+  return lesson||inCave()||hiding()?"":'<button class="camp-map wp-tab" data-a="wayposts">'+sigil("build")+'골목 쉼터 '+waypostAll().length+'/3</button>'
+}
+function waypostTargets(focus,posts){
+  var near=[],known=[],live=[],rooms=new Set();
+  function distance(k){var o=OB[oid[k]];return hyp(o.x+.5-P.x,o.y+.5-P.y)}
+  OB.forEach(function(o){
+    var k=I(o.x,o.y);
+    if(!waypostSource(k))return;
+    if(waypostNear(k))near.push(k);
+    else if((seen[k]||bid[k]===G.home||o.srch)&&!waypostAt(bid[k]))known.push(k)
+  });
+  function rank(k){return distance(k)+(OB[oid[k]].srch?0:10)}
+  near.sort(function(a,b){return rank(a)-rank(b)});
+  known.sort(function(a,b){return rank(a)-rank(b)});
+  posts.forEach(function(p){live.push(p.k)});
+  var options=Array.from(new Set(near.concat(live)));
+  if(options.indexOf(focus)<0&&known.includes(focus))options.push(focus);
+  options.forEach(function(k){rooms.add(bid[k])});
+  var count=0;
+  known.forEach(function(k){
+    if(count<4&&!rooms.has(bid[k])){options.push(k);rooms.add(bid[k]);count++}
+  });
+  return options
+}
+function waypostCard(k,cmd){
+  var plan=waypostPlans[cmd],t=plan||waypostTasks[cmd],issue=waypostIssue(k,cmd);
+  var parts=t.parts?waypostParts(t.parts):Object.keys(t.cost||{}).map(function(id){
+    return '<em'+(cnt(id)<t.cost[id]?' class="wp-low"':'')+'>'+IT[id].n+' '+cnt(id)+'/'+t.cost[id]+'</em>'
+  }).join(" · ");
+  var volume=t.nz>7?"큰 소음":t.nz<2?"조용함":"작업 소음";
+  return '<button data-a="waypostJob" data-i="'+k+'" data-k="'+cmd+'" class="wp-choice"'+(issue?' disabled':'')+'>'+
+    '<b>'+itemArt(t.icon||(cmd==="soft"?"cloth":"plank"))+t.n+'</b>'+
+    '<small'+(t.nz>7?' class="wp-low"':'')+'>'+volume+' · '+Math.round(waypostTime(cmd)*10)/10+'초</small>'+
+    (t.desc?'<span>'+t.desc+'</span>':'')+'<strong>'+parts+'</strong>'+
+    (issue&&issue!=="가방에 재료가 부족해요."&&issue!=="수색한 가구 앞에 서세요."?'<small class="wp-low">'+issue+'</small>':'')+'</button>'
+}
+// Only previously searched contents are reported. One emergency withdrawal
+// uses the ordinary timed transfer, weight limit and stack splitting.
+function waypostKit(o){
+  var meal,water,care,food=0,sips=0,wraps=0;
+  o.inv.forEach(function(it){
+    var d=IT[it.id];
+    if(d.c==="f"&&!d.raw&&d.h>=15&&!spoiled(it)){
+      food+=it.n||1;
+      if(!meal||(it.sp||Infinity)<(meal.sp||Infinity))meal=it
+    }else if(d.c==="d"&&!it.bad&&it.c>0){
+      sips+=it.c;if(!water||water.c<it.c)water=it
+    }else if(d.c==="h"&&d.stop){
+      wraps+=it.n||1;if(!care||d.heal>IT[care.id].heal)care=it
+    }
+  });
+  return {food:food,sips:sips,wraps:wraps,items:[care,water,meal].filter(Boolean)}
+}
+function waypostStore(o,k,here){
+  var kit=waypostKit(o);
+  var h='<div class="wp-stock"><b>비상 물자</b><span>'+itemArt("bread")+'식사 '+kit.food+'끼'+'</span><span>'+itemArt("skin")+'식수 '+kit.sips+'</span><span>'+itemArt("bandage")+'지혈제 '+kit.wraps+'</span></div>';
+  if(here){
+    var plan=lootPlan(kit.items,true);
+    h+='<div class="wp-actions"><button data-a="waypostBox" class="wp-link" data-i="'+k+'">짐 넣기 · 꺼내기</button>';
+    if(kit.items.length)h+='<button data-a="waypostKit" class="wp-action" data-i="'+k+'"'+(plan.left?' disabled':'')+'>'+
+      (plan.left?"짐을 덜어 주세요":kit.items.map(function(it){return IT[it.id].n}).join(" · ")+" 하나씩 챙기기")+'</button>';
+    h+='</div>'
+  }
+  return h
+}
+// Floor sketch drawn from the known tiles of the selected building.
+// Never reveal unsearched contents or the location of an unseen enemy.
+function waypostSketch(k){
+  var b=BL[bid[k]],cv=$s("wpPlan"),q=cv.getContext("2d"),w=cv.width,h=cv.height;
+  var cols=b.x1-b.x0+1,rows=b.y1-b.y0+1,z=Math.min((w-20)/cols,(h-16)/rows);
+  q.translate((w-cols*z)/2,(h-rows*z)/2);q.scale(z,z);
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    var i=I(x,y),t=st[i],o=OB[oid[i]],known=!!seen[i]||i===k||bid[k]===G.home;
+    q.save();q.translate(x-b.x0+.5,y-b.y0+.5);
+    q.fillStyle=!known?"#172522":t===WALL||t===TWALL?"#796c52":isDoorish(t)?"#99794b":"#36453e";
+    q.fillRect(-.47,-.47,.94,.94);
+    if(known){
+      if(isDoorish(t)){
+        q.fillStyle=t===WIN||t===WINB?"#afddf6":"#f7cc74";
+        if(x===b.x0||x===b.x1)q.fillRect(-.1,-.5,.2,1);else q.fillRect(-.5,-.1,1,.2)
+      }else if(t===FURN){
+        q.fillStyle=hidePlace(o)?"#a8d4bf":"#7b887c";q.fillRect(-.32,-.32,.64,.64)
+      }
+      if(i===k){
+        q.strokeStyle="#ffdd96";q.lineWidth=.1;
+        q.strokeRect(-.39,-.39,.78,.78);q.fillStyle="#ffdd96";q.fillRect(-.17,-.17,.34,.34)
+      }else if(i===countryCell(P)){q.fillStyle="#70ffff";q.beginPath();q.arc(0,0,.3,0,2*Math.PI);q.fill()}
+    }
+    q.restore()
+  }
+}
+function waypostPanel(k,posts,confirm){
+  var o=waypostSource(k),p=waypostAt(bid[k]),here=waypostNear(k),active=p&&p.k===k;
+  var h='<h3>'+waypostName(k)+' · '+furnishingName(o)+'</h3>';
+  function cmd(id,label){
+    var issue=waypostIssue(k,id);
+    return '<button class="wp-action" data-a="waypostJob" data-k="'+id+'" data-i="'+k+'"'+(issue?' disabled':'')+'>'+label+'</button>'
+  }
+  if(active){
+    var info=waypostPlans[p.kind];
+    h+='<div class="wp-current"><b>'+itemArt(info.icon)+info.n+'</b><strong>'+waypostLabel(p)+'</strong></div><p>'+info.desc+'</p>'
+  }
+  if(!here){
+    h+='<button class="wp-action" data-a="waypostPin" data-i="'+k+'">'+sigil("map")+'이곳으로 길 안내</button>';
+    if(active)return h+waypostStore(o,k,false)
+  }
+  if(!o.srch){
+    h+='<p>실내의 궤나 찬장을 수색하면 자투리 재료를 얻고 쉼터를 꾸밀 수 있어요.</p>';
+    if(here)h+='<button class="wp-action" data-a="waypostSearch" data-i="'+k+'">'+(o.inv.length?"조용히 수색하기":"빈 가구 확인하기")+'</button>'
+  }
+  if(here&&active){
+    if(p.kind==="dew"){
+      var bottle=waypostBottle();
+      h+='<div class="wp-actions">'+cmd("drink","한 모금 · 수분 +28")+cmd("fill",bottle?IT[bottle.id].n+"에 담기":"빈 물통 필요")+'</div>';
+      if(waypostWater(p)&&bottle&&waypostIssue(k,"fill"))h+='<p>'+waypostIssue(k,"fill")+'</p>'
+    }
+    if(p.kind==="snare"&&!p.armed){
+      h+=cmd("reset","다시 매기 · 베 조각 "+cnt("cloth")+"/1");
+      if(waypostIssue(k,"reset"))h+='<p>'+waypostIssue(k,"reset")+'</p>'
+    }
+    if(confirm){
+      return h+'<p class="wp-low">설치 재료와 남은 식수는 사라져요. 가구와 안에 넣어 둔 물건은 남아요.</p>'+
+        '<div class="wp-actions">'+cmd("remove","쉼터 접기 · 2.6초")+'<button class="wp-link" data-a="wayposts" data-i="'+k+'">취소</button></div>'
+    }
+    h+=waypostStore(o,k,true);
+    h+='<button class="wp-link" data-a="waypostFold" data-i="'+k+'">쉼터 접기 ›</button>'
+  }
+  if(here&&o.srch&&!o.salvaged){
+    h+='<h4>재료 회수 <small>한 번만 선택 · 가구와 짐은 그대로</small></h4><div class="wp-options wp-two">'+
+      waypostCard(k,"soft")+waypostCard(k,"hard")+'</div>'
+  }
+  if(p&&!active)h+='<button class="wp-link" data-a="wayposts" data-i="'+p.k+'">이 건물의 '+waypostPlans[p.kind].n+' 관리 ›</button>';
+  if(!p){
+    if(posts.length>=WAYPOST_LIMIT)h+='<p>쉼터가 세 곳이에요. 다른 곳을 먼저 접어 주세요.</p>';
+    else{
+      h+='<h4>쉼터 꾸미기 <small>'+(here&&o.srch?"건물당 한 곳 · 보유 / 필요":"가구 앞에서 수색 후 설치")+'</small></h4>'+
+        '<div class="wp-options">'+Object.keys(waypostPlans).map(function(id){return waypostCard(k,id)}).join("")+'</div>'
+    }
+  }
+  return h
+}
+function waypostOpen(focus,confirm){
+  if(lesson||!P||!G||G.over||P.sleep||inCave()||hiding())return;
+  if(P.act)return toast("지금 하는 일을 먼저 마치세요.");
+  var posts=waypostAll(),options=waypostTargets(focus,posts);
+  if(!options.includes(focus))focus=options[0];
+  var list=options.map(function(k){
+    var o=waypostSource(k),p=waypostAt(bid[k]),installed=p&&p.k===k;
+    var detail=installed?waypostPlans[p.kind].n+" · "+waypostLabel(p):furnishingName(o)+" · "+(!o.srch?"미수색":o.salvaged?"재료 회수함":"재료 있음");
+    return '<button class="wp-row" data-a="wayposts" data-i="'+k+'" aria-pressed="'+(k===focus)+'"><b>'+(installed?'◆ ':'')+waypostName(k)+'</b><em>'+
+      (waypostNear(k)?"바로 앞":Math.ceil(hyp(o.x+.5-P.x,o.y+.5-P.y))+" m")+'</em><small>'+detail+'</small></button>'
+  }).join("");
+  var sketch=focus==null?"":'<figure><canvas id="wpPlan" width="306" height="176" aria-label="살펴본 실내 배치"></canvas>'+
+      '<figcaption><span>▣ 선택한 가구</span><span>■ 숨는 곳</span></figcaption></figure>';
+  var panel=focus==null?'<p>집 안에서 궤나 찬장을 찾아 수색하세요.</p>':waypostPanel(focus,posts,confirm);
+  goodsClear();
+  layer("wayposts",'<div class="win wp-win"><div class="wh"><b>'+sigil("build")+'골목 쉼터　'+posts.length+' / '+WAYPOST_LIMIT+'</b>'+
+    '<button data-a="map" class="wp-map">'+sigil("map")+'성읍 지도</button><button data-a="close" class="x" aria-label="닫기">'+ico("close")+'</button></div>'+
+    '<div class="wp-grid"><nav class="svscroll">'+list+sketch+'</nav><section class="svscroll">'+panel+'</section></div></div>');
+  if(focus!=null)waypostSketch(focus);
+  var current=$s("svpan").querySelector('.wp-row[aria-pressed="true"]');
+  if(current)current.parentNode.scrollTop=Math.max(0,current.offsetTop-current.parentNode.clientHeight+current.offsetHeight)
+}
+function waypostAct(a,i,cmd){
+  if(a==="wayposts")return waypostOpen(i==null?null:+i);
+  var k=+i,o=waypostSource(k);
+  if(PANEL!=="wayposts"||!o)return;
+  if((a==="waypostKit"||a==="waypostBox")&&waypostNear(k)&&o.srch){
+    if(a==="waypostBox")return openInv(o);
+    var kit=waypostKit(o);
+    if(!kit.items.length||lootPlan(kit.items,true).left)return;
+    closePanel();return lootMove(o,kit.items,true,false)
+  }
+  if(a==="waypostFold")return waypostOpen(k,true);
+  if(a==="waypostJob")return waypostJob(k,cmd);
+  if(a==="waypostSearch"&&waypostNear(k)){
+    if(!o.inv.length){o.srch=1;waypostOpen(k);return}
+    closePanel();return lootSearch(o,true)
+  }
+  if(a==="waypostPin"){
+    var p=waypostAt(bid[k]);
+    openMap();pinTo(o.x+.5,o.y+.5,waypostName(k)+" · "+(p&&p.k===k?waypostPlans[p.kind].n:furnishingName(o)))
+  }
+}
+function waypostMark(q,x,y,r,p){
+  var c=p.kind==="dew"?"#96dcff":p.kind==="snare"?p.armed?"#ffd398":"#fb9e89":"#94eaca";
+  q.save();q.translate(x,y);q.scale(r/10,r/10);q.strokeStyle=c;q.lineWidth=1.6;q.lineJoin="round";q.lineCap="round";
+  q.beginPath();q.moveTo(0,-10);q.lineTo(9,-3);q.lineTo(9,8);q.lineTo(-9,8);q.lineTo(-9,-3);q.closePath();
+  q.fillStyle="#0f2021";q.fill();q.stroke();
+  q.beginPath();
+  if(p.kind==="dew"){
+    q.moveTo(0,-5);q.bezierCurveTo(-11,8,11,8,0,-5);
+    if(waypostWater(p)){q.fillStyle=c;q.fill()}
+  }else if(p.kind==="snare"){
+    q.moveTo(-4,-3);q.lineTo(4,5);
+    if(p.armed){q.moveTo(4,-3);q.lineTo(-4,5)}
+  }else{
+    for(var y0=-2;y0<=4;y0+=3){q.moveTo(-4,y0);q.lineTo(4,y0)}
+  }
+  q.stroke();q.restore()
+}
+function waypostBadge(first){
+  if(!G.ev.wayposts||PANEL||P.sleep||G.over||hiding()||goods||P.act||fightFocused()||hordeAiming())return;
+  var p=waypostAt(bid[countryCell(P)]);
+  if(!p||VIS[p.k]!==VST)return;
+  var o=OB[oid[p.k]],x=o.x+.5,y=o.y+.5,r=clamp(CH*.025,9,15);
+  if(first){
+    var loc=fpProject(x,y,closet(o)?1.86:1.16);
+    if(!loc||loc.x<r||loc.x>CW-r||loc.y<r||loc.y>CH-r||loc.d>fpDepth[loc.x|0]+.2)return;
+    waypostMark(cx,loc.x,loc.y,r,p)
+  }else waypostMark(cx,sx(x,y),sy(x,y)-(closet(o)?40:20)*Z-r,r,p)
 }
 
 /* Rain behind wood with a slow string vigil. Gusts and a loose shutter
@@ -12194,7 +12715,7 @@ function bindPull(){
 }
 /* The field HUD uses the same simple line icons at every zoom level. */
 function fieldCue(c){
-  var text=c.lb, icon=c.ic==="eye"?"peek":c.hide?"ear":/포도/.test(text)?"bread":/어린양/.test(text)?"heart":/봉화/.test(text)?"sun":/증언|필사/.test(text)?"book":/귀 기울이기|듣기/.test(text)?"ear":/물고기 표식|뒤지기|줍기|유품|열기 ·|수색/.test(text)?"pack":
+  var text=c.lb, icon=c.ic==="⌂"?"build":c.ic==="eye"?"peek":c.hide?"ear":/포도/.test(text)?"bread":/어린양/.test(text)?"heart":/봉화/.test(text)?"sun":/증언|필사/.test(text)?"book":/귀 기울이기|듣기/.test(text)?"ear":/물고기 표식|뒤지기|줍기|유품|열기 ·|수색/.test(text)?"pack":
     /대화|탈리아|돌보기|치료/.test(text)?"heart":/움막|집|바리케이드|건축|창문/.test(text)?"build":
     /물|빗물/.test(text)?"drop":/요리|보리|따기/.test(text)?"bread":/잠자기/.test(text)?"moon":
     /넘기|이동/.test(text)?"foot":/만들|부수|깨기|나무 베기|수리/.test(text)?"hammer":"hand";
@@ -17060,7 +17581,8 @@ function goodsHud(){
   }
   bar.hidden=false;bar.parentNode.classList.add("browsing");
   bar.innerHTML='<div class="haul-title"><i aria-hidden="true"></i><b>수색 결과</b><span class="haul-hint">'+escH(hint)+'</span>'+
-    '<small>실시간</small><button data-a="goodsHide" aria-label="수색 창 닫기">'+ico("close")+'</button></div>'+
+    '<small>실시간</small>'+(floor||!waypostNear(I(o.x,o.y))?'':'<button class="wp-loot" data-a="wayposts" data-i="'+I(o.x,o.y)+'"'+(busy?' disabled':'')+'>'+(o.salvaged?'쉼터':'재료 회수 · 쉼터')+'</button>')+
+    '<button data-a="goodsHide" aria-label="수색 창 닫기">'+ico("close")+'</button></div>'+
     '<div class="haul-panes"><section><div class="haul-head">'+sigil("pack")+'<b>내 가방</b><span'+(weight>limit?' class="unsafe"':'')+'>무게 '+weight+' / '+limit+'</span>'+
     '<i style="width:'+clamp(weight/limit*100,0,100)+'%"></i></div>'+list(P.inv,true)+
     '<button class="haul-foot" data-a="bag"'+(busy?' disabled':'')+'>가방 정리 <kbd>I</kbd></button></section>'+
@@ -18013,7 +18535,13 @@ function pursuitHud(){
   else if(tracking){c="cool";title="따돌리는 중";sub="남은 시간 "+(Math.ceil(time*10)/10).toFixed(1)+"초"}
   else if(notice>.06){c="y";title="눈치채는 중";sub="의심 "+Math.floor(notice*100)+"%"}
   else if(TM<pursuitUntil){c="cool";title="따돌렸어요";sub=probe?"근처 수색 중":"추격 종료"}
-  else if(probe){c="y";title="주변 수색 중";sub="조용히 이동"}
+  else if(probe){c="y";title="주변 수색 중";sub=P.grassLeft>0?"살금 이동 중":"조용히 이동"}
+  else if(P.grassLeft>0){
+    var patch=grassAt(I(P.x|0,P.y|0));
+    c="cool";title=patch?"풀숲 은신":"살금 이동";
+    sub=patch?(P.grassLeft>=GRASS_SPAN?"가까이선 보여요":"멈추면 충전"):"은신 "+grassSeconds()
+  }
+  else if(P.grassStill>0){c="cool";title="숨죽이기";sub="잠깐 멈춰요"}
   else{c="g";title="숨어 있음";sub=P.sneak?"살금살금":P.running?"달리면 들려요":"걷는 중";priority=false}
   var el=$s("svstl");if(!el)return;
   el.dataset.tracking=priority?"1":"";
@@ -18520,7 +19048,7 @@ function enterHide(o){
   if(hideWitness())return toast("적이 보고 있어요. 시야를 먼저 끊으세요.","bad");
   var actor=P,k=I(o.x,o.y),bed=o.t==="bed";
   resetControls();P.fa=Math.atan2(o.y+.5-P.y,o.x+.5-P.x);
-  startAct(bed?"침대 밑으로 들어가는 중":"옷장 문을 닫는 중",bed?.52:.42,function(){
+  startAct(bed?"침대 밑으로 들어가는 중":"옷장 문을 닫는 중",(bed?.52:.42)*(waypostMat(bid[k])?.5:1),function(){
     if(actor!==P||!hideReach(o)||P.grabT>0||G.over)return;
     if(hideWitness())return toast("눈이 마주쳤어요. 먼저 몸을 가리세요.","bad");
     resetControls();P.bub=null;P.run=P.lampOn=false;P.sneak=true;
@@ -19763,9 +20291,9 @@ function fpDraw(){
     cx.save();
     try{
       fpKick();fpWorld();strikeInWorld();fpCues();civilianSpeech(true);fpFrames();
-      if(!hiding())drawStepWaves(true)
+      if(!hiding()){grassDraw(true);drawStepWaves(true)}
     }finally{cx.restore()}
-    fpHands();
+    waypostBadge(true);fpHands();
     if(hiding())drawStepWaves(true);
     if(!hiding()){fpCombat();fpField();lureView();lureFeedback(true)}
     fpEdges()

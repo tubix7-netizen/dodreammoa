@@ -1184,6 +1184,54 @@ console.log('all combat checks passed');
   }
   testSight();
 
+  function testGrassCover(){
+    const random=Math.random,oldFG=FG;
+    Math.random=mulberry(471);FG={};
+    for(const dt of [1/20,1/60,1/120]){
+      reset();P.sneak=true;P.mv=0;hordeGlow=false;
+      const patch=I(50,50),next=I(52,50);
+      st[patch]=BUSH;fl[next]=FIELD;
+      const scout=spawnE("archer",52.5,50.5,"wander");
+      scout.fa=Math.PI;
+      function wait(t){for(let i=0;i<Math.round(t/dt);i++)grassTick(dt)}
+      assert(canSee(scout,2,sightR(scout)));
+      wait(.7);P.mv=1;wait(.1);P.mv=0;wait(.95);
+      assert(!(P.grassLeft>0));
+      wait(.05);assert.equal(P.grassLeft,2);
+      assert(!canSee(scout,2,sightR(scout)));
+      scout.x=51.7;assert(canSee(scout,1.2,sightR(scout)));
+      scout.x=53.5;
+      noise(P.x,P.y,6);hearNoise();assert.equal(scout.s,"go");
+      // Crossing unprotected ground spends the reserve. Standing barley
+      // pauses that clock, stopping in the patch recharges it.
+      P.x++;P.mv=1;wait(1.5);assert(Math.abs(P.grassLeft-.5)<1e-6);
+      P.x++;wait(.5);assert(Math.abs(P.grassLeft-.5)<1e-6);
+      P.mv=0;wait(1);assert.equal(P.grassLeft,2);
+      P.x--;P.mv=1;wait(2);assert.equal(P.grassLeft,0);
+      P.x++;P.mv=0;wait(1);assert.equal(P.grassLeft,2);
+      const beside=I(52,51),old=fl[beside];fl[beside]=FIELD;
+      findCtx(next);
+      assert(nearActions.filter(a=>a.lb==="보리 거두기").length>=2);
+      assert.equal(CTX[0].lb,"보리 거두기");
+      assert.notEqual(CTX[1]?.lb,CTX[0].lb);
+      fl[beside]=old;
+      P.act={};wait(.05);P.act=null;assert.equal(P.grassLeft,0);
+      FG[next+"b"]=G.T+150;wait(1.2);assert.equal(P.grassLeft,0);
+      G.ev.grow={[next]:{id:"barley",ripe:true}};wait(1);
+      assert.equal(P.grassLeft,2);
+      P.swing=.2;wait(.05);assert.equal(P.grassLeft,0);P.swing=0;
+      G.ev.grow[next].dead=true;wait(1.2);assert.equal(P.grassLeft,0);
+      delete FG[next+"b"];P.x-=2;wait(1);assert.equal(P.grassLeft,2);
+      P.sneak=false;wait(.05);assert.equal(P.grassLeft,0);
+      P.sneak=true;G.T=22*60;P.lampOn=true;P.eq.off={id:"lamp",c:10};
+      wait(1.2);assert.equal(P.grassLeft,0);
+      P.lampOn=false;wait(1);assert.equal(P.grassLeft,2)
+    }
+    reset();Math.random=random;FG=oldFG;
+    console.log("Outdoor concealment, crossings, hearing, close detection, harvest and lighting passed")
+  }
+  testGrassCover();
+
   function testHearing(){
     reset();
     const scout=spawnE("shade",53.5,50.5,"chase");
@@ -2559,6 +2607,61 @@ console.log('all combat checks passed');
   }
   testBagShortcuts();
 
+  function testWayposts(){
+    setup={job:"scout",risk:"normal",trait:"plain",death:"legacy"};
+    newGame("d40",420);
+    const old=hasSave();
+    delete old.g.ev.wayposts;
+    loadGame(old);sessionStart(false);EN=[];GI=[];PANEL=null;
+    const rooms=[G.home,...BL.filter(b=>b.type==="house").slice(0,3).map(b=>b.id)];
+    function beside(room,type="chest"){
+      const o=OB.find(o=>o.t===type&&o.b===room),k=countryCell(o);
+      const t=[1,-1,MW,-MW].map(d=>k+d).find(t=>!solid(t)&&bid[t]===room);
+      assert(t!=null);moveToTile({x:t%MW+.5,y:(t/MW|0)+.5});return k
+    }
+    function complete(k,cmd){waypostJob(k,cmd);assert(P.act,cmd);finishTask()}
+    function blocked(k,cmd){waypostJob(k,cmd);assert(!P.act,cmd)}
+    const [home,well,trap,spare]=rooms,base=beside(home),o=OB[oid[base]];
+    const before=JSON.stringify(packI(o.inv));
+    blocked(base,"soft");o.srch=1;
+    waypostJob(base,"soft");assert(P.act);cancelAct();assert(!o.salvaged);
+    waypostJob(base,"hard");P.x+=4;finishTask();assert(!o.salvaged);beside(home);
+    complete(base,"soft");blocked(base,"hard");
+    assert.equal(cnt("cloth"),2);assert.equal(cnt("nails"),2);
+    waypostJob(base,"mat");assert(P.act);cancelAct();assert.equal(cnt("cloth"),2);
+    complete(base,"mat");assert.equal(waypostAt(home).kind,"mat");
+    assert.equal(cnt("cloth")+cnt("nails"),0);assert.equal(JSON.stringify(packI(o.inv)),before);
+    const cabinet=beside(home,"shelf");OB[oid[cabinet]].srch=1;
+    enterHide(OB[oid[cabinet]]);assert.equal(P.act.d,.21);cancelAct();
+    complete(cabinet,"hard");blocked(cabinet,"dew");
+    const water=beside(well);OB[oid[water]].srch=1;complete(water,"dew");
+    const stock=()=>waypostWater(waypostAt(well));
+    P.thi=25;G.T=DAYMIN+359;assert.equal(stock(),0);blocked(water,"drink");
+    G.T++;assert.equal(stock(),1);G.T+=DAYMIN*3;assert.equal(stock(),2);
+    complete(water,"drink");assert.equal(P.thi,53);assert.equal(stock(),1);
+    caveEnter(false);blocked(water,"drink");saveGame();loadGame(hasSave());sessionStart(false);
+    assert(inCave());caveLeave();assert.equal(stock(),1);assert(OB[oid[base]].salvaged);
+    beside(well);const skin=waterCont()[0];skin.bad=2;blocked(water,"fill");assert.equal(stock(),1);
+    delete skin.bad;complete(water,"fill");assert.equal(skin.c,4);assert.equal(stock(),0);
+    beside(home);blocked(base,"soft");assert.equal(waypostAt(home).k,base);
+    const line=beside(trap);OB[oid[line]].srch=1;complete(line,"hard");complete(line,"snare");
+    const enemy=spawnE("archer",P.x,P.y);updE(enemy,.05,0);
+    assert(enemy.stun>2.9&&!waypostAt(trap).armed);enemy.stun=0;waypostTrap(enemy);
+    assert(!enemy.stun);blocked(line,"reset");EN=[];complete(line,"reset");
+    assert(waypostAt(trap).armed);assert.equal(cnt("cloth"),0);
+    const fourth=beside(spare);OB[oid[fourth]].srch=1;complete(fourth,"soft");
+    blocked(fourth,"mat");beside(trap);complete(line,"remove");assert(!waypostAt(trap));
+    beside(spare);complete(fourth,"mat");assert.equal(waypostAt(spare).k,fourth);
+    const kit=waypostKit({srch:1,inv:[
+      {id:"bread",sp:G.T-1},{id:"fish",sp:G.T+1},{id:"fig"},{id:"ration"},{id:"cheese",n:2,sp:G.T+2},
+      {id:"skin",c:4,bad:1},{id:"skin",c:5,bad:2},{id:"bottle",c:0},{id:"bottle",c:1},{id:"skin",c:3},
+      {id:"bandage",n:3},{id:"balm"},{id:"obandage"}
+    ]});
+    assert.deepEqual([kit.food,kit.sips,kit.wraps],[3,4,4]);
+    assert.deepEqual(kit.items.map(it=>it.id),["obandage","skin","cheese"]);
+    console.log("Waypost salvage, cancellation, limits, cave persistence, dawn water, snares and emergency kit passed")
+  }
+  testWayposts();
 
 
 
