@@ -1998,3 +1998,47 @@ body.svon nav{display:none}
 @container (670px <= width < 825px) {
   #sv #svhud #svguide.nav-route~.nt {top:calc(var(--top) + 108px);left:43%;width:41%}
 }
+
+/* The fish sign is also used on the trapdoor ring and map. */
+#sv #svpan .map-tabs [data-a=cellars]{display:flex;align-items:center;justify-content:center;gap:5px;color:#abe5cd}
+#sv #svpan .map-tabs [data-a=cellars] svg{width:20px;height:15px}
+#sv #svpan .hatch-panel{background:radial-gradient(circle at 16% -20%,#25423f 0,transparent 44%),linear-gradient(114deg,#1c2825 5%,#152021 90%);border-color:#99bba367;word-break:keep-all}
+#sv #svpan .hatch-panel header small{color:#a4d6bb}
+#sv #svpan .hatch-panel h2{font-size:clamp(16px,4.7cqh,24px)}
+#sv #svpan .hatch-panel section button:disabled{opacity:1;background:#191f1ecc;border-color:#96887360;cursor:default;color:#cfc9b7}
+#sv #svpan .hatch-panel section button:disabled>svg{opacity:.66}
+#sv #svpan .hatch-panel i{font-style:normal;font-size:12px;color:#a2dcbd}
+#sv #svpan .hatch-panel .lack{color:#f7a383}
+#sv #svpan .hatch-list{display:grid;gap:6px}
+#sv #svpan .hatch-row{display:grid;grid-template-columns:34px 1fr auto;grid-template-rows:auto auto;align-items:center;gap:1px 10px;text-align:left;padding:9px 12px;border:1px solid #b89c685f;background:#8c682622;border-radius:5px}
+#sv #svpan .hatch-row span{display:flex;align-items:center;grid-row:1/3;color:#f3c88f}
+#sv #svpan .hatch-row span svg{width:34px;height:28px}
+#sv #svpan .hatch-row.opened{background:#417f7136;border-color:#68aa9380}
+#sv #svpan .hatch-row.opened span{color:#90dfbb}
+#sv #svpan .hatch-row b{font-size:15px;color:#f6eada}
+#sv #svpan .hatch-row em{font-style:normal;margin:0 4px;color:#9b9f93}
+#sv #svpan .hatch-row small,#sv #svpan .hatch-row strong{text-align:right;font-size:12px;color:#e5d6b9}
+#sv #svpan .hatch-row:not(.opened) i{color:#ebbc87}
+#sv #svpan .hatch-row:is(:focus-visible,:hover){border-color:#e1c691}
+@container (height<420px){
+  #sv #svpan .hatch-panel p{margin:5px 0;font-size:13px;line-height:1.35}
+  #sv #svpan .hatch-panel footer{margin-top:5px}
+  #sv #svpan .hatch-list{gap:4px}
+  #sv #svpan .hatch-row{padding:5px 10px}
+}
+@container (width<530px){
+  #sv #svpan .hatch-panel section{grid-template-columns:1fr}
+  #sv #svpan .hatch-row{grid-template-columns:24px 1fr auto;padding:7px;gap:3px 6px}
+  #sv #svpan .hatch-row b{font-size:13px}
+  #sv #svpan .hatch-row span svg{width:24px}
+  #sv #svpan .hatch-panel footer button{min-width:64px}
+}
+@container (height < 316px){
+  #sv #svpan .hatch-panel{padding:6px 12px;max-height:96%}
+  #sv #svpan .hatch-panel section{grid-template-columns:1fr 1fr}
+  #sv #svpan .hatch-panel p{font-size:12px;line-height:1.3;margin:3px 0}
+  #sv #svpan .hatch-row{padding:3px 8px;gap:0 6px}
+  #sv #svpan .hatch-row :is(i,strong,small){font-size:11px}
+  #sv #svpan .hatch-panel footer{margin-top:3px}
+  #sv #svpan .hatch-panel footer button{padding:6px}
+}

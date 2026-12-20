@@ -1687,6 +1687,102 @@ console.log('all combat checks passed');
   }
   testStrikeFeedback();
 
+  function testFishHatches(){
+    var saved=setup,random=Math.random;
+    setup={job:"carpenter",risk:"normal",trait:"plain",death:"legacy",view:"first"};
+    Math.random=mulberry(439);newGame("d40",420);PANEL=null;
+    const sites=passageSites(),entry=caveMouth(),base=G.ev.cellars;
+    assert.equal(sites.length,3);assert.equal(sites,base.above);
+    assert.equal(base.below.length,3);
+    const loc=sites.map(s=>countryCell(s));
+    for(const s of sites){
+      assert(!s.open);assert(passageReserved(countryCell(s)));
+      assert(!solid(countryCell(s))&&oid[countryCell(s)]<0);
+      assert(journeyRoute(countryCell(entry),countryCell(s),true));
+    }
+    function stand(s){P.x=s.x;P.y=s.y;PANEL=null;P.act=null;P.swing=0;P.strike=null;P.grabT=0}
+    const s=sites[0];stand(s);const ops=[];passageContext(ops);assert.equal(ops.length,1);
+    assert.equal(ops[0].a[0].cell,countryCell(s));
+    give("plank",1);give("nails",2);const wood=cnt("plank"),nails=cnt("nails");
+    PANEL="cellar";passageRepair(0,0);assert(P.act.cellar);cancelAct();assert(!s.open);
+    assert.equal(cnt("plank"),wood);assert.equal(cnt("nails"),nails);
+    PANEL="cellar";passageRepair(0,0);finishTask();assert(s.open&&base.below[0].open);
+    assert.equal(cnt("plank"),wood-1);assert.equal(cnt("nails"),nails-2);
+    PANEL="cellar";passageRepair(0,0);assert(!P.act);PANEL=null;
+    const bow=spawnE("archer",P.x,P.y-1.5,"chase");
+    bow.nocking=true;bow.wind=.01;bow.seen=1;bow.lineX=bow.x;bow.lineY=bow.y;
+    const hand=spawnE("runner",P.x,P.y-1,"chase");
+    hand.contact={x:hand.x,y:hand.y};hand.wind=.02;hand.grab=.1;hand.lunge=.2;
+    G.ev.pin={x:s.x,y:s.y,label:"통로"};passageUse(s);finishTask();
+    assert(!bow.nocking&&!bow.wind&&!bow.seen&&bow.cd>=.68&&bow.s==="go");
+    assert(!hand.contact&&!hand.wind&&!hand.grab&&!hand.lunge&&hand.s==="go");
+    assert(passageWarning(passageHere(0)).includes("발소리"));
+    assert(inCave());assert.equal(countryCell(P),countryCell(passageHere(0)));
+    assert(!caveTop.pin);assert(!passageNear(s));
+    for(const p of passageSites())assert(journeyRoute(countryCell(caveStairs()),countryCell(p),false));
+    saveGame();loadGame(hasSave());sessionStart(false);
+    assert(inCave()&&passageHere(0).open);assert.equal(countryCell(P),countryCell(passageHere(0)));
+    const second=passageHere(2);
+    stand(second);give("oil",1);give("cloth",2);const oil=cnt("oil"),cloth=cnt("cloth");
+    PANEL="cellar";passageRepair(2,1);assert(P.act.nz<3);finishTask();
+    assert.equal(cnt("oil"),oil-1);assert.equal(cnt("cloth"),cloth-2);
+    assert(second.open);passageUse(second);finishTask();assert(!inCave());
+    assert.equal(countryCell(P),loc[2]);assert(passageHere(2).open);
+    assert(!passageHere(1).open&&passageHere(0).open);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    assert.deepEqual(passageSites().map(s=>countryCell(s)),loc);
+    assert(passageHere(2).open&&passageHere(0).open);
+    delete G.ev.cellars;caveEnter(false);saveGame();loadGame(hasSave());sessionStart(false);
+    assert(inCave());assert.equal(passageSites().length,3);
+    caveLeave();assert.equal(countryCell(P),countryCell(caveMouth()));
+    assert(passageSites().every(s=>!s.open));
+    for(const seed of [975610903,2711798968,987634380,5]){
+      newGame("d40",seed);
+      const top=passageSites();assert.equal(top.length,3);
+      for(const s of top){
+        assert(journeyRoute(countryCell(P),countryCell(s),true));
+        stand(s);computeVis();
+        for(let i=0;i<8;i++){
+          P.fa=i*Math.PI/4;findCtx();
+          assert(CTX.some(a=>a&&a.hatch),"lost hatch behind a focused window")
+        }
+      }
+      G.ev.trails.lit=5;
+      G.ev.pin={x:top[0].x,y:top[0].y,label:"고른 곳"};
+      assert.equal(selectGoal().title,"고른 곳");
+      assert(selectGoal().detail.includes("봉화"));
+    }
+    setup=saved;Math.random=random;
+    console.log("Fish-marked cellars: footprints, cancelled repairs, materials, both maps, two-sided travel and cave migration passed")
+  }
+  testFishHatches();
+
+  function testUndergroundClock(){
+    const prior=setup;setup={job:"carpenter",risk:"normal",trait:"plain",death:"legacy"};
+    newGame("d40",422);PANEL=null;
+    const c=G.ev.camp,j=G.ev.journey,h=passageHere(0),f=passageHere(2);
+    const m=c.crew[0],n=c.crew[1];
+    m.state="follow";m.path=[];m.life=profile().deaths||0;m.x=h.x;m.y=h.y;
+    j.phase="escort";j.trail=[];j.npc.x=h.x;j.npc.y=h.y;
+    n.state="home";n.job="work";n.since=G.T;n.ate=true;n.hp=90;n.trust=60;
+    c.meals=3;c.expiry=[G.T+5000,G.T+5000,G.T+5000];
+    G.ev.pin={x:caveMouth().x,y:caveMouth().y,page:3,label:"지하 동굴"};
+    caveEnter(false,passageTarget(0));assert.equal(countryCell(G.ev.pin),countryCell(caveRelic()));
+    assert.equal(G.ev.pin.page,3);
+    for(let z=0;z<48;z++){G.T+=60;settlersTick(.05,60)}
+    assert.equal(c.meals,1);assert(Object.values(c.stock).some(x=>x>0));
+    caveLeave(f);assert(!G.ev.cave.active);
+    assert(m.cellarStop&&j.npc.cellarStop);assert(passageCrewTabs().includes("합류"));
+    settlersMarch(m,.04);journeyFollow(j,.04);
+    assert(!m.path.length&&!j.trail.length);
+    assert.equal(countryCell(m),countryCell(h));assert.equal(countryCell(j.npc),countryCell(h));
+    P.x=h.x;P.y=h.y;
+    assert(!passageWaiting(m)&&!passageWaiting(j.npc));assert.equal(passageCrewTabs(),"");
+    setup=prior;
+    console.log("Household schedule, underground testimony pin and escort reunion after a tunnel detour passed")
+  }
+  testUndergroundClock();
+
   testDamagedTown();
   testHideLesson();
   function testDoorSlit(){
