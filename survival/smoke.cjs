@@ -1590,6 +1590,103 @@ console.log('all combat checks passed');
     raidEnd(next);
     console.log("Underground journey, migration cap and post-fire raids passed")
   }
+  function testEvening(){
+    reset();
+    const prevAir=fpAir,quality=OPT.low;
+    OPT.low=0;G.T=23*60;P.lampOn=true;P.eq.off=give("lamp",1,{c:55});
+    fpAir={still:true,day:0,cave:false,mist:.08,r:8,g:15,b:29,cloud:0,lamp:lightR()};
+    fpSeason(fpAir,"",false);assert(fpAir.night===1);
+    const bar=I(51,50),target=I(52,50);
+    st[bar]=WALL;
+    visionSources(1);visionLight.fill(0);visionEmit(P.x,P.y,6.5,1);
+    assert.equal(visionLight[target],0);
+    assert.equal(fpFire(target,.5,.5),0);
+    assert(eveningTrack);
+    st[bar]=WIN;visionEmit(P.x,P.y,6.5,1);
+    assert(visionLight[target]>.5);
+    assert.equal(eveningPoint[target*2],P.x);
+    assert.equal(eveningPoint[target*2+1],P.y);
+    const prior=visionLight.slice();
+    const r={w:80,h:64,wallQ:new Float32Array(80),main:{data:new Uint32Array(80*64)},fDepth:new Float32Array(80*64)};
+    const flame={x:CW/2,y:CH/2,d:3,scale:70};
+    const paint=()=>{r.main.data.fill(0);eveningGlow(r,{id:"campfire"},flame,CW*.22);return r.main.data.some(v=>v&255)};
+    assert(paint());
+    r.wallQ.fill(1,40);assert(paint());
+    assert(r.main.data.every((v,i)=>i%80<40||v===0));
+    r.fDepth.fill(1);assert(!paint());
+    r.fDepth.fill(0);r.wallQ.fill(1);assert(!paint());
+    assert.deepEqual(prior,visionLight);
+    OPT.low=1;visionSources(1);assert(!eveningTrack);
+    assert(!paint());
+    OPT.low=quality;fpAir=prevAir;reset();
+    console.log("Night lamp occlusion, window light, fire depth clipping and low mode passed")
+  }
+  testEvening();
+
+// Directional help only follows the active pin, and the route cue cannot
+// cut through a wall, or send the player past a door before opening it.
+{
+  const priorPath=OPT.path;
+  reset("d40");
+  const goal={x:58.5,y:50.5};
+  assert.equal(!!navPin(goal),false);
+  G.ev.pin=goal;OPT.path=1;
+  assert.equal(!!navPin(goal),true);
+  assert.equal(!!navPin({x:55.5,y:58.5}),false);
+  OPT.path=0;
+  assert.equal(!!navPin(goal),false);
+  assert.equal(navHop([]),null);
+  const path=journeyRoute(I(50,50),I(58,50),false);
+  assert.equal(navHop(path).x,57.5);
+  st[I(53,50)]=DOOR;
+  assert.equal(navHop(path).x,53.5);
+  st[I(53,50)]=WALL;
+  assert.equal(navHop(path).x,52.5);
+  const detour=journeyRoute(I(50,50),I(58,50),false);
+  const turn=navHop(detour);
+  assert.ok(turn.x<=53.5&&turn.y!==P.y);
+  if(priorPath===undefined)delete OPT.path;else OPT.path=priorPath;
+}
+
+  function testStrikeFeedback(){
+    function scene(view,type,weapon,x){
+      reset("d40");PANEL=null;STATE="play";resetControls();
+      G.ev.survivor={view:view,risk:"normal"};
+      P.eq.main=weapon?give(weapon):null;P.xp.faith=2000;P.fa=0;
+      const e=spawnE(type,P.x+x,P.y+.01,"chase");e.fa=Math.PI;e.hp=200;e.cd=5;
+      computeVis();return e
+    }
+    const motion=stillView;
+    for(const view of ["quarter","first"]){
+      let e=scene(view,"archer","sword",1.52);
+      attack();assert(!strikeNow(e));ticks(.14);
+      let f=strikeNow(e);assert(f&&e.hp<200);assert.equal(f.contact.style,"blade");
+      assert(f.contact.metal&&strikeForce(f)>0);assert(Math.abs(f.contact.angle-Math.atan2(e.ky,e.kx))<.001);
+      stillView={matches:true};assert.equal(strikeForce(f),0);stillView=motion;
+      updFX(.65);assert(!strikeNow(e));
+      e=scene(view,"shade",null,1.15);
+      shove();f=strikeNow(e);assert(f&&f.contact.shadow&&f.contact.style==="push");
+      assert(e.fall>0&&e.hp===200);
+      e=scene(view,"brute",null,1.18);
+      P.eq.off=give("shield");e.wind=.12;shove();
+      f=strikeNow(e);assert(f&&f.contact.style==="shield"&&f.kind==="parry");assert(P.riposteT>0);
+      e=scene(view,"shade",null,1.15);P.eq.off=give("shield");
+      FOCUS.toggle=true;const hp=P.hp,sta=P.sta;
+      hurtP(e);assert.equal(P.hp,hp);assert.equal(P.sta,sta-7);
+      assert.equal(strikeNow(P).contact.style,"guard");FOCUS.toggle=false;
+      e=scene(view,"shade",null,pushReach+ET.shade.r+.36);
+      shove();assert(!strikeNow(e));assert.equal(P.missCue.text,"0.4m 더 가까이");
+      VIS[I(e.x|0,e.y|0)]=0;
+      assert.equal(strikeHint(0,.9,pushReach,false),"");
+      e=scene(view,"shade","goad",1.25);attack();ticks(.17);
+      f=strikeNow(e);assert(f&&f.contact.style==="point"&&f.contact.shadow);
+      FX=[];assert(!strikeNow(e));
+    }
+    resetControls();
+    console.log("Both views: strike recoil, shields, shoves, range and hidden misses passed");
+  }
+  testStrikeFeedback();
+
   testDamagedTown();
   testHideLesson();
   function testDoorSlit(){
@@ -1729,6 +1826,30 @@ console.log('all combat checks passed');
     raidEnd(ev);assert(!EN.some(o=>o.raid));assert.equal(st[door],DOORO);
     console.log("Room sweep, remembered decoy, resumed second stop, recall and old patrol fallback passed")
   }
+  // Seed 2 has two squads trying to exchange south gate cells.
+  // Their routes must work with the normal crowd collision pass enabled.
+  function testRaidLanes(){
+    const original=setup,rng=Math.random;
+    setup={job:"scout",risk:"hard",trait:"plain",death:"legacy"};
+    Math.random=mulberry(2);newGame("d40",2);EN=[];NZ=[];
+    const ev=G.ev.chronicle.active={...chroniclePlan(G.seed,6).active};
+    assert.equal(ev.id,"search");G.T=ev.start;G.lh=G.T/60|0;
+    raidStart(ev,ev.rank);
+    const r=ev.raid,home=r.teams[2],south=EN.filter(e=>(e.y|0)===78);
+    assert.equal(south.length,2);assert.equal(home.route[0].building,G.home);
+    assert.equal(new Set(EN.map(e=>e.raid)).size,EN.length);
+    for(const e of EN)assert.equal(r.teams[e.raid-1].entry,countryCell(e));
+    for(let n=0;n<500&&!home.wait;n++){
+      G.T+=.05*GMS;raidTick(ev,.05,.05*GMS);
+      for(const e of EN)raidMarch(e,.05);
+      separate()
+    }
+    assert(home.wait&&home.at===0,"home squad blocked at the gate");
+    assert(south.every(e=>hyp(e.x-48,e.y-78)>2));
+    raidEnd(ev);Math.random=rng;setup=original;
+    console.log("Two-lane gate crossing, muster cells and cottage arrival passed")
+  }
+  testRaidLanes();
   testPatrolSweep();
 
   console.log("Two-thumb look, release order, practice harbour and campaign isolation passed");

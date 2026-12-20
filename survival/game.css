@@ -1959,3 +1959,42 @@ body.svon nav{display:none}
 #sv #svpan .seal-news span{font-size:12px;color:#eedcc6;line-height:1.36}
 #sv #svpan .map-side .seal-news span{grid-column:2}
 #sv #svpan .dispatch .seal-news span{text-align:right}
+
+/* Share the mission button and its tap area. Keep status icons below it. */
+#sv #svnav {display:none;pointer-events:none}
+#sv #svhud #svguide.nav-route {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  width:228px;padding:6px 11px 7px;gap:3px 0;
+  border-left-color:#efbe63;background:#111713e0
+}
+#sv #svguide.nav-route :is(svg,#svdesc){display:none}
+#sv #svguide.nav-route #svmission {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#sv #svguide.nav-route #svdistance {color:#ffda91}
+#sv #svguide.nav-route #svnav {display:block;grid-column:1/-1;width:100%;height:22px}
+@container (height<520px) or (width<790px){
+  #sv #svhud #svguide.nav-route,
+  #sv #svhud #svnews:not([hidden])~#svguide.nav-route {
+    width:209px;padding:3px 6px 4px;gap:1px 0;line-height:15px
+  }
+  #sv #svguide.nav-route #svnav {height:19px}
+  #sv #svhud #svnews:not([hidden])~#svguide.nav-route~.mds {top:calc(var(--top) + 118px)}
+}
+#sv #svpan .map-side .road-news {
+  display:grid;grid-template-columns:16px 1fr;align-items:center;gap:3px 7px;
+  width:100%;padding:6px 8px;margin-top:4px;text-align:left;border:1px solid #a3875661;
+  font-size:12px;line-height:1.35
+}
+#sv #svpan .map-side .road-news svg {width:16px;height:16px;grid-row:1;fill:none;stroke:currentColor;stroke-width:1.6}
+#sv #svpan .map-side .road-news span {grid-column:2;color:#e8dbc1;font-size:11px}
+@container (height < 305px) {
+  #sv #svhud #svnews:not([hidden])~#svguide.nav-route~.mds {
+    max-height:calc(100cqh - 268px);min-height:24px;right:calc(var(--sr) + var(--edge) + 52px)
+  }
+  #sv #svhud #svguide.nav-route~.mds .md span {display:none}
+}
+@container (305px <= height < 420px) {
+  #sv #svhud #svnews:not([hidden])~#svguide.nav-route~.mds {max-height:calc(100cqh - 255px)}
+}
+@container (670px <= width < 825px) {
+  #sv #svhud #svguide.nav-route~.nt {top:calc(var(--top) + 108px);left:43%;width:41%}
+}
