@@ -2042,3 +2042,61 @@ body.svon nav{display:none}
   #sv #svpan .hatch-panel footer{margin-top:3px}
   #sv #svpan .hatch-panel footer button{padding:6px}
 }
+
+/* Tools remain inside the map. Neither control captures movement in play. */
+#sv #svpan .mapw{isolation:isolate;overflow:hidden}
+#sv #svmap{touch-action:none;-webkit-user-select:none;user-select:none;image-rendering:auto}
+#sv .mapw .leg{max-width:calc(100% - 16px);line-height:1.4;overflow-wrap:anywhere}
+#sv #svpan .mapw :is(.map-tools,.map-pens){position:absolute;display:flex;top:8px;left:8px;align-items:stretch;overflow:hidden;border-radius:6px;border:1px solid #6a8b807a;box-shadow:0 2px 7px #0006;background:#102221f7}
+#sv #svpan .mapw .map-pens{top:50px;box-shadow:0 2px 8px #040d0dc7}
+#sv #svpan .mapw .map-pens[hidden]{display:none}
+#sv #svpan .mapw [data-ink]{display:flex;align-items:center;justify-content:center;min-height:36px;min-width:37px;padding:4px 10px;gap:5px;font-size:13px;font-weight:700;color:#eee9d6;border:0;border-radius:0;line-height:1.3;touch-action:manipulation}
+#sv #svpan .mapw [data-ink]+[data-ink]{border-left:1px solid #74948a47}
+#sv #svpan .mapw [data-ink] svg{width:17px;height:17px;flex:none}
+#sv #svpan .mapw [data-ink=me]{color:#8defcd}
+#sv #svpan .mapw [data-ink=pen]{color:#efd199}
+#sv #svpan .mapw [data-ink]:is([aria-expanded=true],[aria-pressed=true]){background:#41645373;box-shadow:0 -2px 0 currentColor inset}
+#sv #svpan .mapw [data-ink]:disabled{opacity:.42}
+#sv #svpan .mapw [data-ink]:focus-visible{outline:2px solid #e6c793;outline-offset:-3px}
+@media(hover:hover){
+  #sv #svpan .mapw [data-ink]:enabled:hover{background-color:#78988733}
+}
+@container (width<740px){
+  #sv #svpan .mapw .map-pens [data-ink]{padding-inline:8px;flex-direction:column;gap:2px;min-width:43px;font-size:11px}
+  #sv #svpan .mapw [data-ink]{padding-inline:8px;min-width:34px;min-height:33px;font-size:12px}
+  #sv #svpan .mapw .map-pens{top:45px}
+}
+@container (width<540px){
+  #sv #svpan .mapw :is(.map-pens,.map-tools){left:4px;top:4px}
+  #sv #svpan .mapw .map-pens{top:42px}
+  #sv #svpan .mapw .map-pens [data-ink]{padding-inline:5px;min-width:37px}
+}
+
+#sv #svpan .map-side .map-pin{display:flex;width:100%;justify-content:space-between;align-items:center;font-size:12px;line-height:1.4;gap:5px;text-align:left;background:#c99f4d18;border:1px solid #c99f4d47;border-radius:4px;margin:5px 0;padding:7px 9px;color:#fadd93}
+#sv #svpan .map-side .map-pin b{white-space:nowrap;color:#ffefc3;font-size:11px}
+/* Delayed throw is a second use of the same aim bar. */
+#sv #svRock #svRockDelay{
+  padding:3px 11px;display:grid;align-content:center;gap:3px;
+  color:#adf0d6;border-color:#a2e6c56b;background:#3c7d6d2b
+}
+#sv #svRockDelay strong{display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.08}
+#sv #svRockDelay svg{width:15px;height:15px}
+#sv #svRockDelay i{font-style:normal}
+#sv #svRockDelay kbd{font:600 10px/1.3 system-ui;padding:0 4px;border:1px solid currentColor;border-radius:3px}
+#sv.touch #svRockDelay kbd{display:none}
+#sv #svRockDelay small{font:600 11px/1 system-ui}
+#sv #svRock #svRockDelay:disabled{opacity:.91;color:#b6c2ba;background:#141e1b;border-color:#899c9555}
+#sv #svRockDelay.no-stone small i:first-child,#sv #svRockDelay.no-cloth small i:last-child{color:#ffa997}
+#sv #svRock #svRockDelay[aria-pressed=true]{color:#adf6de;background:#295448;border-color:#95ebd0;box-shadow:inset 0 0 0 1px #95ebd0}
+#sv #svRock #svRockDelay[aria-pressed=true]~#svRockGo{background:#a7f1d2}
+@container (max-width:600px){
+  #sv #svRock #svRockDelay{padding:2px 8px}
+  #sv #svRockDelay small{font-size:10.5px}
+}
+@container (max-width:414px){
+  #sv #svRock:not([hidden]){gap:4px;padding:4px}
+  #sv #svRock div{min-width:0;width:35vw}
+  #sv #svRock span{white-space:normal;line-height:1.2;word-break:keep-all}
+  #sv #svRock button,#sv #svRock #svRockDelay{padding-inline:6px}
+  #sv #svRockDelay kbd{display:none}
+}

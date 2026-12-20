@@ -1755,6 +1755,84 @@ console.log('all combat checks passed');
     setup=saved;Math.random=random;
     console.log("Fish-marked cellars: footprints, cancelled repairs, materials, both maps, two-sided travel and cave migration passed")
   }
+  function testMapInk(){
+    newGame("d40",420);PANEL="map";
+    const oldPin=G.ev.pin,px=P.x,py=P.y;
+    assert.equal(inkMarks().length,0);
+    assert(!inkWrite(-3,0,1));assert(!inkWrite(px,py,22));
+    assert(inkWrite(px,py,1).notice);assert(inkWrite(px,py,0).notice);
+    assert.equal(inkMarks().length,1);assert.equal(inkMarks()[0].type,0);
+    assert.equal(G.ev.pin,oldPin);assert.equal(P.x,px);assert.equal(P.y,py);
+    for(let i=0;i<18;i++){seen[I(31+i,32)]=1;inkWrite(31+i,32,i%4)}
+    assert.equal(inkMarks().length,16);
+    caveEnter(false);PANEL="map";assert.equal(inkMarks().length,0);
+    const stairs=caveStairs();seen[countryCell(stairs)]=1;
+    assert(inkWrite(stairs.x,stairs.y,3).notice);assert.equal(inkMarks().length,1);
+    PANEL=null;loadGame(hasSave());sessionStart(false);
+    assert(inCave()&&inkMarks().length===1&&inkMarks()[0].type===3);
+    caveLeave();PANEL="map";assert.equal(inkMarks().length,16);assert(inkWrite(px,py,4).notice);
+    assert.equal(inkMarks().length,15);
+    const a={k:1,dx:0,dy:0,max:12,w:510,h:365},p={x:192,y:204},t={x:241,y:267};
+    inkZoom(a,2,p,t);assert.equal(a.dx+255+(p.x-255)*2,t.x);assert.equal(a.dy+182.5+(p.y-182.5)*2,t.y);
+    inkZoom(a,.15,t,p);assert(a.k===1&&a.dx===0&&a.dy===0);PANEL=null;
+    console.log("Map pan, zoom anchor, mark cap, erasure and underground isolation passed")
+  }
+  testMapInk();
+
+  function testDelayedLure(){
+    const fp=[fpHorizon,fpFocal,fpEye],random=Math.random;
+    Math.random=mulberry(311);
+    PANEL=null;STATE="play";resetControls();
+    for(const view of ["quarter","first"]){
+      reset("d40");G.ev.survivor={view:view,risk:"normal"};
+      P.fa=0;fpHorizon=100;fpFocal=250;fpEye=1;
+      const pos=fpActive()?[CW*.5,150]:[sx(55.5,50.5),sy(55.5,50.5)];
+      const door=I(52,50);
+      function tick(n){for(let i=0;i<n;i++)hordeTick(.05,.05*GMS)}
+      function resume(){
+        G.ev.stoneBag=JSON.parse(JSON.stringify(G.ev.stoneBag));
+        hordeWorld=null;hordeReady()
+      }
+      give("stone",5);hordeDistract();pouchSwitch();
+      assert(!lureDelayed);give("cloth",1);pouchSwitch();assert(lureDelayed);
+      lurePoint=pos;st[door]=DOOR;lureThrow();
+      assert(hordeAiming()&&!hordeRock&&cnt("stone")===5&&cnt("cloth")===1);
+      st[door]=DOORO;take("cloth",1);lureThrow();
+      assert(!G.ev.stoneBag&&!hordeRock&&cnt("stone")===5);
+      give("cloth",2);resetControls();
+      assert(!lureDelayed&&!hordeAiming()&&cnt("cloth")===2);
+      hordeDistract();pouchSwitch();lurePoint=pos;lureThrow();lureThrow();
+      assert.equal(hordeRock,G.ev.stoneBag);assert(!lureDelayed);
+      assert(cnt("stone")===3&&cnt("cloth")===1);
+      tick(2);resume();assert(hordeRock&&hordeRock.t>0);
+      tick(9);assert(!hordeRock&&G.ev.stoneBag.left>3.8);
+      hordeDistract();pouchSwitch();assert(!lureDelayed);resetControls();
+      P.x=46.5;
+      const listener=spawnE("archer",56.5,50.5,"wander");
+      const chaser=spawnE("shade",56.25,50.5,"chase");chaser.seen=1;
+      const distant=spawnE("shade",64.5,50.5,"wander");
+      st[I(61,50)]=WALL;computeVis();
+      tick(20);resume();tick(58);
+      assert(!lurePulse&&!NZ.length&&G.ev.stoneBag.left>0);
+      tick(1);assert(!G.ev.stoneBag&&lurePulse.delayed);
+      assert(NZ.length===1&&NZ[0].stone&&Math.abs(NZ[0][0]-55.5)<.001);
+      hearNoise();assert(listener.lured&&!listener.seen&&Math.abs(listener.tx-55.5)<.001);
+      assert(!chaser.lured&&!distant.lured);
+      tick(85);assert(!NZ.length&&cnt("stone")===3&&cnt("cloth")===1&&!GI.length);
+      P.x=50.5;hordeDistract();pouchSwitch();lurePoint=pos;lureThrow();
+      tick(1);st[door]=DOOR;tick(10);
+      assert(G.ev.stoneBag.x<52&&G.ev.stoneBag.x>51.8&&!NZ.length);
+      G.ev.stoneBag.cave=!inCave();resume();tick(85);
+      assert(!G.ev.stoneBag&&!NZ.length&&cnt("stone")===1&&cnt("cloth")===0);
+      st[door]=DOORO;hordeDistract();hordeTap(...pos);tick(10);
+      assert(!lurePulse.delayed&&NZ.length===1&&!cnt("stone"))
+    }
+    [fpHorizon,fpFocal,fpEye]=fp;Math.random=random;
+    reset();resetControls();hordeReady();
+    console.log("Delayed throws, gate closure, save continuity, wall damping and one-shot noise passed")
+  }
+  testDelayedLure();
+
   testFishHatches();
 
   function testUndergroundClock(){
