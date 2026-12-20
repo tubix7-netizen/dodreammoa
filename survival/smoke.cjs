@@ -1278,6 +1278,54 @@ console.log('all combat checks passed');
     console.log("First-person steering, focus, projection, positional audio, save and old default passed")
   }
   testFirstPerson();
+  function testFurnishings(){
+    reset();PANEL=null;G.ev.survivor={view:"first",risk:"normal"};
+    fpPitch=0;fpLook(0,-CH*.1);assert(fpPitch>0);
+    fpLook(0,CH*.2);assert(fpPitch<0);fpPitch=0;
+    fpX=P.x;fpY=P.y;fpEye=1.12;
+    const r={w:122,h:90,wallQ:new Float32Array(122),main:{data:new Uint32Array(122*90)}};
+    const k=I(53,50);
+    const oldLight=fpAir;
+    fpAir={day:1,lamp:0,flicker:1,mist:.05,r:200,g:195,b:184};
+    st[k+1]=WALL;
+    const furniture=mkObj("shelf",53,50);
+    bid[k]=0;BL=[{type:"home"}];
+    function render(angle=0){
+      let u=Math.cos(angle),v=Math.sin(angle);
+      fpFurniture.prepare(r,u,v,61);fpFurniture.draw(r,u,v,61,36);
+      return r.items.find(item=>item.k===k)
+    }
+    const front=render();
+    assert.equal(front.id,"wardrobe");
+    assert.equal(front.pose.fx,-1);assert.equal(front.pose.fy,0);
+    assert(front.pose.x-front.mesh.back<54&&front.pose.x-front.mesh.back>53.94);
+    assert(r.fDepth.some(q=>q>.3));
+    fpY-=.75;
+    const side=render(.26);
+    assert.deepEqual(side.pose,front.pose);
+    assert(r.fDepth.some(q=>q>.3));
+    r.wallQ.fill(.9);render(.26);
+    assert(!r.fDepth.some(q=>q>0)); // solid wall closer than the cabinet
+    r.wallQ.fill(0);
+    bid[k]=-1;BL=[];fpY=P.y;
+    const types=Object.keys(OT).filter(t=>!["ftree","npcT","npcW"].includes(t));
+    for(const t of types){
+      furniture.t=t;furniture.inv=[{}];furniture.rev=true;furniture.fuel=1;
+      const it=render();
+      assert(it,t);
+      assert(it.mesh.v.every(p=>Number.isFinite(p.x+p.y+p.z)),t);
+      assert(Math.abs(Math.min(...it.mesh.v.map(p=>p.z)))<.002,t);
+      assert(r.fDepth.some(q=>q>0),t)
+    }
+    furniture.t="chest";furniture.inv=[];assert.equal(render().id,"open");
+    furniture.t="barrel";furniture.w=0;assert.equal(render().id,"dry");
+    furniture.w=1;assert.equal(render().id,"barrel");
+    furniture.basket=true;assert.equal(render().id,"basket");
+    fpAir=oldLight;
+    console.log("Vertical look, wall alignment, world depth, ground contact and furniture states passed")
+  }
+  testFurnishings();
+
 
 
 
