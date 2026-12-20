@@ -99,6 +99,16 @@ bitter:{n:"쓴 나물",ic:"🥬",c:"f",w:.1,h:6,th:2,sp:2880,d:"유월절에 먹
 hyssop:{n:"우슬초",ic:"🍃",c:"h",w:.05,heal:8,fe:-15,d:"우슬초로 나를 정결케 하소서 (시 51:7). 상처를 달래고 마음을 가라앉혀요."},
 note:{n:"누군가의 쪽지",ic:"🗺️",c:"s",w:.02,d:"누군가 무언가를 숨겨 둔 곳을 적은 쪽지예요. 읽으면 지도에 ✖ 표시가 생겨요."},
 diary:{n:"남은 자의 일기",ic:"📔",c:"s",w:.2,d:"먼저 이곳에서 버틴 사람이 남긴 일기예요."},
+rel0:{n:"잃은 드라크마",ic:"🪙",c:"s",w:.05,d:"열 개 가운데 하나였던 은전이에요. 과부 마르다는 이 은전을 찾으려고 밤새 등불을 켜고 집을 쓸었대요. 찾던 날 이웃을 불러 잔치를 열었는데, 그 이웃들이 지금 흩어진 가정교회 사람들이에요 (눅 15:8-9)."},
+rel1:{n:"값진 진주",ic:"🦪",c:"s",w:.05,d:"진주 장수 요셉이 가진 것을 다 팔아 산 진주예요. 그는 '이보다 귀한 것을 찾았다'며 이 진주를 모임의 등잔 기름값으로 내놓았대요 (마 13:45-46)."},
+rel2:{n:"향유 옥합 조각",ic:"🏺",c:"s",w:.05,d:"깨진 옥합 조각에서 아직 나드 향이 나요. 미리암은 떠나는 이웃의 발을 씻길 때마다 이 향유를 아끼지 않았대요 (막 14:3)."},
+rel3:{n:"두 렙돈",ic:"🪙",c:"s",w:.05,d:"가장 작은 동전 두 닢이에요. 과부 한나는 이것을 손수건에 싸 두고 '내 가장 큰 헌금'이라고 불렀어요. 마지막 날 굶는 아이에게 보리떡을 사 주었대요 (막 12:42-44)."},
+rel4:{n:"매끄러운 돌 다섯",ic:"🪨",c:"s",w:.05,d:"목동 소년 엘단이 시냇가에서 고른 돌이에요. 무서울 때마다 돌을 세며 '하나면 돼' 하고 웃었대요 (삼상 17:40)."},
+rel5:{n:"겨자씨 주머니",ic:"🌱",c:"s",w:.05,d:"농부 시몬이 늘 품에 넣고 다닌 주머니예요. '작아도 심으면 새들이 깃들어.' 그는 동굴 입구에 몇 알을 심어 두었대요 (마 13:31-32)."},
+rel6:{n:"낡은 겉옷 자락",ic:"🧥",c:"s",w:.05,d:"늙은 목자 엘리가 제자 아이에게 물려주려던 겉옷이에요. 물을 건널 때 '두려워 말고 따라오라'며 이 겉옷을 펼쳐 들었대요 (왕하 2:13-14)."},
+rel7:{n:"싹 난 살구나무 가지",ic:"🌿",c:"s",w:.05,d:"말라 죽은 줄 알았던 가지에 밤사이 꽃이 피었대요. 대장장이 디모는 이 가지를 보고 칼 대신 낫을 벼렸어요 (민 17:8, 렘 1:11)."},
+rel8:{n:"광주리 손잡이 매듭",ic:"🧺",c:"s",w:.05,d:"빵집 딸 루디아가 '남은 조각을 하나도 버리지 말자'며 엮은 매듭이에요. 모임이 끝나면 광주리마다 빵이 남아 이웃에게 돌렸대요 (요 6:12-13)."},
+rel9:{n:"그물 한 자락",ic:"🕸️",c:"s",w:.05,d:"어부 바르나의 오래된 그물 조각이에요. 밤새 아무것도 못 잡은 날, 말씀대로 다시 던진 그물이래요. 매듭 사이에 쪽지가 끼어 있어요. '나루에서 다시 만나자.' (눅 5:5-6)"},
 shovel:{n:"삽",ic:"⛏️",c:"t",w:1.2,d:"땅을 빨리 팔 수 있어요. 감추인 보화를 캘 때 좋아요."},
 meal:{n:"마르지 않는 가루통",ic:"🫙",c:"s",w:.6,d:"엘리야 때 사르밧 과부의 가루통처럼 (왕상 17:16) 매일 아침 가루와 기름이 생겨요."},
 scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"읽으면 두려움이 가라앉고 믿음이 자라요."}
@@ -1590,7 +1600,9 @@ function updPlayer(dt,gm){
   if(P.act){var a=P.act;a.t+=dt;if(a.nz){a.nt=(a.nt||0)-dt;if(a.nt<=0){a.nt=1;noise(P.x,P.y,a.nz)}}if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
 }
 function needs(dts,gm){var sl=P.sleep,rn=P.running;
-  P.hun=Math.max(0,P.hun-gm*provisionPressure()*((trait("strong")?125:100)/2160)*(sl?.5:1)*(rn?1.35:1));P.thi=Math.max(0,P.thi-gm*(talent("fora",0)?.82:1)*((trait("swift")?125:100)/1440)*(sl?.5:1)*(rn?1.6:1));
+  // A full stomach lasts about two and a half days and a full drink about one
+  // and two thirds, so meals punctuate the day instead of interrupting it.
+  P.hun=Math.max(0,P.hun-gm*provisionPressure()*((trait("strong")?125:100)/3600)*(sl?.5:1)*(rn?1.2:1));P.thi=Math.max(0,P.thi-gm*(talent("fora",0)?.82:1)*((trait("swift")?125:100)/2400)*(sl?.5:1)*(rn?1.3:1));
   if(sl)P.ene=Math.min(100,P.ene+gm*100/400);else P.ene=Math.max(0,P.ene-gm*(talent("faith",1)?.82:1)*(100/1900)*(rn?1.4:1));
   if(P.hun<=0){P.hp-=gm*.12;if(P.hp<=0)return die("굶주림")}if(P.thi<=0){P.hp-=gm*.2;if(P.hp<=0)return die("목마름")}
   if(medTick(dts,gm))return;
@@ -1656,7 +1668,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
     provisionContext(k,A);fortContext(k,A);thresholdContext(k,A);if(A.length){A.forEach(function(a){a.cell=k});C.push({sc:k===chosen?-4:sc,a:A})}}
   caveContext(C);passageContext(C,chosen);
-  journeyContext(C);districtContext(C);settlersContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);trailContext(C);
+  journeyContext(C);districtContext(C);settlersContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);relicContext(C);trailContext(C);
   if(lesson)lessonRank(C);
   C.sort(function(a,b){return a.sc-b.sc});
   nearActions=[];C.forEach(function(group){group.a.forEach(function(a){nearActions.push(a)})});
@@ -4506,6 +4518,8 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>성 밖의 세 불빛</h3><p>넓은 들판은 새 여정에서 열립니다. 지도에서 포도원이나 목초지를 눌러 길을 찾으세요. 포도즙을 세 번 짜면 봉화용 기름을 받습니다. 어린양을 어미에게 데려다주면 심지를 얻습니다. 양이 뒤처지면 잠깐 멈춰 주세요. 길을 잃으면 지도에서 다시 찾을 수 있습니다.</p><p>호숫가 언덕에서 불을 지키면 다음 새벽부터 집의 궤에 이웃의 선물이 놓입니다. 세 장소에서 하루 한 번씩 쉬어 갈 수도 있습니다. 결말과 별개로 진행하는 이야기입니다.</p>'+
 '<h3>복음의 증언과 세 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 지하에서는 등불이 길을 밝히지만 악귀도 그 빛을 봅니다. 글을 주우면 <b>말씀과 기도(P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 동쪽 상선에 올라 밧줄을 풀면 언제든 탈출할 수 있습니다. 무한 여정에서는 배로 떠나는 결말만 열립니다.</p>'+
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
+'<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
+'<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
 '<h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E로 한 번에 챙기고 제목줄을 끌어 창을 옮길 수 있어요. 수색 버튼을 계속 누르면 한 번에 챙깁니다. 상한 음식이나 날것, 오염된 물이 있거나 과적이 예상되면 먼저 목록을 보여 줍니다.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
 '<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
@@ -5734,7 +5748,7 @@ function showRec(){var r=getRec(),b=r.best||{},c=r.clear||{},h=titleArt()+'<div 
     if(k==="inf"&&completedRuns(r)<2&&!b[k])continue;
     var m=MODES[k];h+='<div class="mo"><span>'+sigil(k==="d7"?"sun":k==="d40"?"moon":"compass")+'</span><div><b>'+m.n+'</b><small>가장 오래 버틴 시간: '+(b[k]?fmtM(b[k]):"없음")+(c[k]?' · 완주 '+c[k]+'번':'')+'</small></div></div>'}
   if(routeValid(r.trip))h+=routeButton("last","시드 "+escH(r.trip.seed)+" ›");
-  h+='<p class="endless-info">'+endlessStatus(r)+'</p>'+codexRecords(r);
+  h+='<p class="endless-info">'+endlessStatus(r)+'</p>'+codexRecords(r)+relicRecords();
   h+='<div class="mo"><span>'+sigil("book")+'</span><div><b>물리친 적 '+(r.kills||0)+'</b><small>찾은 말씀 '+((r.verses||[]).length)+' / '+VS.length+'</small></div></div><button class="lk" data-a="title">← 뒤로</button></div></div>';scrHtml("",h)}
 function showHelp2(){scrHtml("",titleArt()+'<div class="mp"><div class="mpw help svscroll">'+HELP+'<div style="padding:0 14px"><button class="lk" data-a="title">← 뒤로</button></div></div></div>')}
 function fmtM(m){var d=Math.floor(m/DAYMIN),h=Math.floor((m%DAYMIN)/60);return d+"일 "+h+"시간"}
@@ -5752,6 +5766,7 @@ function newGame(mode,seed){
   var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;P=newPlayer(st0.sx,st0.sy);
   var sk=give("skin",1);sk.c=3;give("bread",1);P.hot=[null,"skin","bread",null,null,null];
   startKit();seedStart();if(fpActive())fpStartBearing();
+  var kit=lesson?[]:relicKit();if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
   EN=[];GI=[];FX=[];NZ=[];initialEnemies(Math.round(MODES[mode].init*pressure()));CAMX=P.x;CAMY=P.y;PFT=0;computeVis();
   STATE="play";sessionStart(true);saveGame();showIntro()}
 function contGame(){if(lesson)return;var o=hasSave();if(!o)return showTitle();try{loadGame(o)}catch(e){window.__svErr=String(e&&e.stack||e);toast("저장된 게임을 불러오지 못했어요","bad");return showTitle()}
@@ -5800,7 +5815,8 @@ function onHour(h,d){
   if(d>=2&&h>=10&&h<=16&&G.T-(G.ev.blastT||0)>DAYMIN*2&&Math.random()<.18){G.ev.blastT=G.T;var a0=Math.random()*6.28,bx=clamp(P.x+Math.cos(a0)*24,6,MW-7),by=clamp(P.y+Math.sin(a0)*24,6,MH-7);NZ.push([bx,by,48]);sfxAt("horn",P.x+Math.cos(a0)*6,P.y+Math.sin(a0)*6,.7);
     toast("📯 멀리서 커다란 나팔 소리가 울렸어요… 무리가 그쪽으로 몰려가요","bad")}
   if(!chronicleIs("search")&&d>=2&&(h===9||h===16))spawnWave(Math.ceil(base*.35));
-  if(h===6){spawnForage();if(cnt("meal")){give("flour",1);give("oil",1);toast("🫙 가루통에 가루와 기름이 또 생겼어요 (왕상 17:16)","good")}
+  if(h===6){townScavenge(d);if(d===11||d===21||d===31)toast("로마군의 경계가 한층 삼엄해졌어요 · 밤마다 무리가 늘어나요","bad");
+    spawnForage();if(cnt("meal")){give("flour",1);give("oil",1);toast("🫙 가루통에 가루와 기름이 또 생겼어요 (왕상 17:16)","good")}
     if(d>=4&&!G.ev.ecl&&Math.random()<.07){var es=Math.floor(G.T/DAYMIN)*DAYMIN+690;G.ev.ecl={s:es,e:es+100};G.ev.eclT=0}
     if(!G.ev.drought&&d>=(G.mode==="d7"?4:6)){G.ev.drought=1;var wl=OB.filter(function(o){return o.t==="well"});if(openCountry()){
       var waterRng=mulberry(G.seed^0x4f289d41);
@@ -15545,10 +15561,10 @@ function chronicleTick(dt,gm){
   courierTick();roadTick(dt)
 }
 function nightWaveSize(d,m){
-  if(!G.ev.openCountry)return Math.min(55,Math.round((m.wave[0]+m.wave[1]*(d-1))*1.3*pressure()));
+  if(!G.ev.openCountry)return Math.min(55,Math.round((m.wave[0]+m.wave[1]*(d-1))*1.3*pressure()*lateWatch(d)));
   // Leave room under the population cap for late patrols.
   var age=Math.min(39,d-1);
-  return Math.min(55,Math.round((9+age*.68+age*age*.011)*pressure()))
+  return Math.min(55,Math.round((9+age*.68+age*age*.011)*pressure()*lateWatch(d)))
 }
 function provisionPressure(){
   return G.ev.openCountry?1+chronicleRank(day())*(challenge()==="story"?.02:challenge()==="hard"?.065:.045):1
@@ -16721,10 +16737,116 @@ function goodsReveal(o){
   if(o.srch||!o.inv||!o.inv.length)return "";
   o.srch=1;G.stats.loot++;
   // Surface notes use surface building indices. Never look them up in the cave.
-  if(inCave())return "";
+  if(inCave())return relicFind(o);
   discoverySearch(o);
-  return keepsakeFind(o)||""
+  return keepsakeFind(o)||relicFind(o)||""
 }
+/* 잃어버린 열 가지 — the house church hid ten keepsakes before it scattered.
+   A rare find in any container, likelier in hidden caches, locked houses,
+   the cave and later days. Found relics stay in 나의 기록 across journeys and
+   each one improves the kit of the next journey. A private random sequence
+   keeps the search results of the simulation unchanged. */
+var RELIC_N=10,relicRand=null;
+var RELIC_END="열 사람의 물건이 다 모였어요. 흩어지기 전날 밤, 가정교회 사람들은 서로의 이름을 이 물건들에 적어 성읍 곳곳에 숨겼대요. 누군가 다 모으면 아직 서로를 잊지 않았다는 뜻이라고요. 마르다의 마지막 쪽지에는 이렇게 쓰여 있어요. '잃은 것을 찾은 날에는 잔치를 하자.'";
+function relicBook(){var r=getRec();return (r.relics||[]).filter(function(i){return i>=0&&i<RELIC_N})}
+function relicFind(o){
+  if(lesson||!G||!ROOT||!o||o.t==="holy")return "";
+  var ev=G.ev.relic=G.ev.relic||{got:[],dry:0},book=relicBook(),left=[];
+  for(var i=0;i<RELIC_N;i++)if(ev.got.indexOf(i)<0)left.push(i);
+  if(!left.length)return "";
+  relicRand=relicRand||mulberry((Date.now()^0x5eed1)|0);
+  var p=.025+Math.min(.04,day()*.0018);
+  if(o.t==="stash"||o.hid||o.lt==="safe")p*=3;
+  if(inCave())p*=1.8;
+  if(o.b!==undefined&&BL[o.b]&&BL[o.b].lk)p*=1.5;
+  ev.dry++;
+  if(relicRand()>=p&&ev.dry<45)return "";
+  ev.dry=0;
+  var fresh=left.filter(function(i){return book.indexOf(i)<0}),pool=fresh.length&&relicRand()<.8?fresh:left;
+  var id=pool[Math.floor(relicRand()*pool.length)],first=book.indexOf(id)<0;
+  ev.got.push(id);addTo(o.inv,"rel"+id,1);
+  if(first){var r=getRec();r.relics=book.concat([id]);setRec(r);book=r.relics}
+  sfx("holy",.7);
+  toast("🏺 유물 발견 · "+IT["rel"+id].n+(first?" · 도감 "+book.length+" / "+RELIC_N:" · 이미 도감에 있어요"),"good");
+  say(first?"누군가 아끼던 물건이야. 이름이 적혀 있어…":"또 찾았네. 다시 모인 것 같아.");
+  if(first&&book.length===RELIC_N)setTimeout(function(){toast("📜 잃어버린 열 가지를 모두 찾았어요 · 나의 기록에서 이야기를 읽어 보세요","good")},2600);
+  return "유물 · "+IT["rel"+id].n
+}
+// Bring a relic home and its owner's letter is read aloud at the house church.
+var RELIC_HOME=[
+  ["마르다의 편지","등불을 켜고 밤새 비를 들었던 날을 기억해요. 은전 하나보다 그날 찾아온 얼굴들이 더 귀했어요. 이 은전을 찾았다면, 당신도 우리 이웃이에요. 등잔에 기름을 아끼지 말아요.",[["oil",1]]],
+  ["요셉의 편지","진주를 산 날 나는 가난해졌고, 그날부터 부족한 게 없었어요. 이상하지요. 숨어 지내는 동안 배고플 때면 이 꿀을 조금씩 나눠 먹어요.",[["honey",1]]],
+  ["미리암의 편지","떠나는 사람의 발을 씻길 때마다 울었어요. 향유는 아깝지 않았어요. 사랑은 깨뜨려야 향기가 난다는 걸 그때 알았어요. 다친 곳이 있다면 이걸 발라요.",[["balm",1]]],
+  ["한나의 편지","두 닢뿐이었지만 나는 부자였어요. 빵을 받은 아이가 웃었거든요. 당신 가방에 남은 것도, 누군가에게는 잔치가 될 거예요.",[["bread",2]]],
+  ["엘단의 편지","형들은 칼을 찾았지만 나는 시냇가로 갔어요. 돌은 가볍고 조용해요. 무서우면 하나씩 세어 봐요. 하나면 돼요.",[["stone",5]]],
+  ["시몬의 편지","동굴 입구에 심은 씨앗이 싹을 틔웠을까요? 작아서 아무도 밟지 않았으면 해요. 이 보리도 심을 수 있고, 갈아 먹을 수도 있어요.",[["barley",3]]],
+  ["엘리의 편지","얘야, 겉옷을 물려주지 못하고 떠나는구나. 물가에 서면 겉옷을 펼쳐 들어라. 두려움은 건너편까지 따라오지 못한단다.",[["robe",1]]],
+  ["디모의 편지","나는 평생 칼을 벼렸어요. 마른 가지에 꽃이 핀 아침, 망치로 처음으로 보습을 만들었지요. 이 못으로 무너진 문을 다시 세워 주세요.",[["nails",6]]],
+  ["루디아의 편지","모임이 끝나면 광주리에 빵이 남았어요. 언제나요. 우리가 나눈 만큼 늘 남았어요. 이 무교병은 오래 가요. 아껴 먹지 말고 나눠 먹어요.",[["matzo",2]]],
+  ["바르나의 편지","빈 그물을 다시 던진 그 아침처럼, 우리는 다시 모일 거예요. 나루에서 기다릴게요. 절인 생선은 바닷바람에도 상하지 않아요.",[["fishs",2]]]
+];
+function relicContext(C){
+  if(lesson||!G||P.act||P.sleep||!codexInside())return;
+  var ev=G.ev.relic=G.ev.relic||{got:[],dry:0};ev.home=ev.home||[];
+  P.inv.forEach(function(it){
+    var m=/^rel(\d)$/.exec(it.id);if(!m)return;
+    var id=+m[1];if(ev.home.indexOf(id)>=0)return;
+    C.push({sc:-2.2,a:[{lb:"유물 내려놓기 · "+IT[it.id].n,ic:IT[it.id].ic,fn:function(){relicHome(it,id)}}]})
+  })
+}
+function relicHome(it,id){
+  var ev=G.ev.relic;
+  startAct("유물을 내려놓는 중",1.6,function(){
+    if(P.inv.indexOf(it)<0||ev.home.indexOf(id)>=0)return;
+    rmInst(it);ev.home.push(id);
+    var page=RELIC_HOME[id];
+    page[2].forEach(function(g){give(g[0],g[1])});
+    P.fear=Math.max(0,P.fear-25);addXP("faith",12);sfx("holy");WCACHE=invW();HC={};
+    var n=ev.home.length,foot="집에 돌아온 유물 "+n+" / "+RELIC_N+" · 두려움이 가라앉고 믿음이 자랐어요 · 선물을 받았어요";
+    if(n===RELIC_N)foot="열 사람의 물건이 모두 집에 돌아왔어요. "+RELIC_END;
+    showCard(page[0],"“"+page[1]+"”",foot)
+  },{snd:"page",si:1.1})
+}
+// Each pair of relics in the book adds to the next journey's starting kit.
+function relicKit(){
+  var n=relicBook().length,got=[];
+  if(n>=2){give("bandage",1);got.push("붕대")}
+  if(n>=4){give("matzo",2);got.push("무교병 2")}
+  if(n>=6){give("torch",1);give("oil",1);got.push("횃불·감람유")}
+  if(n>=8){give("honey",1);give("balm",1);got.push("석청·향유")}
+  if(n>=10){give("obandage",1);give("cheese",1,{sp:G.T+14400});got.push("기름 붕대·치즈")}
+  return got
+}
+function relicRecords(){
+  var book=relicBook(),h='<section class="relic-book"><h3>잃어버린 열 가지 <small>'+book.length+' / '+RELIC_N+'</small></h3><p>가정교회 사람들이 흩어지기 전에 숨긴 물건이에요. 궤와 숨겨진 보화, 잠긴 집, 지하 동굴에서 드물게 나와요. 늦은 날일수록 잘 나와요. 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p>';
+  for(var i=0;i<RELIC_N;i++){
+    var it=IT["rel"+i],has=book.indexOf(i)>=0;
+    h+='<details class="relic'+(has?' found':'')+'"><summary><span>'+(has?it.ic:"❔")+'</span>'+(has?escH(it.n):"아직 찾지 못한 물건")+'</summary>'+(has?'<p>'+escH(it.d)+'</p>':'<p>성읍 어딘가의 궤 속에 잠들어 있어요.</p>')+'</details>'
+  }
+  if(book.length===RELIC_N)h+='<p class="relic-end">'+escH(RELIC_END)+'</p>';
+  return h+'</section>'
+}
+/* Hungry neighbours search the empty houses at night. From the fifth day an
+   unopened container may lose one food or material item before dawn, more
+   often as the days go on, so supplies left for later slowly disappear. */
+function townScavenge(d){
+  if(lesson||d<5||inCave())return 0;
+  var rate=Math.min(.22,.025*(d-4))*(challenge()==="story"?.5:challenge()==="hard"?1.35:1),r=mulberry((G.seed^(d*7919))|0),gone=0,homes={};
+  OB.forEach(function(o){
+    if(!o.inv||o.srch||!o.inv.length||o.t==="holy"||o.t==="stash"||o.hid||o.b===undefined||o.b===G.home)return;
+    var b=BL[o.b];if(!b||b.prot||b.safe)return;
+    if(r()>=rate)return;
+    var j=-1;for(var q=0;q<o.inv.length;q++){var c=(IT[o.inv[q].id]||{}).c;if(c==="f"||c==="m"){j=q;break}}
+    if(j<0)return;
+    var it=o.inv[j];if((it.n||1)>1)it.n--;else o.inv.splice(j,1);
+    gone++;homes[o.b]=1
+  });
+  var n=Object.keys(homes).length;
+  if(n>=2)toast("밤사이 굶주린 이웃들이 빈집 "+n+"곳을 뒤졌어요 · 열지 않은 궤의 물자가 줄어요","bad");
+  return gone
+}
+// The Roman watch tightens every ten days: larger night waves and a warning.
+function lateWatch(d){return d>10?1+.012*(d-10):1}
 function goodsItems(o){
   return o==="floor"?floorItems().map(function(g){return g.it}):o.inv
 }

@@ -2214,3 +2214,16 @@ body.svon nav{display:none}
   #sv #svhush button{min-height:40px}
   #sv #svhush #svhushListen,#sv #svhush #svhushListen canvas{width:44px;height:44px}
 }
+/* 잃어버린 열 가지 */
+#sv .relic-book{margin:16px 0 6px;padding:12px 12px 8px;border-radius:14px;background:#0c1d20cc;box-shadow:inset 0 0 0 1px #e8c98a40}
+#sv .relic-book h3{margin:0 0 4px;font:800 17px/1.4 var(--serif);color:#f4dfab}
+#sv .relic-book h3 small{font:700 13px system-ui;color:#c9b07a;margin-left:6px}
+#sv .relic-book>p{margin:0 0 8px;color:#d9c9a4;font:500 12.5px/1.6 system-ui;word-break:keep-all}
+#sv .relic{border-top:1px solid #e8c98a26;padding:6px 0}
+#sv .relic summary{display:flex;align-items:center;gap:8px;cursor:pointer;color:#8f8672;font:700 14px/1.4 system-ui;list-style:none}
+#sv .relic summary::-webkit-details-marker{display:none}
+#sv .relic summary span{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#ffffff10;font-size:17px}
+#sv .relic.found summary{color:#f4e7c6}
+#sv .relic.found summary span{background:#e8c98a2e;box-shadow:0 0 0 1px #e8c98a66}
+#sv .relic p{margin:6px 0 2px 36px;color:#d8cba9;font:500 13px/1.65 system-ui;word-break:keep-all}
+#sv .relic-end{margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:#e8c98a1f;color:#f7e6bb;font:600 13.5px/1.7 var(--serif);word-break:keep-all}
