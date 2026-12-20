@@ -6620,15 +6620,43 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
 function onVis(){foleyMaster();foleyMix();if(STATE==="title")titleSoundState();if(document.hidden){resetControls();if(STATE==="play"&&G&&!G.over){saveGame();if(!PANEL||PANEL==="bag")openMenu()}}}
 function kd(e){onKey(e,true)}function ku(e){onKey(e,false)}
 var DPRC=2;
-window.survInit=function(){foleyMaster();ROOT=document.getElementById("sv");if(!ROOT)return;document.body.classList.add("svon");
+/* While the game is open the page around it must not show. Safari paints its
+   bars and the landscape notch margins with theme-color, and it may zoom or
+   pan the page on rotation, which pushes the fixed game off one edge. */
+var pageChrome=null;
+function gameChrome(on){
+  var head=document.head;if(!head)return;
+  var theme=head.querySelector('meta[name="theme-color"]'),view=head.querySelector('meta[name="viewport"]');
+  if(on){
+    if(!pageChrome)pageChrome={theme:theme&&theme.getAttribute("content"),view:view&&view.getAttribute("content"),bg:document.documentElement.style.background};
+    if(theme)theme.setAttribute("content","#07080b");
+    if(view)view.setAttribute("content","width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+    document.documentElement.style.background="#07080b";
+    try{window.scrollTo(0,0)}catch(e){}
+  }else if(pageChrome){
+    if(theme&&pageChrome.theme!=null)theme.setAttribute("content",pageChrome.theme);
+    if(view&&pageChrome.view!=null)view.setAttribute("content",pageChrome.view);
+    document.documentElement.style.background=pageChrome.bg||"";
+    pageChrome=null
+  }
+}
+// iOS reports the old size for a moment after a rotation. Measure again once
+// the browser has settled, and whenever the visible area changes.
+var settleTimers=[];
+function settleResize(){
+  resize();
+  settleTimers.forEach(clearTimeout);
+  settleTimers=[120,400,900].map(function(ms){return setTimeout(function(){try{window.scrollTo(0,0)}catch(e){}resize()},ms)})
+}
+window.survInit=function(){foleyMaster();ROOT=document.getElementById("sv");if(!ROOT)return;document.body.classList.add("svon");gameChrome(true);
   removeLegacySaves();
   preloadActors();if(typeof preloadProps==="function")preloadProps();buildDom();lureBind();fpBind();fightBind();viewBind();handMouseBind();bindPull();bindStickGuards(true);resize();setTimeout(resize,250);
-  window.addEventListener("resize",resize);window.addEventListener("orientationchange",resize);window.addEventListener("blur",resetControls);window.addEventListener("keydown",kd);window.addEventListener("keyup",ku);document.addEventListener("visibilitychange",onVis);
+  window.addEventListener("resize",settleResize);window.addEventListener("orientationchange",settleResize);if(window.visualViewport)visualViewport.addEventListener("resize",settleResize);window.addEventListener("blur",resetControls);window.addEventListener("keydown",kd);window.addEventListener("keyup",ku);document.addEventListener("visibilitychange",onVis);
   if(G&&P&&!G.over){STATE="play";hideScr();openMenu()}else showTitle();
   if(OPT.snd&&STATE==="play")windOn();cancelAnimationFrame(RAF);LAST=performance.now();RAF=requestAnimationFrame(loop)};
 window.survStop=function(){bindStickGuards(false);resetControls();roomQuiet();cancelAnimationFrame(RAF);RAF=0;if(G&&P&&!G.over&&STATE==="play")saveGame();windOff();ambOff();try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}catch(e){}
   discardLesson();
-  document.body.classList.remove("svon");window.removeEventListener("resize",resize);window.removeEventListener("orientationchange",resize);window.removeEventListener("blur",resetControls);window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);document.removeEventListener("visibilitychange",onVis);ROOT=null};
+  document.body.classList.remove("svon");gameChrome(false);settleTimers.forEach(clearTimeout);window.removeEventListener("resize",settleResize);window.removeEventListener("orientationchange",settleResize);if(window.visualViewport)visualViewport.removeEventListener("resize",settleResize);window.removeEventListener("blur",resetControls);window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);document.removeEventListener("visibilitychange",onVis);ROOT=null};
 window.gpPick=function(k){gpick=k;if(k){S.gsel=k;if(k==="surv")S.svSeen=1;try{save()}catch(e){}}msg=null;render();try{window.scrollTo(0,0)}catch(e){}};
 /* 생존자와 세계 설정. 예전 저장 기록에는 변경된 시작 장비를 소급 지급하지 않는다. */
 var origins={
