@@ -16,28 +16,97 @@ function load(file, transform = s=>s){
 }
 load('haven-data.js');
 load('engine.js');
+load('fire-path.js');
 load('market.js');
 load('garden.js');
 load('haven-work.js',s=>s.replace('globalThis.HavenWork={start,challenges}',
-  'globalThis.HavenWork={challenges,newTask,deliver,applyWave,taskWon,rating,recommend}'));
+  'globalThis.HavenWork={challenges,newTask,deliver,applyWave,taskWon,rating,recommend,drumGain,DRUM_MAX}'));
 vm.runInContext('let seed=1942; Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)',env);
 const {HavenWork:W, Puzzle, HavenData:{RES}}=env;
-assert.equal(W.challenges.length,12);
+assert.equal(W.challenges.length,24);
+assert.equal(W.DRUM_MAX,8);
+const cells=Array.from({length:49},(_,i)=>i);
+const beats=cells.map(i=>Puzzle.beatCells(i));
+const crosses=cells.map(i=>cells.filter(j=>i%7===j%7||Math.floor(i/7)===Math.floor(j/7)));
+const plain=Puzzle.create(6);
+assert.deepEqual([...beats[0]].sort(),[0,1,7]);
+for(const marks of [[0,1],[0,1,1],[0,1,49]])assert.equal(Puzzle.drum(plain,marks,6),null);
+// Three overlapping strikes ignite the shared fuse only once before gravity.
+const fuse=new Set([16,17,18,25,32]);
+const salvo=Puzzle.drum(plain,[9,16,17],6,fuse);
+assert.deepEqual([...salvo.steps[0].rockets].sort(),[16,17,18,25,32]);
+assert.equal(salvo.steps.flatMap(s=>s.rockets).length,5);
+assert.equal(fuse.size,5);
+assert(salvo.steps[0].removed.includes(39));
+assert.equal(W.drumGain(salvo),1+Number(salvo.steps.length>1)+Number(salvo.steps.some(s=>s.made.length)));
+
+// Greedily choose visible targets, omitting cells already hit by another beat.
+function aim(grid,t,shape,n=1){
+  const scores=grid.map((tile,i)=>1+6*!!t.ice[i]+6*t.rockets.has(i)+
+    5*t.letters.has(tile.id)+5*!!tile.p+3*!!(t.left.need&&RES[tile.c].id===t.stage.res));
+  const marks=[];
+  while(marks.length<n){
+    const values=shape.map((group,i)=>marks.includes(i)?-1:group.reduce((a,j)=>a+scores[j],0));
+    const i=values.indexOf(Math.max(...values));
+    marks.push(i);
+    for(const j of shape[i])scores[j]=0;
+  }
+  return marks;
+}
+let drumUses=0,toolUses=0;
 for(const stage of W.challenges){
+  assert.equal(!!stage.rockets,stage.id>=12);
+  assert(stage.goals.length<=3);
+  if(stage.rockets){
+    assert(stage.rockets.length>=6);
+    assert.equal(new Set(stage.rockets).size,stage.rockets.length);
+    assert(stage.rockets.every(i=>cells.includes(i)));
+  }
+  const primed=Puzzle.prime(plain,stage.id);
+  const [a,b]=cells.filter(i=>primed[i].p);
+  assert(plain.every((t,i)=>!t.p&&t.id===primed[i].id&&t.c===primed[i].c));
+  const preview=Puzzle.preview(primed,a,b,6,new Set(stage.rockets));
+  assert(preview.duet&&preview.fired.length===2);
+  assert.equal(Puzzle.resolve(primed,a,b,6,new Set(stage.rockets)).steps[0].removed.length,preview.hit.size);
   let wins=0;
   for(let game=0;game<20;game++){
-    let grid=Puzzle.create(6),left=stage.moves;
+    let grid=Puzzle.prime(Puzzle.create(6),stage.id),left=stage.moves,meter=2;
     const task=W.newTask(stage,grid);
     assert.equal(W.rating(task,left),0);
     while(left>0&&!W.taskWon(task)){
-      const move=W.recommend(task,grid,RES);
-      const result=Puzzle.resolve(grid,move.a,move.b,6);
+      let result,swap=false;
+      if(meter===W.DRUM_MAX){
+        result=Puzzle.drum(grid,aim(grid,task,beats,3),6,task.rockets);
+        meter=0;drumUses++;
+      }else if(task.charge===2||task.charge===1&&left<=2){
+        const cross=task.charge===2;
+        const [target]=aim(grid,task,cross?crosses:cells.map(i=>[i]));
+        result=Puzzle.use(grid,target,cross?'cross':'hammer',6,task.rockets);
+        task.charge=0;toolUses++;
+      }else{
+        const move=W.recommend(task,grid,RES);
+        assert(move);
+        result=Puzzle.resolve(grid,move.a,move.b,6,task.rockets);
+        const gain=W.drumGain(result);
+        assert(gain>=1&&gain<=3);
+        meter=Math.min(W.DRUM_MAX,meter+gain);
+        swap=true;left--;
+      }
       assert(result);
-      for(const step of result.steps)W.applyWave(task,step,RES,true);
-      grid=result.board;W.deliver(task,grid);left--;
+      const charge=task.charge;
+      for(const step of result.steps){
+        const boom=task.left.boom||0;
+        assert.equal(new Set(step.rockets).size,step.rockets.length);
+        assert(step.rockets.every(i=>task.rockets.has(i)&&step.removed.includes(i)));
+        W.applyWave(task,step,RES,swap);
+        assert.equal(task.left.boom||0,Math.max(0,boom-step.fired.length));
+        assert.equal(task.rockets.size,task.left.rockets||0);
+      }
+      grid=result.board;W.deliver(task,grid);
       assert.equal(task.ice.reduce((n,m)=>n+m,0),task.left.ice||0);
       assert.equal(task.letters.size,task.left.mail||0);
       assert(task.charge<=2);
+      if(!swap)assert.equal(task.charge,charge);
     }
     if(W.taskWon(task)){
       assert.equal(W.rating(task,left),left>=4?3:left>=2?2:1);
@@ -46,7 +115,8 @@ for(const stage of W.challenges){
   }
   assert(wins>0,'Unsolved stage '+stage.name);
 }
-console.log('12 stages, ice, delivery, hints, charge and stars passed');
+assert(drumUses>0&&toolUses>0);
+console.log('24 stages, starter duets, fireworks, drums, ice, delivery, hints, charge and stars passed');
 const S={places:[{b:'orchard',lv:1},{home:0},{b:'bakery',lv:1}],res:Object.fromEntries(RES.map(r=>[r.id,80]))};
 const PLACES=[{x:34,y:30},{x:42,y:30},{x:50,y:30}];
 const garden=env.HavenGarden.create({S,PLACES,isDecor:()=>false});

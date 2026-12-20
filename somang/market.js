@@ -117,7 +117,7 @@
          (done?'<strong>완성 ✓</strong>':'<button data-mk="plan" data-i="'+i+'"'+(stars()<star||m.coins<c?' disabled':'')+'><span>★ '+star+'</span><span>'+coin(c)+'</span></button>')+'</div>';
      }).join('');
      return '<p class="mkFoot">사업은 원하는 순서로 골라요. 필요한 별을 모으면 금화만 써요.</p>'+
-       rows+'<button class="mkOrderLink" data-act="journey">★ 별빛 길에서 별 모으기 ›</button>'+
+       rows+'<button class="mkOrderLink" data-act="journey">★ 퍼즐에 도전해 별 모으기 ›</button>'+
        '<h3>재료 한 묶음 · 금화 16개로 6개씩</h3><p class="mkFoot">남은 묶음 '+(2-m.bought)+' / 2 · 퍼즐에서 재료 24개를 모으거나 도전에 성공하면 새로 들어와요.</p><div class="mkBuy">'+RES.map(r=>'<button data-mk="buy" data-key="'+r.id+'"'+(m.coins<16||m.bought>=2?' disabled':'')+'>'+img(r.gem)+r.name+'<small>현재 '+S.res[r.id]+'</small></button>').join('')+'</div>';
    }
    function commit(note){

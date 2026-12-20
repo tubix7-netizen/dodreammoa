@@ -425,7 +425,8 @@
  function helpSheet(){
    sheet('<h2 id="sheetTitle">게임 방법</h2><div class="help">'+
      '<p>'+img('gem-plank')+'<b>일터로</b> · 퍼즐에서 같은 재료 셋을 한 줄로 맞춰요. 맞춘 재료는 전부 가져와요. 고른 일터의 재료는 두 배예요. 넷을 맞추면 줄무늬, 다섯이면 무지개 조각! 손길을 다 쓰면 <b>마무리 축복</b>으로 남은 특수 조각이 한꺼번에 터져요. 실패는 없어요.</p>'+
-     '<p>'+img('festival0')+'<b>별빛 길</b> · 얼음을 깨고 편지를 내려요. 모은 별은 사라지지 않아요. 별과 금화로 장터의 마을 사업을 진행해요.</p>'+
+     '<p>'+img('festival0')+'<b>퍼즐 도전</b> · 별빛 길은 얼음과 편지, 불꽃 길은 연달아 터지는 폭죽이 기다려요. 두 길을 따로 시작할 수 있어요. 모은 별은 장터의 마을 사업에 쓰여요.</p>'+
+     '<p>'+img('drum')+'<b>불꽃북</b> · 조각을 맞추면 한 칸, 연쇄나 특수 조각까지 터지면 최대 세 칸씩 차요. 8칸을 채운 뒤 북을 누르고 세 곳을 찍으면 손길을 쓰지 않고 십자 모양으로 터져요.</p>'+
      '<p>'+img('goods0')+'<b>장터</b> · 가게에서 만든 상품을 진열하면 이웃이 사 가요. 주문에 쓸 상품은 보관하세요. 가게 옆에 주인집이나 장식을 놓으면 판매 금액이 올라요.</p>'+
      '<p>'+img('grove1')+'<b>짓기</b> · 재료로 우물, 나무, 가게, 장식을 지어요. 지은 건물은 매시간 재료를 모아 줘요. 건물을 누르면 거두거나 키울 수 있어요.</p>'+
      '<p>'+img('buddy0')+'<b>나그네</b> · 마을 어귀에 지친 동물이 찾아와요. 먹을 것과 집을 마련해 주면 이웃이 되고, 새 가게를 열 수 있어요.</p>'+
@@ -445,25 +446,33 @@
 
  // ---------------------------------------------------------------- work
  const stars=()=>S.trail.reduce((n,x)=>n+x,0);
+ const pathOffset=id=>id>=12?12:0;
+ const firstGift=id=>id>=12?20:12;
+ const unlockedStage=id=>id%12===0||!!S.trail[id-1];
  function trailLink(){
-   const next=HavenWork.challenges.find(s=>!S.trail[s.id]);
-   return '<button class="trailLink" data-act="journey">'+img('festival0')+'<span><b>별빛 길 · 도전 퍼즐</b><small>'+(next?'다음은 '+(next.id+1)+'길, '+next.name:'열두 길을 다 열었어요!')+'</small></span><strong>★ '+stars()+'</strong> ›</button>';
+   const next=HavenWork.challenges.slice(12).find(s=>!S.trail[s.id]);
+   return '<button class="trailLink fireLink" data-act="journey" data-path="12">'+img('drum')+'<span><b>불꽃 길 · 고난도 퍼즐</b><small>'+(next?'다음은 '+(next.id-11)+'길, '+next.name:'열두 곳의 폭죽이 모두 빛나요!')+'</small></span><strong>★ '+stars()+'</strong> ›</button>';
  }
- function journey(selected){
-   const stages=HavenWork.challenges;
-   const current=stages.find(s=>!S.trail[s.id])?.id??stages.length-1;
-   const stage=stages[selected>=0&&selected<=current?selected:current];
+ function journey(selected,path){
+   const offset=Number.isInteger(selected)?pathOffset(selected):path===0||path===12?path:S.puzzlePath;
+   const fire=offset===12;
+   const stages=HavenWork.challenges.slice(offset,offset+12);
+   const current=stages.find(s=>!S.trail[s.id])??stages.at(-1);
+   const stage=stages.find(s=>s.id===selected&&unlockedStage(s.id))||current;
    const nodes=stages.map(s=>{
-     const n=S.trail[s.id]||0,active=stage.id===s.id,locked=s.id>current;
-     return '<button data-act="journey" data-i="'+s.id+'" aria-label="'+(s.id+1)+'길 '+s.name+' · 별 '+n+'개" aria-pressed="'+active+'"'+(locked?' disabled':'')+'>'+
-       img(resGem(s.res))+'<b>'+(s.id+1)+'</b><small>'+(locked?'잠김':n?'★'.repeat(n)+'☆'.repeat(3):'도전')+'</small></button>';
+     const n=S.trail[s.id]||0,num=s.id-offset+1,active=stage.id===s.id,locked=!unlockedStage(s.id);
+     return '<button data-act="journey" data-i="'+s.id+'" aria-label="'+num+'길 '+s.name+' · 별 '+n+'개" aria-pressed="'+active+'"'+(locked?' disabled':'')+'>'+
+       img(resGem(s.res))+'<b>'+num+'</b><small>'+(locked?'잠김':n?'★'.repeat(n)+'☆'.repeat(3-n):'도전')+'</small></button>';
    }).join('');
-   sheet('<div class="trail"><h2 id="sheetTitle">별빛 길 <em>★ '+stars()+' / '+(stages.length*3)+'</em></h2>'+
-     '<p class="sub">별을 모아 장터에서 마을 사업을 시작해요.<br>도전을 끝내면 모은 재료를 전부 가져가요.</p>'+
+   const tab=(id,title)=>'<button data-act="journey" data-path="'+id+'" aria-pressed="'+(offset===id)+'">'+title+
+     '<small>★ '+S.trail.slice(id,id+12).reduce((n,x)=>n+x,0)+' / 36</small></button>';
+   sheet('<div class="trail'+(fire?' fireTrail':'')+'"><h2 id="sheetTitle">퍼즐 도전 <em>★ '+stars()+' / 72</em></h2>'+
+     '<nav class="pathSwitch">'+tab(0,'별빛 길')+tab(12,'불꽃 길 · 고난도')+'</nav>'+
+     '<p class="sub">'+(fire?'빨간 폭죽 칸을 터뜨리면 상하좌우로 불꽃이 번져요.':'도전에 실패해도 모은 재료는 전부 가져가요.')+'</p>'+
      '<div class="trailGrid">'+nodes+'</div>'+
-     '<section><b>'+ (stage.id+1)+'길 · '+stage.name+'</b><strong>'+stage.goal+'</strong><p>'+stage.tip+'</p></section>'+
+     '<section><b>'+ (stage.id-offset+1)+'길 · '+stage.name+'</b><strong>'+stage.goal+'</strong><p>'+stage.tip+'</p></section>'+
      '<small>손길 2번을 남기면 ★★, 4번을 남기면 ★★★</small>'+
-     '<button class="big green" data-act="challenge" data-i="'+stage.id+'">'+stage.moves+'번 안에 도전'+(S.trail[stage.id]?'':' · 첫 성공 '+img('coin')+' 12')+'</button></div>');
+     '<button class="big '+(fire?'berry':'green')+'" data-act="challenge" data-i="'+stage.id+'">'+stage.moves+'번 안에 도전'+(S.trail[stage.id]?'':' · 첫 성공 '+img('coin')+' '+firstGift(stage.id))+'</button></div>');
  }
  function goWork(res,challenge){
    hero?.cancelInput();
@@ -472,17 +481,21 @@
    $('village').hidden=true;$('work').hidden=false;
    Sounds.scene('puzzle');
    HavenWork.start({site,res:RES,sound,celebrate,challenge,
-     rewardText:Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · 금화 12개':'',
+     rewardText:Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · 금화 '+firstGift(challenge)+'개':'',
      done:(gains,result)=>{
      let n=0;for(const [k,v] of Object.entries(gains)){S.res[k]=(S.res[k]||0)+v;n+=v}
      if(result?.won){
-       if(!S.trail[challenge])S.market.coins+=12;
+       if(!S.trail[challenge])S.market.coins+=firstGift(challenge);
        S.trail[challenge]=Math.max(S.trail[challenge]||0,result.stars);
      }
      if(n>=24||result?.won)market.newDay();
      if(n>0){S.stats.works++;S.stats.gathered+=n}
      save();
      if(result?.retry)return goWork(res,challenge);
+     if(result?.next&&result.won&&(challenge+1)%12!==0){
+       const next=HavenWork.challenges[challenge+1];
+       return goWork(next.res,next.id);
+     }
      $('work').hidden=true;$('village').hidden=false;
      Sounds.scene('town',S.heaven?0:S.level>=7?0:0);
      render();
@@ -511,8 +524,8 @@
      case 'closeLevel':closeSheet();advance();render();break;
      case 'talkNext':nextLine();break;
      case 'work':b.dataset.res?goWork(b.dataset.res):workSheet(lacking(nextGoal().cost||{}));break;
-     case 'journey':journey(i);break;
-     case 'challenge':{const st=HavenWork.challenges[i];if(st&&(!i||S.trail[i-1]))goWork(st.res,i);break}
+     case 'journey':journey(i,Number(b.dataset.path));break;
+     case 'challenge':{const st=HavenWork.challenges[i];if(st&&unlockedStage(i)){S.puzzlePath=pathOffset(i);save();goWork(st.res,i)}break}
      case 'garden':garden.open(i);break;
      case 'market':market.open();break;
      case 'go':goWork(b.dataset.res);break;
@@ -617,6 +630,7 @@
  }
  function begin(saved){
    S=saved||fresh();
+   S.puzzlePath=S.puzzlePath===0?0:12;
    S.trail=HavenWork.challenges.map((_,i)=>Math.max(0,Math.min(3,Math.floor(S.trail?.[i])||0)));
    garden=HavenGarden.create({S,PLACES,isDecor,art,img,save,sheet,render,closeSheet,pop,toast});
    market=HavenMarket.create({S,PLACES,garden,img,art,save,sheet,render,closeSheet,toast,celebrate,stars,

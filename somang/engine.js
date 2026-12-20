@@ -107,6 +107,16 @@
     return pattern(n).map(ordinary);
   }
 
+  // Retain the material and ID under each starter power. Every starting
+  // combination can be activated immediately or saved for a later cascade.
+  function prime(board,id=0) {
+    const pair=[[16,17],[25,32],[23,30],[31,32],[17,24],[23,24]][id%6];
+    const out=board.slice();
+    out[pair[0]]={...out[pair[0]],p:'row'};
+    out[pair[1]]={...out[pair[1]],p:id%3===0?'bomb':'col'};
+    return out;
+  }
+
   function shuffle(board,n) {
     const result = board.slice();
     for (let attempt=0; attempt<400; attempt++) {
@@ -157,12 +167,13 @@
     return [index,index-7,index-1,index+1,index+7].filter(i=>i===index||adjacent(index,i));
   }
   // All three beats land before gravity, preserving targets and firing each power once.
-  function drum(board,marks,colors=5){
+  function drum(board,marks,colors=5,rockets){
     if(!Array.isArray(marks)||marks.length!==3||new Set(marks).size!==3||![...marks].every(valid))return null;
-    return settle(board,palette(colors),[],false,{kind:'drum',marks});
+    return settle(board,palette(colors),[],false,{kind:'drum',marks},rockets);
   }
 
-  function impact(before, runs, preferred, combo, tool, n) {
+  function impact(before, runs, preferred, combo, tool, n, rockets) {
+    const launched=[];
     const hit = new Set(), fired = [];
     const upgrades = plan(runs,before,preferred);
     const mark = i => { if (!upgrades.has(i)) hit.add(i); };
@@ -215,6 +226,12 @@
 
     // Iterating a Set also visits newly added tiles; each chain reaction fires once.
     for (const i of hit) {
+      // A firework is fixed to its cell. Only a removed piece lights it.
+      // Extend this wave before gravity, including neighbouring fireworks.
+      if(rockets?.has(i)){
+        launched.push(i);
+        beatCells(i).forEach(mark);
+      }
       const p = transform.get(i)||before[i].p;
       if (!p) continue;
       fired.push({i,p});
@@ -231,10 +248,10 @@
         before.forEach((t,j) => { if (t.p !== 'rainbow' && t.c === target) mark(j); });
       }
     }
-    return {hit,fired,upgrades,duet};
+    return {hit,fired,upgrades,duet,launched};
   }
-  function wave(before,runs,preferred,combo,tool,n){
-    const {hit,fired,upgrades,duet}=impact(before,runs,preferred,combo,tool,n);
+  function wave(before,runs,preferred,combo,tool,n,rockets){
+    const {hit,fired,upgrades,duet,launched}=impact(before,runs,preferred,combo,tool,n,rockets);
     const after = Array(SIZE);
     for (let c=0; c<N; c++) {
       let to = SIZE-N+c;
@@ -245,16 +262,19 @@
       }
       for (; to>=0; to-=N) after[to] = ordinary(random(n));
     }
-    return {before,removed:[...hit],made:[...upgrades.keys()],fired,after,...(duet?{duet}:{})};
+    return {before,removed:[...hit],made:[...upgrades.keys()],fired,after,rockets:launched,...(duet?{duet}:{})};
   }
 
-  function settle(swapped,n,preferred=[],combo=false,tool=null) {
+  function settle(swapped,n,preferred=[],combo=false,tool=null,rockets) {
+    // Simulation and previews must not mutate the live goal counters.
+    const remaining=rockets?.size?new Set(rockets):null;
     // A saved game can be resumed after the module's ID counter has reset.
     for (const t of swapped) nextId = Math.max(nextId,t.id + 1);
     const steps = [];
     let board = swapped, runs = combo || tool ? [] : scan(board);
     while ((runs.length || combo || tool) && steps.length<40) {
-      const step = wave(board,runs,preferred,combo,tool,n);
+      const step = wave(board,runs,preferred,combo,tool,n,remaining);
+      for(const i of step.rockets)remaining.delete(i);
       steps.push(step);
       board = step.after;
       runs = scan(board);
@@ -275,26 +295,27 @@
     if(!combo&&(board[a].c===board[b].c||!(value(swapped,a)||value(swapped,b))))return null;
     return {swapped,combo};
   }
-  function resolve(board,a,b,colors=5){
+  function resolve(board,a,b,colors=5,rockets){
     const x=exchange(board,a,b);
-    return x&&settle(x.swapped,palette(colors),[b,a],x.combo);
+    return x&&settle(x.swapped,palette(colors),[b,a],x.combo,null,rockets);
   }
   // Preview does not touch the random stream, tile IDs or saved board. It only
   // reasons about the visible first wave, never tomorrow's hidden refills.
-  function preview(board,a,b,colors=5){
+  function preview(board,a,b,colors=5,rockets){
     const x=exchange(board,a,b);
     if(!x)return null;
     const {swapped,combo}=x;
-    const {hit,upgrades,duet}=impact(swapped,combo?[]:scan(swapped),[b,a],combo,null,palette(colors));
-    return {swapped,hit,upgrades,duet};
+    const {hit,fired,upgrades,duet,launched}=impact(swapped,combo?[]:scan(swapped),[b,a],combo,null,palette(colors),rockets);
+    return {swapped,hit,upgrades,duet,fired,rockets:launched};
   }
   function recommend(r,options=moves(r.board),from=-1){
     let highest=-1,result=null;
     for(const move of options){
       if(from!==-1&&move.a!==from&&move.b!==from)continue;
       const {a,b}=move;
-      const {swapped,hit,upgrades,duet}=preview(r.board,a,b,r.colors);
+      const {swapped,hit,upgrades,duet,fired,rockets}=preview(r.board,a,b,r.colors,r.rockets);
       let score=.26*hit.size+(duet?4:0)+Math.min(move.score,12)*.12;
+      score+=rockets.length*5+Math.min(fired.length,r.boom||0)*6;
       const counts=Array(r.colors).fill(0);
       for(const j of hit){
         counts[swapped[j].c]++;
@@ -315,12 +336,12 @@
     }
     return result;
   }
-  function use(board,index,kind,colors=5) {
+  function use(board,index,kind,colors=5,rockets) {
     const n = palette(colors);
     if (kind === 'shuffle') return {swapped:board,steps:[],board:shuffle(board,n),shuffled:true};
     if (!valid(index) || (kind !== 'hammer' && kind !== 'cross')) return null;
-    return settle(board,n,[],false,{i:index,kind});
+    return settle(board,n,[],false,{i:index,kind},rockets);
   }
 
-  globalThis.Puzzle = Object.freeze({create,moves,resolve,use,drum,beatCells,preview,recommend});
+  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,drum,beatCells,preview,recommend});
 })();

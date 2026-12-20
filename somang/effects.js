@@ -1,10 +1,11 @@
-// Particle effects are independent of board state. One bounded pool and one RAF
-// serve both the puzzle and the village, even during overlapping cascades.
+// Particle effects are independent of board state. Bounded sprites share one
+// RAF for both the puzzle and the village, even during overlapping cascades.
 (() => {
   'use strict';
   const TAU = 2 * Math.PI, random = Math.random;
   const palette = ['#ff4560', '#ffbe24', '#87ee39', '#3cd9ff', '#c583ff', '#ff8a30', '#fff9df', '#ff7ac8'];
-  const RING=0, LIGHT=1, DART=2, GEM=3, PETAL=4, STAR=5, GLINT=6, RIBBON=7, EDGE=8, SWIRL=9, BEAM=10, NOTE=11, COMET=12, CHORD=13, RAY=14;
+  const RING=0, LIGHT=1, DART=2, GEM=3, PETAL=4, STAR=5, GLINT=6, RIBBON=7, EDGE=8, SWIRL=9, BEAM=10, NOTE=11, CROWN=12, EMBERS=13;
+  const COMET=14, CHORD=15, RAY=16; // Composite effects use no atlas slots.
   const N = 96, WHITE = 6, GOLD = 1;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const game = document.getElementById('game');
@@ -17,7 +18,7 @@
   // Bake highlights, facets and gradients once. There is no shadow blur, filter,
   // pixel readback or gradient construction on the animation path.
   const atlas = document.createElement('canvas');
-  atlas.width = (NOTE+1)*N;
+  atlas.width = (EMBERS+1)*N;
   atlas.height = palette.length*N;
   const a = atlas.getContext('2d');
   function shape(points, fill, stroke, width) {
@@ -115,6 +116,25 @@
     a.lineWidth=6;a.strokeStyle='#fffce6';a.stroke();
     a.fillStyle=ink;a.fill();
     a.beginPath();a.ellipse(-19,16,8,3,-.5,0,TAU);a.fillStyle='#ffffffcf';a.fill();
+
+    // Tapered spokes and their tips separate during a burst. Bake all twelve
+    // spokes at once so each fan costs a single draw even on a full clear.
+    at(CROWN);
+    const spark=a.createLinearGradient(10,0,43,0);
+    spark.addColorStop(0,color+'00'); spark.addColorStop(.6,color);
+    spark.addColorStop(.91,'#fff6c9'); spark.addColorStop(1,'#ffffff');
+    for(let j=0;j<12;j++){
+      const r=j%2?31:43;
+      shape([8,0,r-5,-2.4,r,0,r-5,2.4],spark);
+      shape([r-9,0,r-4,-.85,r,0,r-4,.85],'#ffffdf');
+      a.rotate(TAU/12);
+    }
+    at(EMBERS);
+    for(let j=0;j<12;j++){
+      const r=j%2?31:43;
+      shape([r-5,0,r-1.2,-1.3,r,-4,r+1.2,-1.3,r+4.3,0,r+1.2,1,r,4,r-1.2,1],color,'#fff6d9',1.1);
+      a.rotate(TAU/12);
+    }
   }
   let sprites=atlas;
   if (a && g) {
@@ -125,6 +145,10 @@
       .catch(()=>{}); // Canvas is already usable while decoding or as fallback.
   }
   const pool=Array.from({length:280},()=>({end:0}));
+  // Keep a few guaranteed slots for the main explosions. A 49-cell hit can
+  // otherwise recycle the last of the three launches before it even lands.
+  const blooms=Array.from({length:6},()=>({end:0}));
+  let nextBloom=0;
   let cursor=0, frame=0, ratio=1, edge=null, camera=null, recoil=null;
   function stop() {
     if(frame) cancelAnimationFrame(frame);
@@ -134,6 +158,7 @@
     recoil?.cancel(); recoil=null;
     edge=null;
     for(const p of pool) p.end=0;
+    for(const b of blooms) b.end=0;
     if(g){ g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,canvas.width,canvas.height); }
   }
   function prepare(reduced) {
@@ -162,6 +187,32 @@
     g.setTransform(u,v,-v,u,x*ratio,y*ratio);
     g.globalAlpha=alpha;
     g.drawImage(sprites,type*N+1,color*N+1,N-2,N-2,-w*.5,-h*.5,w,h);
+  }
+  function bloom(x,y,color,size,start,angle=0){
+    const b=blooms[nextBloom];
+    nextBloom=(nextBloom+1)%blooms.length;
+    b.x=x;b.y=y;b.color=color;b.size=size;b.start=start;b.end=start+485;b.angle=angle;
+  }
+  function firework(b,t){
+    const {x,y,color:c,size:s}=b;
+    const u=1-(1-t)**3, r=b.angle+.14*u, d=s*(.1+.9*u);
+    const alpha=Math.min(1,(1-t)*2.2), fall=s*t*t*.145;
+    const accent=c===GOLD?0:GOLD;
+    // A fast circular wave overtakes the sparks. The long and short tips
+    // separate under gravity while the centre clears for falling pieces.
+    if(t<.56){
+      const q=1-t/.56, wave=s*(1.17-q*q);
+      stamp(RING,c,x,y,wave,wave,0,.85*q);
+      stamp(LIGHT,accent,x,y,d*.8,d*.8,0,.8*q);
+      stamp(GLINT,WHITE,x,y,d*.64,d*.64,-r,.9*q);
+    }
+    stamp(CROWN,c,x,y+fall,d,d,r,alpha*(1-t*t));
+    stamp(CROWN,accent,x,y+fall*.65,d*.78,d*.78,Math.PI/12+r,.92*alpha*(1-t));
+    stamp(EMBERS,c,x,y+fall,d,d,r,alpha);
+    if(t>.21){
+      const second=s*(.44+.52*u);
+      stamp(EMBERS,accent,x,y+fall*1.36,second,second,Math.PI/12+r,alpha*Math.min(1,(t-.21)*5));
+    }
   }
   // A comet follows a curved path in local coordinates. Draw only a short
   // section behind the head, so no line stays across the next move.
@@ -288,6 +339,11 @@
         } else if(p.type===RIBBON || p.type===PETAL) h*=.2+.8*Math.abs(Math.cos(t*9+p.rot));
         stamp(p.type,c,x,y,d,h,r,alpha);
       }
+    }
+    for(const b of blooms){
+      if(b.end<=now)continue;
+      active=true;
+      if(now>=b.start)firework(b,(now-b.start)/(b.end-b.start));
     }
     if(active) frame=requestAnimationFrame(paint);
   }
@@ -432,6 +488,31 @@
       add(DART,color,start,life*.62,x,y,s*.89,radius*Math.cos(angle),radius*Math.sin(angle),0,angle);
     }
     add(CHORD,GOLD,now,life,x,y,s,0,0,0,axis);
+    // The two musical notes burst away from the axis of the swap.
+    for(const dir of [-1,1]){
+      const d=s*(rainbow?1.55:1.12)*dir;
+      bloom(x-Math.sin(axis)*d,y+Math.cos(axis)*d,dir<0?7:3,
+        s*(rainbow?3.15:2.42),now+life*(dir<0?.54:.76),axis+dir*.15);
+    }
+  }
+
+  // Up to three beats arrive around the 280ms board impact. Nothing
+  // waits for the effect to finish and no drawing timer outlives the RAF.
+  function salvo({rect,marks,size=rect?.width/7,finale=false,reduced=false}={}){
+    if(!rect?.width||!Number.isFinite(size)||size<=0||!Array.isArray(marks)||
+       marks.length<(finale?1:3)||marks.length>3||!marks.every(i=>Number.isInteger(i)&&i>=0&&i<49))return;
+    const box=prepare(reduced);
+    if(!box)return;
+    const now=performance.now(),s=size,l=rect.left-box.left,top=rect.top-box.top;
+    const colors=finale?[4,7,GOLD]:[7,3,GOLD];
+    marks.forEach((i,j)=>{
+      const x=l+(i%7+.5)*s,y=top+(Math.floor(i/7)+.5)*s;
+      const ox=l+(j+2.5)*s,oy=top+6.87*s;
+      const start=now+j*44,life=220+j*16,c=colors[j];
+      add(COMET,c,start,life,ox,oy,s*.55,x-ox,y-oy,s*(.55+j*.14),-.3,3.8);
+      add(SWIRL,c,start,life,x,y,s*1.55,0,0,0,.25,2.74);
+      bloom(x,y,c,s*(finale?4.2:3.3),start+life,j*.25);
+    });
   }
 
   function hit({cells,size:s,power=false,combo=1,rect,reduced=false,fired=[],made=[]}) {
@@ -464,6 +545,16 @@
     if(rect){
       const l=rect.left-box.left,top=rect.top-box.top,w=rect.width,h=rect.height;
       if(fired.length||made.length)specials(fired,made,cells,l,top,s,t,box);
+      // Stagger just the first two ignitions. For a natural chain without
+      // a power, follow the actual clearing pieces rather than the centre.
+      const peaks=Math.min(2,fired.length)||(combo>=2||n>=8?1:0);
+      for(let j=0;j<peaks;j++){
+        const source=fired[j],cell=cells[Math.floor(n/2)];
+        const px=source?l+(source.i%7+.5)*s:cell.x-box.left;
+        const py=source?top+(Math.floor(source.i/7)+.5)*s:cell.y-box.top;
+        const color=source?({row:5,col:3,rainbow:4,bomb:0}[source.p]??7):cell.c;
+        bloom(px,py,color,s*(1.86+.17*level),t+18+j*78,.34*combo+j*.22);
+      }
       if(level>=1){
         const color=combo>=7?4:combo>=5?5:combo>=3?GOLD:cells[0].c;
         edge={x:l,y:top,w,h,d:s*(.38+.052*level),color,start:t,end:t+297+level*21};
@@ -503,5 +594,5 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   window.addEventListener('resize',stop);
   motion.addEventListener?.('change',()=>{if(motion.matches) stop();});
-  globalThis.Juice=Object.freeze({duet,hit,celebrate});
+  globalThis.Juice=Object.freeze({duet,hit,salvo,celebrate});
 })();
