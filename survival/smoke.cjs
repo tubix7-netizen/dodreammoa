@@ -1434,6 +1434,56 @@ console.log('all combat checks passed');
     console.log("Hand and weapon poses, contact feedback and red eye occlusion passed")
   }
   testContactAndSilhouettes();
+  function testLandAndLight(){
+    reset();PANEL=null;G.ev.survivor={view:"first",risk:"normal"};
+    const air=fpAir,priorRoom=fpRoom,t0=TM;
+    fpX=P.x;fpY=P.y;fpEye=1.12;G.T=735;
+    const r=fpRoom={w:220,h:148,wallQ:new Float32Array(220),sun:new Int32Array(NT),
+      main:{data:new Uint32Array(220*148)}};
+    fpAir={day:1,lamp:0,flicker:1,mist:.04,cloud:0,r:201,g:195,b:182,cave:false,still:false};
+    const tr=I(54,50),rock=I(53,51),herb=I(53,49),field=I(55,50),vine=I(54,49);
+    fl.fill(DIRT);st[tr]=TREE;st[rock]=ROCK;fl[herb]=GRASS;fl[field]=FIELD;
+    st[vine]=FURN;oid[vine]=0;OB=[{t:"ftree",x:54,y:49,k:"vine",rp:0}];
+    const at=k=>r.land.find(o=>o.k===k);
+    function frame(time,condition=""){
+      TM=time;fpSeason(fpAir,condition,false);r.main.data.fill(0);
+      fpFurniture.prepare(r,1,0,110);
+      fpFurniture.prepareLand(r,1,0,110,61);fpFurniture.castLand(r);
+      fpFurniture.draw(r,1,0,110,61);
+      return r.land.flatMap(o=>o.mesh.v.map(p=>[p.x,p.y,p.z,p.flex]))
+    }
+    const first=frame(1),gust=frame(1.52);
+    assert(at(tr).tree&&at(rock).stone&&at(herb).id==="grass");
+    assert.equal(at(vine).id,"vine");assert.equal(at(field).id,"field");
+    assert(first.every(p=>p.every(Number.isFinite)));
+    let moved=0;
+    first.forEach(([x,y,z,flex],i)=>{
+      if(flex===0)assert(x===gust[i][0]&&y===gust[i][1]&&z===gust[i][2]);
+      else if(x!==gust[i][0])moved++
+    });
+    assert(moved>10);assert(r.fDepth.some(q=>q>.27));
+    assert(r.cast.data.some(value=>value>.5));
+    const mild=fpAir.wind;frame(4,"rain");assert(fpAir.wind>mild);
+    fpAir.still=true;assert.deepEqual(frame(0),frame(5));
+    st[tr]=STUMP;OB[0].rp=G.T+50;FG[field+"b"]=G.T+120;frame(8);
+    assert.equal(at(tr).id,"stump");assert.equal(at(vine).id,"vineBare");
+    assert.equal(at(field).id,"stubble");delete FG[field+"b"];
+    r.wallQ.fill(.98);frame(9);assert(!r.fDepth.some(q=>q));
+    r.wallQ.fill(0);fpAir.cave=true;frame(10);
+    assert.equal(fpAir.wind,0);assert.equal(fpAir.direct,0);
+    assert(r.land.length===1&&at(rock));
+    fpAir.cave=false;G.T=420;frame(11);assert(fpAir.sunX>0);
+    G.T=1080;frame(12);assert(fpAir.sunX<0);
+    fpAir.inside=true;fpAir.sunX=1;fpAir.sunY=0;fpAir.elevation=.86;fpAir.direct=1;
+    BL=[{id:0,x0:48,x1:53,y0:48,y1:53}];bid[I(50,50)]=0;
+    const opening=I(53,50);st[opening]=WIN;fpDaylight(r);
+    assert(fpBeam(r,51.5,50.38,0)>.7);assert.equal(fpBeam(r,51.5,50.5,0),0);
+    bhp[opening]=85;fpDaylight(r);assert.equal(fpBeam(r,51.5,50.38,0),0);
+    fpRoom=priorRoom;fpAir=air;TM=t0;
+    console.log("Outdoor meshes, fixed roots, crop and tree states, wind, cast shadows, window light and cave passed")
+  }
+  testLandAndLight();
+
 
 
 

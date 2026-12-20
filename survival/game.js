@@ -16767,12 +16767,25 @@ function playerSupport(id,m){
     var blocked=off==="shield",loaded=main==="bow"||main==="sling";
     var ready=push<0||blocked?0:reach;
     var impact=beat?beat.power*Math.exp(-beat.age*20)*Math.sin(beat.age*69):0;
-    var bounce=impact*.017;
+    var bounce=impact*.017,flame=null;
     function drawItem(id,root,joints){
       var mesh=model("!"+id,fine,lit&&(id==="torch"||id==="lamp"));
       if(!mesh)return;
       var obj={mesh:mesh,view:true,detail:fine,bones:joints||{"":root},pose:{x:fpX,y:fpY,fx:1,fy:0}};
-      skin(obj);drawModel(r,obj,1,0,r.f,r.h*.5)
+      skin(obj);
+      if(lit&&(id==="torch"||id==="lamp")){
+        var high=id==="torch",base=high?.325:-.058;
+        var drift=still?0:.018*Math.sin(TM*9)+.011*Math.sin(TM*16);
+        var glow=point(root,0,high?0:.22,high?.384:-.036);
+        for(var i=0;i<mesh.v.length;i++){
+          var p=mesh.v[i];
+          if(p.bz<base||!high&&p.by<.203)continue;
+          var t=(p.bz-base)*(high?6:12);
+          p.x+=drift*t*t;p.z+=t*(fpAir.flicker-1)*(high?.47:.13)
+        }
+        if(glow[1]>.09)flame=glow
+      }
+      drawModel(r,obj,1,0,r.f,r.h*.5)
     }
     function pose(s,x,y,z,rx,ry,rz){
       var root=pivot(0,0,0,[x*s+drift,y,z+lift+fpEye],rx,ry,rz);
@@ -16900,7 +16913,17 @@ function playerSupport(id,m){
       auxiliary();
       tool()
     }
-    fpPanelDraw(r.main)
+    fpPanelDraw(r.main);
+    if(flame){
+      var k=r.f/flame[1],x=CW*(.5+k*flame[0]/r.w),y=CH*(.5+k*(fpEye-flame[2])/r.h);
+      var size=CH*(off==="torch"?.26:.147)*fpAir.flicker;
+      cx.save();cx.globalCompositeOperation="screen";
+      var shine=cx.createRadialGradient(x,y,0,x,y,size);
+      shine.addColorStop(0,"rgba(255,223,91,.58)");
+      shine.addColorStop(.23,"rgba(255,148,44,.24)");
+      shine.addColorStop(1,"rgba(255,107,29,0)");
+      cx.fillStyle=shine;cx.fillRect(x-size,y-size,size*2,size*2);cx.restore()
+    }
   }
 
   // Admit light only from a visible red pixel in front of the face. The
@@ -16943,15 +16966,807 @@ function playerSupport(id,m){
     }
   }
 
-  function model(id,detail,lit){
-    var key=id+":"+Number(detail)+":"+Number(lit);
+  // Mediterranean orchard and woodland. Index the growth pattern directly so
+  // picking fruit or changing detail never rerolls the trunk and main boughs.
+  function wildTree(id,m){
+    var kind=id.replace(/Bare$/,""),ripe=kind===id,level=m.lod,close=level===2;
+    var date=kind==="date",vine=kind==="vine",fig=kind==="fig",olive=kind==="olive";
+    var fruit=fig||olive||kind==="pomeg",pine=kind==="pine",cedar=kind==="cedar";
+    var spire=kind==="cypress",hedge=kind==="thick"||kind==="wild";
+    var bark=olive?"#907964":pine?"#945238":"#855234",deep="#57352a",light="#af7552";
+    // Ambient shade through to the translucent edges of the crown.
+    var greens={
+      oak:"33422a 465b29 5c772f 779739 93b649 b5ca55",
+      elm:"2e442c 495f28 698738 8bab44 aac953 ccd96b",
+      pine:"223732 304833 43613c 608646 849f4f a6b966",
+      cedar:"213834 2f5248 416957 568565 79a77a a6c583",
+      cypress:"23322a 2e4931 3d633a 497f4b 699c4e 8fb860",
+      amber:"672c1c 9d4221 bf5e23 e38826 f5a834 ffcd59",
+      golden:"604321 886021 b99322 d2b429 e7cf4c ffdf6c",
+      olive:"394132 475d3f 6a8051 8fa467 a6bb89 ccdaa5",
+      fig:"234232 34602c 4c7f31 699c39 8cb946 b7d36e",
+      pomeg:"263e2b 3c5a2d 527d33 749a38 9ab850 c6d45e",
+      vine:"37421f 506223 73862d 90a932 acbf42 d4d95e",
+      date:"2e4530 43582d 5f7b3a 7ea147 a2bb5d d2d875",
+      thick:"263b2a 37532f 506c35 729444 90a850 a8c25e"
+    };
+    var leaf=(greens[kind]||greens.thick).split(" ").map(function(c){return "#"+c});
+    var tau=Math.PI*2,seed=m.seed+1,spin=seed*2.4;
+    function noise(i){var a=Math.sin(32.72*seed+7.157*i)*13412.328;return a-Math.floor(a)}
+    function limb(a,b,r,end,color,sides){
+      m.beam(a[0],a[1],a[2],b[0],b[1],b[2],r,color||bark,"post",sides||(close?7:4),end)
+    }
+    function foot(r){
+      if(!close)return;
+      for(var i=0;i<6;i++){
+        var a=spin+i*1.047+.14*noise(i),d=r*(1.85+noise(i+13)*.76);
+        limb([Math.cos(a)*r*.43,Math.sin(a)*r*.43,.27*r+.17],
+          [Math.cos(a)*d,Math.sin(a)*d,.012],r*.56,.014,i%2?bark:deep,5)
+      }
+    }
+    // A pointed leaf has a crease between two faces. Scatter them along
+    // the uneven outer rim of a bough, with an occasional upturned tip.
+    function spray(p,a,rise,len,width,tone){
+      var c=Math.cos(a),s=Math.sin(a);
+      var bend=p[3]===undefined?(date?.62:spire||hedge?.39:.42):p[3];
+      var root=[p[0],p[1],p[2],bend],tip=[p[0]+c*len,p[1]+s*len,p[2]+rise,.97],l=len*.51;
+      var x=p[0]+c*l,y=p[1]+s*l,z=p[2]+rise*.5-.019,flex=.5*(bend+.97);
+      m.face([root,[x-width*s,y+width*c,z,flex],tip],leaf[tone],"leaf");
+      m.face([root,tip,[x+width*s,y-width*c,z,flex]],leaf[tone+1],"leaf")
+    }
+    function crown(x,y,z,rx,ry,rz,key,shade){
+      var sides=close?7:level?5:4,offset=key*.81+spin;
+      var low=[],high=[],top=[x+rx*.17,y-ry*.09,z+rz],bottom=[x-rx*.08,y,z-rz*.89];
+      m.wind(.42);
+      for(var j=0;j<sides;j++){
+        var a=offset+tau*j/sides,c=Math.cos(a)*rx,s=Math.sin(a)*ry;
+        var n=noise(37*key+j),d=.91+.185*n;
+        low.push([x+c*d,y+s*d,z+rz*(level?-.4+.33*n:-.04)]);
+        high.push([x+c*(1.06-d*.28)+.067*rx,y+s*(.62+.24*n),z+rz*(.36+.25*noise(key*91+j))])
+      }
+      for(j=0;j<sides;j++){
+        var k=(j+1)%sides,L=low[j],R=low[k],A=high[j],B=high[k],q=noise(29*key+j)>.56?1:0;
+        m.face([bottom,R,L],leaf[shade+q],"leaf",true);
+        if(level){
+          m.face([L,R,A],leaf[shade+1+q],"leaf",true);
+          m.face([R,B,A],leaf[shade+2+q],"leaf",true);
+          m.face([A,B,top],leaf[shade+3+q],"leaf",true)
+        }else m.face([L,R,top],leaf[shade+2+q],"leaf",true);
+        if(!close){
+          if(level&&j%2===0)spray(L,a+.26,-.11,.154,.063,2+q);
+          continue
+        }
+        // Ragged hanging leaflets and sunlit secondary lobes break up
+        // the silhouette without a plane that follows the camera.
+        a=offset+tau*j/sides;
+        var b=[.38*L[0]+.62*R[0],.38*L[1]+.62*R[1],.38*L[2]+.62*R[2]];
+        var len=olive?.137:pine||cedar?.175:.125;
+        spray(L,a+.32,-.072-.09*q,len,.047,1+q);
+        spray(b,a+.61,-.11+.18*q,len,.052,2+q);
+        spray(A,a-.63,.088-.124*q,.152,.049,3+q);
+        if(j%2===0){
+          var tip=[L[0]+.112*Math.cos(a),L[1]+.112*Math.sin(a),L[2]+rz*.34];
+          m.face([L,tip,R],leaf[1+q],"leaf");
+          m.face([R,tip,B],leaf[2+q],"leaf");
+          m.face([B,tip,A],leaf[3+q],"leaf");
+          m.face([A,tip,L],leaf[2+q],"leaf")
+        }
+      }
+    }
+    function cluster(x,y,z,a){
+      if(!ripe||!level)return;
+      m.wind(.49);
+      var c=Math.cos(a),s=Math.sin(a),grape=vine||date;
+      var col=date?"#d67424":vine?"#71407d":fig?"#995378":olive?"#34334b":"#dc3228";
+      var hi=date?"#efab37":vine?"#a46299":fig?"#bf7b93":olive?"#64753e":"#fc5734";
+      limb([x-.16*c,y-.16*s,z+.34],[x,y,z],.021,.014,"#667133",4);
+      if(grape){
+        if(close){
+          for(var b=0;b<8;b++){
+            var r=b<4?.062:b<7?.043:0,t=a+(b<4?b*1.571:(b-4)*2.094+.7);
+            m.ball(x+r*Math.cos(t),y+r*Math.sin(t),z-(b<4?.0:b<7?.066:.13)+(b%2)*.007,
+              .054,.054,date?.086:.057,b%3?col:hi,"",5,3)
+          }
+        }else{
+          m.ball(x,y,z,.102,.095,.104,col,"",5,3);
+          m.ball(x+.008,y,z-.081,.067,.065,.067,hi,"",4,2)
+        }
+      }else{
+        var w=olive?.038:fig?.063:.081;
+        m.ball(x,y,z,w,w,olive?.055:fig?.079:w,col,"",close?7:5,close?4:3);
+        if(close){
+          if(olive||fig)m.ball(x-.052*s,y+.052*c,z+.062,w*.85,w*.85,w*1.18,hi,"",4,2);
+          else m.beam(x,y,z-.067,x,y,z-.102,.014,"#912520","",5,.032)
+        }
+      }
+    }
+    function palm(){
+      var head=[.15,-.06,2.38];
+      limb([0,0,-.03],head,.157,.098,"#9c6642",close?9:5);
+      if(close){
+        for(var i=0;i<12;i++){
+          var z=.092+i*.188,r=.168-z*.024;
+          limb([.063*z,-.024*z,z],[.063*z,-.024*z,z+.104],r*.91,r,i%2?light:"#805034",6)
+        }
+        foot(.149)
+      }
+      // Curved pinnae along the rachis, split into shorter fingers at
+      // close range. Outer fronds droop, new growth points upwards.
+      var count=level?12:9,steps=close?6:level?4:3;
+      for(i=0;i<count;i++){
+        var a=spin+2.4*i,c=Math.cos(a),s=Math.sin(a),lift=i/count;
+        var reach=1.18-.54*lift*lift,fall=1.66-.84*lift;
+        var before=[head[0],head[1],head[2],.04];
+        m.wind(.62);
+        for(var j=1;j<=steps;j++){
+          var t=j/steps,l=reach*t,z=2.37+t*(1.19+lift*.8-fall*t);
+          var p=[head[0]+c*l,head[1]+s*l,z,.04+.7*t];
+          var w=Math.sin(Math.PI*(t-.32/steps))*(level?.215:.273);
+          for(var side=-1;side<=1;side+=2){
+            var q=[p[0]-s*w*side,p[1]+c*w*side,z-.088,p[3]+.08];
+            var tone=(i<4?1:i<9?2:3)+(side===1?1:0);
+            m.face([before,p,q],leaf[tone],"leaf");
+            if(j<steps&&level){
+              var l2=reach*(j+1)/steps;
+              var h=(j+1)/steps;
+              var q2=[head[0]+c*l2,head[1]+s*l2,2.37+h*(1.19+lift*.8-fall*h),.04+.7*h];
+              m.face([q,p,q2],leaf[tone],"leaf")
+            }
+            if(close){
+              spray(q,a+side*1.16,-.148,.17,w*.19,tone);
+            }
+          }
+          before=p
+        }
+        if(i<3)cluster(head[0]+.216*c,head[1]+.216*s,2.13,a)
+      }
+    }
+    function cypress(){
+      var rise=spire?4.16:3.32,rad=spire?.51:.79,base=spire?.57:.21;
+      limb([0,0,-.03],[0,0,1.65],.14,.074,bark,close?7:5);
+      foot(.137);
+      var n=close?10:level?7:5,rings=close?9:level?6:4,prev=[];
+      m.wind(.39);
+      for(var j=0;j<rings;j++){
+        var row=[],t=j/rings;
+        var width=rad*(spire?.53+.61*Math.sin((t+.095)*Math.PI)-.46*t:.76+.49*Math.sin((t+.14)*Math.PI)-.84*t);
+        for(var i=0;i<n;i++){
+          var a=tau*i/n+spin,d=width*(.88+noise(j*31+i)*.2);
+          row.push([d*Math.cos(a)+t*.094,d*Math.sin(a),base+t*(rise-base)+.115*noise(7*j+i)])
+        }
+        for(i=0;i<n;i++){
+          var k=(i+1)%n,q=(i+j)%2,tone=(j>rings*.44?2:1)+q;
+          if(j){
+            m.face([prev[i],prev[k],row[i]],leaf[tone],"leaf",true);
+            m.face([prev[k],row[k],row[i]],leaf[tone+1],"leaf",true)
+          }else m.face([row[k],row[i],[0,0,base-.13]],leaf[0],"leaf",true);
+          if(j===rings-1)m.face([row[i],row[k],[.12,0,rise]],leaf[tone+1],"leaf",true);
+          if(close){
+            a=tau*i/n+spin;
+            spray(row[i],a+.39,.13,.103,.053,tone);
+            spray(row[i],a-.48,.23,.064,.065,tone-1)
+          }
+        }
+        prev=row
+      }
+    }
+    function grapes(){
+      for(var s=-1;s<=1;s+=2)limb([s*.51,0,-.02],[s*.51,0,1.51],.044,.038,light,4);
+      limb([-.64,0,1.27],[.64,0,1.27],.039,.04,deep,4);
+      limb([0,0,-.02],[.14,0,1.34],.078,.038,bark,5);
+      if(close)for(s=-1;s<=1;s+=2){
+        limb([.09,0,.87],[s*.39,.053,1.35],.033,.019,deep,5)
+      }
+      if(close)limb([-.67,0,.77],[.67,0,.77],.014,.014,deep,4);
+      for(var i=0;i<3;i++){
+        var x=(i-1)*.474,z=1.29+.095*noise(i+3);
+        crown(x,.05*(i-1),z,.371,.417,.392,i+8,i===1?1:0);
+        cluster(x-.087,.251,z-.253,1.52);
+        if(level)cluster(x+.067,-.265,z-.286,-1.61)
+      }
+    }
+    function branching(){
+      var elm=kind==="elm";
+      var h=fruit?olive?2.68:2.51:cedar?3.9:pine?3.73:elm?3.88:3.5;
+      var r=fruit?.149:pine?.167:.192;
+      var join=fruit?.84:pine?1.98:cedar?1.36:1.44;
+      var tilt=olive?.13:pine?.039:.062+.04*noise(298);
+      var mid=[-tilt,.045,join*.51],fork=[.037+.06*noise(842),-.066,join];
+      var top=[cedar?.03:.166,.019,h-.51];
+      var n=cedar?6:5;
+      if(level){
+        limb([0,0,-.025],mid,r*1.08,r*.78,bark,close?8:5);
+        limb([mid[0],mid[1],mid[2]-.08],fork,r*.79,r*.68,bark,close?7:5);
+        limb(fork,top,r*.67,.043,bark,close?6:4);
+        foot(r);
+        if(close&&olive){
+          limb([.06,.054,.025],[.024,.101,.56],.093,.057,"#695442",6);
+          limb([.024,.101,.56],fork,.059,.027,light,6)
+        }
+      }else limb([0,0,-.03],top,r,.072,bark,5);
+      for(var j=0;j<n;j++){
+        var a=spin+j*2.4,c=Math.cos(a),s=Math.sin(a),v=noise(j+37);
+        var ext=(elm?.49:fruit?.54:.58)+.15*v;
+        var z=cedar?1.93+.291*j:pine?h-1.16+.25*v:elm?h-1.65+.151*j:
+          (fruit?1.78:2.38)+.324*noise(j+11);
+        if(olive)z+=.13;
+        var x=ext*c,y=ext*s;
+        var rx=fruit?.54:elm?.606:.682,ry=rx*.918;
+        var rz=(cedar?.316:pine?.508:elm?.854:olive?.483:fruit?.562:.708)*(.9+.236*noise(j+27));
+        var center=[x,y,z],start=cedar?[.055,0,z-.55]:fork;
+        var knee=[x*.71-.104*s,y*.71+.104*c,z-rz*.84];
+        m.wind(.08);
+        if(close){
+          limb(start,knee,r*.56,.056,j%2?bark:deep,5);
+          limb(knee,center,.057,.026,bark,5);
+          limb(knee,[x+.12*s,y-.12*c,z-.146],.036,.021,light,4)
+        }else if(level)limb(start,center,r*.49,.041,bark,4);
+        crown(x,y,z,rx,ry,rz,j+2,j%2);
+        if(fruit)cluster(x+c*rx*.53,y+s*ry*.53,z-rz*.68,a)
+      }
+      crown(top[0],top[1],h-(elm?.71:.56),cedar?.68:.70,.69,
+        cedar?.45:pine?.523:elm?.714:.613,19,1)
+    }
+    m.wind(0);
+    if(date)palm();
+    else if(vine)grapes();
+    else if(spire||hedge)cypress();
+    else branching();
+    m.wind(0);
+    return true
+  }
+
+  // Botanical meshes in tile units. The last coordinate is flex, shared
+  // by every face meeting at a joint. A root never moves with a gust.
+  function wildPlant(id,m){
+    var fine=m.lod===2,mid=m.lod>0,rand=m.rand,face=m.face;
+    var turn=Math.PI*2,step=2.39996323,cos=Math.cos,sin=Math.sin;
+    var i,j,x,y,z,a,r,t,base,tip,half;
+    function offset(p,a,r,dz,bend){
+      return [p[0]+r*cos(a),p[1]+r*sin(a),p[2]+dz,bend]
+    }
+    // Tapered stalk, with a second facet at close range.
+    function stem(p,q,a,w,c,more){
+      var dx=w*cos(a),dy=w*sin(a);
+      var l=[p[0]-dx,p[1]-dy,p[2],p[3]],h=[p[0]+dx,p[1]+dy,p[2],p[3]];
+      var u=[q[0]-dx*.63,q[1]-dy*.63,q[2],q[3]],v=[q[0]+dx*.63,q[1]+dy*.63,q[2],q[3]];
+      face([l,h,v,u],c,"grass");
+      if(more)face([h,[p[0]-dy,p[1]+dx,p[2],p[3]],[q[0]-.63*dy,q[1]+.63*dx,q[2],q[3]],v],c,"grass")
+    }
+    function blade(p,a,reach,h,w,bend,col,fold){
+      var u=cos(a),v=sin(a),dx=w*v,dy=-w*u;
+      var q=[p[0]+reach*u,p[1]+reach*v,p[2]+h,bend];
+      if(!fold){
+        face([[p[0]-dx,p[1]-dy,p[2],p[3]],[p[0]+dx,p[1]+dy,p[2],p[3]],q],col,"grass");
+        return
+      }
+      var x=p[0]+reach*.32*u,y=p[1]+reach*.32*v,z=p[2]+h*.66,b=p[3]*.44+bend*.56;
+      face([[p[0]-.7*dx,p[1]-.7*dy,p[2],p[3]],[p[0]+.7*dx,p[1]+.7*dy,p[2],p[3]],
+        [x+dx,y+dy,z,b],[x-dx,y-dy,z,b]],fold,"grass");
+      face([[x-dx,y-dy,z,b],[x+dx,y+dy,z,b],q],col,"grass")
+    }
+    // New growth folds along a central vein. The two halves catch
+    // different amounts of light when seen across the edge of a hedge.
+    function leaflet(p,a,d,h,w,bend,c,bright){
+      var v=cos(a),u=sin(a);
+      var q=[p[0]+v*d,p[1]+u*d,p[2]+h,bend];
+      var x=p[0]+v*d*.48,y=p[1]+u*d*.48,z=p[2]+h*.48-(bright?w*.33:0),b=(p[3]+bend)*.5;
+      var l=[x-w*u,y+w*v,z,b],r=[x+w*u,y-w*v,z,b];
+      if(bright){
+        face([p,q,l],bright,"leaf");face([p,r,q],c,"leaf")
+      }else face([p,r,q,l],c,"grass")
+    }
+    function flower(p,a,r,c,n){
+      if(!fine){
+        face([offset(p,a,r,.004,p[3]),offset(p,a+2.1,r,.031,p[3]),offset(p,a-2.1,r,.027,p[3])],c,"grass");
+        return
+      }
+      var hub=[p[0],p[1],p[2]+r*.22,p[3]],rim=[];
+      for(var u=0;u<n;u++){
+        var rad=a+turn*u/n,b=offset(p,rad,r*.44,.17*r,p[3]);
+        rim.push(b);
+        face([hub,offset(p,rad-.55,r,.43*r,p[3]),offset(p,rad+.55,r,.63*r,p[3])],c,"grass")
+      }
+      face(rim,"#ffb545","grass")
+    }
+    if(id==="grass"||id==="stubble"){
+      var cut=id==="stubble",flowers=!cut&&m.seed%3===1;
+      var grass=cut?["#ab753a","#d09b4d","#ffcf70","#e9ac4b"]:
+        ["#576933","#849341","#a6b34c","#d5c765"];
+      // Each clump has its own root, length and bearing. The same longer
+      // blades remain when the smaller ones drop out at a distance.
+      for(i=0;i<(mid?5:3);i++){
+        t=i*step+rand()*.6;r=i?.22+rand()*.19:.08;
+        x=cos(t)*r;y=sin(t)*r;
+        z=(.16+rand()*.116)*(cut?.36:1);
+        for(j=0;j<(fine?5:mid?3:2);j++){
+          a=t+j*step;half=j%2?.58:.93;
+          base=[x+cos(a)*.027,y+sin(a)*.027,.001,0];
+          blade(base,a,z*(.25+.12*(j%4)),z*(half-.034*j),
+            (fine?.019:mid?.034:.042)*(cut?.66:1),z*1.94*half,
+            grass[(i+3*j+m.seed)%4],fine&&j<2?cut?"#95602f":"#52602b":null)
+        }
+        if(!i&&flowers&&fine){
+          tip=[x+.052,y-.018,z+.085,.57];
+          stem([x,y,.001,0],tip,t,.008,"#6d823b",fine);
+          flower(tip,t,.042,m.seed<3?"#fff2c3":"#e87245",5)
+        }
+      }
+      return true
+    }
+    if(id==="bush"||id==="briar"||id==="bloom"){
+      var thorn=id==="briar",bloom=id==="bloom";
+      var colors=thorn?["#493b2c","#825837","#986139","#ba7e3c","#cd9c45","#e7bc60"]:
+        bloom?["#293f35","#3c6043","#51794c","#749151","#9cb15a","#c5ce78"]:
+          ["#293721","#435323","#5e722e","#738e30","#98ad46","#c0c863"];
+      // Several uneven whorls grow from a bundle of woody stems. A dark
+      // interior gives each crown volume even when the outer leaves thin.
+      for(i=0;i<(mid?7:4);i++){
+        a=i*step+m.seed*.57+rand()*.35;
+        r=i?.195+.13*rand():.04;
+        x=cos(a)*r;y=sin(a)*r;z=.48-.63*r+rand()*.115;
+        if(thorn)z*=.89;
+        var size=i?.168+.05*rand():.236, flex=z*.49;
+        var foot=[x*.26,y*.26,.002,0],core=[x,y,z,flex];
+        var high=[x,y,z+size*.67,flex+.08],low=[x*.79,y*.79,z-size*.94,flex-.065];
+        stem(foot,core,a+.9,thorn?.024:.029,thorn?"#683e28":"#62502d",fine);
+        var n=fine?5:mid?4:3,rim=[];
+        for(j=0;j<n;j++){
+          t=a+j*turn/n;
+          rim.push(offset(core,t,size*(j%2?.88:1.03),.035*sin(t*4),flex))
+        }
+        for(j=0;j<n;j++){
+          var l=rim[j],u=rim[(j+1)%n];
+          face([low,u,l],colors[(j+i)%2],"leaf");
+          face([high,l,u],colors[2+(j+i)%2],"leaf")
+        }
+        if(mid)for(j=0;j<(fine?8:1);j++){
+          t=a+step*j;
+          base=offset(core,t,size*.49,.028+.038*sin(j*4),flex);
+          leaflet(base,t,size*(.68+.19*cos(j)),size*(.52+.53*sin(j*5+.8)),.058,
+            flex+.17,colors[2+(j+i)%2],colors[4+(i+j)%2])
+        }
+        if(thorn&&mid){
+          var spike=offset(core,a,.139,.235,flex+.15);
+          stem(core,spike,a+.77,.011,"#874327",false);
+          if(fine)blade(offset(core,a,.09,.152,flex+.1),a+1,.054,.031,.015,flex+.14,"#e2af62")
+        }
+        if(bloom&&mid){
+          var head=offset(high,a,.095,.08,flex+.17);
+          stem(core,head,a+1.1,.009,colors[3],false);
+          flower(head,a,.068,i%3?"#fff6d5":"#ffb79b",5)
+        }else if(bloom){
+          face([high,offset(high,a-.8,.12,.03,high[3]),offset(high,a+.8,.12,.04,high[3])],"#ffe9b5","grass")
+        }
+      }
+      return true
+    }
+    var field=id==="field",dry=id==="wilted",ripe=field||id==="barleyRipe"||id==="lentilRipe";
+    var bean=id==="lentil"||id==="lentilRipe";
+    if(!field&&!dry&&!bean&&id!=="barley"&&id!=="barleyRipe")return false;
+    // Nine plants per plot, matching the planted rows in the overhead view.
+    for(i=0;i<9;i++){
+      var jitter=field?.175:.044;
+      x=((i%3)-1)*.29+(rand()-.5)*jitter;
+      y=((i/3|0)-1)*.29+(rand()-.5)*jitter;
+      z=(dry?.176:bean?.376:.535)*(.78+rand()*.25);
+      if(!mid&&i%2)continue;
+      a=i*step+.78*m.seed;
+      base=[x,y,.001,0];tip=offset(base,a,dry?.095:.054,z,z*1.19);
+      var culm=dry?"#a37240":bean?"#6f9342":ripe?"#d7993c":"#82a446";
+      stem(base,tip,a+.82,fine?.012:mid?.022:.035,culm,fine);
+      for(j=0;j<(fine?(bean?3:2):mid||bean?1:0);j++){
+        t=a+step*(j+1);
+        var ratio=dry?.48+j*.35:.29+j*(bean?.245:.37);
+        var node=offset(base,a,(dry?.095:.054)*ratio,z*ratio,tip[3]*ratio);
+        if(bean)leaflet(node,t,.117,.072,.044,node[3]+.17,"#5d853d",fine&&j!==1?"#9db552":null);
+        else blade(node,t,.129,dry?-.056:.113,.031,node[3]+.14,
+          dry?"#b87b40":ripe?j?"#ffdc77":"#d1a344":j?"#b4c758":"#779a39")
+      }
+      if(bean&&ripe){
+        leaflet(tip,a+1,.067,-.102,.04,tip[3],"#efa943",fine?"#ffcc5b":null)
+      }else if(!bean&&!dry){
+        var grain=ripe?"#ffe29a":"#cede7a",edge=ripe?"#e5ac44":"#9cbc54";
+        leaflet(tip,a,.066,.139,fine?.032:.047,tip[3]+.17,grain,fine?edge:null);
+        if(fine){
+          var awn=offset(tip,a,.051,.107,tip[3]+.131);
+          blade(awn,a+1.4,.054,.082,.016,tip[3]+.22,grain);
+          blade(awn,a-1.4,.052,.087,.016,tip[3]+.22,edge)
+        }
+      }
+    }
+    return true
+  }
+
+// A broken limestone bed, with tilted strata shared by all levels of detail.
+// Only the nearest slabs carry the mineral seams, chips and surface growth.
+function wildStone(id,m){
+  if(id!=="rock"&&id!=="rocks"&&id!=="stump")return false;
+  var fine=m.lod===2,mid=m.lod>0,seed=m.seed,cave=m.cave;
+  function tile(points,c,mat){
+    if((mat==="post"||!mat)&&points.length===4){
+      m.face([points[0],points[1],points[2]],c,mat||"stone",true);
+      m.face([points[2],points[3],points[0]],c,mat||"stone",true)
+    }else m.face(points,c,mat||"stone",true)
+  }
+  function blend(a,b,t,z){
+    return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t+(z||0)]
+  }
+  function wall(low,high,colors,mat){
+    for(var i=0;i<low.length;i++){
+      var j=(i+1)%low.length;
+      tile([low[i],low[j],high[j],high[i]],colors[(i+seed)%colors.length],mat)
+    }
+  }
+  function check(ring,i,center,ink){
+    var a=ring[i],b=ring[(i+1)%ring.length],c=blend(a,b,.36),d=blend(c,center,.52);
+    var l=blend(d,a,.15,.002),r=blend(d,a,.09,.002);
+    tile([blend(a,b,.3,.002),blend(a,b,.42,.002),r,l],ink);
+    tile([l,r,blend(d,center,.56,.002)],ink)
+  }
+  if(id==="stump"){
+    var n=mid?12:8,top=[],knee=[],foot=[],bark=["#82482c","#633628","#734125","#955938","#6b3827"];
+    var heart=[-.025,.018,.351],rings=[.886,.734,.695,.465,.414,.215];
+    // A tilted cut, a pale sapwood rim and a pair of radial checks.
+    for(var i=0;i<n;i++){
+      var a=6.2831853*i/n,u=Math.cos(a),v=Math.sin(a);
+      var r=.19+.016*Math.sin(i*17+seed),f=i%2?.29:.225;
+      top.push([r*u,r*v,.355+.16*r*u]);
+      knee.push([u*(r+.01),v*(r+.01),.146+.16*(r+.01)*u]);
+      foot.push([u*f,v*f,0])
+    }
+    wall(foot,mid?knee:top,bark,"post");
+    if(mid)wall(knee,top,bark,"post");
+    var edge=top;
+    if(fine){
+      var cuts=["#8a5331","#f3c68a","#b87545","#e5a964","#b5713c","#dc9554"];
+      for(var j=0;j<rings.length;j++){
+        var band=[];
+        for(i=0;i<n;i++)band.push(blend(heart,top[i],rings[j]+.016*Math.sin(4*i+j)));
+        wall(edge,band,[cuts[j]],"wood");edge=band
+      }
+      check(top,2,heart,"#693b2b");check(top,8,heart,"#693b2b")
+    }else if(mid){
+      var ring=top.map(function(p){return blend(heart,p,.82)});
+      wall(top,ring,["#915c35"],"wood");edge=ring
+    }
+    for(i=0;i<n;i++)tile([edge[i],edge[(i+1)%n],heart],fine?"#c07a43":"#e8b274","wood");
+    for(i=1;i<n;i+=2){
+      var p=foot[i],k=.445+.03*Math.sin(i*9+seed),u=p[0]/.29,v=p[1]/.29;
+      if(!fine){
+        var end=[u*k,v*k,.006],baseRoot=[u*.15,v*.15,.202];
+        tile([[u*.16+v*.1,v*.16-u*.1,.003],end,baseRoot],bark[i%5],"post");
+        tile([baseRoot,end,[u*.16-v*.1,v*.16+u*.1,.003]],bark[(i+1)%5],"post")
+      }else{
+        var lift=.78+.22*Math.sin(6*seed+i),bend=.055*Math.cos(4*i+seed);
+        var chain=[[.145,0,.245,.108],[.242,bend*.4,.153*lift,.077],[.328,bend,.068*lift,.043],[k,bend*.6,.002,.012]];
+        var end=null;
+        for(j=0;j<chain.length;j++){
+          var seg=chain[j],x=u*seg[0]-v*seg[1],y=v*seg[0]+u*seg[1],b=seg[3];
+          var start=[[x+v*b,y-u*b,0],[x,y,seg[2]],[x-v*b,y+u*b,0]];
+          if(end){
+            tile([end[0],start[0],start[1],end[1]],bark[i%5],"post");
+            tile([end[1],start[1],start[2],end[2]],bark[(i+1)%5],"post")
+          }
+          end=start
+        }
+        // Small axe splinters left where the bark split.
+        var a=top[i],b=top[(i+1)%n],p=blend(a,b,.62,.024+.019*Math.sin(i*4+seed));
+        m.face([a,blend(a,b,.74),p],"#b87840","post")
+      }
+    }
+    return true
+  }
+  var base=cave?["#756d6d","#68676e","#80797b"]:["#92806b","#7d7063","#998a78"];
+  var side=cave?["#8f8986","#999492","#87888a","#939095"]:["#b7a48a","#b4a18c","#9f9686","#ab9e8c"];
+  var ridge=cave?["#999598","#aa9f96","#afa997"]:["#cabc9b","#bfb29c","#cfb998"];
+  var topColor=cave?"#bfbaa9":"#d9c7a7",ink=cave?"#494350":"#695449";
+  // Coordinates are in the sloping bedding plane. A fault cuts farther
+  // into one side and tapers away. Keep that profile across detail levels.
+  var outline=[[1,.25],[.41,.97],[-.51,.93],[-.98,.41],[-.91,-.50],[-.35,-.94],[.67,-.77]];
+  function slab(x,y,w,depth,h,rot,style){
+    var co=Math.cos(rot),si=Math.sin(rot),sx=.055+.026*seed,sy=style===0?-.084:.12;
+    function pt(a,b,z){
+      return [x+w*(a*co-b*si),y+depth*(a*si+b*co),h*(z+sx*a+sy*b)]
+    }
+    function ring(r,z,lean){
+      var v=[];
+      for(var i=0;i<outline.length;i++){
+        var a=outline[i];
+        v.push(pt(a[0]*r+lean,a[1]*r-.22*lean,z))
+      }
+      return v
+    }
+    var lo=ring(1.16,-.31,.035),hi=[],cap=[];
+    var phase=seed*2.6+style*2.4;
+    for(var i=0;i<outline.length;i++){
+      var a=outline[i],r=.807+.171*Math.sin(phase+i*1.9);
+      hi[i]=pt(a[0]*r-.076,a[1]*r+.063,.679+.18*Math.cos(phase*.85+i*1.31));
+      var u=.625+.12*Math.cos(phase+i*1.1);
+      cap[i]=pt(a[0]*u+.151*Math.cos(phase),a[1]*u-.113*Math.sin(phase),1)
+    }
+    var hub=pt(.151*Math.cos(phase),-.113*Math.sin(phase),1);
+    function ground(next){
+      for(var i=0;i<lo.length;i++){lo[i]=blend(lo[i],next[i],-lo[i][2]/(next[i][2]-lo[i][2]));lo[i][2]=0}
+    }
+    if(!fine&&style){
+      // The secondary outcrop keeps its footprint without the fine ledges.
+      var n=style===1&&mid?7:6;
+      var baseR=[],topR=[];
+      for(i=0;i<n;i++){
+        var a=outline[Math.floor(i*7/n)];
+        baseR.push([x+w*(a[0]*co-a[1]*si),y+depth*(a[0]*si+a[1]*co),0]);
+        topR.push(pt(a[0]*.58+.042,a[1]*.58,.88))
+      }
+      for(i=0;i<n;i++){
+        var j=(i+1)%n;
+        if(mid){
+          tile([baseR[i],baseR[j],topR[j]],side[i%4]);
+          tile([baseR[i],topR[j],topR[i]],side[i%4])
+        }else tile([baseR[i],baseR[j],hub],side[i%4])
+      }
+      if(mid)tile(topR,ridge[1]);
+      return
+    }
+    function bed(d,z){return pt(a[0]*d,a[1]*d,t+cut*z)}
+    if(mid&&!style){
+      var start=[],lip=[],line=[],notch=[];
+      for(i=0;i<outline.length;i++){
+        var a=outline[i],t=.223+.078*Math.sin(i+phase);
+        var cut=.481+.44*Math.sin(i+phase),r=.91+.067*Math.cos(i*2.37+phase);
+        start.push(bed(r,.004));notch.push(bed(r-.075*cut,.026));
+        line.push(bed(r-.039*cut,.043));lip.push(bed(r+.012*cut,.091))
+      }
+      ground(start);wall(lo,start,base);
+      if(fine){
+        wall(start,notch,[base[0],side[2],base[2]]);
+        wall(notch,line,[ink,base[1],base[0],side[2]]);
+        wall(line,lip,[ridge[0],side[1],side[2]])
+      }else wall(start,lip,[base[0]]);
+      wall(lip,hi,side)
+    }else{ground(hi);wall(lo,hi,style===2?base:side)}
+    wall(hi,cap,ridge);
+    tile(cap,style?ridge[1]:topColor);
+    if(!fine||style===2)return;
+    check(cap,1,hub,ink);
+    if(style===0)check(cap,4,hub,base[1]);
+    function scuff(p,q,t){
+      var s=blend(p,q,t,.0015);
+      s[0]+=(s[0]-x)*.004;s[1]+=(s[1]-y)*.004;return s
+    }
+    // The fitted slivers trace the face of the bevel from cap to shoulder.
+    for(i=0;i<outline.length;i++){
+      var j=(i+1)%outline.length;
+      if((i+seed+style)%3!==1)continue;
+      var a=cap[i],b=cap[j],c=hi[i],d=hi[j];
+      var t=.52+.25*Math.sin(i*61+phase),u=.38+.22*Math.sin(phase-i);
+      var p=scuff(c,b,u),q=scuff(c,b,u+.056);
+      tile([scuff(a,b,t),p,q,scuff(a,b,t+.065)],base[1],"stone");
+      tile([p,scuff(c,d,.34),q],base[1],"stone")
+    }
+    // Faint patches of lichen above ground and iron stains below ground.
+    for(var i=0;i<(style?2:5);i++){
+      var a=-.248+.093*i+.122*Math.cos(phase),b=.132+.087*Math.sin(i*9+seed);
+      var r=.076+.04*Math.sin(i*1.48+1);
+      tile([pt(a-r,b,1.003),pt(a,b-r,1.003),pt(a+r,b-.41*r,1.003),
+        pt(a+.85*r,b+.6*r,1.003),pt(a-.53*r,b+r*.8,1.003)],
+        cave?["#987b6f","#ac8973"][i%2]:["#a8a661","#88894e","#b7ad71"][i%3])
+    }
+  }
+  if(id==="rocks"){
+    slab(-.12,-.083,.362,.368,.565+seed*.022,.32*seed,0);
+    slab(.231,.074,.252,.301,.388,-.75,1);
+    if(mid)slab(-.044,.304,.226,.179,.245,.85,2)
+  }else{
+    slab(-.019,-.031,.47,.433,.696+.023*seed,.45*seed,0);
+    if(mid)slab(.275,.244,.189,.155,.226,.13,2)
+  }
+  if(fine){
+    for(var i=0;i<7;i++){
+      var a=i*.91+seed,k=.434+.064*Math.sin(2*i+seed);
+      var x=Math.cos(a)*k,y=Math.sin(a)*k,r=.06+.032*Math.sin(i*29+seed);
+      var tip=[x+.21*r,y-.26*r,.69*r];
+      var chip=[[x+r,y,0],[x,y+.84*r,0],[x-.8*r,y+.22*r,0],[x-.42*r,y-.68*r,0]];
+      for(var j=0;j<4;j++)tile([chip[j],chip[(j+1)%4],tip],side[j])
+    }
+  }
+  return true
+}
+
+  // One set of reusable, seed-stable meshes. Only the working coordinates
+  // change each frame. The rest pose belongs to the template, never the save.
+  function terrainKind(k,t,x,y,cave){
+    if(t===ROCK)return hash2(x,y)<.5?"rock":"rocks";
+    if(cave)return "";
+    if(t===TREE)return propTrees[hash2(x+8,y+36)*propTrees.length|0];
+    if(t===STUMP)return "stump";
+    if(t===FURN){
+      var fruit=OB[oid[k]];
+      return fruit&&fruit.t==="ftree"?fruit.k+(fruit.rp<=G.T?"":"Bare"):""
+    }
+    if(t===BUSH){var v=hash2(x,y);return v<.42?"bush":v<.78?"briar":"bloom"}
+    if(t===THICK)return "thick";
+    if(t)return "";
+    var crop=G.ev.grow&&G.ev.grow[k];
+    if(crop)return crop.dead?"wilted":crop.id+(crop.ripe?"Ripe":"");
+    if(fl[k]===FIELD)return FG[k+"b"]>G.T?"stubble":"field";
+    if(fl[k]===GRASS&&bid[k]<0)return "grass";
+    return ""
+  }
+  // Bands travel along the same axis as the movement bonus during a gale.
+  // The paired oscillators are evaluated once per plant. Precomputed
+  // phase offsets let the tips ripple independently without moving roots.
+  function bend(obj){
+    var a=fpAir,pose=obj.pose,points=obj.mesh.v,scale=obj.size,h=obj.rise;
+    var u=(pose.x-pose.y)*a.travel,t=a.windTime,mag=a.wind*h;
+    var ripple=t*4.25-u*1.8,phase=t*1.98-u*.89;
+    var sway=mag*(a.gust+.64*Math.sin(phase)+.31*Math.sin(.61*phase-pose.x*.27+pose.y*.42));
+    var twist=mag*.23*Math.cos(phase*.87+u*.32);
+    var c=Math.cos(ripple)*mag*.28,s=Math.sin(ripple)*mag*.28;
+    var x=a.wx*pose.fy-a.wy*pose.fx,y=a.wx*pose.fx+a.wy*pose.fy;
+    for(var i=0;i<points.length;i++){
+      var p=points[i],w=p.flex,deflect=w*sway+c*p.waveS+s*p.waveC,cross=w*twist;
+      p.x=p.bx*scale+x*deflect-y*cross;
+      p.y=p.by*scale+y*deflect+x*cross;
+      p.z=p.bz*h-.42*deflect*deflect/Math.max(.14,p.bz*h)
+    }
+  }
+  function prepareLand(r,co,si,f,hz){
+    var a=fpAir,cave=a.cave,low=OPT.low,range=low?14:21,maxGrass=low?6.7:9.6;
+    var w=r.w,land=r.land||(r.land=[]),count=0;
+    for(var y=Math.max(0,(fpY|0)-range);y<Math.min(MH,(fpY|0)+range+1);y++){
+      for(var x=Math.max(0,(fpX|0)-range);x<Math.min(MW,(fpX|0)+range+1);x++){
+        var k=I(x,y),t=st[k];
+        if(cave&&t!==ROCK||t&&t<TREE||t===FENCE)continue;
+        var dx=x+.5-fpX,dy=y+.5-fpY,d=dx*co+dy*si,side=dy*co-dx*si;
+        if(d< -1.7||d>range||Math.abs(side)>d+2.65)continue;
+        var id=terrainKind(k,t,x,y,cave);if(!id)continue;
+        var grass=id==="grass",field=id==="field"||id==="stubble",wall=t===THICK;
+        var tree=t===TREE||t===FURN||wall,stone=t===ROCK||t===STUMP;
+        var dist2=dx*dx+dy*dy,rad=tree?1.58:.82;
+        if(grass&&dist2>maxGrass*maxGrass||field&&dist2>(low?100:210))continue;
+        if(d<-rad||Math.abs(side)>d+rad*1.45)continue;
+        if(!tree&&hz+(fpEye-(grass?.38:1.12))*f/Math.max(.05,d+rad)>r.h)continue;
+        if(wall&&st[k+1]===THICK&&st[k-1]===THICK&&st[k+MW]===THICK&&st[k-MW]===THICK)continue;
+        if(d>rad+.1){
+          var span=rad*1.6,end=Math.min(w,Math.ceil(w*.5+f*(side+span)/d));
+          var col=Math.max(0,Math.floor(w*.5+f*(side-span)/d)),q=1/(d-rad);
+          while(col<end&&q<r.wallQ[col])col++;
+          if(col>=end)continue
+        }
+        var hash=hash2(x+32,y-12),seed=hash*(tree?4:stone?5:6)|0;
+        var distance=Math.sqrt(dist2)*(low?1.46:1);
+        var lod=distance<(t?5.1:3.9)?2:distance<(t?10.4:7.6)?1:0;
+        if(wall)lod=Math.min(lod,1);
+        var category=tree?1:stone?2:3;
+        var mesh=model("$"+id,lod,false,category,seed,cave);
+        if(!mesh)continue;
+        var item=land[count]||(land[count]={pose:{},wild:true}),p=item.pose;
+        var angle=t||grass?hash2(y+9,x-7)*6.2831853:0;
+        p.x=x+.5;p.y=y+.5;p.fx=Math.sin(angle);p.fy=Math.cos(angle);
+        // The outer hedge has a solid core. Its surface branches project
+        // toward the walkable side while keeping the world boundary opaque.
+        if(wall){
+          if(st[k-1]!==THICK)p.x-=.52;else if(st[k+1]!==THICK)p.x+=.52;
+          if(st[k-MW]!==THICK)p.y-=.52;else if(st[k+MW]!==THICK)p.y+=.52
+        }
+        item.id=id;item.k=k;item.mesh=mesh;item.detail=lod===2||!!(tree&&lod);
+        item.tree=tree;item.stone=stone;item.lowPlant=!t;
+        item.size=tree?.9+.21*hash:stone?.93+.12*hash:1;
+        var crop=G.ev.grow&&G.ev.grow[k];
+        item.rise=crop&&!crop.dead?.2+.8*clamp(crop.done/growGoal(k,crop.id),0,1):item.size;
+        if(grass)item.rise*=Math.min(1,(maxGrass-Math.sqrt(dist2))*.7)*(.79+.46*hash);
+        count++
+      }
+    }
+    land.length=count
+  }
+  function drawLand(r,co,si,f,hz){
+    if(!r.land)return;
+    for(var i=0;i<r.land.length;i++){
+      var obj=r.land[i];bend(obj);drawModel(r,obj,co,si,f,hz)
+    }
+  }
+
+  // Project low-detail silhouettes along parallel sunlight onto a small
+  // world-aligned floor map. Cast off-screen trees too, so a turn in place
+  // cannot detach a shadow from its trunk. Soft edges come from interpolation.
+  function castLand(r){
+    var a=fpAir;if(!a.direct||a.cave)return;
+    var scale=OPT.low?7:12,n=scale*32;
+    var grid=r.cast;
+    if(!grid||grid.w!==n)grid=r.cast={w:n,scale:scale,data:new Float32Array(n*n)};
+    var x0=Math.floor(fpX*.25)*4-14,y0=Math.floor(fpY*.25)*4-14;
+    var stamp=G.T|0,tick=a.wind?Math.floor(TM*6):0;
+    if(grid.x===x0&&grid.y===y0&&grid.world===G&&grid.tick===tick&&grid.time===stamp&&grid.wind===a.wind)return;
+    grid.x=x0;grid.y=y0;grid.world=G;grid.time=stamp;grid.tick=tick;grid.wind=a.wind;
+    var data=grid.data;data.fill(0);
+    // Limit the footprint near the horizon when the sun is almost level.
+    var dx=-a.sunX*scale/Math.max(.415,a.elevation),dy=-a.sunY*scale/Math.max(.415,a.elevation);
+    var left=new Float32Array(n),right=new Float32Array(n);
+    function fill(points,intensity){
+      var p=points[points.length-1],lo=n,hi=0;
+      for(var i=0;i<points.length;i++){
+        var q=points[i],start=Math.max(0,Math.ceil(Math.min(p.stY,q.stY)));
+        var end=Math.min(n,Math.ceil(Math.max(p.stY,q.stY)));
+        if(start<end){
+          var rate=(q.stX-p.stX)/(q.stY-p.stY),xx=p.stX+(start-p.stY)*rate;
+          var buffer=q.stY>p.stY?left:right;
+          for(var row=start;row<end;row++,xx+=rate)buffer[row]=xx;
+          if(start<lo)lo=start;if(end>hi)hi=end
+        }
+        p=q
+      }
+      for(var row=lo;row<hi;row++){
+        var l=Math.max(0,Math.ceil(Math.min(left[row],right[row]))),end=Math.min(n,Math.ceil(Math.max(left[row],right[row])));
+        for(var j=row*n+l,h=row*n+end;j<h;j++)if(data[j]<intensity)data[j]=intensity
+      }
+    }
+    // Wall strips on the away side of an exterior wall.
+    var strip=[{},{},{},{}];
+    function edge(x,y,w,h,z){
+      var u=dx*z,v=dy*z;
+      strip[0].stX=x;strip[0].stY=y;strip[1].stX=x+w;strip[1].stY=y+h;
+      strip[2].stX=x+w+u;strip[2].stY=y+h+v;strip[3].stX=x+u;strip[3].stY=y+v;
+      fill(strip,1)
+    }
+    for(var y=Math.max(0,y0-11);y<Math.min(MH,y0+43);y++){
+      for(var x=Math.max(0,x0-11);x<Math.min(MW,x0+43);x++){
+        var k=I(x,y),t=st[k];if(!t)continue;
+        var u=(x-x0)*scale,v=(y-y0)*scale;
+        if(t<TREE||t===THICK){
+          if(!opaque(k))continue;
+          var height=t===TWALL?3.55:2.5;
+          if(!opaque(k+(dx>0?1:-1)))edge(u+(dx>0?scale:0),v,0,scale,height);
+          if(!opaque(k+(dy>0?MW:-MW)))edge(u,v+(dy>0?scale:0),scale,0,height);
+          continue
+        }
+        if(t===FENCE)continue;
+        var id=terrainKind(k,t,x,y,false);if(!id)continue;
+        var tree=t===TREE||t===FURN,rock=t===ROCK||t===STUMP;
+        var hash=hash2(x+32,y-12),seed=hash*(tree?4:rock?5:6)|0;
+        var mesh=model("$"+id,0,false,tree?1:rock?2:3,seed,false);
+        if(!mesh)continue;
+        var angle=hash2(y+9,x-7)*6.2831853,c=Math.cos(angle),s=Math.sin(angle);
+        var size=tree?.9+.21*hash:rock?.93+.12*hash:1;
+        var gust=a.wind*(a.gust+.64*Math.sin(a.windTime*1.98-((x-y)*a.travel)*.89));
+        for(var i=0;i<mesh.v.length;i++){
+          var p=mesh.v[i],motion=gust*p.flex;
+          p.stX=u+scale*(.5+size*(p.bx*c+p.by*s)+motion*a.wx)+p.bz*size*dx;
+          p.stY=v+scale*(.5+size*(p.by*c-p.bx*s)+motion*a.wy)+p.bz*size*dy
+        }
+        for(i=0;i<mesh.faces.length;i++){
+          var face=mesh.faces[i];
+          fill(face.p,face.tex===7||face.tex===8?.76:.95)
+        }
+      }
+    }
+    // Bright gaps between the small leaves of broad crowns.
+    for(var i=0;i<data.length;i++){
+      if(data[i]>.74&&data[i]<.78){
+        var x=x0*scale+i%n,y=y0*scale+(i/n|0);
+        var dapple=hash2(x>>1,y>>1)*.68+hash2(x,y)*.32;
+        data[i]=dapple>.77?.2:.69+dapple*.37
+      }
+    }
+  }
+
+  function model(id,detail,lit,nature,seed,cave){
+    var key=id+":"+Number(detail)+":"+Number(lit),weight=0;
+    if(nature)key+=":"+seed+":"+Number(cave);
     if(key in library)return library[key];
     var verts=[],faces=[],lookup=new Map(),turn=Math.PI*2,bone="",view=id[0]==="!",actor=id[0]==="@"||view;
     function vertex(v){
-      var tag=bone+":"+(Math.round(v[0]*1e5)+","+Math.round(v[1]*1e5)+","+Math.round(v[2]*1e5));
+      var bend=nature?(v[3]==null?weight:v[3]):0;
+      var tag=(nature?bend:bone)+":"+(Math.round(v[0]*1e5)+","+Math.round(v[1]*1e5)+","+Math.round(v[2]*1e5));
       var p=lookup.get(tag);
       if(!p){
         p={bone:bone,bx:v[0],by:v[1],bz:v[2],inactive:false,x:v[0],y:v[1],z:v[2],side:0,d:0,q:0,s:0,t:0};
+        if(nature){
+          var phase=v[0]*3.7+v[1]*3.1+v[2]*4.3;
+          p.flex=bend;p.waveC=bend*Math.cos(phase);p.waveS=bend*Math.sin(phase);
+          p.stX=p.stY=0
+        }
         verts.push(p);lookup.set(tag,p)
       }
       return p
@@ -16962,7 +17777,7 @@ function playerSupport(id,m){
       var nx=v*z-w*y,ny=w*x-u*z,nz=u*y-v*x,len=Math.sqrt(nx*nx+ny*ny+nz*nz);
       if(len<1e-10)return;
       nx/=len;ny/=len;nz/=len;
-      var tex=mat==="wood"?1:mat==="post"?2:mat==="cloth"?3:mat==="stone"?4:mat==="glow"?5:mat==="metal"?6:0;
+      var tex=mat==="wood"?1:mat==="post"?2:mat==="cloth"?3:mat==="stone"?4:mat==="glow"?5:mat==="metal"?6:mat==="leaf"?7:mat==="grass"?8:0;
       var hex=parseInt(col.replace("#",""),16);
       var color=fpRGB(hex>>16,(hex>>8)&255,hex&255);
       var axis=Math.abs(nz)>.72?2:Math.abs(nx)>Math.abs(ny)?0:1;
@@ -17025,7 +17840,14 @@ function playerSupport(id,m){
       lathe(x,y,a,n||8,ry/rx)
     }
     var api={box:box,cyl:cyl,beam:beam,ball:ball,lathe:lathe,face:face,detail:detail,lit:lit,dry:!lit};
-    if(actor){
+    if(nature){
+      api.lod=detail;api.seed=seed;api.rand=mulberry(seed+63013);api.cave=cave;
+      api.wind=function(value){weight=value};
+      var plant=id.slice(1);
+      if(nature===1)wildTree(plant,api);
+      else if(nature===2)wildStone(plant,api);
+      else wildPlant(plant,api)
+    }else if(actor){
       var kind=id.slice(1);
       api.part=function(part){bone=part};
       if(view){
@@ -17609,14 +18431,15 @@ function marketModel(id,m){
   // Small repeatable material samples, fixed to the model, not to the screen.
   function textures(){
     var rand=mulberry(31571),t=[];
-    for(var j=0;j<7;j++)t.push(new Int8Array(4096));
+    for(var j=0;j<8;j++)t.push(new Int8Array(4096));
     for(var y=0;y<64;y++)for(var x=0;x<64;x++){
       var p=y*64+x,noise=rand()-.5,wave=Math.sin(x*Math.PI/32+y*.3);
       t[0][p]=noise*10;
       t[1][p]=t[2][p]=Math.sin(y*1.571+.86*wave)*5+noise*12+Math.sin(y*.59+.8*wave)*5;
       t[3][p]=(x+y)%2?6:-5;
       t[4][p]=noise*22+Math.cos(x*.39-y*.59)*4;
-      t[6][p]=noise*7
+      t[6][p]=noise*7;
+      t[7][p]=noise*18+(hash2(x>>1,y>>1)-.5)*22
     }
     return t
   }
@@ -17696,7 +18519,7 @@ function marketModel(id,m){
     }
     var px=r.main.data,depth=r.fDepth,wall=r.wallQ,tex=grain[mat];
     var R=color&255,G=(color>>8)&255,B=(color>>16)&255;
-    var texture=detail&&mat!==5,scale=mat===3?107:78,edge=normal.edge;
+    var texture=detail&&mat!==5&&mat!==8,scale=mat===3?107:mat===7?42:78,edge=normal.edge;
     var lum=Math.min(1,(R+G+B)/215);
     for(var y=lo;y<hi;y++){
       var l=y*4,rr=l+right;
@@ -17737,31 +18560,53 @@ function marketModel(id,m){
     }
     if(far<=near)return;
     r.closest=Math.min(r.closest,close);
-    var d=Math.sqrt(x*x+y*y),lt=visionLight[obj.k]||0;
-    var warmth=lt*fpAir.flicker,fog=fpMist(d),level=Math.min(1.12,1-fpShade(d)+lt*.48);
-    var keyX=.066*fy-.278*fx,keyY=.066*fx+.278*fy;
+    var d=Math.sqrt(x*x+y*y),a=fpAir,solar=a.direct||0;
+    var lt=obj.view?Math.min(1,a.lamp):fpFire(obj.k,pose.x%1,pose.y%1);
+    var warmth=lt*a.flicker,fog=fpMist(d),level=Math.min(1.12,1-fpShade(d)+warmth*.46);
+    var indoors=bid[obj.k]>=0&&!obj.wild;
+    var shade=obj.view||obj.tree||indoors?0:fpGroundShade(r,pose.x,pose.y);
+    var exposure=solar*(indoors?.16:1-shade*(obj.lowPlant?.94:.39));
+    var horizontal=exposure/Math.sqrt(1+(a.elevation||0)*(a.elevation||0));
+    var keyX=((a.sunX||0)*fy-(a.sunY||0)*fx)*horizontal;
+    var keyY=((a.sunX||0)*fx+(a.sunY||0)*fy)*horizontal;
+    var keyZ=horizontal*(a.elevation||0),shine=warmth*.26/Math.max(.8,d);
+    keyX=keyX*.41+shine*eyeX;keyY=keyY*.41+shine*eyeY;
+    keyZ=.161+.21*keyZ;
     var dark=obj.enemy&&obj.kind!=="archer";
     if(obj.view){
-      level=.46+.44*fpAir.day+.11*Math.min(1,fpAir.lamp);fog=0;
-      keyX=-.14;keyY=-.13;warmth=fpAir.lamp?.13*fpAir.flicker:0
+      level=.43+.49*a.day+.18*lt;fog=0;
+      var u=Math.cos(fpAngle),v=Math.sin(fpAngle);
+      keyX=-.073+.16*horizontal*((a.sunY||0)*u-(a.sunX||0)*v);
+      keyY=-.127+.12*horizontal*((a.sunX||0)*u+(a.sunY||0)*v);
+      warmth=lt*.29*a.flicker
+    }else{
+      level*=1-solar*(indoors?.12:.36*shade);
+      if(indoors&&r.aperture&&r.aperture.id===bid[obj.k]){
+        var sun=fpBeam(r,pose.x,pose.y,.78);
+        level+=.27*sun;warmth+=.25*sun
+      }
     }
     for(var i=0;i<faces.length;i++){
-      var side=faces[i],v=side.p,a=v[0];
-      if(a.inactive)continue;
-      var s=(eyeX-a.x)*side.nx+(eyeY-a.y)*side.ny+(fpEye-a.z)*side.nz;
+      var side=faces[i],v=side.p,first=v[0];
+      if(first.inactive)continue;
+      var s=(eyeX-first.x)*side.nx+(eyeY-first.y)*side.ny+(fpEye-first.z)*side.nz;
       if(side.one&&s<=0)continue;
       var poly=close<near?clip(v,f,hz,mid):v;
       if(poly.length<3)continue;
-      var light=(keyX*side.nx+keyY*side.ny+.27*side.nz)*(s<0?-1:1);
-      var strength=level*(.965+light);
+      var light=(keyX*side.nx+keyY*side.ny+keyZ*side.nz)*(s<0?-1:1);
+      var translucent=side.tex===7||side.tex===8;
+      var strength=level*(translucent?.96+.68*light+.31*Math.abs(light):.96+light);
       // Light falls off at the skirting and on the underside of a shelf.
-      var middle=.5*(a.z+v[2].z);
-      if(middle<.48)strength*=.73+middle*.56;
+      var middle=.5*(first.z+v[2].z);
+      if(middle<.48)strength*=translucent?.87+middle*.28:.73+middle*.56;
+      if(obj.tree&&middle<1.72)strength*=.97-.105*solar;
+      if(obj.tree&&middle>1.35&&lt)strength*=1-.17*lt*Math.min(2,middle-1.35);
       if(side.tex===6)strength*=1.10;
       if(side.tex===5)strength=1.1+.10*fpAir.flicker;
       if(obj.actor&&obj.actor.fl>0){strength+=obj.actor.fl*2.8}
       var color=dark?fpColor(side.col,side.tex===5?1.08:strength,Math.max(0,obj.actor.fl||0)*3,
-          side.tex===5?fog*.54:fog*.77):fpColor(side.col,strength,warmth+Math.max(0,obj.actor?obj.actor.fl||0:0)*5,fog);
+          side.tex===5?fog*.54:fog*.77):fpSurface(side.col,strength,warmth+Math.max(0,obj.actor?obj.actor.fl||0:0)*5,fog,
+          exposure*clamp(.68+light,0,1));
       raster(r,poly,side,color,obj.detail)
     }
   }
@@ -17810,6 +18655,7 @@ function marketModel(id,m){
     return .57+.43*Math.min(1,(dx*dx+dy*dy)*23)
   }
   function draw(r,co,si,f,hz){
+    drawLand(r,co,si,f,hz);
     castPeople(r,co,si,f,hz);
     for(var i=0;i<r.items.length;i++)drawModel(r,r.items[i],co,si,f,hz);
     for(var i=0;i<r.people.length;i++){
@@ -17941,13 +18787,73 @@ function marketModel(id,m){
       glint(.036,.025,"#ff130b");glint(.018,.012,"#ff8970")
     }
   }
-  return {prepare:prepare,isometricEnemy:isometricEnemy,draw:draw,mask:mask,shadow:shadow,glow:glow,hands:drawHands}
+  return {prepare:prepare,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,draw:draw,mask:mask,shadow:shadow,glow:glow,hands:drawHands}
 })();
 
 /* First person. All heights and distances are world tiles. The depth buffer is
    perpendicular to the camera plane, including at the edges of a wide view. */
 var fpDepth=new Float32Array(0);
 var fpFocal=1,fpHorizon=1,fpEye=1,fpRoom=null,fpAtlas=null,fpAir={};
+// The solar disk, the exposed faces of the meshes and their cast shadows
+// share one direction in world space. Light and wind never alter sight or AI.
+function fpSeason(a,weather,blood){
+  var h=hourF(),moon=h<4.9||h>=20.6;
+  var phase=moon?((h<4.9?h+24:h)-20.6)/8.3:(h-4.9)/15.7;
+  var angle=phase*Math.PI,height=Math.sin(angle),id=skyId();
+  a.moon=moon;a.sunX=Math.cos(angle);a.sunY=moon?-height:height;
+  a.elevation=.055+(moon?.48:1.025)*height;
+  a.gold=moon||a.cave?0:smoothUnit(height/.105)*(1-smoothUnit((height-.09)/.53))*(1-a.cloud);
+  a.direct=a.cave?0:(moon?.14+.1*height:Math.min(1,a.day*1.55))*(1-a.cloud*.91);
+  a.cool=(1-a.day)*.84+.12*a.cloud;
+  if(!a.cave&&!blood){
+    a.r=Math.min(255,a.r+68*a.gold)|0;
+    a.g=Math.min(255,a.g+21*a.gold)|0;
+    a.b=Math.max(25,a.b+13*(1-a.day)-19*a.gold)|0
+  }
+  var gale=id==="sWind"||id==="sDust",dir=id==="sWind"?skyEvent().dir:1;
+  var time=a.still?0:TM;
+  a.windTime=time*(gale?1.51:weather==="rain"?1.24:1);
+  var bearing=-Math.PI/4+.19*Math.sin(time*.42);
+  a.wx=Math.cos(bearing)*dir;a.wy=Math.sin(bearing)*dir;
+  // Keep phase fixed in world space when the wind veers. Otherwise
+  // a small turn would whip trees near the far map edge back and forth.
+  a.travel=Math.SQRT1_2*dir;
+  a.gust=gale?.91:weather==="rain"?.48:.17;
+  a.wind=a.cave||a.still?0:(gale?.173:id==="sRain"?.132:weather==="rain"?.109:weather==="fog"?.043:.083)
+}
+// Bind a soft halo to the actual fuel and line-of-sight map. Keep the
+// receiving cell authoritative at doors, so light cannot bleed through walls.
+function fpFire(k,fx,fy){
+  var here=visionLight[k]||0;
+  if(!here)return 0;
+  var x=fx<.5?-1:1,y=fy<.5?-MW:MW;
+  var u=Math.abs(fx-.5),v=Math.abs(fy-.5);
+  var a=visionLight[k+x]||0,b=visionLight[k+y]||0,c=visionLight[k+x+y]||0;
+  var upper=here+((a||here)-here)*u;
+  var lower=(b||here)+((c||b||a||here)-(b||here))*u;
+  return upper+(lower-upper)*v
+}
+// Warmer sunlit surfaces and softer skylight in shadow. Preserve ember,
+// eye and sign colours by keeping this separate from the unlit palette.
+function fpSurface(p,level,warm,fog,exposure){
+  var a=fpAir,inv=1-fog,cool=(a.cool||0)*(1-Math.min(1,warm));
+  var gold=(a.gold||0)*exposure,shade=(1-exposure)*a.day;
+  var r=((p&255)*level*(1+.22*gold-.19*cool-.085*shade)+warm*45)*inv+a.r*fog;
+  var g=(((p>>>8)&255)*level*(1-.044*gold-.032*cool)+warm*14)*inv+a.g*fog;
+  var b=(((p>>>16)&255)*level*(1-.28*gold+.31*cool+.16*shade)+cool*4)*inv+a.b*fog;
+  return fpRGB(r,g,b)
+}
+function fpGroundShade(r,x,y){
+  var grid=r.cast;if(!grid||!fpAir.direct)return 0;
+  var u=(x-grid.x)*grid.scale,v=(y-grid.y)*grid.scale,n=grid.w;
+  if(u<1||u>=n-1||v<1||v>=n-1)return 0;
+  var j=(v|0)*n+(u|0),shade=grid.data;
+  var edge=Math.min(u,n-u,v,n-v);
+  u-=u|0;v-=v|0;
+  var amount=(shade[j]+u*(shade[j+1]-shade[j]))*(1-v)+(shade[j+n]+u*(shade[j+n+1]-shade[j+n]))*v;
+  return amount*Math.min(1,edge*.04)
+}
+
 function fpShade(d){
   var a=fpAir,near=Math.max(0,1-d/(a.lamp||3.9));
   return clamp(.04+d*.016+(1-a.day)*(.67-near*(a.lamp?.67:.28))+(a.inside?.08:0),.03,.94)
@@ -18150,60 +19056,144 @@ function fpSkyline(){
   }
   return {ridge:ridge,town:town,stars:stars}
 }
-function fpBackdrop(w,h,hz,f,co,si){
-  var sky=fpRoom.sky,vista=fpAtlas.vista,a=fpAir,daylight=a.day,hour=hourF(),mist=a.cloud;
-  var sunset=(1-Math.abs(daylight*2-1))*(1-mist),blue=daylight*(1-mist*.68);
-  var base=Math.ceil(hz),dark=(1-mist)*(1-daylight);
-  for(var y=0;y<base;y++){
-    var grad=y/hz;
-    var top=fpRGB(8+blue*69+mist*76+grad*(12+daylight*167)+sunset*104,
-      15+blue*135+mist*69+grad*(12+daylight*65)+sunset*32,
-      33+blue*155+mist*55+grad*(16+daylight*17)-sunset*9);
-    if(mist)top=fpColor(top,1,0,mist*(.42+.55*grad));
-    sky.fill(top,y*w,(y+1)*w)
+// A small, seamless panorama of cloud strokes. Its single channel records
+// the lit edges and shaded bellies of each bank, coloured at the current hour.
+function fpCloudBanks(){
+  var rnd=mulberry(9047),w=1536,h=228,field=new Uint8Array(w*h);
+  function daub(cx,z,rx,rz,tilt,shade,shine){
+    for(var i=Math.ceil(cx-rx);i<cx+rx;i++){
+      var u=(i-cx)/rx,span=rz*Math.sqrt(1-u*u),base=z+u*tilt;
+      var start=Math.max(0,Math.ceil(base-span)),end=Math.min(h,Math.ceil(base+span));
+      var index=((i+w)%w)*h;
+      for(var j=start;j<end;j++){
+        var v=shade+shine*(.5+.5*(j-base)/rz-.12*u);
+        if(field[index+j]<v)field[index+j]=Math.min(255,v)
+      }
+    }
   }
-  if(dark>.25)for(var star of vista.stars){
+  for(var b=0;b<42;b++){
+    var x=(b+rnd())*w/42,z=b<24?17+rnd()*54:71+rnd()*119;
+    var size=(.58+rnd()*.74)*(z<45?.69:1),span=size*(24+50*rnd());
+    var rise=size*(6+16*rnd()),slant=(rnd()-.5)*span*.1;
+    // Tapered strands of cirrus and a soft edge under the cloud.
+    for(var i=0;i<8;i++){
+      var offset=2*rnd()-1;
+      daub(x+span*offset,z+slant*offset+rise*(rnd()-.52),
+        span*(.16+rnd()*.64),.55+size*rnd()*1.22,slant*.5,8+rnd()*20,0)
+    }
+    if(b%4===0)continue;
+    daub(x,z,span,rise*.21,slant,33,24);
+    var crown=(rnd()-.5)*.9;
+    for(var i=0;i<18;i++){
+      var u=2*rnd()-1,r=.55+.45*rnd();
+      var height=rise*r*(.24+.94*Math.max(0,1-1.3*Math.abs(u-crown)));
+      var y=z+slant*u+height*.4,px=x+span*u*.91;
+      daub(px,y,height*(.65+rnd()*.68),height*.61,0,43+rnd()*40,115);
+      daub(px-height*.2,y+height*.7,height*.67,height*.34,.5,127,108);
+      daub(px+height*.65,y+height*.44,height*.39,height*.31,0,100,107);
+      daub(px+span*.07,z+slant*u+height*.14,span*.26,height*.09,slant*.25,95+rnd()*55,0)
+    }
+  }
+  return {field:field,inks:new Uint32Array(256)}
+}
+function fpBackdrop(w,h,hz,f,co,si){
+  var sky=fpRoom.sky,vista=fpAtlas.vista,a=fpAir,daylight=a.day,mist=a.cloud;
+  var banks=vista.clouds||(vista.clouds=fpCloudBanks());
+  var field=banks.field,inks=banks.inks,base=Math.ceil(hz),dark=(1-mist)*(1-daylight);
+  var gold=a.gold*(1-mist),blood=bloodNight(),moon=a.moon;
+  var rain=mist>.8,veil=rain?.84:mist*.96;
+  function tint(n,d,g,b){
+    var color=n+(d-n)*daylight;
+    color+=(g-color)*gold;
+    return blood?b:color
+  }
+  // Elevation, rather than the screen edge, sets the horizon gradient.
+  var tr=tint(4,27,65,17),tg=tint(9,87,54,8),tb=tint(27,162,93,22);
+  var mr=tint(13,93,209,53),mg=tint(29,169,110,14),mb=tint(59,212,101,31);
+  var er=tint(43,238,255,123),eg=tint(60,236,209,29),eb=tint(79,214,129,28);
+  for(var y=0;y<base;y++){
+    var q=(hz-y-.5)/f,deep=clamp((q-.1)*.99,0,1),haze=1/(1+q*6.8+q*q*32);
+    var r=(mr+(tr-mr)*deep)*(1-haze)+er*haze;
+    var g=(mg+(tg-mg)*deep)*(1-haze)+eg*haze;
+    var b=(mb+(tb-mb)*deep)*(1-haze)+eb*haze;
+    if(mist){
+      var gray=(rain?.43:.71)+haze*.36-deep*.26;
+      r+=(a.r*gray-r)*veil;g+=(a.g*gray-g)*veil;b+=(a.b*gray-b+daylight*17)*veil
+    }
+    sky.fill(fpRGB(r,g,b),y*w,(y+1)*w)
+  }
+  if(dark>.4)for(var star of vista.stars){
     var d=star.x*co+star.y*si;
     if(d<.7)continue;
     var x=(w*.5+(star.y*co-star.x*si)*f/d)|0,y=(hz-f*star.z/d)|0;
     if(y<0||x<0||x>=w)continue;
-    var m=(54+star.mag*141)*dark;
-    sky[y*w+x]=fpRGB(m*.9,m,m+18)
+    var m=(48+star.mag*149)*(dark-.4)*1.52;
+    var p=sky[y*w+x];
+    sky[y*w+x]=fpRGB((p&255)+m*.96,((p>>>8)&255)+m,((p>>>16)&255)+m*1.02)
   }
-  var sunAngle=2*Math.PI*((hour-6)/24),lightAngle=daylight>.5?sunAngle:sunAngle+Math.PI;
-  var ux=Math.cos(lightAngle),uy=Math.sin(lightAngle),sunUp=.04+.62*Math.abs(uy);
-  var align=ux*co+uy*si,shine=align>.5&&mist<.75;
-  var sx=w*.5+(uy*co-ux*si)*f/align,sy=hz-f*sunUp;
-  var haze=fpRGB(a.r*(.76+.19*mist),a.g*(.84+.14*mist),a.b*(.91+.07*mist));
-  var near=fpRGB(a.r*(.54+.36*mist),a.g*(.62+.27*mist),a.b*(.72+.22*mist));
-  // Lose distant rooftops in the same haze as the far edge of the road.
+  var br=tint(21,183,139,42),bg=tint(33,205,76,15),bb=tint(55,214,92,25);
+  var dr=tint(38,255,255,114)-br,dg=tint(51,253,191,40)-bg,db=tint(72,230,122,40)-bb;
+  for(var i=1;i<256;i++){
+    var hi=i<32?.84:Math.floor((i-32)/26)/8;
+    var opacity=i<32?i*.012:.38+.43*hi;
+    var shade=(1-veil*.71)*(rain?1.3:1);
+    inks[i]=(opacity*shade*255<<24)|((bb+db*hi)<<16)|((bg+dg*hi)<<8)|(br+dr*hi)
+  }
+  // Sun and moon sit at the same azimuth and altitude as the cast shadows.
+  var align=Math.max(.001,a.sunX*co+a.sunY*si),shine=align>.44&&!rain;
+  var sx=w*.5+(a.sunY*co-a.sunX*si)*f/align,sy=hz-f*a.elevation/align;
+  var size=moon?.036:.031+.009*gold,glow=(moon?.29:.44+gold*.23)/Math.max(.6,align);
+  var phase=(day()+2+hourF()/24)%29/29*Math.PI*2,lit=Math.cos(phase);
+  var discR=255,discG=moon?231:254,discB=moon?255:214-gold*32;
+  if(blood){discG=72;discB=49}
+  var ridge=fpRGB(a.r*(.76+.19*mist),a.g*(.84+.14*mist),a.b*(.91+.07*mist));
+  var town=fpRGB(a.r*(.54+.36*mist),a.g*(.62+.27*mist),a.b*(.72+.22*mist));
   var limit=Math.ceil(f*.105),bands=fpRoom.ridgeColors;
   for(var i=0;i<limit;i++){
-    var veil=(1-i/limit);
-    bands[i]=fpColor(near,1,0,veil*veil)
+    var v=1-i/limit;
+    bands[i]=fpColor(town,1,0,v*v)
   }
+  var drift=a.still?0:TM*(rain?3:.64);
   for(var x=0;x<w;x++){
-    var n=(x-w/2)/f,heading=Math.atan2(si+n*co,co-n*si);
+    var n=(x+.5-w/2)/f,heading=Math.atan2(si+n*co,co-n*si);
     var col=(1536+heading*1536/Math.PI|0)%3072;
-    var farY=Math.max(0,Math.round(hz-f*vista.ridge[col]/489)),nearY=Math.max(0,Math.round(hz-f*vista.town[col]/489));
-    if(shine&&Math.abs(x-sx)<f*.18){
-      var dx=(x-sx)/f;
-      for(var y=Math.max(0,sy-f*.18|0);y<Math.min(base,sy+f*.18);y++){
-        var dy=(y-sy)/f,sun=dx*dx+dy*dy;
-        if(sun>.032)continue;
-        var p=sky[y*w+x];
-        if(sun<.0012)p=daylight>.5?0xffe0faff:0xfffbdcca;
-        else{
-          var val=1-sun/.032,light=val*val*(1-mist);
-          p=fpRGB((p&255)+85*light,((p>>>8)&255)+51*light,((p>>>16)&255)+23*light)
+    var farY=Math.max(0,Math.round(hz-f*vista.ridge[col]/489));
+    var nearY=Math.max(0,Math.round(hz-f*vista.town[col]/489));
+    if(shine&&Math.abs(x-sx)<f*glow){
+      var ux=(x+.5-sx)/f,dx=ux*align*align;
+      for(var y=Math.max(0,sy-f*glow|0);y<Math.min(base,sy+f*glow);y++){
+        var uy=(y+.5-sy)/f,dy=uy*align;
+        var fade=1-(ux*ux+uy*uy)/(glow*glow);
+        if(fade<=0)continue;
+        var rad=(dx*dx+dy*dy)/(size*size);
+        var p=sky[y*w+x],R=p&255,H=(p>>>8)&255,B=(p>>>16)&255;
+        var halo=(.69/(1+rad*.087)+.31/(1+rad*.012))*fade*fade*(3-2*fade)*(1-mist);
+        var disk=clamp((1-rad)*size*f,0,1)*(1-mist);
+        if(moon&&!blood&&disk){
+          var edge=(phase<Math.PI?dx:-dx)/size+lit*Math.sqrt(Math.max(0,1-(dy/size)*(dy/size)));
+          disk*=.11+.89*clamp(.5+edge*size*f,0,1)
         }
-        sky[y*w+x]=p
+        var boost=halo*(moon?.28:1);
+        var red=R+(discR-R)*disk+(moon?54:178)*boost;
+        var green=H+(discG-H)*disk+(moon?104:114)*boost;
+        var blue=B+(discB-B)*disk+(moon?170:56-42*gold)*boost;
+        sky[y*w+x]=fpRGB(red,green,blue)
       }
     }
-    for(var y=farY;y<nearY;y++)sky[y*w+x]=haze;
-    for(var y=nearY;y<base;y++)sky[y*w+x]=base-y>limit?near:bands[base-y-1]
+    var az=(heading*244.462+768+drift)|0,index=(az%1536)*228;
+    var step=244/(f*Math.sqrt(1+n*n)),start=Math.max(0,Math.ceil(hz-.5-227/step));
+    var v=(hz-.5-start)*step;
+    for(var y=start,j=y*w+x;y<farY;y++,j+=w,v-=step){
+      var s=field[index+(v|0)];if(!s)continue;
+      var c=inks[s],opacity=c>>>24,p=sky[j],inv=256-opacity;
+      sky[j]=0xff000000|((((c&0xff00ff)*opacity+(p&0xff00ff)*inv)>>>8)&0xff00ff)|
+        ((((c&65280)*opacity+(p&65280)*inv)>>>8)&65280)
+    }
+    for(var y=farY;y<nearY;y++)sky[y*w+x]=ridge;
+    for(var y=nearY;y<base;y++)sky[y*w+x]=base-y>limit?town:bands[base-y-1]
   }
 }
+
 function fpWallTex(k,s,closed){
   var b=BL[bid[k]],atlas=fpAtlas;
   if(s===THICK)return atlas.hedge;
@@ -18249,8 +19239,11 @@ function fpCast(room,co,si,f,hz){
       var unit=f/Math.max(.015,d),y0=hz-(wall-fpEye)*unit,y1=hz+fpEye*unit;
       var start=Math.max(0,Math.round(y0)),end=Math.min(h,Math.round(y1));
       var py=200/(y1-y0),row=(start+.5-y0)*py;
-      var prev=k-(side?ix:iy*MW),lit=visionLight[prev]||0;
-      var strength=(1-fpShade(d))*(side?.88:1.08);
+      var prev=k-(side?ix:iy*MW);
+      var lit=fpFire(prev,side?.5:across,side?across:.5);
+      var facing=side?-ix*fpAir.sunX:-iy*fpAir.sunY;
+      var exposure=Math.max(0,facing)*fpAir.direct;
+      var strength=(1-fpShade(d))*(.91+.27*exposure+Math.min(0,facing)*.14*fpAir.direct);
       // Soften inside corners where two walls meet.
       if(across<.44||across>.56){
         var adjacent=prev+(across<.5?-1:1)*(side?MW:1);
@@ -18260,11 +19253,10 @@ function fpCast(room,co,si,f,hz){
         }
       }
       var interior=bid[prev]>=0&&bid[prev]===bid[k];
-      if(!interior&&light>.4&&side===true)strength*=dx<0?.95:1.12;
-      if(interior&&type===WALL)strength*=.96;
+      if(interior&&type===WALL){strength*=.95;exposure*=.23}
       var warm=lit*fpAir.flicker;
       if(type===WIN)warm+=.23*light;
-      strength=Math.min(1.08,strength+lit*.51);
+      strength=Math.min(1.14,strength+lit*.55*fpAir.flicker);
       var fog=fpMist(d);
       if(!closed){
         var item=room.frames[room.count]||(room.frames[room.count]={});
@@ -18277,7 +19269,8 @@ function fpCast(room,co,si,f,hz){
       for(var y=start;y<end;y++,j+=w,row+=py){
         var v=row|0,p=tex[v*80+col];
         var occl=v<12?.76+.02*v:v>176?1-.011*(v-176):1;
-        pix[j]=fpColor(p,strength*occl,warm,fog)
+        var falloff=1-Math.min(.49,Math.abs(v-114)*.0046)*lit;
+        pix[j]=fpSurface(p,strength*occl*falloff,warm*falloff,fog,exposure)
       }
       top=start;bottom=end;depth=d;break
     }
@@ -18316,26 +19309,39 @@ function fpFrames(distance){
   cx.restore();
   for(var j=low*w+start;j<high*w+start;j+=w)data.fill(0,j,j+width)
 }
-// Sunlight entering a window spans several floor tiles; projected openings
-// use the same boards and covers as enemy visibility. Scanned once per frame.
+// Project light through the openings of the current room. A shutter, a
+// board or a closed door blocks the same opening that it blocks for sight.
 function fpDaylight(r){
+  var a=fpAir,b=BL[bid[I(fpX|0,fpY|0)]];
   if(r.sun.length!==NT)r.sun=new Int32Array(NT);
-  r.sun.fill(0);
-  if(!fpAir.inside||fpAir.cave||fpAir.day<.15)return;
-  var b=BL[bid[I(fpX|0,fpY|0)]];
-  if(!b)return;
-  function beam(x,y,ux,uy){
-    var k=I(x,y),s=st[k],win=s===WIN||s===WINB;
-    if(!win&&s!==DOORO&&s!==DOORB||opaque(k)||barLv(k))return;
-    for(var j=1;j<4;j++){
-      var a=x+ux*j,c=y+uy*j,t=I(a,c);
-      if(a<=b.x0||c<=b.y0||a>=b.x1||c>=b.y1||opaque(t))return;
-      r.sun[t]=(ux!==0?8:0)+(win?4:0)+j
-    }
+  r.sun.fill(0);r.aperture=null;
+  if(!a.inside||a.cave||a.day<.09||!b)return;
+  var mask=r.sun;
+  function opening(x,y){
+    var k=I(x,y),s=st[k];
+    if(opaque(k)||barLv(k))return;
+    mask[k]=s===WIN?3:s===WINB?2:s===DOORO||s===DOORB?1:0
   }
-  for(var x=b.x0+1;x<b.x1;x++){beam(x,b.y0,0,1);beam(x,b.y1,0,-1)}
-  for(var y=b.y0+1;y<b.y1;y++){beam(b.x0,y,1,0);beam(b.x1,y,-1,0)}
+  var x=a.sunX>=0?b.x1:b.x0,y=a.sunY>=0?b.y1:b.y0;
+  for(var j=b.y0+1;j<b.y1;j++)opening(x,j);
+  for(var i=b.x0+1;i<b.x1;i++)opening(i,y);
+  r.aperture={id:b.id,x:x,y:y,planeX:x+(a.sunX<0?1:0),planeY:y+(a.sunY<0?1:0),
+    rx:1/(a.sunX||1e-9),ry:1/(a.sunY||1e-9)}
 }
+function fpBeam(r,px,py,z){
+  var w=r.aperture,a=fpAir;
+  if(!w)return 0;
+  var x=(w.planeX-px)*w.rx,y=(w.planeY-py)*w.ry,range=Math.min(x,y);
+  if(range<0||range>8)return 0;
+  var across=x<y?py+range*a.sunY:px+range*a.sunX;
+  var k=x<y?I(w.x,across|0):I(across|0,w.y),open=r.sun[k];
+  if(!open)return 0;
+  var u=across-(across|0),height=range*a.elevation+z;
+  var edge=Math.min(u-.10,.90-u,open>1?Math.min(height-.69,1.93-height):2.18-height);
+  if(open===3)edge=Math.min(edge,Math.abs(u-.27)-.021,Math.abs(u-.50)-.021,Math.abs(u-.735)-.021);
+  return clamp(.5+edge*24,0,1)*a.direct*(1-.07*range)
+}
+
 function fpPlanes(r,co,si,f,hz){
   var w=r.w,h=r.h,data=r.main.data,cave=fpAir.cave,daylight=fpAir.day;
   var left=r.top,right=r.bottom,atlas=fpAtlas;
@@ -18353,7 +19359,8 @@ function fpPlanes(r,co,si,f,hz){
       }
       var tx=px|0,ty=py|0,k=ty*MW+tx,interior=bid[k]>=0;
       var fx=px-tx,fy=py-ty,u=(80*fx)|0,v=(80*fy)|0;
-      var intensity=ad,lit=(visionLight[k]||0),warm=lit*fpAir.flicker;
+      var intensity=ad,lit=fpFire(k,fx,fy),warm=lit*fpAir.flicker;
+      var direct=fpAir.direct,shade=0,exposure=0,crop=null,sparkle=0;
       var s=st[k],floor=fl[k],tex;
       if(ceil){
         if(!interior&&!cave){data[j]=r.sky[j];continue}
@@ -18372,17 +19379,38 @@ function fpPlanes(r,co,si,f,hz){
           if(st[k+(fy<.5?-MW:MW)])edge+=Math.max(0,Math.abs(fy-.5)-.12);
           intensity*=.80-edge*.72
         }
-        else if(s===TREE||s===FURN||s===BUSH)intensity*=.73;
-        if(floor===WATER&&!fpAir.still)u=(u+Math.floor(4*Math.sin(TM*1.7+fy*4))+80)%80;
-        var beam=r.sun[k];
-        if(beam){
-          var along=(beam&8)?fy:fx,pass=along>.08&&along<.92&&(!(beam&4)||along%.23>.045);
-          if(pass){var sun=daylight*(1-fpAir.cloud)*(.6-(beam&3)*.14);intensity+=sun;warm+=sun*1.3}
+        else{
+          shade=fpGroundShade(r,px,py);
+          exposure=direct*(1-shade);
+          intensity*=1+.115*direct-.49*shade*direct;
+          if(s===TREE||s===FURN||s===BUSH||s===ROCK||s===STUMP){
+            var tx0=fx-.5,ty0=fy-.5;
+            intensity*=.54+.46*Math.min(1,(tx0*tx0+ty0*ty0)*(s===TREE?5.8:4))
+          }
+          if(floor===WATER){
+            var time=fpAir.still?0:TM;
+            var ripple=Math.sin(time*1.84+py*6+px*.54)+.6*Math.sin(px*10-py*4-time*2.3);
+            u=(u+Math.floor(3*ripple)+80)%80;
+            var rx=(px-fpX)/d,ry=(py-fpY)/d;
+            var across=rx*fpAir.sunY-ry*fpAir.sunX;
+            if(rx*fpAir.sunX+ry*fpAir.sunY>0){
+              sparkle=Math.max(0,1-9*across*across-Math.abs(fpEye/d-fpAir.elevation)*1.4)*
+                Math.max(0,ripple-.19)*(1-fpAir.cloud)*(1-shade)*.74
+            }
+          }
+          crop=G.ev.grow&&G.ev.grow[k];
+          if(crop||floor===FIELD&&FG[k+"b"]>G.T)tex=atlas[DIRT]
+        }
+        if(interior&&r.aperture&&r.aperture.id===bid[k]){
+          exposure=fpBeam(r,px,py,0);
+          intensity+=exposure*.56;warm+=exposure*.54
         }
       }
       if(!ceil&&r.shadows[k])intensity*=fpFurniture.shadow(r.shadows[k],px,py);
       var p=tex[v*80+u];
-      data[j]=fpColor(p,Math.min(1.2,intensity+.44*lit),warm,fog)
+      if(crop)intensity*=(crop.water&&!crop.dead?.53:.76)*(Math.abs(fy*3%1-.5)>.42?.82:1);
+      if(sparkle>0)p=fpRGB((p&255)+220*sparkle,(p>>8&255)+164*sparkle,(p>>16&255)+126*sparkle);
+      data[j]=fpSurface(p,Math.min(1.22,intensity+.46*warm),warm,fog,exposure)
     }
   }
 }
@@ -18450,15 +19478,18 @@ function fpWorld(){
   var pitch=typeof fpPitch==="number"?fpPitch:0;
   fpHorizon=clamp((hide?.46:.405)+pitch,.045,.86)*CH;
   var r=fpRoom,f=fpFocal*w/CW,hz=fpHorizon*h/CH,co=Math.cos(fpAngle),si=Math.sin(fpAngle);
+  fpSeason(a,weather,blood);
   if(!cave)fpBackdrop(w,h,hz,f,co,si);
   fpDaylight(r);fpCast(r,co,si,f,hz);
-  fpFurniture.prepare(r,co,si,f);fpPlanes(r,co,si,f,hz);
+  fpFurniture.prepare(r,co,si,f);
+  fpFurniture.prepareLand(r,co,si,f,hz);fpFurniture.castLand(r);
+  fpPlanes(r,co,si,f,hz);
   fpFurniture.draw(r,co,si,f,hz);fpPanelDraw(r.main);fpFurniture.glow(r);
   if(weather==="rain"&&!cave&&!still)fpRain(co,si)
 }
 
 
-/* Natural scenery and loose items remain illustrated. */
+/* Loose items, landmarks and event markers use illustrated cards. */
 var fpSprites=(function(){
   var ink,ship,props;
   var fixtures="chest open wchest holy cavebox jar jug bed shelf smith carp scrollbox table bench anvil logs oven mill press campfire menorah well barrel dry stall0 stall1 stall2 bundle cart camel stash rock stump rocks bush briar bloom cypress thick wild fig figBare olive oliveBare pomeg pomegBare vine vineBare date dateBare oak pine amber elm cedar golden wardrobe".split(" ");
@@ -18585,27 +19616,7 @@ var fpSprites=(function(){
       var p=place(t,"card",size,cue);if(!p)return;
       p.art=art;p.anchor=anchor;return p
     }
-    function object(o,t,k,x,y){
-      var id=t,v=hash2(x,y),tree=t==="ftree"||t===TREE;
-      if(o){
-        if(t!=="ftree")return;
-        id=o.k+(o.rp<=G.T?"":"Bare")
-      }else if(t===TREE)id=propTrees[(hash2(x+8,y+36)*propTrees.length)|0];
-      else if(t===BUSH)id=v<.42?"bush":v<.78?"briar":"bloom";
-      else if(t===ROCK)id=v<.5?"rock":"rocks";
-      else if(t===STUMP)id="stump";
-      else return;
-      var p=add(x+.5,y+.5,tree?1.67:1.14);if(!p)return;
-      p.id=id;p.size=tree?1.13+.23*v:1
-    }
-    var i,k,u,x,y;
-    for(y=Math.max(0,(fpY|0)-near);y<Math.min(MH,(fpY|0)+near+1);y++){
-      for(x=Math.max(0,(fpX|0)-near);x<Math.min(MW,(fpX|0)+near+1);x++){
-        k=I(x,y);var t=st[k];
-        if(t===FURN){u=OB[oid[k]];if(u)object(u,u.t,k,x,y)}
-        else if(t>=TREE&&t<=STUMP||t===BUSH)object(null,t,k,x,y)
-      }
-    }
+    var i;
     for(i=0;i<fpRoom.people.length;i++){
       var who=fpRoom.people[i];
       if(!who.cue||who.lying||who.distance<1.55)continue;
@@ -18649,10 +19660,6 @@ var fpSprites=(function(){
           var lamb=tr.lamb;
           card(lamb,drawLamb(lamb.x,lamb.y,(lamb.dir||0)-fpAngle,lamb.walk,true),1.21,.66,"#ffefab")
         }
-      }
-      if(ev.grow)for(var cell in ev.grow){
-        var crop=ev.grow[cell],n=+cell;
-        place({x:n%MW+.5,y:(n/MW|0)+.5},crop.dead?"briar":"bloom",.6+Math.min(.5,crop.done/growGoal(n,crop.id)*.5))
       }
       var dock=harbourSpot();
       if(hyp(dock.x-fpX,dock.y-fpY)<near+3){
