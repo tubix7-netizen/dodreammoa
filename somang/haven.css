@@ -54,9 +54,27 @@ img{-webkit-user-drag:none}
 .levelBadge i{display:block;height:.42em;border-radius:1em;background:#eedfbf;overflow:hidden}
 .levelBadge u{display:block;height:100%;background:linear-gradient(90deg,#9be05f,#4aa52b);border-radius:1em;transition:width .6s}
 
-#mapWrap{position:relative;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:contain}
+#mapArea{position:relative;flex:1;min-height:0;display:flex}
+#mapWrap{position:relative;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:none;overscroll-behavior:contain}
 #mapWrap::-webkit-scrollbar{display:none}
-#map{position:relative;height:100%;aspect-ratio:2/1;min-width:100%}
+#map{position:relative;z-index:0;height:100%;aspect-ratio:2/1;min-width:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+/* Dream, walked by the player. One cell of the trot sheet; the feet sit at 92.8% of it. */
+#hero{position:absolute;width:7.6%;aspect-ratio:1;transform:translate(-50%,-92.8%);pointer-events:none}
+#hero .spr{position:absolute;inset:0;background-size:1000% 700%;background-repeat:no-repeat;transform:scaleX(var(--face,1));filter:drop-shadow(0 .25em .2em #3a2a1040)}
+#hero .spr.hop{animation:heroHop .45s cubic-bezier(.3,.6,.4,1)}
+@keyframes heroHop{30%{translate:0 -14%}55%{translate:0 0}70%{translate:0 -5%}}
+#hero .shadow{position:absolute;left:28%;right:28%;bottom:3%;height:9%;border-radius:50%;background:radial-gradient(#2a1a0a55,#2a1a0a00 70%)}
+.heroHeart{position:absolute;left:50%;top:6%;z-index:2;font-style:normal;font-weight:1000;font-size:clamp(14px,2.2vh,22px);color:#ff4f86;white-space:nowrap;
+  -webkit-text-stroke:.15em #fff;paint-order:stroke fill;pointer-events:none;animation:heroHeart 1.1s ease-out forwards}
+.walker .heroHeart{top:-10%}
+@keyframes heroHeart{0%{opacity:0;transform:translate(-50%,0) scale(.4)}20%{opacity:1;transform:translate(-50%,-40%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+.heroMark{position:absolute;width:3.2%;aspect-ratio:2.2/1;border-radius:50%;border:.2em solid #fff8;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;z-index:1}
+.heroMark.on{animation:heroMark .9s ease-out forwards}
+@keyframes heroMark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}60%{opacity:.9;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+.stick{position:fixed;z-index:70;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#fff3;box-shadow:inset 0 0 0 3px #fffc,0 .2em .6em #0003;pointer-events:none;display:grid;place-items:center}
+.stick[hidden]{display:none}
+.stick i{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe9b0 60%,#f2b84a);box-shadow:0 .15em .3em #0004}
+button.who.shepherd{pointer-events:auto}
 #land{position:absolute;inset:0;background:url(art/squarepark.webp) center/100% 100%;--heal:0;
   filter:saturate(calc(.18 + .82*var(--heal))) sepia(calc(.62 - .62*var(--heal))) brightness(calc(.88 + .12*var(--heal))) hue-rotate(calc(-12deg + 12deg*var(--heal)));transition:filter 1.6s}
 #land::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#d9b77a00 25%,#b98a4e 100%),linear-gradient(#e9cf9d,#caa36a);mix-blend-mode:multiply;opacity:calc(.55 - .55*var(--heal));transition:opacity 1.6s}
@@ -281,6 +299,11 @@ button.who{pointer-events:auto;padding:0}
 .workDone .best{color:#b5470f}
 
 @media (orientation:landscape) and (max-height:520px){
+  #title{display:grid;grid-template-columns:auto auto;grid-template-areas:"logo dream" "line dream" "btns dream";align-content:center;justify-content:center;align-items:center;column-gap:2.4em;row-gap:.6em}
+  #title h1{grid-area:logo;width:min(46vw,90vh)}
+  #title .titleLine{grid-area:line;font-size:15px}
+  #title .titleDream{grid-area:dream;width:min(26vw,50vh)}
+  #title .titleButtons{grid-area:btns}
   #hud{flex-wrap:nowrap}.resBar{order:0;flex:1 1 auto}
   #dock{grid-template-columns:1fr auto;align-items:center}
   #dock>*{width:auto;margin:0}

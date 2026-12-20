@@ -9,7 +9,7 @@
 <link rel="icon" href="art/hero.webp">
 <link rel="preload" href="art/logo.webp?v=7" as="image">
 <link rel="preload" href="art/squarepark.webp" as="image">
-<link rel="stylesheet" href="haven.css?v=efb7ee50">
+<link rel="stylesheet" href="haven.css?v=901a6221">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -32,8 +32,10 @@
       <button class="levelBadge" id="levelBadge" data-act="levels"><b id="levelNo">1</b><span id="levelName">메마른 땅</span><i><u id="levelFill"></u></i></button>
       <button class="iconBtn" data-act="settings" aria-label="설정">⚙️</button>
     </header>
-    <div id="mapWrap">
-      <div id="map"><div id="land"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div></div>
+    <div id="mapArea">
+      <div id="mapWrap">
+        <div id="map"><div id="land"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div></div>
+      </div>
       <button id="harvestAll" data-act="harvest" hidden></button>
     </div>
     <footer id="dock">
@@ -69,6 +71,7 @@
 <script src="haven-data.js?v=68d07b1a"></script>
 <script src="effects.js?v=30666643"></script>
 <script src="haven-work.js?v=d8257a37"></script>
-<script src="haven.js?v=47fd5027"></script>
+<script src="haven-hero.js?v=d037a675"></script>
+<script src="haven.js?v=aa231c78"></script>
 </body>
 </html>

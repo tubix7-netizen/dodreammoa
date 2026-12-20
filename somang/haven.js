@@ -33,7 +33,7 @@
  const PLACES=[...LOTS,...SPOTS];
  const DECOR=id=>!BUILD[id].make||!Object.keys(BUILD[id].make).length&&BUILD[id].life<=10&&!BUILD[id].by&&BUILD[id].by!==0&&!BUILD[id].guide&&!BUILD[id].final&&BUILD[id].art[0].startsWith('deco')||BUILD[id].art[0].startsWith('festival');
 
- let S=null,sound=()=>{},soundOn=true,lastToast=0;
+ let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
  function fresh(){
    const res={};RES.forEach(r=>res[r.id]=0);
    res.wood=6;res.stone=4;
@@ -194,7 +194,7 @@
    setTimeout(()=>talk([['guide0','몽실',STORY.levels[9]],['hero','드림',STORY.ending]],()=>render(),'천국 같은 마을'),900);
  }
  function levelUp(from,to){
-   sound('win');celebrate(innerWidth/2,innerHeight*.35,180);
+   hero?.cheer();sound('win');celebrate(innerWidth/2,innerHeight*.35,180);
    const opened=Object.keys(BUILD).filter(id=>BUILD[id].level===to&&!BUILD[id].guide).map(id=>BUILD[id].name);
    const land=PLACES.filter(p=>p.lv===to).length;
    const extra=(opened.length?'<p class="opened">새로 지을 수 있어요: <b>'+opened.join(', ')+'</b></p>':'')+(land?'<p class="opened">땅이 넓어졌어요: 빈터 '+land+'곳</p>':'');
@@ -238,9 +238,9 @@
    const h=[];
    PLACES.forEach((pl,i)=>{
      const p=S.places[i],open=pl.lv<=lv;
-     const style='left:'+pl.x+'%;top:'+pl.y+'%';
+     const style='left:'+pl.x+'%;top:'+pl.y+'%;z-index:'+Math.round(pl.y*10);
      if(!p){
-       if(open)h.push('<button class="lot empty'+(pl.big?'':' small')+'" style="'+style+'" data-act="lot" data-i="'+i+'" aria-label="빈터"><i>+</i></button>');
+       if(open)h.push('<button class="lot empty'+(pl.big?'':' small')+'" style="'+style+'" data-act="lot" data-i="'+i+'" data-x="'+pl.x+'" data-y="'+pl.y+'" aria-label="빈터"><i>+</i></button>');
        else if(pl.big)h.push('<span class="lot locked" style="'+style+'" aria-hidden="true"></span>');
        return;
      }
@@ -251,19 +251,18 @@
      const r=ready(p),n=Object.values(r).reduce((a,b)=>a+b,0);
      const bubble=n?'<span class="ripe">'+img(resGem(Object.keys(r)[0]))+'+'+n+'</span>':'';
      const lvTag=p.lv>1?'<small class="lvTag">'+p.lv+'</small>':'';
-     h.push('<button class="lot built'+cls+'" style="'+style+'" data-act="place" data-i="'+i+'" aria-label="'+name+'">'+img(pic,'bld')+bubble+lvTag+'</button>');
+     h.push('<button class="lot built'+cls+'" style="'+style+'" data-act="place" data-i="'+i+'" data-x="'+pl.x+'" data-y="'+pl.y+'" aria-label="'+name+'">'+img(pic,'bld')+bubble+lvTag+'</button>');
    });
-   // Dream, the shepherd and whoever is waiting or visiting.
-   h.push('<span class="who dream" style="left:50%;top:60%">'+img('dream')+'</span>');
-   h.push('<span class="who shepherd" style="left:46%;top:61%">'+img('npc0')+'</span>');
+   // The shepherd and whoever is waiting or visiting. Dream is walked by the player.
+   h.push('<button class="who shepherd" style="left:44%;top:61%;z-index:610" data-act="shep" data-x="44" data-y="61" aria-label="몽실과 이야기하기">'+img('npc0')+'</button>');
    const w=S.folk.findIndex(f=>f.st==='waiting');
    if(w>=0){const f=FOLK[w];
-     h.push('<button class="who traveller" style="left:31%;top:68%" data-act="welcome" data-i="'+w+'" aria-label="나그네 '+f.name+'"><i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span class="ask">'+Object.keys(f.need).map(k=>img(resGem(k))).join('')+'</span></button>')}
-   GUIDES.forEach((g,i)=>{if(S.guides[i]==='visiting')h.push('<button class="who visitor" style="left:'+(66+i)+'%;top:66%" data-act="guide" data-i="'+i+'" aria-label="'+g.name+'">'+img(g.art)+'<span class="bang">!</span></button>')});
+     h.push('<button class="who traveller" style="left:31%;top:68%;z-index:680" data-act="welcome" data-i="'+w+'" data-x="31" data-y="68" aria-label="나그네 '+f.name+'"><i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span class="ask">'+Object.keys(f.need).map(k=>img(resGem(k))).join('')+'</span></button>')}
+   GUIDES.forEach((g,i)=>{if(S.guides[i]==='visiting')h.push('<button class="who visitor" style="left:'+(66+i)+'%;top:66%;z-index:660" data-act="guide" data-i="'+i+'" data-x="'+(66+i)+'" data-y="66" aria-label="'+g.name+'">'+img(g.art)+'<span class="bang">!</span></button>')});
    $('lots').innerHTML=h.join('');
    // residents stroll along the paths
    $('walkers').innerHTML=S.folk.map((f,i)=>f.st!=='home'?'':
-     '<i class="walker" style="--y:'+(i%2?67:39)+'%;--from:'+(30+(i*7)%20)+'%;--to:'+(55+(i*11)%15)+'%;--dur:'+(16+i*3)+'s;--delay:-'+(i*2.7)+'s"><i class="sprite" style="--sheet:url('+art(FOLK[i].sheet)+');--row:'+FOLK[i].row+'"></i></i>').join('');
+     '<i class="walker" data-i="'+i+'" style="z-index:'+(i%2?670:390)+';--y:'+(i%2?67:39)+'%;--from:'+(30+(i*7)%20)+'%;--to:'+(55+(i*11)%15)+'%;--dur:'+(16+i*3)+'s;--delay:-'+(i*2.7)+'s"><i class="sprite" style="--sheet:url('+art(FOLK[i].sheet)+');--row:'+FOLK[i].row+'"></i></i>').join('');
    // harvest button
    const all={};S.places.forEach(p=>{if(p)for(const [k,v] of Object.entries(ready(p)))all[k]=(all[k]||0)+v});
    const any=Object.values(all).reduce((a,b)=>a+b,0);
@@ -296,7 +295,7 @@
  function pop(i){
    const el=document.querySelector('.lot[data-i="'+i+'"]');
    if(!el)return;
-   el.scrollIntoView?.({behavior:calm.matches?'auto':'smooth',inline:'center',block:'nearest'});
+   if(hero){const pl=PLACES[i];hero.visit(pl.x,pl.y,null)}
    el.animate?.([{transform:'translate(-50%,-100%) scale(.2)',opacity:0},{transform:'translate(-50%,-100%) scale(1.15)',opacity:1,offset:.6},{transform:'translate(-50%,-100%) scale(1)'}],{duration:calm.matches?1:520,easing:'ease-out'});
    const r=el.getBoundingClientRect();celebrate(r.left+r.width/2,r.top+r.height/2,r.width);
  }
@@ -410,7 +409,8 @@
      '<p>'+img('grove1')+'<b>짓기</b> · 재료로 우물, 나무, 가게, 장식을 지어요. 지은 건물은 매시간 재료를 모아 줘요. 건물을 누르면 거두거나 키울 수 있어요.</p>'+
      '<p>'+img('buddy0')+'<b>나그네</b> · 마을 어귀에 지친 동물이 찾아와요. 먹을 것과 집을 마련해 주면 이웃이 되고, 새 가게를 열 수 있어요.</p>'+
      '<p>'+img('tile2')+'<b>생기</b> · 건물과 이웃이 늘면 생기가 올라 땅이 푸르러지고 새 땅이 열려요. 열 번째 단계는 천국 같은 마을이에요.</p>'+
-     '<p>'+img('hero')+'<b>지금 할 일</b> · 아래 카드가 늘 다음에 할 일을 알려 줘요. 버튼 하나만 누르면 돼요.</p></div>'+
+     '<p>'+img('hero')+'<b>드림이 걷기</b> · 땅을 누르면 그리로 걸어가고, 꾹 누른 채 밀면 마음대로 움직여요. 키보드 화살표도 돼요. 건물 앞을 지나가면 만든 재료를 저절로 거둬요. 몽실을 누르면 다음 할 일을 알려 줘요.</p>'+
+     '<p>'+img('guide0')+'<b>지금 할 일</b> · 아래 카드가 늘 다음에 할 일을 알려 줘요. 버튼 하나만 누르면 돼요.</p></div>'+
      '<button class="big green" data-act="close">알겠어요</button>');
  }
 
@@ -441,8 +441,18 @@
  // ---------------------------------------------------------------- input
  document.addEventListener('click',e=>{
    const b=e.target.closest('[data-act]');if(!b||!S&&!['story'].includes(b.dataset.act))return;
+   // Things on the map: Dream walks over first, then it happens.
+   if(hero&&b.dataset.x&&b.closest('#map')){
+     sound('tap');
+     const a=b.dataset.act,greet=a==='welcome'||a==='guide'||a==='shep';
+     hero.visit(+b.dataset.x,+b.dataset.y,()=>act(b,true),greet);
+     return;
+   }
+   act(b);
+ });
+ function act(b,quiet){
    const a=b.dataset.act,i=Number(b.dataset.i);
-   if(a!=='talkNext')sound('tap');
+   if(!quiet&&a!=='talkNext')sound('tap');
    switch(a){
      case 'close':closeSheet();break;
      case 'closeLevel':closeSheet();advance();render();break;
@@ -463,19 +473,48 @@
      case 'help':helpSheet();break;
      case 'story':talk(STORY.opening,()=>render(),'시작하기');break;
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
+     case 'shep':shepTalk();break;
      case 'reset':
        if(b.dataset.sure){localStorage.removeItem(KEY);location.reload()}
        else{b.dataset.sure='1';b.textContent='정말 처음부터? 한 번 더 누르세요'}
        break;
    }
- });
- // Drag the map sideways with a mouse as well as a finger.
- (()=>{
-   const wrap=$('mapWrap');let drag=null;
-   wrap.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;drag={x:e.clientX,s:wrap.scrollLeft,moved:false}});
-   addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4)drag.moved=true;wrap.scrollLeft=drag.s-dx});
-   addEventListener('pointerup',()=>{if(drag?.moved){const stop=ev=>{ev.stopPropagation();ev.preventDefault()};wrap.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>wrap.removeEventListener('click',stop,true),0)}drag=null});
- })();
+ }
+ // 몽실 always knows what comes next.
+ function shepTalk(){
+   const g=nextGoal();
+   const say=g.kind==='done'?'천국 같은 마을이 됐어. 고마워, 드림!':g.kind==='work'?'일터에 가서 재료를 모아 오자!':'다음엔 「'+g.title+'」 어때?';
+   toast('몽실 · '+say,3000);sound('chirp');
+ }
+ // ---------------------------------------------------------------- Dream
+ const greeted={};
+ function heroTick(x,y){
+   if(!S)return;
+   // Walking up to a building gathers what it has made.
+   for(let i=0;i<PLACES.length;i++){
+     const p=S.places[i];if(!p)continue;
+     const pl=PLACES[i];
+     if(Math.hypot((pl.x-x)*2,pl.y+2-y)>(pl.big?7:5))continue;
+     const r=ready(p);if(!Object.keys(r).length)continue;
+     const got=harvestOne(i);save();sound('sale');
+     flyGains(got,document.querySelector('.lot[data-i="'+i+'"]'));hero.heart('+'+Object.values(got).reduce((a,b)=>a+b,0));
+     render();return;
+   }
+   // Neighbours out for a walk light up when Dream passes.
+   const me=document.getElementById('hero')?.getBoundingClientRect();if(!me)return;
+   const now=Date.now();
+   document.querySelectorAll('#walkers .walker').forEach(w=>{
+     const k=w.dataset.i;if(greeted[k]>now)return;
+     const r=w.getBoundingClientRect();
+     if(Math.hypot(r.left+r.width/2-me.left-me.width/2,r.bottom-me.bottom)>me.width*.8)return;
+     greeted[k]=now+9000;sound('chirp');
+     const h=document.createElement('b');h.className='heroHeart';h.textContent='♥';w.append(h);setTimeout(()=>h.remove(),1100);
+   });
+ }
+ function heroBlocked(side){
+   const now=Date.now();if(now-lastToast<2500)return;lastToast=now;
+   toast(side==='w'?'강 건너 서쪽 들판은 마을 단계 4에서 열려요':'강 건너 동쪽 들판은 마을 단계 6에서 열려요');
+ }
 
  // ---------------------------------------------------------------- start
  function applySound(){
@@ -491,10 +530,17 @@
    Sounds.unlock();Sounds.scene('town',0);applySound();
    S.level=levelOf(life());
    render();centre();
+   if(!hero)hero=HavenHero.create({map:$('map'),wrap:$('mapWrap'),level:()=>S?S.level:1,
+     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:n=>sound(n),blocked:heroBlocked,tick:heroTick});
    if(!S.intro){
-     talk(STORY.opening,()=>{S.intro=true;save();render();toast('아래 카드의 버튼을 따라가 보세요!',3200)},'시작하기');
-   }else{manna();advance();render()}
+     talk(STORY.opening,()=>{S.intro=true;S.walkTip=true;save();render();walkTip()},'시작하기');
+   }else{manna();advance();render();if(!S.walkTip){S.walkTip=true;save();walkTip()}}
    setInterval(()=>{if(!$('village').hidden&&!dlg.open)render()},30000);
+ }
+ function walkTip(){
+   toast('화면을 누르면 드림이가 걸어가요 · 꾹 누른 채 밀어도 돼요!',3600);
+   setTimeout(()=>{if(!dlg.open)toast('아래 카드의 버튼을 따라가도 돼요!',3000)},3900);
+   hero?.cheer();
  }
  const saved=load();
  if(saved){$('startResume').hidden=false;$('startNew').textContent='새로 시작'}
