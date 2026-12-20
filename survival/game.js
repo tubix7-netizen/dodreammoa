@@ -1,6 +1,13 @@
 (function(){
 "use strict";
-var SKEY="dm-surv-v1",RKEY="dm-surv-rec",OKEY="dm-surv-opt";
+// Keep the new slots separate so that an old open tab cannot restore a retired run.
+var SAVE_PREFIX="dm-surv-",SKEY=SAVE_PREFIX+"v2",RKEY=SKEY+"-rec",OKEY=SKEY+"-opt";
+function removeLegacySaves(){
+  // Only the four retired keys belong to this reset. Other games share the site.
+  for(var name of ["v1","v1-previous","rec","opt"]){
+    try{localStorage.removeItem(SAVE_PREFIX+name)}catch(e){}
+  }
+}
 var MW=100,MH=100,NT=MW*MH;
 /* 바닥 */
 var GRASS=0,DIRT=1,ROAD=2,STONEF=3,WOODF=4,SAND=5,WATER=6,FIELD=7,BRIDGE=8;
@@ -4517,7 +4524,7 @@ function onVis(){foleyMaster();foleyMix();if(STATE==="title")titleSoundState();i
 function kd(e){onKey(e,true)}function ku(e){onKey(e,false)}
 var DPRC=2;
 window.survInit=function(){foleyMaster();ROOT=document.getElementById("sv");if(!ROOT)return;document.body.classList.add("svon");
-
+  removeLegacySaves();
   preloadActors();if(typeof preloadProps==="function")preloadProps();buildDom();fpBind();fightBind();viewBind();handMouseBind();bindPull();resize();setTimeout(resize,250);
   window.addEventListener("resize",resize);window.addEventListener("orientationchange",resize);window.addEventListener("blur",resetControls);window.addEventListener("keydown",kd);window.addEventListener("keyup",ku);document.addEventListener("visibilitychange",onVis);
   if(G&&P&&!G.over){STATE="play";hideScr();openMenu()}else showTitle();
@@ -6750,7 +6757,7 @@ function districtDraw(i){
   if(!site.taken&&lit&&a>.62)propGlint(foot,y-6*z+Math.sin(TM*2)*z,TM*2+i,true)
 }
 
-/* A new world keeps one other journey. The live key stays compatible with older releases. */
+/* Each new journey may retain one other run from this save generation. */
 function previousJourney(){
   try{
     var j=JSON.parse(localStorage.getItem(SKEY+"-previous"));

@@ -7,9 +7,31 @@ const vm = require("node:vm");
 const saves = new Map();
 const source = fs.readFileSync(path.join(__dirname, "game.js"), "utf8");
 const dom = {window: {}, document: {getElementById(){return null}}, performance, assert, console,
-  localStorage: {getItem:k=>saves.get(k),setItem:(k,v)=>saves.set(k,v),removeItem:k=>saves.delete(k)},
+  localStorage: {getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v),removeItem:k=>saves.delete(k)},
   setTimeout(){},clearTimeout(){}};
 function tests(){
+  function testFreshStart(){
+    const old=["dm-surv-v1","dm-surv-v1-previous","dm-surv-rec","dm-surv-opt"];
+    const keep=["other-game","offline-surv-v1","dm-surv-v1-extra"];
+    function seedOld(){
+      const save=JSON.stringify({v:1,g:{},p:{},mode:"d40"});
+      [save,save,'{"outcomes":{"escape":2}}','{"tipDone":1}'].forEach((data,i)=>localStorage.setItem(old[i],data));
+    }
+    keep.forEach(k=>localStorage.setItem(k,"keep"));seedOld();
+    assert(!hasSave()&&!previousJourney()&&!endlessOpen());
+    removeLegacySaves();
+    old.forEach(k=>assert.equal(localStorage.getItem(k),null));
+    const current=[SKEY,SKEY+"-previous",RKEY,OKEY];
+    current.forEach((k,i)=>localStorage.setItem(k,"new"+i));
+    seedOld(); // A stale browser tab writes the old keys again.
+    removeLegacySaves();removeLegacySaves();
+    old.forEach(k=>assert.equal(localStorage.getItem(k),null));
+    current.forEach((k,i)=>assert.equal(localStorage.getItem(k),"new"+i));
+    keep.forEach(k=>assert.equal(localStorage.getItem(k),"keep"));
+    current.concat(keep).forEach(k=>localStorage.removeItem(k));
+    console.log("Legacy reset, stale tabs, new slots and unrelated game data passed");
+  }
+  testFreshStart();
   showIntro=toast=say=()=>{};
   Math.random=mulberry(1219);
   OPT.snd=0;OPT.tipDone=1;
