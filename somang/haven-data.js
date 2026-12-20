@@ -133,11 +133,11 @@
  // Builders need feeding too: part of every wood and stone bill becomes
  // bread and fruit for the workers, so all six materials stay in use.
  for(const b of Object.values(BUILD))b.cost=b.cost.map(c=>{
-   const o=scale(c,2),w=o.wood||0,st=o.stone||0;
+   const o=scale(c,2.3),w=o.wood||0,st=o.stone||0;
    if(w>=10){o.wood=Math.round(w*.7);o.wheat=(o.wheat||0)+Math.round(w*.3)}
    if(st>=10){o.stone=Math.round(st*.7);o.fruit=(o.fruit||0)+Math.round(st*.3)}
    return o;
  });
- for(const f of FOLK){f.need=scale(f.need,2.5);f.house=scale(f.house,2)}
+ for(const f of FOLK){f.need=scale(f.need,2.8);f.house=scale(f.house,2.3)}
  globalThis.HavenData=Object.freeze({RES,SITES,BUILD,FOLK,GUIDES,LEVELS,STORY});
 })();

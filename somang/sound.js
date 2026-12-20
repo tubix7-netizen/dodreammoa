@@ -17,7 +17,7 @@
     ...TONES.map(n => 't' + n)];
   const MUSIC_LEVEL = .5, FADE = 1.4;
 
-  let ctx, effects, musicBus, sfxOn = true, musicOn = false, lastPop = -1;
+  let ctx, effects, musicBus, sfxOn = true, musicOn = false, lastPop = -1, lastCollect = -1;
   let want = 'day', song = null, warming = false;
   const sounds = new Map(), loading = new Map();
   const visible = () => !globalThis.document?.hidden;
@@ -247,6 +247,37 @@
         clip('cards', 0, .75);
         [64,69,72,76,72,79].forEach((p, i) => tone(p, .05 + i * .047, .2));
         break;
+      case 'collect': {
+        // Pieces land in the bar a few at a time: a soft plink that climbs.
+        const now = ctx.currentTime;
+        if (now - lastCollect < .045) break;
+        lastCollect = now;
+        tone([79,81,84,86,88,91][Math.floor(depth) % 6], 0, .13);
+        break;
+      }
+      case 'make':
+        clip('sparkle', 0, .42);
+        [76,83,88].forEach((p, i) => tone(p, .02 + i * .06, .24 - i * .04));
+        break;
+      case 'cheer': {
+        const level = Math.max(1, Math.min(5, Math.floor(depth)));
+        [72,76,79,84,88,91,96].slice(0, 2 + level).forEach((p, i) => tone(p, i * .052, .3 - i * .015));
+        if (level >= 2) clip('sparkle', .05, .3 + level * .05);
+        if (level >= 4) clip('swish', 0, .35);
+        break;
+      }
+      case 'bonus':
+        clip('ignite', 0, .6);
+        clip('swish', .08, .4);
+        [67,72,76,79,84,88].forEach((p, i) => tone(p, .1 + i * .07, .3));
+        break;
+      case 'star': {
+        const i = Math.max(1, Math.min(3, Math.floor(depth)));
+        tone([76,81,88][i - 1], 0, .42);
+        tone([83,88,96][i - 1], .06, .22);
+        clip('sparkle', .02, .35);
+        break;
+      }
       case 'title': clip('title', 0, .78); break;
       case 'win': clip('win', 0, .8); break;
       case 'lose': clip('lose', 0, .7); break;
