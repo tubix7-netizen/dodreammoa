@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="side" x2="0" y2="1">
+      <stop stop-color="#ffe08a"/><stop offset=".36" stop-color="#bd6622"/><stop offset="1" stop-color="#914012"/>
+    </linearGradient>
+    <linearGradient id="wood" x1=".3" y1="0" x2=".58" y2="1">
+      <stop stop-color="#ffe890"/><stop offset=".27" stop-color="#ffc355"/><stop offset=".8" stop-color="#e88b29"/><stop offset="1" stop-color="#ffad44"/>
+    </linearGradient>
+    <linearGradient id="iron" x2=".32" y2="1">
+      <stop stop-color="#fffbed"/><stop offset=".54" stop-color="#acd4df"/><stop offset="1" stop-color="#4e687b"/>
+    </linearGradient>
+    <g id="nail">
+      <circle cy="1" r="4.7" fill="url(#iron)" stroke="#813c1a" stroke-width="2.4"/>
+      <path d="M-2 0q0-2 3-2" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round"/>
+    </g>
+    <g id="board" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-53-14Q-52-19-46-19H43Q48-19 49-15L54 5V17Q54 22 48 22H-41Q-46 22-47 17L-53-3Z" fill="url(#side)" stroke="#732e08" stroke-width="4"/>
+      <path d="M-53-14Q-52-19-46-19H43Q48-19 49-15L50-9 42-6 51-6 54 5Q54 12 48 12H-41Q-46 12-47 7L-49 1-38-2-50-3Z" fill="url(#wood)" stroke="#9c4710" stroke-width="2.5"/>
+      <path d="M-48-12Q-49-16-43-16H38M-43 7H44" fill="none" stroke="#fff3ad" stroke-width="2.4"/>
+      <path d="M-42 15H47" fill="none" stroke="#e78022" stroke-width="2"/>
+      <path d="M-18-10C4-10 8 5 25-3M-20 3Q-11-1 4 4M-8-12Q8-5 17-10" fill="none" stroke="#b35816" stroke-opacity=".72" stroke-width="2.6"/>
+      <ellipse cx="10" cy="-6" rx="5" ry="2.5" fill="#b85e1d"/>
+      <use xlink:href="#nail" x="-30" y="-4"/><use xlink:href="#nail" x="32" y="-4"/>
+    </g>
+  </defs>
+  <use xlink:href="#board" transform="translate(59 50) rotate(-36)"/>
+  <use xlink:href="#board" transform="translate(69 79) rotate(-33)"/>
+</svg>

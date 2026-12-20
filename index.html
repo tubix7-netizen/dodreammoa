@@ -336,6 +336,15 @@ body.gfull .gsel-back{display:none}
 
  .gpk-s{background:linear-gradient(90deg,#06161bea,rgba(8,21,24,.64) 56%,rgba(8,21,24,.16)),url('survival/art/valley.webp') 64% 45%/cover;min-height:135px;text-shadow:0 1px 5px #031016}
 .gpk-s .gpk-i{display:none}.gpk-s .gpk-t{padding-left:4px}.gpk-s .gpk-t small{color:#ffe2a1;opacity:1}.gpk-s .gpk-b{background:#f4cd80;color:#251909;text-shadow:none}
+.gpk-v{background:linear-gradient(100deg,#073832f5 0%,#103f3de8 41%,#04383785 66%,#0044390a 96%),url('somang/art/titleland.webp') center 78%/cover #195e58;min-height:142px;isolation:isolate;text-decoration:none;gap:4px;text-shadow:0 1px 4px #092d27;padding:15px 16px}
+.gpk-v .gpk-t{max-width:67%;word-break:keep-all}
+.gpk-v .gpk-t b{font-size:clamp(15px,4.6vw,19px);letter-spacing:-.04em}
+.gpk-v .gpk-t small{color:#ffeb9b;opacity:1;font-weight:700}
+.gpk-v .gpk-t p{margin-top:3px;line-height:1.4}
+.gpk-v .gpk-b{position:absolute;bottom:13px;right:5.5%;padding:6px 13px;text-shadow:none}
+.gpk-v img{position:absolute;width:34%;height:82%;object-fit:contain;object-position:center bottom;right:0;bottom:27px;z-index:-1;filter:drop-shadow(0 4px 3px #0a2a2d70)}
+.gpk-v:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+@media(max-width:360px){.gpk-v{padding:16px 12px}.gpk-v .gpk-b{right:3.5%}.gpk-v .gpk-t{max-width:66%}}
 </style>
 <link rel="stylesheet" href="survival/game.css?v=20261220-4160">
 </head>
@@ -1839,10 +1848,21 @@ const today=()=>new Date().toLocaleDateString("sv-SE");
 const stamp=()=>new Date().toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
 const isAdmin=()=>S.role==="admin";
 
+function openGameList(){
+  tab="game";gpick=null;msg=null;render();window.scrollTo(0,0);
+}
+function visitSomang(card){
+  S.gsel="somang";S.somangSeen=1;save();
+  document.querySelectorAll("#app .gpk-r").forEach(b=>b.remove());
+  card.querySelector(".gpk-n")?.remove();
+  card.insertAdjacentHTML("afterbegin",'<span class="gpk-r">최근에 한 게임</span>');
+  try{history.replaceState(null,"",location.pathname+location.search+"#games")}catch(e){}
+}
 /* 로그인 */
 function login(role){
   if(role==="admin"&&$("pin").value!==ADMIN_PIN){msg={t:"관리자 PIN이 올바르지 않습니다.",e:1};return render()}
   S.role=role;save();
+  if(location.hash==="#games"){openGameList();return}
   if(location.hash==="#survival"&&window.survInit){tab="game";gpPick("surv");return}
   tab="home";render();
 }
@@ -1937,7 +1957,8 @@ function view(){
     const bk=`<button class="gsel-back" onclick="gpPick(null)">← 게임 고르기</button>`,rc=k=>S.gsel===k?`<span class="gpk-r">최근에 한 게임</span>`:"";
     if(!gpick)return `<h1>🎮 게임</h1>${m}<div class="mu" style="margin:-8px 0 14px">하고 싶은 게임을 골라 주세요!</div>
     <div class="gpk gpk-c" onclick="gpPick('castle')">${rc("castle")}<div class="gpk-i">🏰</div><div class="gpk-t"><b>믿음의 성 지키기</b><small>디펜스 · 말씀 카드</small><p>몰려오는 적들을 말씀의 힘으로 막아 믿음의 성을 지켜요</p></div><span class="gpk-b">▶ 플레이</span></div>
-    <div class="gpk gpk-s" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-i">🕯️</div><div class="gpk-t"><b>환난에서 살아남기</b><small>초대교회 · 지하 동굴 · 세 갈래의 결말</small><p>로마 궁병을 피해 흩어진 증언을 모으거나, 상선을 타고 떠나세요.</p></div><span class="gpk-b">▶ 플레이</span></div>`;
+    <div class="gpk gpk-s" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-i">🕯️</div><div class="gpk-t"><b>환난에서 살아남기</b><small>초대교회 · 지하 동굴 · 세 갈래의 결말</small><p>로마 궁병을 피해 흩어진 증언을 모으거나, 상선을 타고 떠나세요.</p></div><span class="gpk-b">▶ 플레이</span></div>
+    <a class="gpk gpk-v" href="./somang/" onclick="visitSomang(this)">${rc("somang")}${S.somangSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-t"><b>드림이의 소망의 마을</b><small>3매치 퍼즐 · 마을 꾸미기</small><p>친구들의 부탁을 퍼즐로 풀고 마을을 가꾸며 열두 가지 복을 모아요.</p></div><img src="somang/art/hero.webp" alt=""><span class="gpk-b">▶ 플레이</span></a>`;
     if(gpick==="surv")return `<div id="sv"></div>`;
     return bk+`<h1>🏰 믿음의 성 지키기</h1>${m}<div class="card game-shell"><div class="gwrap"><canvas id="gc"></canvas><div id="go"></div></div></div><div class="mu center">다양한 성경 내용을 통해 믿음의 성을 지키세요</div>`;
   }
@@ -9737,6 +9758,8 @@ render();
 </script>
 <script id="surv-game" src="survival/game.js?v=20261220-4160"></script>
 <script>
+if(location.hash==="#games"&&S.role)openGameList();
+window.addEventListener("hashchange",()=>{if(location.hash==="#games"&&S.role)openGameList()});
 if (location.hash==="#survival" && S.role && window.survInit) {
   tab="game"; gpPick("surv");
 }

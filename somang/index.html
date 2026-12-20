@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#77cef5">
+<title>드림이의 소망의 마을</title>
+<meta name="description" content="드림이와 함께 동물 친구들의 주문을 퍼즐로 완성하고, 작은 딸기 빵집에서 시작해 나만의 마을을 꾸며요. 네 마을을 여행하며 요한계시록 일곱 교회에 주신 열두 가지 약속도 모아 보세요.">
+<link rel="preload" href="art/hero.webp" as="image">
+<link rel="preload" href="art/logo.webp?v=7" as="image">
+<link rel="icon" href="art/hero.webp">
+<link rel="preload" href="art/frame.webp" as="image">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="journey.css"><link rel="stylesheet" href="interlude.css">
+<link rel="preload" href="art/scroll.webp" as="image">
+<link rel="stylesheet" href="letters.css"><link rel="stylesheet" href="post-run.css">
+<link rel="stylesheet" href="title.css">
+<link rel="preload" href="art/squarepark.webp" as="image" fetchpriority="low">
+<link rel="preload" href="art/shop0.webp" as="image" fetchpriority="low">
+<link rel="stylesheet" href="parklife.css"><link rel="stylesheet" href="square.css">
+<script defer src="landmarks.js"></script><script defer src="market.js"></script><script defer src="orders.js"></script><script defer src="festival.js"></script><script defer src="visitors.js"></script><script defer src="lambs.js"></script><script defer src="parklife.js"></script><script defer src="buddies.js"></script><script defer src="capture.js"></script><script defer src="square.js"></script>
+<script defer src="journeys.js"></script><script defer src="title.js"></script>
+<script defer src="chapters.js"></script><script defer src="engine.js"></script><script defer src="sound.js"></script><script defer src="levels.js"></script><script defer src="story.js"></script><script defer src="effects.js"></script><script defer src="interlude.js"></script><script defer src="dream-step.js"></script><script defer src="parcel-track.js"></script><script defer src="post-run.js"></script><link rel="stylesheet" href="neighborhood.css"><link rel="stylesheet" href="learngame.css"><link rel="stylesheet" href="welcome.css"><link rel="stylesheet" href="festival.css"><link rel="stylesheet" href="juice.css"><link rel="stylesheet" href="rhythm.css"><link rel="stylesheet" href="buddies.css"><link rel="stylesheet" href="sky.css"><link rel="stylesheet" href="landmarks.css"><link rel="stylesheet" href="lambs.css"><link rel="stylesheet" href="postcard.css">
+<script defer src="neighborhood.js"></script><script defer src="learngame.js"></script><script defer src="sky.js"></script><script defer src="rhythm.js"></script><script defer src="finish-song.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<section id="titleScreen" aria-label="타이틀 화면">
+  <a class="moaReturn" href="../#games" aria-label="드림모아 게임 목록으로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8M4 12h17" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>게임 목록</a>
+  <div class="sundust" aria-hidden="true"></div>
+  <button id="titlePost" aria-label="두둥실 날아온 편지 열기"><img src="art/postFlight.webp" alt=""></button>
+  <h1 id="villageName"><img src="art/logo.webp?v=7" alt="드림이의 소망의 마을" fetchpriority="high"></h1>
+  <button type="button" id="titleSound" aria-pressed="true" aria-label="소리">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff9db" d="M5 16Q5 14 7 14H12L20 7Q23 5 23 9V31Q23 35 20 33L12 26H7Q5 26 5 24Z"/><path class="soundOn" d="M27 14Q33 20 27 26M31 10Q41 20 31 30"/><path class="soundOff" d="M28 16L36 24M36 16L28 24"/></svg>
+  </button>
+  <div id="greeting">
+    <button type="button" id="helloDream" aria-label="드림이에게 인사하기">
+      <img class="heroStill" src="art/hero.webp" alt="" fetchpriority="high">
+      <canvas width="480" height="480" aria-hidden="true" hidden></canvas>
+      <img class="heroCheer" src="art/delight.webp" alt="">
+      <i class="heroRoll" aria-hidden="true"></i>
+    </button>
+    <i class="ting"></i><i class="ting"></i><i class="ting"></i>
+  </div>
+  <div id="titleButtons">
+    <button id="newJourney" class="startBtn"><img src="art/p1.webp" alt=""><span>새로하기</span></button>
+    <button id="resumeJourney" class="startBtn" disabled><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fffce0" stroke="#ffe98e" stroke-width="2" d="M9 7Q9 2 14 5L34 17Q39 20 34 23L14 35Q9 38 9 33Z"/></svg><span>이어하기<small id="savedHint">저장된 여정이 없어요</small></span></button>
+  </div>
+  <dialog id="journeyDialog" aria-labelledby="journeyHeading">
+    <div class="sheet">
+      <button type="button" class="dismiss" id="closeJourneys" aria-label="닫기">×</button>
+      <h2 id="journeyHeading"></h2><div id="journeyBody" class="scroll"></div>
+    </div>
+  </dialog>
+</section>
+<main id="game" data-view="village" hidden inert>
+  <div id="world" aria-label="드림이의 소망의 마을 풍경">
+
+    <div id="lights" aria-hidden="true"></div>
+  </div>
+  <header>
+    <div class="topLeft">
+      <button id="home" class="plank grass" data-action="home"><img src="art/tool3.webp" alt=""><span>마을</span><i hidden></i></button>
+      <button class="counter" data-action="stars" aria-label="보유한 별"><img src="art/tile1.webp" alt="별"><b id="stars">0</b></button>
+    </div>
+    <h1><img class="logo" alt="드림이의 소망의 마을" src="art/logo.webp?v=7"></h1>
+    <div class="topRight">
+      <button class="plank blue" data-action="book" id="book"><img src="art/tool4.webp" alt=""><span>복 도감</span></button>
+      <button class="gear" data-action="settings" aria-label="설정"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 2Q16 1 19 2L20 5.2 22.8 6.4 26 5Q28 6 29 9L27.3 12.2 28 14.5 31 16Q31 19 30 21L26.5 21.5 25 24 25.7 27.3Q24 29 21 30L18.5 27.5 15.8 27.7 13.4 30.5Q10 30 8.6 28.4L9 25 6.9 22.9 3.5 23Q1.8 20.6 1.6 18L4.4 16.1 4.7 13.2 2.6 10.5Q3.5 8 5.8 6.5L9 7.7 12 5.8Z M21.4 16A5.4 5.4 0 1 0 10.6 16A5.4 5.4 0 1 0 21.4 16Z" fill-rule="evenodd"/></svg></button>
+    </div>
+  </header>
+  <section id="play" aria-label="퍼즐">
+    <div id="beatText" hidden><strong>열정 드럼</strong><span role="status"></span><button data-action="drum" aria-label="드럼 취소">×</button></div>
+    <div id="stage">
+      <div class="status">
+        <div class="paper">
+          <div class="banner" id="level"></div>
+          <button id="church" data-action="promise"></button>
+          <div class="goals"><div class="label">목표</div><div id="targets" aria-live="polite"></div></div>
+          <div class="moves"><div class="label">남은 이동</div><b id="left"></b></div>
+        </div>
+        <button id="dream" data-action="hint" aria-label="드림이에게 힌트 받기" title="드림이에게 힌트 받기"><img src="art/dream.webp" alt="드림이"></button>
+      </div>
+      <div class="puzzlecase">
+        <div id="board" role="grid" aria-label="조각을 밀거나 이웃한 두 조각을 차례로 선택하세요" tabindex="0">
+          <div id="squares" aria-hidden="true"></div><div id="pieces"></div>
+        </div>
+        <div id="drumMarks" aria-hidden="true"></div>
+        <div id="frame" aria-hidden="true"></div>
+        <div id="rush"><span></span><strong></strong></div><div id="combo" aria-live="polite"></div>
+      </div>
+      <nav id="tools" aria-label="도구">
+        <button id="drumPower" data-action="drum" aria-label="열정 드럼" hidden><img src="art/drum.webp" alt=""><b></b></button>
+        <button class="booster" data-action="tool" data-id="0" title="망치 · 한 칸 지우기"><img src="art/tool0.webp" alt="망치"><b></b></button>
+        <button class="booster" data-action="tool" data-id="1" title="번개 · 십자로 지우기"><img src="art/tool1.webp" alt="번개"><b></b></button>
+        <button class="booster" data-action="tool" data-id="2" title="다시 섞기"><img src="art/tool2.webp" alt="섞기"><b></b></button>
+      </nav>
+      <button class="versebar" data-action="promise"><img alt="" id="sign"><span id="blessing"></span><small id="reference"></small></button>
+    </div>
+  </section>
+  <section id="plaza" aria-label="소망의 마을" hidden></section>
+  <div id="particles" aria-hidden="true"></div>
+  <dialog id="postRun" aria-label="폴짝! 우편 배달"></dialog>
+  <dialog id="cinema" aria-labelledby="cutTitle"></dialog>
+  <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
+  <div id="note" role="status" aria-live="polite"></div>
+</main>
+</body></html>

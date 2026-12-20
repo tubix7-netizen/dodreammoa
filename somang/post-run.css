@@ -1,0 +1,134 @@
+#postRun{width:100vw;height:100dvh;max-height:100dvh;max-width:100vw;overflow:hidden;background:#63c9f6;color:white;touch-action:none;--pad:clamp(50px,min(15.9vw,12dvh),94px);--icon:clamp(40px,min(11.7vw,8.5dvh),68px)}
+#postRun::backdrop{background:#217bb4}
+#postRun *{touch-action:none;-webkit-touch-callout:none;box-sizing:border-box}
+.postalSky,.riverRun{position:absolute;inset:0;width:100%;height:100%}
+.postalSky{pointer-events:none;overflow:hidden}
+.postalSky img{position:absolute;top:0;left:0;max-width:none;height:100%;will-change:transform}
+.riverRun:focus{outline:none}
+.postHud,.postKeys{position:absolute;left:max(4vw,calc(env(safe-area-inset-left) + 10px));right:max(4vw,calc(env(safe-area-inset-right) + 10px));display:flex;align-items:center;gap:min(2.8vw,2dvh);pointer-events:none}
+.postHud{top:calc(var(--safe) + var(--h)*.032);font-size:clamp(14px,min(4.23vw,3.1dvh),26px)}
+#postRun .postHud button,#postRun .postKeys button{pointer-events:auto;min-width:0;min-height:0;flex-shrink:0;width:var(--icon);height:var(--icon);border-radius:50%;padding:0;display:grid;place-items:center;font-size:1em}
+#postRun svg{width:54%;height:54%;fill:#fffef4;stroke:#75320059;stroke-width:2px;paint-order:stroke fill;filter:drop-shadow(0 2px 0 #5c21055e)}
+.postPath,.mailBag,.postTitle small,.postTitle span,.postHint{border-radius:3em;background:linear-gradient(#653215,#884623);border:2px solid #ffe195;box-shadow:0 .12em .13em #35130280,inset 0 .1em .16em #381401b0;text-shadow:0 .09em #5d280d;font-weight:900;letter-spacing:-.04em}
+.postPath{width:min(33vw,15em);text-align:center;padding:.15em .7em .45em;white-space:nowrap;font-size:.87em;line-height:1.4}
+.postPath span{display:block;position:relative;background:#2e160c;box-shadow:0 .09em #db9449;height:.46em;border-radius:2em;margin-top:.08em}
+.postPath i{display:block;height:100%;border-radius:2em;position:relative;background:linear-gradient(#f5ff93,#85e411)}
+.postPath i:after{content:"";position:absolute;right:-.19em;top:-.085em;border-radius:50%;width:.64em;height:.64em;background:#ffde2e;box-shadow:0 0 0 .08em #fff4ac}
+.mailBag{margin-left:auto;display:flex;align-items:center;white-space:nowrap;gap:.27em;min-height:2.2em;padding:0 .63em 0 .2em}
+.mailBag img{width:2.45em;rotate:-12deg;margin-left:-.46em;filter:drop-shadow(0 .1em .04em #6e3012)}
+.postTitle{position:absolute;left:50%;top:calc(var(--safe) + var(--h)*.178);transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.46em;white-space:nowrap;font-size:clamp(14px,min(4.14vw,2.69dvh),28px);animation:fadeWords .34s ease-out}
+.postTitle h2{font-size:2.22em;line-height:1.26;color:#fff9a0;font-weight:1000;letter-spacing:-.057em;-webkit-text-stroke:.14em #793608;paint-order:stroke fill;text-shadow:0 .085em 0 #f6a722,0 .145em 0 #753108,0 .18em .14em #5826088c;rotate:-3deg;margin-bottom:.22em}
+.postTitle small{padding:.27em 1.2em .33em;color:#fff4ad}
+.postTitle span,.postHint{color:white;background:#39200cda;padding:.47em 1.23em;line-height:1.51;box-shadow:0 .13em .2em #61260473}
+.postHint{position:absolute;left:50%;bottom:calc(var(--foot) + var(--pad)*1.34 + 5dvh);transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:clamp(13px,min(3.95vw,2.6dvh),22px)}
+.postKeys{bottom:calc(var(--foot) + 5dvh);gap:min(3.1vw,3.2dvh);align-items:flex-end}
+#postRun .postKeys button{width:var(--pad);height:var(--pad);font-size:clamp(16px,min(4.5vw,3.6dvh),26px)}
+.postKeys [data-run=right] svg{transform:scaleX(-1)}
+#postRun .postKeys .leap{position:relative;width:calc(var(--pad)*1.22);height:calc(var(--pad)*1.22);margin-left:auto;display:flex;flex-direction:column;gap:0;line-height:1.1}
+#postRun .leap span{font-size:.97em}
+#postRun .leap svg{height:39%;width:53%;margin-top:-.16em}
+#postRun .leap.wing{background:linear-gradient(#ffdf6c,#ff9c21 52%,#e85a14);box-shadow:0 0 .45em .17em #fffea0,inset 0 0 0 .13em #fff99e}
+#postRun .postKeys .down{scale:.92;translate:0 .1em;filter:brightness(1.15)}
+#postRun.celebrating .postKeys{display:none}
+.postSheet{position:absolute;inset:0;display:grid;place-items:center;background:#042d4975;backdrop-filter:blur(3px);text-align:center}
+.postSheet .sheet{font-size:clamp(15px,min(4.35vw,2.67dvh),24px);padding:1.23em .6em 1.45em;color:#763812;max-height:90dvh;overflow:auto;animation:fadeWords .28s ease-out}
+.postSheet h2{font-size:1.65em;font-weight:900}
+.postSheet .sheet>img{height:min(8.7em,25dvh);margin:.75em}
+.postSheet small{display:inline-block;color:#fff586;background:#81521f;padding:.2em 1em .32em;border-radius:2em;font-weight:900;margin-bottom:.22em}
+.postSheet p{line-height:1.54;font-size:.96em;font-weight:750}
+.postSheet .thought{width:90%;margin:.8em auto}
+@media(min-aspect-ratio:11/10){
+ .postTitle{top:calc(var(--safe) + var(--h)*.096)}
+ .postHint{bottom:calc(var(--foot) + var(--h)*.052)}
+}
+@media(max-height:500px) and (min-aspect-ratio:11/10){
+ .postTitle{top:calc(var(--safe) + var(--h)*.16);font-size:13px;gap:.35em}
+ .postTitle small{display:none}
+ .postTitle h2{font-size:1.91em}
+ .postTitle span{padding:.26em .9em}
+ .postSheet .sheet>img{display:none}
+ .postSheet .sheet{padding:.64em}
+ .postSheet h2{font-size:1.35em}
+ .postHint{max-width:38vw;white-space:normal;text-align:center}
+ #postRun .postHud .postPath{width:24vw}
+}
+@media(max-width:370px){.postHud{left:2.4vw;right:2.4vw;gap:1.65vw}.postPath{font-size:.85em}.mailBag{padding-right:.42em}}
+
+/* Three envelopes fill from left to right. The time strip measures the next pickup, then flight. */
+#postRun .fireMark{height:1.52em;width:1.35em;overflow:visible;display:block;filter:drop-shadow(0 .12em .09em #68240666)}
+#postRun .fireMark path{stroke:none}
+#postRun .postTitle small{display:inline-flex;align-items:center;gap:.4em}
+#postRun .heatBar{position:absolute;top:calc(var(--safe) + 4.2%);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.68em;border-radius:2em;border:2px solid #ffe998;background:linear-gradient(#90471b,#582909);box-shadow:0 2px 1px #70310c,0 .2em .27em #53200155,inset 0 1px 0 #d58f46;color:#fff5c4;text-shadow:0 2px #532203;white-space:nowrap;font-size:clamp(14px,min(2.2dvh,3.86vw),24px);font-weight:900;padding:.32em .97em .79em .45em;pointer-events:none;letter-spacing:-.04em;line-height:1.1}
+#postRun .heatBar .fireMark{height:2.4em;width:2.25em;margin:-.5em -.14em -.56em -.53em;transform:rotate(-9deg)}
+.heatSlots{display:flex;gap:.16em}
+.heatSlots img{width:1.46em;height:1.11em;opacity:.39;filter:sepia(1) brightness(.72)}
+.heatSlots img.lit{opacity:1;filter:drop-shadow(0 0 .12em #ffdb49)}
+.heatBar span{position:absolute;left:2.95em;right:1.2em;bottom:.33em;height:.29em;overflow:hidden;border-radius:4em;background:#321604;box-shadow:0 .055em #ffc955}
+.heatBar i{display:block;height:100%;background:linear-gradient(#fffeb8,#ffbd22);transform-origin:left}
+#postRun.inFlight .heatBar{background:linear-gradient(#fb7a18,#be3405);color:#fffbdb;border-color:#fff9ae;box-shadow:0 0 1em #ffab2c,0 2px #ae3c0c}
+#postRun.inFlight .heatBar.lastSecond{background:#b82e08}
+#postRun.inFlight .leap{box-shadow:0 0 .61em .23em #ffe379,inset 0 0 0 .17em #ffe26b,inset 0 .4em .28em #fff3ad,inset 0 -.46em .18em #c32d08,0 .26em #752a06;background:linear-gradient(#ffcd41,#ff9214 47%,#ff6016);text-shadow:0 .1em #a33d00}
+#postRun.inFlight .postHint{background:#992f08ec;color:#fff8c2}
+@media(max-aspect-ratio:13/10){
+ #postRun .heatBar{top:calc(var(--safe) + var(--icon) + var(--h)*.052)}
+}
+@media(max-height:500px) and (min-aspect-ratio:11/10){
+ #postRun .heatBar{top:calc(var(--safe) + var(--h)*.035);font-size:clamp(11px,3dvh,15px)}
+ #postRun .postTitle small{display:none}
+ #postRun .postSheet .sheet{max-height:94dvh;padding-block:.35em}
+ #postRun .postSheet .sheet p{font-size:.89em;line-height:1.31}
+}
+/* The first visit shows a miniature route with the matching controls. */
+#postRun.postLearning :is(.postTitle,.postHint,.postKeys,.postHud){visibility:hidden}
+#postRun.postLearning,#postRun.postLearning .postSheet,#postRun .runLesson,#postRun .runLesson *{touch-action:pan-y}
+#postRun .postSheet .runLesson{padding:1em .94em 1.36em;word-break:keep-all;letter-spacing:-.035em;max-height:calc(var(--h) - 2em);overscroll-behavior:contain}
+#postRun .runLesson .actions{margin:.72em 0 0}
+#postRun .runLesson .dismiss{top:.25em;right:.32em;min-width:40px}
+#postRun .runLesson .action{min-width:0;min-height:44px;padding-inline:1.05em}
+#postRun .runLesson .thought{width:100%;padding:.46em .3em;margin:.7em auto 0}
+.runLesson p b{color:#a74511}
+.runLesson .thought b{color:#386009}
+.runExample{position:relative;margin:.65em auto .72em;border-radius:.88em;border:2px solid #bd7c2e;background:#8bdaf6;overflow:hidden;width:100%}
+.runExample canvas{display:block;width:100%;height:auto;background:50% 30%/cover}
+.runExample div{position:absolute;bottom:5%;inset-inline:2.5%;display:flex;justify-content:space-between;pointer-events:none}
+.runExample b{color:white;font-size:max(13px,.84em);line-height:1.2;letter-spacing:-.02em;text-shadow:0 .07em .04em #1749629c;padding:.2em .72em;border:2px solid #fef6ad;border-radius:2em;background:linear-gradient(#51cef7,#1067bd);box-shadow:0 .12em .05em #4f3929}
+.runExample b+b{background:linear-gradient(#7ed829,#42850b);border-color:#fffcdf}
+.runExample b.down{color:#763012;background:#ffe26e;border-color:#fff;box-shadow:0 0 .28em .06em #ffed69;translate:0 1px}
+@media(max-height:520px) and (min-aspect-ratio:1.22){
+ #postRun .runLesson .dismiss{right:auto;left:.35em}
+ #postRun .postSheet .runLesson{display:grid;grid-template-columns:1fr 1fr;column-gap:.86em;align-items:center;width:min(90vw,48em);padding:.72em 1em .95em;max-height:calc(var(--h) - 1.2em)}
+ #postRun .runLesson small{justify-self:center;grid-column:1;grid-row:1}
+ #postRun .runLesson h2{grid-column:1;grid-row:2;font-size:1.34em}
+ #postRun .runExample{grid-column:1;grid-row:3/5;margin:.22em 0}
+ #postRun .postSheet .runLesson p{grid-column:2;grid-row:1/3;font-size:.97em;line-height:1.42}
+ #postRun .postSheet .runLesson .thought{grid-row:3;margin-top:.4em}
+ #postRun .runLesson .actions{grid-column:2;grid-row:4;margin-top:.5em}
+ #postRun .runLesson .action{padding-inline:.72em;font-size:1em}
+}
+
+/* The combo meter turns into a three-stamp album during flight. */
+#postRun.inFlight .heatSlots img{height:1.36em;width:1.36em;rotate:-6deg;filter:brightness(.45) saturate(.32)}
+#postRun.inFlight .heatSlots img.lit{filter:drop-shadow(0 .1em .11em #853914)}
+#postRun.inFlight .heatBar.rainbow{background:linear-gradient(#a464ed,#6635bf);box-shadow:0 0 1em #ffe177,0 2px #603499}
+#postRun.inFlight .rainbow i{background:linear-gradient(90deg,#ff77ba,#ffcd3a,#faff95,#6dffea,#80bbff,#fa91ff)}
+#postRun .stampAlbum{font-size:.9em;color:#78421a;text-align:center;margin:.64em auto .4em}
+#postRun .stampAlbum div{display:flex;align-items:center;justify-content:center;gap:.18em}
+#postRun .stampAlbum img{height:1.75em;width:1.75em;opacity:.47;filter:grayscale(1)}
+#postRun .stampAlbum img.got{opacity:1;filter:drop-shadow(0 .12em .07em #a46631aa);rotate:-5deg}
+#postRun .stampAlbum img.got:nth-child(2){rotate:5deg}
+#postRun .stampAlbum strong{font-weight:900;margin-left:.3em;letter-spacing:-.05em}
+#postRun .stampAlbum span{display:block;font-size:.94em;font-weight:750;margin-top:.28em}
+#postRun .postSheet,#postRun .postSheet *{touch-action:pan-y}
+#postRun .postSheet .sheet{overscroll-behavior:contain}
+@media(max-width:370px){
+ #postRun .postHint{font-size:max(11px,3.6vw);padding-inline:.85em}
+ #postRun .stampAlbum img{height:1.45em;width:1.45em}
+}
+@media(max-height:580px){
+ #postRun .postSheet .sheet>img{display:none}
+ #postRun .stampAlbum{font-size:.86em;margin:.36em auto .2em}
+ #postRun .stampAlbum+.thought{margin:.48em auto}
+}
+@media(prefers-reduced-motion:reduce){
+ #postRun .postTitle,#postRun .postSheet .sheet{animation:none}
+}

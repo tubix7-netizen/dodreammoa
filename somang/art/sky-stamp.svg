@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+ <defs>
+  <linearGradient id="paper" x2=".24" y2="1"><stop stop-color="#fff"/><stop offset=".68" stop-color="#fffcd1"/><stop offset="1" stop-color="#fbd173"/></linearGradient>
+  <linearGradient id="ink" x2=".12" y2="1"><stop stop-color="#42e7fe"/><stop offset=".48" stop-color="#2394ed"/><stop offset="1" stop-color="#7547c9"/></linearGradient>
+  <radialGradient id="gold" cx=".41" cy=".29" r=".68"><stop stop-color="#ffffa1"/><stop offset=".4" stop-color="#ffef2b"/><stop offset=".76" stop-color="#ffbf0f"/><stop offset="1" stop-color="#fb7204"/></radialGradient>
+ </defs>
+ <g stroke-linejoin="round">
+  
+  <path d="M11 5h9a6 6 0 0 0 12 0h8a6 6 0 0 0 12 0h8a6 6 0 0 0 12 0h8a6 6 0 0 0 12 0h6q5 0 5 6v6a6 6 0 0 0 0 12v8a6 6 0 0 0 0 12v8a6 6 0 0 0 0 12v8a6 6 0 0 0 0 12v7q0 5-6 5h-6a6 6 0 0 0-12 0h-8a6 6 0 0 0-12 0h-8a6 6 0 0 0-12 0h-8a6 6 0 0 0-12 0h-7q-6 0-6-5v-7a6 6 0 0 0 0-12v-8a6 6 0 0 0 0-12v-8a6 6 0 0 0 0-12v-8a6 6 0 0 0 0-12v-6q0-6 5-6z" fill="url(#paper)" stroke="#a14615" stroke-width="5"/>
+  <rect x="16" y="15" width="76" height="74" rx="9" fill="url(#ink)" stroke="#4057bf" stroke-width="2"/>
+  <path fill="#ccfbff" d="m30 18 1 5 5 1-5 2-1 5-2-5-5-2 5-1zm52 48 2 4 4 2-4 1-2 5-1-5-4-1 4-2z"/>
+  <path fill="url(#gold)" stroke="#a14615" stroke-width="3" d="M47 27q7-12 14 0l6 11 14 3q12 3 3 13L74 64l1 13q0 11-10 6L54 77 41 83q-10 4-9-7l2-13-10-10q-9-10 3-13l14-2z"/>
+  <path d="m32 46 11-2q3 0 5-5l5-9" fill="none" stroke="#fffac0" stroke-linecap="round" stroke-width="5"/>
+  <path fill="#ff7770" d="M54 64q-16-10-8-16 4-2 8 3 4-5 8-3 8 6-8 16"/>
+ </g>
+</svg>

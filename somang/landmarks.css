@@ -1,0 +1,65 @@
+/* The four landmark overlays share a camera and pivot with the painted base. */
+.venue{display:block;position:relative;width:100%;aspect-ratio:1;filter:drop-shadow(0 .14em .09em #6b330e55);isolation:isolate;pointer-events:none}
+#plaza .venue img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#plaza .venue img+img{filter:drop-shadow(0 .075em .07em #55291455)}
+.venue0 img+img{transform-origin:73.387% 26.44%;animation:musicLift 2.6s ease-in-out infinite}
+.venue1 img+img{transform-origin:23.86% 12.967%;animation:gullFly 3.8s ease-in-out infinite}
+.venue2 img+img{transform-origin:46.77% 36.743%;animation:wheelTurn 13s linear infinite}
+.venue3 img+img{transform-origin:46.273% 44.465%;animation:bellSwing 1.8s ease-in-out infinite}
+#plaza.parkCalm .venue img+img{animation:none}
+@keyframes musicLift{0%,100%{transform:rotate(-8deg)}50%{transform:translateY(-3.5%) rotate(8deg)}}
+@keyframes gullFly{0%,100%{transform:translate(-5%,2%) rotate(-7deg)}50%{transform:translate(5%,-2%) rotate(7deg)}}
+@keyframes wheelTurn{to{transform:rotate(360deg)}}
+@keyframes bellSwing{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(13deg)}}
+#parkWorld .projectLot:before{bottom:0}
+#parkWorld .projectLot .venue{filter:drop-shadow(.05em .16em .1em #62341877) drop-shadow(0 .03em .07em #fff3aa77)}
+#plaza[data-sky="2"] .projectLot .venue{filter:drop-shadow(0 0 .5em #ffcf51be)}
+#parkWorld .goldMusic{position:absolute;top:1%;right:4%;width:24%;pointer-events:none;filter:drop-shadow(0 0 .3em #fff796)}
+#parkWorld .goldMusic img{width:100%}
+.venuePreview,.venueCoin{position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(0 .08em .05em #643a168c)}
+.venuePreview{display:flex;bottom:14%;left:50%;translate:-50%;padding:.18em .4em;align-items:center;font-weight:900;white-space:nowrap;font-size:clamp(13px,calc(var(--map-px)*.023),25px);text-shadow:0 .07em #813104;background:#a34b03;color:#fff;background:linear-gradient(#fba91b,#ef7218);border:.12em solid white;border-radius:1em}
+.venuePreview img{width:1.3em}
+.venueCoin{left:-14%;top:-19%;width:55%;line-height:0}
+.venueCoin img{width:100%}
+#parkPanel .projectHero{width:min(12em,29dvh);margin:.44em auto .54em;position:relative}
+#parkPanel .buddyChat>img{width:3.7em;object-fit:contain;max-height:3.7em}
+#parkPanel .projectPerk{display:flex;align-items:center;justify-content:center;gap:.52em;background:#e6f4fb;box-shadow:inset 0 0 0 .11em #94cfe7;color:#194e7b;border-radius:1em;margin:.61em auto .42em;padding:.34em;font-size:.93em;font-weight:750}
+#parkPanel .projectPerk img{width:3.43em;height:3.43em;object-fit:contain}
+.projectPerk b{font-size:.86em;color:#3778a4}
+.projectMeter{margin:.81em auto .67em}
+.projectMeter>div{position:relative;border-radius:1em;background:#743712;box-shadow:0 .1em .14em #a4561c6b inset;margin:.26em auto .41em;width:82%;padding:.18em}
+.projectMeter i{display:block;background:linear-gradient(#edff82,#96de22 44%,#56b600);height:.72em;border-radius:1em}
+#parkPanel p.packExplain{font-size:.84em;padding:.11em .26em}
+#parkPanel p.venueSales{color:#32792c;font-size:.95em}
+#parkPanel .scroll{overflow-x:hidden}
+#parkPanel .palPhotoPic img:nth-child(2){left:49%;height:74%;width:51%}
+#parkPanel .palPhotoPic .facePal{display:block;position:absolute;width:34%;height:auto;aspect-ratio:1;left:29%;bottom:0;filter:drop-shadow(0 .12em .15em #35261087);z-index:1}
+#parkPanel .palPhotoPic img:last-child{height:74%;left:-1.8%;rotate:-10deg}
+#parkPanel .palPhotoPic img:first-child{left:21%;height:84%}
+.venueCard .venue{height:clamp(46px,8dvh,94px)}
+.venueCard.locked .venue{filter:saturate(.3)}
+.venueCard b{font-size:.95em}
+.venueCard span.venue{border-radius:0;padding:0;background:none}
+.venueCard span.venue img{width:100%}
+.placeBar>.venue{flex:none;width:3.75em}
+#parkDock .trayTabs:has([data-park=projects]) .tab{padding-inline:.62em;white-space:nowrap}
+@media(max-width:490px){
+ #parkDock .trayTabs:has([data-park=projects]) .tab{padding-inline:0;min-width:0;font-size:clamp(13px,3.88vw,16px);flex:1}
+ #parkDock .trayTabs:has([data-park=projects]) .tab img{width:1.1em}
+ #parkDock .trayTabs:has([data-park=projects]) {gap:.14em;left:.25em;right:.25em}
+ #parkDock .trayGrid:has(.venueCard){padding-inline:.18em;gap:.19em}
+ #parkDock .venueCard{width:calc(25% - .15em);font-size:clamp(12px,3.58vw,15px);letter-spacing:-.065em}
+ #parkDock .venueCard b{font-size:.92em}
+ .placeBar>.venue{width:2.9em}
+ .placeBar:has(.venue){padding-inline:.28em .45em}
+ .placeBar:has(.venue) :is(b,small){letter-spacing:-.045em;white-space:nowrap}
+ .placeBar:has(.venue) .action{padding-inline:.4em}
+}
+@media(max-height:720px){
+ #parkPanel .giftReveal img{height:18dvh}
+ #parkPanel .projectHero{width:min(10em,22dvh)}
+ #parkPanel .buddyChat{font-size:.94em;margin:.32em .16em}
+ #parkPanel .bondStatus{padding:.18em 0}
+}
+@media(max-height:480px){.venueCard .venue{height:11dvh}}
+

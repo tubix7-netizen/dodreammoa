@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="gold" x1=".28" y1=".01" x2=".68" y2=".96">
+      <stop stop-color="#ffeb92"/><stop offset=".34" stop-color="#ffc637"/><stop offset=".76" stop-color="#da7a0b"/><stop offset="1" stop-color="#ffa521"/>
+    </linearGradient>
+    <linearGradient id="band" x2=".98" y2=".2">
+      <stop stop-color="#c95f0b"/><stop offset=".25" stop-color="#fff7a8"/><stop offset=".45" stop-color="#fff067"/><stop offset=".8" stop-color="#ffb223"/><stop offset="1" stop-color="#bd5000"/>
+    </linearGradient>
+    <g id="coil" fill="none" stroke-linecap="round">
+      <ellipse rx="47" ry="33" stroke="#883607" stroke-width="20"/>
+      <ellipse rx="47" ry="33" stroke="url(#gold)" stroke-width="14"/>
+      <ellipse rx="47" ry="33" cy="-2.5" stroke="#ffed7b" stroke-width="4"/>
+      <path d="M-52 7q5-5 12-7M-45 20q2-5 10-10M-34 30q2-7 7-12M-20 36q0-7 6-12M-4 39q0-8 6-13M14 38q-1-8 5-14M29 33q-3-7 1-14M43 23q-6-3-5-12M52 10q-6-3-11-8M53-4q-8-2-13-6M46-19q-6 2-12-2M35-29q-3 2-12 0M20-36q-2 6-11 7M4-39q-4 7-10 10M-12-37q-2 7-9 11M-28-33q0 7-4 13M-42-24q4 6 1 13M-51-10q5 2 9 10" stroke="#b95809" stroke-opacity=".8" stroke-width="2.65"/>
+    </g>
+  </defs>
+  <g transform="translate(60 54) rotate(-23)">
+    <use xlink:href="#coil" y="18"/><use xlink:href="#coil" y="7"/>
+    <use xlink:href="#coil" transform="translate(0 0) scale(.68 .66)"/>
+    <use xlink:href="#coil" y="-6"/>
+  </g>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M42 95Q81 127 112 86L122 97Q86 144 33 108Z" fill="url(#gold)" stroke="#853805" stroke-width="3.5"/>
+    <path d="M50 105Q83 124 110 94" stroke="#fff085" stroke-width="3.5" fill="none"/>
+    <path d="M65 104q-6 5-5 14m21-15q-7 5-5 17m18-21q-4 4-1 15m13-23q-2 8 3 12" stroke="#be5a09" stroke-width="3.1" fill="none"/>
+    <path d="M107 90l6-8 12 11-6 8Z" stroke="#763003" stroke-width="3.5" fill="#ffcf4e"/>
+    <path d="M25 74q9-11 23-11l20 37q-11 13-27 12Z" fill="url(#band)" stroke="#8a3906" stroke-width="4"/>
+    <path d="M31 70l16 38M40 67l18 38" stroke="#c86906" fill="none" stroke-width="3"/>
+    <path d="M35 74l5 12M45 70l6 12" stroke="#ffffc2" fill="none" stroke-width="3"/>
+  </g>
+</svg>

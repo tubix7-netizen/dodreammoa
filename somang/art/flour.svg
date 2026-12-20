@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="burlap" cx=".33" cy=".42" r=".75">
+      <stop stop-color="#ffe4ac"/><stop offset=".56" stop-color="#f7bd6a"/>
+      <stop offset=".82" stop-color="#da853c"/><stop offset=".96" stop-color="#f3a64d"/>
+      <stop offset="1" stop-color="#be6427"/>
+    </radialGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#bd6123"/><stop offset=".18" stop-color="#ffe195"/>
+      <stop offset=".54" stop-color="#ffd485"/><stop offset=".85" stop-color="#f2973a"/>
+      <stop offset="1" stop-color="#b45b29"/>
+    </linearGradient>
+    <radialGradient id="powder" cx=".42" cy=".31" r=".72">
+      <stop stop-color="white"/><stop offset=".56" stop-color="#fffcf2"/>
+      <stop offset=".86" stop-color="#ffebd6"/><stop offset="1" stop-color="#dfbda5"/>
+    </radialGradient>
+    <linearGradient id="kernel" x1="0" y1="0" x2=".33" y2="1">
+      <stop stop-color="#fffbb3"/><stop offset=".51" stop-color="#ffe145"/><stop offset="1" stop-color="#ffb311"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#burlap)" stroke="#73310d" stroke-width="4" d="M26 42q-13 7-8 22C8 82 4 99 14 108l-4 9q-3 8 15 1 37 12 78 0 16 7 14-1l-4-8q15-9-3-44 7-17-10-23Z"/>
+    <path d="M23 49q27 27 80 6l4 8q-2-14-8-16Z" fill="#ac5a23"/>
+    <path d="M25 54q2 5 12 9M17 94q-1-10 8-24m-4 33q6 7 16 7" fill="none" stroke="#ffe8b1" stroke-width="5"/>
+    <path d="M18 65q7-2 15 3m76-3q-6-1-12 4m15 40q-4 3-12 4m-87-5q3 4 9 5" fill="none" stroke="#a3531f" stroke-width="3.6"/>
+    <ellipse cx="64" cy="35" rx="46" ry="19" fill="#9a4914" stroke="#73310d" stroke-width="4"/>
+    <path d="M19 38c3-7 15-9 23-20C50 6 62-1 75 9c13 8 20 17 34 26-1 13-24 17-43 17-19 0-42-6-47-14Z" fill="url(#powder)" stroke="#8e4c23" stroke-width="3.5"/>
+    <path d="M39 33q6-4 14-12t14-8" stroke="white" stroke-width="6" fill="none"/>
+    <path d="M18 31c9 15 76 17 91 0q9 6-1 17c-13 13-76 13-88 0q-8-8-2-17Z" fill="url(#rim)" stroke="#8b4118" stroke-width="3.2"/>
+    <path d="M27 41q13 7 40 7" fill="none" stroke="#fff2bc" stroke-width="3.4"/>
+    <circle cx="64" cy="88" r="27" fill="#ac3e13" stroke="#ffe093" stroke-width="2.8"/>
+    <g fill="url(#kernel)" stroke="#91350c" stroke-width="1" transform="rotate(14 64 88)">
+      <path d="M64 77q-10-8 0-14 10 7 0 14ZM62 85Q47 84 47 71q13 1 15 14Zm4 0q15-1 15-14-14 1-15 14Zm-4 13q-16-1-17-13 14-1 17 13Zm4 0q16-1 17-13-14-1-17 13Z"/>
+      <path d="M64 75v32" stroke="#ffe150" stroke-width="3.5"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,57 @@
+/* The playfield stays dark beneath the flashes. Slightly bevel the sockets
+   so that the floor reads separately from the rounded, moving pieces. */
+#board #squares i:not(.glass):not(.crate) {
+  background:radial-gradient(ellipse at 44% 78%,#428da3,#34748e 65%,#286881);
+  box-shadow:inset 0 .29em .55em #0c3d5647,inset 0 -.18em .15em #bcffff25;
+}
+#board #squares i:nth-child(even):not(.glass):not(.crate) {
+  background:radial-gradient(ellipse at 50% 76%,#2e718d,#205574 75%,#164864);
+}
+#board .gem img {filter:drop-shadow(0 .48em .19em #09244395)}
+#board .selected .gem,#board .key .gem {
+  background:radial-gradient(circle,#fffac083,#ffd52a52);
+  box-shadow:inset 0 0 0 .46em #ffffcd,inset 0 0 0 .84em #ffa321,inset 0 0 2em 1em #ffec5570;
+}
+#board .gem[data-p]:not([data-p=""]) img {
+  filter:drop-shadow(0 .3em .15em #31304899) drop-shadow(0 0 .6em #fff98a);
+}
+/* Double arrow, dashed orange orbit and glass marble retain distinct
+   silhouettes at phone size, including when a tile is carrying mail. */
+#board .gem:is([data-p=row],[data-p=col]):after {
+  width:98%;height:30%;border-radius:0;box-shadow:none;
+  clip-path:polygon(0 50%,22% 0,22% 26%,78% 26%,78% 0,100% 50%,78% 100%,78% 74%,22% 74%,22% 100%);
+  background:linear-gradient(#ff9b1f 2%,#ffca3c 27%,#fff1a4 33%,#fff 44% 54%,#ffed98 60%,#ffad18 69%,#d54e0b 85%);
+}
+#board .gem[data-p=bomb]:after {
+  inset:5%;border:.69em dashed #fff7c0;
+  box-shadow:0 0 0 .34em #c93a10,inset 0 0 .87em .43em #ff760b,0 0 .82em .5em #ffac33;
+  background:radial-gradient(circle at 29% 15%,white 0 3%,transparent 8%),
+    radial-gradient(circle,transparent 43%,#ff601e99 68%,#ffbe28 74%);
+}
+#board .gem[data-p=rainbow]:after {
+  background:radial-gradient(ellipse 16% 11% at 32% 19%,#fff 45%,#ffffff00),
+    radial-gradient(ellipse 5% 6% at 17% 34%,#fff 45%,transparent),
+    radial-gradient(circle closest-side,transparent 49%,#471b6f40 76%,#470a5c97 90%,transparent 100%),
+    conic-gradient(from 21deg,#ff4384,#a34bff,#499cff,#29eeea,#96f63e,#ffea23,#ff8334,#ff4384);
+  box-shadow:0 .49em .32em #10264785,0 0 1em #fff138,inset 0 .36em .9em #fffdbe;
+}
+/* Keep the existing countdown legible as the intensity builds. */
+#rush.on {
+  background:linear-gradient(#5b2732,#883b1c);
+  box-shadow:0 0 0 .095em #fff194,0 0 0 .2em #7d3908,0 .22em .31em #573018af;
+}
+#rush.on span {background:linear-gradient(#aaff9c,#4bd67a 42%,#16bb72 50%,#14a464)}
+#play.lit #rush.on span {background:linear-gradient(#fff16c,#ff9928 44%,#ff7219 52%,#e4341d)}
+#play.blazing #rush.on span {background:linear-gradient(#ffdf54,#ff733b 44%,#ff4054 52%,#e5215b)}
+#rush.on strong {text-shadow:0 .09em .06em #5e260a,0 0 .16em #511c09;paint-order:stroke fill;-webkit-text-stroke:.083em #69310d}
+#play #combo {
+  top:21%;scale:.88;line-height:1.04;
+  text-shadow:0 .085em 0 #f78314,0 .13em 0 #a5390e,0 .195em .09em #43170e9e;
+}
+#play.lit #combo {-webkit-text-stroke-color:#a73212}
+#play.blazing #combo {-webkit-text-stroke-color:#a3173d;text-shadow:0 .08em #ff8421,0 .14em #a92d25,0 .19em .1em #68132194}
+#play.lit .puzzlecase:before {box-shadow:0 0 2.4em 1em #ffb930b8}
+#play.blazing .puzzlecase:before {box-shadow:0 0 2.8em 1.42em #ff9953db,0 0 4em 2em #ff614578}
+#play.lit:before {animation-duration:1.65s}
+#play.blazing:before {animation-duration:1.3s}
+#game.firstPuzzle #cheer {display:none}

@@ -1,0 +1,135 @@
+/* Keep the terrain, scenery, characters and interface on separate light levels.
+   The cast light stays on its original lot even if the camera moves. */
+#plaza[data-sky] {
+  --sky-ground:brightness(1) saturate(1);
+  --sky-grove:brightness(1) saturate(1);
+  --sky-building:brightness(1) saturate(1);
+  --sky-lamps:0;
+  --sky-tint:0;
+  --sky-edges:0;
+  --sky-speed:.54s;
+}
+#plaza[data-sky="1"] {
+  --sky-ground:brightness(.96) saturate(1.26) sepia(.29) hue-rotate(-17deg);
+  --sky-grove:brightness(.93) saturate(1.17) sepia(.21) hue-rotate(-8deg);
+  --sky-building:brightness(1.01) saturate(1.08) sepia(.11);
+  --sky-lamps:.55;
+  --sky-tint:.8;
+  --sky-edges:.72;
+}
+#plaza[data-sky="2"] {
+  --sky-ground:brightness(.59) saturate(.82) hue-rotate(36deg);
+  --sky-grove:brightness(.65) saturate(.94) hue-rotate(26deg);
+  --sky-building:brightness(.83) saturate(1.08);
+  --sky-lamps:1;
+  --sky-tint:1;
+  --sky-edges:1;
+}
+/* The snow and sea maps already contain blue shadows. */
+#game:is([data-area="1"],[data-area="3"]) #plaza[data-sky="2"] {
+  --sky-ground:brightness(.61) saturate(1.09) hue-rotate(9deg);
+}
+#plaza[data-sky] #parkWorld::before{
+  filter:var(--sky-ground);
+  transition:filter var(--sky-speed) ease-out;
+}
+#plaza[data-sky] .parkStage::before{
+  filter:blur(10px) var(--sky-ground);
+  opacity:.98;
+  transition:filter var(--sky-speed) ease-out;
+}
+#plaza[data-sky] #parkWorld::after{
+  content:"";position:absolute;inset:0 -50%;pointer-events:none;z-index:0;
+  background:var(--sky-shadow,transparent);
+  opacity:var(--sky-tint);
+  transition:opacity var(--sky-speed);
+}
+#plaza[data-sky="1"] {
+  --sky-shadow:
+    radial-gradient(ellipse 43% 73% at 38% 0%,#ffdf8ea6,#ffc1442d 40%,transparent 74%),
+    linear-gradient(108deg,#7e28416e 2%,transparent 24% 54%,#81356540 79%,#b1395554),
+    linear-gradient(to bottom,#ff99563b,transparent 43%,#de62472b 62%,#af4d8063 89%,#924b7d8c);
+  --sky-rim:radial-gradient(ellipse 60% 82% at 17% 1%,#ffc3474d,transparent 80%),
+    linear-gradient(105deg,transparent 36%,#ff72640e 72%,#a3265342);
+}
+#plaza[data-sky="2"] {
+  --sky-shadow:
+    radial-gradient(ellipse 58% 53% at 63% 32%,#2a497237,#2019577a 100%),
+    linear-gradient(to bottom,#10084792 0%,#25388046 16%,#2e2d7c18 38%,#26156639 78%,#12115a8c 99%),
+    linear-gradient(to right,#0b1b543e,#1433940f 30% 72%,#1911564d);
+  --sky-rim:radial-gradient(ellipse 80% 68% at 50% 45%,transparent 56%,#24136324 78%,#0c0b4185);
+}
+#plaza[data-sky] .parkStage::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  opacity:var(--sky-edges);background:var(--sky-rim,transparent);transition:opacity var(--sky-speed);
+}
+#plaza[data-sky] .villageAir{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+#plaza[data-sky] #parkWorld :is(.grove,.gardenLot,.welcomeGate,.restored,.storeLot,.runPost){
+  transition:filter var(--sky-speed),scale .16s;
+}
+#plaza[data-sky="1"] #parkWorld :is(.grove,.gardenLot,.welcomeGate),
+#plaza[data-sky="2"] #parkWorld :is(.grove,.gardenLot,.welcomeGate){filter:var(--sky-grove)}
+#plaza:is([data-sky="1"],[data-sky="2"]) #parkWorld :is(.storeLot,.restored,.runPost){
+  filter:var(--sky-building);
+}
+#plaza[data-sky="2"] :is(.summer,.dapple){visibility:hidden}
+#plaza[data-sky="1"] .dapple{
+  background:repeating-linear-gradient(116deg,transparent 0 6%,#fff9b325 7%,transparent 8.5%,#fffbbb40 9.5%,transparent 13%,#ffedba4f 15%,transparent 19%);
+  mask-image:linear-gradient(#000,#0009 53%,transparent 93%);
+}
+#plaza:is([data-sky="1"],[data-sky="2"]) #parkWorld :is(.storeLot,.restored)::before{
+  inset:-8% -39% -35%;width:auto;height:auto;
+  background:radial-gradient(ellipse 31% 9% at 50% 68%,#300d398a,#37224477 76%,transparent),
+    radial-gradient(ellipse 49% 26% at 46% 69%,#ffe7a4cd,#ffb64167 47%,#ff824c24 73%,transparent);
+}
+#plaza[data-sky="1"] #parkWorld :is(.storeLot,.restored)::before{
+  background:radial-gradient(ellipse 33% 10% at 52% 69%,#5e161796,#55144558 68%,transparent),
+    radial-gradient(ellipse 44% 16% at 61% 72%,#77124767,#7712472b 78%,transparent);
+}
+/* Points correspond to the warm door panes and two secondary windows of each model. */
+#plaza[data-sky] .storeLot{--pane:37% 67%;--leftLamp:16% 62%;--rightLamp:63% 66%}
+#plaza[data-sky] .storeLot.shopKind1{--pane:40% 70%;--leftLamp:23% 62%;--rightLamp:72% 63%}
+#plaza[data-sky] .storeLot.shopKind2{--pane:37% 65%;--leftLamp:19% 67%;--rightLamp:83% 64%}
+#plaza[data-sky] .storeLot.shopKind3{--pane:44% 64%;--leftLamp:17% 59%;--rightLamp:68% 66%}
+#plaza[data-sky] .storeLot.shopKind4{--pane:41% 71%;--leftLamp:21% 64%;--rightLamp:65% 67%}
+#plaza[data-sky] .storeLot.shopKind5{--pane:49% 60%;--leftLamp:24% 52%;--rightLamp:74% 54%}
+#plaza[data-sky] .storeLot::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 17% 14% at var(--pane),#fff9c9fa 0%,#ffdf72ce 17%,#ffb84e83 38%,#ffab2d36 64%,transparent),
+    radial-gradient(ellipse 12% 16% at var(--leftLamp),#fff8bccf 2%,#ffbd5562 42%,transparent),
+    radial-gradient(ellipse 13% 15% at var(--rightLamp),#fff5a8d4 4%,#ffbe5a7d 36%,transparent);
+  opacity:var(--sky-lamps);transition:opacity var(--sky-speed);
+}
+#plaza[data-sky="2"] .parkDream::before {
+  left:-31%;bottom:-18%;width:162%;height:62%;
+  background:radial-gradient(ellipse 20% 11% at 50% 57%,#16072990,transparent),
+    radial-gradient(ellipse closest-side,#ffe6a499,#f7ae442f 59%,transparent);
+}
+#plaza[data-sky="2"] .parkMover canvas {filter:drop-shadow(0 1px 1px #15094077) drop-shadow(0 0 .18em #fff9bf81)}
+#plaza[data-sky="2"] .hostFriend>img{filter:drop-shadow(0 .12em .08em #270e448f) drop-shadow(0 0 .19em #ffda87bc)}
+#plaza[data-sky] #parkWorld .gardenLot:has(>img[src$="/deco3.webp"]){filter:none}
+#plaza[data-sky] .gardenLot:has(>img[src$="/deco3.webp"])::before {
+  content:"";position:absolute;inset:-80% -82% -54%;width:auto;height:auto;pointer-events:none;
+  background:radial-gradient(ellipse 38% 13% at 50% 74%,#ffeba997 0%,#ffc14c56 55%,transparent),
+    radial-gradient(ellipse 50% 43% at 50% 44%,#fffad5c4 5%,#ffc13468 31%,#ffbf3438 56%,transparent 84%);
+  transition:opacity var(--sky-speed);opacity:var(--sky-lamps);
+}
+#plaza[data-sky] .gardenLot:has(>img[src$="/deco3.webp"])::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 32% 27% at 50% 22%,#fff78b52 36%,#ffeda286 54%,transparent 89%);
+  opacity:var(--sky-lamps);transition:opacity var(--sky-speed);
+}
+#plaza[data-mode=placing] .villageAir{visibility:hidden}
+#plaza[data-sky][data-mode=placing] #parkWorld::after{opacity:.34}
+#plaza[data-sky][data-mode=placing] #parkWorld::before{filter:brightness(.86) saturate(.91)}
+#plaza[data-sky="0"] #parkWorld::before{filter:none}
+#plaza[data-sky-still="true"]{--sky-speed:0s}
+#plaza[data-sky-still="true"] :is(.summer,.dapple){display:none}
+@media(prefers-reduced-motion:reduce){
+  #plaza[data-sky]{--sky-speed:0s}
+  #plaza[data-sky] .villageAir{display:none}
+}
+#plaza[data-sky="2"] #parkWorld .projectLot {filter:brightness(.99) saturate(1.15)}
+#plaza[data-sky="2"] .projectLot .venue:after{position:absolute;content:"";inset:0;background:radial-gradient(ellipse 21% 16% at 45% 67%,#fff39aaa,#ffbe4125 75%,transparent),radial-gradient(ellipse 34% 13% at 51% 81%,#fff4b048,transparent);mix-blend-mode:screen}
+#plaza[data-sky="2"] .gardenLot:has(>img[src$="buddy6.webp"]){filter:drop-shadow(0 0 .7em #ffc41bcc)}

@@ -1,0 +1,115 @@
+/* The pedestrian layer is painted in the same coordinates as the houses. */
+#game.onFoot #overview{display:block}
+#game.onFoot #world{cursor:crosshair}
+#game.onFoot #world.moving{cursor:grabbing}
+#game.onFoot #world .debris{filter:saturate(.8);pointer-events:none}
+#game.onFoot #sceneItems{--person:clamp(72px,min(22vw,11.5dvh),152px);--type:clamp(14px,min(3.75vw,2.07dvh),24px)}
+#game.onFoot #sceneItems button:active{scale:1;filter:brightness(1.18)}
+#game.onFoot #sceneItems button:focus-visible{outline-offset:3px;border-radius:1.8em}
+.stroller,.resident{position:absolute;width:var(--person);height:var(--person);transform:translate(-50%,-100%);transform-origin:bottom center;z-index:4;touch-action:none}
+.stroller{z-index:6;pointer-events:none}
+.stroller i,.resident i{display:block;background:radial-gradient(closest-side,#311a08af 5%,#3b200778 45%,#38200600);width:96%;height:24%;position:absolute;bottom:-10%;left:2%}
+.stroller canvas{position:absolute;bottom:-10.7%;left:50%;transform:translateX(-50%);height:125.45%;filter:drop-shadow(0 .2em .15em #412c1345)}
+.stroller.arrived canvas{animation:meetPop .32s ease-out}
+@keyframes meetPop{40%{bottom:1.5%}}
+.resident{font-size:var(--type)}
+.resident img{position:absolute;width:100%;height:100%;bottom:0;left:0;object-fit:contain;object-position:bottom;filter:drop-shadow(0 .17em .1em #41270566);transform-origin:50% 100%;animation:visitor 2.6s ease-in-out infinite}
+@keyframes visitor{0%,100%{scale:1}55%{scale:1.025 .958;rotate:2deg}}
+.resident.mail{width:calc(var(--person)*.76);height:calc(var(--person)*.85);z-index:3}
+.resident.mail img{animation:none}
+.resident.guest{width:calc(var(--person)*.85);height:calc(var(--person)*.9)}
+#sceneItems .resident.clue{width:calc(var(--person)*.72);height:calc(var(--person)*.72)}
+.resident.guide i,.resident.clue i{background:radial-gradient(closest-side,#83430895,#ffcf3c 70%,#fffb9a 80%,#fff7b900 95%);width:121%;left:-10%;height:34%;bottom:-12%;animation:glowRing 1.6s ease-in-out infinite}
+@keyframes glowRing{50%{scale:1.09;filter:drop-shadow(0 0 6px gold)}}
+.resident .nameTag,.callout,.waySign{position:absolute;left:50%;transform:translateX(-50%);background:#613211e8;color:#fffbed;white-space:nowrap;font-weight:900;line-height:1.35;letter-spacing:-.04em;padding:.13em .86em .21em;border:1.5px solid #ffe496;border-radius:2em;text-shadow:0 1px 1px #502003;box-shadow:0 .12em .16em #42170257}
+.resident .nameTag{top:100%;font-size:.91em;transition:opacity .16s}
+.resident.approached .nameTag{opacity:0;pointer-events:none}
+.resident.mail .nameTag{background:#a02e1d}
+.callout{top:auto;bottom:109%;display:flex;align-items:center;gap:.23em;background:linear-gradient(white,#fff9da);color:#713600;border:2px solid #894309;box-shadow:0 .18em .04em #74350485,inset 0 -.14em 0 #ffdc86;text-shadow:none;padding:.36em .77em .47em;animation:waveHi 2.1s ease-in-out infinite}
+.callout:after{content:'';position:absolute;bottom:-.36em;left:46%;height:.57em;width:.57em;transform:rotate(45deg);background:#fff0bb;border:solid #894309;border-width:0 2px 2px 0}
+.callout b{display:inline-grid;place-items:center;background:linear-gradient(#ff9d27,#f64f12);color:white;border:1px solid #a54108;box-shadow:inset 0 .1em #ffdd66;border-radius:50%;font-size:1.13em;width:1.24em;height:1.24em;line-height:1.1;text-shadow:0 .1em #a63a06}
+@keyframes waveHi{50%{translate:0 -.28em}}
+.pebbleTrail,.pebbleTrail i,.pebbleTrail b,.puff{position:absolute;pointer-events:none}
+.pebbleTrail{inset:0}
+.pebbleTrail i,.pebbleTrail b,.puff{width:clamp(6px,1dvh,13px);aspect-ratio:1;border-radius:50%;background:#fffbd3;box-shadow:0 0 0 1px #995010aa,0 .19em .13em #783607a3,inset 0 -.22em #ffc73c;transform:translate(-50%,-50%);animation:trailShine 2s ease-in-out infinite}
+.pebbleTrail b{width:2em;background:#ffed986e;border:3px solid #fff9c4;animation:glowRing .72s infinite}
+@keyframes trailShine{50%{background:#ffcf1c;box-shadow:0 0 9px #ffe52d,0 0 0 1px #ac5901}}
+.puff{animation:none;background:#fff9db;box-shadow:-4px -1px 1px #fff3c1,3px 3px 0 #fff9da;color:transparent;opacity:.91}
+#overview #dots .you{background:#47eaff;z-index:2;border:1.5px solid #002b65;width:10px;height:10px;box-shadow:0 0 0 1px white}
+#overview #dots .mail{background:#ff5932;border-color:#812608}
+#overview #dots .guide,#overview #dots .clue{width:10px;height:10px;background:#fff262;border-color:#974800;box-shadow:0 0 0 1px white;filter:none;transform:translate(-50%,-50%)}
+#overview #dots .clue:before,#overview #dots .clue:after{display:none}
+#village .walkDock{position:absolute;display:flex;align-items:center;flex-direction:column;gap:.64em;bottom:calc(var(--foot) + var(--h)*.044);left:50%;transform:translateX(-50%);font-size:var(--sceneText);pointer-events:none}
+.walkDock .waySign{position:relative;left:auto;transform:none;font-size:.91em;padding:.26em 1.1em .32em;background:#4c2a14e8}
+.walkButtons{display:flex;align-items:center;gap:.69em;white-space:nowrap}
+.walkButtons .action{font-size:1.07em;min-height:2.68em;padding:.4em 1.05em .46em .57em;gap:.2em}
+.walkButtons .action img{width:2.18em;height:2.13em;filter:drop-shadow(0 2px 1px #4f210842);margin:-.51em 0 -.32em -.35em}
+.walkButtons .action[data-trip=back]{min-width:2.63em;padding:0;width:2.63em}
+.walkButtons .action[data-trip=back] img{margin:0;width:1.64em;height:1.68em}
+#village .roamBack{position:absolute;font-size:calc(var(--sceneText)*.91);top:calc(var(--safe) + var(--h)*.27);left:max(3vw,env(safe-area-inset-left));min-width:0;padding:.45em .85em;min-height:2.4em;z-index:4}
+@media(max-aspect-ratio:11/10){
+ #game.onFoot #sceneItems{--person:clamp(58px,min(20.8vw,10.8dvh),126px)}
+ #village .walkDock{font-size:clamp(14px,min(4.1vw,2.35dvh),22px)}
+ .walkButtons .action{font-size:1.01em}
+ .walkButtons{gap:.55em}
+ #game[data-mode=explore] .walkButtons{font-size:.93em}
+ #village .roamBack{top:calc(var(--safe) + var(--h)*.263)}
+}
+@media(max-aspect-ratio:10/19){
+ #village .roamBack{top:calc(var(--safe) + var(--h)*.302)}
+}
+@media(max-height:530px) and (min-aspect-ratio:11/10){
+ #game.onFoot #sceneItems{--person:clamp(42px,12dvh,70px);--type:clamp(12px,3dvh,15px)}
+ #village .walkDock{font-size:clamp(12px,3.7dvh,16px)}
+ #village .roamBack{top:calc(var(--safe) + var(--h)*.31)}
+}
+#village .wayBeacon{position:absolute;transform:translate(-50%,-50%);width:clamp(46px,6.6dvh,77px);aspect-ratio:1;border:2px solid #834015;background:linear-gradient(#fffbe7,#ffdb6e);box-shadow:0 3px #63290088,inset 0 0 0 2px #ffd140;z-index:4;border-radius:50%}
+.wayBeacon img{height:83%;width:84%;object-fit:contain}
+.wayBeacon i{position:absolute;inset:0;transform:rotate(var(--angle))}
+.wayBeacon i:after{content:'';display:block;position:absolute;right:-22%;top:31%;height:38%;width:30%;background:#ffcb16;clip-path:polygon(0 0,100% 50%,0 100%)}
+.wayBeacon i{filter:drop-shadow(1px 1px 1px #642900) drop-shadow(-1px -1px 1px #642900)}
+#village .fixVillage{position:absolute;top:calc(var(--safe) + var(--h)*.4);left:max(3vw,env(safe-area-inset-left));font-size:calc(var(--sceneText)*.91);min-width:0;padding:.43em .93em}
+@media(max-aspect-ratio:11/10){#village .fixVillage{top:calc(var(--safe) + var(--h)*.342)}}
+@media(min-aspect-ratio:11/10) and (max-height:540px){#village .fixVillage{top:calc(var(--safe) + var(--h)*.39)}}
+
+
+/* Direction control remains screen-fixed while Dream travels across the painting. */
+#game.onFoot #village{--joy:clamp(94px,min(18.4dvh,16vw),166px);--padLeft:max(3.4vw,calc(env(safe-area-inset-left) + 9px))}
+#village #theater .stick{
+  position:absolute;z-index:3;pointer-events:auto;touch-action:none;cursor:grab;
+  bottom:calc(var(--foot) + var(--h)*.041);left:var(--padLeft);
+  width:var(--joy);height:var(--joy);border-radius:50%;isolation:isolate;
+  border:clamp(2px,.38dvh,4px) solid #88420e;
+  background:radial-gradient(closest-side,#52280cab 42%,#632e0dda 73%,#834a1ac9 85%,#73340eeb 90%,#ffb638 91%,#fff8b9 98%);
+  box-shadow:0 .23em .1em #5b2d0a77,0 0 0 .07em #ffe786,inset 0 .22em .2em #ffefd845;
+  backdrop-filter:blur(2px)
+}
+.stick b{display:block;position:absolute;left:43%;top:8.4%;width:14%;height:10.5%;clip-path:polygon(0% 89%,50% 0%,100% 89%,85% 100%,50% 73%,15% 100%);background:#fff6cc;transform-origin:50% 397%}
+.stick b:nth-child(2){transform:rotate(90deg)}
+.stick b:nth-child(3){transform:rotate(180deg)}
+.stick b:nth-child(4){transform:rotate(270deg)}
+.stick i{position:absolute;inset:23%;display:grid;place-items:center;background:radial-gradient(ellipse at 44% 9%,#fffece,#ffdf52 29%,#ffab12 64%,#d65a06 98%);border:2px solid #7a3106;border-radius:50%;box-shadow:0 .21em .06em #571f0c9e,0 .26em .35em #36160660,inset 0 .21em .14em #fffaab,inset 0 -.3em .15em #d46a00,inset 0 0 0 .09em #ffdb64;transition:transform .14s ease-out}
+.stick svg{width:73%;height:73%;fill:#fff5b7;stroke:#ad4b08;stroke-width:1.8;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #c05119)}
+#village #theater .stick.pressed{cursor:grabbing}
+.stick.pressed i{transition:none;filter:brightness(1.09)}
+.stick *{pointer-events:none}
+.walkButtons .inReach{outline:2px solid #fff39b;outline-offset:1px;filter:drop-shadow(0 0 .39em #ffe343)}
+@media (max-aspect-ratio:11/10){
+ #game.onFoot #village{--joy:clamp(82px,min(26vw,15dvh),146px)}
+ #village .walkDock{left:calc(var(--padLeft) + var(--joy) + 1.6vw);right:max(2.3vw,env(safe-area-inset-right));transform:none;font-size:clamp(13px,min(3.75vw,2.2dvh),21px);bottom:calc(var(--foot) + var(--h)*.044);gap:.64em}
+ .walkDock .waySign{font-size:.95em;max-width:100%;white-space:normal;text-align:center;padding:.27em .83em .34em;text-wrap:balance;word-break:keep-all}
+ .walkButtons .action{min-height:3em;padding:.45em .85em .46em .73em}
+ .walkButtons .action img{height:2.02em;width:1.95em}
+ .walkButtons{gap:.62em}
+ #game[data-mode=explore] .walkButtons{font-size:1em}
+ #game[data-mode=explore] .walkButtons [data-trip=back]{position:fixed;top:calc(var(--safe) + var(--h)*.34);left:max(3vw,env(safe-area-inset-left));height:2.69em;padding:0;min-height:0}
+ #game[data-mode=explore] .fixVillage{left:calc(max(3vw,env(safe-area-inset-left)) + 3.08em);top:calc(var(--safe) + var(--h)*.34);font-size:clamp(13px,min(3.75vw,2.2dvh),21px);padding:.4em .74em}
+}
+@media (max-width:375px) and (max-aspect-ratio:11/10){
+ .walkButtons .action{padding-inline:.63em}
+ .walkButtons .action img{width:1.67em}
+ .walkButtons{gap:.45em}
+}
+@media (max-height:540px) and (min-aspect-ratio:11/10){
+ #game.onFoot #village{--joy:clamp(70px,min(23dvh,16vw),94px)}
+}
