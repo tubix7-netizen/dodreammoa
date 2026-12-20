@@ -246,8 +246,12 @@ console.log('all combat checks passed');
   const watch=EN.filter(e=>e.post<0&&!e.dead);
   goEndless();assert.equal(G.mode,"inf");assert(!G.over);
   assert(watch.length&&watch.every(e=>EN.includes(e)));
-  beginJourney("inf",123);assert.equal(G.mode,"inf");moveToTile(harbourSpot());PANEL="embark";
-  codexCastOff();finishTask();assert.equal(codexState().result,"escape");
+  beginJourney("inf",123);assert.equal(G.mode,"inf");moveToTile(harbourSpot());
+  // The wharf is empty until the ship comes in half way through the journey.
+  assert(!shipIn()&&sailDay()===14);codexBoard();assert.notEqual(PANEL,"embark");
+  PANEL="embark";codexCastOff();assert(!P.act&&!codexState().result&&!G.over);
+  G.T=(sailDay()-1)*DAYMIN+8*60;assert(shipIn()&&day()===14);
+  PANEL="embark";codexCastOff();finishTask();assert.equal(codexState().result,"escape");
   assert.equal(hasSave().g.ev.testimony.result,"escape");
   for(const key of Object.keys(CONCLUSIONS))assert.equal(getRec().outcomes[key],1);
   console.log("Cave, clothing, testimony, deadlines, ship and three ending records passed");
@@ -2530,7 +2534,9 @@ console.log('all combat checks passed');
     G.ev.chronicle={active:{id:"flock",point:spot,start:0,end:G.T+5}};
     extra("lamb");G.ev.chronicle.active.collected=true;
     G.ev.cave={mouth:spot};extra("stairsDown");
-    const dock=harbourSpot();P.x=dock.x-5;P.y=dock.y-3;extra("ship");
+    const dock=harbourSpot();P.x=dock.x-5;P.y=dock.y-3;
+    const clock=G.T;frame();assert(!shipIn()&&!r.extras.some(it=>it.id==="ship"));
+    G.T=(sailDay()-1)*DAYMIN+8*60;extra("ship");G.T=clock;
     fpRoom=room;fpAir=air;districtSprites=sites;
     console.log("Distinct chests, animated lids, loose finds, wall occlusion, landmarks, lamb, stairs and ship passed")
   }

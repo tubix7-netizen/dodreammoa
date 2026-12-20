@@ -4516,7 +4516,7 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
 var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라”<br>요한복음 16:33</p><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 새 여정의 목표는 40일 생존입니다. 두 번 결말을 보면 기한이 없는 무한 모드가 열려요. 배를 타고 떠난 여정도 포함됩니다.</p>'+
 '<h3>초대교회 · 로마령 항구 마을</h3><p>예수께서 부활하신 뒤, 믿는 이들은 각자의 집에 모여 복음을 나눕니다. 순찰대를 피해 흩어진 이들이 네 장의 증언을 숨겨 두었습니다. 실제 지명과 연대를 따로 정하지 않은 이야기입니다.</p>'+
 '<h3>성 밖의 세 불빛</h3><p>넓은 들판은 새 여정에서 열립니다. 지도에서 포도원이나 목초지를 눌러 길을 찾으세요. 포도즙을 세 번 짜면 봉화용 기름을 받습니다. 어린양을 어미에게 데려다주면 심지를 얻습니다. 양이 뒤처지면 잠깐 멈춰 주세요. 길을 잃으면 지도에서 다시 찾을 수 있습니다.</p><p>호숫가 언덕에서 불을 지키면 다음 새벽부터 집의 궤에 이웃의 선물이 놓입니다. 세 장소에서 하루 한 번씩 쉬어 갈 수도 있습니다. 결말과 별개로 진행하는 이야기입니다.</p>'+
-'<h3>복음의 증언과 세 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 지하에서는 등불이 길을 밝히지만 악귀도 그 빛을 봅니다. 글을 주우면 <b>말씀과 기도(P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 동쪽 상선에 올라 밧줄을 풀면 언제든 탈출할 수 있습니다. 무한 여정에서는 배로 떠나는 결말만 열립니다.</p>'+
+'<h3>복음의 증언과 세 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 지하에서는 등불이 길을 밝히지만 악귀도 그 빛을 봅니다. 글을 주우면 <b>말씀과 기도(P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 동쪽 하구의 상선은 여정의 중반에 들어옵니다(7일 여정은 4일째, 40일 여정은 20일째, 무한 여정은 14일째 아침). 그 뒤로는 상선에 올라 밧줄을 풀면 언제든 탈출할 수 있습니다. 무한 여정에서는 배로 떠나는 결말만 열립니다.</p>'+
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
 '<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
 '<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
@@ -5116,7 +5116,7 @@ function lessonFinish(){
   layer("lessonDone",'<div class="port-finish svscroll"><div class="port-art">'+lessonSea()+'</div>'+
     '<section><small>탈출 연습 완료</small><h2>마지막 배에 올랐어요</h2>'+
     '<div class="port-list">'+items+'</div>'+
-    '<p>본편에서도 배를 타면 탈출할 수 있어요. 마을에 남는다면 네 사람의 증언을 모아 집에서 복음을 필사하고 마지막 아침을 맞아 보세요.</p>'+
+    '<p>본편에서는 여정의 중반에 상선이 들어오면 배를 타고 탈출할 수 있어요. 마을에 남는다면 네 사람의 증언을 모아 집에서 복음을 필사하고 마지막 아침을 맞아 보세요.</p>'+
     '<footer><button data-a="lessonAgain">다시 연습</button><button data-a="lessonHome">처음 화면으로</button></footer></section></div>')
 }
 
@@ -5805,6 +5805,8 @@ function onHour(h,d){
       toast(inCave()?"지상에 비가 내려요. 바구니에 빗물이 고입니다.":"비가 내려요. 바구니에 빗물이 고이고 발소리가 작아집니다.")
     }
   }
+  // Wait for the other dawn notices so this one stays on screen.
+  if(h===6&&!lesson&&d===sailDay())setTimeout(function(){if(G&&!G.over)toast(inCave()?"⚓ 지상의 하구에 상선이 들어왔어요 · 이제 배를 타고 떠날 수 있어요":"⚓ 하구에 상선이 들어왔어요 · 지도의 '상선 · 탈출'로 갈 수 있어요","good")},2600);
   if(inCave()){if(G.wx&&G.T>=G.wx.e)G.wx=null;return}var md=MODES[G.mode],base=nightWaveSize(d,md);
   /* 날씨 */
   if(G.wx&&G.T>=G.wx.e){var was=G.wx.k;G.wx=null;if(skyWeather()==null)toast(was==="fog"?"안개가 걷혔어요":"비가 그쳤어요")}
@@ -13942,6 +13944,7 @@ function harbourPrepare(resume){
 }
 function drawHarbour(sheet){
   if(typeof inCave==="function"&&inCave())return;
+  if(!sheet&&!shipIn())return;
   var p=harbourSpot(),X=sx(p.x,p.y),Y=sy(p.x,p.y);
   if(!sheet&&(X<-140*Z||X>CW+68*Z||Y<-52*Z||Y>CH+134*Z))return;
   var q=sheet||cx,time=OPT.low||sheet?0:TM,bob=Math.sin(time*1.52)*.67,roll=Math.cos(time*1.24)*.009;
@@ -14105,6 +14108,16 @@ function codexInside(){
 function codexAtDock(){
   return !inCave()&&journeyNear(harbourSpot())
 }
+/* The merchant ship comes in half way through the journey, never on the
+   first morning: 4th day of seven, 20th of forty, 14th without a limit.
+   Until then the wharf is empty and nobody can leave by sea. Practice keeps
+   its ship from the start. */
+function sailDay(){var n=G&&MODES[G.mode]&&MODES[G.mode].days;return n?Math.max(4,Math.ceil(n/2)):14}
+function shipIn(){return !!lesson||!G||day()>=sailDay()}
+function shipNotYet(){
+  var left=sailDay()-day();
+  toast("⚓ 아직 상선이 들어오지 않았어요 · "+sailDay()+"일째 아침에 들어와요"+(left>0?" ("+left+"일 남음)":""),"bad")
+}
 function codexReserved(k){
   var c=G&&G.ev.testimony;
   if(!c)return false;
@@ -14120,7 +14133,7 @@ function codexContext(C){
     if(codexHere(i))push("증언 줍기 · "+t[0],function(){codexTake(i)},-2.4)
   });
   if(c.found===15&&!c.placed&&codexInside())push("복음 필사하기",codexLeave,-2);
-  if(codexAtDock())push("배에 오르기",codexBoard,-1.9)
+  if(codexAtDock())push(shipIn()?"배에 오르기":"빈 잔교 · 상선은 "+sailDay()+"일째 입항",shipIn()?codexBoard:shipNotYet,-1.9)
 }
 function codexTake(i){
   if(!codexHere(i)||P.act||P.sleep||P.grabT>0)return;
@@ -14147,6 +14160,7 @@ function codexLeave(){
 }
 function codexBoard(){
   if(!codexAtDock()||P.sleep||P.act||G.over)return;
+  if(!shipIn())return shipNotYet();
   walkTarget=null;
   layer("embark",win("S","하구의 상선",lesson?"연습 마치기":"탈출 엔딩",
     '<div class="codex-sail"><p>“밀물이 들어온다. 로마 땅을 떠날 거라면 지금 타시오.”</p><p>출항하면 이번 여정은 여기서 끝납니다. 배가 떠나기 전에 움직이면 출항을 취소할 수 있습니다.</p></div>',
@@ -14154,6 +14168,7 @@ function codexBoard(){
 }
 function codexCastOff(){
   if(PANEL!=="embark"||!codexAtDock()||P.act||P.grabT>0||G.over)return;
+  if(!shipIn()){closePanel();return shipNotYet()}
   closePanel();
   startAct("배를 묶은 밧줄을 푸는 중",3,function(){
     if(codexAtDock()&&!P.grabT&&!G.over){if(lesson)lessonFinish();else ending("escape")}
@@ -14161,7 +14176,8 @@ function codexCastOff(){
 }
 function codexDeadline(){
   var n=MODES[G.mode].days;
-  return n?(n+1)+"일째 아침 8시까지 살아남으세요.":"무한 여정입니다. 배를 타면 탈출할 수 있습니다."
+  var ship=shipIn()?"하구의 상선을 타면 언제든 떠날 수 있어요.":"상선은 "+sailDay()+"일째 아침에 하구로 들어와요.";
+  return n?(n+1)+"일째 아침 8시까지 살아남으세요. "+ship:"무한 여정입니다. "+ship
 }
 function codexDestination(k){
   if(k==="stairs")return {p:inCave()?caveStairs():caveMouth(),label:inCave()?"지상으로":"지하 동굴"};
@@ -14192,7 +14208,7 @@ function codexMap(){
     h+=codexTab(i,t[0]+" · "+(i===3?"지하 동굴":c.sites[i]?c.sites[i].at:"성읍"))
   });
   if(!below&&n===4&&!c.placed)h+=codexTab("home","가정교회");
-  if(!below)h+=codexTab("sail","상선 · 탈출");
+  if(!below)h+=codexTab("sail",shipIn()?"상선 · 탈출":"상선 · "+sailDay()+"일째 입항");
   return h+'<button data-a="codex">증언과 결말</button></div>'
 }
 function codexJournal(){
@@ -14207,7 +14223,7 @@ function codexJournal(){
   h+='<h4>세 갈래의 결말</h4><p>'+codexDeadline()+'</p>'+
     (days?'<p><b>진 엔딩</b>　증언 네 장을 모아 집에서 필사본을 남기고 '+days+'일을 버티세요.</p>'+
     '<p><b>생존</b>　필사본을 남기지 않고 '+days+'일을 버티세요.</p>':'<p>무한 모드에서는 필사 이후에도 계속 살아갑니다. 진 엔딩과 생존 엔딩은 40일 생존에서 볼 수 있어요.</p>')+
-    '<p><b>탈출</b>　동쪽 하구의 상선을 타고 로마 땅을 떠나세요. 무한 여정에서도 가능합니다.</p></div>';
+    '<p><b>탈출</b>　동쪽 하구의 상선을 타고 로마 땅을 떠나세요. 상선은 여정의 중반('+sailDay()+'일째)에 들어옵니다. 무한 여정에서도 가능합니다.</p></div>';
   layer("codex",win("C","복음의 증언",codexCount(c)+" / 4"+(c.placed?"　필사 완료":""),h,
    '<button class="bt" data-a="map">지도 보기</button><button class="bt p" data-a="close">닫기</button>'))
 }
@@ -14237,7 +14253,7 @@ function codexTap(px,py,walk){
   var r=Math.max(12,9*Z);
   if(!inCave()){
     var d=harbourSpot();
-    if(codexAtDock()&&hyp(px-sx(d.x,d.y),py-sy(d.x,d.y))<2*r){codexBoard();return true}
+    if(codexAtDock()&&shipIn()&&hyp(px-sx(d.x,d.y),py-sy(d.x,d.y))<2*r){codexBoard();return true}
   }
   for(var i=inCave()?3:0;i<(inCave()?4:3);i++){
     var p=codexPage(i);
@@ -22509,7 +22525,7 @@ function wildStone(id,m){
       if(!(tr.done&2))add(tr.lamb,"lamb",.73,"#ffefab",false,tr.lamb.dir||0)
     }
     var dock=harbourSpot();
-    var ship=add({x:dock.x+1,y:dock.y-3.08},"ship",3.6);
+    var ship=shipIn()?add({x:dock.x+1,y:dock.y-3.08},"ship",3.6):null;
     if(ship&&!OPT.low&&ship.distance<12){
       r.ship=ship;r.water=r.water||new Uint8Array(r.w*r.h);r.water.fill(0)
     }
