@@ -1513,11 +1513,11 @@ console.log('all combat checks passed');
       drinkIt(P.inv.find(it=>it.id===P.hot[0]));ticks(.25);
       assert(lesson.drank&&P.thi>75&&lesson.stage===4);
       P.x=46.15;P.y=54.5;ticks(.16);
-      assert(lesson.stage===5&&EN.length===1&&lesson.guard===EN[0]);
+      assert(lesson.stage===7&&EN.length===1);
       startListening();P.sneak=true;ticks(.2);
       assert(lesson.listened&&lesson.sneaked);
       P.x=59.5;P.y=46.57;ticks(.2);
-      assert(codexAtDock()&&lesson.stage===6);
+      assert(codexAtDock()&&lesson.stage===8);
       assert.equal(CTX[0].lb,"배에 오르기");
       P.hp=0;die("test");saveGame();keepJourney();delSave();setRec({});
       assert(!G.over&&P.hp>=30);
@@ -1530,6 +1530,88 @@ console.log('all combat checks passed');
     STATE="play";reset();resetControls()
   }
   testHarbourLesson();
+  function testHideLesson(){
+    const save=localStorage.getItem(SKEY),prev=localStorage.getItem(SKEY+"-previous");
+    for(const [view,kind,early] of [["first","bed",false],["quarter","shelf",false],["first","shelf",true],["quarter","bed",true]]){
+      STATE="title";startLesson(view,true);
+      const l=lesson,s=l.sweep,k=countryCell(l.map.exit),e=s.man;
+      assert(l.quick&&l.stage===4&&EN.length===1);
+      ticks(8,.05);assert(s.phase==="knock"&&e.x>45&&st[k]===DOOR);
+      P.x=38.5;P.y=kind==="bed"?52.5:54.5;P.fa=Math.PI;
+      findCtx();assert(CTX[0].hide);pressNearby(0);ticks(.8,.04);
+      assert(hiding()&&hideObject().t===kind&&l.stage===5);
+      const x=e.x;PANEL="menu";ticks(.5,.05);PANEL=null;assert.equal(e.x,x);
+      ticks(1.8,.04);
+      assert(st[k]===DOORO&&P.haven.inside&&!s.safe&&e.x<44);
+      if(early){
+        leaveHide();ticks(.3,.05);assert(!hiding()&&s.retry&&!s.passed&&l.stage===4);
+        P.fa=Math.PI;findCtx();pressNearby(0);ticks(.8,.04);
+        assert(hiding()&&l.stage===5)
+      }
+      let closest=99;
+      for(let i=0;i<630&&!s.safe;i++){
+        update(.04);
+        closest=Math.min(closest,e.x);
+        assert(P.hp===100&&!G.over&&hiding())
+      }
+      assert(closest<39.6&&s.safe&&s.passed===kind&&!P.haven.inside&&st[k]===DOOR);
+      leaveHide();ticks(.32,.04);assert(l.stage===6&&P.sneak);
+      ticks(4,.04);assert.equal(l.guard,e);assert.equal(EN.length,1);
+      P.x=43.45;P.y=54.5;P.fa=0;findCtx();pressNearby(0);
+      ticks(.4,.04);assert(P.act&&st[k]===DOOR);
+      ticks(1,.04);assert.equal(st[k],DOORO);
+      exitLesson();assert(!lesson&&!G&&!P);
+      assert.equal(localStorage.getItem(SKEY),save);assert.equal(localStorage.getItem(SKEY+"-previous"),prev)
+    }
+    STATE="play";reset();resetControls();
+    console.log("Wardrobe, under-bed practice, early exits, pause, quiet door and sentry return passed")
+  }
+  testHideLesson();
+
+  function testPatrolSweep(){
+    setup={job:"scout",risk:"normal",trait:"plain",death:"legacy"};
+    newGame("d40",420);EN=[];NZ=[];
+    const entry=[4,5,6].map(d=>chroniclePlan(G.seed,d).active).find(e=>e.id==="search");
+    G.T=entry.start;G.lh=G.T/60|0;chronicleTick(.05,.05*GMS);
+    P.x=43.5;P.y=43.5;let ev=chronicleEvent(),r=ev.raid;
+    const team=r.teams.findIndex(t=>t&&t.route[0].building===G.home);
+    assert(team>=0);
+    let t=r.teams[team],e=EN.find(o=>o.raid===team+1);
+    function march(count,stop){
+      for(let i=0;i<count;i++){
+        G.T+=.05*GMS;raidTick(ev,.05,.05*GMS);updE(e,.05,hyp(P.x-e.x,P.y-e.y));
+        if(stop())return
+      }
+    }
+    march(520,()=>t.wait>0);
+    assert(t.wait&&t.at===0&&t.corner==null);
+    const spot=t.route[0],home=spot.building;
+    const bait=[1,MW,-1,-MW].map(i=>spot.cell+i).find(k=>bid[k]===home&&raidOpen(raidSurface(),k)&&st[k]!==DOORO);
+    assert(bait!=null);
+    NZ=[];stealthStone(bait%MW+.5,(bait/MW|0)+.5);hearNoise();
+    assert(t.echo&&t.echo.k===bait&&!e.seen&&!e.nocking);
+    march(130,()=>t.corner!=null);
+    assert.equal(t.corner,bait);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    ev=chronicleEvent();r=ev.raid;t=r.teams[team];e=EN.find(o=>o.raid===team+1);
+    assert.equal(t.corner,bait);
+    march(70,()=>t.wait>0);
+    assert(t.wait&&bid[countryCell(e)]===home);
+    assert(hyp(bait%MW+.5-e.x,(bait/MW|0)+.5-e.y)<.64);
+    march(42,()=>t.at>0);
+    assert.equal(t.at,1);assert(!t.wait&&t.corner==null&&!t.echo);
+    G.T=ev.end-GMS*8.9;delete t.entry;
+    march(160,()=>bid[countryCell(e)]!==home);
+    assert(r.recall&&t.out&&t.entry!=null&&bid[countryCell(e)]!==home);
+    assert(!raidCurrent(ev));assert(!e.seen&&!e.nocking);
+    const door=I(40,40);st[door]=DOOR;shp[door]=100;
+    e.s="go";e.hear=1;e.bt=0;bash(e,door);assert.equal(shp[door],100);
+    st[door]=DOORO;r.opened.push(door);G.ev.camp={crew:[{x:40.5,y:40.5}]};
+    raidEnd(ev);assert(!EN.some(o=>o.raid));assert.equal(st[door],DOORO);
+    console.log("Room sweep, remembered decoy, resumed second stop, recall and old patrol fallback passed")
+  }
+  testPatrolSweep();
+
   console.log("Two-thumb look, release order, practice harbour and campaign isolation passed");
 
   function testFurnishings(){
@@ -1831,6 +1913,24 @@ console.log('all combat checks passed');
     console.log("Distinct chests, animated lids, loose finds, wall occlusion, landmarks, lamb, stairs and ship passed")
   }
   testChestsAndFinds();
+
+  function testBagShortcuts(){
+    const prior={P,G,INVFILTER,panMarks};
+    P={};G={T:960};INVFILTER="all";panMarks=[];
+    P.hun=30;P.thi=25;P.bleed=2;
+    const clean={id:"bottle",c:2}, fig={id:"fig",sp:G.T+20};
+    P.inv=[{id:"skin",c:5,bad:2},{id:"skin",c:3,bad:1},clean,
+      {id:"bandage"},{id:"obandage"},{id:"fish",sp:G.T+5},
+      {id:"bread",sp:G.T-1},fig,{id:"milk",sp:G.T+60},{id:"ration"}];
+    assert.equal(packNeeds().map(q=>q.it.id).join(","),"obandage,bottle,fig");
+    assert.equal(clean.c,2);assert.equal(P.thi,25);assert.equal(P.hun,30);
+    clean.bad=1;fig.sp=G.T-1;
+    assert.equal(packNeeds().map(q=>q.it?q.it.id:q.action).join(","),"obandage,manage,milk");
+    P.hun=P.thi=80;P.bleed=0;assert.equal(packNeeds().length,0);
+    ({P,G,INVFILTER,panMarks}=prior);
+  }
+  testBagShortcuts();
+
 
 
 

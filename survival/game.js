@@ -842,7 +842,7 @@ function stepField(F,ex,ey,useP){var tx=ex|0,ty=ey|0,cur=useP?pfAt(tx,ty):F[I(tx
 function hitStruct(k,dmg){var s=st[k];if(bhp[k]>0){bhp[k]=Math.max(0,bhp[k]-dmg);if(bhp[k]===0){hordeInvalidate();toastNear(k,"바리케이드가 부서졌어요!");foleyFracture(k,false)}return}
   shp[k]-=dmg;if(shp[k]<=0){shp[k]=0;if(s===DOOR||s===DOORO){st[k]=DOORB;toastNear(k,"문이 부서졌어요!")}else if(s===WIN){st[k]=WINB;if(fortPiece(k))toastNear(k,"나무벽이 무너졌어요!");else{toastNear(k,"창문이 깨졌어요!")}}else if(s===GATE||s===GATEO){st[k]=GATEB;toast("성문이 부서졌어요! 무리가 성 안으로 들어와요","bad")}foleyFracture(k,s===WIN&&!fortPiece(k));hordeInvalidate()}}
 function toastNear(k,m){var x=k%MW,y=(k/MW)|0;if(hyp(x-P.x,y-P.y)<9)toast(m,"bad")}
-function bash(e,k){if(bid[k]>=0&&BL[bid[k]].prot)return;e.bt-=e._dt;if(e.bt>0)return;e.bt=1.1+Math.random()*.4;var d=ET[e.t].bash*(nightK()>.5?1.25:1);hitStruct(k,d);e.at=.25;noise(k%MW+.5,((k/MW)|0)+.5,6,e.id);
+function bash(e,k){if(e.raid&&e.s!=="chase")return;if(bid[k]>=0&&BL[bid[k]].prot)return;e.bt-=e._dt;if(e.bt>0)return;e.bt=1.1+Math.random()*.4;var d=ET[e.t].bash*(nightK()>.5?1.25:1);hitStruct(k,d);e.at=.25;noise(k%MW+.5,((k/MW)|0)+.5,6,e.id);
   var x=k%MW,y=(k/MW)|0,dd=hyp(x-P.x,y-P.y);if(dd<14){sfxAt("bang",x+.5,y+.5,1);if(dd<7&&G.T-(G.ev.bangT||0)>40){G.ev.bangT=G.T;var b=bid[k],pb=bid[I(P.x|0,P.y|0)];toast(b>=0&&b===pb?"검은 무리가 이 집 문을 두드려요!":"쿵! 쿵! 무언가 부수는 소리가 들려요","bad");if(P.sleep)wake("쿵쿵 소리에 잠에서 깼어요!")}}}
 function blockAhead(e,dx,dy){var x=(e.x+dx*.6)|0,y=(e.y+dy*.6)|0;if(!inb(x,y))return -1;var k=I(x,y);if(solid(k)&&isDoorish(st[k])){var b=bid[k];if(b>=0&&BL[b].prot)return -1;return k}return -1}
 /* 움직임 · 충돌 */
@@ -1027,6 +1027,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   if(e.shot&&e.at<=0)e.shot=false;
   if(e.nocking&&(!e.wind||!e.quarry&&e.s!=="chase"||e.scare>0||e.stun>0||e.fall>0||G.over))romanInterrupt(e);
   if(e.kx||e.ky){moveC(e,e.kx*dt,e.ky*dt,d.r);e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);if(Math.abs(e.kx)+Math.abs(e.ky)<.05)e.kx=e.ky=0}
+  if(lesson&&e.drill){drillMarch(e,dt);return}
   pd=hyp(P.x-e.x,P.y-e.y);
   if(e.contact&&(!e.wind||!e.quarry&&e.s!=="chase"||e.stun>0||e.scare>0||e.fall>0||G.over||
       hyp(e.x-e.contact.x,e.y-e.contact.y)>.1)){
@@ -1112,7 +1113,7 @@ function hearNoise(){
   if(!NZ.length)return;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
-    if(e.dead||e.wind>0||e.stun>0||e.fall>0||e.scare>0||(e.s==="chase"&&e.seen))continue;
+    if(e.dead||e.drill||e.wind>0||e.stun>0||e.fall>0||e.scare>0||(e.s==="chase"&&e.seen))continue;
     var winner=null,strength=0;
     for(var j=0;j<NZ.length;j++){
       var z=NZ[j],dd=hyp(e.x-z[0],e.y-z[1]);
@@ -1134,6 +1135,7 @@ function hearNoise(){
     var w=winner,target=w.anchor||(w.anchor=hordeAnchor(w[0],w[1]));
     if(!target)continue;
     if(e.quarry)hunterRelease(e);
+    if(e.raid)raidHeard(e,w,target,strength);
     stealthListen(e,w,target,strength);
   }
   NZ.length=0;
@@ -1153,7 +1155,7 @@ function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
       continue
     }var pd=hyp(e.x-P.x,e.y-P.y);if(e.s==="chase"&&pd<34)chasing=true;
     if(pd>30&&e.s!=="horde"&&e.s!=="go"){e.acc=(e.acc||0)+dt;if(e.acc<.5)continue;var adt=e.acc;e.acc=0;if(e.s==="chase"){e.s="go";e.gt=6}updE(e,Math.min(adt,.5),pd)}else{updE(e,dt,pd);var mvd=hyp(e.x-e._x,e.y-e._y)/Math.max(.001,dt);e.vel=(e.vel||0)*.82+Math.min(6,mvd)*.18;
-      if(pd<24&&(e.t!=="archer"||fpActive()||listenState.left>0)){
+      if(pd<24&&(e.t!=="archer"||fpActive()||listenState.left>0||hiding()&&pd<13)){
         walkCycle(e,gaitFor(e),e.t,e.x-e._x,e.y-e._y,dt,true)
       }
     }
@@ -1426,7 +1428,7 @@ var ESNT=0,EMNT=2;
 function enemySounds(dt){ESNT-=dt;EMNT-=dt;if(ESNT>0&&EMNT>0)return;var best=null,bd=8;
   var seat=hideObject(),earX=seat?seat.x+.5:P.x,earY=seat?seat.y+.5:P.y;
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var d=hyp(e.x-earX,e.y-earY);if(d<bd&&(e.vel||0)>.15){bd=d;best=e}}
-  if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(listenState.left>0?null:best,bd);else if(best&&listenState.left<=0)foleyPursuer(best,bd)}
+  if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(best,bd);else if(best&&listenState.left<=0)foleyPursuer(best,bd)}
   if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||e.t==="archer")continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
 function visE(e){
   var k=I(e.x|0,e.y|0);
@@ -3351,7 +3353,7 @@ function gearEffect(it){
   var d=IT[it.id];
   if(spoiled(it))return '배탈 위험 · 포만감 감소';
   if(d.c==='w')return '공격 '+d.dmg+' · 거리 '+d.rng;
-  if(d.c==='d')return (it.bad===2?'독이 든 물 ':it.bad&&it.c?'탁한 물 ':'물 ')+it.c+'/'+d.cap;
+  if(d.c==='d')return !it.c?'':it.bad?'정수 필요':'수분 +28';
   if(d.c==='f')return d.raw?'날것 · 배탈 위험':'포만감 +'+d.h+(d.th?' · 물 +'+d.th:'');
   if(d.c==='h')return '체력 +'+d.heal+(d.stop?' · 지혈':'');
   if(d.slot==='body'){
@@ -3370,7 +3372,6 @@ function invArtBox(id){return '<span class="ic">'+itemArt(id)+'</span>'}
 function bagRow(it,i,own){
   var d=IT[it.id],eq=isEq(it),key=own?P.hot.indexOf(it.id):-1;
   var sub=itSub(it).replace('🕒 ',''),stats=gearEffect(it);
-  if(d.raw)sub="날것"+(sub?" · "+sub:"");
   var hint=[stats,sub].filter(Boolean).join(' · ')||catLabel(d);
   var act=own?'it':'lt',quick=own&&itActs(it)[0],use='';
   if(quick&&['eq','eat','drink','heal','read'].includes(quick[0])&&!spoiled(it)&&!d.raw&&!(it.bad&&it.c)){
@@ -3442,6 +3443,55 @@ function lootClosed(o){
     '<button class="bt w" data-a="search" data-k="quiet">조용히 살피기 · '+panSeconds(1.6)+'초</button>'+
     '<button class="bt w" data-a="search" data-k="quick">빠르게 뒤지기 · '+panSeconds(.65)+'초</button></div>';
 }
+// Only urgent needs appear above the unfiltered list. Like bag rows, these
+// shortcuts refer to an actual stack and use the ordinary inventory actions.
+function packNeeds(){
+  if(lesson||INVFILTER!=="all"||panMarks.length)return [];
+  var list=[];
+  function add(key,action,it,label,detail,icon){
+    list.push({key:key,action:action,it:it,label:label,detail:detail,icon:icon||it.id})
+  }
+  if(P.bleed){
+    var ids=P.bleed>1?["obandage","bandage","figcake"]:["bandage","figcake","obandage"];
+    var wrap=ids.map(function(id){return P.inv.find(function(it){return it.id===id})}).find(Boolean);
+    if(wrap)add("aid","heal",wrap,wrap.id==="obandage"?"모두 지혈":"지혈하기",IT[wrap.id].n);
+    else add("aid","care",null,"응급 처치","출혈 중","bandage")
+  }
+  if(P.thi<40){
+    var bottles=waterCont().filter(function(it){return it.c>0});
+    var clean=bottles.find(function(it){return !it.bad});
+    if(clean)add("water","drink",clean,"물 마시기","수분 +28","water");
+    else if(bottles.length)add("water","manage",null,"물 관리","정수 필요","purifier")
+  }
+  if(P.hun<40){
+    var food=P.inv.filter(function(it){
+      var d=IT[it.id];return d.c==="f"&&d.h>0&&!d.raw&&!spoiled(it)
+    }).sort(function(a,b){
+      return (a.sp==null?Infinity:a.sp)-(b.sp==null?Infinity:b.sp)||IT[b.id].h-IT[a.id].h
+    })[0];
+    if(food)add("food","eat",food,"먹기 +"+IT[food.id].h,IT[food.id].n)
+  }
+  return list
+}
+function packStrip(list){
+  if(!list.length)return "";
+  return '<div class="pack-strip" role="group" aria-label="긴급 행동">'+list.map(function(q){
+    var text=escH(q.detail);
+    return '<button class="pack-'+q.key+'" data-a="packAct" data-k="'+q.action+'" title="'+text+' · '+q.label+'">'+
+      itemArt(q.icon)+'<span><b>'+q.label+'</b><small>'+text+'</small></span></button>'
+  }).join("")+'</div>'
+}
+function packAct(q){
+  if(PANEL!=="bag"||!q||P.sleep||P.act||G.over)return;
+  // Time can pass inside the bag. Never consume a changed or unsafe item.
+  if(!packNeeds().some(function(n){return n.action===q.action&&n.it===q.it})){
+    openInv();return toast("상태가 바뀌어 가방을 다시 확인했어요.")
+  }
+  if(q.action==="care")return medOpen();
+  if(q.action==="manage")return provisionOpen();
+  itAct(P.inv.indexOf(q.it),q.action)
+}
+
 function openBag(){openInv(null)}
 function openLoot(o){if(o&&o.inv&&o.inv.length)goodsShow(o,goodsReveal(o))}
 function invScroll(id){var el=$s(id);return el?el.scrollTop:0}
@@ -3477,6 +3527,7 @@ function openInv(o){
   var lootTabs='<div class="ctab svscroll">'+CONTS.map(function(c,i){
     return '<button class="'+(LTAB===c?'on':'')+'" data-a="ltab" data-i="'+i+'">'+panName(c)+' <small>'+(c.srch?c.inv.length||'보관':'?')+'</small></button>';
   }).join('')+'<button class="'+(LTAB==='floor'?'on':'')+'" data-a="ltab" data-i="-1">바닥 <small>'+ground.length+'</small></button></div>';
+  var urgent=packNeeds();
   var items=left.map(function(e){return bagRow(e.it,e.i,true)}).join('');
   var nearby=locked?lootClosed(LOOT):right.map(function(e){return bagRow(e.it,e.i,false)}).join('');
   var plan=lootPlan(src,false),delay=lootDelay(plan);
@@ -3495,7 +3546,7 @@ function openInv(o){
     ROOT.classList.contains('touch')?'물건을 눌러 사용하거나 옮기세요. 왼쪽 칸을 체크하면 여러 개를 고를 수 있어요.':
     '끌기　옮기기　　　 · 　　　우클릭　물건 관리　　　 · 　　　Shift + 클릭　한 개　　　 · 　　　체크　여러 개 선택';
   layer('bag','<div class="win C inv-window inv-bag">'+invHeading(ico('bag')+'소지품'+lootClock(),label)+
-    '<div class="inv-grid"><section>'+panBar(true,left,false)+mine+'<div class="wb svscroll" id="invBag">'+(items||'<div class="emp">이 분류에는 물건이 없어요.</div>')+
+    '<div class="inv-grid"><section>'+panBar(true,left,false)+mine+'<div class="wb svscroll" id="invBag">'+packStrip(urgent)+(items||'<div class="emp">이 분류에는 물건이 없어요.</div>')+
     '</div><div class="wf" id="panActions">'+controls+'</div></section>'+
     '<section>'+panBar(false,right,locked)+lootTabs+'<div class="wb svscroll" id="invLoot">'+(nearby||'<div class="emp">'+
       (LTAB==='floor'?'바닥에 놓인 물건이 없어요.':'비어 있는 '+panName(LOOT)+'입니다.')+'</div>')+
@@ -3507,6 +3558,7 @@ function openInv(o){
   [bag,near].forEach(function(list){
     revealTab(list.previousElementSibling.querySelector('.on'));
   });
+  bag.querySelectorAll('[data-a="packAct"]').forEach(function(el,i){el.packChoice=urgent[i]});
   panBind(bag,left);panBind(near,right);
 }
 function transferItem(inv,it){
@@ -4112,7 +4164,7 @@ function lessonMap(){
   var start=point(39,54),watch=point(50,49);
   start.fa=Math.atan2(-1,4);watch.fa=Math.PI/2;
   P.x=start.x;P.y=start.y;P.fa=start.fa;
-  return {start:start,box:box,exit:point(44,54),outside:point(46,54),cover:point(46,57),bend:point(56,57),
+  return {start:start,box:box,bed:point(37,52),closet:point(37,54),exit:point(44,54),outside:point(46,54),cover:point(46,57),bend:point(56,57),
     watch:watch,shore:point(56,49),pier:point(59,49),boat:harbourSpot()}
 }
 
@@ -4120,6 +4172,132 @@ function lessonMap(){
    Objectives are observations, not locks. A player who finds another way
    to the boat can still board, and repeat any missed lesson afterwards. */
 var lesson=null;
+// One real sentry crosses the threshold and later takes up his post.
+// He waits outside for a first-time player, and a missed cue can be retried
+// without resetting the inventory, the house, or either campaign save.
+function drillStart(l){
+  var e=spawnE("archer",49.5,54.5,"go");
+  e.fa=Math.PI;e.drill=true;e.raid=-1;e.post=-1;
+  l.sweep={man:e,phase:"approach",time:0,safe:false,knocks:0,tries:0};
+  CTT=HUDT=0
+}
+function drillPhase(s,name){
+  s.time=0;s.phase=name;HUDT=0
+}
+function drillWalk(e,x,y,speed,dt){
+  var dx=x-e.x,dy=y-e.y,d=hyp(dx,dy);
+  if(d<.045){e.mvx=e.mvy=0;return true}
+  e.tx=x;e.ty=y;e.mvx=dx/d;e.mvy=dy/d;
+  faceTo(e,Math.atan2(dy,dx),dt);
+  var step=Math.min(d,speed*dt);
+  moveC(e,e.mvx*step,e.mvy*step,ET.archer.r);
+  return false
+}
+function drillDoor(open){
+  var k=countryCell(lesson.map.exit);
+  if(st[k]!== (open?DOOR:DOORO))return;
+  if(!open&&occupied(k%MW,k/MW|0))return;
+  st[k]=open?DOORO:DOOR;
+  foleyLatch(k,false,open,false);CTT=VT=0;journeyNav=null;hordeInvalidate()
+}
+function drillPost(l,e){
+  var p=l.map.watch;
+  e.drill=false;e.raid=0;e.fa=p.fa;e.post=-1;e.postX=p.x;e.postY=p.y;
+  e.s="wander";e.wt=1;e.wx=0;e.wy=1;e.cd=1.8;e.aw=0;e.hear=0;e.peek=null;l.guard=e
+}
+function drillMarch(e,dt){
+  var l=lesson,s=l.sweep,m=l.map,door=m.exit,post=m.watch;
+  var home=hiding()&&bid[P.haven.cell]===G.home;
+  s.time+=dt;e.s="go";e.gt=2;
+  if(l.out&&!s.safe&&!s.skipped){
+    s.skipped=true;
+    if(e.x<door.x+.65)drillPhase(s,"leaving");
+    else drillPhase(s,"alley")
+  }
+  if(!home&&!s.skipped&&!s.safe&&s.phase!=="approach"&&s.phase!=="knock"){
+    if(!s.retry){
+      s.retry=true;s.tries++;s.passed=false;
+      foleyPlay("brace",e.x,e.y,.91,1.08,"alert",.3);
+      drillPhase(s,e.x>45.1?"regroup":"leaving")
+    }
+  }
+  switch(s.phase){
+    case "approach":
+      if(drillWalk(e,45.55,54.5,1.96,dt))drillPhase(s,"knock");
+      break;
+    case "regroup":
+      if(drillWalk(e,45.55,54.5,1.98,dt))drillPhase(s,"latch");
+      break;
+    case "knock":
+      faceTo(e,Math.PI,dt);
+      if(!s.knocks||s.time>s.knocks*6.5){
+        s.knocks++;
+        foleyPlay("rap",door.x,door.y,1.18,.94,"door",.42)
+      }
+      if(home&&s.time>.94){
+        s.retry=false;
+        drillDoor(true);drillPhase(s,"enter")
+      }
+      break;
+    case "enter":
+      drillDoor(true);
+      if(s.time>.32&&drillWalk(e,39.32,54.5,1.58,dt))drillPhase(s,"look");
+      break;
+    case "look":
+      if(s.time<1.1)faceTo(e,Math.PI-.22,dt);
+      else if(s.time<2.14)drillWalk(e,39.35,53.48,1.18,dt);
+      else faceTo(e,-2.64+Math.max(0,s.time-2.78)*2.36,dt);
+      if(s.time>3.42)drillPhase(s,"leaving");
+      break;
+    case "leaving":
+      drillDoor(true);
+      if(drillWalk(e,45.6,54.5,1.96,dt))drillPhase(s,"latch");
+      break;
+    case "latch":
+      faceTo(e,Math.PI,dt);
+      if(s.time>.38&&!s.skipped)drillDoor(false);
+      if(s.time>.9){
+        if(s.retry&&!s.skipped){s.knocks=0;drillPhase(s,"knock")}
+        else drillPhase(s,"alley")
+      }
+      break;
+    case "alley":
+      if(drillWalk(e,m.outside.x,54.5,2,dt))drillPhase(s,"north");
+      break;
+    case "north":
+      if(!s.skipped&&!s.safe&&e.y<52.7){
+        s.safe=true;s.passed=home?P.haven.kind:null;HUDT=0;
+        if(s.passed)sfx("tock",.55)
+      }
+      if(drillWalk(e,m.outside.x,post.y,2,dt))drillPhase(s,"post");
+      break;
+    case "post":
+      if(drillWalk(e,post.x,post.y,2,dt)){drillPost(l,e);drillPhase(s,"watch")}
+  }
+}
+function drillCover(l){
+  return l.sweep&&!l.out&&!l.sweep.safe&&!l.sweep.skipped
+}
+function drillChoice(l){
+  var a=l.map.bed,b=l.map.closet;
+  if(l.sweep.retry&&l.sweep.last)return l.sweep.last;
+  if(fpActive()){
+    var ax=a.x-P.x,ay=a.y-P.y,bx=b.x-P.x,by=b.y-P.y;
+    var diff=(ax*Math.cos(P.fa)+ay*Math.sin(P.fa))/hyp(ax,ay)-(bx*Math.cos(P.fa)+by*Math.sin(P.fa))/hyp(bx,by);
+    if(Math.abs(diff)>.08)return diff>0?a:b
+  }
+  return P.y<53.5?a:b
+}
+function drillMessage(s){
+  if(s.safe)return "군화 소리가 멀어졌어요. 나와서 몸을 낮춘 채 문으로 가세요.";
+  if(s.retry&&s.phase!=="knock")return "다시 숨었어요. 다음 수색이 끝날 때까지 기다리세요.";
+  if(s.phase==="enter")return "문이 열렸어요. 군화 소리가 멎어도 아직 나오지 마세요.";
+  if(s.phase==="look")return "바로 앞을 살피고 있어요. 움직이지 말고 기다리세요.";
+  if(s.phase==="leaving"||s.phase==="latch"||s.phase==="alley"||s.phase==="north")return "아직 문 근처예요. 발소리가 멀어질 때까지 기다리세요.";
+  return "문을 두드리는 소리가 들려요. 군화 소리에 귀를 기울여 보세요."
+}
+
+
 function lessonBegin(){
   var l=lesson,m=l.map;
   P.hot=["skin","bread","bandage","staff",null,null];
@@ -4138,15 +4316,16 @@ function lessonRank(C){
   if(P.act||P.sleep||hiding())return;
   var m=lesson.map;
   if(codexAtDock())C.push({sc:-30,a:[{lb:"배에 오르기",ic:"⚓",fn:codexBoard}]});
-  var want=!lesson.drank&&!cnt("skin")&&m.box.inv.length?countryCell(lesson.chest):countryCell(m.exit);
+  var want=!lesson.quick&&!lesson.drank&&!cnt("skin")&&m.box.inv.length?countryCell(lesson.chest):countryCell(m.exit);
   for(var i=0;i<C.length;i++){
     var a=C[i].a[0];
+    if(a&&a.hide&&drillCover(lesson)){C[i].sc-=12;continue}
     if(a&&a.cell===want&&(a.box===m.box||a.lb==="문 열기"))C[i].sc=-15
   }
 }
 function lessonGuide(){
   var l=lesson,m=l.map,first=fpActive(),touch=ROOT&&ROOT.classList.contains("touch");
-  var t=m.boat,aim="배",title="배에 오르기",text="",key="",n=6;
+  var t=m.boat,aim="배",title="배에 오르기",text="",key="",n=8;
   var use=touch?"누르세요.":"누르세요 (E).";
   var action=CTX[0]||{},box=m.box,water=P.inv.some(function(it){return it.id==="skin"&&it.c>0&&!it.bad});
   var boat=codexAtDock(),door=st[countryCell(m.exit)];
@@ -4158,13 +4337,30 @@ function lessonGuide(){
     t=null;n=2;title="여행 짐 챙기기";
     text=P.act?"물건을 옮기는 동안 제자리에 서 있어요.":water?"수색 창을 닫고 물을 한 모금 마셔요.":"오른쪽 아래 ‘모두 챙기기’를 "+use;
     key=water?'[data-a="goodsHide"]':".found-take"
-  }else if(!l.out&&bid[countryCell(P)]===G.home&&!l.drank&&water){
+  }else if(l.sweep&&hiding()&&bid[P.haven.cell]===G.home&&!l.out){
+    t=null;n=5;var s=l.sweep;
+    title=s.safe?"지금 나가세요":s.retry?"한 번 더 숨죽이기":"숨죽이기";
+    text=drillMessage(s);key=s.safe?'#svhush [data-a="emerge"]':""
+  }else if(drillCover(l)){
+    t=drillChoice(l);aim=t===m.bed?"침대":"옷장";n=4;
+    title=l.sweep.retry?"다시 숨으세요":l.sweep.phase==="knock"?"로마군이 문을 두드려요":"로마군이 다가와요";
+    text=l.sweep.retry?"너무 일찍 나왔어요. 다시 숨어 병사가 떠날 때까지 기다려요.":"옷장이나 침대 옆으로 가서 숨으세요.";
+    if(first&&!l.sweep.retry){
+      var back=(t.x-P.x)*Math.cos(P.fa)+(t.y-P.y)*Math.sin(P.fa)<0;
+      text=back?"뒤를 돌아 옷장이나 침대 쪽으로 가세요.":"옷장이나 침대 가까이 가서 바라보세요."
+    }
+    if(action.hide){
+      t=action.cell===countryCell(m.bed)?m.bed:m.closet;aim=t===m.bed?"침대":"옷장";
+      title="수색을 피해 숨기";text=P.act?"움직이지 마세요.":"‘"+action.lb+"’를 "+use;
+      key="#svctx1"
+    }
+  }else if(!l.quick&&!l.out&&bid[countryCell(P)]===G.home&&!l.drank&&water){
     t=null;n=3;title="물 한 모금";
     var slot=P.hot.indexOf("skin");
     if(slot<0){P.hot[0]="skin";slot=0;HUDT=0}
     text=touch?"아래 가죽부대를 눌러 수분을 채우세요.":(slot+1)+" 키로 가죽부대의 물을 마셔요.";
     key='#svhot [data-k="'+slot+'"]'
-  }else if(!l.out&&!l.drank&&!water&&box.inv.some(function(it){return it.id==="skin"&&it.c>0})){
+  }else if(!l.quick&&!l.out&&!l.drank&&!water&&box.inv.some(function(it){return it.id==="skin"&&it.c>0})){
     t=l.chest;aim="궤";n=1;title="나무 궤로 이동";
     text=touch?(first?"왼쪽을 끌어 걷고 오른쪽을 끌어 금빛 표식을 보세요.":"왼쪽을 끌어 금빛 표식까지 걸어가세요."):(first?"WASD로 걷고 마우스를 끌어 궤를 보세요.":"WASD로 금빛 표식까지 걸어가세요.");
     if(action.box===box||P.act&&P.act.container===box){
@@ -4174,14 +4370,16 @@ function lessonGuide(){
       text=touch?"오른쪽을 끌어 나무 궤가 정면에 오게 하세요.":"마우스를 끌어 나무 궤를 정면에 두세요."
     }
   }else if(!l.out||bid[countryCell(P)]===G.home){
-    n=4;title="골목으로 나가기";t=m.exit;aim="쪽문";
+    n=6;title=l.sweep&&l.sweep.passed?"몰래 빠져나가기":"골목으로 나가기";t=m.exit;aim="쪽문";
     var closed=door===DOOR;
-    if(!closed){t=m.outside;aim="골목";text="열린 문으로 나와 돌길에 서세요."}
+    if(P.act&&P.act.lb==="문을 살며시 여는 중"){
+      t=null;title="문 여는 중";text="문이 다 열릴 때까지 움직이지 말고 기다리세요."
+    }else if(!closed){t=m.outside;aim="골목";text="열린 문으로 나와 돌길에 서세요."}
     else if(action.lb==="문 열기"){
-      text="‘"+(P.sneak?"살며시 열기":"문 열기")+"’를 "+use;key="#svctx1"
+      text=P.sneak?"‘살며시 열기’를 누르고 잠시 멈춰요."+(touch?"":" (E)"):"‘문 열기’를 "+use;key="#svctx1"
     }else text=first?"금빛 표식을 따라 문 앞에서 문을 바라보세요.":"쪽문 앞으로 가서 문을 여세요."
   }else if(l.leg<2){
-    n=5;title="궁병 피하기";
+    n=7;title="궁병 피하기";
     if(!l.leg){
       t=m.cover;aim="돌담";
       text="밝은 돌길을 따라 돌담 뒤로 가세요."
@@ -4215,9 +4413,10 @@ function lessonTick(dt){
   var l=lesson,m=l.map;l.age+=dt;
   if(!l.out&&P.x>=m.exit.x+.68){
     l.out=true;
-    var p=m.watch,e=l.guard=spawnE("archer",p.x,p.y);
-    e.fa=p.fa;e.post=-1;e.postX=e.x;e.postY=e.y;e.wt=1;e.wy=1;e.cd=1.8
+    if(!l.guard&&(!l.sweep||l.sweep.man.dead))drillPost(l,spawnE("archer",m.watch.x,m.watch.y))
   }
+  if(!l.out&&!l.sweep&&(l.drank||hiding()&&cnt("skin"))&&bid[countryCell(P)]===G.home)drillStart(l);
+  if(l.sweep&&l.sweep.man.dead&&!l.sweep.safe)l.sweep.skipped=true;
   if(l.out){
     var g=l.guard;
     if(g&&!g.dead&&g.s==="wander"&&!g.returning){
@@ -4239,10 +4438,12 @@ function lessonHud(){
   if(!ROOT)return;
   var l=lesson,el=$s("svlesson");
   if(!el)return;
-  setTxt("svlessonStep",l.stage+" / 6");setTxt("svlessonTitle",l.title);setTxt("svlessonHint",l.text);
+  setTxt("svlessonStep",(l.quick?Math.max(1,l.stage-3)+" / 5":l.stage+" / 8"));setTxt("svlessonTitle",l.title);setTxt("svlessonHint",l.text);
   var dist=l.target?Math.ceil(hyp(P.x-l.target.x,P.y-l.target.y)):0;
   setTxt("svlessonDist",dist>1?dist+" m":"");
-  el.style.setProperty("--progress",l.stage/6*100+"%");
+  el.style.setProperty("--progress",(l.quick?Math.max(1,l.stage-3)/5:l.stage/8)*100+"%");
+  var status=l.stage!==4&&l.stage!==5?"":l.stage===5&&l.sweep.safe?"clear":"search";
+  if(el.dataset.alert!==status)el.dataset.alert=status;
   var next=l.key&&!P.act?ROOT.querySelector(l.key):null;
   if(next!==l.lit){
     if(l.lit)l.lit.classList.remove("lesson-glow");
@@ -4254,10 +4455,20 @@ function lessonHud(){
 function lessonMarker(){
   var l=lesson,t=l.target;
   if(!t||PANEL||goods||hiding()||P.act)return;
+  if(l.stage===4&&!l.key&&!l.sweep.retry){
+    var other=t===l.map.bed?l.map.closet:l.map.bed;
+    var r=fpActive()?fpProject(other.x,other.y,.88):null;
+    var p=fpActive()?fpProject(t.x,t.y,.88):null;
+    if(!fpActive()||r&&p&&r.x>.11*CW&&r.x<.89*CW&&Math.abs(p.x-r.x)>74)
+      lessonPointer(l,other,other===l.map.bed?"침대":"옷장")
+  }
+  lessonPointer(l,t,l.aim)
+}
+function lessonPointer(l,t,name){
   var x,y,edge=null,first=fpActive(),s=clamp(CH/430,.82,1.32);
   if(first){
     var bearing=angD(Math.atan2(t.y-P.y,t.x-P.x),P.fa);
-    var h=t===l.chest?.93:t===l.map.exit?1.3:t===l.map.boat?1.1:.42;
+    var h=t===l.map.bed?.68:t===l.map.closet?1.38:t===l.chest?.93:t===l.map.exit?1.3:t===l.map.boat?1.1:.42;
     var p=fpProject(t.x,t.y,h);
     if(!p||p.x<.09*CW||p.x>CW*.91){
       edge=bearing>0?1:-1;
@@ -4275,9 +4486,9 @@ function lessonMarker(){
   cx.save();cx.translate(x,y);
   cx.scale(s,s);
   cx.font="bold 13px "+UIF;cx.textAlign="center";cx.textBaseline="middle";
-  var w=cx.measureText(l.aim).width*.5+10;
+  var w=cx.measureText(name).width*.5+10;
   rr(-w,-36,2*w,22,6);cx.fillStyle="#182420ee";cx.fill();
-  cx.fillStyle="#ffdf92";cx.fillText(l.aim,0,-25);
+  cx.fillStyle="#ffdf92";cx.fillText(name,0,-25);
   if(!stillView||!stillView.matches)cx.translate(0,Math.sin(TM*3.7)*1.7);
   cx.rotate(edge!==null?dir:Math.PI*.5);
   cx.beginPath();cx.moveTo(10,0);cx.lineTo(-7,-9);cx.lineTo(-4,0);cx.lineTo(-7,9);cx.closePath();
@@ -4287,7 +4498,9 @@ function lessonFinish(){
   var l=lesson;
   if(!l||l.done)return;
   l.done=true;sfx("lvl");
-  var steps=[[l.map.box.srch,"수색"],[l.drank,"물 마시기"],[l.listened,"주변 살피기"],[l.sneaked,"은신 이동"],[true,"출항"]];
+  var cover=l.sweep&&l.sweep.passed;
+  var steps=[[l.map.box.srch,"수색"],[l.drank,"물 마시기"],[cover,cover?(cover==="bed"?"침대 밑":"옷장")+" 은신":"수색 피하기"],[l.listened,"주변 살피기"],[l.sneaked,"은신 이동"],[true,"출항"]];
+  if(l.quick)steps=steps.slice(2);
   var items=steps.map(function(o){return '<span class="'+(o[0]?"ok":"")+'">'+(o[0]?"✓ ":"· ")+o[1]+'</span>'}).join("");
   layer("lessonDone",'<div class="port-finish svscroll"><div class="port-art">'+lessonSea()+'</div>'+
     '<section><small>탈출 연습 완료</small><h2>마지막 배에 올랐어요</h2>'+
@@ -4320,11 +4533,11 @@ function lessonIntro(){
   var h=titleArt()+'<div class="prep-wrap"><section class="prep lesson-entry">'+
     '<header><button data-a="title" aria-label="처음 화면으로">‹</button><h2>탈출 연습</h2><small>약 3~5분</small></header>'+
     '<div class="lesson-trip svscroll">'+picture+'<div><h3>마지막 배를 타고</h3>'+
-    '<p>작은 항구 마을에서 궤를 수색하고 로마 궁병을 피해 선착장으로 가세요. 배에 오르면 연습이 끝나요.</p>'+
+    '<p>짐을 챙기고 옷장이나 침대 밑에 숨으세요. 로마군이 지나가면 선착장으로 빠져나가 배에 오르세요.</p>'+
     '<div id="svLessonView" role="group" aria-label="연습 시점">'+
     '<button data-a="lessonView" data-k="first" aria-pressed="true">1인칭</button>'+
     '<button data-a="lessonView" data-k="quarter" aria-pressed="false">쿼터뷰</button></div></div></div>'+
-    '<footer><span>본편의 저장 기록은 그대로 유지돼요.</span><button data-a="lessonStart">연습 시작　→</button></footer></section></div>';
+    '<footer><span>본편 저장은 유지돼요.</span><button data-a="lessonCover">은신부터</button><button data-a="lessonStart">처음부터　→</button></footer></section></div>';
   scrHtml("survival-prep",h)
 }
 function lessonView(view){
@@ -4381,16 +4594,20 @@ function resetControls(){
 }
 // Practice has its own, disposable world. Never rotate the journey slots or
 // initialise a campaign on the practice map, even when restarting from pause.
-function startLesson(view){
+function startLesson(view,fromCover){
   if(!lesson&&STATE!=="title")return;
   closePanel();resetControls();
-  lesson={view:view==="first"?"first":"quarter"};
+  lesson={view:view==="first"?"first":"quarter",quick:!!fromCover};
   caveTop=null;districtSprites=[];journeyNav=null;
   EN=[];GI=[];NZ=[];FX=[];PFT=0;
   G=newG(49214,"d40");G.ev.openCountry=false;G.ev.nextDrift=Infinity;
   G.ev.survivor={view:lesson.view,job:"scout",risk:"story",death:"last",trait:"plain",deaths:0};
   P=newPlayer(50.5,50.5);P.hun=75;P.thi=52;P.ene=100;
   lesson.map=lessonMap();
+  if(lesson.quick){
+    P.fa=Math.atan2(-1,-2);P.thi=80;
+    drillStart(lesson)
+  }
   CAMX=P.x;CAMY=P.y;STATE="play";
   if(ROOT)ROOT.classList.add("sv-lesson");
   lessonBegin();computeVis();sessionStart(true);
@@ -5215,18 +5432,18 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
     if(a!=="menu"&&a!=="pace"&&a!=="chronicle")return
   }
   if(lesson&&PANEL==="lessonDone"){
-    if(a==="lessonAgain")return startLesson(fpActive()?"first":"quarter");
+    if(a==="lessonAgain")return startLesson(fpActive()?"first":"quarter",lesson.quick);
     if(a==="lessonHome")return exitLesson();
     return
   }
   if(a==="lessonIntro"&&STATE==="title")return lessonIntro();
   if(a==="lessonView"&&STATE==="title")return lessonView(k);
-  if(a==="lessonStart"&&STATE==="title"&&$s("svLessonView")){
+  if((a==="lessonStart"||a==="lessonCover")&&STATE==="title"&&$s("svLessonView")){
     if(ROOT.classList.contains("touch"))goFull(true);
-    return startLesson($s("svLessonView").querySelector('[aria-pressed="true"]').getAttribute("data-k"))
+    return startLesson($s("svLessonView").querySelector('[aria-pressed="true"]').getAttribute("data-k"),a==="lessonCover")
   }
   if(a==="lessonQuit"&&lesson&&PANEL==="menu")return exitLesson();
-  if(a==="lessonRestart"&&lesson&&PANEL==="menu")return startLesson(fpActive()?"first":"quarter");
+  if(a==="lessonRestart"&&lesson&&PANEL==="menu")return startLesson(fpActive()?"first":"quarter",lesson.quick);
   if(a==="titleSound"){OPT.snd=OPT.snd?0:1;saveOpt();titleSoundState();return}
   if(a==="turnTouch"&&PANEL==="menu"&&fpActive()){
     OPT.turnTouch=clamp(+k|0,0,2);saveOpt();openMenu();return
@@ -5267,6 +5484,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"close":closePanel();break;
   case"menu":if(PANEL==="menu")closePanel();else openMenu();break;case"bag":if(PANEL==="bag")closePanel();else{LOOT=null;LTAB=null;openInv(null)}break;case"char":if(PANEL==="char")closePanel();else openChar();break;case"craft":if(PANEL==="craft")closePanel();else openCraft();break;case"pray":if(PANEL==="pray")closePanel();else openPray();break;case"map":if(PANEL==="map")closePanel();else openMap();break;
   case"it":openCM(el,+i);break;case"ia":itAct(+i,k);break;
+  case"packAct":packAct(el.packChoice);break;
   case"invfilter":INVFILTER=k;openInv();break;case"search":lootSearch(LTAB,k==="quiet");break;case"lt":lootTake(+i,false,k==="one");break;case"ltab":LTAB=+i<0?"floor":CONTS[+i];openInv();break;case"lall":lootAll();break;
   case"slot":var it2=P.eq[k];if(k==="body"&&!it2){climateOpen();break}if(it2){P.eq[k]=null;if(k==="off")P.lampOn=false;sfx("tap")}openChar();break;
   case"crt":CRT=k;openCraft();break;case"crs":CRS=+i;sfx("tap");openCraft();break;case"benchSource":case"benchCount":case"make":benchAction(a,+i);break;
@@ -13095,7 +13313,7 @@ function searchDay(d){
    structures and quest items alone. Gate numbers follow sentryGates. */
 var townList=[
   {id:"rest",name:"열린 가정교회",min:1,aid:1,hint:"집에 머물면 기력과 마음이 회복돼요. 첫날은 집 안을 살피고 물과 먹을 것을 챙기세요."},
-  {id:"search",name:"로마군 가택 수색",min:4,danger:1,hint:"두 번 문을 두드린 뒤 방까지 들어옵니다. 북문 안쪽 계단에서 E로 피신하세요. 집 안에서는 들키기 전에 옷장이나 침대 밑에 숨고 군화 소리가 멀어질 때까지 기다리세요."},
+  {id:"search",name:"로마군 가택 수색",min:4,danger:1,hint:"문을 두드린 뒤 방 안쪽까지 살핍니다. 던진 돌로 시선을 돌리거나 북문 동굴로 피하세요. 옷장이나 침대 밑에 숨었다면 군화 소리가 멀어질 때까지 기다리세요."},
   {id:"toll",name:"성문 검문",min:3,danger:1,hint:"두 성문에 궁병이 교대로 섭니다. 다른 두 문으로 돌아가세요."},
   {id:"horn",name:"광장의 나팔",min:3,danger:1,hint:"나팔 소리가 무리를 중앙 광장으로 불러요. 성벽을 따라 돌아가거나 빈 골목을 수색하세요."},
   {id:"curfew",name:"야간 통행금지",min:9,late:1,danger:1,hint:"성 안 바깥길에서 뛰거나 불을 들면 순찰대가 그 자리를 살핍니다. 불을 끄고 조용히 움직이세요."},
@@ -13330,6 +13548,7 @@ function raidStart(ev,rank){
         var other={route:t.route.splice(split).reverse(),at:0,wait:0};
         e.raid=teams.push(other);
       }
+      teams[e.raid-1].entry=I(x,y);
       e.fa=Math.atan2(48-y,48-x);e.cd=1;count--
     }
   }
@@ -13359,6 +13578,7 @@ function raidRoute(w,from,to){
 }
 function raidAdvance(r,t,passed){
   if(passed)r.checked++;else r.blocked++;
+  t.corner=t.echo=t.facing=null;
   t.at++;t.wait=0;t.door=null;t.limit=0;HUDT=0
 }
 function raidKnock(w,ev,e,t,k){
@@ -13382,7 +13602,7 @@ function raidKnock(w,ev,e,t,k){
   if(brace){
     // An unanswered, boarded entrance buys time. No permanent damage and
     // no remote confiscation of anything stored by the player.
-    if(door.hits>=4)raidAdvance(r,t,false);
+    if(door.hits>=4){if(t.out)t.hold=true;else raidAdvance(r,t,false)}
     return
   }
   if(door.hits<hits)return;
@@ -13394,30 +13614,102 @@ function raidKnock(w,ev,e,t,k){
   }
   t.door=null
 }
+// Only an already audible impact in the assigned building can bias the
+// second stop. Keep the old tile for a few seconds, never a live actor.
+function raidHeard(e,w,target,strength){
+  if(w[4]||w.foot||strength<.4||!w.stone&&w[2]<4)return;
+  var ev=G.ev.chronicle&&G.ev.chronicle.active,r=ev&&ev.raid;
+  var t=r&&r.teams[e.raid-1],spot=t&&t.route[t.at];
+  if(!spot||t.out||t.corner!=null)return;
+  var k=I(target[0]|0,target[1]|0);
+  if(bid[k]===spot.building)t.echo={k:k,until:G.T+GMS*8}
+}
+// Search a connected aisle, not a tile on the other side of a wardrobe.
+// Bounded local flood, once per stop. Ties vary by squad and address.
+function raidAisle(w,t,spot,ev){
+  var near=spot.cell,echo=t.echo&&t.echo.until>G.T?t.echo.k:null;
+  var open=[near],depth=[0],best=-Infinity,choice=null;
+  var offset=(ev.seed^near)&3;
+  for(var j=0;j<open.length;j++){
+    var u=open[j],d=depth[j];
+    if(d>=4)continue;
+    for(var a=0;a<4;a++){
+      var v=D8[(a+offset)%4],k=u+v[0]+v[1]*MW;
+      if(w.bid[k]!==spot.building||!raidOpen(w,k)||open.includes(k))continue;
+      if(w.st[k]===DOORO||w.st[k]===DOORB)continue;
+      open.push(k);depth.push(d+1);
+      var score=echo==null?-Math.abs(d-2):-hyp(k%MW-echo%MW,(k/MW|0)-(echo/MW|0));
+      if(score>best){choice=k;best=score}
+    }
+  }
+  return choice
+}
+// A short look across the room, then another look from the side aisle.
+// The ordinary sight cone and exposure timer still decide every detection.
+function raidInspect(w,ev,e,t,spot,dt){
+  if(!t.wait){
+    t.door=null;
+    t.facing=e.fa||0;
+    t.wait=G.T+(t.corner==null?4.5:6.5);
+    e.march=null
+  }
+  if(t.facing==null)t.facing=e.fa||0;
+  var span=t.corner==null?4.5:6.5;
+  var progress=clamp(1-(t.wait-G.T)/span,0,1);
+  var turn=(e.raid%2?1:-1)*(t.corner==null?1:-1);
+  faceTo(e,t.facing+turn*1.32*Math.sin(progress*4.71),dt*.62);
+  if(G.T<t.wait)return;
+  if(t.corner==null){
+    var k=raidAisle(w,t,spot,ev);
+    if(k!=null){
+      t.corner=k;t.wait=0;t.limit=Math.max(t.limit,G.T+24);
+      return
+    }
+  }
+  raidAdvance(ev.raid,t,true)
+}
+// Saves made before muster points were recorded use the closest open
+// square outside a gate. Never route through an unrelated home on return.
+function raidMuster(w,e){
+  var points=[[47,17],[79,47],[48,79],[17,48]],pick=null,best=Infinity;
+  points.forEach(function(p){
+    var k=I(p[0],p[1]),d=hyp(e.x-p[0],e.y-p[1]);
+    if(d<best&&raidOpen(w,k)&&w.bid[k]<0){pick=k;best=d}
+  });
+  return pick
+}
 function raidMarch(e,dt){
   var ev=G.ev.chronicle&&G.ev.chronicle.active,r=ev&&ev.raid;
   if(!r)return false;
   var w=raidSurface(),t=r.teams[e.raid-1],spot=t&&t.route[t.at];
-  if(!spot){
-    e.march=null;
-    return false
-  }
+  if(!t)return false;
   e.s="go";e.gt=5;
-  if(t.wait){
-    e.fa=(e.fa||0)+dt*2.75;
-    if(G.T>=t.wait)raidAdvance(r,t,true);
-    return true
-  }
-  var cell=I(e.x|0,e.y|0),goal=spot.cell,b=w.BL[spot.building];
-  if(!t.limit)t.limit=G.T+115;
-  if(G.T>=t.limit||!b||b.burnt){raidAdvance(r,t,false);return true}
-  if(w.bid[cell]===b.id&&hyp(goal%MW+.5-e.x,(goal/MW|0)+.5-e.y)<.78){
-    t.wait=G.T+11;t.door=null;return true
+  var cell=I(e.x|0,e.y|0),goal;
+  if(!spot||r.recall||t.out){
+    if(!t.out){
+      t.out=true;t.door=null;t.wait=0;t.echo=t.corner=null;e.march=null;
+      if(t.entry==null||!raidOpen(w,t.entry))t.entry=raidMuster(w,e)
+    }
+    goal=t.entry;
+    if(goal==null||t.hold||hyp(goal%MW+.5-e.x,(goal/MW|0)+.5-e.y)<.5){
+      faceTo(e,Math.atan2(48-e.y,48-e.x)+.85*Math.sin(G.T*.37+e.raid),dt);
+      return true
+    }
+  }else{
+    var b=w.BL[spot.building];
+    if(!t.limit)t.limit=G.T+115;
+    if(G.T>=t.limit||!b||b.burnt){raidAdvance(r,t,false);return true}
+    goal=t.corner==null?spot.cell:t.corner;
+    if(w.bid[cell]===b.id&&hyp(goal%MW+.5-e.x,(goal/MW|0)+.5-e.y)<.64){
+      raidInspect(w,ev,e,t,spot,dt);return true
+    }
+    // An interrupted check resumes only after an actual return to the room.
+    if(t.wait){t.wait=0;t.facing=null}
   }
   var m=e.march;
   if(!m||m.goal!==goal){
     var path=raidRoute(w,cell,goal);
-    if(!path){raidAdvance(r,t,false);return true}
+    if(!path){if(t.out)t.hold=true;else raidAdvance(r,t,false);return true}
     // Align with a narrow threshold after a shove or a chase.
     if(hyp(e.x-(cell%MW+.5),e.y-((cell/MW|0)+.5))>.18)path.unshift(cell);
     m=e.march={path:path,at:0,stall:0,goal:goal}
@@ -13449,6 +13741,13 @@ function raidMarch(e,dt){
 function raidTick(ev,dt,gm){
   if(!ev.raid)return;
   var r=ev.raid;
+  if(!r.recall&&ev.end-G.T<=GMS*9){
+    r.recall=true;HUDT=0;
+    if(!inCave()){
+      sfx("horn",.48);
+      toast("철수 나팔이 울려요. 성문으로 향하는 군사들을 조심하세요.")
+    }
+  }
   if(!(r.roster>G.T)){
     r.roster=G.T+3;
     var troops=raidSurface().EN.filter(function(e){return e.raid&&!e.dead});
@@ -13475,11 +13774,15 @@ function raidEnd(ev){
   FX=FX.filter(function(f){return !(f.roman&&f.roman.raid)});
   // Leave previously open doors alone. Never close on an actor or rebuild
   // something the player broke while the patrol was in town.
+  var evs=G.ev,visitors=evs.camp?evs.camp.crew.slice():[];
+  if(evs.journey&&evs.journey.npc)visitors.push(evs.journey.npc);
+  if(evs.roads&&evs.roads.visit)visitors.push(evs.roads.visit);
+  if(evs.chronicle&&evs.chronicle.errand&&evs.chronicle.errand.point)visitors.push(evs.chronicle.errand.point);
   ev.raid.opened.forEach(function(k){
     if(w.st[k]!==DOORO&&w.st[k]!==GATEO)return;
     var x=k%MW,y=k/MW|0;
     function near(a){return Math.abs(x+.5-a.x)<.81&&Math.abs(y+.5-a.y)<.81}
-    if(!inCave()&&near(P)||list.some(near))return;
+    if(!inCave()&&near(P)||list.some(near)||visitors.some(near))return;
     w.st[k]=w.st[k]===DOORO?DOOR:GATE
   });
   if(!inCave()){hordeInvalidate();CTT=VT=0;journeyNav=null}
@@ -13489,7 +13792,7 @@ function raidCurrent(ev){
   var w=raidSurface(),best=Infinity,site;
   var p=inCave()?caveMouth():P;
   ev.raid.teams.forEach(function(t){
-    if(!t||t.gone)return;
+    if(!t||t.gone||t.out||ev.raid.recall)return;
     var s=t.route[t.at];if(!s)return;
     var d=hyp(s.cell%MW+.5-p.x,(s.cell/MW|0)+.5-p.y);
     if(d<best){best=d;site=s}
@@ -13504,6 +13807,9 @@ function raidStatus(ev){
   var r=ev.raid,s=raidCurrent(ev);
   if(!r)return "수색대 진입 중";
   if(r.teams.every(function(t){return !t||t.gone}))return "수색대가 흩어졌습니다";
+  if(r.recall||!s)return "성문으로 철수 중";
+  var unit=r.teams.find(function(t){return t&&t.route[t.at]===s});
+  if(unit&&unit.corner!=null)return "방 안쪽 수색 · "+(r.checked+r.blocked)+"/"+r.total;
   var b=s&&raidSurface().BL[s.building];
   return (b?(BNAME[b.type]||"민가")+" 수색":"거리 순찰")+" · "+(r.checked+r.blocked)+"/"+r.total
 }
@@ -14038,7 +14344,7 @@ function newsMarkers(X,Y,note,diamond){
   var e=c.active,job=errandPoint(c.errand);
   if(e&&e.id==="search"&&e.raid){
     e.raid.teams.forEach(function(unit){
-      if(!unit)return;
+      if(!unit||unit.gone||unit.out||e.raid.recall)return;
       var target=unit.route[unit.at];if(!target)return;
       var k=target.cell;diamond(X(k%MW+.5,(k/MW|0)+.5),Y(k%MW+.5,(k/MW|0)+.5),4,"#ef7052")
     })
@@ -14618,6 +14924,7 @@ function foleyClip(name){
   case "tools":knock(0,.44,208);clink(.017,1544,.87);clink(.083,940,.65);clink(.12,1241,.43);break;
   case "cloth":scrape(0,.304,.234,1050,2580);scrape(.088,.217,.139,3210,1380);break;
   case "paper":scrape(0,.16,.212,3850,1060);scrape(.075,.205,.131,2110,5400);scrape(.176,.083,.114,3600,1090);break;
+  case "rap":knock(0,1.2,116);knock(.19,.99,138);knock(.47,1.3,112);ring(.48,.22,.19,188,134);break;
   case "chest":knock(0,.58,230);scrape(.024,.29,.26,560,870);ring(.052,.212,.037,304,472);knock(.179,.25,172);break;
   case "open":case "gate":
     knock(0,.87,194);clink(.035,730,.39);
@@ -15685,7 +15992,7 @@ function hideWitness(){
 function offerHide(o,A){
   if(!hideReach(o))return;
   var a={lb:o.t==="bed"?"침대 밑에 숨기":"옷장에 숨기",ic:"◒",hide:true,fn:function(){enterHide(o)}};
-  if(chronicleIs("search")||P.sneak)A.unshift(a);else A.push(a)
+  if(chronicleIs("search")||P.sneak||lesson&&drillCover(lesson))A.unshift(a);else A.push(a)
 }
 function enterHide(o){
   if(!P||G.over||PANEL||P.sleep||P.act||hiding()||!hideReach(o))return;
@@ -15698,7 +16005,14 @@ function enterHide(o){
     if(hideWitness())return toast("눈이 마주쳤어요. 먼저 몸을 가리세요.","bad");
     resetControls();P.bub=null;P.run=P.lampOn=false;P.sneak=true;
     P.haven={cell:k,kind:o.t,entered:G.T};
-    if(fpActive()){fpPitch=0;P.fa=Math.atan2(P.y-o.y-.5,P.x-o.x-.5)}
+    if(fpActive()){
+      fpPitch=0;
+      P.fa=lesson&&bid[k]===G.home?Math.atan2(54.5-o.y-.5,40.35-o.x-.5):Math.atan2(P.y-o.y-.5,P.x-o.x-.5)
+    }
+    if(lesson&&drillCover(lesson)){
+      lesson.sweep.last=bed?lesson.map.bed:lesson.map.closet;
+      startListening()
+    }
     foleyPlay("cloth",null,null,.68,.88,"hide",.16);
     if(!bed)foleyPlay("close",null,null,.21,.9,"cupboard",.2);
     hideRefresh()
@@ -15728,6 +16042,7 @@ function hideTick(){
     var e=EN[i];if(e.dead||e.fall>0)continue;
     var d=hyp(e.x-o.x-.5,e.y-o.y-.5),same=bid[I(e.x|0,e.y|0)]===room;
     if(!same&&d>5)continue;
+    if(e.drill&&same)troops=true;
     if(e.raid&&same&&ev&&ev.raid){
       troops=true;ev.shelterRoom=room;ev.shelterAt=G.T
     }
@@ -15750,6 +16065,7 @@ function hideHud(sh){
   var h=P.haven,n=h.level||0,bed=h.kind==="bed",sound=h.boot?"군화 소리":"발소리";
   var note=n===4?"바로 앞에서 "+sound+"가 나요":n===3?h.inside?"로마군이 방 안을 살펴요":"방 안에 누군가 있어요":
     h.receding>G.T?"발소리가 멀어져요":n===2?"문밖에서 "+sound+"가 나요":n===1?"멀리서 "+sound+"가 나요":"주변이 조용해요";
+  if(lesson&&drillCover(lesson)&&!n)note="귀를 기울여 기다려요";
   setTxt("svhushSpot",bed?"침대 밑":"옷장 안");setTxt("svhushEar",note);
   if(bar.dataset.level!==String(n))bar.dataset.level=n;
   setTxt("svhushTime",waitSpeed===1?"4배속 대기":"보통 속도");
@@ -15828,11 +16144,6 @@ function nookFrame(o){
 function nookListen(e,d){
   if(!AC||AC.state!=="running"||foleyPaused())return;
   var near=P.haven&&P.haven.level>1||e&&d<5&&e.fall<=0&&e.stun<=0;
-  if(e){
-    if(e.t==="archer"&&e.fall<=0&&e.stun<=0){
-      foleyPlay("patrol",e.x,e.y,1.24-.071*d,.91,"enemy",.24)
-    }else foleyPursuer(e,d)
-  }
   foleyPlay("hush",null,null,near?.87:.54,near?1.07:.91,"heldBreath",near?1.69:3.1)
 }
 
@@ -16728,7 +17039,10 @@ function fpContactMark(){
 }
 
 function fpDraw(){
-  fpAngle=P.fa;fpX=CAMX=P.x;fpY=CAMY=P.y;
+  // The logical player stays by the exit. Cast the view and project
+  // footsteps from inside the occupied tile, even as the guard crosses it.
+  var recess=hideObject();
+  fpAngle=P.fa;fpX=CAMX=recess?recess.x+.5:P.x;fpY=CAMY=recess?recess.y+.5:P.y;
   cx.save();
   try{
     cx.save();
@@ -16850,7 +17164,8 @@ function listenHud(){
   setTxt("svListenText",sec?"살피는 중 "+sec:"주변 살피기")
 }
 function footSignal(e,g,side){
-  if(listenState.left<=0||e.dead||e.fall>0||e.stun>0||P.sleep||G.over)return;
+  var ear=listenState.left>0,hidden=hiding();
+  if(!ear&&!hidden||e.dead||e.fall>0||e.stun>0||P.sleep||G.over)return;
   var foot=legTarget(g,side),fx=Math.cos(g.angle),fy=Math.sin(g.angle),size=actorScale(e.t);
   var x=e.x+(foot.x*fy+foot.y*fx)*size,y=e.y+(foot.y*fy-foot.x*fx)*size;
   var path=foleyPath(x,y),rain=wxK()==="rain";
@@ -16858,13 +17173,24 @@ function footSignal(e,g,side){
   var distance=path.dist*(1+path.walls*.49);
   if(distance>=radius)return;
   var power=1-.64*distance/radius;
-  var waves=listenState.waves;
-  if(waves.length>=14)waves.shift();
-  waves.push({x:x,y:y,age:0,duration:e.t==="brute"?1.18:.98,kind:e.t,blocked:path.walls>.01,power:power});
+  if(hidden&&distance<8){
+    // A brief glint on the side we heard. No bearings for inaudible steps.
+    var hud=$s("svhush");
+    if(hud){
+      hud.style.setProperty("--step-x",Math.round(50+42*path.pan)+"%");
+      hud.dataset.foot=hud.dataset.foot==="a"?"b":"a"
+    }
+  }
+  if(ear){
+    var waves=listenState.waves;
+    if(waves.length>=14)waves.shift();
+    waves.push({x:x,y:y,age:0,duration:e.t==="brute"?1.18:.98,kind:e.t,blocked:path.walls>.01,power:power})
+  }else if(distance>=8)return;
   var pitch=e.t==="brute"?.65:e.t==="runner"?1.26:e.t==="whisper"?1.09:e.t==="archer"?1:.9;
   var sound=e.t==="archer"?"boot":e.t==="runner"?"stone":e.t==="brute"?"tread":"drag";
   // Dedicated voices keep left and right footsteps distinct. No AI noise.
-  foleyPlay(sound,x,y,1.12+.35*power,pitch*(side===1?1.025:.975),"listen"+e.id,.085)
+  if(hidden&&e.t==="archer")sound="patrol";
+  foleyPlay(sound,x,y,(ear?1.12:.8)+.35*power,pitch*(side===1?1.025:.975),"listen"+e.id,.085)
 }
 function walkCycle(e,g,kind,dx,dy,dt,enemy){
   var dist=hyp(dx,dy),speed=dist/Math.max(.001,dt),heroDist=hyp(P.x-e.x,P.y-e.y);
@@ -21884,6 +22210,7 @@ function fpGroundShade(r,x,y,terrainOnly){
   var u=(x-grid.x)*grid.scale,v=(y-grid.y)*grid.scale,n=grid.w;
   if(u<1||u>=n-1||v<1||v>=n-1)return 0;
   var j=(v|0)*n+(u|0),shade=terrainOnly&&grid.terrain||grid.data;
+  if(!(shade[j]||shade[j+1]||shade[j+n]||shade[j+n+1]))return 0;
   var edge=Math.min(u,n-u,v,n-v);
   u-=u|0;v-=v|0;
   var amount=(shade[j]+u*(shade[j+1]-shade[j]))*(1-v)+(shade[j+n]+u*(shade[j+n+1]-shade[j+n]))*v;
@@ -22381,12 +22708,16 @@ function fpBackdrop(w,h,hz,f,co,si){
     land[i]=fpRGB(a.r+(r-a.r)*q,a.g+(g-a.g)*q,a.b+(b-a.b)*q)
   }
   for(var x=0;x<w;x++){
+    // Only shade the sky above the first opaque wall in each column.
+    // Windows and open doors do not truncate the ray.
+    var limit=Math.min(base,fpRoom.top[x]);
+    if(!limit)continue;
     var n=(x+.5-w/2)/f,dx=co-n*si,dy=si+n*co,inv=1/Math.sqrt(1+n*n);
     var heading=Math.atan2(dy,dx),pos=heading*2048/Math.PI+2048;
     var col=(pos|0)&4095,cloudX=pos*.5+shift,index=(cloudX&2047)*336;
     var next=((cloudX+1)&2047)*336,frac=cloudX-(cloudX|0);
     var crest=Math.max(vista.ridge[col],vista.hill[col],vista.town[col]);
-    var step=326*inv/f,top=Math.max(0,Math.min(base,Math.ceil(hz-.5-crest*f/(512*inv))));
+    var step=326*inv/f,top=Math.max(0,Math.min(limit,Math.ceil(hz-.5-crest*f/(512*inv))));
     var az=(dx*a.sunX+dy*a.sunY)*inv,side=(dy*a.sunX-dx*a.sunY)*inv;
     var horizontal=Math.max(0,2-2*az),mid=326*e;
     var glare=(1-veil)*Math.max(0,az),scale=1/(1+e*e);
@@ -22428,7 +22759,7 @@ function fpBackdrop(w,h,hz,f,co,si){
       }
       sky[j]=p
     }
-    for(var y=top,j=y*w+x;y<base;y++,j+=w){
+    for(var y=top,j=y*w+x;y<limit;y++,j+=w){
       var z=(hz-y-.5)*step*512/326;
       // Broaden the folds at the foot of a ridge and soften distant rock.
       var k=(col+.14*z+4*Math.sin(z*.081+col*.023)+vista.hill[col]*.27)|0,depth;
@@ -22459,6 +22790,7 @@ function fpBackdrop(w,h,hz,f,co,si){
     if(d<.7)continue;
     var x=w*.5+(star.y*co-star.x*si)*f/d|0,y=hz-f*star.z/d|0;
     if(y<0||x<0||x>=w)continue;
+    if(y>=fpRoom.top[x])continue;
     var col=(2048+Math.atan2(star.y,star.x)*2048/Math.PI|0)&4095;
     if(star.z*512<=Math.max(vista.town[col],vista.hill[col],vista.ridge[col]))continue;
     var cloud=star.z<1?field[((col*.5+shift|0)&2047)*336+(star.z*326|0)]:0;
@@ -22490,7 +22822,7 @@ function fpWallTex(k,s,closed){
 function fpCast(room,co,si,f,hz){
   var w=room.w,h=room.h,pix=room.main.data,light=fpAir.day,cave=fpAir.cave;
   var scale=CW/w;
-  room.count=0;room.far=0;
+  room.count=0;room.far=0;room.skyRows=0;room.floorRow=h;
   for(var x=0;x<w;x++){
     var u=(x+.5-w*.5)/f,dx=co-u*si,dy=si+u*co;
     var tx=fpX|0,ty=fpY|0,ix=dx<0?-1:1,iy=dy<0?-1:1;
@@ -22578,7 +22910,21 @@ function fpCast(room,co,si,f,hz){
         }
       }
       var j=start*w+x;
-      for(var y=start;y<end;y++,j+=w,row+=py){
+      // Without a flame or a direct beam the light tint is constant along
+      // a wall column. Keep the same texture sampling and corner darkening.
+      if(!lit&&!shaft){
+        var air=fpAir,inv=1-fog,cool=(air.cool||0)*(1-Math.min(1,warm));
+        var gold=(air.gold||0)*exposure,shade=(1-exposure)*air.day;
+        var red=1+.22*gold-.19*cool-.085*shade,green=1-.044*gold-.032*cool,blue=1-.28*gold+.31*cool+.16*shade;
+        var mr=air.r*fog,mg=air.g*fog,mb=air.b*fog;
+        for(var y=start;y<end;y++,j+=w,row+=py){
+          var v=row*.5,p=tex[(row|0)*160+col];
+          var level=strength*(v<12?.76+.02*v:v>176?1-.011*(v-176):1);
+          pix[j]=fpRGB(((p&255)*level*red+warm*45)*inv+mr,
+            (((p>>>8)&255)*level*green+warm*14)*inv+mg,
+            (((p>>>16)&255)*level*blue+cool*4)*inv+mb)
+        }
+      }else for(var y=start;y<end;y++,j+=w,row+=py){
         var v=row*.5,p=tex[(row|0)*160+col];
         var occl=v<12?.76+.02*v:v>176?1-.011*(v-176):1;
         var falloff=1-Math.min(.49,Math.abs(v-114)*.0046)*lit;
@@ -22588,6 +22934,7 @@ function fpCast(room,co,si,f,hz){
       top=start;bottom=end;depth=d;break
     }
     room.top[x]=top;room.bottom[x]=bottom;room.wallQ[x]=1/Math.max(.001,depth);
+    room.skyRows=Math.max(room.skyRows,top);room.floorRow=Math.min(room.floorRow,bottom);
     fpDepth.fill(depth,Math.round(x*scale),Math.round((x+1)*scale))
   }
 }
@@ -22670,11 +23017,16 @@ function fpBeam(r,px,py,z){
 function fpPlanes(r,co,si,f,hz){
   var w=r.w,h=r.h,data=r.main.data,cave=fpAir.cave,daylight=fpAir.day;
   var left=r.top,right=r.bottom,atlas=fpAtlas;
+  var under=P.haven&&P.haven.kind==="bed";
   var stairs=caveStairs(),entry=stairs?I(stairs.x|0,stairs.y|0):-1;
   for(var y=0;y<h;y++){
+    if(y>=r.skyRows&&y<r.floorRow)continue;
     var offset=y+.5-hz,ceil=offset<0;
     var d=(ceil?fpEye-2.48:fpEye)*f/(offset||.0001),sky=ceil&&!cave;
     var ad=1-fpShade(d),fog=fpMist(d),dx=-si*d/f,dy=co*d/f;
+    // The floor is darkest under the mattress. Compute the penumbra once
+    // per scanline and leave the soldier's own shadow to the depth pass.
+    if(under&&!ceil)ad*=.30+.70*clamp((d-.23)*2.1,0,1);
     var px=fpX+co*d-dx*(w-1)*.5,py=fpY+si*d-dy*(w-1)*.5;
     var airy=fpRGB(fpAir.r,fpAir.g,fpAir.b);
     for(var x=0,j=y*w;x<w;x++,j++,px+=dx,py+=dy){
@@ -22683,12 +23035,12 @@ function fpPlanes(r,co,si,f,hz){
         data[j]=sky?r.sky[j]:airy;continue
       }
       var tx=px|0,ty=py|0,k=ty*MW+tx,interior=bid[k]>=0;
+      if(sky&&!interior){data[j]=r.sky[j];continue}
       var fx=px-tx,fy=py-ty,u=(160*((tx&1)+fx))|0,v=(160*((ty&1)+fy))|0;
       var intensity=ad,lit=fpFire(k,fx,fy),warm=lit*fpAir.flicker;
       var direct=fpAir.direct,shade=0,exposure=0,crop=null,sparkle=0;
       var s=st[k],floor=fl[k],tex;
       if(ceil){
-        if(!interior&&!cave){data[j]=r.sky[j];continue}
         if(cave){tex=atlas.cave;intensity*=.55}
         else{tex=atlas.beams;intensity*=.68}
       }else if(k===entry&&r.opening&&Math.abs(fx-.5)<.34&&Math.abs(fy-.5)<.395){
@@ -22799,18 +23151,20 @@ function fpWorld(){
   a.b=cave?17:blood?24:29+daylight*(168-a.cloud*18)|0;
   var hide=hideObject(),step=P.walkPh||0,walk=still||hide||P.sleep?0:Math.min(1,P.mv||0);
   fpFocal=.5*CW;
-  fpEye=hide?(hide.t==="bed"?.20:.94):P.sneak?.76:1.12;
+  // Look just below the rail, keeping a passing pair of boots in frame.
+  var lowGap=hide&&hide.t==="bed";
+  fpEye=hide?(lowGap?.125:.86):P.sneak?.76:1.12;
   if(ROOT&&ROOT.classList.contains("touch")){
     var bob=walk*(P.running?.020:.010);
     a.bob=(a.bob||0)+(bob-(a.bob||0))*(1-Math.exp(-frameTime*19));
     if(!hide&&!still)fpEye+=a.bob*Math.sin(step*2)
   }else fpEye+=walk*(P.running?.029:.016)*Math.sin(step*2);
   var pitch=typeof fpPitch==="number"?fpPitch:0;
-  fpHorizon=clamp((hide?.46:.405)+pitch,.045,.86)*CH;
+  fpHorizon=clamp((lowGap?.52:hide?.46:.405)+pitch,.045,.86)*CH;
   var r=fpRoom,f=fpFocal*w/CW,hz=fpHorizon*h/CH,co=Math.cos(fpAngle),si=Math.sin(fpAngle);
   fpSeason(a,weather,blood);
-  if(!cave)fpBackdrop(w,h,hz,f,co,si);
   fpDaylight(r);fpCast(r,co,si,f,hz);
+  if(!cave&&(r.skyRows||!fpAtlas.vista.clouds))fpBackdrop(w,h,hz,f,co,si);
   fpFurniture.prepare(r,co,si,f);fpFurniture.prepareProps(r,co,si,f);
   fpFurniture.prepareLand(r,co,si,f,hz);fpFurniture.castLand(r);
   fpPlanes(r,co,si,f,hz);
@@ -22888,27 +23242,50 @@ var fpHands=(function(){
     }
     if(bed){
       // Shadow beneath the straw mattress with a draped linen edge.
-      var rim=H*.18;
+      var rim=H*.207;
       r("#170f12",0,0,W,rim);shade(0,rim,W,29,true,"#120d0cc9","#0d0a0a00");
-      q.save();q.translate(0,rim);q.rotate(-Math.PI/2);board(0,0,25,W,true);q.restore();
+      q.save();q.translate(0,rim);q.rotate(-Math.PI/2);board(0,0,31,W,true);q.restore();
+      // Receding slats and pegs catch a little light under the rope frame.
+      for(var i=-5;i<=5;i++){
+        var x=W*(.5+i*.104),u=W*(.5+i*.148);
+        p("#080609",[u,-1,u+7,-1,x+4,rim-31,x,rim-31]);
+        l("#573527",1,[u+7,-1,x+4,rim-31])
+      }
+      shade(0,0,W,rim-30,true,"#07060af0","#40291b56");
+      r("#a87145",0,rim-2,W,1);r("#321b16",0,rim-1,W,1);
+      rivet(W*.28,rim-18);rivet(W*.72,rim-18);
       for(var side=0;side<2;side++){
         q.save();if(side){q.translate(W,0);q.scale(-1,1)}
         var edge=Math.round(W*.085);
         board(-4,0,edge,H,true);r("#110d0db8",-4,0,edge-5,H);
         shade(edge-4,0,42,H,false,"#110d0db2","#0c080800");
         rivet(edge-17,rim-12);
-        var broad=W*(side?.15:.32);
+        var broad=W*(side?.153:.30);
+        // Match the striped, teal coverlet on the exterior model.
+        q.save();q.beginPath();
+        q.moveTo(0,-2);q.lineTo(broad+14,-2);q.lineTo(broad+3,46);
+        q.lineTo(broad+5,59);q.lineTo(broad-12,65);q.lineTo(broad-13,71);
+        q.lineTo(broad-24,76);q.lineTo(broad-52,73);q.lineTo(broad-92,85);
+        q.lineTo(0,111);q.closePath();q.clip();
         p("#23171a",[0,-2,broad+14,-2,broad+3,46,broad+5,59,broad-12,65,broad-13,71,broad-24,76,broad-52,73,broad-92,85,0,111]);
-        p("#725843",[0,-4,broad+13,-4,broad+1,47,broad+3,58,broad-13,63,broad-15,69,broad-25,74,broad-53,71,broad-91,82,0,109]);
-        p("#483634",[broad-37,-2,broad-15,-2,broad-15,69,broad-26,74,broad-27,66]);
-        p("#ae8a60",[broad-16,-2,broad+2,-2,broad-3,60,broad-11,64]);
+        p("#285553",[0,-4,broad+13,-4,broad+1,47,broad+3,58,broad-13,63,broad-15,69,broad-25,74,broad-53,71,broad-91,82,0,109]);
+        p("#183034",[broad-37,-2,broad-15,-2,broad-15,69,broad-26,74,broad-27,66]);
+        p("#598579",[broad-16,-2,broad+2,-2,broad-3,60,broad-11,64]);
         l("#c9a372",2,[broad-44,65,broad-25,67,broad-16,64,broad-6,53]);
-        p("#39272a",[broad-110,-2,broad-62,-2,broad-71,42,broad-91,82]);
+        p("#122229",[broad-110,-2,broad-62,-2,broad-71,42,broad-91,82]);
+        for(var n=0;n<2;n++){
+          var end=49+n*7;
+          l("#ddc596a8",n?1:3,[0,end+42,broad-90,end+18,broad-54,end+9,broad-28,end+11,broad-10,end+5,broad+8,end-13])
+        }
+        for(var u=-32;u<broad+24;u+=2){
+          l(rn()>.5?"#ffe4ae19":"#06131842",1,[u,0,u+rn()*5,56,u-6,110])
+        }
+        q.restore();
         shade(0,0,broad+16,65,true,"#09090dc7","#20161b00");q.restore()
       }
       shade(0,H-62,W,62,true,"#0d080a00","#0d080af3")
     }else{
-      var width=Math.floor(W*.317);
+      var width=Math.floor(W*.289);
       for(var i=0;i<2;i++){
         q.save();if(i){q.translate(W,0);q.scale(-1,1)}
         board(0,0,width*.45,H,false);board(width*.45,0,width*.33,H,false);
@@ -22925,11 +23302,24 @@ var fpHands=(function(){
           l("#594237",1,[0,yy-9,width-18,yy-9,width-13,yy]);
           rivet(width-22,yy);rivet(width-56,yy)
         }
+        // Between two planks on each door a real slit shows motion in
+        // the room. Preserve the iron braces across the opening.
+        var seam=Math.floor(.67*width),gap=Math.max(2,Math.floor(width*.047));
+        for(var j=0;j<3;j++){
+          var top=[0,59,H-46][j],bottom=[41,H-64,H][j];
+          q.clearRect(seam,top,gap,bottom-top);
+          r("#c78542",seam-1,top,1,bottom-top);
+          r("#180c0a",seam+gap,top,3,bottom-top);
+          shade(seam,top,gap,bottom-top,false,"#130904b5","#50260f32")
+        }
         q.restore()
       }
       shade(0,0,W,46,true,"#100d0fd4","#0e0b0b00");
       shade(0,H-54,W,54,true,"#0c080800","#0a0909e4")
     }
+    var fringe=q.createRadialGradient(W*.5,H*.48,H*.13,W*.5,H*.48,Math.max(H*.4,W*.54));
+    fringe.addColorStop(0,"#09060900");fringe.addColorStop(.61,"#07060b28");
+    fringe.addColorStop(1,"#040509cd");r(fringe,0,0,W,H);
     q.globalCompositeOperation="source-atop";q.globalAlpha=.14+night*.54;
     r("#0a0a16",0,0,W,H);q.globalAlpha=1;q.globalCompositeOperation="source-over"
   }

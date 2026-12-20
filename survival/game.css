@@ -1826,7 +1826,7 @@ body.svon nav{display:none}
 #sv.sv-lesson #svhud .lesson-glow{outline:2px solid #ffcf76;outline-offset:-1px;box-shadow:0 0 9px #ffc9658c;background-color:#544320e8}
 #sv.sv-lesson #svhud .mds{top:calc(var(--top) + 98px)}
 #sv.sv-lesson #svhud .nt{top:calc(var(--top) + 98px)}
-#sv.sv-lesson #svhush [data-a=pace],#sv.sv-lesson #svhud.browsing #svlesson,#sv.sv-lesson #svhud.in-cover #svlesson{display:none}
+#sv.sv-lesson #svhush [data-a=pace],#sv.sv-lesson #svhud.browsing #svlesson{display:none}
 #sv .port-finish{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;max-height:91%;width:min(620px,93%);color:#fff5df;background:#102c31;border:1px solid #c0bf925c;border-radius:14px;overflow:auto;box-shadow:0 10px 42px #0007}
 #sv .port-finish section{padding:clamp(14px,2.2cqw,25px);width:68%;box-sizing:border-box}
 #sv .port-art{flex:1;position:relative;overflow:hidden}
@@ -1843,3 +1843,39 @@ body.svon nav{display:none}
   #sv.sv-lesson #svhud #svlesson{padding:6px 8px 8px;gap:3px 7px;width:45%;font-size:12.5px}
   #sv .port-finish section{width:72%}
 }
+
+/* The shortcuts scroll with the contents, leaving the loot controls intact. */
+#sv .pack-strip{display:flex;gap:5px;padding:5px;background:#101616}
+#sv .pack-strip button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:43px;flex:1;padding:3px 5px;border:1px solid #ceded329;border-radius:4px}
+#sv .pack-strip .pack-aid{color:#ffb2a1;background:#432b27}
+#sv .pack-strip .pack-water{color:#a5dafa;background:#203744}
+#sv .pack-strip .pack-food{color:#f1d090;background:#403421}
+#sv .pack-strip button:active{filter:brightness(1.35)}
+#sv .pack-strip .inv-art{flex:none;width:25px;height:25px}
+#sv .pack-strip span{min-width:0;text-align:left}
+#sv .pack-strip b,#sv .pack-strip small{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.32}
+#sv .pack-strip small{font-size:11px;color:#eee8db}
+@container (width < 735px){
+  #sv .pack-strip{gap:3px;padding:3px}
+  #sv .pack-strip button{min-height:37px;padding:2px 3px;gap:3px}
+  #sv .pack-strip b{font-size:12px}
+  #sv .pack-strip .inv-art{width:20px;height:20px}
+  #sv .pack-strip:has(button:nth-child(3)) .inv-art{display:none}
+  #sv .pack-strip:has(button:nth-child(3)) span{text-align:center}
+}
+
+#sv.sv-lesson #svhud #svlesson[data-alert=search]{background:#371f1aed;border-color:#ef986c99;--line:#ffa074}
+#sv.sv-lesson #svhud #svlesson[data-alert=clear]{background:#0e3835f2;border-color:#9eedd4ae;--line:#83ecc1}
+#sv #svlesson[data-alert]:after{background:var(--line,#f2c67a)}
+#sv #svlesson[data-alert] small{color:var(--line,#ffdc8f)}
+#sv.sv-lesson #svhud #svhush [data-a=emerge].lesson-glow{color:#18362d;background:#ade6cf;outline-color:#fff0b0}
+#sv .lesson-entry footer{gap:8px}
+#sv .lesson-entry footer span{flex:1}
+#sv .lesson-entry footer button{padding-inline:clamp(10px,2.5cqw,24px)}
+#sv .lesson-entry footer [data-a=lessonCover]{color:#ffdd97;border:1px solid #e2bd7980;background:#392e20}
+#sv #svhush[data-foot]::after{position:absolute;content:"";left:var(--step-x,50%);top:-2px;width:21%;height:3px;opacity:0;background:linear-gradient(90deg,transparent,#ffd695,transparent);transform:translateX(-50%);pointer-events:none}
+#sv #svhush[data-foot=a]::after{animation:bootLeft .34s ease-out}
+#sv #svhush[data-foot=b]::after{animation:bootRight .34s ease-out}
+@keyframes bootLeft{0%,15%{opacity:1}100%{opacity:0}}
+@keyframes bootRight{0%,15%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#sv #svhush[data-foot]::after{animation:none}}
