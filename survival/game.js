@@ -637,6 +637,12 @@ function loadGame(o){
   EN=[];o.en.forEach(function(e){if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[7]&&n.t==="archer"){n.raid=e[7];n.s="go";n.hear=0}else if(e[8]){n.post=e[8];n.postX=e[9];n.postY=e[10]}}});
   var sd=[];for(var y=45;y<=50;y++)for(var x=45;x<=50;x++)if(ecost(I(x,y))===1)sd.push(I(x,y));dijk(TF,sd,0,0,MW-1,MH-1,1e8);
   caveLocate();
+  if(G.ev.cave.relicUntil!=null){
+    if(!G.ev.cave.active&&!G.ev.pin&&G.ev.cave.relicUntil>G.T&&!(codexState().found&8)){
+      G.ev.pin={...caveMouth(),page:3,label:"지하 동굴",atStairs:true}
+    }
+    delete G.ev.cave.relicUntil
+  }
   if(G.ev.cave.active){
     // Some older underground saves predate the surface objectives.
     // Initialise them while their buildings and roads are still available.
@@ -645,7 +651,14 @@ function loadGame(o){
 }
 function delSave(){if(lesson)return;try{localStorage.removeItem(SKEY)}catch(e){}}
 function getRec(){try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){return{}}}
-function setRec(r){if(lesson)return;try{localStorage.setItem(RKEY,JSON.stringify(r))}catch(e){}}
+function setRec(r){
+  if(lesson)return;
+  try{localStorage.setItem(RKEY,JSON.stringify(r))}
+  catch(e){
+    // An optional map must never cost a completion record on a full device.
+    if(r.trip)try{var essential=Object.assign({},r);delete essential.trip;localStorage.setItem(RKEY,JSON.stringify(essential))}catch(_){}
+  }
+}
 function newG(seed,mode){return{seed:seed,mode:mode,T:T0,stats:{kills:0,read:[],eat:0,loot:0,bar:0},ev:{lastRaven:-9,lastQuail:0,wideHarbour:1,openCountry:openCountry()},eid:0,lh:Math.floor(T0/60),home:-1,over:0}}
 
 /* ---------- 검은 무리 ---------- */
@@ -5166,6 +5179,7 @@ function sessionStart(fresh){
     if(!cover||P.haven.kind!==cover.t||!hideReach(cover))delete P.haven;
     else{P.sneak=true;P.run=P.lampOn=false;hideTick()}
   }
+  if(!lesson&&!G.ev.trip)routeRemember(fresh?1:22);
   if(!lesson)chronicleWelcome(fresh);
   if(!lesson&&!inCave()&&day()===1&&!G.ev.courier)courierPlace(null);
   trainState();hand.voice=0;hand.sprint=false;WCACHE=invW();findCtx();HC={};
@@ -5342,11 +5356,308 @@ function tips(dt){
   }
 }
 
+/* Compact journey history. Positions are sampled on movement. Milestones
+   are explicit events, never inferred from an inventory or rewound clock.
+   id 0 is an ordinary point, negative cell codes belong to the cave. */
+var journeyCaptions=[
+  "길을 걷다","집에서 출발","동굴로 내려가다","지상으로 돌아오다","비밀 통로를 열다",
+  "탈리아와 집에 도착","이웃과 한집에 살다","동굴에서 수색을 피하다","방 안에 숨어 수색을 피하다",
+  "탄생의 증언","두 번째 증언","세 번째 증언","부활의 증언","복음 필사본을 남기다",
+  "이웃의 부탁을 마치다","전령의 교대표를 외우다","여기에서 쓰러지다","다음 생존자의 첫걸음",
+  "다음 사람의 손으로","마지막 아침을 맞다","상선을 타고 떠나다","무한 모드로 이어가다","이곳부터 기록",
+  "전령의 보급품을 챙기다","잠시 머물다","오늘의 발자취"
+];
+function journeyCap(id){
+  return id>=9&&id<=12?"증언 · "+TESTIMONY[id-9][0]:journeyCaptions[id]||"길을 걷다"
+}
+function routeTrim(h){
+  // Thin ordinary samples before touching the dated events. Even an
+  // endless run with only events has a fixed upper bound.
+  var rows=h.rows;
+  if(rows.length<1800)return;
+  var sparse=[],j=0;
+  for(var i=0;i<rows.length;i++){
+    var r=rows[i];
+    if(i===0||i===rows.length-1||r[2]||++j%2)sparse.push(r)
+  }
+  if(sparse.length>1550){sparse=sparse.slice(-1400);h.trimmed=1}
+  h.rows=sparse
+}
+function routeRemember(id){
+  if(lesson||!P||!G||!G.ev||!Number.isFinite(G.T+P.x+P.y))return;
+  var h=G.ev.trip;
+  if(!h){
+    if(!id||G.ev.fallen||G.ev.testimony&&G.ev.testimony.result)return;
+    h=G.ev.trip={rows:[],w:MW,h:MH}
+  }
+  if(!id&&G.T<h.next)return;
+  var k=countryCell(P)+1;if(inCave())k=-k;
+  var last=h.rows[h.rows.length-1],t=Math.floor(G.T);
+  h.next=G.T+5;
+  if(!id&&last){
+    if(last[1]===k)return;
+    if(t-last[0]<24&&Math.sign(last[1])===Math.sign(k)){
+      var l=Math.abs(last[1])-1;
+      if(hyp(l%MW-P.x+.5,(l/MW|0)-P.y+.5)<2.7)return
+    }
+  }
+  if(last&&last[0]===t&&last[1]===k){
+    if(!last[2])last[2]=id;
+    if(!id||last[2]===id)return
+  }
+  routeTrim(h);h.rows.push([t,k,id||0])
+}
+function routeSnapshot(end){
+  var h=G&&G.ev.trip;if(!h||!h.rows.length||lesson)return null;
+  var rows=h.rows.slice(),t=Math.floor(G.T),world=inCave()?caveTop:null;
+  var topSeen=world?world.seen:seen,blocks=world?world.BL:BL,d=G.ev.cave;
+  if((!end||end==="live")&&rows[rows.length-1][0]<t)rows.push([t,(countryCell(P)+1)*(world?-1:1),25]);
+  var edges=[];
+  (blocks||[]).forEach(function(b){
+    var x=(b.x0+b.x1)>>1,y=(b.y0+b.y1)>>1;
+    if(b.id===G.home||topSeen[I(x,y)])edges.push([b.x0,b.y0,b.x1+1,b.y1+1,b.id===G.home?1:0])
+  });
+  return {v:1,seed:G.seed,w:h.w,h:h.h,rows:rows,end:end||"live",clipped:h.trimmed||0,
+    surface:packBits(topSeen),depth:world?packBits(seen):d&&d.seen||"",buildings:edges}
+}
+function routeValid(s){
+  return s&&s.v===1&&s.w>0&&s.w<=256&&s.h>0&&s.h<=256&&Array.isArray(s.rows)&&s.rows.length>0&&s.rows.length<=1801&&Array.isArray(s.buildings)
+}
+function routeKeep(r){
+  var snap=routeSnapshot(codexState().result||"fallen");
+  if(snap)r.trip=snap
+}
+// North-up sketch of the explored ground, with separate sheets underground.
+// Cached per open album. Replaying points never loads or changes a world.
+function tripPaper(s,below,w,h,dpr){
+  var paper=document.createElement("canvas");
+  paper.width=Math.round(w*dpr);paper.height=Math.round(h*dpr);
+  var q=paper.getContext("2d");q.scale(dpr,dpr);
+  var gw=s.w,gh=s.h,bits=new Uint8Array(gw*gh);
+  unpackBits((below?s.depth:s.surface)||"",bits);
+  var x0=gw,y0=gh,x1=0,y1=0,x,y,k;
+  function include(x,y){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+  for(k=0;k<bits.length;k++)if(bits[k])include(k%gw,(k/gw)|0);
+  s.rows.forEach(function(r){if((r[1]<0)===below){var c=Math.abs(r[1])-1;include(c%gw,c/gw|0)}});
+  var pad=h<180?15:23;
+  var z=Math.min(23,(w-2*pad)/Math.max(8,x1-x0+2),(h-2*pad)/Math.max(6,y1-y0+2));
+  z=Math.max(.5,z);
+  var a=w*.5-(x1+x0+1)*.5*z,b=h*.5-(y1+y0+1)*.5*z;
+  var sky=q.createRadialGradient(w*.5,h*.55,.5,w*.5,h*.5,Math.max(w,h)*.65);
+  sky.addColorStop(0,below?"#3e3932":"#244842");
+  sky.addColorStop(1,below?"#191f20":"#0f2224");
+  q.fillStyle=sky;q.fillRect(0,0,w,h);
+  q.save();q.translate(a,b);q.scale(z,z);
+  q.lineWidth=.74/z;q.strokeStyle=below?"#b5a6875e":"#9eccc253";
+  q.beginPath();
+  for(k=0;k<bits.length;k++)if(bits[k]){
+    x=k%gw;y=k/gw|0;
+    var n=(Math.imul(k+45,0x65b9271)>>>26)/64;
+    q.fillStyle=below?"rgba(190,156,112,"+(.14+n*.042)+")":"rgba(177,212,173,"+(.12+n*.043)+")";
+    q.fillRect(x-.02,y-.02,1.04,1.04);
+    if(x===0||!bits[k-1]){q.moveTo(x,y);q.lineTo(x,y+1)}
+    if(x===gw-1||!bits[k+1]){q.moveTo(x+1,y);q.lineTo(x+1,y+1)}
+    if(!bits[k-gw]){q.moveTo(x,y);q.lineTo(x+1,y)}
+    if(!bits[k+gw]){q.moveTo(x,y+1);q.lineTo(x+1,y+1)}
+  }
+  q.stroke();q.restore();
+  q.beginPath();
+  var gap=10*z;while(gap<26)gap*=2;while(gap>80)gap*=.5;
+  for(x=a%gap;x<w;x+=gap){q.moveTo(x,0);q.lineTo(x,h)}
+  for(y=b%gap;y<h;y+=gap){q.moveTo(0,y);q.lineTo(w,y)}
+  q.strokeStyle="#e0ddad12";q.lineWidth=1;q.stroke();
+  if(!below)s.buildings.forEach(function(box){
+    var px=a+box[0]*z,py=b+box[1]*z,sx=(box[2]-box[0])*z,sy=(box[3]-box[1])*z;
+    q.fillStyle=box[4]?"#e7b35b37":"#222b27af";q.strokeStyle=box[4]?"#eecb83a8":"#d3ccac63";
+    q.fillRect(px,py,sx,sy);q.strokeRect(px,py,sx,sy)
+  });
+  // Compass rose, north at twelve o'clock.
+  q.save();q.translate(w-26,32);q.fillStyle="#f6deaf";q.font="bold 10px serif";q.textAlign="center";q.fillText("N",0,-14);
+  q.strokeStyle="#dfd7b790";q.beginPath();q.arc(0,0,10,0,Math.PI*2);q.stroke();
+  q.beginPath();q.moveTo(0,-12);q.lineTo(4,2);q.lineTo(0,0);q.lineTo(-4,2);q.fill();
+  q.fillStyle="#c8d2bd75";q.beginPath();q.moveTo(0,12);q.lineTo(4,-2);q.lineTo(0,0);q.lineTo(-4,-2);q.fill();q.restore();
+  var len=1;while(len*z<27)len*=2;
+  var scale=len*z;
+  q.fillStyle="#dae2caac";q.fillRect(13,h-14,scale,1);q.fillRect(13,h-17,1,4);q.fillRect(13+scale,h-17,1,4);
+  q.font="10px system-ui";q.fillText(len+" m",13,h-20);
+  return {canvas:paper,x:a,y:b,z:z}
+}
+function tripDraw(canvas,s,idx,cache){
+  var w=canvas.clientWidth,h=canvas.clientHeight;
+  if(w<20||h<20)return;
+  var row=s.rows[idx],below=row[1]<0,dpr=Math.min(window.devicePixelRatio||1,2),q=canvas.getContext('2d');
+  var sheet=cache[below];
+  if(!sheet||sheet.canvas.width!==Math.round(w*dpr)||sheet.canvas.height!==Math.round(h*dpr))
+    sheet=cache[below]=tripPaper(s,below,w,h,dpr);
+  if(canvas.width!==sheet.canvas.width||canvas.height!==sheet.canvas.height){
+    canvas.width=sheet.canvas.width;canvas.height=sheet.canvas.height
+  }
+  q.setTransform(dpr,0,0,dpr,0,0);q.drawImage(sheet.canvas,0,0,w,h);
+  var ox=sheet.x,oy=sheet.y,z=sheet.z,prev=null,x,y,i;
+  var accent=below?"#f2be80":"#95ebcd";
+  q.lineCap="round";q.lineJoin="round";q.beginPath();
+  for(i=0;i<=idx;i++){
+    var point=s.rows[i],t=Math.abs(point[1])-1;
+    if((point[1]<0)!==below){prev=null;continue}
+    x=ox+(t%s.w+.5)*z;y=oy+((t/s.w|0)+.5)*z;
+    if(!prev||point[2]===17||prev[2]===16||point[2]===2||point[2]===3)q.moveTo(x,y);
+    else q.lineTo(x,y);
+    prev=point
+  }
+  q.strokeStyle="#131c1bd6";q.lineWidth=4.4;q.stroke();
+  q.strokeStyle=accent;q.lineWidth=1.8;q.setLineDash([4,3.8]);q.stroke();q.setLineDash([]);
+  for(i=0;i<=idx;i++){
+    var p=s.rows[i];if(!p[2]||(p[1]<0)!==below)continue;
+    var k=Math.abs(p[1])-1,px=ox+(k%s.w+.5)*z,py=oy+((k/s.w|0)+.5)*z;
+    q.fillStyle=p[2]===16?"#ef8e78":p[2]>=9&&p[2]<=13?"#ffdd88":"#e7dfba";
+    q.beginPath();q.arc(px,py,3.3,0,Math.PI*2);q.strokeStyle="#172322";q.lineWidth=2;q.stroke();q.fill()
+  }
+  q.fillStyle="#f5d18942";q.beginPath();q.arc(x,y,11,0,Math.PI*2);q.fill();
+  q.beginPath();q.arc(x,y,6,0,Math.PI*2);q.strokeStyle="#fae1a7";q.lineWidth=1.5;q.stroke();q.fillStyle="#0f201f";q.fill();
+  q.fillStyle="#ffe29a";q.beginPath();q.arc(x,y,3,0,Math.PI*2);q.fill()
+}
+
+function tripOpen(source){
+  if(!ROOT||lesson||$s("svtrip"))return;
+  var last=source==="last",fromMap=source==="map";
+  var s=last?getRec().trip:routeSnapshot(fromMap?"live":codexState().result||"fallen");
+  if(!routeValid(s))return;
+  var rows=s.rows,final=rows.length-1,idx=final,marked=[],cursor=-1;
+  var frame=document.createElement("section"),old=document.activeElement;
+  frame.id="svtrip";frame.setAttribute("role","dialog");frame.setAttribute("aria-modal","true");
+  frame.setAttribute("aria-label","여정의 발자취");
+  var shade=s.end==="fallen"?"쓰러진 날":s.end==="live"?"진행 중":CONCLUSIONS[s.end]?CONCLUSIONS[s.end][0]:"지난 여정";
+  var events="";
+  function when(r){return (Math.floor(r[0]/DAYMIN)+1)+"일 "+chapterAt(r[0])}
+  rows.forEach(function(r,i){
+    if(!r[2])return;
+    marked.push(i);
+    events+='<button data-step="'+i+'"><time>'+when(r)+'</time><b>'+escH(journeyCap(r[2]))+'</b></button>'
+  });
+  var svg=inkSvg;
+  frame.innerHTML='<div class="trip-book"><header><h2>발자취</h2><span>'+escH(shade)+'</span><small>시드 '+escH(s.seed)+'</small><button data-play="exit" aria-label="닫기">'+ico("close")+'</button></header>'+
+    '<main><div class="trip-sheet"><canvas aria-label="탐험한 곳과 이동 경로"></canvas><i></i><small>기록한 위치를 이은 경로</small></div>'+
+    '<aside><div class="trip-list svscroll">'+events+'</div></aside></main>'+
+    '<footer><div class="trip-read"><time></time><b></b></div><div class="trip-deck">'+
+    '<button data-play="prev" aria-label="이전 사건">'+svg("M6 5v14m12-14L9 12l9 7z")+'</button>'+
+    '<button data-play="start"></button><button data-play="next" aria-label="다음 사건">'+svg("M18 5v14M6 5l9 7-9 7z")+'</button>'+
+    '<input aria-label="기록 시점" type="range" min="0" max="'+Math.max(1,final)+'" value="'+final+'" step="1" '+(final?'':'disabled')+'></div></footer></div>';
+  ROOT.appendChild(frame);
+  var part=function(sel){return frame.querySelector(sel)};
+  var canvas=part('canvas'),list=part('.trip-list'),play=part('[data-play=start]'),range=part('input');
+  var before=part('[data-play=prev]'),after=part('[data-play=next]'),cache={},playing=false,timer=0;
+  var clock=part('.trip-read time'),caption=part('.trip-read b'),floor=part('.trip-sheet i');
+  var covered=Array.from(ROOT.children).filter(function(el){return el!==frame&&!el.inert});
+  covered.forEach(function(el){el.inert=true});
+  var priorIndex=-1;
+  function seek(to,align){
+    idx=clamp(to|0,0,final);range.value=String(idx);
+    var row=rows[idx],m=marked.length-1;
+    while(m>=0&&marked[m]>idx)m--;
+    cursor=m;
+    if(priorIndex!==m){
+      var old=part('[aria-current="step"]');if(old)old.removeAttribute("aria-current");
+      var active=m>=0?list.children[m]:null;
+      if(active){active.setAttribute("aria-current","step");
+        if(align)list.scrollTop=active.offsetTop+active.offsetHeight*.5-list.clientHeight*.5}
+      priorIndex=m
+    }
+    before.disabled=!idx;after.disabled=idx===final;
+    clock.textContent=when(row);
+    caption.textContent=journeyCap(row[2]);
+    floor.textContent=row[1]<0?"지하 동굴":"지상";
+    range.setAttribute("aria-valuetext",clock.textContent+" · "+caption.textContent);
+    tripDraw(canvas,s,idx,cache)
+  }
+  function state(on){
+    clearTimeout(timer);playing=!!on;play.disabled=!final;
+    play.innerHTML=playing?svg("M8 6v12m8-12v12"):svg("M7 5l12 7-12 7z");
+    play.setAttribute("aria-label",playing?"일시 정지":idx===final?"처음부터 재생":"재생")
+  }
+  function tick(){
+    if(!frame.isConnected)return;
+    if(idx>=final){state(false);return}
+    var stop=marked[cursor+1];
+    var inc=Math.max(1,Math.ceil(final/180));
+    seek(Math.min(idx+inc,stop==null?final:stop),true);
+    if(idx===final){state(false);return}
+    timer=setTimeout(tick,rows[idx][2]?Math.max(145,Math.min(730,12500/marked.length)):68)
+  }
+  function toggle(){
+    if(playing||!final){state(false);return}
+    if(idx===final)seek(0,true);
+    state(true);timer=setTimeout(tick,320)
+  }
+  function jump(dir){
+    var n=dir<0?(marked[cursor]===idx?cursor-1:cursor):cursor+1;
+    seek(n<0?0:n>=marked.length?final:marked[n],true);state(false)
+  }
+  function exit(){
+    state(false);watch&&watch.disconnect();frame.remove();
+    covered.forEach(function(el){el.inert=false});
+    if(old&&old.isConnected)old.focus({preventScroll:true})
+  }
+  frame.addEventListener("click",function(e){
+    var b=e.target.closest("button");
+    if(!b)return;
+    if(b.hasAttribute("data-step")){seek(+b.dataset.step,false);state(false);return}
+    switch(b.dataset.play){
+      case"exit":exit();break;
+      case"prev":jump(-1);break;
+      case"next":jump(1);break;
+      case"start":toggle();break
+    }
+  });
+  frame.tripKey=function(e,down){
+    if(!down)return;
+    if(e.key==="Escape"){e.preventDefault();exit();return}
+    if(e.target===range)return;
+    if(e.key===" "){e.preventDefault();if(!e.repeat)toggle()}
+    else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();jump(e.key==="ArrowLeft"?-1:1)}
+  };
+  range.addEventListener("input",function(){seek(+range.value,true);state(false)});
+  // A screen rotated by CSS has a vertical touch axis even though the
+  // timeline is drawn horizontally. Native range tracking misses that axis.
+  var drag=null;
+  function scrub(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    var b=drag.b,t=(e.clientY-b.top)/b.height;
+    var n=Math.round(clamp(t,0,1)*final);
+    if(idx!==n){seek(n,true);state(false)}
+  }
+  range.addEventListener("pointerdown",function(e){
+    state(false);
+    if(!final||e.pointerType==="mouse"||drag)return;
+    var b=range.getBoundingClientRect();
+    if(b.width>=b.height)return;
+    e.preventDefault();drag={id:e.pointerId,b:b};
+    range.setPointerCapture(e.pointerId);scrub(e)
+  });
+  range.addEventListener("touchstart",function(e){if(drag)e.preventDefault()},{passive:false});
+  range.addEventListener("pointermove",scrub);
+  range.addEventListener("pointerup",function(e){
+    if(drag&&drag.id===e.pointerId){scrub(e);drag=null}
+  });
+  range.addEventListener("lostpointercapture",function(e){if(drag&&drag.id===e.pointerId)drag=null});
+  var watch=typeof ResizeObserver!=="undefined"&&new ResizeObserver(function(){
+    if(frame.isConnected)tripDraw(canvas,s,idx,cache)
+  });
+  if(watch)watch.observe(canvas);
+  seek(idx,true);state(false);part('[data-play=exit]').focus({preventScroll:true})
+}
+
+function routeButton(key,info){
+  return '<button data-a="trip" data-k="'+key+'" class="trip-link'+(key==="result"?" bt":"")+'">'+
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="3"/><path d="M8 17h10a3 3 0 1 0 0-6H7a3 3 0 1 1 0-6h9"/><path d="M14 2l4 3-4 3"/></svg>'+
+    '<span>'+(key==="last"?"지난 여정 돌아보기":"발자취")+'</span>'+(info?'<i>'+info+'</i>':'')+'</button>'
+}
+
 function showRec(){var r=getRec(),b=r.best||{},c=r.clear||{},h=titleArt()+'<div class="mp"><div class="mpw svscroll"><h2>나의 기록</h2>';
   for(var k in MODES){
     if(k==="d7"&&!b[k]&&!c[k])continue;
     if(k==="inf"&&completedRuns(r)<2&&!b[k])continue;
     var m=MODES[k];h+='<div class="mo"><span>'+sigil(k==="d7"?"sun":k==="d40"?"moon":"compass")+'</span><div><b>'+m.n+'</b><small>가장 오래 버틴 시간: '+(b[k]?fmtM(b[k]):"없음")+(c[k]?' · 완주 '+c[k]+'번':'')+'</small></div></div>'}
+  if(routeValid(r.trip))h+=routeButton("last","시드 "+escH(r.trip.seed)+" ›");
   h+='<p class="endless-info">'+endlessStatus(r)+'</p>'+codexRecords(r);
   h+='<div class="mo"><span>'+sigil("book")+'</span><div><b>물리친 적 '+(r.kills||0)+'</b><small>찾은 말씀 '+((r.verses||[]).length)+' / '+VS.length+'</small></div></div><button class="lk" data-a="title">← 뒤로</button></div></div>';scrHtml("",h)}
 function showHelp2(){scrHtml("",titleArt()+'<div class="mp"><div class="mpw help svscroll">'+HELP+'<div style="padding:0 14px"><button class="lk" data-a="title">← 뒤로</button></div></div></div>')}
@@ -5354,7 +5665,7 @@ function fmtM(m){var d=Math.floor(m/DAYMIN),h=Math.floor((m%DAYMIN)/60);return d
 
 function showDeath(cause){var v=revv(2,10);scrHtml("",'<div class="end"><div class="in"><h2>환난 중에 쓰러졌습니다</h2><div class="c">'+escH(cause==="굶주림"?"배고픔을 이기지 못했습니다":cause==="목마름"?"목마름을 이기지 못했습니다":cause==="상처"?"흐르는 피를 막지 못했습니다":cause==="상한 음식"?"상한 음식을 먹고 쓰러졌습니다":cause+"에게 쓰러졌습니다")+'</div>'+
   '<div class="es"><div><b>'+survStr()+'</b><small>견딘 시간</small></div><div><b>'+G.stats.kills+'</b><small>흩어진 무리</small></div><div><b>'+G.stats.read.length+'</b><small>읽은 말씀</small></div></div>'+
-  (v?'<p class="q">“'+escH(v)+'” — 요한계시록 2:10</p>':'')+'<div class="bts">'+(profile().death==="legacy"?'<button class="bt p" data-a="legacy">다음 생존자로 이어가기</button>':'')+'<button class="bt p" data-a="newsel">다시 시작</button><button class="bt" data-a="title">처음 화면으로</button></div></div></div>')}
+  (v?'<p class="q">“'+escH(v)+'” — 요한계시록 2:10</p>':'')+'<div class="bts">'+(G.ev.trip?routeButton("result",""):"")+(profile().death==="legacy"?'<button class="bt p" data-a="legacy">다음 생존자로 이어가기</button>':'')+'<button class="bt p" data-a="newsel">다시 시작</button><button class="bt" data-a="title">처음 화면으로</button></div></div></div>')}
 
 function revv(c,v){try{var R=window.REVV||[];for(var i=0;i<R.length;i++)if(R[i][0]===c&&R[i][1]===v)return R[i][2]}catch(e){}return ""}
 
@@ -5370,13 +5681,14 @@ function newGame(mode,seed){
 function contGame(){if(lesson)return;var o=hasSave();if(!o)return showTitle();try{loadGame(o)}catch(e){window.__svErr=String(e&&e.stack||e);toast("저장된 게임을 불러오지 못했어요","bad");return showTitle()}
   FX=[];NZ=[];CAMX=P.x;CAMY=P.y;PFT=0;computeVis();STATE="play";sessionStart(false);if(codexState().result){G.over=2;showEnding();return}if(G.ev.fallen){G.over=1;if(!useNewLife())showDeath(G.ev.fallen);return}hideScr();toast(day()+"일째 · "+clockStr());sfx("rustle",.38)}
 function hideScr(){var s=$s("svscr");if(s){s.className="scr";s.innerHTML=""}if(ROOT)ROOT.classList.remove("scr-on");HC={};hud()}
-function die(cause){if(lesson){P.hp=30;return}if(G.over)return;if(doorPeeking())peekOff();G.over=1;P.hp=0;P.sleep=false;P.act=null;SHK=1.2;sfx("hurt");setTimeout(function(){sfx("night")},400);rec(false);if(profile().death==="legacy"){G.ev.fallen=cause||"검은 무리";saveGame()}else delSave();closePanel();setTimeout(function(){if(G&&G.over===1)showDeath(cause)},1800)}
-function rec(clear){var r=getRec(),m=G.T-T0;r.best=r.best||{};r.clear=r.clear||{};if(!r.best[G.mode]||m>r.best[G.mode])r.best[G.mode]=m;if(clear&&(!G.ev.testimony||G.ev.testimony.result!=="escape"))r.clear[G.mode]=(r.clear[G.mode]||0)+1;r.kills=(r.kills||0)+G.stats.kills-(G.recK||0);G.recK=G.stats.kills;r.verses=r.verses||[];G.stats.read.forEach(function(v){if(r.verses.indexOf(v)<0)r.verses.push(v)});setRec(r)}
+function die(cause){if(lesson){P.hp=30;return}if(G.over)return;if(doorPeeking())peekOff();G.over=1;P.hp=0;P.sleep=false;P.act=null;SHK=1.2;sfx("hurt");setTimeout(function(){sfx("night")},400);routeRemember(16);rec(false);if(profile().death==="legacy"){G.ev.fallen=cause||"검은 무리";saveGame()}else delSave();closePanel();setTimeout(function(){if(G&&G.over===1)showDeath(cause)},1800)}
+function rec(clear){var r=getRec(),m=G.T-T0;r.best=r.best||{};r.clear=r.clear||{};if(!r.best[G.mode]||m>r.best[G.mode])r.best[G.mode]=m;if(clear&&(!G.ev.testimony||G.ev.testimony.result!=="escape"))r.clear[G.mode]=(r.clear[G.mode]||0)+1;r.kills=(r.kills||0)+G.stats.kills-(G.recK||0);G.recK=G.stats.kills;r.verses=r.verses||[];G.stats.read.forEach(function(v){if(r.verses.indexOf(v)<0)r.verses.push(v)});routeKeep(r);setRec(r)}
 function ending(exit){
   if(lesson||!G||G.over)return;
   var c=codexState();
   if(c.result)return;
   c.result=exit==="escape"?"escape":c.found===15&&c.placed?"gospel":"survive";
+  routeRemember(c.result==="gospel"?18:c.result==="escape"?20:19);
   if(inCave())caveLeave();
   var world=G;
   P.sleep=false;P.act=null;closePanel();resetControls();
@@ -5390,7 +5702,7 @@ function ending(exit){
 }
 function goEndless(){
   if(!G||G.over!==2||!endlessOpen()||!["gospel","survive"].includes(codexState().result))return;
-  delete codexState().result;G.mode="inf";G.over=0;STATE="play";hideScr();saveGame();toast("♾️ 끝없는 환난이 계속돼요. 오늘도 담대하게!","good")}
+  delete codexState().result;G.mode="inf";G.over=0;routeRemember(21);STATE="play";hideScr();saveGame();toast("♾️ 끝없는 환난이 계속돼요. 오늘도 담대하게!","good")}
 /* 시간마다 일어나는 일 */
 function events(){var h=Math.floor(G.T/60);while(G.lh<h){G.lh++;onHour(((G.lh%24)+24)%24,Math.floor(G.lh/24)+1)}}
 function outdoorSpot(r,cx0,cy0){for(var t=0;t<40;t++){var x=Math.floor(cx0+(Math.random()*2-1)*r),y=Math.floor(cy0+(Math.random()*2-1)*r);if(!inb(x,y))continue;var k=I(x,y);if(st[k]!==0||bid[k]>=0||fl[k]===WATER||fl[k]===BRIDGE)continue;return[x+.2+Math.random()*.6,y+.2+Math.random()*.6]}return null}
@@ -5730,7 +6042,7 @@ function journeyFollow(j,dt){
   if(!cnt("hammer"))give("hammer",1);
   if(!cnt("staff")){give("staff",1);autoHot("staff")}
   addXP("carp",8);
-  sfx("lvl");toast("탈리아를 구했어요! 망치와 목자의 지팡이를 확인하세요.","good");
+  routeRemember(5);sfx("lvl");toast("탈리아를 구했어요! 망치와 목자의 지팡이를 확인하세요.","good");
   journeyDispatch(j);
 }
 function journeyDispatch(j){
@@ -5927,7 +6239,7 @@ function journeyDraw(){
 
 function update(dt){
   if(lesson)return updateLesson(dt);
-  var mul=P.sleep?16:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);
+  var mul=P.sleep?16:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   if(P.sleep){var n=5,sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
   for(i=OB.length-1;i>=0;i--){var o=OB[i];if(o.t==="campfire"&&o.fuel>0){o.fuel-=gm;if(o.fuel<=0){o.fuel=0}}}
   VT-=dt;if(VT<=0){VT=.07;computeVis()}CTT-=dt;if(CTT<=0){CTT=.07;findCtx()}
@@ -6036,12 +6348,12 @@ function worldTap(px,py,walk){
 }
 
 var KD={};
-function onKey(e,down){if(down&&STATE==="title")titleKey(e);else handKey(e,down)}
+function onKey(e,down){var trip=ROOT&&$s("svtrip");if(trip&&trip.tripKey)return trip.tripKey(e,down);if(down&&STATE==="title")titleKey(e);else handKey(e,down)}
 function cycleWeapon(){var W=P.inv.filter(function(it){return IT[it.id].c==="w"&&!(IT[it.id].faith&&skill("faith")<IT[it.id].faith)});if(!W.length)return toast("가진 무기가 없어요");var i=W.indexOf(P.eq.main),n=W[(i+1)%(W.length+1)]||null;P.eq.main=n;sfx("equip");toast((n?IT[n.id].ic+" "+IT[n.id].n:"✊ 맨손")+" 들었어요");HC={};hud()}
 function goFull(on){try{var d=document,el=d.documentElement;if(on===false||(on===undefined&&(d.fullscreenElement||d.webkitFullscreenElement))){if(d.fullscreenElement&&d.exitFullscreen)d.exitFullscreen().catch(function(){});return}
   var pr=el.requestFullscreen?el.requestFullscreen({navigationUI:"hide"}):(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);if(pr&&pr.then)pr.then(function(){try{screen.orientation.lock("landscape").catch(function(){})}catch(e){}}).catch(function(){})}catch(e){}}
 /* 버튼 처리 */
-function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.getAttribute?el.getAttribute("data-k"):null;au();if(a==="previous")return swapJourney();
+function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.getAttribute?el.getAttribute("data-k"):null;au();if(a==="trip")return tripOpen(k);if(a==="previous")return swapJourney();
   if(a==="stopPeek"){peekOff();return}
   if(a==="rockThrow")return lureThrow();
   if(a==="rockDelay")return pouchSwitch();
@@ -6148,7 +6460,7 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
   ROOT.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(!b||!ROOT.contains(b)||b.disabled)return;var a=b.getAttribute("data-a");if(ev.detail!==0&&(b!==lastPressed||a==="atk"||a==="run"||a==="shove"||a==="sneak"))return;act(a,b,ev)});
   ROOT.addEventListener("pointerdown",function(ev){if(!(ev.target.closest&&ev.target.closest(".cm,[data-a=it]"))){var m=ROOT.querySelector(".cm");if(m){m.remove();CMI=-1}}},true);
   function atkUp(ev){if(ev.pointerId===ATKID){ATKH=false;ATKID=-1}}ROOT.addEventListener("pointerup",atkUp);ROOT.addEventListener("pointercancel",atkUp);
-  ROOT.addEventListener("touchmove",function(ev){if(!(ev.target.closest&&ev.target.closest(".svscroll,.scr")))ev.preventDefault()},{passive:false});
+  ROOT.addEventListener("touchmove",function(ev){if(!(ev.target.closest&&ev.target.closest(".svscroll,.scr,#svtrip")))ev.preventDefault()},{passive:false});
   ROOT.addEventListener("contextmenu",function(ev){ev.preventDefault()});
 }
 function onVis(){foleyMaster();foleyMix();if(STATE==="title")titleSoundState();if(document.hidden){resetControls();if(STATE==="play"&&G&&!G.over){saveGame();if(!PANEL||PANEL==="bag")openMenu()}}}
@@ -6263,7 +6575,7 @@ function useNewLife(){
   delete G.ev.med;delete G.ev.climate;
   EN.forEach(function(e){e.grab=0});
   G.ev.pin=underground?{...caveMouth(),label:"지하 동굴 · 유품"}:{x:pack.x,y:pack.y,label:"유품 "+pack.n};
-  delete G.ev.fallen;delete G.ev.stoneBag;hordeWorld=null;
+  delete G.ev.fallen;delete G.ev.stoneBag;hordeWorld=null;routeRemember(17);
   G.over=0;CAMX=P.x;CAMY=P.y;SHK=0;FX=[];NZ=[];journeyNav=null;computeVis();saveGame();
   STATE="play";sessionStart(false);hideScr();toast("성읍의 시간이 이어집니다. 지도에서 유품을 찾으세요.");return true
 }
@@ -6304,10 +6616,14 @@ function selectGoal(forRoute){
 function visitPin(){
   var p=G.ev.pin;
   if(p&&hyp(p.x-P.x,p.y-P.y)<1.48&&los(P.x,P.y,p.x,p.y)){
+    if(!inCave()&&p.page===3&&!(codexState().found&8)){
+      if(!p.atStairs)toast("북문 계단에 도착했어요. 내려가면 증언까지 안내해요.","good");
+      p.atStairs=true;
+      return
+    }
     if(!G.ev.districts||!G.ev.districts.sites.some(function(site,i){
       return districtBooks[i].n===p.label&&site.x===p.x&&site.y===p.y
     }))toast(p.label+"에 도착했어요","good");
-    if(!inCave()&&p.page===3)G.ev.cave.relicUntil=G.T+30;
     delete G.ev.pin;journeyNav=null
   }
 }
@@ -6319,7 +6635,7 @@ function mapTools(){
   return '<div class="map-side svscroll"><h3 class="map-start">길 안내'+(countryActive()?'<button data-a="outside">성 밖 ↓</button>':'')+'</h3>'+
     '<div class="map-tabs">'+
     (pin?'<button data-a="mapClear">표식 지우기</button>':'')+'<button data-a="mapHome">나의 집</button><button data-a="caveStairs">지하 동굴</button>'+extra+'</div>'+
-    (pin?'<button class="map-pin" data-ink="goal" aria-label="표식 확대"><span>◆ '+escH(pin.label)+'　'+Math.ceil(hyp(pin.x-P.x,pin.y-P.y))+' m</span><b>확대</b></button>':'')+newsMap()+courierNews()+fieldReport()+codexMap()+trailMap()+discoveryMap()+settlersButton()+districtJournalHTML()+atlasList()+'</div>'
+    (pin?'<button class="map-pin" data-ink="goal" aria-label="표식 확대"><span>◆ '+escH(pin.label)+'　'+Math.ceil(hyp(pin.x-P.x,pin.y-P.y))+' m</span><b>확대</b></button>':'')+(G.ev.trip?routeButton("map","›"):"")+newsMap()+courierNews()+fieldReport()+codexMap()+trailMap()+discoveryMap()+settlersButton()+districtJournalHTML()+atlasList()+'</div>'
 }
 function pinTo(x,y,label){
   var k=I(x|0,y|0);
@@ -10926,7 +11242,7 @@ function settlersMarch(m,dt){
   }
   m.step=(m.step+moved*3.55)%(Math.PI*2);m.walk=moved>0;
   if(follow&&settlersHome()&&hyp(m.x-P.x,m.y-P.y)<1.75){
-    m.state="home";m.since=G.T;m.room=G.home;m.ate=true;m.miss=0;
+    m.state="home";m.since=G.T;m.room=G.home;routeRemember(6);m.ate=true;m.miss=0;
     var bed=settlersBed(m);m.path=bed?bed.path:[{x:P.x,y:P.y}];m.slot=bed?bed.k:settlerCell(P);
     sfx("lvl");settlersLog(t.name+" · 집에 도착했어요. 지도에서 공동체를 열어 식량을 나누세요.");
     if(!m.first){addXP("faith",8);m.first=true}
@@ -13131,7 +13447,7 @@ function passageRepair(id,choice){
   startAct("비밀 통로 수리 중",f.secs,function(){
     if(!passageNear(s)||s.open||!passageReady(f))return;
     f.parts.forEach(function(q){take(q[0],q[1])});
-    s.open=other.open=true;WCACHE=invW();addXP("carp",9);CTT=0;HUDT=0;
+    s.open=other.open=true;routeRemember(4);WCACHE=invW();addXP("carp",9);CTT=0;HUDT=0;
     passageDropPin(s);
     var msg="통로를 열었어요 · "+s.name+" ↔ "+s.to;
     chronicleNote(msg);sfx("pick");toast(msg,"good");saveGame()
@@ -13393,8 +13709,7 @@ function caveEnter(resume,exit){
   });
   caveTop=caveSurface();
   if(!resume)d.from=exit?exit.id:-1;
-  var relic=!resume&&(caveTop.pin?caveTop.pin.page===3:d.relicUntil>G.T);
-  if(!resume)delete d.relicUntil;
+  var relic=!resume&&caveTop.pin&&caveTop.pin.page===3;
   if(!resume&&caveTop.pin&&hyp(caveTop.pin.x-caveMouth().x,caveTop.pin.y-caveMouth().y)<1)caveTop.pin=null;
   G.ev.packs=d.packs||[];G.ev.pin=d.pin;G.ev.grow=null;G.ev.fort=null;
   caveCarve();caveStock();
@@ -13406,7 +13721,7 @@ function caveEnter(resume,exit){
   P.x=resume?d.x:p.x;P.y=resume?d.y:p.y;
   if(!Number.isFinite(P.x+P.y)||solidXY(P.x|0,P.y|0)){P.x=p.x;P.y=p.y}
   if(!resume)P.fa=-Math.PI/2;
-  d.active=true;if(exit)passageLanding(exit);caveRefresh()
+  d.active=true;if(exit)passageLanding(exit);caveRefresh();if(!resume)routeRemember(2)
 }
 function caveLeave(exit){
   caveRecord(false);
@@ -13417,7 +13732,7 @@ function caveLeave(exit){
   var p=exit||caveMouth();
   P.x=p.x;P.y=p.y;P.fa=Math.PI/2;
   if(exit)passageLanding(exit);
-  passagePause(exit);caveRefresh()
+  passagePause(exit);caveRefresh();if(!G.over&&!G.ev.fallen&&!codexState().result)routeRemember(3)
 }
 function caveRefresh(){
   hordeRock=lurePulse=null;
@@ -13461,7 +13776,7 @@ function caveTap(px,py,walk){
 function caveMapTools(extra){
   var codex=typeof codexMap==="function"?codexMap():"";
   return '<div class="map-side svscroll"><h3>지하 동굴</h3>'+newsMap()+'<p>입구 피신함 곁에서 가방을 열어 물과 식량을 미리 넣어 두세요. 등불을 켜면 악귀도 빛을 봅니다.</p><div class="map-tabs"><button data-a="caveStairs">지상 계단</button>'+refugeButtons()+extra+
-    (G.ev.pin?'<button data-a="mapClear">표식 지우기</button>':'')+'</div>'+codex+'</div>'
+    (G.ev.pin?'<button data-a="mapClear">표식 지우기</button>':'')+'</div>'+(G.ev.trip?routeButton("map","›"):"")+codex+'</div>'
 }
 
 /* 동쪽 나루. 세 물길이 겹치는 두 칸만 잔교로 바꿔서 다리와 잇는다. */
@@ -13669,7 +13984,7 @@ function codexTake(i){
   walkTarget=null;
   startAct("종이를 조심스레 펴는 중",1.05,function(){
     if(!codexHere(i))return;
-    var c=codexState(),t=TESTIMONY[i];c.found|=1<<i;
+    var c=codexState(),t=TESTIMONY[i];c.found|=1<<i;routeRemember(9+i);
     P.fear=Math.max(0,P.fear-12);
     journalLine("증언을 찾았다 · "+t[0]+" ("+codexCount(c)+"/4)");
     sfx("rustle");CTT=HUDT=0;saveGame();
@@ -13682,7 +13997,7 @@ function codexLeave(){
   walkTarget=null;
   startAct("가정교회에 남길 복음을 옮겨 쓰는 중",4.5,function(){
     if(!codexInside()||c.placed)return;
-    c.placed=day();journalLine("식탁 밑에 복음 필사본 한 부를 남겼다.");
+    c.placed=day();routeRemember(13);journalLine("식탁 밑에 복음 필사본 한 부를 남겼다.");
     CTT=HUDT=0;saveGame();sfx("rustle");
     if(ROOT)showCard("복음을 남겼습니다","등잔을 가운데 놓고 네 사람의 증언을 한 장씩 옮겨 썼습니다. 다음 모임에서 읽을 수 있도록 식탁 밑에 한 부를 감추었습니다.",codexDeadline())
   },{snd:"rustle"})
@@ -13802,14 +14117,110 @@ function codexRecords(r){
   });
   return h+'</div>'
 }
+// A still view of the harbour for each ending. Paint once at landscape
+// resolution, independent of the world RNG and of the live game canvas.
+function farewell(k){
+  var cv=$s("svfarewell");if(!cv)return;
+  var w=cv.width=Math.round(320*clamp(CW/Math.max(1,CH),1.3,2.65)),h=cv.height=320;
+  var c=cv.getContext("2d"),rand=mulberry(4512),night=k==="survive",sea=k==="escape";
+  var sun=w*(sea?.123:.135),sy=night?89:sea?134:142,y0=172,i,j,x,y;
+  function sky(a,b,t,bottom){
+    var g=c.createLinearGradient(0,a,0,b);g.addColorStop(0,t);g.addColorStop(1,bottom);
+    c.fillStyle=g;c.fillRect(0,a,w,b-a)
+  }
+  function rect(x,y,a,b,t){c.fillStyle=t;c.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
+  function shape(t,p){
+    c.fillStyle=t;c.beginPath();c.moveTo(p[0],p[1]);
+    for(var l=2;l<p.length;l+=2)c.lineTo(p[l],p[l+1]);
+    c.fill()
+  }
+  function glow(x,y,r,s){
+    var g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,s);g.addColorStop(1,"#ffc78300");
+    c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+  }
+  sky(0,120,night?"#0a1426":sea?"#18415a":"#323356",night?"#465578":sea?"#96bbba":"#df8372");
+  sky(120,y0,night?"#465578":sea?"#96bbba":"#df8372",night?"#bd8069":sea?"#ffe2a6":"#ffdd90");
+  if(night)for(i=0;i<126;i++)rect(rand()*w,rand()*114,1,1,i%3?"#ffe4c749":"#fff1c9ba");
+  glow(sun,sy,night?55:108,night?"#e1e7f897":"#ffc967f0");
+  c.beginPath();c.arc(sun,sy,night?10:18,0,Math.PI*2);c.fillStyle=night?"#eff4e8":"#fff6ca";c.fill();
+  for(i=0;i<40;i++){
+    x=rand()*w;y=50+rand()*100;
+    rect(x,y,7+rand()*47,1+rand()*2,"#fff3d51c");rect(x-8,y+2,27,1,"#ffd69624")
+  }
+  if(!night)for(i=0;i<7;i++){
+    x=sun-27+rand()*62;y=78+rand()*34;
+    shape("#422e31",[x-4,y-2,x,y,x+4,y-2,x,y+1])
+  }
+  function ridge(base,amp,a,t){
+    var p=[0,y0];
+    for(var n=0;n<=w+8;n+=8)p.push(n,base-amp*(.3*Math.sin(n/25+a)+.14*Math.sin(n/12)+.8*Math.cos(n/91+a)+rand()*.12));
+    p.push(w+8,y0);shape(t,p)
+  }
+  ridge(156,14,.5,night?"#444659":sea?"#819292":"#b76c61");
+  ridge(166,10,1.5,night?"#2c3448":sea?"#3d6474":"#785163");
+  sky(y0,h,night?"#655566":sea?"#648692":"#ce7963",night?"#0c1421":sea?"#072632":"#1d2038");
+  for(i=0;i<530;i++){
+    y=y0+rand()*148;x=rand()*w;rect(x,y,2+rand()*18,1,i%2?"#a9cccc31":"#24304433")
+  }
+  for(i=0;i<98;i++){
+    y=rand()*126;x=sun+(rand()-.5)*(9+y*.45);
+    rect(x-4,y+y0,1+rand()*10,1,night?"#dae6fb45":i%3?"#ffca8380":"#ffe8acdb")
+  }
+  function pine(x,y,h,t){
+    rect(x-1,y-h*.62,2,h*.62,t);
+    for(var n=0;n<h*.81;n++){
+      var a=Math.max(1,Math.sin(Math.PI*Math.pow(n/(h*.81),1.5))*.079*h+rand()*1.3);
+      rect(x-a,y-h+n,a*2,2,t)
+    }
+  }
+  function homes(depth,col,roof,scale){
+    for(var n=0;n<11;n++){
+      var b=w-n*23*scale-10,base=depth+n*6+Math.sin(n*3)*7,tw=(19+rand()*14)*scale,th=(16+rand()*26)*scale;
+      rect(b,base-th,tw,th+24,col);shape(roof,[b-3,base-th,b+tw*.5,base-th-7*scale,b+tw+2,base-th]);
+      if(n%3===0)pine(b-4,base,th*1.45,col);
+      for(var j=0;j<2;j++){
+        var yy=base-th+6*scale+j*9*scale;
+        for(var f=0;f<2;f++){
+          var xx=b+(f+1)*tw/3,lit=rand()<(night?.64:.28);
+          if(lit)glow(xx+1,yy+1,9*scale,"#ffa44285");
+          rect(xx,yy,2*scale,4*scale,lit?"#ffd583":roof)
+        }
+      }
+    }
+  }
+  shape("#192233",[w,91,w-60,117,w-147,149,w-205,169,w-210,177,w,177]);
+  homes(125,night?"#212336":"#574052","#302d40",.76);
+  shape("#121b29",[w,147,w-139,175,w-201,188,w,192]);
+  homes(164,night?"#101624":"#302733","#141929",1.14);
+  shape("#0d1520",[w,162,w-58,176,w-172,218,w-265,223,w-306,247,w-400,320,w,320]);
+  pine(w-19,231,149,"#0c1320");pine(w-41,224,109,"#0d1521");pine(w-68,242,131,"#0b121c");
+  if(sea){
+    x=sun-5;y=225;
+    shape("#192532",[x-39,y-9,x+39,y-9,x+26,y+2,x-23,y+2]);
+    rect(x,y-77,2,70,"#39292a");rect(x-23,y-63,48,2,"#39292a");
+    shape("#dfb87d",[x-20,y-61,x+22,y-61,x+26,y-47,x+25,y-34,x+21,y-25,x-21,y-26,x-17,y-39,x-17,y-49]);
+    shape("#fff0bf",[x-18,y-61,x+16,y-61,x+21,y-40,x+20,y-31,x-15,y-31,x-14,y-45]);
+    shape("#943725",[x+2,y-76,x+17,y-73,x+2,y-69]);rect(x-22,y+4,45,1,"#181f2488")
+  }
+  shape("#080e17",[0,231,22,246,31,268,88,281,154,320,0,320]);
+  if(!sea){pine(9,273,157,"#0b1320");pine(34,283,102,"#101829")}
+  for(i=0;i<75;i++){
+    x=rand()*w;y=290+rand()*35;
+    shape("#070e18",[x-4,h,x-3-rand()*9,y,x+3,h])
+  }
+  sky(225,320,"#0c101500","#060a11e6")
+}
+
 function showEnding(){
   var c=codexState(),k=c.result,v=CONCLUSIONS[k],pages=codexCount(c);
   var line=k==="escape"?day()+"일째, 로마 땅을 떠났습니다.":k==="gospel"?c.placed+"일째에 남긴 필사본이 다음 모임에 전해졌습니다.":pages===4?"증언을 모두 모았지만 필사본을 남기지는 못했습니다.":"아직 찾지 못한 증언이 "+(4-pages)+"장 남았습니다.";
-  scrHtml("conclusion",'<div class="final-text '+k+'"><div class="final-body svscroll">'+endIcon(k)+
+  scrHtml("conclusion",'<canvas id="svfarewell" aria-hidden="true"></canvas><div class="final-text '+k+'"><div class="final-body svscroll">'+endIcon(k)+
     '<small>'+v[0]+'　·　'+MODES[G.mode].n+'</small><h2>'+v[1]+'</h2><p>'+v[2]+'</p>'+
     '<div class="witness-tail">'+line+'<br>생존 '+survStr()+'　·　증언 '+pages+' / 4<br><span class="endless-info">'+endlessStatus()+'</span></div><div class="bts">'+
+    (G.ev.trip?routeButton("result",""):"")+
     (k!=="escape"&&endlessOpen()?'<button class="bt" data-a="endless">무한 모드로 계속</button>':'')+
-    '<button class="bt p" data-a="title">처음 화면으로</button></div></div></div>')
+    '<button class="bt p" data-a="title">처음 화면으로</button></div></div></div>');
+  farewell(k)
 }
 
 /* Leave the footpath and every doorway clear. New houses start with an empty
@@ -15098,13 +15509,14 @@ function chronicleBegin(c,key,entry){
 }
 function chronicleFinish(c,key,e){
   if(key==="errand"){
-    if(e.done&&e.point){c.helped++;c.completed=e.start}
+    if(e.done&&e.point){c.helped++;c.completed=e.start;routeRemember(14)}
     errandEnd(e)
   }else if(e.id==="search"){
     raidEnd(e);waitSpeed=1;courierPlace(e);
     var hidden=inCave()&&!!e.sheltered;
     if(!hidden&&e.passedHide)c.concealed=(c.concealed||0)+1;
     if(hidden)c.escaped++;
+    if(hidden||e.passedHide)routeRemember(hidden?7:8);
     var msg=hidden?"수색대 철수 · 동굴에서 무사히 피신했습니다.":e.passedHide?"수색대 철수 · 숨었던 방을 무사히 지나갔어요.":"수색대가 철수했어요.";
     toast(msg+(G.ev.courier&&G.ev.courier.key===e.start?" · 전령 가방 위치는 지도에서 확인하세요.":""),"good");chronicleNote(msg);sfx("wake",.45)
   }else if(skyList.includes(chronicleDef(e.id)))skyEnd(e);
@@ -18483,7 +18895,7 @@ function courierPick(id,key){
   closePanel();walkTarget=null;waitSpeed=1;
   startAct(study?"교대표를 외우는 중":"보급품을 챙기는 중",study?2:1,function(){
     if(!courierNear(p))return;
-    p.taken=study?"orders":"supplies";courierClearPin();
+    p.taken=study?"orders":"supplies";routeRemember(study?15:23);courierClearPin();
     if(study){
       var posts=[],ids=new Set();
       EN.forEach(function(e){

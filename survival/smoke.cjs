@@ -1777,6 +1777,57 @@ console.log('all combat checks passed');
     inkZoom(a,.15,t,p);assert(a.k===1&&a.dx===0&&a.dy===0);PANEL=null;
     console.log("Map pan, zoom anchor, mark cap, erasure and underground isolation passed")
   }
+  function testTrip(){
+    const prev=localStorage.getItem(RKEY),random=Math.random,saved=setup;
+    newGame("d40",420);
+    const stairs=caveMouth();P.x=stairs.x;P.y=stairs.y;
+    G.ev.pin={...stairs,page:3,label:"지하 동굴"};
+    visitPin();G.T+=61;visitPin();assert(G.ev.pin.atStairs);
+    saveGame();loadGame(hasSave());sessionStart(false);caveEnter(false);
+    assert.equal(countryCell(G.ev.pin),countryCell(caveRelic()));caveLeave();
+    Math.random=mulberry(4901);
+    setup={job:"scout",risk:"normal",trait:"plain",death:"legacy",view:"first"};
+    newGame("d40",420);
+    let h=G.ev.trip;
+    assert(h&&h.rows.length===1&&h.rows[0][2]===1);
+    G.T+=6;routeRemember(0);
+    assert.equal(h.rows.length,1);
+    G.T+=6;P.x+=3.1;routeRemember(0);routeRemember(15);routeRemember(15);
+    assert.equal(h.rows.length,2);assert.equal(h.rows[1][2],15);
+    caveEnter(false);
+    assert.equal(h.rows.at(-1)[2],2);assert(h.rows.at(-1)[1]<0);
+    saveGame();loadGame(hasSave());sessionStart(false);
+    assert(inCave());assert.equal(G.ev.trip.rows.length,3);
+    caveLeave();
+    assert.equal(G.ev.trip.rows.at(-1)[2],3);assert(G.ev.trip.rows.at(-1)[1]>0);
+    delete G.ev.trip;saveGame();loadGame(hasSave());sessionStart(false);
+    assert.equal(G.ev.trip.rows.length,1);assert.equal(G.ev.trip.rows[0][2],22);
+    for(let i=0;i<4100;i++){
+      G.T+=6;P.x=49.5+(i%2)*4;routeRemember(i%600===0?8:0)
+    }
+    h=G.ev.trip;
+    assert(h.rows.length<=1800&&h.rows.length>700);
+    assert.equal(h.rows.filter(x=>x[2]===8).length,7);
+    const pre=h.rows.length;G.T++;
+    let snap=routeSnapshot("live");assert(routeValid(snap));
+    assert.equal(h.rows.length,pre);assert.equal(snap.rows.at(-1)[2],25);
+    for(let j=0;j<2000;j++){G.T++;routeRemember(7)}
+    assert(h.trimmed&&h.rows.length<=1800);
+    setRec({});ending("escape");ending("escape");
+    let r=getRec();assert(routeValid(r.trip));assert.equal(r.trip.end,"escape");
+    assert.equal(r.trip.rows.at(-1)[2],20);assert.equal(r.outcomes.escape,1);
+    let old=r.trip.rows.length;G.T++;routeRemember(21);
+    assert.equal(getRec().trip.rows.length,old);
+    let set=localStorage.setItem;
+    localStorage.setItem=(k,v)=>{if(k===RKEY&&v.length>500)throw new Error("quota");set(k,v)};
+    try{setRec(r);assert.equal(getRec().outcomes.escape,1);assert(!getRec().trip)}
+    finally{localStorage.setItem=set}
+    if(prev===null)localStorage.removeItem(RKEY);else localStorage.setItem(RKEY,prev);
+    setup=saved;Math.random=random;
+    console.log("Journey playback: samples, events, layers, reload, older saves, compaction, endings and quota fallback passed")
+  }
+  testTrip();
+
   testMapInk();
 
   function testDelayedLure(){
