@@ -2652,8 +2652,6 @@ function drawOverlays(){var px=sx(P.x,P.y),py=sy(P.x,P.y);
   if(P.act){var a=P.act,p=clamp(a.t/a.d,0,1),bw=44*Z,bx=px-bw/2;cx.fillStyle="rgba(0,0,0,.65)";cx.fillRect(bx-1,hy0-1,bw+2,5*Z+2);cx.fillStyle="#d8d2c0";cx.fillRect(bx,hy0,bw*p,5*Z);halo(a.lb,px,hy0-5*Z,"#fff5da",7.5)}
   else if(P.bub){cx.globalAlpha=Math.min(1,P.bub.t*3);halo(P.bub.txt,px,hy0,"#fff2c4",7.6);cx.globalAlpha=1}
   if(P.grabT>0){halo("붙잡힘 · "+(ROOT&&ROOT.classList.contains("touch")?"손바닥":OPT.oldKeys?"F":"Space")+" 밀치기",px,py+14*Z,"#ffbe8a",10)}
-  /* 조이스틱 */
-  if(JS.on){circ(JS.ox,JS.oy,44,"rgba(0,0,0,.18)");cx.strokeStyle="rgba(255,255,255,.3)";cx.lineWidth=1.5;cx.beginPath();cx.arc(JS.ox,JS.oy,44,0,6.28);cx.stroke();circ(JS.ox+IN.jx*42,JS.oy+IN.jy*42,19,"rgba(230,226,214,.42)")}
 
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
@@ -3196,6 +3194,7 @@ function lootSearch(o,quiet){
   if(P.act||P.sleep||G.over||!o||o==='floor')return;
   if(nearConts().indexOf(o)<0)return toast('가까이 다가가야 열 수 있어요','bad');
   if(!o.inv||!o.inv.length)return;
+  standForSearch();
   if(o.srch)return goodsShow(o);
   var fromBag=PANEL==='bag';
   if(PANEL)closePanel();
@@ -3677,7 +3676,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
 '<h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E로 한 번에 챙기고 제목줄을 끌어 창을 옮길 수 있어요. 수색 버튼을 계속 누르면 한 번에 챙깁니다. 상한 음식이나 날것, 오염된 물이 있거나 과적이 예상되면 먼저 목록을 보여 줍니다.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
-'<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 멀리 있는 궤나 찬장을 누르면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
+'<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 휴대폰에서는 왼쪽 아래 스틱으로만 이동합니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
 '<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 옷장이나 침대 밑에서도 사용할 수 있어요.</p>'+
 '<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 열기, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 누르면 바로 먹고·마시고·무기를 바꿔요</p>'+
@@ -3686,7 +3685,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>함께 사는 사람들</h3><p>공동체에서 동료에게 길을 찾으세요. 음식을 나누고 집까지 안내한 뒤 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
-'<h3>1인칭으로 걷기</h3><p>여정 준비 또는 일시 정지에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 왼쪽을 끌어 걷고 오른쪽을 끌어 둘러보세요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활은 공격 버튼을 끌어 겨누고 놓아 쏩니다.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
+'<h3>1인칭으로 걷기</h3><p>여정 준비 또는 일시 정지에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 왼쪽 아래 스틱을 끌어 걷고 오른쪽을 끌어 둘러보세요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활은 공격 버튼을 끌어 겨누고 놓아 쏩니다.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
 '<h3>로마 궁병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• 궁병의 조준선이 붉게 고정되면 옆으로 피하거나 벽 뒤에 숨으세요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 밀쳐서 쓰러진 무리를 치면 큰 피해를 줘요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
 '<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 몸을 낮추면 더 늦게 들켜요. 모퉁이를 돌거나 문을 닫고 시야를 2초쯤 벗어나 보세요. 적의 눈 표시가 옅어지면 마지막으로 보였던 곳에서 조용히 멀어지세요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
@@ -3839,7 +3838,7 @@ function resetControls(){
   walkTarget=null;
   releaseHands();
   fightReset();waitSpeed=1;hordeAim=false;
-  ATKH=false;ATKID=-1;JS.on=false;IN.jx=IN.jy=IN.kx=IN.ky=0;KD={};
+  ATKH=false;ATKID=-1;stopStick();IN.jx=IN.jy=IN.kx=IN.ky=0;KD={};
   if(P)P.queueStrike=null;
 }
 function sessionStart(fresh){
@@ -3916,7 +3915,7 @@ function guideBeacon(){
 function tips(dt){
   if(OPT.tipDone||challenge()!=="story")return;
   var touch=ROOT&&ROOT.classList.contains('touch');
-  var list=touch?[[4,"왼쪽을 끌어 이동 · 물건을 길게 눌러 살피기"],[12,armedForStrike()?"공격 버튼에서 끌어 조준 · 놓아서 공격":"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]]:
+  var list=touch?[[4,"왼쪽 아래 스틱으로 이동 · 가까운 물건을 길게 눌러 살피기"],[12,armedForStrike()?"공격 버튼에서 끌어 조준 · 놓아서 공격":"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]]:
     [[5,"WASD 이동　·　E 행동　·　우클릭으로 살피기"],[12,!armedForStrike()?"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요":OPT.oldKeys?"Space 공격 · F 밀치기":"우클릭 유지 + 좌클릭 공격　·　Space 밀치기"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]];
   G.tipT=(G.tipT||0)+dt;var n=G.tipN||0;
   if(n<list.length&&G.tipT>=list[n][0]){
@@ -4468,14 +4467,14 @@ function resize(){if(!cv||!ROOT)return;var vw=window.innerWidth,vh=window.innerH
 function cvPos(e){if(ROT)return[e.clientY,window.innerWidth-e.clientX];var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
 function onDown(e){if(hiding())return;if(e.pointerType==="mouse"&&e.button!==0)return;if(STATE!=="play"||!G||G.over||PANEL)return;e.preventDefault();au();var p=cvPos(e);
   if(!fieldTouchDown(e,p)){
-    if(worldTap(p[0],p[1])==="ground"&&!OPT.oldKeys&&e.pointerType==="mouse"){
+    if(worldTap(p[0],p[1],walkTo)==="ground"&&!OPT.oldKeys&&e.pointerType==="mouse"){
       hand.pull={t:performance.now(),x:p[0],y:p[1],id:e.pointerId};
       try{cv.setPointerCapture(e.pointerId)}catch(_){}
     }
   }}
 function onMove(e){fieldTouchMove(e)}
 function onUp(e){fieldTouchUp(e)}
-/* Walk to the spot the player tapped. A manual direction, hit, new attack
+/* Walk to the spot the player clicked. A manual direction, hit, new attack
    or opened panel cancels the route. Never open a door automatically. */
 var walkTarget=null;
 function walkTo(wx,wy){
@@ -4508,10 +4507,16 @@ function walkInput(dt){
   if(t.step===t.path.length&&t.order)hand.arrived=t.order;
   walkTarget=null;return null
 }
-function worldTap(px,py){
+// Only a mouse click carries the walk callback. Touch still uses nearby
+// objects, enemies and landmarks without planning a route to them.
+function worldTap(px,py,walk){
   if(hiding()||P.sleep||PANEL||G.over)return;
+  if(!walk&&goods){goodsClear();return}
+  if(P.act&&(P.act.snd==="search"||P.act.goodsJob)){
+    if(!walk)return;
+    cancelAct()
+  }
   goodsClear();
-  if(P.act&&(P.act.snd==="search"||P.act.goodsJob))cancelAct();
   walkTarget=null;
   if(hordeTap(px,py))return;
   var best=null,bd=Math.max(22,.79*VPM*Z);
@@ -4521,8 +4526,9 @@ function worldTap(px,py){
     if(d<bd){bd=d;best=e}
   });
   if(best){attack(best.x,best.y);return}
-  if(caveTap(px,py)||trailTap(px,py)||codexTap(px,py)||districtTap(px,py))return;
-  var q=targetAt(px,py),w=s2w(px,py+2*Z);
+  if(caveTap(px,py,walk)||trailTap(px,py,walk)||codexTap(px,py,walk)||districtTap(px,py,walk))return;
+  var q=targetAt(px,py);
+  if(!walk&&(!q||!q.near))return;
   if(q&&q.obj&&q.o&&hidePlace(q.o)){
     var order=chronicleIs("search")||P.sneak?"hide":"menu";
     goObject(q,order);return
@@ -4532,7 +4538,7 @@ function worldTap(px,py){
     if(!q.near){goObject(q,goodsTarget(q)?"goods":"approach");return}
   }
   if(q&&q.obj&&q.near){serveTarget(q);return}
-  walkTo(w[0],w[1]);return "ground"
+  if(walk){var w=s2w(px,py+2*Z);walk(w[0],w[1]);return "ground"}
 }
 
 var KD={};
@@ -4604,7 +4610,8 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
   '<div class="slp" id="svsleep"></div><div class="wl" id="svpan"></div><div class="scr" id="svscr"></div>';
   cv=$s("svc");LC=document.createElement("canvas");lx=LC.getContext("2d");
   if(("ontouchstart" in window)||(navigator.maxTouchPoints>0))ROOT.classList.add("touch");
-  cv.addEventListener("pointerdown",onDown);cv.addEventListener("touchstart",function(ev){ev.preventDefault()},{passive:false});cv.addEventListener("pointermove",onMove);cv.addEventListener("pointerup",onUp);cv.addEventListener("pointercancel",onUp);
+  cv.addEventListener("pointerdown",onDown);cv.addEventListener("touchstart",function(ev){ev.preventDefault()},{passive:false});cv.addEventListener("pointermove",onMove);cv.addEventListener("pointerup",onUp);cv.addEventListener("pointercancel",onUp);cv.addEventListener("lostpointercapture",onUp);
+  bindStick();
   function lift(ev){if(goodsHeld===ev.pointerId)goodsHeld=null}
   ROOT.addEventListener("pointerup",lift,true);
   ROOT.addEventListener("pointercancel",lift,true);
@@ -5047,8 +5054,7 @@ function viewBind(){
       consume(e);
       if(!c.pinch){
         c.pinch={dist:distance(),level:viewLevel};
-        hand.touch=hand.hover=null;JS.on=false;IN.jx=IN.jy=0;
-        walkTarget=null
+        hand.touch=hand.hover=null;stopStick();cancelPointerWalk()
       }
     }else return;
     try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -6734,15 +6740,15 @@ function districtContext(C){
     C.push({sc:p.taken?2.6:-.44,a:[{cell:districtCell(p),lb:b.n+(p.taken?" · 다시 읽기":p.read?" · 보급품":" · 조사"),ic:b.icon,fn:function(){districtRead(i,false)}}]})
   })
 }
-function districtTap(px,py){
-  if(streetTap(px,py))return true;
+function districtTap(px,py,walk){
+  if(streetTap(px,py,walk))return true;
   if(inCave())return;
   if(!G.ev.districts)return false;
   return G.ev.districts.sites.some(function(p,t){
     if(!seen[districtCell(p)])return false;
     var dx=(sx(p.x,p.y)-px)/Z,dy=(sy(p.x,p.y)-py)/Z;
     if(Math.abs(dx)>districtWidths[t]+4||dy< -14||dy>districtHeights[t])return false;
-    if(districtNear(p))districtRead(t,false);else walkTo(p.x,p.y);
+    if(districtNear(p))districtRead(t,false);else if(walk)walk(p.x,p.y);
     return true
   })
 }
@@ -6938,7 +6944,7 @@ function handTick(){
   }
   var press=hand.touch;
   if(press&&t-press.t>=410&&!press.moved){
-    JS.on=false;IN.jx=IN.jy=0;hand.touch=null;fieldMenu(press.x,press.y);return
+    hand.touch=null;fieldMenu(press.x,press.y);return
   }
   if(hand.arrived){
     var intent=hand.arrived;hand.arrived=null;
@@ -7040,32 +7046,64 @@ function doNearby(index){
   walkTarget=null;var c=CTX[index];if(c&&c.fn){c.fn();CTT=0}
   else if(c)toast(c.lb)
 }
+// The visible pad owns its pointer in both views. A touch beginning on the
+// scene or a HUD button cannot become movement, even if it crosses the pad.
+function stopStick(){
+  if(!JS.on)return;
+  JS.on=false;JS.id=-1;IN.jx=IN.jy=0;
+  var pad=$s("svstick");if(pad)pad.firstElementChild.style.transform="";
+  if(!IN.kx&&!IN.ky)kineticsReset()
+}
+function cancelPointerWalk(){
+  walkTarget=hand.arrived=null;releasePull()
+}
+function standForSearch(){
+  // Ignore the old thumb until it lifts. A fresh drag can interrupt the search.
+  // Keep goodsHeld so holding the search button can still collect everything.
+  cancelPointerWalk();stopStick();hand.touch=null;
+  if(fpDrag&&!fpDrag.mouse)fpDrag=null;
+  kineticsReset()
+}
+function bindStick(){
+  var pad=$s("svstick");
+  pad.addEventListener("pointerdown",function(e){
+    if(e.button!==0||JS.on||!canChangeView()||hiding()||lens.pinch||$s("svscr").classList.contains("on"))return;
+    e.preventDefault();au();
+    try{pad.setPointerCapture(e.pointerId)}catch(_){return}
+    cancelPointerWalk();
+    var p=cvPos(e);
+    JS.on=true;JS.id=e.pointerId;JS.ox=p[0];JS.oy=p[1];IN.jx=IN.jy=0
+  });
+  pad.addEventListener("pointermove",function(e){
+    if(!JS.on||e.pointerId!==JS.id)return;
+    if(!canChangeView()||hiding()||!e.buttons)return stopStick();
+    var p=cvPos(e),dx=p[0]-JS.ox,dy=p[1]-JS.oy,d=hyp(dx,dy);
+    var gain=d>8?(.106+.894*clamp((d-8)/34,0,1))/d:0;
+    IN.jx=dx*gain;IN.jy=dy*gain;
+    pad.firstElementChild.style.transform="translate("+IN.jx*30+"px,"+IN.jy*30+"px)"
+  });
+  function release(e){if(JS.on&&e.pointerId===JS.id)stopStick()}
+  pad.addEventListener("pointerup",release);
+  pad.addEventListener("pointercancel",release);
+  pad.addEventListener("lostpointercapture",release)
+}
 function fieldTouchDown(e,p){
   if(e.pointerType==="mouse")return false;
+  cancelPointerWalk();
   if(hordeAiming()){hordeTap(p[0],p[1]);return true}
   if(hand.touch&&hand.touch.id!==e.pointerId)return true;
   hand.touch={id:e.pointerId,x:p[0],y:p[1],t:performance.now(),moved:!!FOCUS.touch};
-  if(p[0]<CW*.52&&!JS.on){
-    JS.on=true;JS.id=e.pointerId;JS.ox=p[0];JS.oy=p[1];IN.jx=IN.jy=0
-  }
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   return true
 }
 function fieldTouchMove(e){
   var t=hand.touch;if(!t||t.id!==e.pointerId)return;
   var p=cvPos(e);
-  if(hyp(p[0]-t.x,p[1]-t.y)>8)t.moved=true;
-  if(!JS.on||e.pointerId!==JS.id)return;
-  var dx=p[0]-JS.ox,dy=p[1]-JS.oy,l=hyp(dx,dy),R=42;
-  if(l>R){JS.ox+=dx-dx/l*R;JS.oy+=dy-dy/l*R;dx=dx/l*R;dy=dy/l*R}
-  // The tap radius and stick dead zone must agree, including a return to centre.
-  var gain=l>8?(.106+.894*clamp((l-8)/(R-8),0,1))/Math.min(l,R):0;
-  IN.jx=dx*gain;IN.jy=dy*gain
+  if(hyp(p[0]-t.x,p[1]-t.y)>8)t.moved=true
 }
 function fieldTouchUp(e){
   var t=hand.touch;if(!t||e.pointerId!==t.id)return;
   hand.touch=null;
-  if(JS.on&&e.pointerId===JS.id){JS.on=false;IN.jx=IN.jy=0}
   if(e.type==="pointerup"&&!t.moved&&!PANEL){
     if(performance.now()-t.t>=410)fieldMenu(t.x,t.y);else worldTap(t.x,t.y)
   }
@@ -7128,7 +7166,7 @@ function goObject(q,order){
   if(!path.length){serveTarget(q);return}
   walkTarget={path:path,step:0,stuck:0,dist:1e6,order:q};waitSpeed=1
 }
-function fieldMenu(px,py,target){
+function fieldMenu(px,py,target,walk){
   if(!P||G.over||P.sleep||PANEL)return;
   var q=target||targetAt(px,py);if(!q)return;
   var options=[];
@@ -7139,9 +7177,9 @@ function fieldMenu(px,py,target){
     if(q.o&&q.o.inv&&q.known&&(q.o.t!=="stash"||q.o.dug)&&(q.o.srch||!q.o.inv.length))add("여기에 보관",function(){openInv(q.o)},"I");
     findCtx(q.k);onTile(q).forEach(function(a){if(a.fn)add(a.lb,a.fn)})
   }
-  if(q.obj&&!q.near&&!options.length&&(!goodsEmpty(q)||hidePlace(q.o)))add("다가가서 살피기",function(){goObject(q,"menu")});
-  if(q.obj&&q.o&&q.o.inv&&q.o.inv.length&&!q.o.srch)add("조용히 수색",function(){goObject(q,"quiet")});
-  if(!solid(q.k)&&q.known)add("여기로 걷기",function(){walkTo(q.x,q.y)});
+  if(walk&&q.obj&&!q.near&&!options.length&&(!goodsEmpty(q)||hidePlace(q.o)))add("다가가서 살피기",function(){goObject(q,"menu")});
+  if((q.near||walk)&&q.obj&&q.o&&q.o.inv&&q.o.inv.length&&!q.o.srch)add("조용히 수색",function(){goObject(q,"quiet")});
+  if(walk&&!solid(q.k)&&q.known)add("여기로 걷기",function(){walk(q.x,q.y)});
   if(q.known)add("지도에 표시",function(){pinTo(q.x,q.y,q.name==="바닥"?"나의 표식":q.name)});
   if(cnt("stone")&&hyp(P.x-q.x,P.y-q.y)>.8)add("이 방향으로 돌 던지기",function(){hordeDistract();hordeTap(sx(q.x,q.y),sy(q.x,q.y))},"R");
   add(P.sneak?"작게 부르기":"소리쳐 유인하기",voice,OPT.oldKeys?"":"Q");
@@ -7198,7 +7236,7 @@ function handMouseBind(){
   cv.addEventListener("mouseup",function(e){
     if(e.button!==2||!hand.aim)return;
     var a=hand.aim;hand.aim=null;
-    if(!OPT.oldKeys&&!a.used&&!a.drag&&performance.now()-a.t<238)fieldMenu(a.x,a.y)
+    if(!OPT.oldKeys&&!a.used&&!a.drag&&performance.now()-a.t<238)fieldMenu(a.x,a.y,null,walkTo)
   },true);
   cv.addEventListener("pointercancel",function(){hand.aim=null});
   cv.addEventListener("lostpointercapture",function(){if(hand.aim&&performance.now()-hand.aim.t>300)hand.aim=null});
@@ -7330,7 +7368,7 @@ function hudLayout(){
     '<div id="svfind" hidden role="dialog" aria-label="수색 결과와 내 가방"></div>'+
     '<div class="cxb"><button id="svmore" hidden data-a="actions" aria-label="주변 행동"><span id="svextra"></span><kbd>Tab</kbd></button><button id="svctx2" data-a="ctx2"></button><button class="main" id="svctx1" data-a="ctx1"></button></div>'+
     '<div class="ab"><button class="snk" id="svsneak" data-a="sneak" aria-label="살금">'+ico("sneak")+'</button><button class="run" id="svrun" data-a="run" aria-label="달리기">'+ico("run")+'</button><button class="shv" data-a="shove" aria-label="밀치기">'+ico("hand")+'</button><button class="atk" id="svatk" data-a="atk" aria-label="밀치기"><span id="svstance">'+ico("hand")+'</span>'+'<em id="svatki"></em></button></div>'+
-    '<div class="jsh"></div><button class="field-help" data-a="help" id="svkeys"></button></div>'
+    '<div class="jsh" id="svstick" aria-label="이동 스틱"><i></i></div><button class="field-help" data-a="help" id="svkeys"></button></div>'
 }
 function hudDetail(){
   if(!ROOT)return;
@@ -10247,10 +10285,10 @@ function caveContext(C){
   var p=caveStairs();
   C.push({sc:-1.2,a:[{cell:I(p.x|0,p.y|0),lb:inCave()?"계단 오르기 · 북문":"계단 내려가기 · 지하 동굴",ic:sigil("foot"),fn:caveUse}]})
 }
-function caveTap(px,py){
+function caveTap(px,py,walk){
   var p=caveStairs();
   if(!seen[I(p.x|0,p.y|0)]||hyp(px-sx(p.x,p.y),(py-sy(p.x,p.y))*1.55)>Math.max(18,HW*1.18))return false;
-  if(caveNear())caveUse();else walkTo(p.x,p.y);
+  if(caveNear())caveUse();else if(walk)walk(p.x,p.y);
   return true
 }
 function caveMapTools(extra){
@@ -10564,7 +10602,7 @@ function codexDraw(){
     cx.fillStyle="#8d3428";cx.fillRect(-1.5,-2,2.6,2.6);cx.restore()
   }
 }
-function codexTap(px,py){
+function codexTap(px,py,walk){
   if(P.act||!G.ev.testimony)return false;
   var r=Math.max(12,9*Z);
   if(!inCave()){
@@ -10575,7 +10613,7 @@ function codexTap(px,py){
     var p=codexPage(i);
     if(!p||codexState().found&(1<<i)||!codexPresent(p))continue;
     if(hyp(px-sx(p.x,p.y),py-sy(p.x,p.y)+3*Z)<r){
-      if(codexHere(i))codexTake(i);else walkTo(p.x,p.y);
+      if(codexHere(i))codexTake(i);else if(walk)walk(p.x,p.y);
       return true
     }
   }
@@ -11515,8 +11553,8 @@ function trailContext(C){
     else if(i===2&&!t.lit)offer(p,i,t.done===3?"봉화 피우기":"봉화 준비물 찾기")
   })
 }
-function trailTap(x,y){
-  if(errandTap(x,y)||keepsakeTap(x,y)||roadTap(x,y))return true;
+function trailTap(x,y,walk){
+  if(errandTap(x,y,walk)||keepsakeTap(x,y,walk)||roadTap(x,y,walk))return true;
   if(!countryActive()||P.act)return false;
   var t=G.ev.trails;
   for(var i=0;i<4;i++){
@@ -11525,9 +11563,9 @@ function trailTap(x,y){
     var d=hyp(P.x-p.x,P.y-p.y);
     if(d>16||!seen[countryCell(p)]||hyp(sx(p.x,p.y)-x,sy(p.x,p.y)-(i===3?4:11)*Z-y)>Math.max(14,(i===3?9:16)*Z))continue;
     if(byTrail(p))trailAction(i);
-    else{
+    else if(walk){
       var path=journeyRoute(I(P.x|0,P.y|0),countryCell(p),false);
-      if(path&&path.length)walkTo(path[path.length-1].x,path[path.length-1].y)
+      if(path&&path.length)walk(path[path.length-1].x,path[path.length-1].y)
     }
     return true
   }
@@ -12730,12 +12768,12 @@ function errandContext(C){
   if(!ev||P.sleep||P.act||G.over||!districtNear(ev.point))return;
   C.push({sc:-1.88,a:[{cell:countryCell(ev.point),lb:ev.stage?"짐 건네기":errandDef(ev).name+" · 대화",ic:"✦",fn:errandTalk}]})
 }
-function errandTap(x,y){
+function errandTap(x,y,walk){
   var ev=errandCurrent();
   if(!ev||P.act||P.sleep||VIS[countryCell(ev.point)]!==VST)return false;
   var p=ev.point;
   if(Math.abs(x-sx(p.x,p.y))>Math.max(13,12*Z)||Math.abs(y-sy(p.x,p.y)+20*Z)>Math.max(18,24*Z))return false;
-  if(districtNear(p))errandTalk();else walkTo(p.x,p.y);
+  if(districtNear(p))errandTalk();else if(walk)walk(p.x,p.y);
   return true
 }
 var errandEffects={drink:"갈증 해소",peace:"두려움 −35",rest:"기력 +25",meal:"포만감 +45",
@@ -13034,6 +13072,7 @@ function goodsPress(action,pointer){
 }
 function goodsShow(o,note){
   if(PANEL||P.sleep||G.over||!goodsItems(o).length)return;
+  standForSearch();
   goods={owner:P,map:OB,source:o,note:note||"",heldUntil:performance.now()+(o!=="floor"&&goodsHeld!==null?375:0)};
   if(!goodsLive())return goodsClear();
   waitSpeed=1;HUDT=CTT=0;
@@ -13730,11 +13769,11 @@ function keepsakeContext(C){
       ic:"✧",fn:function(){keepsakeOpen(p)}}]})
   })
 }
-function keepsakeTap(x,y){
+function keepsakeTap(x,y,walk){
   if(!G||inCave()||P.act||P.sleep||G.over)return false;
   return keepsakeRows().some(function(p){
     if(p.done||VIS[countryCell(p)]!==VST||hyp(sx(p.x,p.y)-x,sy(p.x,p.y)-4*Z-y)>Math.max(11,9*Z))return false;
-    if(keepsakeNear(p))keepsakeOpen(p);else walkTo(p.x,p.y);
+    if(keepsakeNear(p))keepsakeOpen(p);else if(walk)walk(p.x,p.y);
     return true
   })
 }
@@ -14938,11 +14977,11 @@ function roadContext(C){
   C.push({sc:-1.83,a:[{cell:countryCell(v),lb:roadStory(v).name+(v.choice!=null?" · 안부 묻기":" · 말 걸기"),
     ic:"◇",fn:function(){roadTalk(v)}}]})
 }
-function roadTap(x,y){
+function roadTap(x,y,walk){
   var v=roadCurrent();
   if(!v||v.leaving||P.act||P.sleep||hiding()||VIS[countryCell(v)]!==VST)return false;
   if(Math.abs(x-sx(v.x,v.y))>Math.max(12,11*Z)||Math.abs(y-sy(v.x,v.y)+20*Z)>Math.max(18,23*Z))return false;
-  if(roadNear(v))roadTalk(v);else walkTo(v.goal.x,v.goal.y);
+  if(roadNear(v))roadTalk(v);else if(walk)walk(v.goal.x,v.goal.y);
   return true
 }
 function roadTalk(v){
@@ -15158,12 +15197,12 @@ function streetContext(C){
   if(a.other)rows.push({cell:cell,lb:a.other,ic:"✦",fn:function(){streetUse(e,true)}});
   C.push({sc:-1.7,a:rows})
 }
-function streetTap(x,y){
+function streetTap(x,y,walk){
   var e=streetActive();if(!e||e.collected||P.act||P.sleep)return false;
   var p=e.point;
   if(VIS[countryCell(p)]!==VST||Math.abs(x-sx(p.x,p.y))>13*Z||
       Math.abs(y-sy(p.x,p.y)+11*Z)>15*Z)return false;
-  if(streetAvailable(e))streetUse(e,false);else walkTo(p.x,p.y);
+  if(streetAvailable(e))streetUse(e,false);else if(walk)walk(p.x,p.y);
   return true
 }
 function streetCollect(dl){
@@ -15401,10 +15440,7 @@ function fpBind(){
     var p=cvPos(e),mouse=e.pointerType==="mouse";
     if(mouse&&e.button!==0&&e.button!==2)return;
     try{cv.setPointerCapture(e.pointerId)}catch(_){}
-    if(!mouse&&!hiding()&&p[0]<CW*.48&&!JS.on){
-      JS.on=true;JS.id=e.pointerId;JS.ox=p[0];JS.oy=p[1];IN.jx=IN.jy=0;
-      walkTarget=null;return
-    }
+    if(!mouse)cancelPointerWalk();
     if(fpDrag)return;
     fpDrag={id:e.pointerId,x:p[0],y:p[1],dist:0,right:mouse&&e.button===2,time:TM,mouse:mouse};
     if(fpDrag.right&&!hiding()){FOCUS.right=true;FOCUS.angle=P.fa}
@@ -15413,12 +15449,6 @@ function fpBind(){
     if(!play())return;
     own(e);
     var p=cvPos(e);
-    if(JS.on&&JS.id===e.pointerId){
-      var x=p[0]-JS.ox,y=p[1]-JS.oy,l=hyp(x,y);
-      if(l>42){x*=42/l;y*=42/l;JS.ox=p[0]-x;JS.oy=p[1]-y}
-      IN.jx=l>6?x/42:0;IN.jy=l>6?y/42:0;
-      return
-    }
     var d=fpDrag;
     if(!d||d.id!==e.pointerId)return;
     var dx=p[0]-d.x,dy=p[1]-d.y;d.x=p[0];d.y=p[1];d.dist+=hyp(dx,dy);
@@ -15426,9 +15456,6 @@ function fpBind(){
   },true);
   function stop(e){
     if(!fpActive())return;
-    if(JS.on&&JS.id===e.pointerId){
-      JS.on=false;IN.jx=IN.jy=0;own(e);return
-    }
     var d=fpDrag;
     if(!d||d.id!==e.pointerId)return;
     own(e);fpDrag=null;
@@ -15541,13 +15568,9 @@ function fpField(){
   else if(!target&&CTX[0]&&CTX[0].cell===fpFocus()&&CTX[0].cell!=null&&!goods)
     fpText(CTX[0].lb,x,y+CH*.071,color,size);
   if(P.bub&&P.bub.t>0&&P.bub.txt)fpText(P.bub.txt,x,CH*.7,"#fff6d6",size);
-  if(JS.on){
-    var dx=IN.jx*40,dy=IN.jy*40;
-    circ(JS.ox,JS.oy,44,"#101b2380");circ(JS.ox+dx,JS.oy+dy,19,"#fef6ddd4")
-  }
   if(performance.now()<fpHintUntil&&!P.act&&!PANEL&&!goods&&!P.hurtT&&!target&&!JS.on&&
     !dangerNear()&&!$s("svtoast").children.length){
-    fpText(ROOT.classList.contains("touch")?"왼쪽 이동  ·  오른쪽 드래그로 둘러보기":"WASD 이동  ·  드래그 또는 ← → 시선  ·  E 행동",
+    fpText(ROOT.classList.contains("touch")?"왼쪽 아래 스틱으로 이동  ·  오른쪽 드래그로 둘러보기":"WASD 이동  ·  드래그 또는 ← → 시선  ·  E 행동",
       x,CH*(small?.34:.23),"#fff4d5",size)
   }
 }

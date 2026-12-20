@@ -273,7 +273,10 @@ body.svon nav{display:none}
 #sv.touch .ab button{background:#112022bc;color:#f8e7c7;border-color:#ffe5ac8c}
 #sv.touch .ab button.on,#sv.touch .ab button:active{background:#bc8d42c9}
 #sv.touch .ab .atk{background:#663c20de;border-color:#ffdc95;color:#ffe3a9}
-#sv .jsh{background:radial-gradient(closest-side,#fce5ae40 30%,#101d204a 34%,#0b161844);border-color:#fff2d95e}
+#sv .jsh{background:#101d2052;border-color:#fff2d982;pointer-events:auto;touch-action:none}
+#sv .jsh i{position:absolute;inset:29%;border-radius:50%;background:#fff1cc78;border:1px solid #ffebbe57;pointer-events:none}
+#sv .jsh:active{background:#101b2378;border-color:#fff2d9aa}
+#sv .jsh:active i{background:#fff5d8c9}
 #sv .end.win{height:100%;width:100%;max-height:none}
 @container (width < 1060px) or (height < 555px){
   #sv .tb{gap:0;padding:2px}
@@ -1639,6 +1642,8 @@ body.svon nav{display:none}
 #sv #svfind .found-take.heavy{background:#e5ab82}
 #sv #svfind .found-take:not(:disabled):hover{background:#f5d49b}
 #sv #svfind kbd{line-height:16px;font:12px monospace;border:1px solid currentColor;padding:1px 5px;border-radius:3px;opacity:.7}
+/* Keep the stick reachable beside a newly opened search window. */
+#sv.touch #svfind{max-width:max(336px,calc(100cqw - 200px - 2 * max(var(--sl),var(--sr))))}
 #sv.touch #svfind kbd{display:none}
 @container (max-height:530px) or (max-width:930px){
   #sv #svfind{width:min(650px,73cqw);height:min(354px,71cqh);--bar:36px;--row:42px;--art:31px;font-size:13px}

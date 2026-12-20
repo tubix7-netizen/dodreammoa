@@ -592,6 +592,39 @@ console.log('all combat checks passed');
     console.log("One-pass searches, partial pickup, interruption, storage, regrowth and cave persistence passed");
   }
   testGoods();
+  function testStickOnly(){
+    reset();PANEL=null;resetControls();
+    const ground=[sx(53.5,50.5),sy(53.5,50.5)-2*Z];
+    worldTap(...ground);assert(!walkTarget);
+    worldTap(...ground,walkTo);assert(walkTarget);
+    cancelPointerWalk();
+    const chest=mkObj("chest",53,50,{inv:[{id:"bread",n:1}]});
+    seen[I(53,50)]=1;
+    const lid=[sx(53.5,50.5),sy(53.5,50.5)-9*Z];
+    assert.equal(targetAt(...lid).o,chest);
+    worldTap(...lid);assert(!walkTarget&&!P.act);
+    worldTap(...lid,walkTo);assert.equal(walkTarget.order.o,chest);
+    cancelPointerWalk();
+    const stairs=caveStairs(),point=[sx(stairs.x,stairs.y),sy(stairs.x,stairs.y)];
+    seen[countryCell(stairs)]=1;
+    assert(caveTap(...point));assert(!walkTarget);
+    let routed=false;assert(caveTap(...point,()=>{routed=true}));assert(routed);
+    // A search consumes the previous drag and its pending release, but
+    // holding the search button is still a deliberate quick transfer.
+    moveToTile({x:52.5,y:50.5});
+    JS.on=true;IN.jx=1;P.kvx=2;hand.touch={id:4};hand.arrived={};
+    goodsPress({box:chest,fn:lootF(chest)},5);
+    assert(P.act&&!JS.on&&!hand.touch&&!hand.arrived&&!P.kvx&&!IN.jx);
+    assert.equal(goodsHeld,5);
+    worldTap(...ground);assert(P.act);
+    footwork(.05,0);assert.equal(P.x,52.5);assert.equal(P.y,50.5);
+    finishTask();assert(goodsLive());goodsClear();
+    worldTap(...lid);assert(goodsLive()&&!walkTarget);
+    resetControls();
+    console.log("Stick-only touch, nearby search, held inputs and desktop walking passed")
+  }
+  testStickOnly();
+
 
   function testControls(){
     reset();resetControls();resetView();P.eq.main=null;
