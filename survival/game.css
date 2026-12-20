@@ -2227,3 +2227,6 @@ body.svon nav{display:none}
 #sv .relic.found summary span{background:#e8c98a2e;box-shadow:0 0 0 1px #e8c98a66}
 #sv .relic p{margin:6px 0 2px 36px;color:#d8cba9;font:500 13px/1.65 system-ui;word-break:keep-all}
 #sv .relic-end{margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:#e8c98a1f;color:#f7e6bb;font:600 13.5px/1.7 var(--serif);word-break:keep-all}
+/* Controls in play never start a browser pan or pinch. A thumb on a button
+   could otherwise cancel the thumb that walks or looks. Lists still scroll. */
+#sv #svhud button:not(.svscroll *),#sv #svpeek button,#sv #svstick{touch-action:none}

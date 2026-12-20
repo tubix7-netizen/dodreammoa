@@ -1589,8 +1589,13 @@ console.log('all combat checks passed');
       moveStick(hand.touch,[CW*.25,80]);assert(JS.on);
       hudTapEvent({...release,pointerId:7});assert(JS.on&&!P.act);
       hudTapEvent(release);
-      assert(P.act&&!JS.on&&!hand.touch&&!hudTaps.size);
+      // The stick rests under the thumb: a tremor keeps the action, a push walks again.
+      assert(P.act&&!JS.on&&hand.touch&&hand.touch.rest&&!hudTaps.size);
       assert.equal(P.act.lb,"문을 살며시 여는 중");
+      moveStick(hand.touch,[CW*.25+6,86]);assert(!JS.on&&P.act&&hand.touch.rest);
+      moveStick(hand.touch,[CW*.25,58]);assert(JS.on&&!hand.touch.rest);
+      footwork(.05,0);assert(!P.act);
+      stopStick();hand.touch=null;st[door]=DOOR;
       hudTapStart(tap,button,"survey");
       FOCUS.touch={auto:true};ATKH=true;interruptGestures();
       assert(!FOCUS.touch&&!ATKH&&!hudTaps.size)

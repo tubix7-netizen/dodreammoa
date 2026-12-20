@@ -5196,7 +5196,7 @@ function showIntro(){
   }
 }
 function resetControls(){
-  hudTaps.clear();
+  hudTaps.clear();if(hudSlides)hudSlides.clear();
   if(doorPeeking())peekOff();
   cameraCancel();fpReset();
   walkTarget=null;
@@ -6561,7 +6561,25 @@ function hudTapEvent(e){
   var prior=P.act;
   act(t.a,t.b,e);
   // A held stick must not immediately abort a deliberate timed action.
-  if(P&&P.act&&!prior&&JS.on)dropStickTouch()
+  if(P&&P.act&&!prior&&JS.on)restStick()
+}
+// In first person a thumb that lands on an action button can keep going:
+// slide it and the view turns, so the right hand can run or strike and aim
+// while the left keeps walking. The button keeps its pointer capture.
+var hudSlides=new Map(),SLIDE_LOOK={atk:1,run:1,sneak:1,shove:1,ctx1:1,ctx2:1,survey:1};
+function hudSlideStart(e,a){
+  if(e.pointerType==="touch"&&SLIDE_LOOK[a]&&fpActive())hudSlides.set(e.pointerId,{x:e.clientX,y:e.clientY})
+}
+function hudSlideMove(e){
+  var s=hudSlides.get(e.pointerId);
+  if(!s)return;
+  var d=fpDrag;
+  if(d&&d.hud&&d.id===e.pointerId){fpSampleLook(d,contactPoint(d,e));return}
+  if(d||hyp(e.clientX-s.x,e.clientY-s.y)<=14)return;
+  if(!cv||!fpActive()||STATE!=="play"||PANEL||!P||!G||G.over||P.sleep||hiding()){hudSlides.delete(e.pointerId);return}
+  d=fpDrag=contactOrigin(e,cvPos(e));
+  d.captured=false;d.mouse=false;d.hud=true;d.shared=true;d.dx=d.dy=d.dist=0;
+  if(hand.touch)hand.touch.moved=true
 }
 function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
   '<div class="sh" id="svhud">'+
@@ -6581,7 +6599,8 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
     if(hudTouch){
       lastPressed=null; // Ignore a later compatibility click.
       if(hand.touch)hand.touch.moved=true;
-      if(fpDrag&&!fpDrag.mouse)fpDrag.shared=true
+      if(fpDrag&&!fpDrag.mouse)fpDrag.shared=true;
+      hudSlideStart(ev,a)
     }
     if(a==="ctx1"&&ev.button===0&&!PANEL&&!P.act&&CTX[0]&&CTX[0].box){
       lastPressed=null;ev.preventDefault();goodsPress(CTX[0],ev.pointerId);return
@@ -9301,8 +9320,13 @@ function doNearby(index){
 // beyond the dead zone becomes movement. The pad itself never takes focus.
 function moveStick(t,p){
   var dx=p[0]-t.x,dy=p[1]-t.y,d=hyp(dx,dy);
+  t.last=p;
   if(d>(t.left?14:8))t.moved=true;
   if(!t.left||lens.pinch||hiding()||!canChangeView())return;
+  if(t.rest){
+    if(hyp(p[0]-t.rest[0],p[1]-t.rest[1])<=14)return;
+    t.rest=null
+  }
   // A small amount of thumb drift should neither start a walk nor
   // restart it after centering. Stop coasting even during a sprint.
   if(JS.on&&JS.id===t.id&&d<=11){stopStick();return}
@@ -9333,9 +9357,9 @@ function cancelPointerWalk(){
   walkTarget=hand.arrived=null;releasePull()
 }
 function standForSearch(){
-  // Ignore the old thumb until it lifts. A fresh drag can interrupt the search.
-  // Keep goodsHeld so holding the search button can still collect everything.
-  cancelPointerWalk();stopStick();hand.touch=null;
+  // Rest the old thumb where it is. Only a deliberate push interrupts the
+  // search. Keep goodsHeld so holding the search button can still collect everything.
+  cancelPointerWalk();restStick();
   if(fpDrag&&!fpDrag.mouse)fpDrag=null;
   kineticsReset()
 }
@@ -9345,6 +9369,14 @@ function dropStickTouch(){
   var t=hand.touch;
   lens.fingers.delete(t?t.id:JS.id);
   hand.touch=null;stopStick()
+}
+// A timed action pauses the stick without taking the thumb away. The thumb
+// has to push 14 px past where it rests before it walks again, so a tremor
+// cannot cancel the action and nobody has to lift and touch down again.
+function restStick(){
+  var t=hand.touch;
+  if(!t||!t.left){dropStickTouch();return}
+  t.rest=t.last||[t.x,t.y];stopStick()
 }
 // A finger owns one control until it lifts, including across the centre
 // line. Work in the coordinate system that was active at touchdown.
@@ -9366,11 +9398,15 @@ function endStickPointer(e){
   // Let the canvas finish a normal release, including single-finger taps.
   if(JS.on&&e.pointerId===JS.id||
      e.target!==cv&&hand.touch&&e.pointerId===hand.touch.id)dropStickTouch();
-  if(e.target!==cv&&fpDrag&&!fpDrag.mouse&&e.pointerId===fpDrag.id)fpDrag=null
+  hudSlides.delete(e.pointerId);
+  if(e.target!==cv&&fpDrag&&!fpDrag.mouse&&e.pointerId===fpDrag.id){
+    if(e.type==="pointerup")fpDrainLook(fpDrag,0,true);
+    fpDrag=null
+  }
 }
 function beginStickPointer(e){
   if(e.pointerType!=="touch")return;
-  if(e.isPrimary)hudTaps.clear();
+  if(e.isPrimary){hudTaps.clear();hudSlides.clear()}
   // Recover an abandoned contact before assigning its replacement. A real
   // second thumb can still be holding the other control.
   var t=hand.touch,d=fpDrag;
@@ -9407,7 +9443,7 @@ function endNativeTouch(e){
   }
 }
 function interruptGestures(){
-  hudTaps.clear();
+  hudTaps.clear();hudSlides.clear();
   if(FOCUS.touch)fightReset();
   if(hordeAiming())lureOff();
   dropStickTouch();cameraCancel();
@@ -9423,6 +9459,7 @@ function bindStickGuards(enabled){
   ["pointerup","pointercancel","lostpointercapture"].forEach(function(type){
     window[bind](type,endStickPointer,opt)
   });
+  window[bind]("pointermove",hudSlideMove,opt);
   window[bind]("touchstart",trackStickTouch,opt);
   window[bind]("touchend",endNativeTouch,opt);
   window[bind]("touchcancel",endNativeTouch,opt);
@@ -19543,13 +19580,13 @@ function fpBind(){
     if(!mouse){
       cancelPointerWalk();
       // Keep the left thumb independent of a simultaneous look or aim.
-      if(p[0]<CW*.5&&!hiding()&&!hordeAiming()){
-        if(!hand.touch){
-          canvasTouch(e,p);
-          if(fpDrag){hand.touch.moved=true;fpDrag.shared=true}
-        }
+      if(p[0]<CW*.5&&!hiding()&&!hordeAiming()&&!hand.touch){
+        canvasTouch(e,p);
+        if(fpDrag){hand.touch.moved=true;fpDrag.shared=true}
         return
       }
+      // While the stick is held, any other finger looks, even one that
+      // lands left of the centre line.
       if(hand.touch)hand.touch.moved=true
     }
     if(fpDrag)return;
