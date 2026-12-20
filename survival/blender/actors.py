@@ -216,7 +216,10 @@ def body(m,kind,phase,amount,lean):
     bad=kind not in ('pilgrim','widow','injured','tunic','cloak','archer'); wide=kind=='brute'; w=kind=='whisper'
     blouse={'shade':'26212B','brute':'392A23','runner':'60251F','whisper':'585963','widow':'455654'}.get(kind,cloth)
     hem=-.65 if w or kind=='widow' else -.31 if bad else -.23
-    hemrad=.32 if w or wide else .282
+    # Pull the robe clear of the feet as the knees bend in cover.
+    tuck=max(0,lean-.14) if kind=='widow' else 0
+    hem+=tuck*.52
+    hemrad=.32 if w or wide else .282+.115*tuck
     # Quilted tunic, leather straps, metal fastenings, and layered mantle.
     profile(m,blouse,[(hem,hemrad*.97,.21), (hem+.015,hemrad,.216),(.077,.20,.148),(.137,.18,.141),(.337,.24,.161),(.444,.235,.156),(.505,.158,.136)],24,1,.091,.109 if bad else .016)
     if not bad:
@@ -463,6 +466,12 @@ def pose(kind,action,t):
             side=ph
         elif action=='guard':
             side=0
+    if action=='watch':
+        pelvis=.824;lean=.124;turn=-.219;side=.35
+        A[1]=(.64,.26,.91,.15);A[-1]=(.093,.234,1.29,-.31)
+    if action=='shelter':
+        pelvis=.596;lean=.535;turn=.116;side=.12
+        A[1]=(.62,.235,1.93,.32);A[-1]=(.25,.203,1.46,-.26)
     if action=='hurt':
         lean=-.236; roll=.189
         A[1]=(.45,.28,.04,.04);A[-1]=(.68,.37,.37,-.13)
@@ -504,7 +513,10 @@ def frames(kind):
                 anim(kind,'use',6,True)+anim(kind,'pray',1)+anim(kind,'hurt',1)+anim(kind,'fall',2)[1:]+
                 anim(kind,'guard',1)+anim(kind,'side',10,True)+anim(kind,'advance',10,True))
     if kind=='town':
-        return anim('widow','idle',1)+anim('widow','walk',8,True)+anim('injured','fall',2)[1:]
+        # Keep the original ten rows in place for legacy draws and rescue events.
+        return (anim('widow','idle',1)+anim('widow','walk',8,True)+anim('injured','fall',2)[1:]+
+                anim('widow','watch',1)+anim('widow','hurt',1)+anim('widow','sneak',8,True)+
+                anim('widow','run',8,True)+anim('widow','shelter',1))
     return (anim(kind,'idle',1)+anim(kind,'walk',10,True)+anim(kind,'wind',1)+anim(kind,'hit',1)+anim(kind,'hurt',1)+anim(kind,'fall',4)[1:]+(anim(kind,'draw',8)+anim(kind,'loose',5) if kind=='archer' else []))
 
 def gear(i):

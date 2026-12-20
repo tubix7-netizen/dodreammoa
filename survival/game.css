@@ -143,7 +143,7 @@ body.svon nav{display:none}
 .es{display:flex;justify-content:center;gap:5vmin;margin:2vmin 0 3vmin}.es b{display:block;font:700 clamp(17px,5vmin,24px)/1.2 ui-monospace,Menlo,monospace;color:#f4e2b4}.es small{font-size:11px;color:#c0a890}.end.win .es b{color:#3a1408}.end.win .es small{color:#6a3a20}
 .end .bts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 /* 세로 안내 */
-.jsh{position:absolute;left:calc(70px + var(--sl));bottom:calc(60px + var(--sb));width:84px;height:84px;margin:-42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.14);pointer-events:none}
+.jsh{position:absolute;left:0;top:0;width:84px;height:84px;margin:-42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.14);pointer-events:none}
 .stl{display:flex;flex-direction:column;justify-content:center;padding:4px 9px;background:var(--pan);border:1px solid var(--ln);border-radius:4px;min-width:88px;height:44px;box-sizing:border-box}
 .stl b{font-size:12px}.stl b.g{color:#9ad59f}.stl b.y{color:#ffc04a}.stl b.r{color:#ff6a5a}.stl small{font-size:10px;color:var(--tx2);white-space:nowrap}
 
@@ -273,10 +273,9 @@ body.svon nav{display:none}
 #sv.touch .ab button{background:#112022bc;color:#f8e7c7;border-color:#ffe5ac8c}
 #sv.touch .ab button.on,#sv.touch .ab button:active{background:#bc8d42c9}
 #sv.touch .ab .atk{background:#663c20de;border-color:#ffdc95;color:#ffe3a9}
-#sv .jsh{background:#101d2052;border-color:#fff2d982;pointer-events:auto;touch-action:none}
-#sv .jsh i{position:absolute;inset:29%;border-radius:50%;background:#fff1cc78;border:1px solid #ffebbe57;pointer-events:none}
-#sv .jsh:active{background:#101b2378;border-color:#fff2d9aa}
-#sv .jsh:active i{background:#fff5d8c9}
+#sv .jsh[hidden]{display:none}
+#sv .jsh{background:#101b2378;border-color:#fff2d9aa}
+#sv .jsh i{position:absolute;inset:29%;border-radius:50%;background:#fff5d8c9;border:1px solid #ffebbe57;pointer-events:none}
 #sv .end.win{height:100%;width:100%;max-height:none}
 @container (width < 1060px) or (height < 555px){
   #sv .tb{gap:0;padding:2px}

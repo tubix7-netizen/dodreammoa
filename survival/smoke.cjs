@@ -594,6 +594,19 @@ console.log('all combat checks passed');
   testGoods();
   function testStickOnly(){
     reset();PANEL=null;resetControls();
+    const x=CW*.32,y=CH*.39;
+    canvasTouch({pointerId:7},[CW*.73,y]);moveStick(hand.touch,[x,y]);
+    assert(!JS.on&&!IN.jx&&!IN.jy);
+    canvasTouch({pointerId:8},[x,y]);moveStick(hand.touch,[x+5,y-3]);
+    assert(!JS.on&&!hand.touch.moved&&!IN.jx&&!IN.jy);
+    moveStick(hand.touch,[x,y-58]);
+    assert(JS.on&&JS.ox===x&&JS.oy===y&&JS.id===8&&IN.jy===-1);
+    moveStick(hand.touch,[x,y]);assert(!IN.jx&&!IN.jy&&hand.touch.moved);
+    fieldTouchUp({type:"pointerup",pointerId:8});
+    assert(!JS.on&&!hand.touch&&!walkTarget);
+    canvasTouch({pointerId:9},[x,y]);moveStick(hand.touch,[x+50,y]);
+    fieldTouchUp({type:"lostpointercapture",pointerId:9});
+    assert(!JS.on&&!hand.touch&&!IN.jx&&!IN.jy);
     const ground=[sx(53.5,50.5),sy(53.5,50.5)-2*Z];
     worldTap(...ground);assert(!walkTarget);
     worldTap(...ground,walkTo);assert(walkTarget);
@@ -621,9 +634,119 @@ console.log('all combat checks passed');
     finishTask();assert(goodsLive());goodsClear();
     worldTap(...lid);assert(goodsLive()&&!walkTarget);
     resetControls();
-    console.log("Stick-only touch, nearby search, held inputs and desktop walking passed")
+    console.log("Floating stick, dead zone, nearby search, held inputs and desktop walking passed")
   }
   testStickOnly();
+  function testHunters(){
+    let e,n;
+    function fixture(type,d=4){
+      reset("d40");PANEL=null;
+      n={x:63.5+d,y:50.5,id:0,state:"wait",hp:100,hurt:0,fa:0,walk:false};
+      G.ev.camp={crew:[n],log:[],meals:0,expiry:[],stock:{},last:G.T};
+      e=spawnE(type,63.5,50.5);e.fa=e.cd=0;e.wt=100;
+    }
+    function advance(count,until){
+      for(let i=0;i<count;i++){
+        G.T+=.05*GMS;updE(e,.05,hyp(e.x-P.x,e.y-P.y));updFX(.05);
+        if(until&&until())return
+      }
+    }
+    fixture("shade",.7);
+    advance(30,()=>e.contact);assert(e.contact&&e.quarry.who===n);
+    n.y+=1.8;advance(13);assert.equal(n.hp,100);
+    fixture("brute",.9);advance(45);
+    assert(n.hp<100);assert.equal(P.hp,100);assert.notEqual(e.s,"chase");
+    fixture("runner",3);st[I(65,50)]=WALL;advance(45);
+    assert(!e.quarry&&n.hp===100);
+    st[I(65,50)]=0;e.fa=0;advance(35,()=>e.quarry);assert(e.quarry);
+    const observed=e.quarry.x;
+    for(let y=43;y<=57;y++)st[I(65,y)]=WALL;
+    n.x+=2;advance(2);assert.equal(e.quarry.x,observed);
+    advance(50);assert(!e.quarry&&n.hp===100);
+    fixture("archer");advance(65,()=>e.lineX!=null);
+    assert(e.nocking&&e.lineX!=null);n.y+=2;
+    advance(24);assert.equal(n.hp,100);
+    fixture("archer");advance(65,()=>e.lineX!=null);assert(e.nocking);
+    st[I(66,50)]=DOOR;advance(24);assert.equal(n.hp,100);
+    fixture("archer");advance(65,()=>e.shot);
+    assert(e.shot&&FX.some(f=>f.roman===e));assert.equal(n.hp,100);
+    advance(12);assert(n.hp<100);assert.equal(P.hp,100);
+    fixture("archer");advance(65,()=>e.shot);assert(e.shot);
+    const other={...n,x:65.5,id:1};
+    G.ev.camp.crew.push(other);advance(10);
+    assert(other.hp<100);assert.equal(n.hp,100);
+    fixture("archer");advance(65,()=>e.nocking);assert(e.nocking);
+    n.hp=0;advance(4);assert(!e.nocking&&!e.quarry);
+    fixture("shade",.8);advance(40,()=>e.contact);assert(e.contact);
+    hitE(e,1,0,false,"light");advance(1);
+    assert(!e.contact&&!e.quarry&&e.s==="chase");
+    fixture("shade",3);advance(45,()=>e.quarry);assert(e.quarry);
+    noise(62.5,50.5,6);hearNoise();assert(e.quarry&&!e.aw);
+    stealthStone(62.5,50.5);hearNoise();
+    assert(!e.quarry&&e.s==="go"&&e.lured&&!e.aw);
+    fixture("shade",.03);separate();assert(hyp(n.x-e.x,n.y-e.y)>.51);
+    console.log("Civilian perception, pursuit, lost sight, evasion, Roman arrows, interruption and separation passed")
+  }
+  testHunters();
+  function testNeighbours(){
+    let m,e;
+    function meeting(id){
+      reset("d40");PANEL=null;
+      m={x:69.5,y:50.5,id,state:"wait",hp:100,trust:30,step:0,fa:Math.PI};
+      G.ev.camp={crew:[m],last:G.T,log:[],meals:0,expiry:[],stock:{}};
+      e=spawnE("archer",63.5,50.5);e.fa=e.cd=0;e.wt=100;
+      for(let y=51;y<54;y++)st[I(66,y)]=WALL;
+      G.ev.pin={x:m.x,y:m.y,label:settlerTypes[id].name}
+    }
+    function go(seconds){
+      for(let i=0;i<seconds*20;i++){
+        G.T+=.05*GMS;civilianTick(.05,.05*GMS);updEnemies(.05);updFX(.05);
+        assert(!hitsSolid(m.x,m.y,.17))
+      }
+    }
+    // Identical ambush, different experience. A warning carries only a memory.
+    meeting(1);go(2);
+    assert.equal(m.hp,100);assert.equal(m.brain.mode,"hide");
+    assert(!sightOpen(e,hyp(e.x-m.x,e.y-m.y),m));
+    assert.equal(G.ev.pin.y,m.y);assert(m.brain.crouch>.8);
+    meeting(1);
+    let neighbour={...m,id:0,y:m.y-1};
+    G.ev.camp.crew.push(neighbour);
+    go(.15);assert(neighbour.brain.calm>G.T&&!civilianAware(neighbour,e));
+    assert.notEqual(neighbour.brain.danger,e);
+    meeting(0);go(1.4);assert.equal(m.y,50.5);assert(!civilianAware(m,e));
+    go(3.5);assert.equal(m.hp,76);assert(civilianAware(m,e));
+    assert(!civilianAware(m,{t:"shade"}));assert.equal(P.hp,100);
+    const copy=JSON.parse(JSON.stringify(G.ev));
+    assert(civilianAware(copy.camp.crew[0],e));
+    EN=[];P.x=m.x+1;P.y=m.y;give("bandage",1);
+    const count=cnt("bandage");
+    civilianAid(m);assert.equal(P.act.aid,m);
+    P.x+=4;let done=P.act.fn;P.act=null;done();
+    assert.equal(cnt("bandage"),count);assert.equal(m.hp,76);
+    P.x=m.x+1;civilianAid(m);done=P.act.fn;P.act=null;done();
+    assert.equal(m.hp,100);assert.equal(cnt("bandage"),count-1);
+    // No passive damage for standing near an enemy. Surface NPCs stay on
+    // the surface, and a serious wound never deletes a story contact.
+    meeting(2);m.state="home";m.job="work";e.x=m.x-1;
+    settlersWatch(G.ev.camp,m);assert.equal(m.hp,100);
+    m.hp=26;civilianHit(m,e,true);assert.equal(m.hp,5);assert(!civilianTarget(m));
+    caveTop={};assert(!civilianList().length);civilianHit(m,e,true);assert.equal(m.hp,5);
+    caveTop=null;EN=[];go(12);assert(civilianTarget(m));
+    // A detour does not replace a companion's trail. Continue collecting
+    // player footsteps and rejoin after losing the threat.
+    meeting(1);m.state="follow";m.path=[];m.life=profile().deaths||0;
+    P.x=m.x;P.y=m.y-1;G.home=0;BL=[{x0:9,y0:9,x1:17,y1:17}];
+    for(let i=0;i<240;i++){
+      if(i<36)P.y-=.1;
+      if(i===21){assert(civilianBusy(m)&&m.path.length>4);EN=[]}
+      G.T+=.05*GMS;civilianTick(.05,.05*GMS);settlersMarch(m,.05)
+    }
+    assert(!civilianBusy(m)&&hyp(m.x-P.x,m.y-P.y)<1.4);
+    console.log("Resident experience, warnings, shelter, pins, recovery, first aid, cave isolation and escort passed")
+  }
+  testNeighbours();
+
 
 
   function testControls(){
