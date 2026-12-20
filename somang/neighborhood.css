@@ -131,3 +131,25 @@
 .chooseTint .homeArt img,.swapSpot .homeArt img{object-position:center}
 .shelf.tryShop{background:linear-gradient(#fcffdb,#d5f58b);border-color:#4eaa0e;box-shadow:0 2px #286308,inset 0 0 0 .13em white}
 
+/* 여정 카드: the chapter, its four tasks and the step that comes next */
+.questCard{display:grid;justify-items:center;gap:.32em;width:min(92vw,24em);box-sizing:border-box;padding:.45em .6em .55em;font-size:clamp(13px,3.55vw,18px);
+  background:linear-gradient(#fffdf1f2,#fff1cdf2);border:.13em solid #e2a643;border-radius:1.1em;box-shadow:0 .16em 0 #a5581a,0 .3em .5em #5a2c0a4d;color:#6a330e}
+.questCard .qcTop{display:flex;align-items:center;gap:.5em;width:100%;justify-content:space-between;line-height:1.2}
+.questCard .qcTop b{font-weight:1000;font-size:1.02em;white-space:nowrap}
+.qcTasks{display:flex;gap:.22em}
+.qcTasks i{width:.72em;height:.72em;border-radius:50%;background:#ead7b0;box-shadow:inset 0 0 0 .1em #d1b27c}
+.qcTasks i.done{background:#5cb83a;box-shadow:inset 0 0 0 .1em #3f8f26}
+.qcTasks i.now{background:#ffcf3d;box-shadow:0 0 0 .14em #fff3,0 0 .4em #ffb31a;animation:qcPulse 1.3s ease-in-out infinite}
+@keyframes qcPulse{50%{transform:scale(1.25)}}
+.qcLetters{display:flex;align-items:center;gap:.2em;font-weight:900;font-size:.86em;color:#a2541a;white-space:nowrap}
+.qcLetters img{width:1.3em;height:1.3em;object-fit:contain}
+.qcLoop{display:flex;align-items:center;gap:0;margin:0;padding:0;list-style:none;font-size:.86em;font-weight:900}
+.qcLoop li{padding:.18em .55em;border-radius:1em;background:#f1e2c2;color:#9b7a52;white-space:nowrap}
+.qcLoop li{position:relative}.qcLoop li+li{margin-left:.95em}
+.qcLoop li+li::before{content:"→";position:absolute;left:-1.05em;top:50%;translate:0 -50%;color:#c59a5c}
+.qcLoop li.done{background:#dff1cf;color:#3f7d22}
+.qcLoop li.done::after{content:" ✓"}
+.qcLoop li.now{background:linear-gradient(#ffe174,#ffc23b);color:#6a2f00;box-shadow:0 .08em 0 #b8650f}
+.questCard .mission{max-width:100%;font-size:1.05em}
+.questCard .mission small{background:#7cd04f;color:#103d06}
+@media (prefers-reduced-motion:reduce){.qcTasks i.now{animation:none}}

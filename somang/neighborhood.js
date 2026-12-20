@@ -19,7 +19,8 @@
    confirm:['여기에 놓을까요?','아래 초록 버튼을 누르면 배치돼요. 마을에서 다시 누르면 언제든 옮길 수 있어요.'],
    income:['수입을 받았어요!','쌓인 코인을 한 번에 받았어요. 가게를 누르면 더 크게 키울 수 있고 위쪽 코인을 누르면 수입 내역을 볼 수 있어요.'],
    unlock:['두 번째 가게를 열어 봐요','방긋 꽃집이 열렸어요! 아래 꾸미기에서 가게를 고르고, 꽃집을 눌러 자리를 정해 주세요.'],
-   stamp:['숨은 우표','다리 양옆과 마을 곳곳에 우표가 숨어 있어요. 이 마을의 세 장을 모두 모으면 망치를 받아요.']
+   stamp:['숨은 우표','다리 양옆과 마을 곳곳에 우표가 숨어 있어요. 이 마을의 세 장을 모두 모으면 망치를 받아요.'],
+   loop:['한 장은 이렇게 흘러가요','친구의 부탁을 듣고 → 퍼즐로 해결하고 → 받은 별로 마을을 고쳐요. 네 번 하면 복 편지 한 통! 열두 통을 모아 별빛 고원 잔치에 가요. 아래 여정 카드가 지금 단계를 알려 줘요.']
  };
  function run({trip,state,save,world,life,guide,cam,screen,dock,panel,btn,ok,img,coin,cash,spot,modal,dismiss,home,frameTalk,tip,quiet,celebrate,sound,signal}){
    const {current,chapter,region,regions,task,dArt}=trip;
@@ -76,7 +77,18 @@
      const what=!active()?regions[region()]+' 돌아가기':s==='hunt'?search[d]+' 찾기 '+state.quiz.length+'/'+(d?3:1)
        :s==='quest'?(state.round?'퍼즐 이어하기':task(k).name):s==='ready'?task(k).action+' · 별 1개':s==='travel'?regions[d+1]+' 가기'
        :s==='final'?'잔치 다시 보기':s==='opening'?friend+' 만나기':friend+'의 이야기';
-     return btn('meet',img('guide'+region())+'<small>'+(n+1)+'장</small><span>'+what+'</span>','mission');
+     const go=btn('meet',img('guide'+region())+'<small>지금 할 일</small><span>'+what+'</span>','mission');
+     if(!active()||s==='final')return go;
+     // The journey card: where this chapter stands and which step comes next.
+     // One task is always: hear the request, solve the puzzle, rebuild with the star.
+     const finished=['result','award','ending'].includes(s),travel=s==='travel';
+     const step=travel||finished?3:s==='ready'?2:s==='quest'?1:0;
+     const j=k%4,letters=Math.min(12,trip.cleared?trip.cleared():Math.floor(state.done/4));
+     const dots=[0,1,2,3].map(i=>'<i class="'+(i<j||i===j&&(finished||travel)?'done':i===j?'now':'')+'"></i>').join('');
+     const loop=['부탁 듣기','퍼즐 풀기','별로 고치기'].map((label,i)=>'<li class="'+(i<step?'done':i===step?'now':'')+'">'+label+'</li>').join('');
+     return '<section class="questCard" aria-label="여정 카드"><div class="qcTop"><b>'+(n+1)+'장 · '+regions[d]+'</b>'+
+       '<span class="qcTasks" aria-label="이 장의 일 '+(j+1)+' / 4">'+dots+'</span><span class="qcLetters">'+img('p1')+'복 편지 '+letters+'/12</span></div>'+
+       '<ol class="qcLoop">'+loop+'</ol>'+go+'</section>';
    }
    function mark(op,index,cl,x,y,w,label,body,z){
      return '<button class="neigh '+cl+'" style="'+spot(x,y,w,z)+'" data-park="'+op+'" data-pick="'+index+'" aria-label="'+label+'">'+body+'</button>';
@@ -137,6 +149,7 @@
        lesson('hunt');
      }else if(needs('first')){cam.near(guide);lesson('first')}
      else if(state.town.wins&&!state.town.shops.some(s=>s?.id===1)&&needs('unlock'))lesson('unlock');
+     else if(needs('loop')&&['opening','quest','ready'].includes(state.phase))lesson('loop');
      else if(needs('walk')&&state.done>=2)lesson('walk');
      else if(needs('friend')&&state.done>=3)lesson('friend');
    }

@@ -32,7 +32,7 @@ function dressBoard(r){
 const figure=c=>'gem-'+palette[c], nameOf=c=>materials[palette[c]];
 const ground=()=>round.k<36?'mud':'ice';
 const task=k=>stories[Math.floor(k/4)].tasks[k%4];
-const fresh={done:0,phase:'opening',built:{},sound:true,music:false,hints:true,shaking:true,round:null,scene:'plaza',best:0,quiz:[],stars:0,choices:{}};
+const fresh={done:0,phase:'opening',built:{},sound:true,music:true,hints:true,shaking:true,round:null,scene:'plaza',best:0,quiz:[],stars:0,choices:{}};
 const recent=library.slots.filter(Boolean).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0];
 const prefs={};
 for(const key of ['music','hints','sound','shaking'])prefs[key]=recent?.[key]??fresh[key];
@@ -774,7 +774,7 @@ function showSquare(reward=null){
  game.dataset.view='plaza';game.dataset.area=state.area;
  $('note').classList.remove('show');close();save();
  Plaza.enter({state,save,sound,quiet:reduced,order:beginOrder,settings,celebrate,reward,
-   trip:{names,regions,supplies,current,chapter,region,task,dArt,map,book,diary,fruits,playMail,help,begin,prize,mini,
+   trip:{names,regions,supplies,current,chapter,cleared,region,task,dArt,map,book,diary,fruits,playMail,help,begin,prize,mini,
      depart,finishMovie:()=>showScene(3),chooseReplay}});
 }
 function fruits(){
@@ -957,6 +957,9 @@ $('squares').innerHTML='<i></i>'.repeat(49);
 $('lights').innerHTML=Array.from({length:18},(_,i)=>'<i class="mote" style="top:'+(44+Math.random()*61)+'%;left:'+(Math.random()*100)+'%;animation-delay:'+(-i*.8)+'s;animation-duration:'+(4+Math.random()*6)+'s"></i>').join('');
 DreamTitle.mount({library,regions,settings:prefs,start(record,overrides){
  state={...fresh,...prefs,built:{},choices:{},quiz:[],lessons:{},...record,...overrides};
+ // Background music used to start switched off. Turn it on once for every
+ // journey now that the village has its own music; the switch still works.
+ if(!state.bgmOn){state.bgmOn=true;if(overrides?.sound!==false)state.music=true}
  const starting=!state.town;
  const square=Market.ensure(state);
  Festival.ensure(square);Buddies.ensure(square);Landmarks.ensure(square);

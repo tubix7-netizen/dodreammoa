@@ -48,7 +48,7 @@
    const halt=greet();
    let soundOverride=null,starting=false;
    const sound=on=>{
-     speaker.setAttribute('aria-pressed',String(on));Sounds.settings(on,false);
+     speaker.setAttribute('aria-pressed',String(on));Sounds.scene('town',0);Sounds.settings(on,on);
    };
    sound(!!(settings.sound||settings.music));
    speaker.onclick=()=>{
