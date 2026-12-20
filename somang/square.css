@@ -1,9 +1,11 @@
 /* One continuous playfield. Controls stay in screen coordinates when the town moves. */
 #game[data-view=plaza]>:is(#village,#world,#play,header){display:none}
 #plaza{position:absolute;inset:0;isolation:isolate;background:radial-gradient(#9eebff,#51d5f0);--p:clamp(16px,min(4.25vw,2.52dvh),25px);font-size:var(--p);letter-spacing:-.035em;line-height:1.22;color:#6d3011;font-weight:850}
-.parkStage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:linear-gradient(180deg,#78deea,#2cbac8 44%,#68e5fc)}
+.parkStage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:pointer;user-select:none;-webkit-touch-callout:none;background:linear-gradient(180deg,#78deea,#2cbac8 44%,#68e5fc)}
 .parkStage:before{content:"";position:absolute;inset:-2%;background:url(art/squarepark.webp) center/cover;filter:blur(10px) saturate(.92);opacity:.65}
-.parkStage:active{cursor:grabbing}
+.parkStage img{-webkit-user-drag:none}
+#plaza:is([data-mode=placing],[data-mode=photo]) .parkStage{cursor:grab}
+#plaza:is([data-mode=placing],[data-mode=photo]) .parkStage:active{cursor:grabbing}
 #parkWorld{position:absolute;top:0;left:0;aspect-ratio:1;transform-origin:0 0;will-change:transform;isolation:isolate}
 #parkWorld:before{content:'';position:absolute;inset:0 -50%;background:url(art/squarepark.webp) center/100% 100%;z-index:-1;pointer-events:none}
 .zoomedOut #parkWorld:before{border-radius:4%;inset:0;background-size:200% 100%;outline:3px solid #ffefad;box-shadow:0 .45em 1.6em #163a2469}

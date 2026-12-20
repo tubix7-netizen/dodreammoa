@@ -28,9 +28,17 @@
 .sideIcon{width:2.96em;aspect-ratio:1;position:relative;background:linear-gradient(#fff7c2,#ffcb61);box-shadow:0 .16em #823909,0 .25em .2em #6e400669,inset 0 0 0 .115em #fff8bd;border:.14em solid #a8570b;border-radius:50%;display:grid;place-items:center}
 .sideIcon img{width:100%;height:100%;position:absolute;top:-12%;object-fit:contain;filter:drop-shadow(0 .12em .05em #6a360854)}
 .sideIcon small{position:absolute;white-space:nowrap;top:70%;font-size:.81em;color:#fffefb;background:#874314;padding:.21em .53em;border-radius:.62em;border:1px solid #ffc348;line-height:1.07}
-#joybase{position:absolute;left:max(3.4vw,env(safe-area-inset-left));bottom:calc(var(--foot) + 6dvh);touch-action:none;width:clamp(74px,11dvh,128px);aspect-ratio:1;border:3px solid #fffde9af;border-radius:50%;background:radial-gradient(circle,#6d430a1a,#5a320f52);box-shadow:0 2px 3px #40210d52,inset 0 4px 6px #57330b59;display:grid;place-items:center;opacity:.82}
-#joybase i{width:51%;aspect-ratio:1;background:radial-gradient(circle at 40% 24%,white,#fff4ad 25%,#ffb742 68%,#e8771d);box-shadow:0 .23em #824709,0 .3em .2em #743d0a79,inset 0 0 0 .15em #fff9ce;border:.1em solid #ac510b;border-radius:50%}
-#joybase:active{opacity:1}
+/* The thumb ring appears at the first movement, never over a tap target. */
+#joybase{position:absolute;left:0;top:0;z-index:7;pointer-events:none;width:98px;aspect-ratio:1;border:2.5px solid #fffef3df;border-radius:50%;background:radial-gradient(circle,#164d6338 34%,#0f584f60 74%);box-shadow:0 2px 8px #12332f59,inset 0 2px 5px #174d563d;display:grid;place-items:center;opacity:0;transition:opacity .13s ease-out}
+#joybase.held{opacity:1;transition-duration:.055s}
+#joybase:before{content:"";position:absolute;width:5px;height:5px;border-radius:50%;box-shadow:0 -38px #ffffffbd,0 38px #ffffffbd,-38px 0 #ffffffbd,38px 0 #ffffffbd}
+#joybase i{width:43px;aspect-ratio:1;background:radial-gradient(circle at 38% 25%,white,#fff4ad 21%,#ffbd43 62%,#f18329);box-shadow:0 3px #8848118a,0 4px 9px #77360660,inset 0 0 0 3px #fff9ce;border:1.5px solid #ac510b;border-radius:50%}
+.parkEdge{display:none}
+#plaza:is([data-mode=home],[data-mode=catalog]) .parkEdge{display:block;position:absolute;inset:100% -50% auto;height:16%;background:var(--landscape) center bottom/100% 625%;transform:scaleY(-1);filter:var(--sky-ground,none);pointer-events:none;z-index:-1}
+#plaza:is([data-mode=home],[data-mode=catalog]) .parkEdge.north{inset:auto -50% 100%;background-position:center top}
+#plaza:is([data-mode=home],[data-mode=catalog]) .zoomedOut .parkEdge{display:none}
+.walkMark{position:absolute;pointer-events:none;translate:-50% -50%;width:clamp(25px,5%,56px);aspect-ratio:2.1;border:2px solid #fffceb;box-shadow:0 0 0 2px #fcb329,0 2px 9px #864012a8,inset 0 0 5px #ffb624;border-radius:50%;background:#ffdb5159}
+.walkMark::after{content:"";position:absolute;left:50%;bottom:36%;translate:-50% 0;width:57%;aspect-ratio:1;background:url(art/tile1.webp) center/contain no-repeat;filter:drop-shadow(0 2px 1px #98581866)}
 .mission{display:flex;align-items:center;gap:.38em;padding:.32em 1.05em .37em .19em;border:.13em solid #ffd765;border-radius:2em;box-shadow:0 .16em .05em #5a2706,0 .25em .24em #65390969;background:linear-gradient(#934c22,#61300e);color:#fffbe6;line-height:1.2;font-size:.99em;max-width:91vw}
 .mission small{border-radius:1em;background:#ffdb68;color:#713108;padding:.18em .45em;font-size:.85em;white-space:nowrap}
 .mission img{height:2.68em;width:2.68em;object-fit:contain;margin:-1.05em -.12em -.55em -.54em;filter:drop-shadow(0 2px 1px #4420036b)}
@@ -45,7 +53,7 @@
 #teachTown[data-step=hunt],#teachTown[data-step=first]{top:calc(var(--safe) + 8.65dvh)}
 #teachTown[data-step=income],#teachTown[data-step=confirm],#teachTown[data-step=place],#teachTown[data-step=move]{top:calc(var(--safe) + 9dvh)}
 #plaza:not([data-mode=home]) .sideBooks{display:none}
-#plaza :is(.parkActions,.placeBar,.parkZoom) .tutorialTarget,#joybase.tutorialTarget{outline:.2em solid #fff;outline-offset:.16em;animation:gentlePoint 1.3s ease infinite}
+#plaza :is(.parkActions,.placeBar,.parkZoom) .tutorialTarget{outline:.2em solid #fff;outline-offset:.16em;animation:gentlePoint 1.3s ease infinite}
 @keyframes gentlePoint{50%{filter:drop-shadow(0 0 .42em #ffb90e);scale:1.05}}
 @keyframes appearLearn{0%{scale:.91;opacity:0}}
 .instruction{display:flex;align-items:center;text-align:left;color:#305611;margin:.53em 0 .22em;background:#eff7ce;border-radius:.84em;font-size:.9em;padding:.39em .65em .46em .25em;line-height:1.43;gap:.29em;font-weight:800;word-break:keep-all}
@@ -76,7 +84,6 @@
 .swapSpot{width:100%;font-size:1.05em}
 .swapSpot:nth-child(4n+2){margin-right:.28em}
 @media(max-aspect-ratio:1/1){
- #joybase{bottom:calc(var(--foot) + 21dvh);width:clamp(61px,18vw,94px)}
  .sideBooks{font-size:.9em}
  .mission{font-size:clamp(14px,3.97vw,20px)}
  #parkDock{gap:1.04em}
@@ -99,7 +106,6 @@
 }
 @media(max-height:520px) and (orientation:landscape){
  #parkDock{font-size:13px;gap:.76em}
- #joybase{width:65px}
  #teachTown{width:32vw;top:calc(var(--safe) + 16dvh)!important}
  #plaza:has(#teachTown:not([hidden])) .sideBooks{display:none}
  .talkPanel .chooseTint{width:3.1em}

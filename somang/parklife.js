@@ -338,17 +338,51 @@
      if(previous!==Math.floor(dream.walk*2))kickDust(x,y,previous%2?1:-1);
      place(dream,x,y);
    }
+   // If a nearly straight approach grazes a bridge entrance or a shop
+   // corner, guide the feet to its edge one step at a time. A deliberate
+   // diagonal still slides along the bank in the player's chosen direction.
+   function cornerStep(from,x,y,dx,dy){
+     const across=Math.abs(dx)>Math.abs(dy)*3;
+     if(!across&&Math.abs(dy)<=Math.abs(dx)*3)return false;
+     const wall=walls.find(w=>inside(x,y,w));
+     if(!wall)return false;
+     const [l,r,t,b]=wall,river=banks.includes(wall);
+     if(river&&!across)return false;
+     const pos=across?from[1]:from[0],low=across?t:l,high=across?b:r;
+     const edge=pos-low<high-pos?low:high;
+     if(Math.abs(edge-pos)>(river?6:3.5))return false;
+     const speed=Math.hypot(dx,dy);
+     const nudge=pos+clamp(edge-pos,-speed,speed);
+     const point=across?[from[0],nudge]:[nudge,from[1]];
+     if(pos===nudge||!clear(from,point,walls))return false;
+     stride(...point);
+     return true;
+   }
    function walkBy(dx,dy){
      if(ended||paused||!Number.isFinite(dx)||!Number.isFinite(dy)||!(dx||dy))return;
      if(!manualUntil){cancel();hide(dream)}
      const a=dream,from=[a.x,a.y],x=clamp(a.x+dx,-44,144),y=clamp(a.y+dy,13,87);
-     // Allow sliding along a wall without cutting through its corner.
+     if(x===a.x&&y===a.y)return;
      if(clear(from,[x,y],walls))stride(x,y);
-     else if(x!==a.x&&clear(from,[x,a.y],walls))stride(x,a.y);
-     else if(y!==a.y&&clear(from,[a.x,y],walls))stride(a.x,y);
-     else return;
+     else if(!cornerStep(from,x,y,dx,dy)){
+       if(x!==a.x&&clear(from,[x,a.y],walls))stride(x,a.y);
+       else if(y!==a.y&&clear(from,[a.x,y],walls))stride(a.x,y);
+       else return;
+     }
      manualUntil=clock+.081;
      onMove(a.x,a.y,true);
+   }
+   function walkTo(x,y){
+     if(!move(x,y,false))return;
+     if(quiet()||!dream.canvas.animate)return;
+     const [u,v]=dream.journey.path.at(-1);
+     const mark=document.createElement('i');
+     mark.className='walkMark';mark.setAttribute('aria-hidden','true');
+     mark.style.left=u+'%';mark.style.top=v+'%';mark.style.zIndex=Math.round(v*2)-1;
+     world.append(mark);puffs.add(mark);
+     const pulse=mark.animate([{scale:'.38',opacity:.5},{scale:'1',opacity:1,offset:.31},
+       {scale:'.9',opacity:1,offset:.56},{scale:'1.35',opacity:0}],{duration:630,easing:'ease-out'});
+     pulse.onfinish=pulse.oncancel=()=>{mark.remove();puffs.delete(mark)};
    }
    function walk(dt){
      const a=dream,w=a.journey;
@@ -446,7 +480,7 @@
    raf=requestAnimationFrame(frame);
    return {
      visit:(x,y,callback,faceDir)=>move(x,y,false,callback,faceDir),
-     meet,cancel,walkBy,guideTo,drum,
+     meet,cancel,walkBy,walkTo,guideTo,drum,
      pause:value=>{paused=!!value},
      position:()=>[dream.x,dream.y],
      celebrate:(x,y)=>move(x,y,true),

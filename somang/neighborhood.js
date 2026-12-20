@@ -8,8 +8,8 @@
  const stamps=[[-24,71],[85,11],[124,48]];
  const lessons={
    first:['드림이와 첫 산책','느낌표가 뜬 친구를 톡 눌러 봐요. 드림이가 쫑쫑 걸어가서 이야기를 들어요.'],
-   walk:['내가 직접 움직여요','잔디를 톡 누르거나 왼쪽 스틱을 밀어 보세요. 화면을 끌면 다리 건너까지 보여요.'],
-   camera:['마을을 한눈에','한 손가락으로 끌어 둘러보고 두 손가락으로 벌려 보세요. 네 모서리 버튼을 다시 누르면 가까이 보여요.'],
+   walk:['쫑쫑, 어디로 가 볼까?','왼쪽이든 오른쪽이든 꾹 누르고 밀어 봐요. 살짝 밀면 사뿐사뿐, 쭉 밀면 쪼르르! 손을 떼면 멈춰요.'],
+   camera:['마을을 한눈에','두 손가락으로 오므리거나 벌려 보세요. 네 모서리 버튼을 한 번 더 누르면 드림이 곁으로 돌아와요.'],
    hunt:['반짝이는 단서를 찾아요','반짝이는 물건을 눌러요. 드림이가 그곳에 닿으면 주워요. 안 보이면 아래 찾기 버튼을 눌러요.'],
    friend:['친구의 주문','하트가 뜬 손님을 찾아가요. 아래 주문 퍼즐을 누르면 드림이가 손님을 직접 찾아가요.'],
    catalog:['꾸미기 가게','옆으로 밀어 구경해요. 마음에 드는 장식을 누르고 빈자리를 고르면 돼요. 벤치를 놓으면 친구가 앉아서 쉬어요.'],
@@ -27,7 +27,7 @@
    const marks=(state.stamps??={})[d]??=[];
    const coach=screen.querySelector('#teachTown'),stick=screen.querySelector('#joybase');
    const $=q=>screen.querySelector(q);
-   const keyed=id=>'town_'+id;
+   const keyed=id=>'town_'+(id==='walk'?'free_walk':id);
    const needs=id=>!state.firstWalk&&!state.firstShop&&!state.lessons.off&&!state.lessons[keyed(id)];
    function acted(id){
      if(!needs(id))return;
@@ -46,7 +46,7 @@
      clear();
      if(!needs(id)||!panel.hidden)return;
      const [title,text]=lessons[id];
-     const mark={first:'.hostFriend',hunt:'.shiny',friend:'[data-park=order]',unlock:'[data-park=catalog]',confirm:'[data-park=confirm]',walk:'#joybase',camera:'#parkFit'}[id];
+     const mark={first:'.hostFriend',hunt:'.shiny',friend:'[data-park=order]',unlock:'[data-park=catalog]',confirm:'[data-park=confirm]',camera:'#parkFit'}[id];
      if(mark)$(mark)?.classList.add('tutorialTarget');
      coach.dataset.step=id;
      coach.innerHTML=img('dream')+'<div><b>'+title+'</b><p>'+text+'</p></div>'+btn('learnClose','×','closeCoach','','이 안내 닫기');
@@ -54,10 +54,8 @@
      if(!['first','hunt','walk','friend','unlock'].includes(id))acted(id);
    }
    function walked(){
-     if(!coach.hidden||needs('walk')){
-       if(!coach.hidden&&coach.dataset.step==='walk')acted('walk');
-       clear();
-     }
+     if(!coach.hidden&&coach.dataset.step==='walk')acted('walk');
+     if(!state.firstWalk&&!coach.hidden)clear();
    }
    function quest(){
      state.quiz=[];state.phase='quest';save();home();talk();
@@ -66,15 +64,15 @@
      const k=current(),s=state.phase,n=chapter();
      if(state.firstWalk){
        const [title,line,action]={
-         opening:['우체부 드림이의 첫 배달','밤마다 산길을 밝혀 주느라 잔치에 못 온 친구가 있어. 그 친구에게 줄 초대장이 바람에 날아갔어!','몽실이 만나기'],
-         hunt:['딸랑, 딸랑!','이 소리 들려? 반짝이는 방울을 눌러 봐.','방울 주우러 가기'],
-         quest:['솔이의 흔적','방울 옆에 하얀 털이 있어! 몽실이에게 보여 주자.','몽실이에게 가기'],
-         ready:['길을 찾았어!','퍼즐로 얻은 별로 이정표를 다시 세우자.','이정표 세우러 가기'],
-         result:['개울가의 발자국','몽실이가 발자국을 발견했대!','몽실이 이야기 듣기']
+         opening:['드림이의 첫 배달','산길을 밝혀 주는 친구의 초대장이 휘리릭! 잔디를 꾹 밀어 걷거나 몽실이를 톡 눌러 봐.','몽실이 만나기'],
+         hunt:['딸랑, 딸랑!','풀잎 사이로 금빛이 반짝! 저 작은 방울을 톡 눌러 봐.','방울 주우러 가기'],
+         quest:['솔이의 흔적','방울에 보송보송한 털 한 올이 콕! 몽실이에게 보여 주자.','몽실이에게 가기'],
+         ready:['길을 찾았어!','반짝별로 이정표를 세우면 두리랑 솔이가 멀리서도 볼 수 있을 거야!','이정표 세우러 가기'],
+         result:['개울가의 발자국','작은 발자국이 두 줄로 콩콩콩! 몽실이가 뭘 봤나 봐.','몽실이 이야기 듣기']
        }[s];
        return '<section class="oneStep"><div>'+img('dream')+'<p><b>'+title+'</b>'+line+'</p></div>'+ok('meet',action)+'</section>';
      }
-     if(state.firstShop)return '<section class="oneStep"><div>'+img('goods0')+'<p><b>딸기 빵집의 첫 손님</b><span id="shopHint">모찌가 빵을 사러 왔어! 가게에서 어떻게 주문하는지 같이 볼까?</span></p></div><button class="action grass" data-park="take" id="takeCoins" disabled>모찌가 오는 중…</button></section>';
+     if(state.firstShop)return '<section class="oneStep"><div>'+img('goods0')+'<p><b>딸기 빵집의 첫 손님</b><span id="shopHint">킁킁, 딸기 냄새를 따라 모찌가 왔어! 우리 빵집 첫 손님이야.</span></p></div><button class="action grass" data-park="take" id="takeCoins" disabled>모찌가 오는 중…</button></section>';
      const what=!active()?regions[region()]+' 돌아가기':s==='hunt'?search[d]+' 찾기 '+state.quiz.length+'/'+(d?3:1)
        :s==='quest'?(state.round?'퍼즐 이어하기':task(k).name):s==='ready'?task(k).action+' · 별 1개':s==='travel'?regions[d+1]+' 가기'
        :s==='final'?'잔치 다시 보기':s==='opening'?friend+' 만나기':friend+'의 이야기';
@@ -188,14 +186,14 @@
        chat(friend,['두리랑 솔이가 네 걸음걸이를 흉내 내더라. 폴짝폴짝!','돛을 펼치니까 네 초록 스카프처럼 펄럭이더라.','발자국이 찍힌 빵이야. 드림이 모양 틀로 구웠어!','밤에 반짝이는 불빛은 우리 친구들 집이야.'][d],ok('cancelPanel','더 둘러보기')+ok('diary','여행 일지','','blue'));return;
      }
      if(state.firstWalk&&phase==='opening'){
-       chat('몽실', '드림아! 내 동생 두리랑 솔이가 네 초대장을 쫓아갔어. 딸랑! 방금 솔이의 방울 소리 들었어?',ok('intro','응, 같이 찾자!'));
+       chat('몽실', '드림아! 내 동생 두리랑 솔이가 초대장을 잡으러 폴짝 뛰어갔어. 쉿, 딸랑딸랑… 솔이 목에 달아 준 방울 소리야!',ok('intro','응, 같이 찾자!'));
      }else if(state.firstWalk&&phase==='quest'){
-       chat('몽실', '솔이 방울이 맞아! 저기 이정표 앞을 좀 봐. 나뭇가지랑 잎을 치우면 발자국이 보일지도 몰라.',ok('startStory',state.round?'퍼즐 이어하기':'퍼즐로 길 치우기'));
+       chat('몽실', '이 꼬불꼬불한 털, 우리 솔이 맞네! 이정표 앞에 쌓인 잎을 같이 치워 볼래? 조그만 발자국이 보일 거야.',ok('startStory',state.round?'퍼즐 이어하기':'퍼즐로 길 치우기'));
      }else if(state.firstWalk&&phase==='ready'){
        modal('발자국을 찾았어!', '<div class="firstSign">'+building(0,0)+'</div><p>별 하나와 '+(state.lastPrize?.coins||90)+'코인을 받았어! 별로 이정표를 다시 세우자.</p>',ok('build',img('tile1')+' 이정표 세우기'));
        frameTalk(life.position());
      }else if(state.firstWalk&&phase==='result'){
-       chat('몽실','두리랑 솔이가 개울 쪽으로 갔어! 빵집에 온 모찌가 뭔가 봤을지도 몰라. 물어보러 가자!',ok('bakery','빵집으로 가기'));
+       chat('몽실','발자국이 개울 쪽으로 이어져! 아, 저기 빵집에 모찌가 왔어. 모찌 귀는 아주 작은 소리도 쏙쏙 듣거든!',ok('bakery','빵집으로 가기'));
      }else if(phase==='opening'){
        const go=[search[d]+' 찾기','엽서 맞추기','신호 따라 하기'][n%3];
        chat(friend+' · '+(n+1)+'장',s.opening+inline('opening','친구의 부탁을 들어 볼까요? 아래 초록 버튼을 누르면 첫 단서를 찾아 나서요.'),ok('intro',go));
@@ -214,7 +212,7 @@
        frameTalk(life.position());
      }else if(phase==='result'){
        if(state.done===3){
-         chat(friend,m.result+'<div class="pairLine"><div class="pairIcon"><span class="littleLamb"><i></i></span><span class="littleLamb lamb1"><i></i></span></div>이제 메뉴에서 아기 양들과 산책할 수 있어요.</div>',ok('next','다음 부탁'));
+         chat(friend,m.result+'<div class="pairLine"><div class="pairIcon"><span class="littleLamb"><i></i></span><span class="littleLamb lamb1"><i></i></span></div>두리랑 솔이가 쫑쫑 따라와요! 메뉴에서 같이 산책해요.</div>',ok('next','다음 부탁'));
        }else if(state.done%4===2){
          const choices=globalThis.replies[n].map(([line],i)=>ok('reply',line,i,i?'blue':'grass')).join('');
          chat(friend,m.result+reply('뭐라고 대답할까?')+inline('reply','마음에 드는 대답을 골라요. 나눈 이야기는 화면 위 마을 이름을 눌러 여행 일지에서 다시 볼 수 있어요.'),choices);
@@ -343,51 +341,65 @@
        default:return false;
      }
    }
+   // The stage owns pointer capture. This layer only turns a thumb vector
+   // or held keys into a speed, so both hands have identical movement.
    const pressed=new Set(),opts={signal};
-   let raf,dx=0,dy=0,then=0,pointer=null;
-   const allowed=()=>!state.firstWalk&&!state.firstShop&&!document.querySelector('dialog[open]')&&panel.hidden&&screen.dataset.mode==='home';
+   let raf=0,dx=0,dy=0,then=0,anchor=null;
+   const allowed=()=>!signal.aborted&&!state.firstShop&&!document.hidden&&panel.hidden&&
+     screen.dataset.mode==='home'&&!document.querySelector('dialog[open]');
    function step(now){
      raf=0;
-     if(signal.aborted||!allowed()){reset();return}
-     let x=dx+Number(pressed.has('arrowright')||pressed.has('d'))-Number(pressed.has('arrowleft')||pressed.has('a'));
-     let y=dy+Number(pressed.has('arrowdown')||pressed.has('s'))-Number(pressed.has('arrowup')||pressed.has('w'));
-     const len=Math.max(1,Math.hypot(x,y));
+     if(!allowed()){release();return}
+     const x=dx+Number(pressed.has('arrowright')||pressed.has('d'))-Number(pressed.has('arrowleft')||pressed.has('a'));
+     const y=dy+Number(pressed.has('arrowdown')||pressed.has('s'))-Number(pressed.has('arrowup')||pressed.has('w'));
      if(x||y){
-       const distance=25*Math.min(.06,then?(now-then)/1000:.02);
-       life.walkBy(x*distance/len,y*distance/len);
+       const dt=then?Math.max(0,Math.min(.05,(now-then)/1000)):1/60;
+       const distance=34*dt/Math.max(1,Math.hypot(x,y));
+       life.walkBy(x*distance,y*distance);
      }
      then=now;
-     if(pointer!=null||pressed.size)raf=requestAnimationFrame(step);else then=0;
+     if(anchor||pressed.size)raf=requestAnimationFrame(step);else then=0;
    }
-   function reset(){
-     pressed.clear();pointer=null;dx=dy=then=0;
-     stick.firstChild.style.transform='';cancelAnimationFrame(raf);raf=0;
+   function release(){
+     pressed.clear();anchor=null;dx=dy=then=0;
+     stick.classList.remove('held');
+     cancelAnimationFrame(raf);raf=0;
    }
-   function steer(e){
-     if(e.pointerId!==pointer)return;
-     const r=stick.getBoundingClientRect(),range=r.width*.34;
-     const a=e.clientX-r.left-r.width/2,b=e.clientY-r.top-r.height/2;
-     const len=Math.max(Math.hypot(a,b),range);
-     dx=a/len;dy=b/len;
-     stick.firstChild.style.transform='translate('+dx*range+'px,'+dy*range+'px)';
+   function steer(origin,point){
+     if(!allowed()){release();return}
+     if(!anchor){
+       anchor=origin.slice();
+       walked();acted('walk');stick.classList.add('held');
+     }
+     // Let the base follow an overextended thumb. A reversal takes the
+     // same short distance even after a long swipe across the screen.
+     const range=42;
+     const a=point[0]-anchor[0],b=point[1]-anchor[1];
+     const r=Math.hypot(a,b),u=a/(r||1),v=b/(r||1);
+     if(r>range){
+       anchor[0]=point[0]-range*u;anchor[1]=point[1]-range*v;
+     }
+     const power=Math.max(0,Math.min(1,(r-4)/(range-4)));
+     dx=power*u;dy=power*v;
+     stick.style.transform='translate3d('+anchor[0]+'px,'+anchor[1]+'px,0) translate(-50%,-50%)';
+     const travel=Math.min(r,range);
+     stick.firstChild.style.transform='translate3d('+(u*travel)+'px,'+(v*travel)+'px,0)';
      if(!raf)raf=requestAnimationFrame(step);
    }
-   stick.addEventListener('pointerdown',e=>{
-     if(!allowed())return;
-     pointer=e.pointerId;stick.setPointerCapture(pointer);walked();steer(e);
-   },opts);
-   stick.addEventListener('pointermove',steer,opts);
-   for(const key of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(key,e=>{if(e.pointerId===pointer)reset()},opts);
-   window.addEventListener('blur',reset,opts);
+   window.addEventListener('blur',release,opts);
+   window.addEventListener('pagehide',release,opts);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)release()},opts);
    document.addEventListener('keydown',e=>{
      if(e.ctrlKey||e.altKey||e.metaKey||!allowed())return;
      const k=e.key.toLowerCase();
      if(k==='e'){if(!e.repeat)meet();return}
      if(!['arrowup','arrowdown','arrowright','arrowleft','w','s','d','a'].includes(k))return;
-     e.preventDefault();pressed.add(k);walked();if(!raf)raf=requestAnimationFrame(step);
+     e.preventDefault();
+     if(!pressed.size&&$('#parkFit')?.getAttribute('aria-pressed')==='true')cam.toggle(false);
+     pressed.add(k);walked();if(!raf)raf=requestAnimationFrame(step);
    },opts);
    document.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()),opts);
-   return {meet,quest,resume,home:render,mission,clear,walked,inline,lesson,acted,click,stop(){reset();clearTimeout(timer)}};
+   return {meet,quest,resume,home:render,mission,clear,walked,inline,lesson,acted,click,allowed,steer,release,stop(){release();clearTimeout(timer)}};
  }
  globalThis.Neighborhood={run};
 })();

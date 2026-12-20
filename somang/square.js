@@ -19,9 +19,13 @@
  let active,session;
  function stop(){active?.();active=session=null}
  // Map coordinates are square, so a placement survives any viewport rotation.
- function camera(box,world,onTouch){
+ function camera(box,world,onTouch,input={}){
    const touches=new Map(),bounds=()=>box.getBoundingClientRect();
-   let s=1,x=0,y=0,fit=false,z=1,base=0,minimum,pan,stick,suppress=0,focus=[.5,.5];
+   let s=1,x=0,y=0,fit=false,z=1,base=0,minimum,pan,origin,suppress=0,focus=[.5,.5];
+   let gesture='',startMode='',lastFollow=0,gliding,drawnSize,drawnFit;
+   const mode=()=>input.mode?.()||'home';
+   const manual=()=>mode()==='photo'||mode()==='placing';
+   const hero=()=>input.position?.()||[50,50];
    const midpoint=()=>{
      const [p,q]=[...touches.values()];
      return q?[(p[0]+q[0])*.5,(p[1]+q[1])*.5,Math.hypot(p[0]-q[0],p[1]-q[1])]:[...p,0];
@@ -30,18 +34,25 @@
      const {width:w,height:h}=bounds();
 
      x=2*s<=w?(w-s)/2:clamp(x,w-s*1.5,s*.5);
-     y=s<=h?(h-s)/2:clamp(y,h-s,0);
-     world.style.width=s+'px';
+     // Keep Dream out from under the fixed HUD at either end of the trail.
+     const margin=mode()==='home'&&s>=h*.995?Math.min(s*.16,h*.17):0;
+     y=s<=h?(h-s)/2:clamp(y,h-s-margin,margin*.75);
+     if(s!==drawnSize){
+       drawnSize=s;
+       world.style.width=s+'px';
+       world.style.setProperty('--map-px',s+'px');
+     }
      world.style.transform='translate3d('+x+'px,'+y+'px,0)';
-     world.style.setProperty('--map-px',s+'px');
      focus=[(w/2-x)/s,(h/2-y)/s];
      box.classList.toggle('zoomedOut',s<h*.995);
-     $('parkFit').setAttribute('aria-pressed',String(fit));
+     if(fit!==drawnFit){
+       drawnFit=fit;$('parkFit').setAttribute('aria-pressed',String(fit));
+     }
    }
    function resize(){
      const {width:w,height:h}=bounds();
      if(!w||!h)return;
-     base=w<h*.9?h*1.015:Math.min(Math.max(w,h*1.025),h*1.12);
+     base=w<h*.9?h*1.075:Math.min(Math.max(w,h*1.025),h*1.12);
      minimum=Math.min(w*.495,h*.77);
      s=fit?minimum:clamp(base*z,minimum,base*2.15);
      fit=s===minimum;z=s/base;
@@ -51,36 +62,81 @@
    function zoom(factor,cx,cy){
      const prior=s;
      s=clamp(s*factor,minimum,base*2.15);
-     x=cx-(cx-x)*s/prior;y=cy-(cy-y)*s/prior;
+     if(prior===s)return;
+     if(mode()==='home'){
+       // A pinch changes scale only. Never use its moving midpoint to pan the town.
+       const [u,v]=hero(),{width:w,height:h}=bounds();
+       const px=x+prior*u/100,py=y+prior*v/100;
+       x=(fit?w/2:clamp(px,w*.25,w*.75))-s*u/100;
+       y=(fit?h*.54:clamp(py,h*.25,h*.7))-s*v/100;
+     }else{
+       x=cx-(cx-x)*s/prior;y=cy-(cy-y)*s/prior;
+     }
      fit=s===minimum;z=s/base;update();
    }
    const abort=new AbortController(),opts={signal:abort.signal};
    const observer=new ResizeObserver(resize);observer.observe(box);
+   function release(){
+     if(gesture==='walk')input.release?.();
+     gesture='';
+   }
+   function cancel(){
+     release();
+     const ids=[...touches.keys()];
+     touches.clear();
+     if(ids.length)suppress=performance.now()+350;
+     for(const id of ids)if(box.hasPointerCapture(id))box.releasePointerCapture?.(id);
+   }
+   window.addEventListener('blur',cancel,opts);
+   window.addEventListener('pagehide',cancel,opts);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()},opts);
    box.addEventListener('pointerdown',e=>{
      if(e.button!==0)return;
      touches.set(e.pointerId,[e.clientX,e.clientY]);
-     pan=midpoint();if(touches.size===1){stick=pan;suppress=0}
-     if(touches.size>1)suppress=Infinity;
+     pan=midpoint();
+     if(touches.size===1){
+       startMode=mode();gesture='tap';origin=pan.slice(0,2);suppress=0;
+     }else{
+       release();gesture='pinch';suppress=Infinity;
+     }
    },opts);
    box.addEventListener('pointermove',e=>{
      if(!touches.has(e.pointerId))return;
+     if(startMode!==mode()||e.pointerType==='mouse'&&e.buttons===0){cancel();return}
      touches.set(e.pointerId,[e.clientX,e.clientY]);
      const now=midpoint();
-     if(!suppress&&Math.hypot(now[0]-stick[0],now[1]-stick[1])<6)return;
+     if(gesture==='tap'){
+       if(Math.hypot(now[0]-origin[0],now[1]-origin[1])<(e.pointerType==='mouse'?5:8))return;
+       gesture=manual()?'pan':mode()==='home'&&input.allowed?.()?'walk':'ignore';
+       gliding?.cancel();
+     }
      suppress=Infinity;
      if(!box.hasPointerCapture(e.pointerId))box.setPointerCapture(e.pointerId);
-     x+=now[0]-pan[0];y+=now[1]-pan[1];
-     if(pan[2]&&now[2])zoom(now[2]/pan[2],now[0],now[1]);else update();
+     if(gesture==='walk'){
+       if(!input.allowed()){cancel();return}
+       if(fit){fit=false;z=1;focus=hero().map(n=>n/100);resize()}
+       input.steer(origin,now.slice(0,2));
+     }else if(gesture==='pan'||gesture==='pinch'){
+       if(manual()){x+=now[0]-pan[0];y+=now[1]-pan[1]}
+       if(pan[2]&&now[2]&&now[2]!==pan[2])zoom(now[2]/pan[2],now[0],now[1]);
+       else if(manual())update();
+     }
      pan=now;
    },opts);
    function up(e){
-     // Touch browsers transfer implicit capture from child sprites. Its old
-     // target bubbles a lost event while the finger is still on the screen.
+     // Implicit touch capture on a child is transferred to the stage on drag.
      if(e.type==='lostpointercapture'&&e.target!==box)return;
      if(!touches.delete(e.pointerId))return;
-     if(touches.size)pan=midpoint();else if(suppress)suppress=performance.now()+190;
+     release();
+     if(touches.size){
+       pan=midpoint();
+       gesture=touches.size>1?'pinch':manual()?'pan':'ignore';
+     }else if(suppress||e.type!=='pointerup')suppress=performance.now()+350;
    }
    for(const event of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(event,up,opts);
+   // The mouse can leave the stage before passing the touch slop threshold.
+   window.addEventListener('pointerup',up,opts);
+   window.addEventListener('pointercancel',up,opts);
    box.addEventListener('click',e=>{
      if(e.detail&&performance.now()<suppress){e.stopPropagation();return}
      if(!e.target.closest('button'))onTouch(clamp((e.clientX-x)*100/s,-44,144),clamp((e.clientY-y)*100/s,13,87));
@@ -88,14 +144,20 @@
    box.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0023),e.clientX,e.clientY)},{...opts,passive:false});
    resize();
    return {
-     toggle(all=!fit){fit=all;focus=[.5,.5];z=1;resize()},
+     cancel,
+     toggle(all=!fit){fit=all;focus=all||mode()!=='home'?[.5,.5]:hero().map(n=>n/100);z=1;resize()},
      step(f){const r=bounds();zoom(f,r.width/2,r.height/2)},
      center(){const r=bounds();fit=false;focus=[.5,.5];z=Math.min(r.width*.99,r.height*.77)/base;resize()},
      focus(p){focus=[p[0]/100,p[1]/100];z=1;fit=false;resize()},
      follow(u,v){
-       if(touches.size||fit)return;
+       if(gesture==='pinch'||fit||mode()!=='home')return;
        const {width:w,height:h}=bounds(),xx=x+s*u/100,yy=y+s*v/100;
-       const dx=clamp(xx,w*.255,w*.745)-xx,dy=clamp(yy,h*.32,h*.7)-yy;
+       // A small quiet area absorbs short steps and changes of direction.
+       const now=performance.now(),dt=clamp(now-lastFollow,6,65);
+       lastFollow=now;
+       const blend=1-Math.exp(-dt/82);
+       const track=(n,a,b,span)=>clamp(n+(clamp(n,a,b)-n)*blend,span*.24,span*.74)-n;
+       const dx=track(xx,w*.414,w*.586,w),dy=track(yy,h*.47,h*.59,h);
        if(Math.abs(dx)+Math.abs(dy)>.05){x+=dx;y+=dy;update()}
      },
      glide(p){
@@ -103,7 +165,7 @@
        this.near(p);
        const end=world.style.transform;
        if(start!==end&&world.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
-         world.animate([{transform:start},{transform:end}],{duration:470,easing:'ease-in-out'});
+         gliding=world.animate([{transform:start},{transform:end}],{duration:470,easing:'ease-in-out'});
      },
      near(p){
        const {width:w,height:h}=bounds();
@@ -113,7 +175,7 @@
          x=w/2-s*p[0]/100;y=h*.45-s*p[1]/100;update()
        }
      },
-     stop(){abort.abort();observer.disconnect()}
+     stop(){cancel();gliding?.cancel();abort.abort();observer.disconnect()}
    };
  }
  function bringToLife(world,quiet){
@@ -148,26 +210,29 @@
    screen.hidden=false;screen.classList.toggle('parkCalm',quiet());
    screen.setAttribute('aria-label',trip.regions[area]);
    screen.style.setProperty('--landscape','url(art/'+(area?'park'+area:'squarepark')+'.webp)');
-   screen.innerHTML='<div class="parkStage"><div id="parkWorld"></div></div>'+
+   screen.innerHTML='<div class="parkStage"><div id="parkWorld"><i class="parkEdge north" aria-hidden="true"></i><i class="parkEdge" aria-hidden="true"></i></div></div>'+
      '<div class="parkNav">'+btn('menu',img('p2')+'<span>메뉴</span>','action blue')+btn('free','안내 건너뛰기','freePlay')+
      '<button data-park="ledger" id="money" aria-label="마을 수입과 퍼즐 도구"></button>'+
      btn('festival',img('festival0')+'<span>잔치</span>','fairButton')+
      btn('settings',$('game').querySelector('header .gear').innerHTML,'gear','','설정')+'</div>'+
      '<button class="parkRibbon" data-park="diary" aria-label="여행 일지">'+trip.regions[area]+'</button>'+
-     '<div id="joybase" aria-label="드림이 이동"><i></i></div><div id="teachTown" hidden></div>'+
+     '<div id="joybase" aria-hidden="true"><i></i></div><div id="teachTown" hidden></div>'+
      '<div class="parkZoom"><button data-park="zoomIn" aria-label="마을 확대">+</button><button data-park="zoomOut" aria-label="마을 축소">−</button><button id="parkFit" data-park="fit" aria-label="마을 전체 보기"><svg viewBox="0 0 32 32"><path d="M4 12V5H11M21 5H28V12M28 20V27H21M11 27H4V20"/></svg></button></div>'+
      '<div id="parkDock"></div><aside id="parkPanel" hidden></aside><output id="parkNotice" role="status"></output>';
    const world=$('parkWorld'),box=screen.querySelector('.parkStage'),panel=$('parkPanel'),dock=$('parkDock');
    const fair=Festival.run({town,world,screen,shops,decor,img,names,item,btn,ok,modal,home,save,quiet,sound,celebrate,tip,money});
    const landscape=bringToLife(world,quiet);
    const cam=camera(box,world,(x,y)=>{
-     if(state.firstWalk||state.firstShop)return;
+     if(state.firstShop)return;
      if(placing){tip('점선 자리를 눌러 볼까요?');return}
      if(panel.hidden){
        if(mode==='photo'){life.visit(x,y);return}
        if(mode==='catalog')home();
-       host.walked();life.visit(x,y);
+       host.walked();life.walkTo(x,y);
      }
+   },{
+     mode:()=>mode,position:()=>life?.position(),allowed:()=>host?.allowed(),
+     steer:(origin,point)=>host.steer(origin,point),release:()=>host.release()
    });
 
    const totalCash=()=>town.shops.reduce((a,shop,i)=>a+Market.due(town,i),0);
@@ -201,10 +266,10 @@
          c.disabled=!n||!tasted;
          if(n&&tasted){
            c.innerHTML='첫 수입 받기 '+cash(n);
-           $('shopHint').textContent=town.tips?'벤치에서 푹 쉰 모찌가 팁도 남겼어. 빵값과 함께 받자!':'모찌가 빵을 샀어! 빵값을 받아 보자. 벤치에서 쉬고 나면 팁도 남겨 줘.';
+           $('shopHint').textContent=town.tips?'모찌가 벤치에서 꾸벅꾸벅 졸다가 팁도 남겼어. 빵값이랑 같이 받자!':'모찌 볼이 빵빵해졌어! 빵값을 받아 보자. 벤치에서 쉬면 팁도 준대.';
          }else if(n){
            c.innerHTML='모찌가 벤치로 가는 중…';
-           $('shopHint').textContent='따끈한 빵을 들고 어디로 갈까? 저기 하트 벤치가 비었네!';
+           $('shopHint').textContent='따끈한 빵을 꼭 안고 어디로 갈까? 저기 하트 벤치가 비었네!';
          }
        }else{
          c.innerHTML=coin+'<span>수입 받기<small>'+(n?'+'+n+' 코인':'손님 맞는 중')+'</small></span>';
@@ -265,6 +330,7 @@
      money();
    }
    function home(){
+     cam.cancel();host.release();
      screen.querySelector('.postcardTools')?.remove();
      world.inert=false;mode='home';placing=null;preview=origin=chosen=menuSlot=-1;
      dismiss();screen.dataset.mode=mode;
@@ -283,6 +349,7 @@
    const lock=id=>town.wins<Market.unlocks[id];
    const have=id=>id<6&&town.shops.some(store=>store?.id===id);
    function shopList(group=category,slot=-1){
+     cam.cancel();host.release();
      life.cancel();host.clear();
      category=group;chosen=slot;mode='catalog';screen.dataset.mode=mode;
      const stores=category==='shops',projects=category==='projects';
@@ -299,6 +366,7 @@
      if(stores&&town.wins===1&&!have(1)&&!state.lessons.off)dock.querySelector('[data-park=buy][data-pick="1"]')?.classList.add('tryShop');
    }
    function modal(title,body,actions=''){
+     cam.cancel();host.release();
      clearTimeout(promptTimer);$('parkNotice').classList.remove('pop');
      host.clear();life.cancel();life.pause(true);
      panel.hidden=false;box.inert=dock.inert=true;
@@ -639,7 +707,7 @@
      money();sound('mail');
      if(first){
        home();host.clear();
-       modal('모찌의 목격담','<div class="customer">'+face(0)+'<p>빵이 정말 맛있어! 아까 개울 건너에서 양 울음소리가 났어. 몽실이에게 알려 줘!</p></div>'+
+       modal('모찌의 쫑긋한 두 귀','<div class="customer">'+face(0)+'<p>냠, 딸기 쏙쏙! 아까 개울 건너에서 “메에!” 하니까 작은 목소리로 “메에!” 하고 답하더라. 몽실이한테도 알려 줄래?</p></div>'+
          '<p class="firstEarn">빵집 수입 +'+cash(n)+' · 꽃집도 열 수 있어요!</p>',
          ok('flowers','꽃집 보러 가기','','blue')+ok('meet','몽실이 만나기'));
        frameTalk([59,60]);
@@ -651,7 +719,7 @@
    function cancel(){
      if(!panel.hidden){dismiss();if(mode==='home')host.home()}
      else if(placing){const from=origin,type=placing.type;home();cam.toggle(false);if(from<0&&type>=26)shopList('projects');else if(from<0&&type<18)shopList()}
-     else if(mode==='catalog'||mode==='photo')home();
+     else if(mode==='catalog'||mode==='photo'){home();cam.focus(life.position())}
      else settings();
    }
    function purchase(type){
@@ -670,7 +738,7 @@
    }
    function photoMode(){
      home();host.clear();life.cancel();
-     mode='photo';screen.dataset.mode=mode;world.inert=true;
+     mode='photo';screen.dataset.mode=mode;world.inert=true;cam.focus(life.position());
      const controls=document.createElement('div');controls.className='postcardTools';
      controls.innerHTML=btn('photoBack','×','lensClose','','사진 모드 닫기')+
        '<div class="photoRow">'+btn('photoTime','<i class="clockIcon"></i>시간대')+
@@ -722,7 +790,7 @@
      if(a==='help')dismiss();
      if(host.click(a,i,b))return;
      switch(a){
-       case 'settings':if(!state.firstShop&&!state.firstWalk)life.cancel();settings();return;
+       case 'settings':cam.cancel();host.release();if(!state.firstShop&&!state.firstWalk)life.cancel();settings();return;
        case 'help':life.cancel();trip.help();return;
        case 'order':seekOrder();return;
        case 'playOrder':order(client||pending());return;
@@ -731,7 +799,7 @@
        case 'shopList':shopList('shops',chosen);return;
        case 'buildSpot':shopList('shops',i);return;
        case 'photoMode':photoMode();return;
-       case 'photoBack':if(!shooting)home();return;
+       case 'photoBack':if(!shooting)cancel();return;
        case 'photoTime':town.sky=(town.sky+1)%3;sky.apply(town.sky);Sounds.scene('town',town.sky);save();tip(lighting[town.sky]);return;
        case 'photoPose':life.drum();return;
        case 'shoot':photograph();return;
@@ -838,7 +906,7 @@
      }});
    host=Neighborhood.run({trip,state,save,world,life,guide,cam,screen,dock,panel,btn,ok,img,coin,cash,spot,modal,dismiss,home,frameTalk,tip,quiet,celebrate,sound,signal:listener.signal});
    session={meet:host.meet,refresh:()=>{save();home();host.resume()},home,quest:host.quest,teach:host.clear};
-   cam.focus(state.firstShop?[53,57]:state.firstWalk&&state.phase!=='result'?[50,46]:town.feet[area]||[50,50]);
+   cam.focus(state.firstShop?[53,57]:town.feet[area]||(state.firstWalk?[50,48]:[50,50]));
    home();
    if(state.firstShop&&life.position()[0]<41)life.visit(42,66,()=>cam.glide([53,60]),1);
    if(!reward)host.resume();

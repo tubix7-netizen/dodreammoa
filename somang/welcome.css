@@ -2,10 +2,10 @@
 .parkNav .gear{margin-left:auto}
 .parkNav .freePlay{display:none}
 #plaza:not([data-guide=free]) .freePlay{display:block;color:white;background:#664121cb;border:2px solid #fff0b1;padding:.64em 1em;border-radius:2em;font-size:.86em;text-shadow:0 1px #56280d}
-#plaza:not([data-guide=free]) :is([data-park=menu],#money,.parkRibbon,.parkActions,.parkZoom,#joybase,.spareLot,.myStamp,.runPost,.shopRank,.palOrder,.askFlag,.shopIncome),
+#plaza:not([data-guide=free]) :is([data-park=menu],#money,.parkRibbon,.parkActions,.parkZoom,.spareLot,.myStamp,.runPost,.shopRank,.palOrder,.askFlag,.shopIncome),
 #plaza[data-guide=story] .parkMover:not(.parkDream){display:none}
 #plaza[data-guide=story] .hostFriend.tutorialTarget .askFlag{display:grid}
-#plaza[data-guide=story] .parkStage{cursor:default}
+#plaza[data-guide=sale] .parkStage{cursor:default}
 #plaza[data-guide=sale] .shopIncome{display:flex}
 #plaza[data-guide=sale] .parkMover:not(.parkDream):not([data-pal="0"]){visibility:hidden}
 .oneStep{width:min(91vw,22.8em);background:linear-gradient(#fffef0,#fff1cb);padding:.83em 1.02em 1.05em;border:.16em solid #984911;border-radius:1.55em;box-shadow:inset 0 0 0 .14em #fffefa,inset 0 -.34em #ffd57e,0 .19em 0 #703807,0 .46em .7em #66311255;text-align:center;word-break:keep-all;pointer-events:auto;animation:parkHello .24s ease-out}

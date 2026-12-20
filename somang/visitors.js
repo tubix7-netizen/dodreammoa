@@ -2,8 +2,8 @@
 // earns money. Waiting, walking and pauses never credit a sale.
 (() => {
   'use strict';
-  const snack=['냠냠','향긋해','편지 읽기','쪼르륵','달콤해','이랴 이랴'];
-  const outing=['꽃 구경','','귀여워','반짝반짝','둥실둥실','찰칵','시원해','찰칵','','신난다','빙글빙글','찰칵'];
+  const snack=['냠, 폭신해!','킁킁, 향긋','두근두근','쪽쪽, 꿀꺽','별 맛이야!','따그닥!'];
+  const outing=['꽃이 폈어!','','쫑긋쫑긋','반짝반짝','두둥실','꽃비다!','꽥꽥, 안녕','찰칵!','','하늘까지!','빙글빙글','무지개다!'];
   const seat=id=>id===1||id===8;
   const distance=(a,[x,y])=>Math.hypot(a.x-x,a.y-y);
   const stroll=[36,66,43,73].flatMap(y=>[9,20,32,43,56,68,80,91].map(x=>[x,y]));
@@ -142,7 +142,7 @@
         case 'queue':wait(a,p,'line',0);break;
         case 'door':
           wait(a,p,'pay',.95);
-          a.activity='주문 중';
+          a.activity='하나 주세요';
           break;
         case 'out':
           a.seated=seat(p.spot?.id);
@@ -205,7 +205,7 @@
           p.last=p.shop;
           p.receipt=r;
           a.goods=r.id;
-          a.activity=r.favorite?'내 최애!':'고마워요';
+          a.activity=r.favorite?'내 최애야!':'고마워요!';
           wait(a,p,'paid',.55);
           onSale(a,r);
           break;
@@ -217,7 +217,7 @@
         case 'snack':
           a.bites=0;
           a.goods=null;
-          a.activity=a.seated?'푹 쉬는 중':p.spot?.id===a.kind+12?'찰칵!':p.spot?.id>=20?['둥둥탁!','출항할까?','빙글빙글','땡땡!'][p.spot.id-20]:outing[p.spot?.id]||'';
+          a.activity=a.seated?'푹 쉬는 중':p.spot?.id===a.kind+12?'찰칵!':p.spot?.id>=20?['두둥탁!','출발, 뿌뿌!','바람 솔솔','딩동댕!'][p.spot.id-20]:outing[p.spot?.id]||'';
           wait(a,p,'rest',a.seated?1.25:p.spot?2.1:.8);
           break;
         case 'rest':{
