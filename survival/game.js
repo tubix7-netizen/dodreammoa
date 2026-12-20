@@ -1086,6 +1086,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   if(stealthTurn(e,dt))return;
   if(e.raid&&e.s!=="chase"&&!(e.hear>0)&&raidMarch(e,dt))return;
   var mx=0,my=0,sp=0,bk=-1;
+  if(e.surgeT>0)e.surgeT-=dt;if(e.surgeCd>0)e.surgeCd-=dt;
   if(e.s==="chase"){
     if(e.t==="archer"&&romanTactics(e,dt,pd,dx,dy))return;
     var inReach=pd<=contactReach(e)&&meleeClear(e.x,e.y,P.x,P.y);
@@ -1098,7 +1099,11 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
       mx=(step?step[0]+.5:e.tx)-e.x;my=(step?step[1]+.5:e.ty)-e.y;
       if(step&&solid(I(step[0],step[1])))bk=I(step[0],step[1]);
     }
-    else if(e.seen&&pd<4.5&&clearStrike(e.x,e.y,P.x,P.y)){mx=dx;my=dy}
+    else if(e.seen&&pd<7.5&&clearStrike(e.x,e.y,P.x,P.y)){
+      // Head for where the player is going, and come at them from the sides.
+      var aim=pursuitAim(e,pd,spd);
+      if(aim&&clearStrike(e.x,e.y,aim[0],aim[1])){mx=aim[0]-e.x;my=aim[1]-e.y}else{mx=dx;my=dy}
+    }
     else{
       step=stepField(PF,e.x,e.y,true);
       if(step){
@@ -1107,7 +1112,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
         if(solid(sk)&&isDoorish(st[sk]))bk=sk;
       }else{mx=e.tx-e.x;my=e.ty-e.y}
     }
-    sp=spd;
+    sp=pursuitSpeed(e,spd,nk,pd);
     if(inReach&&pd<d.r+.49)sp=0;
   }
   else if(e.s==="go"){
@@ -17198,6 +17203,35 @@ function stealthMemory(){
   var mode=challenge();
   return mode==="hard"?2.1:mode==="story"?1.25:1.6
 }
+// Tiles a second while an enemy has the player in sight. A shade keeps pace
+// with a walk (3.1) and its short charges close the gap, so walking away is
+// not safe; a jog (5) gets away at the cost of stamina and a sprint (7)
+// clearly. Brutes are outwalked. Out of sight they hurry to the last spot.
+var PURSUIT={shade:[2.9,3.3],runner:[3.5,4.3],brute:[2.1,2.45],whisper:[2.6,3]};
+function pursuitSpeed(e,spd,nk,pd){
+  var row=PURSUIT[e.t];if(!row)return spd;
+  if(!e.seen)return Math.max(spd,Math.min(row[0],spd*1.5));
+  var risk=challenge(),v=row[0]+(row[1]-row[0])*nk;
+  v*=(risk==="story"?.84:risk==="hard"?1.08:1)*(bloodNight()?1.1:1);
+  if(e.woundT>0)v*=.8;
+  // A short charge from close range, then a breath.
+  if(e.t!=="brute"&&pd>1.3&&pd<6.5&&!(e.surgeCd>0)){
+    e.surgeT=.8;e.surgeCd=2.4+Math.random()*1.8;
+    if(pd<11&&Math.random()<.5)sfxAt("moan",e.x,e.y,.55);
+  }
+  if(e.surgeT>0)v*=1.35;
+  return Math.max(spd,v);
+}
+// Lead the player's motion, and let every other chaser swing wide so a group
+// closes in from several sides instead of queueing behind one another.
+function pursuitAim(e,pd,spd){
+  var lead=Math.min(.85,pd/Math.max(1,spd)*.42),tx=P.x+(P.kvx||0)*lead,ty=P.y+(P.kvy||0)*lead;
+  if(pd>2.4){
+    var side=(e.id%3)-1,w=Math.min(1.5,(pd-2.4)*.45)*side;
+    tx+=-(P.y-e.y)/pd*w;ty+=(P.x-e.x)/pd*w;
+  }
+  return freeTile(tx|0,ty|0)?[tx,ty]:null;
+}
 function stealthGlimpse(e){
   if(!e.peek)return;
   e.peek=false;
@@ -18349,11 +18383,20 @@ function loseSight(e,dt){
 function noticePlayer(e,pd,dt){
   var tracking=e.s==="chase";
   if(!tracking&&pd>12&&!e.peek&&!e.aw)return false;
-  var range=sightR(e),visible=canSee(e,pd,range);
+  var range=sightR(e)*(tracking?1.3:1),visible=canSee(e,pd,range);
   if(tracking){
     if(visible){
-      e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=0
-    }else loseSight(e,dt);
+      e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=0;e.lvx=P.kvx||0;e.lvy=P.kvy||0
+    }else{
+      // Out of sight: follow the way the player was heading, not just the
+      // corner where they vanished.
+      if(e.seen&&(e.lvx||e.lvy)){
+        var px=e.tx+clamp(e.lvx,-4,4)*.8,py=e.ty+clamp(e.lvy,-4,4)*.8;
+        if(freeTile(px|0,py|0)&&los(e.tx,e.ty,px,py)){e.tx=px;e.ty=py}
+        e.lvx=e.lvy=0
+      }
+      loseSight(e,dt)
+    }
     return false
   }
   e.seen=0;
