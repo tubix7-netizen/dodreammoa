@@ -1879,3 +1879,83 @@ body.svon nav{display:none}
 @keyframes bootLeft{0%,15%{opacity:1}100%{opacity:0}}
 @keyframes bootRight{0%,15%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#sv #svhush[data-foot]::after{animation:none}}
+
+/* Door slit. Only the real, occluded scene inside the opening is visible. */
+#sv #svpeek{display:none}
+#sv.peeking #svpeek{position:absolute;inset:0;display:block;pointer-events:auto;z-index:2}
+#sv.peeking #svhud>:is(.cxb,.ab,.belt,.jsh,#svguide,#svnews,#svkeys,.mds,.clk,#svlesson){display:none!important}
+#sv.peeking #svhud .tb{z-index:4}
+#sv.peeking #svhud .tb button:not([data-a=menu]){display:none!important}
+#sv.peeking #svhud .survivor-bar{z-index:3;pointer-events:none}
+#sv.peeking #svhud .survivor-bar *{pointer-events:none}
+#sv #svpeekView{position:absolute;inset:0;cursor:ew-resize;touch-action:none;background:radial-gradient(ellipse 36% 64% at 50% 51%,transparent 30%,#0c080556 65%,#120804ef 99%)}
+#sv #svpeekView::before,#sv #svpeekView::after{
+  position:absolute;content:"";inset:0 73% 0 0;
+  background:linear-gradient(90deg,#0c0907 10%,#160b05da 73%,#321b0bee 89%,#21130a 90%,#56311a 99%,#b38251),
+    repeating-linear-gradient(93deg,#6c482d 0 4px,#331809 5px 7px,#6c482d 9px 15px);
+  box-shadow:4px 0 18px #100b08cf;transform:skew(-1deg)
+}
+#sv #svpeekView::after{inset:0 0 0 73%;transform:scaleX(-1) skew(.45deg)}
+#sv #svpeekBar{position:absolute;bottom:calc(var(--sb) + 4cqh);left:50%;transform:translateX(-50%);
+  background:#181711f5;border:1px solid #a795717d;box-shadow:0 6px 18px #0008;border-radius:6px;
+  display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:600;font-size:clamp(12px,1.4cqw,16px);
+  padding:7px 9px 9px 14px;color:#ffde99;pointer-events:none;overflow:hidden}
+#sv #svpeekBar svg{width:22px;height:22px}
+#sv #svpeekBar small{display:block;color:#e0dcca;font-size:.82em}
+#sv #svpeekBar button{background:#f9e7bf;color:#292217;pointer-events:auto;min-height:37px;min-width:84px;padding:0 12px;margin-left:5px;border-radius:4px;font:inherit}
+#sv #svpeekBar kbd{font:bold .87em monospace}
+#sv.touch #svpeekBar kbd{display:none}
+#sv #svpeekTime{position:absolute;bottom:0;left:0;right:0;height:2px;background:#ffd480;transform-origin:0 0}
+
+#sv #svhud.rock-aim :is(.ab,.cxb,.belt){display:none!important}
+#sv #svRock:not([hidden]){position:absolute;bottom:calc(var(--sb) + var(--edge,10px));left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:7px;align-items:center;background:#101f20ed;color:#ffdea5;border:1px solid #ead79f75;border-radius:7px;padding:6px 7px 6px 14px;box-shadow:0 3px 13px #1116;white-space:nowrap}
+#sv #svRock b,#sv #svRock span{display:block}
+#sv #svRock b{font-size:14px}
+#sv #svRock span{font-size:12px;margin-top:3px;color:#efece4}
+#sv #svRock div{min-width:170px}
+#sv #svRock button{padding:0 16px;background:#ffffff14;border:1px solid #eadaba4f;color:#fff5d7;min-height:43px;font-size:14px;border-radius:4px;font-weight:700}
+#sv #svRock #svRockGo{background:#ffda93;color:#24231a}
+#sv #svRock #svRockGo:disabled{opacity:.49}
+@container (max-width:600px){#sv #svRock:not([hidden]){padding:5px 6px 5px 10px;gap:5px}#sv #svRock div{min-width:145px}#sv #svRock button{padding-inline:10px;min-height:37px;font-size:13px}#sv #svRock span{font-size:11px}}
+
+/* An opened satchel uses a single, pausing decision panel. */
+#sv .seal-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(113deg,#28221e,#172223 80%);width:min(510px,88%);max-height:91%;overflow:auto;padding:clamp(14px,3.5cqh,24px);border:1px solid #af9263a6;border-radius:10px;box-shadow:0 12px 58px #000b;color:#fff3d6;box-sizing:border-box;word-break:keep-all}
+#sv .seal-card :is(header,footer){display:flex;justify-content:space-between;align-items:center;gap:6px}
+#sv .seal-card h2{margin:2px 0 0;font:800 clamp(19px,4cqh,24px)/1.18 var(--serif)}
+#sv .seal-card header small{color:#e5b57c;font-weight:bold}
+#sv .seal-card header button{padding:8px}
+#sv .seal-card header svg{width:18px;height:18px}
+#sv .seal-card p{font-size:14px;color:#e7dfca;line-height:1.56;margin:12px 0}
+#sv .seal-card section{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#sv .seal-card section button{padding:15px;display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;text-align:left;border:1px solid #cfa36088;background:#6d4e2b5c;color:#ffdd9b;border-radius:6px;gap:6px}
+#sv .seal-card section button+button{background:#2a625b54;border-color:#669c90a6;color:#a0e4d8}
+#sv .seal-card section button:is(:hover,:focus-visible){border-color:currentColor;box-shadow:0 0 10px #fff1 inset}
+#sv .seal-card section button>*:first-child{width:33px;height:33px;grid-column:1/-1}
+#sv .seal-card section button svg{fill:none;stroke:currentColor;stroke-width:1.6}
+#sv .seal-card section small{font-size:12px}
+#sv .seal-card section b{font-size:15px}
+#sv .seal-card section span{font-size:13px;line-height:1.5;color:#e7e2d3;grid-column:1/-1}
+#sv .seal-card footer{margin-top:12px;color:#bdb9a8;font-size:12px}
+#sv .seal-card footer button{padding:8px 12px;color:#eee7d7;border-radius:4px;background:#ffffff0d;border:1px solid #fff3}
+#sv .seal-news{color:#ffdc9d;border-color:#bea26866;background:#c6924112}
+@container (max-height:440px){
+  #sv .seal-card{padding:10px 14px}
+  #sv .seal-card p{margin:6px 0;font-size:12px}
+  #sv .seal-card section button{padding:9px;gap:4px}
+  #sv .seal-card section button>*:first-child{width:23px;height:23px}
+  #sv .seal-card section span{font-size:12px}
+  #sv .seal-card footer{margin-top:6px}
+}
+@container (max-height:315px){
+  #sv .seal-card section button>*:first-child{display:none}
+  #sv .seal-card header small{display:none}
+  #sv .seal-card p{margin:3px 0}
+  #sv .seal-card section b{font-size:13px}
+}
+#sv #svpan :is(.map-side,.dispatch) .seal-news{display:grid;grid-template-columns:21px 1fr;align-items:center;text-align:left;gap:3px 8px;padding:9px 12px;background:#4939299c;color:#ffdc9d;border:1px solid #bea26859;border-radius:5px;width:100%;white-space:normal;word-break:keep-all;box-sizing:border-box}
+#sv #svpan .dispatch .seal-news{grid-template-columns:21px auto 1fr;border-radius:0;padding-inline:15px}
+#sv #svpan .seal-news svg{width:17px;height:17px;grid-column:1;grid-row:1;align-self:center}
+#sv #svpan .seal-news b{font-size:13px}
+#sv #svpan .seal-news span{font-size:12px;color:#eedcc6;line-height:1.36}
+#sv #svpan .map-side .seal-news span{grid-column:2}
+#sv #svpan .dispatch .seal-news span{text-align:right}

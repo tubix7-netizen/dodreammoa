@@ -231,7 +231,7 @@ console.log('all combat checks passed');
     assert(codexState().placed);
   }
   function deadline(){
-    EN=[];G.T=MODES[G.mode].days*DAYMIN+T0-.01;
+    EN=EN.filter(e=>e.post<0);G.T=MODES[G.mode].days*DAYMIN+T0-.01;
     G.lh=G.T/60|0;update(1/60);assert.equal(G.over,2);
   }
   assert.equal(completedRuns({clear:{d7:1},outcomes:{gospel:1}}),1);
@@ -243,7 +243,9 @@ console.log('all combat checks passed');
   ending();assert.equal(completedRuns(),1);assert(!endlessOpen());
   newGame("d40");codexState().found=5;deadline();assert.equal(codexState().result,"survive");
   assert.equal(completedRuns(),2);assert(modeAllowed("inf"));
+  const watch=EN.filter(e=>e.post<0&&!e.dead);
   goEndless();assert.equal(G.mode,"inf");assert(!G.over);
+  assert(watch.length&&watch.every(e=>EN.includes(e)));
   beginJourney("inf",123);assert.equal(G.mode,"inf");moveToTile(harbourSpot());PANEL="embark";
   codexCastOff();finishTask();assert.equal(codexState().result,"escape");
   assert.equal(hasSave().g.ev.testimony.result,"escape");
@@ -1566,7 +1568,124 @@ console.log('all combat checks passed');
     STATE="play";reset();resetControls();
     console.log("Wardrobe, under-bed practice, early exits, pause, quiet door and sentry return passed")
   }
+  function testDamagedTown(){
+    newGame("d40",2);
+    caveEnter(false);assert.equal(journeyHome(G.ev.journey),false);caveLeave();
+    spawnWave(MAXE-EN.length);
+    assert.equal(EN.length,MAXE);
+    G.T=DAYMIN+8*60;
+    for(let n=0;n<8;n++)rollEvents(8,2);
+    assert(!G.ev.migT);assert(EN.length<=MAXE);
+    newGame("d40",2);G.ev.survivor.risk="hard";
+    const a=chroniclePlan(G.seed,40).active,ev={...a};raidStart(ev,ev.rank);
+    const team=ev.raid.teams.find(t=>t&&t.route.length>1&&!t.route.some(s=>s.building===G.home));
+    raidEnd(ev);
+    const preserve=team.route[0].building;
+    for(const b of BL)if(b.id!==preserve&&b.id!==G.home&&b.type!=="tower")burnOut(b);
+    const next={...a};raidStart(next,next.rank);
+    const troops=EN.filter(e=>e.raid);
+    assert(troops.length>0);
+    assert.equal(troops.length,new Set(troops.map(e=>e.raid)).size);
+    assert(troops.every(e=>next.raid.teams[e.raid-1].route.length));
+    raidEnd(next);
+    console.log("Underground journey, migration cap and post-fire raids passed")
+  }
+  testDamagedTown();
   testHideLesson();
+  function testDoorSlit(){
+    for(const view of ["first","quarter"]){
+      STATE="title";startLesson(view);
+      const k=countryCell(lesson.map.exit);
+      lesson.map.box.inv=[];P.sneak=true;
+      P.x=43.48;P.y=54.5;P.fa=0;
+      findCtx();assert.equal(CTX[0].lb,"문 열기");
+      assert.equal(CTX[1].lb,"문틈 엿보기");pressNearby(1);
+      assert(doorPeeking()&&doorPeeking().axis===0&&listenState.left>4);
+      ticks(.24,.04);assert.equal(st[k],DOOR);assert.equal(P.x,43.48);
+      assert(!los(P.x,P.y,45.5,54.5));assert.equal(P.fa,0);
+      st[k]=DOORO;ticks(.12,.04);assert(!P.act);
+      st[k]=DOOR;P.x=45.5;P.fa=Math.PI;
+      peekOn(k);assert(Math.abs(doorPeeking().axis)===Math.PI);
+      ticks(5.1,.05);assert(!P.act&&P.x===45.5&&st[k]===DOOR);
+      bhp[k]=20;peekOn(k);assert(!P.act);bhp[k]=0;
+      lck[k]=1;peekOn(k);assert(!P.act);lck[k]=0;
+      peekOn(k);resetControls();assert(!P.act&&st[k]===DOOR);
+      exitLesson()
+    }
+    STATE="play";reset();resetControls();
+    console.log("Door slit, locked and boarded doors, interruption and timeout passed")
+  }
+  testDoorSlit();
+
+
+  function testStoneAim(){
+    PANEL=null;STATE="play";resetControls();
+    for(const view of ["first","quarter"]){
+      reset("d40");G.ev.survivor={view:view,job:"scout",risk:"normal"};
+      give("stone",4);P.fa=0;
+      const fp=[fpHorizon,fpFocal,fpEye];fpHorizon=100;fpFocal=250;fpEye=1;
+      const pos=fpActive()?[CW*.5,150]:[sx(55.5,50.5),sy(55.5,50.5)];
+      const k=I(52,50);st[k]=DOOR;
+      hordeDistract();assert(hordeAiming());
+      assert(hordeLanding(...pos).blocked);
+      hordeTap(...pos);assert.equal(cnt("stone"),4);assert(!hordeRock&&hordeAiming());
+      lurePoint=pos;lureFinger=66;lureThrow();assert(!hordeRock);
+      resetControls();assert(!hordeAiming()&&!lurePoint&&!lureFinger);
+      st[k]=DOORO;
+      hordeDistract();lurePoint=pos;
+      const dest=hordeLanding(...pos);
+      assert(Math.abs(dest.x-55.5)<.001&&!dest.blocked);
+      lureThrow();assert(hordeRock&&!hordeAiming()&&cnt("stone")===3);
+      hordeTick(.05,.225);st[k]=DOOR;
+      for(let i=0;i<10;i++)hordeTick(.05,.225);
+      assert(!hordeRock&&lurePulse.x<52&&lurePulse.x>51.8);
+      assert.equal(cnt("stone"),3);assert(NZ.some(z=>z.stone&&z[0]<52));
+      NZ=[];st[k]=DOORO;
+      const e=spawnE("archer",56.5,50.5);e.fa=0;
+      computeVis();hordeDistract();hordeTap(...pos);
+      for(let i=0;i<10;i++)hordeTick(.05,.225);
+      hearNoise();assert(e.lured&&e.s==="go"&&!e.seen&&Math.abs(e.tx-55.5)<.001);
+      assert.equal(cnt("stone"),2);
+      [fpHorizon,fpFocal,fpEye]=fp
+    }
+    reset();resetControls();hordeReady();
+    console.log("Two-view stone targeting, cancel, closed gate and decoy impact passed")
+  }
+  testStoneAim();
+
+  function testCourierChoice(){
+    setup={job:"scout",risk:"normal",trait:"plain",death:"legacy",view:"first"};
+    newGame("d40",420);PANEL=null;resetControls();
+    let p=courierBag();
+    assert(p&&p.key===0&&journeyRoute(countryCell(P),countryCell(p),false));
+    const opening=hasSave();
+    const settle=()=>{for(let j=0;j<64;j++)update(.04)};
+    function open(a){
+      P.x=p.x;P.y=p.y;computeVis();findCtx();assert(nearActions.some(c=>c.fn===courierTake));
+      PANEL="courier";courierPick(a,p.key)
+    }
+    open(1);cancelAct();settle();assert(courierBag()&&!courierIntel());
+    open(1);settle();assert(!courierBag()&&courierIntel()&&G.ev.orders.posts.length);
+    const end=G.ev.orders.end;
+    loadGame(hasSave());sessionStart(false);
+    assert(!courierBag()&&courierIntel());
+    G.T=end;courierTick();assert(!courierIntel());
+    loadGame(opening);sessionStart(false);
+    p=courierBag();const gift=courierStores[p.kind].gift,before=cnt(gift[0][0]);
+    open(0);settle();assert.equal(cnt(gift[0][0]),before+gift[0][1]);
+    assert(!courierBag()&&!courierIntel());saveGame();
+    loadGame(hasSave());sessionStart(false);assert(!courierBag());
+    caveEnter(false);courierPlace({start:777});
+    assert(!courierBag());saveGame();loadGame(hasSave());sessionStart(false);
+    assert(!courierBag());caveLeave();p=courierBag();
+    assert(p&&p.key===777&&hyp(P.x-p.x,P.y-p.y)<9);
+    G.ev.pin={x:p.x,y:p.y,courier:p.key};G.T=p.end+.1;courierTick();
+    assert(!courierBag()&&!G.ev.pin);
+    STATE="play";reset();resetControls();
+    console.log("Courier routes, interruption, single reward, cave isolation, expiry and reload passed")
+  }
+  testCourierChoice();
+
 
   function testPatrolSweep(){
     setup={job:"scout",risk:"normal",trait:"plain",death:"legacy"};
@@ -1814,7 +1933,21 @@ console.log('all combat checks passed');
     BL=[{id:0,x0:48,x1:53,y0:48,y1:53}];bid[I(50,50)]=0;
     const opening=I(53,50);st[opening]=WIN;fpDaylight(r);
     assert(fpBeam(r,51.5,50.38,0)>.7);assert.equal(fpBeam(r,51.5,50.5,0),0);
+    const oldQuality=OPT.low,oldBudget=fpBudget.level;
+    OPT.low=0;fpBudget.level=0;
+    function haze(){
+      r.main.data.fill(0);
+      fpSunlight(r,1,0,110,61);
+      return r.main.data.some(p=>p&255)
+    }
+    assert(haze());
+    r.fDepth.fill(8);assert(!haze());
+    r.fDepth.fill(0);r.wallQ.fill(8);assert(!haze());
+    r.wallQ.fill(0);OPT.low=1;assert(!haze());
+    OPT.low=0;
     bhp[opening]=85;fpDaylight(r);assert.equal(fpBeam(r,51.5,50.38,0),0);
+    assert(!haze());
+    OPT.low=oldQuality;fpBudget.level=oldBudget;
     fpRoom=priorRoom;fpAir=air;TM=t0;
     console.log("Outdoor meshes, fixed roots, crop and tree states, wind, cast shadows, window light and cave passed")
   }
