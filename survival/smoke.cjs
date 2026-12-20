@@ -597,16 +597,37 @@ console.log('all combat checks passed');
     const x=CW*.32,y=CH*.39;
     canvasTouch({pointerId:7},[CW*.73,y]);moveStick(hand.touch,[x,y]);
     assert(!JS.on&&!IN.jx&&!IN.jy);
-    canvasTouch({pointerId:8},[x,y]);moveStick(hand.touch,[x+5,y-3]);
+    canvasTouch({pointerId:8,clientX:0,clientY:0},[x,y]);moveStick(hand.touch,[x+5,y-3]);
     assert(!JS.on&&!hand.touch.moved&&!IN.jx&&!IN.jy);
     moveStick(hand.touch,[x,y-58]);
     assert(JS.on&&JS.ox===x&&JS.oy===y&&JS.id===8&&IN.jy===-1);
-    moveStick(hand.touch,[x,y]);assert(!IN.jx&&!IN.jy&&hand.touch.moved);
+    endStickPointer({pointerId:91});
+    trackStickTouch({changedTouches:[{target:cv,clientX:0,clientY:0,identifier:23}]});
+    endNativeTouch({type:"touchend",touches:[{identifier:23}]});
+    assert(JS.on&&IN.jy===-1);
+    P.kvy=-6;P.sprinting=true;
+    moveStick(hand.touch,[x,y+9]);assert(!JS.on&&!IN.jx&&!IN.jy&&hand.touch.moved);
+    const start=[P.x,P.y];
+    moveStick(hand.touch,[x+13,y]);footwork(.06,0);
+    assert.deepEqual([P.x,P.y],start);assert(!P.kvy&&!P.sprinting);
+    moveStick(hand.touch,[x+42,y]);assert(JS.on&&Math.abs(IN.jx-1)<1e-8);
     fieldTouchUp({type:"pointerup",pointerId:8});
     assert(!JS.on&&!hand.touch&&!walkTarget);
     canvasTouch({pointerId:9},[x,y]);moveStick(hand.touch,[x+50,y]);
     fieldTouchUp({type:"lostpointercapture",pointerId:9});
     assert(!JS.on&&!hand.touch&&!IN.jx&&!IN.jy);
+    canvasTouch({pointerId:10,clientX:44,clientY:56},[x,y]);
+    moveStick(hand.touch,[x+10,y]);assert(!JS.on);
+    trackStickTouch({changedTouches:[{target:cv,clientX:44,clientY:56,identifier:31}]});
+    assert.equal(hand.touch.nativeId,31);
+    moveStick(hand.touch,[x+45,y]);
+    endNativeTouch({type:"touchend",touches:[{identifier:31}]});assert(JS.on);
+    endNativeTouch({type:"touchend",touches:[{identifier:10}]});assert(!JS.on&&!hand.touch&&!IN.jx);
+    canvasTouch({pointerId:11},[x,y]);moveStick(hand.touch,[x+45,y]);
+    endStickPointer({pointerId:11,target:{}});assert(!JS.on&&!hand.touch&&!IN.jx);
+    canvasTouch({pointerId:12},[x,y]);moveStick(hand.touch,[x,y-45]);
+    hand.touch=null;footwork(.05,0);assert(!JS.on&&!IN.jy);
+    assert.deepEqual([P.x,P.y],start);
     const ground=[sx(53.5,50.5),sy(53.5,50.5)-2*Z];
     worldTap(...ground);assert(!walkTarget);
     worldTap(...ground,walkTo);assert(walkTarget);
@@ -634,7 +655,7 @@ console.log('all combat checks passed');
     finishTask();assert(goodsLive());goodsClear();
     worldTap(...lid);assert(goodsLive()&&!walkTarget);
     resetControls();
-    console.log("Floating stick, dead zone, nearby search, held inputs and desktop walking passed")
+    console.log("Floating stick, re-centering, missed releases, nearby search, held inputs and desktop walking passed")
   }
   testStickOnly();
   function testHunters(){

@@ -4748,7 +4748,10 @@ function loop(ts){RAF=requestAnimationFrame(loop);var raw=(ts-LAST)/1000||.016,d
     if(SHK>0)SHK=Math.max(0,SHK-dt*2.5);try{draw()}catch(er){window.__svDrawErr=String(er&&er.stack||er)}HUDT-=dt;if(HUDT<=0){HUDT=.2;hud()}}}
 /* 입력 · 가로 화면 */
 function safeIns(){try{var d=document.createElement("div");d.style.cssText="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";document.body.appendChild(d);var c=getComputedStyle(d),r=[parseFloat(c.paddingTop)||0,parseFloat(c.paddingRight)||0,parseFloat(c.paddingBottom)||0,parseFloat(c.paddingLeft)||0];d.remove();return r}catch(e){return[0,0,0,0]}}
-function resize(){if(!cv||!ROOT)return;var vw=window.innerWidth,vh=window.innerHeight,ins=safeIns();ROT=vh>vw*1.05;
+function resize(){if(!cv||!ROOT)return;var vw=window.innerWidth,vh=window.innerHeight,ins=safeIns(),rot=vh>vw*1.05;
+  // Resolution scaling also calls resize. Only a layout change invalidates a drag.
+  if(rot!==ROT||CW!==Math.max(200,rot?vh:vw)||CH!==Math.max(150,rot?vw:vh))interruptGestures();
+  ROT=rot;
   if(ROT){ROOT.classList.add("rot");ROOT.style.width=vh+"px";ROOT.style.height=vw+"px";CW=vh;CH=vw;ROOT.style.setProperty("--sl",ins[0]+"px");ROOT.style.setProperty("--sr",ins[2]+"px");ROOT.style.setProperty("--st",ins[1]+"px");ROOT.style.setProperty("--sb",ins[3]+"px")}
   else{ROOT.classList.remove("rot");ROOT.style.width=vw+"px";ROOT.style.height=vh+"px";CW=vw;CH=vh;ROOT.style.setProperty("--st",ins[0]+"px");ROOT.style.setProperty("--sr",ins[1]+"px");ROOT.style.setProperty("--sb",ins[2]+"px");ROOT.style.setProperty("--sl",ins[3]+"px")}
   CW=Math.max(200,CW);CH=Math.max(150,CH);SAFEB=ROT?ins[3]:ins[2];DPR=Math.min(OPT.low?Math.min(1,DPRC):DPRC,window.devicePixelRatio||1,Math.sqrt((OPT.low?800000:1780000)/(CW*CH)));cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);cx=cv.getContext("2d",{alpha:false});setZoom();EMC={};if(PANEL&&G&&P)draw();if(PANEL==="map")openMap()}
@@ -4920,12 +4923,12 @@ function kd(e){onKey(e,true)}function ku(e){onKey(e,false)}
 var DPRC=2;
 window.survInit=function(){foleyMaster();ROOT=document.getElementById("sv");if(!ROOT)return;document.body.classList.add("svon");
   removeLegacySaves();
-  preloadActors();if(typeof preloadProps==="function")preloadProps();buildDom();fpBind();fightBind();viewBind();handMouseBind();bindPull();resize();setTimeout(resize,250);
+  preloadActors();if(typeof preloadProps==="function")preloadProps();buildDom();fpBind();fightBind();viewBind();handMouseBind();bindPull();bindStickGuards(true);resize();setTimeout(resize,250);
   window.addEventListener("resize",resize);window.addEventListener("orientationchange",resize);window.addEventListener("blur",resetControls);window.addEventListener("keydown",kd);window.addEventListener("keyup",ku);document.addEventListener("visibilitychange",onVis);
   if(G&&P&&!G.over){STATE="play";hideScr();openMenu()}else showTitle();
   if(OPT.snd&&STATE==="play")windOn();cancelAnimationFrame(RAF);LAST=performance.now();RAF=requestAnimationFrame(loop)};
-window.survStop=function(){roomQuiet();cancelAnimationFrame(RAF);RAF=0;if(G&&P&&!G.over&&STATE==="play")saveGame();windOff();ambOff();try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}catch(e){}
-  document.body.classList.remove("svon");window.removeEventListener("resize",resize);window.removeEventListener("orientationchange",resize);window.removeEventListener("blur",resetControls);window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);document.removeEventListener("visibilitychange",onVis);JS.on=false;IN.jx=IN.jy=IN.kx=IN.ky=0;KD={};ATKH=false;ROOT=null};
+window.survStop=function(){bindStickGuards(false);resetControls();roomQuiet();cancelAnimationFrame(RAF);RAF=0;if(G&&P&&!G.over&&STATE==="play")saveGame();windOff();ambOff();try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}catch(e){}
+  document.body.classList.remove("svon");window.removeEventListener("resize",resize);window.removeEventListener("orientationchange",resize);window.removeEventListener("blur",resetControls);window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);document.removeEventListener("visibilitychange",onVis);ROOT=null};
 window.gpPick=function(k){gpick=k;if(k){S.gsel=k;if(k==="surv")S.svSeen=1;try{save()}catch(e){}}msg=null;render();try{window.scrollTo(0,0)}catch(e){}};
 /* 생존자와 세계 설정. 예전 저장 기록에는 변경된 시작 장비를 소급 지급하지 않는다. */
 var origins={
@@ -7337,14 +7340,18 @@ function doNearby(index){
 // beyond the dead zone becomes movement. The pad itself never takes focus.
 function moveStick(t,p){
   var dx=p[0]-t.x,dy=p[1]-t.y,d=hyp(dx,dy);
-  if(d>8)t.moved=true;
-  if(!t.left||(!JS.on&&d<=8)||lens.pinch||hiding()||!canChangeView())return;
+  if(d>(t.left?14:8))t.moved=true;
+  if(!t.left||lens.pinch||hiding()||!canChangeView())return;
+  // A small amount of thumb drift should neither start a walk nor
+  // restart it after centering. Stop coasting even during a sprint.
+  if(JS.on&&JS.id===t.id&&d<=11){stopStick();return}
+  if(!JS.on&&d<=14)return;
   if(!JS.on){
     JS.on=true;JS.id=t.id;JS.ox=t.x;JS.oy=t.y;
     fpHintUntil=0
   }
   if(JS.id!==t.id)return;
-  var gain=d>8?(.106+.894*clamp((d-8)/34,0,1))/d:0;
+  var gain=(.106+.894*clamp((d-11)/31,0,1))/d;
   IN.jx=dx*gain;IN.jy=dy*gain;
   var pad=$s("svstick");
   if(pad){
@@ -7371,21 +7378,86 @@ function standForSearch(){
   if(fpDrag&&!fpDrag.mouse)fpDrag=null;
   kineticsReset()
 }
+// Keep ownership tied to the original thumb. A stationary drag is valid
+// indefinitely, so never expire movement based on the last move time.
+function dropStickTouch(){
+  var t=hand.touch;
+  lens.fingers.delete(t?t.id:JS.id);
+  hand.touch=null;stopStick()
+}
+function verifyStick(){
+  if(!JS.on)return;
+  var t=hand.touch;
+  if(!t||t.id!==JS.id||!t.left||t.captured&&!cv.hasPointerCapture(t.id))dropStickTouch()
+}
+function endStickPointer(e){
+  // Capture-phase fallback if release goes to a button or outside the canvas.
+  // Leave normal taps to the camera's own interaction handler.
+  if(JS.on&&e.pointerId===JS.id||
+     e.target!==cv&&hand.touch&&e.pointerId===hand.touch.id)dropStickTouch()
+}
+function beginStickPointer(e){
+  if(e.pointerType!=="touch"||!e.isPrimary)return;
+  // A new primary touch also retires a lost contact from a previous gesture.
+  if(hand.touch||JS.on)dropStickTouch();
+  if(lens.fingers.size||lens.pinch)cameraCancel();
+  if(fpDrag&&!fpDrag.mouse)fpDrag=null
+}
+function trackStickTouch(e){
+  var t=hand.touch;
+  if(!t||!t.left||t.nativeId!=null)return;
+  // Touch identifiers and pointer IDs are separate number spaces.
+  for(var i=0;i<e.changedTouches.length;i++){
+    var finger=e.changedTouches[i];
+    if(finger.target===cv&&Math.abs(finger.clientX-t.clientX)<2&&Math.abs(finger.clientY-t.clientY)<2){
+      t.nativeId=finger.identifier;break
+    }
+  }
+}
+function endNativeTouch(e){
+  var t=hand.touch;
+  if(!t||!t.left||!t.moved&&e.type!=="touchcancel")return;
+  if(e.touches.length){
+    if(t.nativeId==null)return;
+    for(var i=0;i<e.touches.length;i++)if(e.touches[i].identifier===t.nativeId)return
+  }
+  dropStickTouch()
+}
+function interruptGestures(){
+  dropStickTouch();cameraCancel();
+  if(fpDrag&&!fpDrag.mouse)fpReset()
+}
+function bindStickGuards(enabled){
+  var bind=enabled?"addEventListener":"removeEventListener";
+  var opt={capture:true,passive:true};
+  window[bind]("pointerdown",beginStickPointer,opt);
+  ["pointerup","pointercancel","lostpointercapture"].forEach(function(type){
+    window[bind](type,endStickPointer,opt)
+  });
+  window[bind]("touchstart",trackStickTouch,opt);
+  window[bind]("touchend",endNativeTouch,opt);
+  window[bind]("touchcancel",endNativeTouch,opt);
+  window[bind]("orientationchange",interruptGestures,opt);
+  window[bind]("pagehide",resetControls,opt);
+  document[bind]("freeze",resetControls,opt);
+  document[bind]("resume",resetControls,opt)
+}
 function canvasTouch(e,p){
-  hand.touch={id:e.pointerId,x:p[0],y:p[1],left:p[0]<CW*.5,t:performance.now(),moved:!!FOCUS.touch}
+  hand.touch={id:e.pointerId,x:p[0],y:p[1],left:p[0]<CW*.5,t:performance.now(),moved:!!FOCUS.touch,
+    clientX:e.clientX,clientY:e.clientY,captured:!!(cv&&cv.hasPointerCapture&&cv.hasPointerCapture(e.pointerId))}
 }
 function fieldTouchDown(e,p){
   if(e.pointerType==="mouse")return false;
   cancelPointerWalk();
   if(hordeAiming()){hordeTap(p[0],p[1]);return true}
   if(hand.touch&&hand.touch.id!==e.pointerId)return true;
-  canvasTouch(e,p);
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  canvasTouch(e,p);
   return true
 }
 function fieldTouchMove(e){
   var t=hand.touch;if(!t||t.id!==e.pointerId)return;
-  if(e.buttons===0){hand.touch=null;stopStick();return}
+  if(e.buttons===0){dropStickTouch();return}
   moveStick(t,cvPos(e))
 }
 function fieldTouchUp(e){
@@ -7713,6 +7785,7 @@ function footworkTick(dt){
 /* Aim and movement vectors are independent. Use actual displacement for steps,
    stopping at walls, stamina costs and the gait phase. */
 function footwork(dt,handful){
+  verifyStick();
   if(hiding()){kineticsReset();return}
   var dest=walkInput(dt),jx=dest?dest[0]:IN.jx+IN.kx,jy=dest?dest[1]:IN.jy+IN.ky;
   var mag=clamp(hyp(jx,jy),0,1),manual=!dest&&mag>.105;
