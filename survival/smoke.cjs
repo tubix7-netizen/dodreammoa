@@ -1465,6 +1465,73 @@ console.log('all combat checks passed');
     console.log("First-person steering, focus, projection, positional audio, save and old default passed")
   }
   testFirstPerson();
+  function testDualLook(){
+    const gain=OPT.turnTouch;
+    OPT.turnTouch=1;
+    for(const hz of [30,60,120]){
+      reset("d40");PANEL=null;STATE="play";resetControls();
+      G.ev.survivor={view:"first",risk:"normal"};
+      const d=fpDrag={id:14,nativeId:3,x:0,y:0,dx:0,dy:0,mouse:false};
+      fpPitch=0;
+      const left=hand.touch={id:11,nativeId:8,left:true,x:60,y:150};
+      moveStick(left,[60,95]);
+      fpSampleLook(d,[2,1]);fpStep(1/hz);
+      assert(!d.moved&&P.fa===0&&fpPitch===0);
+      for(let i=1;i<=hz;i++){
+        fpSampleLook(d,[CW*.2*i/hz,-CH*.1*i/hz]);
+        updPlayer(1/hz,GMS/hz);
+      }
+      assert(P.x>51&&P.y>50.5&&P.fa>0&&P.fa<.74);
+      endNativeTouch({type:"touchend",touches:[{identifier:8}]});
+      assert.equal(hand.touch,left);assert.equal(fpDrag,null);
+      assert(Math.abs(P.fa-.74)<1e-6&&Math.abs(fpPitch-.089)<1e-6);
+      assert(!d.dx&&!d.dy);
+      endNativeTouch({type:"touchcancel",touches:[]});
+      assert(!hand.touch&&!IN.jy);
+      fpDrag={id:15,moved:true,x:0,y:0,dx:28,dy:0,mouse:false};
+      resetControls();fpStep(1/hz);
+      assert(!fpDrag&&Math.abs(P.fa-.74)<1e-6)
+    }
+    OPT.turnTouch=gain;fpPitch=0
+  }
+  testDualLook();
+  function testHarbourLesson(){
+    const keys=[SKEY,SKEY+"-previous",RKEY],snapshot=()=>keys.map(k=>localStorage.getItem(k));
+    const original=snapshot();
+    keys.forEach((k,i)=>localStorage.setItem(k,"campaign"+i));
+    const before=snapshot();
+    for(const view of ["first","quarter"]){
+      STATE="title";startLesson(view);
+      const m=lesson.map;
+      assert.equal(fpActive(),view==="first");
+      assert(!EN.length&&!P.eq.main&&!P.inv.length&&lesson.stage===1);
+      P.x=42.35;P.y=53.84;findCtx();lessonGuide();
+      assert.equal(lesson.stage,2);assert.equal(CTX[0].box,m.box);
+      lootSearch(m.box,false);ticks(1);
+      assert(goods&&goods.source===m.box);goodsTake();ticks(5);
+      assert(!goods&&lesson.stage===3&&cnt("skin")===1);
+      drinkIt(P.inv.find(it=>it.id===P.hot[0]));ticks(.25);
+      assert(lesson.drank&&P.thi>75&&lesson.stage===4);
+      P.x=46.15;P.y=54.5;ticks(.16);
+      assert(lesson.stage===5&&EN.length===1&&lesson.guard===EN[0]);
+      startListening();P.sneak=true;ticks(.2);
+      assert(lesson.listened&&lesson.sneaked);
+      P.x=59.5;P.y=46.57;ticks(.2);
+      assert(codexAtDock()&&lesson.stage===6);
+      assert.equal(CTX[0].lb,"배에 오르기");
+      P.hp=0;die("test");saveGame();keepJourney();delSave();setRec({});
+      assert(!G.over&&P.hp>=30);
+      startLesson(view);assert(!EN.length&&lesson.stage===1);
+      exitLesson();
+      assert(!lesson&&!P&&!G&&STATE==="title");
+      assert.deepEqual(snapshot(),before)
+    }
+    keys.forEach((k,i)=>original[i]==null?localStorage.removeItem(k):localStorage.setItem(k,original[i]));
+    STATE="play";reset();resetControls()
+  }
+  testHarbourLesson();
+  console.log("Two-thumb look, release order, practice harbour and campaign isolation passed");
+
   function testFurnishings(){
     reset();PANEL=null;G.ev.survivor={view:"first",risk:"normal"};
     fpPitch=0;fpLook(0,-CH*.1);assert(fpPitch>0);
