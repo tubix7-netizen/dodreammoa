@@ -109,6 +109,7 @@
    for(const i of stage.thick||[])ice[i]=2;
    const letters=new Set((stage.mail||[]).map(i=>grid[i].id));
    const t={stage,ice,letters,rockets:new Set(stage.rockets||[]),left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:partner?.boost==='tool'?2:1,tool:''};
+   if(stage.post)t.path=knotPath(stage.post);
    if(stage.clouds){t.sky=CloudSea.start(stage);CloudSea.forecast(t)}
    return t;
  }
@@ -134,9 +135,85 @@
    if(task.sky)CloudSea.hit(task,step);
    if(canCharge&&step.made.length)task.charge=Math.min(2,task.charge+1);
  }
- function taskWon(task){return Object.values(task.left).every(n=>n===0)}
+ // The scene has a second beat on the same board. Knots hold the bucket,
+ // a wing or a thread of the reply. Only show one small group at a time.
+ function knotPath(post){
+   const {n,branch=0}=post;
+   const patterns=n<3?[[1,1,1,1]]:n<10?[[1,1,2,1],[1,2,1],[2,1,2,1]]:
+     [[1,2,2,1],[2,1,2,3],[1,2,1,3,1],[2,2,3,1],[1,3,1,2,2]];
+   const rows=patterns[(n+branch+Math.floor(n/5))%patterns.length].slice();
+   if(n>=10&&n%5===4)rows.push(3);
+   if(n>=1080)rows.push(2);
+   return {rows,total:rows.reduce((a,b)=>a+b),cleared:0,row:0,cells:[],active:false};
+ }
+ const allGoals=t=>Object.values(t.left).every(n=>n===0);
+ function taskWon(t){return allGoals(t)&&(!t.path||t.path.cleared===t.path.total)}
+ // Find a visible swap that reaches the knots together. A miss leaves reachable
+ // knots in place. If gravity or a shuffle cut the route, only the stranded
+ // knots are retied. Previews use the same seekers as live play, never refills.
+ function tie(t,grid,count,resources){
+   const p=t.path,options=Puzzle.moves(grid);
+   const order=priority(t,resources);
+   const seed=t.stage.id+13*p.row+5*(t.stage.post.branch||0);
+   let best=-1,plan;
+   for(let i=0;i<options.length;i++){
+     const m=options[(seed+i)%options.length];
+     const {hit,upgrades}=Puzzle.preview(grid,m.a,m.b,COLORS,t.rockets,order);
+     // Hints highlight a pair, so either drag direction should work, even
+     // when the centre of a special duet depends on the destination.
+     const back=Puzzle.preview(grid,m.b,m.a,COLORS,t.rockets,order);
+     const span=[...hit,...upgrades.keys()].filter(i=>back.hit.has(i)||back.upgrades.has(i));
+     const keep=p.cells.filter(j=>span.includes(j));
+     const score=(span.length>=count?4:0)+keep.length;
+     if(score<=best)continue;
+     best=score;
+     const to=span.filter(j=>!keep.includes(j));
+     while(to.length&&keep.length<count)keep.push(to.splice((seed+keep.length)%to.length,1)[0]);
+     plan={move:m,cells:keep};
+     if(best===4+p.cells.length)break;
+   }
+   // A new ribbon can draw a butterfly away from a power-up it formerly
+   // hit. Confirm the suggested move with the new targets in both directions.
+   if(grid.some(tile=>tile.p==='butterfly')){
+     const {a,b}=plan.move;
+     while(plan.cells.length>1){
+       const seek=priority({...t,path:{...p,cells:plan.cells}},resources);
+       const previews=[Puzzle.preview(grid,a,b,COLORS,t.rockets,seek),Puzzle.preview(grid,b,a,COLORS,t.rockets,seek)];
+       const reached=plan.cells.filter(i=>previews.every(v=>v.hit.has(i)||v.upgrades.has(i)));
+       if(reached.length===plan.cells.length)break;
+       plan.cells=reached;
+     }
+   }
+   // A sole rainbow with only one tile of a colour can clear just two.
+   // Carry a spare knot to the next set and include a move for it.
+   const spare=count-plan.cells.length;
+   if(spare)p.rows.splice(p.row,0,spare);
+   p.moved=p.cells.some(i=>!plan.cells.includes(i));p.cells=plan.cells;p.hint=plan.move;
+   return spare?1:0;
+ }
+ // Called once per accepted player action, after all chain reactions and
+ // gravity. A combo can untie every knot in view, never ones still hidden.
+ function finishAction(t,grid,result,resources){
+   const p=t.path;
+   if(!p||!allGoals(t)||taskWon(t))return 0;
+   const first=!p.active;
+   p.fresh=first;p.active=true;
+   if(!first&&result){
+     const hit=new Set(result.steps.flatMap(step=>[...step.removed,...step.made]));
+     const remaining=p.cells.filter(i=>!hit.has(i));
+     p.cleared+=p.cells.length-remaining.length;
+     p.cells=remaining;
+   }
+   if(p.cleared<p.total){
+     if(!p.cells.length)p.row++;
+     const extra=tie(t,grid,p.cells.length||p.rows[p.row-1],resources);
+     return first?p.rows.length:extra;
+   }
+   return 0;
+ }
  function rating(task,remaining){return !taskWon(task)?0:remaining>=4?3:remaining>=2?2:1}
  function recommend(task,grid,resources){
+   if(task.path?.active)return task.path.hint;
    const goal=resources.findIndex(r=>r.id===task.stage.res);
    const moves=Puzzle.moves(grid);
    if(task.left.powers){
@@ -164,9 +241,11 @@
        t={...source,ice:source.ice.slice(),left:{...source.left},letters:new Set(source.letters),rockets:new Set(source.rockets),
          sky:source.sky&&{...source.sky,clouds:new Set(source.sky.clouds)}};
        for(const step of earlier)applyWave(t,step,resources,false);
+       if(t.path?.active)t.path={...t.path,cells:t.path.cells.filter(i=>
+         !earlier.some(s=>s.removed.includes(i)||s.made.includes(i)))};
      }
      return grid.map(({id,c,p},i)=>[i,(t.sky?.whale===i?50:0)+(t.sky?.clouds.has(i)?11:0)+
-       (t.rockets.has(i)?12:0)+(t.ice[i]?8+t.ice[i]:0)+(t.letters.has(id)?9:0)+
+       (t.path?.cells.includes(i)?16:0)+(t.rockets.has(i)?12:0)+(t.ice[i]?8+t.ice[i]:0)+(t.letters.has(id)?9:0)+
        (t.left.need&&resources[c].id===t.stage.res?4:0)+(p?t.left.boom?9:3:0)])
        .filter(([,score])=>score).sort((a,b)=>b[1]-a[1]).map(([i])=>i);
    };
@@ -188,7 +267,7 @@
  // chains. Only the one-off star link can recharge tools from an aimed hit.
  let rhythm=2,aiming=false,marks=[],encore=-1,roundFired=0,roundRockets=0,roundBest=0;
  function updateMeter(){
-   const el=$('burstBtn'),full=rhythm===DRUM_MAX;
+   const el=$('burstBtn'),full=lesson.drum&&rhythm===DRUM_MAX;
    el.style.setProperty('--energy',(rhythm/DRUM_MAX*100)+'%');
    el.classList.toggle('ready',full);
    el.setAttribute('aria-pressed',String(aiming));
@@ -245,7 +324,7 @@
  function beatHint(){
    // Pick a footprint with visible objectives, never future drops. Keep an
    // invited neighbour's request if the marks so far still allow that shape.
-   const values=board.map((t,i)=>1+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
+   const values=board.map((t,i)=>1+12*!!task?.path?.cells.includes(i)+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
      7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res)+
      (pair&&!pair.done&&pair.first!==i&&pair.cells.includes(i)?6:0));
    const i=HavenConcert.suggest(marks,values,encore<0?opts.guest?.kind:'');
@@ -288,7 +367,7 @@
    const depth=await cascade(res,token,beat.focus);
    if(run!==token)return;
    board=res.board;heat(false);praise(depth,false);
-   kit.tool='';if(task){endTurn()}
+   kit.tool='';if(task){endTurn(res)}
    else{busy=false;hint(false);tip('다시 연쇄를 이어서 불꽃북을 채워 봐요!')}
  }
 
@@ -301,7 +380,55 @@
    const src=k==='ice'?'ice.svg':k==='need'?R.find(r=>r.id===task.stage.res).gem+'.webp':'gem-rainbow.webp';
    return '<img alt="" src="art/'+src+'">';
  }
+ function knotAction(){
+   return ['두레박 올리기','날개 펼치기','목소리 따라가기','사과 나누기','꽃방석 꿰매기',
+     '발자국 잇기','날개 자국 재기','돌 틈 열기','식탁 차리기','잼 자국 찾기'][task.stage.post.n]||task.scene.action;
+ }
+ function knotTip(){
+   const p=task.path;
+   if(p.fresh)return '손길 +'+p.rows.length+'! 파란 리본 칸에서 같은 조각 셋을 맞춰요.';
+   if(p.moved)return '리본이 옮겨 갔어요. 새로 빛나는 칸에서 맞춰요!';
+   if(p.cells.length>1)return '리본을 한꺼번에 풀 수 있어요. 어느 줄일까요?';
+   if(p.cleared&&task.stage.post.n===0)return ['','줄이 팽팽해졌어. 리본 하나 더 풀어 줄래?','두레박이 보여! 조금만 더 당겨 줘.','마지막 리본이야! 안에서 뭔가 반짝여.'][p.cleared];
+   if(p.total-p.cleared===1)return '마지막 리본이에요. 빛나는 칸을 터뜨려요!';
+   return lesson.tools.length?'리본 칸을 맞춰요. 망치나 연쇄로도 풀려요!':'파란 리본이 달린 칸에서 조각을 맞춰요.';
+ }
+ function drawKnots(){
+   const p=task.path;
+   if(!p?.active)return;
+   let row=$('knotMarks');
+   if(!row){
+     row=document.createElement('div');row.id='knotMarks';row.setAttribute('aria-hidden','true');
+     $('board').append(row);
+   }
+   const sig=p.cleared+':'+p.cells.join(',');
+   if(row.dataset.at===sig)return;
+   row.dataset.at=sig;
+   row.innerHTML=p.cells.map(i=>'<i style="left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%"><u></u></i>').join('');
+ }
+ // A freed ribbon flies to the letter once, even across a long cascade.
+ function releaseKnots(step){
+   const marks=$('knotMarks')?.children;
+   if(!marks)return;
+   task.path.cells.forEach((cell,index)=>{
+     const mark=marks[index];
+     if(!mark||mark.style.visibility||!step.removed.includes(cell)&&!step.made.includes(cell))return;
+     mark.style.visibility='hidden';
+     if(calm.matches)return;
+     const end=$('trailGoals').querySelector('.knotIcon')?.getBoundingClientRect();
+     if(!end)return;
+     const rect=mark.firstChild.getBoundingClientRect(),tag=document.createElement('i');
+     tag.className='knotIcon';
+     tag.style.cssText='position:absolute;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px';
+     layer().append(tag);
+     const dx=end.left-rect.left+(end.width-rect.width)/2,dy=end.top-rect.top+(end.height-rect.height)/2;
+     once(tag,[{transform:'rotate(-11deg)'},{transform:'translateY(-80%) scale(1.65) rotate(16deg)',offset:.28},
+       {transform:'translate('+dx+'px,'+dy+'px) scale(.7) rotate(-12deg)'}],495,'ease-in-out',index*45);
+   });
+ }
  function goalHTML(){
+   const p=task.path;
+   if(p?.active)return '<span class="questCount knotGoal'+(taskWon(task)?' met':'')+'"><i class="knotIcon"></i><span>'+knotAction()+'</span><b>'+p.cleared+'/'+p.total+'</b></span>';
    return task.stage.goals.map(([k,label,n])=>
      '<span class="questCount'+(!task.left[k]?' met':'')+'">'+taskIcon(k)+
      '<span>'+(k==='powers'?'제작':k==='boom'?'발동':label)+'</span><b>'+
@@ -353,6 +480,7 @@
    $('work').classList.remove('freeWork');
    for(const cell of $('cells').children){cell.className='';cell.removeAttribute('data-ice');delete cell.dataset.beat}
    if(!task)return;
+   $('knotMarks')?.remove();
    task=null;
    $('work').classList.remove('trailWork','fireWork','skyWork','storyWork');
    $('skyWhale')?.remove();
@@ -385,13 +513,16 @@
      if(!whale.hidden)whale.style.transform=pos(task.sky.whale);
    }
    drawKit();
+   drawKnots();
    if(task.tool==='drum')return;
    if(task.tool)tip(toolTip[task.tool]);
    else if(taskWon(task))tip(task.scene?arrival():'모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
+   else if(task.path?.active)tip(knotTip());
    else if(lesson.tools.length&&moves<=2&&task.charge)tip('도구는 손길을 쓰지 않아요. 마지막 손길 전에 써 보세요!');
    else if(lesson.drum&&rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
    else if(pair?.left)tip('남은 별을 '+pair.left+'수 안에 맞혀요! 망치와 불꽃북도 쓸 수 있어요.');
    else if(moves===task.stage.moves)tip((task.stage.post?.help?'응원 +'+task.stage.post.help+'! ':'')+task.stage.tip);
+   else if(task.path&&allGoals(task))tip(knotAction()+' 준비 중…');
    else if(task.scene&&task.stage.goals.some(([k])=>!task.left[k]))tip(friendHint());
    else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
    else if(task.left.clouds)tip('남은 구름 '+task.left.clouds+'칸을 걷어 내요. 구름을 놓치면 점선 칸에 하나 더 생겨요.');
@@ -453,11 +584,17 @@
      praise(depth,false);
    }
    kit.tool='';drawKit();heat(false);
-   if(task)endTurn();else{busy=false;hint(false);tip('특수 조각을 만들면 도구가 한 칸 충전돼요!')}
+   if(task)endTurn(res);else{busy=false;hint(false);tip('특수 조각을 만들면 도구가 한 칸 충전돼요!')}
    if(kind==='pin')tip('나비를 옆 조각과 바꿔요. 특수 조각 옆이라면 함께 터뜨려 보세요!');
  }
- function endTurn(){
-   deliver(task,board);drawTask();
+ function endTurn(res){
+   deliver(task,board);
+   const bonus=finishAction(task,board,res,R);
+   if(bonus){
+     $('work').classList.remove('firstSwap');
+     moves+=bonus;showMoves();announce(knotAction(),2);
+   }
+   drawTask();
    if(taskWon(task)||moves<=0){finish();return}
    busy=false;hint(false);
  }
@@ -477,6 +614,7 @@
  // when several goals are cleared in a different order by the same combo.
  function friendHint(){
    const left=task.left;
+   if(task.path?.active)return '파란 리본 칸에서 조각을 맞춰 줘. 어려우면 드림이한테 힌트를 부탁해!';
    if(left.whale)return '고래가 있는 칸을 톡 건드려 봐. 특수 조각이면 하트가 두 개야!';
    if(left.clouds)return '구름 위에서 조각을 맞춰 줘. 놓치면 점선 칸으로 번져!';
    if(left.rockets)return '빨간 폭죽 하나만 터뜨려도 이웃 폭죽까지 불이 옮겨붙어!';
@@ -712,6 +850,7 @@
    if(task){
      const letters=[...task.letters],hearts=task.left.whale;
      applyWave(task,step,R,!task.tool&&depth===1);
+     if(task.path?.active)releaseKnots(step);
      if(task.sky&&!calm.matches){
        const vis=$('cells').children;
        for(const i of [...step.removed,...step.made]){
@@ -838,7 +977,7 @@
    }else if(moveTotal>=16&&!duet){announce('와르르!',2);opts.sound('cheer',1)}
  }
  function best1(){
-   if(lesson.first&&moves===task.stage.moves&&!task.tool){
+   if(lesson.first&&!task.path.active&&moves===task.stage.moves&&!task.tool){
      const ids=board.flatMap((piece,i)=>piece.p?[i]:[]);
      if(ids.length===2&&adjacent(...ids))return {a:ids[0],b:ids[1]};
    }
@@ -855,7 +994,7 @@
    if(kit?.tool){
      if(now){
        // Estimate only the visible strike. Do not inspect future drops.
-       const weight=board.map((t,i)=>1+CloudSea.weight(task?.sky,i)+6*!!task?.rockets.has(i)+5*!!task?.ice[i]+6*!!task?.letters.has(t.id)+
+       const weight=board.map((t,i)=>1+12*!!task?.path?.cells.includes(i)+CloudSea.weight(task?.sky,i)+6*!!task?.rockets.has(i)+5*!!task?.ice[i]+6*!!task?.letters.has(t.id)+
          3*!!(task?.left.need&&R[t.c].id===task.stage.res)+2*!!t.p);
        const scores=weight.map((v,i)=>!canAim(i)?-1:weight.reduce((sum,w,j)=>
          sum+(inRange(i,j)?w:kit.tool==='pin'&&adjacent(i,j)&&board[j].p?20:0),0));
@@ -865,7 +1004,7 @@
      return;
    }
    const show=()=>{const m=best1();if(!m||busy)return;for(const i of [m.a,m.b])$('w'+board[i].id)?.classList.add('hint')};
-   if(now)show();else hintTimer=setTimeout(show,lesson.first&&moves===task.stage.moves?840:5200);
+   if(now)show();else hintTimer=setTimeout(show,lesson.first&&!task.path.active&&moves===task.stage.moves?840:task?.path?.active&&lesson.simple?2500:5200);
  }
  function choose(i){
    document.querySelectorAll('#pieces .selected').forEach(e=>e.classList.remove('selected'));
@@ -899,7 +1038,7 @@
    rhythm=Math.min(DRUM_MAX,rhythm+drumGain(res));
    updateMeter();
    praise(depth,!!duet);heat(false);
-   if(task){endTurn();return}
+   if(task){endTurn(res);return}
    if(moves<=0){await finale(token);if(token===run)finish();return}
    busy=false;
    if(moves===5)tip('손길이 다섯 번 남았어요. 특수 조각을 터뜨려 한꺼번에 모아 봐요!');
@@ -1078,8 +1217,9 @@
  function guide(){
    if(busy||pointer)return;
    const book=document.createElement('dialog');book.id='toolGuide';
+   const ribbons=task?.path?'<div>부탁을 마치면 손길이 '+task.path.rows.length+'번 늘어요. 파란 리본 칸에서 맞추면 리본이 풀려요. 눈앞의 리본을 다 풀면 다음 리본이 나타나요.</div>':'';
    if(lesson.simple){
-     const how=task?'<h3>'+task.stage.goal+'</h3><div>'+task.stage.tip+'</div>':'';
+     const how=task?'<h3>'+task.stage.goal+'</h3><div>'+task.stage.tip+'</div>'+ribbons:'';
      book.innerHTML='<h2>드림이의 퍼즐 수첩</h2>'+how+
        '<div>옆 조각을 서로 바꿔 같은 조각 셋을 한 줄로 맞춰요.<br>반짝이는 조각끼리 바꾸면 크게 터져요!</div>'+
        (lesson.drum?'<h3>불꽃북</h3><div>북이 가득 차면 세 곳을 찍어 한꺼번에 터뜨려요.</div>':'')+
@@ -1093,7 +1233,7 @@
        ['cross','특수 조각 합치기','나비와 폭죽을 바꾸면 목표에 폭죽을 배달해요. 프리즘과 번개는 여덟 방향으로 터져요.']];
      const row=([k,title,line])=>'<p><span class="gearIcon '+k+'"></span><span><b>'+title+'</b>'+line+'</span></p>';
      book.innerHTML='<h2>드림이의 퍼즐 수첩</h2><div>세 개는 수확 · 일렬로 넷은 번개, 다섯은 무지개<br>ㄱ 또는 ㅗ 모양은 폭죽이에요.</div>'+
-       '<h3>불꽃북 · 모양 합주</h3><div>불꽃북을 채우고 세 칸을 찍어요. 세 번째 칸을 누른 채 움직이면 첫 폭발이 보여요. 판 밖에서 떼면 취소돼요.</div>'+
+       ribbons+'<h3>불꽃북 · 모양 합주</h3><div>불꽃북을 채우고 세 칸을 찍어요. 세 번째 칸을 누른 채 움직이면 첫 폭발이 보여요. 판 밖에서 떼면 취소돼요.</div>'+
        '<div class="patternKey">'+['line','wing','cross'].map(k=>{const [t,shape,line]=HavenConcert.patterns[k];return '<b>'+HavenConcert.diagram(k)+t+' · '+shape+'</b>'+line}).join('')+'</div>'+
        (opts.guest?'<div>♥ '+opts.guest.name+'의 앙코르 · '+opts.guest.title+'을 연주하고 퍼즐을 깨면 선물을 받아요.</div>':'')+
        '<h3>★ 별 잇기 · 선택 목표</h3><div>별이 있는 두 칸을 한 번에 터뜨리거나 첫 별을 켠 뒤 두 수 안에 나머지 별을 켜요. 도구와 불꽃북은 횟수가 줄지 않아요. 두 수를 넘겨도 처음부터 다시 이을 수 있어요.</div>'+

@@ -108,7 +108,8 @@
      const [key]=stage.goals[0];
      const icon={rockets:'<i class="sparkBadge"></i>',clouds:'<i class="skyPuff"></i>',mail:'<i class="letterStamp"></i>',ice:'<img src="art/ice.svg" alt="">'}[key]||'';
      const verb={rockets:' 터뜨리기',ice:' 녹이기',mail:' 배달하기',powers:' 만들기',need:' 모으기',whale:' 모으기'}[key]||'';
-     return icon+stage.goal+verb;
+     const second=['두레박 올리기','날개 펼치기','목소리 따라가기'][stage.post.n];
+     return icon+stage.goal+verb+(second?' → '+second:'');
    }
    function open(){
      if(needsEnd())return ending();

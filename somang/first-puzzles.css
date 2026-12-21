@@ -76,3 +76,23 @@
  .storyTally .islandReply{margin:.33em auto}
  .storyTally .storyBag summary{padding:.26em 0}
 }
+
+/* The same blue ribbon follows the letter. It sits in the opposite corner
+   from optional gold stars. Keep the matching colour and beat previews clear. */
+#knotMarks{position:absolute;inset:0;z-index:3;pointer-events:none}
+#knotMarks i{
+ position:absolute;width:14.285714%;aspect-ratio:1;border-radius:22%;pointer-events:none;
+ background:linear-gradient(135deg,#8ff8ff40,transparent 47%,#47b3fc22);
+ box-shadow:inset 0 0 0 .18em #fff9c6,inset 0 0 0 .34em #20c9ff,inset 0 0 .79em .3em #22a9fe;
+ animation:ribbonLight 1.15s ease-in-out infinite alternate;
+}
+#knotMarks u,.knotIcon{
+ display:block;aspect-ratio:1.18;width:1.7em;flex:none;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 46'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='.2' y2='1'%3E%3Cstop stop-color='%23aefffe'/%3E%3Cstop offset='.5' stop-color='%2338d3ff'/%3E%3Cstop offset='1' stop-color='%231468ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg stroke='%23fffbe5' stroke-width='3' stroke-linejoin='round' fill='url(%23a)'%3E%3Cpath d='M27 19L10 39L19 37L24 44L27 27L34 43L37 37L46 38Z'/%3E%3Cpath d='M27 15C12-2 2-1 2 15S5 36 27 23C50 36 52 28 52 15S44-4 27 15Z'/%3E%3C/g%3E%3Cpath d='M8 16Q9 8 18 14M45 16Q45 8 36 14' fill='none' stroke='%23f1fffd' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='19' r='7.5' fill='%23ffcb40' stroke='%23fff8ae' stroke-width='3'/%3E%3C/svg%3E");
+ filter:drop-shadow(0 .11em .07em #26368f);
+}
+#knotMarks u{position:absolute;width:53%;right:0;bottom:-1%;transform:rotate(-11deg)}
+#work #trailGoals .knotGoal{background:linear-gradient(#317eb6,#214989);gap:.42em}
+#work #trailGoals .knotGoal span{overflow:hidden;text-overflow:ellipsis}
+@keyframes ribbonLight{from{filter:brightness(1)}to{filter:brightness(1.22) drop-shadow(0 0 .32em #6dcfff)}}
+@media(prefers-reduced-motion:reduce){#knotMarks i{animation:none}}

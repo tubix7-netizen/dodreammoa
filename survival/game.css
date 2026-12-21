@@ -2566,3 +2566,103 @@ body.svon nav{display:none}
 @media (prefers-reduced-motion:reduce){
   #sv #svcatch .bolt-pin{transition:none;animation:none}
 }
+
+/* 수색 결과에서 한도, 물품 상태와 실제로 이동할 수량을 먼저 확인한다. */
+#sv #svfind .haul-choice{display:flex;flex:none;min-width:0}
+#sv #svfind .haul-choice .found-take{flex:1;min-width:0;border-radius:0}
+#sv #svfind .haul-choice .extra{width:26%;min-width:4.8em;background:#3b3832;color:#f1e6cf;border-left:1px solid #a99a8166}
+#sv #svfind .haul-choice .extra.heavy{background:#503832;color:#ffc09e}
+#sv #svfind .haul-choice .extra:active{background:#71614b}
+#sv #svfind .haul-row.is-pick{background:linear-gradient(90deg,#f2c47f1a,#d5a86808);box-shadow:inset 3px 0 #c5a46c}
+#sv #svfind .found-item .chosen{display:inline-block;border-radius:2px;padding:0 .32em;margin-right:.4em;line-height:1.32;color:#ffe2aa;background:#bd934438;border:1px solid #f7c46b47}
+#sv #svfind .found-item .row-mass{text-align:center;color:#dbd5c7;font-size:.86em}
+#sv #svfind .found-item .row-mass small{color:var(--tone);font-size:1.02em}
+#sv #svfind .haul-title button{flex-shrink:0}
+#sv #svfind .haul-title .wp-loot{min-width:0}
+#sv #svpan .inv-bag .wf .bt.take-extra{flex:0 0 auto;min-width:4.6em;padding-inline:7px}
+#sv #svpan .inv-bag .wf .found-take{flex:1.25}
+#sv #svpan .inv-bag .cm .supply-prefs{margin:7px 0;padding:6px 8px;background:#0b131363;color:#ddd5c0;font-size:12px}
+#sv #svpan .inv-bag .cm .supply-prefs>div{display:flex;gap:4px;margin-top:5px}
+#sv #svpan .inv-bag .cm .supply-prefs button{flex:1;min-width:0;padding:5px 2px;font-size:13px;min-height:38px;text-align:center;background:#333e40;border:1px solid #99846580;color:#efeadd;border-radius:3px}
+#sv #svpan .inv-bag .cm .supply-prefs button[aria-pressed=true]{background:#e8c78b;color:#302618;font-weight:700}
+#sv.touch #svfind{width:min(820px,81cqw);max-width:calc(100cqw - 2 * max(var(--sl),var(--sr)) - 18px);height:min(450px,79cqh);--row:52px;--bar:43px}
+#sv.touch #svpan .inv-bag .bag-row{min-height:50px}
+#sv.touch #svpan .inv-bag .bag-row :is(.inv-fast,.pan-menu,.pan-detail,.inv-arrow){min-height:39px;min-width:39px}
+#sv.touch #svpan .inv-bag .wf .bt{min-height:39px}
+#sv.touch #svfind .haul-one{height:85%}
+#sv.touch #svpan .inv-bag kbd,#sv.touch #svfind kbd{display:none}
+@container (max-width:710px) or (max-height:360px){
+ #sv.touch #svfind{width:86cqw;--row:46px;--bar:38px;height:82cqh}
+ #sv #svfind .haul-choice .extra{min-width:4.35em}
+ #sv #svfind .found-item small{font-size:11px}
+ #sv.touch #svpan .inv-bag .bag-row{min-height:45px}
+ #sv.touch #svpan .inv-bag .wf{gap:3px}
+ #sv.touch #svpan .inv-bag .wf .bt{padding-inline:3px}
+}
+
+/* Six numbered shortcuts remain together even on narrow landscape phones. */
+#sv.touch #svhud{--slot:clamp(46px,(100cqw - var(--sl) - var(--sr) - 298px)/9,64px)}
+#sv.touch #svhud .belt{left:calc((100% + var(--sl) - var(--sr) - 62px)/2);gap:4px}
+#sv.touch #svhud .belt .eqs,#sv.touch #svhud .belt .hb button,#sv.touch #svhud .belt .weight{
+  width:var(--slot);height:var(--slot);flex:none;font-size:23px;border-radius:4px}
+#sv.touch #svhud .belt .weight{display:flex;padding:1px;gap:4px}
+#sv.touch #svhud .belt .weight b{font-size:10.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#sv #svhud .belt .weight{position:relative;padding-bottom:5px}
+#sv #svhud .belt .weight:after{content:"";position:absolute;inset:auto 4px 2px;height:3px;border-radius:2px;background:linear-gradient(to right,var(--load-color,#92ceac) var(--load,0%),#e2f3ee30 0)}
+#sv #svhud .belt .weight[data-load="near"]{--load-color:#ffcb75}
+#sv #svhud .belt .weight[data-load="over"]{--load-color:#ff9778}
+#sv #svhud .belt .weight[data-load] b{color:var(--load-color,var(--tx))}
+#sv #svhud .belt .hb button.emp{padding:0;opacity:.82;background:#121816bf;border-color:#e4dec952}
+#sv #svhud .belt .hb button.emp span{color:#f5f1d9;font-weight:500}
+#sv #svhud .belt .hb button.emp svg{opacity:.5}
+#sv.touch #svhud .belt .hb{gap:4px;padding-inline:0;border:none}
+#sv.touch #svhud .cxb{bottom:calc(var(--sb) + var(--edge) + var(--slot) + 10px)}
+#sv #svhud .belt .hb button svg.inv-art,#sv #svhud .belt .eqs svg.inv-art{width:70%;height:70%;filter:drop-shadow(0 2px 2px #0009)}
+#sv #svhud .belt .hb button small,#sv #svhud .belt .eqs small{font-size:11px;z-index:1;text-shadow:0 1px 2px #000,0 0 4px #000}
+#sv #svhud .belt .hb button em{font-size:13px;line-height:1.15;background:#0e1214dc;color:#fff1d3;border-radius:2px;padding:0 2px;bottom:1px}
+#sv #svhud .belt .hb button.belt-worn{box-shadow:inset 0 -3px #91d6bd}
+#sv #svhud .belt .hb button.belt-danger em{color:#ff957e}
+#sv #svhud .belt .hb button:active:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:3px;background:#edc480;transform-origin:left;animation:svBeltHold .46s linear}
+@keyframes svBeltHold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@container (max-width:800px){
+  #sv.touch #svhud{--slot:clamp(44px,(100cqw - var(--sl) - var(--sr) - 276px)/6,55px)}
+  #sv.touch #svhud .belt .eqs,#sv.touch #svhud .belt .weight{position:absolute;bottom:calc(100% + 5px);left:0;width:46px;height:46px;font-size:20px}
+  #sv.touch #svhud .belt #sveq2{left:50px}
+  #sv.touch #svhud .belt .weight{left:100px}
+  #sv.touch #svhud .cxb{max-width:27%;right:calc(var(--sr) + 142px)}
+}
+@container (max-width:548px){
+  #sv.touch #svhud .belt{left:auto;right:calc(var(--sr) + 143px);transform:none}
+  #sv.touch #svhud .cxb{max-width:129px}
+}
+#sv #svBeltPicker{
+  position:absolute;inset:var(--st) var(--sr) var(--sb) var(--sl);margin:auto;
+  width:min(620px,100% - var(--sl) - var(--sr) - 18px);height:fit-content;max-height:min(365px,100% - var(--st) - var(--sb) - 18px);
+  display:flex;flex-direction:column;background:var(--plate);border:1px solid #ddd5c759;box-shadow:0 8px 40px #000a}
+#sv #svBeltPicker header,#sv #svBeltPicker footer{display:flex;align-items:center;padding:5px 10px;gap:8px;background:#090d117a}
+#sv #svBeltPicker header b{margin-right:auto;font-size:17px}
+#sv #svBeltPicker button{display:flex;align-items:center;gap:7px;min-height:44px;font-size:14px;padding:5px 9px;background:#bec9b615;border:1px solid #b9c3b82b;border-radius:3px;text-align:left}
+#sv #svBeltPicker button:not(:disabled):is(:hover,:active,:focus-visible){background:#edc48033;border-color:#edc480}
+#sv #svBeltPicker button:disabled{opacity:.55}
+#sv #svBeltPicker button svg{height:20px;width:20px;stroke:currentColor;stroke-width:1.6;fill:none}
+#sv #svBeltPicker button svg.inv-art{height:33px;width:33px;stroke:none}
+#sv #svBeltPicker header button{width:44px;justify-content:center}
+#sv #svBeltPicker .svscroll{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:5px;overflow-y:auto;padding:9px;touch-action:pan-y}
+#sv #svBeltPicker .svscroll button{min-height:58px}
+#sv #svBeltPicker i{font:23px sans-serif;display:flex;justify-content:center;width:33px}
+#sv #svBeltPicker span{min-width:0}
+#sv #svBeltPicker small,#sv #svBeltPicker .svscroll b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sv #svBeltPicker small{font-size:12px;color:var(--tx2)}
+#sv #svBeltPicker em{font-style:normal;color:var(--ac);white-space:nowrap;margin-left:auto;font-weight:700}
+#sv #svBeltPicker footer small{margin-left:auto}
+#sv #svBeltPicker p{grid-column:1/-1;padding:17px}
+@container(max-width:540px){#sv #svBeltPicker footer small{display:none}}
+#sv #svBeltPicker .loot-clock{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2)}
+#sv #svBeltPicker .loot-clock.hard{color:#ffac90}
+#sv #svBeltPicker .svscroll button{touch-action:pan-y}
+@container (min-width:820px){
+  #sv:not(.touch) #svhud .belt .eqs,#sv:not(.touch) #svhud .belt .hb button{width:clamp(48px,4.4cqw,58px);height:clamp(48px,4.4cqw,58px)}
+  #sv:not(.touch) #svhud .cxb{bottom:calc(var(--sb) + var(--edge) + clamp(56px,5.2cqw,66px))}
+}
+#sv #svpan .inv-bag .bag-row.recommended{box-shadow:inset 2px 0 #c39d60}
+#sv #svpan .inv-bag .bag-row.recommended .nm small{color:#f0cf93}

@@ -224,7 +224,8 @@ function mkObj(t,x,y,ex){var o={t:t,x:x,y:y};if(OT[t]&&OT[t].inv)o.inv=[];if(ex)
 function addTo(inv,id,n,ex){var d=IT[id];if(!d)return null;n=n||1;
   if(d.cap!==undefined||d.burn||d.uses||d.dur||id==="scroll"||d.c==="a"||d.c==="s"&&id!=="cord"){var last=null;for(var j=0;j<n;j++){var o={id:id,n:1};if(d.cap!==undefined)o.c=0;if(d.burn)o.c=100;if(d.uses)o.c=d.uses;if(d.dur)o.c=d.dur;if(ex)for(var q in ex)o[q]=ex[q];inv.push(o);last=o}return last}
   var sp=ex&&ex.sp!==undefined?ex.sp:null;
-  for(var i=0;i<inv.length;i++){var it=inv[i];if(it.id===id&&(sp===null?it.sp===undefined:(it.sp!==undefined&&Math.abs(it.sp-sp)<360))){it.n+=n;if(sp!==null)it.sp=Math.min(it.sp,sp);return it}}
+  // Separate batches keep their own expiry when food moves between bags.
+  for(var i=0;i<inv.length;i++){var it=inv[i];if(it.id===id&&it.sp===(sp===null?undefined:sp)){it.n+=n;return it}}
   var o2={id:id,n:n};if(sp!==null)o2.sp=sp;inv.push(o2);return o2}
 
 /* 집마다 다른 안채와 길. 방은 월드 좌표, 설계는 긴 벽을 따라 놓은 지역 좌표다. */
@@ -1186,9 +1187,107 @@ function addXP(k,v){var b=skill(k);P.xp[k]=(P.xp[k]||0)+v;var a=skill(k);if(a>b)
 function newPlayer(x,y){return{x:x,y:y,fa:Math.PI*.5,hp:100,hun:80,thi:80,ene:92,fear:12,sta:100,bleed:0,inv:[],eq:{main:null,off:null,head:null,body:null,belt:null,feet:null,back:null},
   xp:{fight:0,carp:0,fora:0,faith:0},run:false,sneak:false,lampOn:false,atkT:0,swing:0,swA:0,act:null,hurtT:0,bub:null,sleep:false,buf:{},walkPh:0,noiseT:0,harpT:-9999,prayN:0,prayT:-9999,mv:0,moods:{},hot:[null,null,null,null,null,null],shoveCd:0,shoveT:0,grabT:0}}
 /* 무게 */
+// A search is a suggestion, not a transfer. Keep the original stack references
+// so old windows, partial moves and floor piles use the same safety checks.
+function mass(n){return Math.round(n*100)/100}
+function bagLimit(){
+  if(!G||!G.ev.portage||lesson||challenge()==='story')return 14;
+  return challenge()==='hard'?8:10
+}
+function loadAdvice(w,cap){
+  return w>cap+.00001?'과적 · 전력 질주 불가':w>cap*.8+.00001?'무거움 · 이동 둔화':'여유 '+mass(cap-w)
+}
+function lootPref(id){var prefs=G.ev.pickList;return prefs&&prefs[id]===1?1:prefs&&prefs[id]===-1?-1:0}
+function lootPrefControls(it){
+  if(lesson)return '';
+  var p=lootPref(it.id);
+  return '<div class="supply-prefs"><b>이 종류를 선별할 때</b><div>'+
+    ['제외','자동','★ 우선'].map(function(t,i){
+      return '<button data-a="panPref" data-k="'+(i-1)+'" aria-pressed="'+(p===i-1)+'">'+t+'</button>'
+    }).join('')+'</div></div>'
+}
+var packStock={bandage:4,obandage:3,balm:3,hyssop:2,figcake:2,purifier:3,cloth:4,nails:8,oil:2,
+  flour:2,barley:3,lentil:2,salt:2,stone:5,arrow:12,cord:2,scroll:2,note:3,diary:1};
+var prizedGear=['pack','belt','helm','breast','shoes','shield','sword','meal','ehud','jaw','loaves','harp','shofar'];
+function replacesMelee(it,other){
+  var gear=IT[it.id];
+  return gear.c==='w'&&!gear.rngd&&gear.dmg>=other.dmg&&(!gear.faith||skill('faith')>=gear.faith)
+}
+function supplyRank(it){
+  var id=it.id,d=IT[id],pref=lootPref(id);
+  if(lesson)return 1;
+  if(goodsWarn(it)||pref<0)return 0;
+  if(pref===1)return 110;
+  if(d.c==='h')return P.bleed&&d.stop?108:P.hp<60?98:84;
+  if(d.c==='d')return it.c>0?(P.thi<45?106:86):0;
+  if(id==='pack'||id==='belt')return 99;
+  if(prizedGear.includes(id)||/^rel\d+$/.test(id))return 95;
+  if(d.c==='f'&&id!=='barley')return (P.hun<45?97:72)+Math.min(6,d.h/8);
+  if(id==='purifier'||id==='cord'||id==='note'||id==='diary')return 82;
+  if(d.c==='t'||d.tool||d.c==='l')return 69;
+  if(d.c==='w'&&id!=='stick'){
+    // Leave ordinary spares behind when a stronger weapon is already packed.
+    if(!d.rngd&&P.inv.some(function(q){return replacesMelee(q,d)}))return 0;
+    return 66
+  }
+  if((d.c==='a'&&id!=='robe')||d.c==='s'||d.c==='r')return 58;
+  if(packStock[id])return 48;
+  return 0
+}
+function supplyPlan(items){
+  if(lesson)return lootPlan(items,false);
+  var free=capW()-invW(),held=Object.create(null),plan={moves:[],w:0,n:0,left:0};
+  P.inv.forEach(function(it){
+    if(!goodsWarn(it)&&!(IT[it.id].c==='d'&&!it.c))held[it.id]=(held[it.id]||0)+(it.n||1);
+  });
+  var rows=items.map(function(it){return {it:it,rank:supplyRank(it)}});
+  rows.sort(function(a,b){return b.rank-a.rank||(IT[b.it.id].dmg||0)-(IT[a.it.id].dmg||0)||(b.it.c||0)-(a.it.c||0)||(b.it.sp||0)-(a.it.sp||0)});
+  rows.forEach(function(row){
+    var it=row.it,id=it.id,d=IT[id],count=it.n||1,unit=itW(it)/count;
+    plan.left+=count;
+    if(!row.rank)return;
+    if(lootPref(id)!==1&&d.c==='w'&&!d.rngd&&!d.tool&&!prizedGear.includes(id)&&plan.moves.some(function(m){
+      return replacesMelee(m.it,d)
+    }))return;
+    var wanted=packStock[id]||(d.c==='f'?4:d.c==='d'?2:1);
+    if(id==='stone'&&!held.sling)wanted=2;
+    if(id==='arrow'&&!held.bow)wanted=0;
+    if(lootPref(id)===1||/^rel\d+$/.test(id))wanted=Infinity;
+    var n=Math.min(count,wanted-(held[id]||0),Math.floor((free+.000001)/(unit||.001)));
+    if(n<=0)return;
+    held[id]=(held[id]||0)+n;free-=n*unit;
+    plan.moves.push({it:it,n:n});plan.n+=n;plan.w+=n*unit;plan.left-=n
+  });
+  plan.w=mass(plan.w);
+  return plan
+}
+function supplyTag(it){
+  if(lesson)return '';
+  if(spoiled(it))return '상함';
+  if(IT[it.id].raw)return '조리 필요';
+  if(it.bad&&it.c)return it.bad===2?'독성':'정수 필요';
+  if(lootPref(it.id)<0)return '선별 제외';
+  if(lootPref(it.id)>0)return '★ 우선';
+  if(prizedGear.includes(it.id)||/^rel\d+$/.test(it.id))return '귀중';
+  return ''
+}
+function supplySummary(it){
+  var id=it.id,d=IT[id],sub=itSub(it).replace('🕒 ',''),tag=supplyTag(it);
+  var detail={net:'강가에서 낚시',saw:'통나무 → 판자',hammer:'바리케이드',axe:'벌목 · 공격 17',shovel:'보물 발굴',
+    lamp:'밤길 조명',oil:'등불 · 상처',purifier:'물 1통 정수',meal:'매일 가루와 기름',shoes:'이동 +12%',shield:'화살 차단',
+    cloth:'붕대 · 가림막',nails:'판자 고정',salt:'생선 보존',barley:'가루 · 파종',cord:'집 보호',diary:'생존 기록',note:'은닉처 단서'}[id];
+  if(goodsWarn(it))return [tag,sub].filter(Boolean).join(' · ');
+  return [tag,detail||gearEffect(it)||(!sub&&catLabel(d)),sub].filter(Boolean).join(' · ')
+}
+function supplyButton(plan,busy,where){
+  var label=busy?'챙기는 중…':plan.n?'선별 '+plan.n+'개 · +'+plan.w:invW()>=capW()?'한도 도달':'선별 없음';
+  return '<button class="bt p haul-foot found-take" data-a="'+where+'"'+(busy||!plan.n?' disabled':'')+
+    ' title="추천 물품만 적정 무게까지">'+label+(busy||!plan.n?'':' <kbd>E</kbd>')+'</button>'
+}
+
 function itW(it){var d=IT[it.id];return (d.w||0)*(it.n||1)+(d.c==="d"?(it.c||0)*.2:0)}
-function invW(){var w=0;P.inv.forEach(function(it){w+=itW(it)});return Math.round(w*10)/10}
-function capW(){var c=(trait("strong")?19:14)+(talent("search",1)?3:0);if(P.eq.back)c+=IT.pack.cap;if(P.eq.belt)c+=IT.belt.cap;return c}
+function invW(){var w=0;P.inv.forEach(function(it){w+=itW(it)});return mass(w)}
+function capW(){var c=bagLimit()+(trait("strong")?5:0)+(talent("search",1)?3:0);if(P.eq.back)c+=IT.pack.cap;if(P.eq.belt)c+=IT.belt.cap;return c}
 function cnt(id){var n=0;P.inv.forEach(function(it){if(it.id===id)n+=it.n||1});return n}
 function hasTool(id){return P.inv.some(function(it){return it.id===id})}
 function isEq(it){for(var k in P.eq)if(P.eq[k]===it)return k;return null}
@@ -1240,6 +1339,7 @@ function loadGame(o){
   FG=o.fg||{};(o.pr||[]).forEach(function(id){if(BL[id])BL[id].prot=1});(o.bu||[]).forEach(function(id){if(BL[id]){BL[id].burnt=1;BL[id].sty=5}});
   G=newG(o.seed,o.mode);G.T=o.T;for(var q in o.g)G[q]=o.g[q];
   P=newPlayer(o.p.x,o.p.y);for(q in o.p){if(q==="inv"||q==="eq")continue;P[q]=o.p[q]}P.inv=unpackI(o.p.inv);for(var s in o.p.eq){var it=P.inv[o.p.eq[s]];if(it)P.eq[s]=it}
+  restoreBelt();
   // Old saves treated rolled-up robes as a stack and tracked wearing one in the weather state.
   // Append the extra copies only after restoring every saved equipment index.
   P.inv.forEach(function(it){
@@ -2295,7 +2395,8 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
     else if(s===0&&oid[k]>=0&&OB[oid[k]].t==="stash"){var so=OB[oid[k]];if(so.ruinCache&&so.rev&&!so.dug)A.push({lb:"숨겨 둔 짐 꺼내기",ic:"⛏️",fn:ruinDigF(so)});
       else if(so.rev&&!so.dug)A.push({lb:"땅 파기 · 감추인 보화",ic:"⛏️",fn:digF(so)});else if(so.dug)offerGoods(so,A)}
     else if(s===0){if(fl[k]===WATER){A.push({lb:"강물 마시기 · 담기",ic:"💧",fn:drinkF(false,k)});var shoal=skyId()==="sShoal";
-      if(hasTool("net"))A.push({lb:shoal?"그물 던지기 · 세 마리":"그물 던지기",ic:"🕸️",fn:fishF(k)});
+      if(hasTool("net")&&!shoal&&!cdOk(k+"fish"))A.push({lb:"물고기가 흩어졌어요",ic:"🕸️",fn:null});
+      else if(hasTool("net"))A.push({lb:shoal?"그물 던지기 · 세 마리":"그물 던지기",ic:"🕸️",fn:fishF(k)});
       else if(shoal&&skyEvent().hand)A.push({lb:"맨손으로 잡기 · "+skyEvent().hand+"회 남음",ic:"🐟",fn:skyHandFish(k)})}
       else if(fl[k]===SAND&&d<1.2&&cdOk(k+"t"))A.push({lb:"매끄러운 돌 줍기",ic:"🪨",fn:stoneF(k)});
       else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
@@ -2336,20 +2437,33 @@ function doorF(k,soft){return function(){var s=st[k],gate=s===GATE||s===GATEO;va
   if(gate&&!opening&&!G.ev.gateTip){G.ev.gateTip=1;toast("성문을 닫았어요 · 해가 높이 뜨기 전에는 성문을 열지 말고 (느 7:3)","good")}}}
 function occupied(tx,ty){var r=.3;if(P.x+r>tx&&P.x-r<tx+1&&P.y+r>ty&&P.y-r<ty+1)return true;for(var i=0;i<EN.length;i++){var e=EN[i];if(!e.dead&&e.x+.25>tx&&e.x-.25<tx+1&&e.y+.25>ty&&e.y-.25<ty+1)return true}return false}
 function barF(k){return function(){var c=skill("carp");startAct("바리케이드 치는 중",4.2-c*.45,function(){if(!(hasTool("hammer")&&cnt("plank")>=1&&cnt("nails")>=2))return toast("재료가 모자라요","bad");if(barLv(k)>=3)return;take("plank",1);take("nails",skill("carp")>=3&&Math.random()<.4?1:2);bhp[k]=Math.min(165,bhp[k]+55);addXP("carp",4);G.stats.bar++;hordeInvalidate();sfx("nail");toast("🪵 바리케이드 "+barLv(k)+"단 완성!","good")},{nz:11,snd:"nail",si:.7})}}
-function unbarF(k){return function(){startAct("바리케이드 뜯는 중",2.6,function(){if(!bhp[k])return;bhp[k]=Math.max(0,(barLv(k)-1)*55);if(Math.random()<.8)give("plank",1);if(Math.random()<.5)give("nails",1);hordeInvalidate();sfx("crack");toast("판자를 뜯어냈어요")},{nz:8,snd:"nail",si:.8})}}
+function unbarF(k){return function(){startAct("바리케이드 뜯는 중",2.6,function(){if(!bhp[k])return;bhp[k]=Math.max(0,(barLv(k)-1)*55);if(Math.random()<.8)fieldGain("plank",1);if(Math.random()<.5)fieldGain("nails",1);hordeInvalidate();sfx("crack");toast("판자를 뜯어냈어요")},{nz:8,snd:"nail",si:.8})}}
 function cordF(k){return function(){var b=BL[bid[k]];if(!b||b.prot)return;take("cord",1);b.prot=1;hordeInvalidate();sfx("holy");toast("🧶 붉은 줄을 매달았어요! 이제 검은 무리가 이 집을 부수지 못해요 (수 2:18)","good");say("이 집은 지켜질 거야")}}
 function sleepF(o){return function(){trySleep(o)}}
 function lootF(o){return function(){lootSearch(o,P.sneak)}}
 function fuelF(o){return function(){provisionOpen(o)}}
 function waterCont(){return P.inv.filter(function(it){return IT[it.id].c==="d"})}
 function drinkF(well,target){return function(){provisionOpen(target)}}
-function harvF(o){return function(){var f=FT[o.k];startAct("열매 따는 중",1.6,function(){if(o.rp>G.T)return;var n=f.a+Math.floor(Math.random()*(f.b-f.a+1))+(skill("fora")>=3?1:0);if(skyId()==="sBloom")n++;give(f.it,n);o.rp=G.T+f.rg*DAYMIN*(.8+Math.random()*.4);addXP("fora",2);sfx("pick");toast(IT[f.it].ic+" "+IT[f.it].n+" ×"+n+" 땄어요")},{snd:"rustle",si:.4})}}
-function chopF(k,o){return function(){var ax=P.inv.find(function(it){return it.id==="axe"});startAct("나무 베는 중",5,function(){if(!ax||P.inv.indexOf(ax)<0)return;if(o){var i=OB.indexOf(o);if(i>=0){OB.splice(i,1);oid.fill(-1);OB.forEach(function(b,j){oid[I(b.x,b.y)]=j})}}st[k]=STUMP;give("log",2);give("stick",1);ax.c-=2;if(ax.c<=0){rmInst(ax);toast("도끼가 부서졌어요!","bad")}addXP("carp",1);sfx("crack");toast("🪵 통나무 2개를 얻었어요");PFT=0},{nz:7,snd:"chop",si:.55})}}
-function stickF(k){return function(){var key=k+"s";if(!cdOk(key))return toast("여기엔 쓸 만한 가지가 더 없어요");startAct("가지 꺾는 중",1.2,function(){FG[key]=G.T+2*DAYMIN;give("stick",1);sfx("crack");toast("🥢 막대기를 얻었어요");if(st[k]===BUSH&&Math.random()<.18){give("locust",1);toast("🦗 메뚜기도 잡았어요!")}},{snd:"rustle",si:.4})}}
-function rockF(k){return function(){var key=k+"r";if(!cdOk(key))return toast("아무것도 없어요");startAct("바위 틈 살피는 중",1.5,function(){FG[key]=G.T+DAYMIN;if(Math.random()<.3+.04*skill("fora")){give("honey",1);toast("🍯 반석에서 나오는 꿀을 찾았어요! (시 81:16)","good")}else if(Math.random()<.5){give("stone",1);toast("🪨 돌을 하나 주웠어요")}else toast("아무것도 없었어요");addXP("fora",1)})}}
-function fishF(k){return function(){startAct("그물 던지는 중",4,function(){var shoal=skyId()==="sShoal";if(shoal||Math.random()<.45+.07*skill("fora")){var n=shoal?3:Math.random()<.2?2:1;give("fish",n);toast("🐟 물고기를 "+n+"마리 잡았어요!","good");addXP("fora",3);sfx("splash")}else{toast("이번엔 빈 그물이에요… 다시 던져 봐요");addXP("fora",1);sfx("splash")}},{snd:"splash",si:1.5})}}
-function stoneF(k){return function(){var key=k+"t";if(!cdOk(key))return toast("이 근처 돌은 다 주웠어요");startAct("돌 고르는 중",1.2,function(){FG[key]=G.T+DAYMIN;var n=1+(Math.random()<.5?1:0);give("stone",n);sfx("pick");toast("🪨 매끄러운 돌 ×"+n);addXP("fora",1)})}}
-function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;var n=1+(Math.random()<.4+.08*skill("fora")?1:0);if(skyId()==="sBloom")n++;give("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<.2){give("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
+// A full bag must not destroy the rest of a harvest or silently overload the player.
+function fieldGain(id,n){
+  if(!scarcity())return give(id,n);
+  var d=IT[id],fit=d.w?clamp(Math.floor((capW()-invW()+.000001)/d.w),0,n):n;
+  if(fit)give(id,fit);
+  if(fit<n){
+    var drop=[];
+    addTo(drop,id,n-fit,d.sp?{sp:G.T+d.sp}:null);
+    drop.forEach(function(it){GI.push({x:P.x,y:P.y,it:it})});
+    toast(d.n+" ×"+(n-fit)+" · 가방이 무거워 발밑에 두었어요")
+  }
+  WCACHE=invW();CTT=HUDT=0
+}
+function harvF(o){return function(){var f=FT[o.k];startAct("열매 따는 중",1.6,function(){if(o.rp>G.T)return;var n=(scarcity()?1:f.a+Math.floor(Math.random()*(f.b-f.a+1)))+(skill("fora")>=3?1:0);if(skyId()==="sBloom")n++;fieldGain(f.it,n);o.rp=G.T+f.rg*DAYMIN*(scarcity()?2+scarcity():1)*(.8+Math.random()*.4);addXP("fora",2);sfx("pick");toast(IT[f.it].ic+" "+IT[f.it].n+" ×"+n+" 땄어요")},{snd:"rustle",si:.4})}}
+function chopF(k,o){return function(){var ax=P.inv.find(function(it){return it.id==="axe"});startAct("나무 베는 중",5,function(){if(!ax||P.inv.indexOf(ax)<0)return;if(o){var i=OB.indexOf(o);if(i>=0){OB.splice(i,1);oid.fill(-1);OB.forEach(function(b,j){oid[I(b.x,b.y)]=j})}}st[k]=STUMP;fieldGain("log",2);fieldGain("stick",1);ax.c-=2;if(ax.c<=0){rmInst(ax);toast("도끼가 부서졌어요!","bad")}addXP("carp",1);sfx("crack");toast("🪵 통나무 2개를 얻었어요");PFT=0},{nz:7,snd:"chop",si:.55})}}
+function stickF(k){return function(){var key=k+"s";if(!cdOk(key))return toast("여기엔 쓸 만한 가지가 더 없어요");startAct("가지 꺾는 중",1.2,function(){FG[key]=G.T+2*DAYMIN;fieldGain("stick",1);sfx("crack");toast("🥢 막대기를 얻었어요");if(st[k]===BUSH&&Math.random()<gleanChance(.18)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}},{snd:"rustle",si:.4})}}
+function rockF(k){return function(){var key=k+"r";if(!cdOk(key))return toast("아무것도 없어요");startAct("바위 틈 살피는 중",1.5,function(){FG[key]=G.T+DAYMIN;if(Math.random()<gleanChance(.3+.04*skill("fora"))){fieldGain("honey",1);toast("🍯 반석에서 나오는 꿀을 찾았어요! (시 81:16)","good")}else if(Math.random()<.5){fieldGain("stone",1);toast("🪨 돌을 하나 주웠어요")}else toast("아무것도 없었어요");addXP("fora",1)})}}
+function fishF(k){return function(){if(!cdOk(k+"fish")&&skyId()!=="sShoal")return toast("물고기가 흩어졌어요");startAct("그물 던지는 중",4,function(){var shoal=skyId()==="sShoal";if(shoal||Math.random()<.45+.07*skill("fora")){if(!shoal)restPatch(k,WATER,"fish",180);var n=shoal?3:Math.random()<.2?2:1;fieldGain("fish",n);toast("🐟 물고기를 "+n+"마리 잡았어요!","good");addXP("fora",3);sfx("splash")}else{toast("이번엔 빈 그물이에요… 다시 던져 봐요");addXP("fora",1);sfx("splash")}},{snd:"splash",si:1.5})}}
+function stoneF(k){return function(){var key=k+"t";if(!cdOk(key))return toast("이 근처 돌은 다 주웠어요");startAct("돌 고르는 중",1.2,function(){FG[key]=G.T+DAYMIN;var n=1+(Math.random()<.5?1:0);fieldGain("stone",n);sfx("pick");toast("🪨 매끄러운 돌 ×"+n);addXP("fora",1)})}}
+function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;restPatch(k,FIELD,"b",3*DAYMIN);var n=1+(Math.random()<gleanChance(.4+.08*skill("fora"))?1:0);if(skyId()==="sBloom")n++;fieldGain("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<gleanChance(.2)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
 /* 잠 */
 function trySleep(o){if(lesson)return;if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&amb()>.5)return toast("아직 졸리지 않아요");
   if(EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<16}))return toast("검은 무리가 쫓아오고 있어 잠들 수 없어요!","bad");
@@ -2490,7 +2604,7 @@ function pryF(k){return function(){startAct("잠긴 문 따는 중",5,function()
 function breakF(k){return function(){startAct("문 부수는 중",8,function(){if(st[k]!==DOOR)return;var bell=lck[k]===2;lck[k]=0;st[k]=DOORB;shp[k]=0;PFT=0;sfx("crack");toast("💥 문을 부수고 들어갈 수 있어요");if(bell)alarm(k)},{nz:15,snd:"bang",si:.7})}}
 function alarm(k){G.alarm={x:k%MW+.5,y:((k/MW)|0)+.5,t:9,nt:0};toast("🔔 딸랑딸랑! 문에 달린 방울이 요란하게 울려요! 무리가 몰려와요","bad");say("방울이…! 빨리 피해야 해")}
 function barrelF(o){return function(){provisionOpen(o)}}
-function nestF(k){return function(){var key=k+"n";if(!cdOk(key))return toast("이 나무는 이미 살펴봤어요");startAct("나무 살피는 중",1.6,function(){FG[key]=G.T+2*DAYMIN;var r=Math.random();if(r<.28+.04*skill("fora")){var n=1+(Math.random()<.3?1:0);give("egg",n);toast("🥚 새 둥지에서 새알 "+n+"개를 찾았어요","good")}else if(r<.75){give("stick",1);toast("🥢 막대기를 얻었어요")}else toast("아무것도 없었어요");addXP("fora",1);sfx("rustle")},{snd:"rustle",si:.4})}}
+function nestF(k){return function(){var key=k+"n";if(!cdOk(key))return toast("이 나무는 이미 살펴봤어요");startAct("나무 살피는 중",1.6,function(){FG[key]=G.T+2*DAYMIN;var r=Math.random();if(r<gleanChance(.28+.04*skill("fora"))){var n=1+(Math.random()<.3?1:0);fieldGain("egg",n);toast("🥚 새 둥지에서 새알 "+n+"개를 찾았어요","good")}else if(r<.75){fieldGain("stick",1);toast("🥢 막대기를 얻었어요")}else toast("아무것도 없었어요");addXP("fora",1);sfx("rustle")},{snd:"rustle",si:.4})}}
 function digF(o){return function(){var fast=hasTool("shovel")?2.5:hasTool("axe")||hasTool("hammer")?4.5:7;startAct("땅 파는 중",fast,function(){o.dug=1;sfx("holy");toast("💰 밭에 감추인 보화를 찾았어요! (마 13:44)","good");G.stats.stash=(G.stats.stash||0)+1;openLoot(o)},{nz:4,snd:"chop",si:.7})}}
 function revealStash(src){var c=OB.filter(function(o){return o.t==="stash"&&!o.ruinCache&&!o.rev});if(!c.length)return false;c.sort(function(a,b){return hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y)});var o=c[Math.min(c.length-1,Math.floor(Math.random()*2))];o.rev=1;o.hid=0;toast("🗺️ "+(src||"쪽지")+"에 적힌 곳을 지도에 ✖로 표시했어요","good");return true}
 var DIARY=["셋째 날. 놈들은 소리를 듣고 온다. 맨발로 살금살금 다니니 등 뒤로 지나가도 모르더라.","문에 판자를 대고 못을 박았다. 망치 소리에 놈들이 몰려왔다. 해가 높을 때, 주변이 조용할 때 해야 한다.","놈들은 앞만 본다. 고개를 돌리는 틈을 노려 그림자 뒤로 지나가라.","만나는 아침에만 내린다. 정오가 되면 녹아 버린다. 여섯째 날엔 두 배를 거두어라.","핏빛 달이 뜨는 밤엔 놈들이 갑절로 몰려온다. 그 밤엔 절대 밖에 나가지 마라.","길에서 강도 만난 이를 보거든 지나치지 마라. 기름과 붕대를 늘 챙겨 두어라.","메뚜기 떼가 오면 지붕 아래로 숨어라. 그 소리가 놈들을 부른다.","잠긴 문에 방울이 달린 집이 있다. 문을 따는 순간 온 동네가 깨어난다."];
@@ -4531,7 +4645,7 @@ var INV_ART=(function(){
 function itemArt(id){return INV_ART[id]||(IT[id]||OT[id]||{}).ic||""}
 
 var LOOT=null,LTAB=null,CMI=-1,CONTS=[],INVFILTER='all';
-var bagTabs={all:'전체',gear:'장비',food:'식량',heal:'치료',tool:'재료',special:'특별'};
+var bagTabs={all:'전체',priority:'★ 우선',gear:'장비',food:'식량',heal:'치료',tool:'재료',special:'특별'};
 var bagKind={w:'gear',l:'gear',a:'gear',f:'food',d:'food',h:'heal',m:'tool',t:'tool',s:'special',r:'special'};
 var bagOrder={w:0,a:1,l:2,d:3,f:4,h:5,r:6,s:7,t:8,m:9};
 function catLabel(d){return {f:'식량',d:'물통',h:'치료',m:'재료',t:'도구',w:'무기',a:'장비',l:'등불',s:'특별',r:'말씀'}[d.c]}
@@ -4555,10 +4669,9 @@ function gearEffect(it){
   return '';
 }
 function invArtBox(id){return '<span class="ic">'+itemArt(id)+'</span>'}
-function bagRow(it,i,own){
+function bagRow(it,i,own,picked){
   var d=IT[it.id],eq=isEq(it),key=own?P.hot.indexOf(it.id):-1;
-  var sub=itSub(it).replace('🕒 ',''),stats=gearEffect(it);
-  var hint=[stats,sub].filter(Boolean).join(' · ')||catLabel(d);
+  var hint=(picked?'선별 '+picked+'개 · ':'')+supplySummary(it);
   var act=own?'it':'lt',quick=own&&itActs(it)[0],use='';
   if(quick&&['eq','eat','drink','heal','read'].includes(quick[0])&&!spoiled(it)&&!d.raw&&!(it.bad&&it.c)){
     var label=({eq:d.slot==='body'?(eq?'벗기':'입기'):eq?'해제':'장착',eat:'먹기',drink:'마시기',heal:'치료',read:'읽기'})[quick[0]];
@@ -4572,7 +4685,7 @@ function bagRow(it,i,own){
   var pct=d.dur?it.c/d.dur:d.burn?it.c/100:d.c==='d'?(it.c||0)/d.cap:it.sp!==undefined&&d.sp?(it.sp-G.T)/d.sp:null;
   var meter=pct==null?'':'<u class="pan-meter"><i style="width:'+clamp(Math.round(pct*100),0,100)+'%;background:'+
     (warn||pct<=.18?'#dc8565':d.c==='d'?'#87c5ec':pct<.49?'#dbb778':'#78c6ad')+'"></i></u>';
-  return '<div class="tr bag-row'+(warn?' spoil':'')+(eq?' equipped':'')+(checked?' pan-picked':'')+'" data-a="'+act+'" data-i="'+i+'">'+
+  return '<div class="tr bag-row'+(warn?' spoil':'')+(eq?' equipped':'')+(checked?' pan-picked':picked?' recommended':'')+'" data-a="'+act+'" data-i="'+i+'">'+
     mark+'<span class="ic">'+itemArt(it.id)+meter+'</span><span class="nm"><strong>'+escH(itName(it))+((it.n||1)>1?' <em>×'+it.n+'</em>':'')+
     (eq?'<span class="tag">'+(eq==='body'?'착용':'장착')+'</span>':'')+(key>=0?'<kbd>'+(key+1)+'</kbd>':'')+'</strong><small>'+escH(hint)+'</small></span>'+
     '<span class="inv-w">'+Math.round(itW(it)*100)/100+'</span>'+(own?use||'<span class="pan-menu">⋯</span>':
@@ -4705,7 +4818,7 @@ function openInv(o){
   var src=locked?[]:LTAB==='floor'?ground.map(function(g){return g.it}):LTAB.inv;
   var w=WCACHE=invW(),cap=capW();
   var left=panRows(P.inv,true),right=panRows(src,false);
-  var label='<span class="wt'+(w>cap?' over':'')+'">'+(w>cap?'과적 · ':'무게 ')+w+' / '+cap+
+  var label='<span class="wt'+(w>cap?' over':'')+'">'+loadAdvice(w,cap)+'　무게 '+w+' / '+cap+
             '<span><u style="width:'+Math.min(100,w/cap*100)+'%"></u></span></span>';
   var mine='<div class="ctab svscroll">'+Object.keys(bagTabs).map(function(k){
     return '<button data-a="invfilter" data-k="'+k+'" class="'+(k===INVFILTER?'on':'')+'">'+bagTabs[k]+'</button>';
@@ -4715,7 +4828,9 @@ function openInv(o){
   }).join('')+'<button class="'+(LTAB==='floor'?'on':'')+'" data-a="ltab" data-i="-1">바닥 <small>'+ground.length+'</small></button></div>';
   var urgent=packNeeds();
   var items=left.map(function(e){return bagRow(e.it,e.i,true)}).join('');
-  var nearby=locked?lootClosed(LOOT):right.map(function(e){return bagRow(e.it,e.i,false)}).join('');
+  var rec=!lesson&&!locked&&!panMarks.length&&src.length?supplyPlan(src):null;
+  var wanted=new Map(rec?rec.moves.map(function(m){return [m.it,m.n]}):[]);
+  var nearby=locked?lootClosed(LOOT):right.map(function(e){return bagRow(e.it,e.i,false,wanted.get(e.it))}).join('');
   var plan=lootPlan(src,false),delay=lootDelay(plan);
   var take=plan.left?(plan.n?'가능한 만큼 · '+plan.n+'개':'짐을 덜어 주세요'):'모두 가져오기';
   if(plan.n)take+=' · '+(delay?panSeconds(delay)+'초':plan.n+'개')+(w+plan.w>cap?' (과적)':'');
@@ -4723,6 +4838,11 @@ function openInv(o){
   if(!locked&&!src.length)take='닫기';
   var controls='<button class="bt" data-a="char">건강</button><button class="bt" data-a="climate">옷차림</button><button class="bt" data-a="craft">제작</button>';
   var apply='<button class="bt p" data-a="lall"'+(src.length&&!plan.n?' disabled':'')+'>'+take+' <kbd>E</kbd></button>';
+  if(rec){
+    apply=supplyButton(rec,false,'lall')+
+      '<button class="bt take-extra" data-a="takeExtra"'+(plan.n?'':' disabled')+' title="들 수 있는 만큼 · '+plan.n+'개 · '+panSeconds(delay)+'초">'+
+      (plan.left?'최대':'전부')+(w+plan.w>cap+.0001?' ⚠':'')+'</button>'
+  }
   if(panMarks.length){
     controls='<button class="bt" data-a="panClear">선택 해제</button><span class="pan-note">'+panMarks.length+'묶음 선택</span>';
     var batch=panPlan();
@@ -4775,9 +4895,10 @@ function lootSplit(it,n){
   if(n===(it.n||1))return it;
   it.n-=n;return Object.assign({},it,{n:n});
 }
-function lootMove(o,items,one,reopen){
+function lootMove(o,items,one,reopen,select){
   if(P.act||P.sleep||G.over)return;
-  var plan=lootPlan(items,one);
+  var plan=select?supplyPlan(items):lootPlan(items,one);
+  if(select&&!plan.n)return toast('선별할 물품이 없어요 · 필요한 물건을 직접 누르세요');
   if(!plan.n)return toast('짐이 너무 무거워요 · 물건을 내려놓거나 배낭을 메세요','bad');
   var delay=lootDelay(plan);
   function finish(){
@@ -4785,6 +4906,12 @@ function lootMove(o,items,one,reopen){
     if(!ground&&(!o.srch||nearConts().indexOf(o)<0))return;
     var available=ground?store.map(function(g){return g.it}):store;
     if(plan.moves.some(function(m){return available.indexOf(m.it)<0||(m.it.n||1)<m.n}))return;
+    if(select){
+      var current=supplyPlan(available);
+      if(plan.moves.some(function(m){return !current.moves.some(function(q){return q.it===m.it&&q.n>=m.n})})){
+        toast('물품 상태가 달라졌어요 · 다시 골라 주세요');return
+      }
+    }
     var check=lootPlan(plan.moves.map(function(m){return Object.assign({},m.it,{n:m.n})}),false);
     if(check.left)return toast('이제 짐이 너무 무거워요','bad');
     var manna=0,holy=false;
@@ -4804,6 +4931,7 @@ function lootMove(o,items,one,reopen){
       if(!G.ev.mannaTip){G.ev.mannaTip=1;say('하늘에서 내린 양식이구나!')}
     }
     if(holy)toast('전신갑주 획득 · '+armorCount()+'/6','good');
+    else if(select&&plan.left)toast('선별 '+plan.n+'개 · '+plan.left+'개 남김');
     else if(plan.left)toast('짐이 무거워 '+plan.left+'개를 남겼어요');
     else if((!reopen||delay)&&(!goods||!available.length))toast((plan.moves.length===1?itName(plan.moves[0].it)+' ×'+plan.n:'물건 '+plan.n+'개')+' 챙겼어요');
     if(reopen&&(!PANEL||PANEL==='bag')){
@@ -4819,14 +4947,14 @@ function lootGround(g){
   var items=g.it.id==='manna'?ground.filter(function(q){return q.it.id==='manna'}).map(function(q){return q.it}):[g.it];
   lootMove('floor',items,false,false);
 }
-function lootTake(i,all,one){
+function lootTake(i,all,one,extra){
   var o=LTAB;
   if(o!=='floor'&&(!o||nearConts().indexOf(o)<0))return openInv();
   if(o!=='floor'&&!o.srch)return lootSearch(o,P.sneak);
   var src=o==='floor'?floorItems().map(function(g){return g.it}):o.inv;
   if(!src.length&&all)return closePanel();
   if(!all&&!src[i])return;
-  lootMove(o,all?src:[src[i]],one,true);
+  lootMove(o,all?src:[src[i]],one,true,all&&!extra&&!lesson);
 }
 function lootAll(){lootTake(0,true)}
 function lootPut(i,one,floor){
@@ -4879,7 +5007,7 @@ function itActs(it){var d=IT[it.id],A=[],eq=isEq(it);
   if(d.c==="d"||it.id==="purifier")A.push(["watercare","물 관리 · 정수와 끓이기"]);
   if(d.c==="w"||d.slot)A.push(["eq",d.slot==="body"?(eq?"벗기":P.eq.body?"갈아입기":"입기"):eq?"장착 해제":(d.c==="w"?"손에 들기":"착용하기")]);if(d.burn&&eq==="off")A.push(["lamp",P.lampOn?"불 끄기":"불 켜기"]);if(it.id==="lamp")A.push(["oil","기름 채우기"]);
   if(it.id==="scroll")A.push(["read","읽기"]);if(it.id==="stone")A.push(["lure","던져서 유인하기"]);if(it.id==="shofar")A.push(["shofar","불기"]);if(it.id==="harp")A.push(["harp","연주하기"]);if(it.id==="gideon")A.push(["gideon","던지기"]);if(it.id==="note")A.push(["note","읽기"]);if(it.id==="diary")A.push(["diary","읽기"]);
-  if((A.length&&it.id!=='robe')||P.hot.indexOf(it.id)>=0)A.push(['hot',P.hot.indexOf(it.id)>=0?'단축칸에서 빼기':'단축칸에 넣기']);
+  if((beltAllowed(it.id)&&!(d.c==='f'&&spoiled(it)))||P.hot.indexOf(it.id)>=0)A.push(['hot',P.hot.indexOf(it.id)>=0?'단축칸 바꾸기 · 빼기':'단축칸에 넣기']);
   if(!eq){
     if(it.id==='robe')A.push(['tear','찢기 → 붕대 ×2']);
     if(d.dur&&it.c<d.dur&&it.id!=='stick')A.push(['repair','수리 · 베 조각 + 막대기'+(P.eq.main&&P.eq.main.id==='stick'&&cnt('stick')===1?' (장착 중)':'')]);
@@ -4904,7 +5032,7 @@ function openCM(rowEl,i){
   var stats=[gearEffect(it),d.rngd?IT[d.ammo].n+' '+cnt(d.ammo):'',d.cd?'공격 간격 '+d.cd+'초':'',itSub(it)].filter(Boolean);
   m.innerHTML='<div class="ch"><b>'+itemArt(it.id)+escH(itName(it))+
     '<button data-a="it" data-i="'+i+'" aria-label="닫기">'+ico('close')+'</button></b>'+
-    '<em>'+escH(stats.join(' · '))+'</em>'+escH(d.d||'')+'</div>'+panAmount(it,true)+'<div class="inv-actions">'+
+    '<em>'+escH(stats.join(' · '))+'</em>'+escH(d.d||'')+'</div>'+panAmount(it,true)+lootPrefControls(it)+'<div class="inv-actions">'+
     itActs(it).map(function(a){return '<button data-a="ia" data-i="'+i+'" data-k="'+a[0]+'">'+a[1]+'</button>'}).join('')+'</div>';
   ROOT.querySelector('.inv-bag').appendChild(m);
 }
@@ -4913,14 +5041,124 @@ function itAct(i,k){var it=P.inv[i];if(!it)return;CMI=-1;switch(k){
   case"read":readIt(it);return;case"tear":case"salvage":case"repair":lootWork(it,k);return;
   case"uses":CRAFT_MAT=it.id;openCraft("uses");return;
   case"lure":closePanel();hordeDistract();return;case"shofar":shofarIt(it);return;case"harp":harpAct();return;case"gideon":gideonIt(it);return;case"note":readNote(it,false);return;case"diary":readNote(it,true);return;
-  case"hot":var hi=P.hot.indexOf(it.id);if(hi>=0)P.hot[hi]=null;else{var e=P.hot.indexOf(null);if(e<0){P.hot.shift();P.hot.push(it.id)}else P.hot[e]=it.id}sfx("tap");break;
+  case"hot":sfx("tap");beltPicker(-1,it.id);return;
   case"put":case"put1":case"floor":case"floor1":lootPut(i,k==="put1"||k==="floor1",k==="floor"||k==="floor1");return;case"drop":dropIt(it);break}
   if(PANEL==="bag")openInv();else if(PANEL==="char")openChar()}
+// Shortcuts bind item types, not array offsets. Moving an already assigned
+// item exchanges the two bindings. Never discard an unrelated shortcut.
+function restoreBelt(){
+  var old=Array.isArray(P.hot)?P.hot:[];
+  P.hot=Array.from({length:6},function(_,i){
+    var id=old[i];
+    return typeof id==="string"&&Object.prototype.hasOwnProperty.call(IT,id)&&old.indexOf(id)===i?id:null
+  })
+}
+function beltAllowed(id){
+  var d=IT[id];
+  return !!d&&(d.c==="w"||d.c==="h"||d.c==="d"||d.c==="f"&&!d.raw||d.slot&&id!=="robe"||
+    ["purifier","scroll","stone","shofar","harp","gideon","diary","note"].includes(id))
+}
+function beltSet(n,id){
+  if(!Number.isInteger(n)||n<0||n>5)return false;
+  if(id&&(!beltAllowed(id)||!cnt(id)))return false;
+  var before=id?P.hot.indexOf(id):-1;
+  if(before>=0)P.hot[before]=P.hot[n];
+  P.hot[n]=id||null;HC={};HUDT=0;
+  return true
+}
+// Prefer food that will spoil first, clean sips, and the best available
+// durability. A shortcut count must never promise spoiled food or dirty water.
+function beltStack(id){
+  var list=id?P.inv.filter(function(it){return it.id===id}):[];
+  var d=IT[id],amount=0,unsafe=false,first=null;
+  for(var it of list){
+    if(d.c==="d"){
+      if(!it.c)continue;
+      if(it.bad){unsafe=true;continue}
+      amount+=it.c
+    }else{
+      if(d.c==="f"&&(d.raw||spoiled(it))){unsafe=true;continue}
+      amount+=it.n||1
+    }
+    if(!first||(d.c==="f"&&it.sp<(first.sp||Infinity))||
+      ((d.dur||d.burn)&&it.c>first.c))first=it
+  }
+  var worn=list.find(function(it){return !!isEq(it)});
+  return {list:list,it:worn||first||list[0],amount:amount,unsafe:unsafe&&!amount,worn:!!worn}
+}
+function beltButtons(){
+  return P.hot.map(function(id,i){
+    var s=beltStack(id),n=s.amount,water=id&&IT[id].c==="d";
+    var hint=id?IT[id].n+(s.unsafe?" · 사용 주의":s.it?" · "+n+(water?"모금":"개"):" · 다 씀"):"빈칸";
+    var label=(i+1)+"번 "+hint+(s.it?" · 길게 눌러 변경":" · 눌러서 지정");
+    return '<button class="'+(!s.it?'emp':s.unsafe?'belt-danger':s.worn?'belt-worn':'')+'" data-a="hot" data-k="'+i+
+      '" aria-haspopup="dialog" aria-label="'+escH(label)+'" title="'+escH(label)+'"><small>'+(i+1)+'</small>'+
+      (id?itemArt(id):'<span aria-hidden="true">+</span>')+
+      (id&&(s.unsafe||!s.it||n>1||water)?'<em>'+(s.unsafe?'!':n)+'</em>':'')+'</button>'
+  }).join("")
+}
+function beltPicker(slot,item){
+  if(!P||!G||G.over||P.sleep||hiding()||P.act||PANEL&&PANEL!=="bag")return;
+  if(item?!cnt(item):!(Number.isInteger(slot)&&slot>=0&&slot<6))return;
+  var title=item?IT[item].n+' 배치할 칸':(slot+1)+'번 단축칸',active=item?P.hot.indexOf(item):slot;
+  var rows=[],seen=new Set();
+  function row(i,id,line,tag,muted){
+    return '<button data-a="beltSet" data-i="'+i+'" data-k="'+(id||"")+'"'+(muted?' disabled':'')+'>'+
+      '<i>'+(id?itemArt(id):'+')+'</i><span><b>'+escH(id?IT[id].n:"빈칸")+'</b><small>'+escH(line)+'</small></span><em>'+tag+'</em></button>'
+  }
+  if(item){
+    P.hot.forEach(function(old,i){
+      rows.push(row(i,old,i===active?'사용 중':!old?'여기에 놓기':active<0?'이 칸만 교체':'서로 맞바꾸기',(i+1)+'번',i===active))
+    })
+  }else{
+    P.inv.forEach(function(it){
+      var id=it.id;if(seen.has(id)||!beltAllowed(id))return;
+      seen.add(id);
+      var prev=P.hot.indexOf(id),s=beltStack(id),line=gearEffect(s.it)||itSub(s.it)||catLabel(IT[id]);
+      if(s.unsafe)return;
+      rows.push(row(slot,id,prev===slot?'사용 중':prev>=0?(prev+1)+'번에서 '+(P.hot[slot]?'맞바꾸기':'옮기기'):line,
+        prev>=0?(prev+1)+'번':'×'+s.amount,prev===slot))
+    })
+  }
+  // Reuse the inventory clock, damage interrupt and movement-to-close rules.
+  // No item is moved, consumed, or equipped by editing a shortcut.
+  layer("bag",'<div id="svBeltPicker" role="dialog" aria-label="단축칸 편집" data-item="'+(item||'')+'">'+
+    '<header><b>'+escH(title)+'</b>'+lootClock()+'<button data-a="beltExit" aria-label="취소">'+ico('close')+'</button></header>'+
+    '<div class="svscroll">'+(rows.join('')||'<p>지금 지정할 수 있는 물건이 없어요</p>')+'</div>'+
+    '<footer><button data-a="beltBag">'+sigil('pack')+'가방 '+invW()+' / '+capW()+'</button>'+
+    (active>=0&&P.hot[active]?'<button data-a="beltSet" data-i="'+active+'" data-k="clear">단축칸 비우기</button>':'')+
+    '<small>'+(item?'번호를 눌러 지정':'짧게 눌러 사용 · 길게 눌러 변경')+'</small></footer></div>')
+}
+function beltAction(a,n,k,el){
+  var box=$s("svBeltPicker");
+  if(!box||!box.contains(el)||PANEL!=="bag"||P.act||G.over)return;
+  var item=box.dataset.item;
+  if(a==="beltSet"){
+    var selected=k==="clear"?null:item||k;
+    if(!beltSet(n,selected)){openInv();return}
+    toast((n+1)+"번 · "+(selected?IT[selected].n:"단축칸을 비웠어요"));
+    saveGame()
+  }
+  if(item)openInv();
+  else{closePanel();if(a==="beltBag")openBag()}
+}
+
 function autoHot(id){var c=IT[id]&&IT[id].c;if(!P.hot||P.hot.indexOf(id)>=0)return;if(id!=="stone"&&c!=="d"&&c!=="h"&&c!=="w")return;var e=P.hot.indexOf(null);if(e>=0)P.hot[e]=id}
-function useHot(n){var id=P.hot[n];if(!id)return;var L=P.inv.filter(function(it){return it.id===id});if(!L.length){toast(IT[id].n+"이(가) 없어요");sfx("nope");return}var d=IT[id];
-  if(d.c==="f"){var f=L.filter(function(it){return !spoiled(it)})[0]||L[0];eatIt(f)}else if(d.c==="d"){var w=L.find(function(it){return it.c>0&&!it.bad})||L.find(function(it){return it.c>0});if(w)drinkIt(w);else toast("물이 비었어요 · 우물이나 강에서 채워요","bad")}else if(d.c==="h")healIt(L[0]);
+function useHot(n){
+  if(!P||P.sleep||PANEL||G.over||!Number.isInteger(n)||n<0||n>5)return;
+  var id=P.hot[n],slot=beltStack(id);
+  if(!slot.it){if(id)sfx("nope");return beltPicker(n)}
+  var d=IT[id],L=slot.list;
+  if(d.c==="f"){
+    if(!slot.amount)return toast("상하거나 익히지 않은 음식은 가방에서 확인하세요","bad");
+    eatIt(slot.it)
+  }else if(d.c==="d"){
+    if(!slot.amount)return toast(slot.unsafe?"마실 물이 없어요 · 가방에서 정수하세요":"물이 비었어요 · 우물이나 강에서 채워요","bad");
+    drinkIt(slot.it)
+  }else if(d.c==="h")healIt(slot.it);
+  else if(id==='purifier')provisionOpen();
   else if(d.c==='w'||d.c==='a'||d.c==='l'){
-    var equipped=L.find(function(it){return !!isEq(it)})||L[0];
+    var equipped=slot.it;
     if(d.c==='l'&&isEq(equipped)==='off')lampToggle();
     else if(!isEq(equipped)){
       equipIt(equipped);
@@ -5387,7 +5625,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
 '<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
 '<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
-'<h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E로 한 번에 챙기고 제목줄을 끌어 창을 옮길 수 있어요. 수색 버튼을 계속 누르면 한 번에 챙깁니다. 상한 음식이나 날것, 오염된 물이 있거나 과적이 예상되면 먼저 목록을 보여 줍니다.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
+'<h3>단축칸과 짐</h3><p>아래 여섯 칸을 짧게 누르면 바로 사용합니다. 빈칸을 누르거나 사용 중인 칸을 길게 눌러 배치를 바꾸세요. 무게 숫자를 누르면 가방이 열립니다. 새 여정의 기본 한도는 이야기 14, 생존 10, 혹독함 8이에요. 가죽 배낭은 메야 한도가 10 늘어납니다.</p><h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E를 다시 누르거나 수색 버튼을 계속 누르면 <b>선별</b> 표시가 붙은 물품만 적정 무게까지 챙깁니다. 상한 음식, 날것, 오염된 물은 선별에서 빠집니다. 수량을 보고 직접 누르거나 <b>전부</b>로 가져올 수도 있어요. 가방에서 물건을 누르거나 보관함의 ⋯를 열어 종류별로 ★ 우선 또는 제외를 정하세요. 무게가 한도의 80%를 넘으면 느려지고, 과적하면 전력 질주할 수 없어요.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다. 새로 시작하는 생존과 혹독함 여정에선 식량이 귀해요. 어부의 항아리와 여관 화덕을 먼저 살피세요. 낚시나 채집 뒤에는 다른 자리로 옮겨 보세요.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
 '<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 조준 중 <b>4초 뒤</b>를 누르면 돌 2개와 베 조각 1개로 돌주머니를 만들어요. 착지하고 4초 뒤에 돌이 쏟아지니 그사이 몸을 숨기세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
@@ -5395,8 +5633,8 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<p>창문에 베 조각을 달면 불빛을 가릴 수 있습니다. 군화 소리가 멎으면 망치질도 멈추세요. 불빛이 계속 비치거나 소리가 거듭 나면 병사가 문을 확인합니다. 바리케이드가 시간을 벌어 줍니다.</p>'+
 '<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 숨어 있을 때는 아래쪽 귀 버튼을 눌러도 됩니다. 원 안의 빛은 방금 들은 발소리의 방향을 가리킵니다.</p>'+
 '<h3>풀숲에 숨기</h3><p>들판에서 <b>주변 살피기</b>를 누르면 시야 안의 덤불과 다 자란 보리에 잎사귀가 떠요. 그 자리에 들어가 <b>살금(C)</b>을 켜고 1초 멈추세요. 초록 고리가 차면 적이 가까이 와야 나를 볼 수 있어요.</p><p>몸을 낮춘 채 풀숲을 벗어나면 <b>2초</b> 동안 덜 들켜요. 다음 풀숲에서 다시 멈추면 시간이 차요. 거둔 보리는 몸을 가려 주지 않아요. 일어서거나 공격하거나 작업을 하면 은신이 풀리고 밤에는 불빛도 조심해야 해요. 풀숲은 소리와 화살을 막아 주지 않아요.</p>'+
-'<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 열기, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 누르면 바로 먹고·마시고·무기를 바꿔요</p>'+
-'<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
+'<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 열기, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 짧게 누르면 바로 사용해요. 빈칸을 누르거나 물건을 길게 눌러 배치를 바꾸세요. 컴퓨터에서는 Shift와 숫자 1~6을 함께 눌러요. 가방 그림 아래에 현재 무게와 한도가 표시돼요.</p>'+
+'<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · Shift+1~6 단축칸 변경 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
 '<h3>식수와 불씨</h3><p>새 여정에서는 우물이 오염되기 하루 전에 경고가 와요. 미리 길어 둔 물은 안전해요. 독이 든 우물물은 빈 가죽부대에 받고 정화석을 쓰거나 화덕에서 끓이세요. 집 밖의 빗물 바구니가 차면 탁한 물을 얻어요. 막대기 두 개와 베 조각으로 더 만들 수 있어요. 탁한 물은 농사와 가열 요리에 먼저 써요. 건강에서 물통과 자동 음수를 관리하세요. 배탈은 쉬거나 우슬초 꿀차로 회복합니다. 화덕은 장작을 넣어 보충하세요.</p>'+
 '<h3>함께 사는 사람들</h3><p>공동체에서 동료에게 길을 찾으세요. 음식을 나누고 집까지 안내한 뒤 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>궁병을 아는 사람은 활을 피하고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
@@ -5420,7 +5658,7 @@ function moodles(){var M=[],w=WCACHE,cp=capW();
   function lo(v,t){return v<t[3]?4:v<t[2]?3:v<t[1]?2:v<t[0]?1:0}
   var l=lo(P.hun,[45,30,15,5]);if(l)M.push(["🍞",l>=3?"굶주림":"배고픔",l]);l=lo(P.thi,[45,30,15,5]);if(l)M.push(["💧",l>=3?"탈수":"목마름",l]);l=lo(P.ene,[35,22,12,5]);if(l)M.push(["😴",l>=3?"기진맥진":"피곤함",l]);
   l=P.fear>90?4:P.fear>75?3:P.fear>55?2:P.fear>35?1:0;if(l)M.push([l>=3?"😱":"😨",l>=3?"공황":"두려움",l]);if(P.grabT>0)M.push(["✋","붙잡힘",4]);
-  medMood(M);l=lo(P.hp,[70,50,30,15]);if(l)M.push(["🤕","다침",l]);if(w>cp)M.push(["🎒","무거움",w>cp*1.3?3:2]);
+  medMood(M);l=lo(P.hp,[70,50,30,15]);if(l)M.push(["🤕","다침",l]);if(w>cp*.8)M.push(["🎒","무거움",w>cp*1.3?3:w>cp?2:1]);
   if(nightK()>.6&&bid[I(P.x|0,P.y|0)]<0&&!lightR()&&!nearFire(P.x,P.y))M.push(["🌑","어둠",1]);var wk=wxK();if(wk==="fog")M.push(["🌫️","안개",1]);if(wk==="rain")M.push(["🌧️","비",1]);
   climateMood(M);
   if(P.buf.eagle>G.T)M.push(["🦅","독수리 날개","g"]);if(P.buf.str>G.T)M.push(["💪","능력","g"]);if(fullArmor())M.push(["✨","전신갑주","g"]);provisionMood(M);return M}
@@ -5441,7 +5679,7 @@ function hud(){if(!G||!P||STATE!=="play")return;var a=amb(),wk=wxK();
     q2.classList.toggle("on",!!(o&&P.lampOn));
     q2.setAttribute("aria-label",o&&IT[o.id].burn?(pLit()?"불 끄기":"불 켜기"):"보조 장비")
   }
-  var hb="";for(i=0;i<6;i++){var id=P.hot[i],n=id?cnt(id):0,ic=id?itemArt(id):"",sub=id&&IT[id].c==="d"?P.inv.filter(function(x){return x.id===id}).reduce(function(s,x){return s+(x.c||0)},0):n;hb+='<button class="'+(id&&n?"":"emp")+'" data-a="hot" data-k="'+i+'"><small>'+(i+1)+'</small>'+ic+(id&&sub>1||id&&IT[id].c==="d"?'<em>'+sub+'</em>':'')+'</button>'}setHtml("svhot",hb);
+  setHtml("svhot",beltButtons());
   journeyInfo();expeditionHud();hudDetail();newsHud();goodsHud();fieldState();renderSleep();
   if(lesson)lessonHud()
 }
@@ -6882,12 +7120,116 @@ function showDeath(cause){var v=revv(2,10);scrHtml("",'<div class="end"><div cla
 function revv(c,v){try{var R=window.REVV||[];for(var i=0;i<R.length;i++)if(R[i][0]===c&&R[i][1]===v)return R[i][2]}catch(e){}return ""}
 
 /* ---------- 흐름 ---------- */
+/* 새 여정만 적용한다. 저장을 불러올 때는 수색한 빈 칸도 그대로 둔다.
+   지형·건물·특수 장비와 난수열을 공유하지 않도록 위치마다 따로 뽑는다. */
+function scarcity(){return !lesson&&G&&G.ev.ransacked||0}
+function seedRansackedTown(){
+  if(lesson||challenge()==="story")return;
+  var hard=challenge()==="hard",stock=mulberry(G.seed^0x37a942ed);
+  G.ev.ransacked=hard?2:1;
+  function put(o,id,n){
+    var sp=IT[id].sp;
+    addTo(o.inv,id,n||1,sp?{sp:T0+sp}:null)
+  }
+  function food(it){return IT[it.id].c==="f"||it.id==="flour"||it.id==="lentil"}
+  function choose(a){return a.length?a[Math.floor(stock()*a.length)]:null}
+  var granary=[],buried=[];
+  OB.forEach(function(o){
+    var r=mulberry(G.seed^Math.imul(I(o.x,o.y),0x9e3779b1));
+    if(o.t==="ftree"){
+      if(r()>(hard?.10:.21))o.rp=T0+(1+r()*(hard?9:6))*DAYMIN;
+      return
+    }
+    if(!o.inv||o.t==="holy"||o.ruinCache)return;
+    var b=BL[o.b],site=b&&b.type,t=o.t;
+    if(t==="stash"){buried.push(o);return}
+    if(o.lt==="ruin"){
+      // 폐허마다 정해진 단서와 물자는 같은 건물 안에서만 옮긴다.
+      if(closet(o)){
+        var jar=OB.find(function(q){return q.b===o.b&&q.t==="jar"&&q.inv});
+        if(jar)o.inv=o.inv.filter(function(it){
+          if(!food(it))return true;
+          jar.inv.push(it);return false
+        })
+      }
+      return
+    }
+    function chance(p){return r()<p*(hard?.55:1)}
+    function pick(a){return a[Math.floor(r()*a.length)]}
+    // 보급 수레와 야영지의 물통·장비는 보존한다.
+    var provisions=o.inv.some(function(it){return it.id==="dates"&&it.n>=4});
+    o.inv=o.inv.filter(function(it){return !food(it)});
+    if(site==="home"){
+      if(t==="chest"){
+        var wardrobe=OB.find(function(q){return q.b===o.b&&closet(q)});
+        if(wardrobe)o.inv=o.inv.filter(function(it){
+          if(it.id!=="tunic"&&it.id!=="cloth")return true;
+          wardrobe.inv.push(it);return false
+        });
+        if(!hard)put(o,"bread")
+      }
+      return
+    }
+    if(closet(o)){
+      if(o.lt==="safe")o.inv=[];
+      if(!o.inv.length&&r()<.68)put(o,pick(["cloth","cloth","robe","tunic","bandage"]));
+      return
+    }
+    if(site==="granary"&&t==="jar"){granary.push(o);return}
+    if(o.lt==="safe"){
+      if(t==="chest")put(o,hard?"dates":"matzo");
+      if(t==="jar"||t==="oven"){o.inv=[];if(t==="jar"&&r()<.4)put(o,pick(["oil","salt","ejar"]))}
+      return
+    }
+    if(t==="jar"){
+      if(site==="shep")put(o,"cheese");
+      else if(site==="fisher")put(o,"fishs");
+      else if(site==="tower"){if(!o.inv.length)put(o,"oil")}
+      else if(site==="farm"){if(chance(.48))put(o,pick(["barley","barley","flour","lentil"]))}
+      else if(chance(b&&b.lk?.32:.15))put(o,pick(["dates","olive","barley","lentil"]));
+    }else if(t==="shelf"){
+      if(site==="fisher"&&!o.inv.length)put(o,"salt");
+      else if(site==="farm"&&chance(.35))put(o,pick(["egg","milk","fig"]));
+    }else if(t==="oven"){
+      if(site==="smithy"){if(r()<.6)put(o,"stick")}
+      else if(chance(site==="inn"?.62:.11))put(o,pick(["bread","matzo"]));
+    }else if(t==="stall"){
+      if(chance(.21))put(o,pick(["fig","pomeg","grapes","fish","quail","olive","bread"]));
+      else if(!o.inv.length&&r()<.38)put(o,pick(["salt","cloth","bottle","ejar"]));
+    }else if(t==="press"){
+      if(!o.inv.length)put(o,r()<.5?"oil":"olive")
+    }else if(t==="camel"||t==="cart"||t==="bundle"||t==="cavebox"){
+      if(provisions)put(o,"dates",hard?1:2);
+      else if(chance(t==="camel"?.45:.15))put(o,pick(["dates","matzo","figcake"]));
+    }
+  });
+  // 깊이 들어갈 만한 이유를 남긴다. 곡식 창고의 두 항아리, 땅속의 바구니.
+  ["lentil",hard?"barley":"flour"].forEach(function(id){
+    var o=choose(granary);
+    if(o){put(o,id);granary.splice(granary.indexOf(o),1)}
+  });
+  if(buried.length&&!buried.some(function(o){return o.inv.some(function(it){return it.id==="loaves"})}))
+    put(choose(buried),"loaves")
+}
+function gleanChance(p){return p*(scarcity()===2?.25:scarcity()?.45:1)}
+function restPatch(k,terrain,key,minutes){
+  if(!scarcity())return;
+  var radius=scarcity()===2?2:1;
+  for(var y=(k/MW|0)-radius;y<=(k/MW|0)+radius;y++){
+    for(var x=k%MW-radius;x<=k%MW+radius;x++){
+      if(!inb(x,y))continue;
+      var cell=I(x,y);
+      if(fl[cell]===terrain&&!growReserved(cell))FG[cell+key]=Math.max(FG[cell+key]||0,G.T+minutes)
+    }
+  }
+}
+
 function newGame(mode,seed){
   if(seed==null)seed=freshSeed();
   if(!keepJourney())return;
   var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;G.ev.halls=1;G.ev.fittings=1;G.ev.ruins={seen:{},read:{}};P=newPlayer(st0.sx,st0.sy);
   var sk=give("skin",1);sk.c=3;give("bread",1);P.hot=[null,"skin","bread",null,null,null];
-  startKit();seedStart();if(fpActive())fpStartBearing();
+  startKit();seedStart();seedRansackedTown();if(fpActive())fpStartBearing();
   var kit=lesson?[]:relicKit();if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
   EN=[];GI=[];FX=[];NZ=[];initialEnemies(Math.round(MODES[mode].init*pressure()));CAMX=P.x;CAMY=P.y;PFT=0;computeVis();
   STATE="play";sessionStart(true);saveGame();showIntro()}
@@ -6952,7 +7294,7 @@ function onHour(h,d){
     if(d>=2&&Math.random()<.35){G.wplan={h:Math.random()<.5?11:17,k:"rain"};setTimeout(function(){toast("🌥️ 아침 하늘이 붉고 흐려요… 오늘은 궂은 날씨가 오겠어요 (마 16:3)")},6000)}
     var n=dawnFade();sfx("dawn");GI=GI.filter(function(g){return g.it.id!=="manna"});
     if(d%7===0)toast("🕯️ "+d+"일째 · 오늘은 안식일 — 만나가 내리지 않아요. 어제 거둔 만나는 괜찮아요","good");
-    else{var cnt2=d%7===6?30:16,sp=d*DAYMIN+360+(d%7===6?DAYMIN:0);for(var i=0;i<cnt2;i++){var p=outdoorSpot(i<cnt2*.6?14:30,i<cnt2*.6?P.x:47.5,i<cnt2*.6?P.y:47.5);if(p)GI.push({x:p[0],y:p[1],it:{id:"manna",n:1+(Math.random()<.3?1:0),sp:sp}})}
+    else{var cnt2=scarcity()?(scarcity()===2?2:4)*(d%7===6?2:1):d%7===6?30:16,sp=d*DAYMIN+360+(d%7===6?DAYMIN:0);for(var i=0;i<cnt2;i++){var p=outdoorSpot(scarcity()?(i===0?18:38):i<cnt2*.6?14:30,i<cnt2*.6?P.x:47.5,i<cnt2*.6?P.y:47.5);if(p)GI.push({x:p[0],y:p[1],it:{id:"manna",n:scarcity()?1:1+(Math.random()<.3?1:0),sp:sp}})}
       toast("☀️ "+d+"일째 아침 · 땅에 만나가 내렸어요 (출 16:14)"+(d%7===6?" · 오늘은 두 배!":""),"good")}
     if(n>0)setTimeout(function(){toast("🌤️ 아침 햇살에 검은 무리 "+n+"이(가) 흩어졌어요")},1500);
     if(d>1&&md.days&&d<=md.days)setTimeout(function(){toast("🗓️ 환난 "+d+"일째 · 마지막 아침까지 "+(md.days-d+1)+"일")},3000);saveGame()}
@@ -6965,14 +7307,14 @@ function onHour(h,d){
   if(h===0||h===3)spawnWave(Math.ceil(base*.5));
   if(!chronicleIs("search")&&h===14&&d>=3)spawnWave(Math.ceil(base*.3));
   if(G.ev.ecl&&G.T>G.ev.ecl.e&&!G.ev.eclEnd){G.ev.eclEnd=1;toast("해가 다시 빛나요")}
-  if(h===19&&d%4===2){var q=6+Math.floor(Math.random()*5),m=0;for(var j=0;j<q;j++){var pp=outdoorSpot(9,P.x,P.y);if(pp){GI.push({x:pp[0],y:pp[1],it:{id:"quail",n:1,sp:G.T+DAYMIN}});m++}}if(m)toast("🐦 저녁이 되자 메추라기가 날아와 덮었어요 (출 16:13)","good")}
-  if(h===10&&P.hun<30&&d-G.ev.lastRaven>=2&&!G.over){G.ev.lastRaven=d;GI.push({x:P.x+.6,y:P.y+.3,it:{id:"bread",n:1,sp:G.T+5760}});GI.push({x:P.x-.4,y:P.y+.6,it:{id:"quailc",n:1,sp:G.T+2880}});toast("🐦‍⬛ 까마귀들이 떡과 고기를 물어 왔어요! (왕상 17:6)","good");say("주님이 먹이시는구나!")}
+  if(h===19&&d%4===2){var q=scarcity()?(scarcity()===2?1:2):6+Math.floor(Math.random()*5),m=0;for(var j=0;j<q;j++){var pp=outdoorSpot(9,P.x,P.y);if(pp){GI.push({x:pp[0],y:pp[1],it:{id:"quail",n:1,sp:G.T+DAYMIN}});m++}}if(m)toast("🐦 저녁이 되자 메추라기가 날아와 덮었어요 (출 16:13)","good")}
+  if(h===10&&P.hun<30&&d-G.ev.lastRaven>=2+scarcity()*2&&!G.over){G.ev.lastRaven=d;GI.push({x:P.x+.6,y:P.y+.3,it:{id:"bread",n:1,sp:G.T+5760}});GI.push({x:P.x-.4,y:P.y+.6,it:{id:"quailc",n:1,sp:G.T+2880}});toast("🐦‍⬛ 까마귀들이 떡과 고기를 물어 왔어요! (왕상 17:6)","good");say("주님이 먹이시는구나!")}
   if(h===23&&d===1&&!G.ev.night1){G.ev.night1=1;toast("💡 무서우면 🙏 기도하세요. 침상에서 자면 시간이 빨리 흘러요")}}
 /* ---------- 여러 사건 ---------- */
 function freeOutSpot(r,cx0,cy0,inside){for(var t=0;t<60;t++){var x=Math.floor(cx0+(Math.random()*2-1)*r),y=Math.floor(cy0+(Math.random()*2-1)*r);if(!inb(x,y)||x<4||y<4||x>95||y>95)continue;var k=I(x,y);if(st[k]!==0||oid[k]>=0||fl[k]===WATER||fl[k]===BRIDGE)continue;if(!inside&&bid[k]>=0)continue;var bad=0;for(var d=0;d<4;d++)if(isDoorish(st[I(x+D8[d][0],y+D8[d][1])]))bad=1;if(bad)continue;return[x,y]}return null}
 function dirName(x,y){var a=Math.atan2(y-P.y,x-P.x),sxv=Math.cos(a)-Math.sin(a),syv=Math.cos(a)+Math.sin(a);if(Math.abs(sxv)>Math.abs(syv)*1.3)return sxv>0?"동쪽(오른쪽)":"서쪽(왼쪽)";return syv>0?"남쪽(아래)":"북쪽(위)"}
 var FORT=[["bitter",4],["hyssop",2],["egg",1.5],["stick",2],["stone",1.4],["honey",.4],["fig",.8],["locust",1]];
-function spawnForage(){GI=GI.filter(function(g){return !g.fg});var tot=0;FORT.forEach(function(f){tot+=f[1]});for(var i=0;i<16;i++){var p=freeOutSpot(i<9?18:40,i<9?P.x:50,i<9?P.y:50,false);if(!p)continue;var k=I(p[0],p[1]);if(p[0]>TX0&&p[0]<TX1&&p[1]>TY0&&p[1]<TY1&&fl[k]!==GRASS)continue;var r=Math.random()*tot,id="bitter";for(var j=0;j<FORT.length;j++){r-=FORT[j][1];if(r<=0){id=FORT[j][0];break}}
+function spawnForage(){GI=GI.filter(function(g){return !g.fg});var tot=0;FORT.forEach(function(f){tot+=f[1]});var count=scarcity()?(scarcity()===2?6:9):16;for(var i=0;i<count;i++){var near=i<count*.56,p=freeOutSpot(near?18:40,near?P.x:50,near?P.y:50,false);if(!p)continue;var k=I(p[0],p[1]);if(p[0]>TX0&&p[0]<TX1&&p[1]>TY0&&p[1]<TY1&&fl[k]!==GRASS)continue;var r=Math.random()*tot,id="bitter";for(var j=0;j<FORT.length;j++){r-=FORT[j][1];if(r<=0){id=FORT[j][0];break}}
   var it={id:id,n:1};if(IT[id].sp)it.sp=G.T+IT[id].sp;GI.push({x:p[0]+.3+Math.random()*.4,y:p[1]+.3+Math.random()*.4,it:it,fg:1})}}
 var DSND=[["비명 소리","scream"],["북소리","drum"],["무언가 무너지는 소리","crash"],["짐승 울음소리","howl"],["나팔 소리","horn"]];
 // Compare possible meeting places before the person arrives. Walls and
@@ -7612,7 +7954,9 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   }
   if(a==="gateArt"){OPT.cover=(coverMode()+1)%4;saveOpt();openMenu();return}
   if(G&&G.over&&!$s("svscr").classList.contains("on"))return;
+  if(a==="beltSet"||a==="beltExit"||a==="beltBag")return beltAction(a,+i,k,el);
   if(a==="goodsTake")return goodsTake(el.goodsItem,k==="one"||!!(ev&&ev.shiftKey));
+  if(a==="goodsAll")return goodsTake(null,false,true);
   if(a==="goodsHide")return goodsClear();
   if(a==="goodsPut")return goodsPut(el.goodsItem,k==="one"||!!(ev&&ev.shiftKey));
   if(a==="chronicle")return openChronicle();
@@ -7649,7 +7993,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"menu":if(PANEL==="menu")closePanel();else openMenu();break;case"bag":if(PANEL==="bag")closePanel();else{LOOT=null;LTAB=null;openInv(null)}break;case"char":if(PANEL==="char")closePanel();else openChar();break;case"craft":if(PANEL==="craft")closePanel();else openCraft();break;case"pray":if(PANEL==="pray")closePanel();else openPray();break;case"map":if(PANEL==="map")closePanel();else openMap();break;
   case"it":openCM(el,+i);break;case"ia":itAct(+i,k);break;
   case"packAct":packAct(el.packChoice);break;
-  case"invfilter":INVFILTER=k;openInv();break;case"search":lootSearch(LTAB,k==="quiet");break;case"lt":lootTake(+i,false,k==="one");break;case"ltab":LTAB=+i<0?"floor":CONTS[+i];openInv();break;case"lall":lootAll();break;
+  case"invfilter":INVFILTER=k;openInv();break;case"search":lootSearch(LTAB,k==="quiet");break;case"lt":lootTake(+i,false,k==="one");break;case"ltab":LTAB=+i<0?"floor":CONTS[+i];openInv();break;case"lall":lootAll();break;case"takeExtra":lootTake(0,true,false,true);break;
   case"slot":var it2=P.eq[k];if(k==="body"&&!it2){climateOpen();break}if(it2){P.eq[k]=null;if(k==="off")P.lampOn=false;sfx("tap")}openChar();break;
   case"crt":CRT=k;openCraft();break;case"crs":CRS=+i;sfx("tap");openCraft();break;case"benchSource":case"benchCount":case"make":benchAction(a,+i);break;
   case"prayNow":prayAct();break;case"harp":harpAct();break;case"rd":readIt(P.inv[+i]);break;case"vview":showVerse(VS[+i],false,"",true);break;
@@ -7670,8 +8014,19 @@ function hudTapStart(e,b,a){
   e.preventDefault();
   try{b.setPointerCapture(e.pointerId)}catch(_){}
   var index=a==="ctx1"?0:a==="ctx2"?1:-1;
-  hudTaps.set(e.pointerId,{b:b,a:a,index:index,action:CTX[index],
-    x:e.clientX,y:e.clientY})
+  var t={b:b,a:a,index:index,action:CTX[index],x:e.clientX,y:e.clientY};
+  hudTaps.set(e.pointerId,t);
+  if(a==="hot"){
+    var finger=e.pointerId;
+    // Pointer identity plus node identity reject a cancelled drag, a stale
+    // press after a redraw and the compatibility click following a hold.
+    t.hold=setTimeout(function(){
+      if(hudTaps.get(finger)!==t)return;
+      hudTaps.delete(finger);
+      if(STATE==="play"&&P&&G&&!G.over&&!PANEL&&!document.hidden&&b.isConnected&&b.offsetWidth)
+        beltPicker(+b.getAttribute("data-k"))
+    },460)
+  }
 }
 function hudTapEvent(e){
   var t=hudTaps.get(e.pointerId);
@@ -7679,6 +8034,7 @@ function hudTapEvent(e){
   var drag=hyp(e.clientX-t.x,e.clientY-t.y)>15;
   if(!drag&&e.type==="pointermove")return;
   hudTaps.delete(e.pointerId);
+  if(t.hold)clearTimeout(t.hold);
   if(drag||e.type!=="pointerup"||!ROOT||STATE!=="play"||PANEL||!P||G.over||t.b.disabled)return;
   var el=document.elementFromPoint(e.clientX,e.clientY);
   if(!el||el.closest("[data-a]")!==t.b)return;
@@ -7737,7 +8093,9 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
     }
     if(a==="atk"){ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(e){}ATKH=true;ATKID=ev.pointerId;act(a,b,ev);return}
     if(a==="shove"||a==="run"||a==="sneak"){ev.preventDefault();act(a,b,ev);return}
-    if(hudTouch)hudTapStart(ev,b,a)
+    if(!hudTouch&&a==="hot"&&ev.button===0&&!PANEL){
+      lastPressed=null;hudTapStart(ev,b,a)
+    }else if(hudTouch)hudTapStart(ev,b,a)
   });
   ROOT.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(!b||!ROOT.contains(b)||b.disabled)return;var a=b.getAttribute("data-a");if((ev.detail!==0||ev.pointerType==="touch")&&(b!==lastPressed||a==="atk"||a==="run"||a==="shove"||a==="sneak"))return;act(a,b,ev)});
   ROOT.addEventListener("pointerdown",function(ev){if(!(ev.target.closest&&ev.target.closest(".cm,[data-a=it]"))){var m=ROOT.querySelector(".cm");if(m){m.remove();CMI=-1}}},true);
@@ -7800,9 +8158,9 @@ var traits={
   brave:["담대함","두려움 증가 −45% · 발소리 +28%"]
 };
 var challenges={
-  story:["이야기","무리가 적고 가방을 열면 시간이 멈춰요."],
-  normal:["생존","가방을 열어도 시간이 1/5 속도로 흘러요."],
-  hard:["혹독함","무리와 상처 위험이 늘고 가방도 실시간이에요."]
+  story:["이야기","무리가 적어요. 짐 14 · 가방 시간 정지"],
+  normal:["생존","식량이 귀해요. 짐 10 · 가방 시간 1/5"],
+  hard:["혹독함","식량이 희박하고 위험해요. 짐 8 · 가방 실시간"]
 };
 var afterlife={legacy:["유품 회수","쓰러지면 같은 성읍에 새 생존자가 옵니다."],last:["단 한 번","쓰러지면 이 성읍의 기록을 끝냅니다."]};
 var setup=null,nearActions=[],waitSpeed=1;
@@ -7840,6 +8198,7 @@ function setupView(){
   scrHtml("survival-prep",h);bindSeed();$s('sv-prep').scrollTop=top
 }
 function startKit(){
+  G.ev.portage=1;
   var s=setup||{job:"scout",trait:"plain",risk:"normal",death:"last"};
   G.ev.survivor={job:s.job,risk:s.risk,death:s.death,trait:s.trait,deaths:0,view:s.view==="first"?"first":"quarter"};
   P.xp[origins[s.job].xp]=profession("carpenter")?60:20;
@@ -8816,7 +9175,7 @@ function growJob(action){
       useUp("water",1);c.water+=DAYMIN;c.last=G.T;c.dry=0;sfx("drink");toast("하루치 물을 줬어요.","good");
     }else{
       if(action==="pick"){
-        var n=growYield(k,c);give(c.id,n);addXP("fora",3);
+        var n=growYield(k,c);fieldGain(c.id,n);addXP("fora",3);
         toast(IT[c.id].n+" ×"+n+" 수확","good");
       }else toast("시든 작물을 치웠어요.");
       delete G.ev.grow[k];if(fl[k]===FIELD)FG[k+"b"]=G.T+3*DAYMIN;
@@ -10263,7 +10622,7 @@ function fortRemove(k){
     var intact=st[k]!==WINB&&st[k]!==DOORB;
     st[k]=shp[k]=bhp[k]=lck[k]=0;
     delete fortData().pieces[k];
-    if(intact&&tool)give("plank",1);
+    if(intact&&tool)fieldGain("plank",1);
     toast(intact&&tool?"철거하고 판자 1장을 건졌어요":"철거했어요");
   })
 }
@@ -10955,6 +11314,9 @@ function handKey(e,down){
     e.preventDefault();return
   }
   if(peekKey(k,e,down))return;
+  if(!PANEL&&!P.sleep&&!hiding()&&!hordeAiming()&&down&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.shiftKey&&/^Digit[1-6]$/.test(e.code)){
+    e.preventDefault();beltPicker(+e.code.slice(-1)-1);return
+  }
   if(!PANEL&&hordeAiming()&&k==="0"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
     e.preventDefault();if(down&&!e.repeat)pouchSwitch();return
   }
@@ -11010,6 +11372,15 @@ function handKey(e,down){
     return
   }
   if(e.repeat)return;
+  if(PANEL==="bag"&&$s("svBeltPicker")){
+    var picker=$s("svBeltPicker");
+    if(k==="escape")picker.querySelector('[data-a="beltExit"]').click();
+    else if(k==="i"||k==="b")picker.querySelector('[data-a="beltBag"]').click();
+    else if(/^[1-6]$/.test(k)&&picker.dataset.item)
+      picker.querySelector('[data-i="'+(+k-1)+'"]').click();
+    else return;
+    e.preventDefault();return
+  }
   if(PANEL==="bag"&&pannierKey(k,e)){e.preventDefault();return}
   if(PANEL==="bag"&&k==="e"){e.preventDefault();lootAll();return}
   if(k==="escape"){
@@ -11093,7 +11464,7 @@ function cancelPointerWalk(){
 }
 function standForSearch(){
   // Rest the old thumb where it is. Only a deliberate push interrupts the
-  // search. Keep goodsHeld so holding the search button can still collect everything.
+  // search. Keep goodsHeld for the selective pickup after a long press.
   cancelPointerWalk();restStick();
   if(fpDrag&&!fpDrag.mouse)fpDrag=null;
   kineticsReset()
@@ -11486,7 +11857,7 @@ function hudLayout(){
     '<button class="sv-mission" data-a="map" id="svguide">'+sigil("compass")+'<b id="svmission"></b><em id="svdistance"></em><small id="svdesc"></small><canvas id="svnav" width="400" height="44" aria-hidden="true"></canvas></button>'+
     '<aside id="svlesson" aria-live="polite"><small id="svlessonStep"></small><b id="svlessonTitle"></b><em id="svlessonDist"></em><span id="svlessonHint"></span></aside>'+
     '<div class="mds" id="svmood"></div><div class="nt" id="svtoast"></div>'+
-    '<div class="belt"><button class="eqs" id="sveq1" aria-label="주 무기 바꾸기" data-a="wep"></button><button class="eqs" id="sveq2" aria-label="보조 장비" data-a="lamp"></button><div class="hb" id="svhot"></div><button data-a="bag" class="weight">'+sigil("pack")+'<b id="svload"></b></button></div>'+
+    '<div class="belt"><button class="eqs" id="sveq1" aria-label="주 무기 바꾸기" data-a="wep"></button><button class="eqs" id="sveq2" aria-label="보조 장비" data-a="lamp"></button><div class="hb" id="svhot"></div><button data-a="bag" class="weight" title="가방 열기 · 현재 무게 / 한도">'+sigil("pack")+'<b id="svload"></b></button></div>'+
     '<div id="svfind" hidden role="dialog" aria-label="수색 결과와 내 가방"></div>'+
     '<div class="cxb"><button id="svmore" hidden data-a="actions" aria-label="주변 행동"><span id="svextra"></span><kbd>Tab</kbd></button><button id="svctx2" data-a="ctx2"></button><button class="main" id="svctx1" data-a="ctx1"></button></div>'+
     '<div class="ab"><button class="snk" id="svsneak" data-a="sneak" aria-label="살금">'+ico("sneak")+'</button><button class="run" id="svrun" data-a="run" aria-label="달리기">'+ico("run")+'</button><button class="shv" data-a="shove" aria-label="밀치기">'+ico("hand")+'</button><button class="atk" id="svatk" data-a="atk" aria-label="밀치기"><span id="svstance">'+ico("hand")+'</span>'+'<em id="svatki"></em></button></div>'+
@@ -11497,7 +11868,15 @@ function hudDetail(){
   var face=$s("svface"),j=profile().job||"scout";
   face.className="portrait origin-"+j;face.title=nameplate();
   setTxt("svenergy",Math.ceil(P.ene));setTxt("svbreath",Math.ceil(P.sta));
-  setTxt("svload",invW()+" / "+capW());$s("svload").classList.toggle("heavy",invW()>capW());
+  var massNow=invW(),limit=capW(),ratio=massNow/limit,load=massNow+"/"+limit;
+  if(HC.svload!==load){
+    setTxt("svload",load);
+    var bag=$s("svload").parentNode;
+    bag.dataset.load=ratio>1?"over":ratio>.8?"near":"ok";
+    bag.style.setProperty("--load",Math.min(100,ratio*100)+"%");
+    bag.title="가방 열기 · 무게 "+load+" · "+loadAdvice(massNow,limit);
+    bag.setAttribute("aria-label",bag.title)
+  }
   var radius=Math.max(P.nzR||0,(P.nzB||0)*Math.max(0,P.nzBT||0)/.9);
   var n=radius>.15?Math.ceil(clamp(Math.sqrt(radius)*1.7,1,7)):0;
   if(HC.meter!==n){
@@ -12746,7 +13125,7 @@ function panName(o){return (o.refuge?refugeName(o):furnishingName(o))+(panLabels
 function panRows(list,own){
   var order=panOrder[own?0:1];
   return list.map(function(it,i){return {it:it,i:i,c:IT[it.id].c}})
-    .filter(function(e){return !own||INVFILTER==='all'||bagKind[e.c]===INVFILTER})
+    .filter(function(e){return !own||INVFILTER==='all'||(INVFILTER==='priority'?lootPref(e.it.id)>0||supplyRank(e.it)>=82:bagKind[e.c]===INVFILTER)})
     .sort(function(a,b){
       if(order===1)return itW(b.it)-itW(a.it);
       if(order===2)return (a.it.sp||1e12)-(b.it.sp||1e12);
@@ -12759,7 +13138,7 @@ function panBar(own,rows,locked){
   var weight=rows.reduce(function(s,e){return s+itW(e.it)},0);
   var boxes=rows.filter(function(e){return !isEq(e.it)});
   var all=boxes.length&&boxes.every(function(e){return panHas(e.it)});
-  var title=locked?'미수색':rows.reduce(function(n,e){return n+(e.it.n||1)},0)+'개 · '+Math.round(weight*10)/10;
+  var title=locked?'미수색':rows.reduce(function(n,e){return n+(e.it.n||1)},0)+'개 · '+mass(weight);
   return '<div class="pan-bar"><button class="pan-mark" data-a="panAll" data-i="'+side+'" aria-label="현재 목록 전체 선택" aria-pressed="'+!!all+'" '+(boxes.length?'':'disabled')+'><i></i></button>'+
     '<strong>'+label+'</strong><span>'+title+'</span>'+
     (!own&&LOOT&&!locked?'<button class="pan-label" data-a="panLabel" title="용도 표식 바꾸기">표식</button>':'')+
@@ -12860,7 +13239,7 @@ function panInfo(it){
   card.panRef=it;
   card.innerHTML='<div class="ch"><b>'+itemArt(it.id)+escH(itName(it))+(it.n>1?' ×'+it.n:'')+
     '<button data-a="panClose" aria-label="닫기">'+ico("close")+'</button></b>'+
-    '<em>'+escH(stats.join(' · '))+'</em>'+escH(d.d||'')+'</div>'+panAmount(it,false)+'<div class="inv-actions">'+
+    '<em>'+escH(stats.join(' · '))+'</em>'+escH(d.d||'')+'</div>'+panAmount(it,false)+lootPrefControls(it)+'<div class="inv-actions">'+
     '<button data-a="lt" data-i="'+i+'">가져오기</button>'+
     (it.n>1?'<button data-a="lt" data-i="'+i+'" data-k="one">한 개만 가져오기</button>':'')+
     '<button data-a="panMark">'+(panHas(it)?'선택 해제':'함께 옮길 물건에 추가')+'</button></div>';
@@ -12900,6 +13279,11 @@ function pannierAct(a,i,k,el,ev){
         panMarks=[{it:it,o:row.panOwn?null:LTAB,count:count}];panQueue()
       }else{text.parentNode.classList.remove('over');text.parentNode.title='';text.textContent=count}
       return true;
+    case 'panPref':
+      if(!it||lesson||![-1,0,1].includes(+k))return true;
+      var prefs=G.ev.pickList||(G.ev.pickList={});
+      if(+k)prefs[it.id]=+k;else delete prefs[it.id];
+      saveGame();break;
     case 'panClose':row.remove();CMI=-1;return true;
     case 'panSort':panOrder[+i]=(panOrder[+i]+1)%panSorts.length;break;
     case 'panLabel':if(LOOT&&LOOT.srch)LOOT.label=((LOOT.label||0)+1)%panLabels.length;break;
@@ -13109,12 +13493,18 @@ function provisionFind(ref){
 function provisionRoom(it,s){
   return it.c&&(it.bad||0)!==s.bad?0:IT[it.id].cap-(it.c||0)
 }
+// A direct sip never goes in the bag. Refills share one allowance across
+// all bottles, with the same manual carrying limit as a single pickup.
+function provisionCarry(){
+  return Math.max(0,Math.floor((capW()*1.3-invW()+.000001)/.2))
+}
 function provisionFill(ref,mode){
   var s=provisionSource(ref);if(!s)return;
   var drink=mode!=="fill",fill=mode!=="drink";
   if(drink&&s.bad===2)return toast("독이 든 물은 바로 마실 수 없어요.","bad");
   var bottles=waterCont().filter(function(it){return provisionRoom(it,s)>0});
   if(!drink&&!bottles.length)return;
+  if(!drink&&!provisionCarry())return toast("물을 더 담으려면 짐을 조금 내려놓으세요.","bad");
   closePanel();startAct(drink?"물 마시는 중":"물 긷는 중",1.35,function(){
     var src=provisionSource(ref);
     if(!src)return toast("물을 길을 수 없어요.","bad");
@@ -13124,11 +13514,13 @@ function provisionFill(ref,mode){
       used++;P.thi=src.bad?Math.min(100,P.thi+28):100;
       if(src.bad)provisionIll(360)
     }
+    var room=fill?provisionCarry():0;
+    if(!drink&&!room)return toast("물을 더 담으려면 짐을 조금 내려놓으세요.","bad");
     if(fill)bottles.forEach(function(it){
-      if(P.inv.indexOf(it)<0)return;
-      var add=Math.min(provisionRoom(it,src),src.left-used);
+      if(!room||P.inv.indexOf(it)<0)return;
+      var add=Math.min(provisionRoom(it,src),src.left-used,room);
       if(add<=0)return;
-      it.c=(it.c||0)+add;used+=add;
+      it.c=(it.c||0)+add;used+=add;room-=add;
       if(src.bad)it.bad=src.bad;else delete it.bad
     });
     if(ref.t==="barrel")ref.w-=used;
@@ -13153,10 +13545,15 @@ function provisionOpen(ref){
     body+='<h3>'+s.n+(s.left<Infinity?" · "+s.left+"회 남음":"")+'</h3>';
     if(s.bad===2)body+='<p class="pv-caution">바로 마실 수 없어요. 빈 물통에 담고 정수하거나 끓이세요.</p>';
     else if(s.bad)body+='<p class="pv-caution">탁한 물은 그냥 마시면 배탈이 나요.</p>';
-    if(!s.bad)body+=button("both","마시고 채우기",false,true);
-    body+=button("fill","물만 긷기 · "+Math.min(cap,s.left)+"회",!cap,s.bad&&cap);
-    if(s.bad!==2)body+=button("drink",s.bad?"그대로 마시기 · 배탈":"물만 마시기");
-    if(!cap)body+='<p>빈 물통이나 수질이 같은 물통이 필요해요.</p>'
+    var available=Math.min(cap,s.left),fill=Math.min(available,provisionCarry());
+    var after=mass(invW()+fill*.2),over=after>capW();
+    if(!s.bad&&fill)body+=button("both","마시고 채우기",false,!over);
+    body+=button("fill","물만 긷기 · "+fill+"회",!fill,s.bad&&fill&&!over);
+    if(s.bad!==2)body+=button("drink",s.bad?"그대로 마시기 · 배탈":"물만 마시기",false,!s.bad&&(!fill||over));
+    if(!cap)body+='<p>빈 물통이나 수질이 같은 물통이 필요해요.</p>';
+    else if(!fill)body+='<p class="pv-caution">물을 더 담으려면 짐을 조금 내려놓으세요.</p>';
+    else body+='<p'+(over?' class="pv-caution"':'')+'>'+(fill<available?'무게 한도 · ':'')+
+      '채운 뒤 무게 '+after+' / '+capW()+(over?' · 과적 시 전력 질주 불가':'')+'</p>'
   }else body+='<p>오염된 우물물은 정수하거나 끓여야 해요. 강물과 빗물도 탁해요.</p>';
   if(wellWarning())body+='<p class="pv-caution">'+wellMessage()+'</p>';
   var target=filterTarget(),stones=cnt("purifier");
@@ -18873,7 +19270,7 @@ function skyHandFish(k){
     if(e!==skyEvent()||!e.hand||inCave())return;
     startAct("얕은 물에서 물고기 잡는 중",2.2,function(){
       if(e!==skyEvent()||!e.hand||inCave()||!lootReach(k%MW+.5,(k/MW|0)+.5,2.2))return;
-      e.hand--;give("fish",1);addXP("fora",1);sfx("splash");CTT=0;
+      e.hand--;fieldGain("fish",1);addXP("fora",1);sfx("splash");CTT=0;
       toast("맨손으로 한 마리를 잡았어요. "+(e.hand?"남은 기회 "+e.hand+"회":"이제 그물이 필요해요."),"good")
     },{nz:4})
   }
@@ -19574,7 +19971,7 @@ function goodsShow(o,note){
   waitSpeed=1;HUDT=CTT=0;
   goodsHud()
 }
-function goodsTake(it,one){
+function goodsTake(it,one,extra){
   if(!goodsLive())return goodsClear();
   if(P.act)return;
   var o=goods.source,items=goodsItems(o);
@@ -19582,7 +19979,7 @@ function goodsTake(it,one){
   if(it&&items.indexOf(it)<0)return goodsRefresh();
   var selection=it?[it]:items;
   if(!lootPlan(selection,one&&!!it).n)return;
-  lootMove(o,selection,one&&!!it,false);
+  lootMove(o,selection,one&&!!it,false,!it&&!extra&&!lesson);
   if(goods&&P.act){goods.job=P.act;P.act.goodsJob=true;goodsRefresh()}
 }
 function goodsRefresh(){
@@ -19600,8 +19997,7 @@ function goodsTick(){
   if(goods.job&&!P.act){goods.job=null;goodsRefresh()}
   if(goods&&goodsHeld!==null&&performance.now()>=goods.heldUntil){
     goodsHeld=null;
-    var items=goodsItems(goods.source),plan=lootPlan(items,false);
-    if(!items.some(goodsWarn)&&!plan.left&&invW()+plan.w<=capW()+.0001)goodsTake()
+    if(supplyPlan(goodsItems(goods.source)).n)goodsTake()
   }
 }
 // A live field window. Both columns bind to instances, never to inventory
@@ -19635,35 +20031,41 @@ function goodsHud(){
   if(!goodsLive())return goodsClear();
   var bar=$s("svfind");if(!bar)return;
   var o=goods.source,items=goodsItems(o),busy=!!P.act,refs=items.concat(P.inv);
-  var weight=invW(),limit=capW(),key=[busy,weight,limit,CW,CH,items.length].concat(refs.map(function(it){
+  var weight=invW(),limit=capW(),key=[busy,weight,limit,CW,CH,items.length,P.hun<45,P.thi<45,P.hp<60,!!P.bleed].concat(refs.map(function(it){
     return [it.id,it.n,it.c,it.sp,it.b,it.bad,itSub(it),!!goodsWarn(it),isEq(it)].join("/")
   })).join(";");
   if(goods.key===key&&goods.refs&&refs.every(function(it,i){return goods.refs[i]===it}))return;
   var old=bar.querySelectorAll(".haul-list"),scroll=Array.from(old,function(p){return p.scrollTop});
   var plan=lootPlan(items,false),floor=o==="floor",name=floor?"바닥":panName(o);
-  var heavy=plan.w+weight>limit+.001,total=0,mass=0;
-  items.forEach(function(it){total+=it.n||1;mass+=itW(it)});
+  var chosen=supplyPlan(items),picks=new Map(chosen.moves.map(function(q){return [q.it,q.n]}));
+  var heavy=plan.w+weight>limit+.001,total=0,totalMass=0;
+  items.forEach(function(it){total+=it.n||1;totalMass+=itW(it)});
   var take=busy?"챙기는 중…":!plan.n?"가방이 가득 참":plan.left?plan.n+"개 챙기기":"모두 챙기기";
   var hint=lesson&&o===lesson.map.box?
     (busy?"챙기는 동안 잠깐 기다리세요.":cnt("skin")?"창을 닫고 물을 마셔 보세요.":"오른쪽 아래 ‘모두 챙기기’를 누르세요."):
-    goods.note||(heavy?"전부 담으면 걸음이 느려져요":plan.left?"가방에 여유가 없어요":"물건을 눌러 반대편으로 옮기세요");
+    goods.note||(weight>limit?'과적 · 전력 질주 불가':chosen.n?'선별 후 '+(mass(weight+chosen.w))+' / '+limit+' · '+loadAdvice(weight+chosen.w,limit):
+     '담을 물건을 직접 누르세요');
   var chest='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10V8a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v12H2zM2 10h8m4 0h8M6 4v16M18 4v16M10 9h4v5h-4z"/></svg>';
   function row(it,i,own){
     var n=it.n||1,eq=own&&isEq(it),act=own?"goodsPut":"goodsTake",warn=goodsWarn(it);
     var fit=own?n:lootPlan([it],false).n,label=own?(floor?"내려놓기":"넣기"):"챙기기";
-    var sub=itSub(it).replace("🕒 ",""),text=itName(it);
-    if(IT[it.id].raw)sub="날것"+(sub?" · "+sub:"");
-    if(!sub)sub=catLabel(IT[it.id])||"";
+    var sub=supplySummary(it),text=itName(it),picked=!own&&!lesson&&picks.get(it);
+    var badge=picked?'<em class="chosen">선별'+(n>1?' '+picked:'')+'</em>':'';
+    var weightText=mass(itW(it));
     var full=text+" "+n+"개 · "+sub+" · 무게 "+Math.round(itW(it)*100)/100;
     var attr=' data-a="'+act+'" data-i="'+(own?items.length+i:i)+'"'+(eq||busy||!fit?' disabled':'');
-    return '<div class="haul-row'+(warn?' unsafe':'')+'">'+
+    return '<div class="haul-row'+(warn?' unsafe':'')+(picked?' is-pick':'')+'">'+
       '<button class="found-item"'+attr+' title="'+escH(full)+'" aria-label="'+escH(full)+' '+(eq?'장착 중':label)+'">'+
-      '<i>'+itemArt(it.id)+'</i><span><b>'+escH(text)+(n>1?' <em>×'+n+'</em>':'')+'</b><small>'+escH(sub)+'</small></span>'+
-      (eq?'<small>장착</small>':'<strong>'+(!fit?'무거움':own?'→':'←')+'</strong>')+'</button>'+
+      '<i>'+itemArt(it.id)+'</i><span><b>'+escH(text)+(n>1?' <em>×'+n+'</em>':'')+'</b><small>'+badge+escH(sub)+'</small></span>'+
+      '<strong class="row-mass">'+weightText+'<small>'+(eq?'장착':!fit?'초과':own?'→':'←')+'</small></strong></button>'+
       (!eq&&n>1?'<button class="haul-one" data-k="one"'+attr+' aria-label="'+escH(text)+' 한 개 '+label+'">1개</button>':'')+'</div>'
   }
   function list(arr,own){
-    return '<div class="haul-list svscroll">'+(arr.length?arr.map(function(it,i){return row(it,i,own)}).join(""):'<p>가방이 비었어요</p>')+'</div>'
+    var rows=arr.map(function(it,i){return {it:it,index:i}});
+    if(!own&&!lesson)rows.sort(function(a,b){
+      return Number(picks.has(b.it))-Number(picks.has(a.it))||supplyRank(b.it)-supplyRank(a.it)
+    });
+    return '<div class="haul-list svscroll">'+(rows.length?rows.map(function(r){return row(r.it,r.index,own)}).join(""):'<p>가방이 비었어요</p>')+'</div>'
   }
   bar.hidden=false;bar.parentNode.classList.add("browsing");
   bar.innerHTML='<div class="haul-title"><i aria-hidden="true"></i><b>수색 결과</b><span class="haul-hint">'+escH(hint)+'</span>'+
@@ -19672,9 +20074,11 @@ function goodsHud(){
     '<div class="haul-panes"><section><div class="haul-head">'+sigil("pack")+'<b>내 가방</b><span'+(weight>limit?' class="unsafe"':'')+'>무게 '+weight+' / '+limit+'</span>'+
     '<i style="width:'+clamp(weight/limit*100,0,100)+'%"></i></div>'+list(P.inv,true)+
     '<button class="haul-foot" data-a="bag"'+(busy?' disabled':'')+'>가방 정리 <kbd>I</kbd></button></section>'+
-    '<section><div class="haul-head">'+chest+'<b>'+escH(name)+'</b><span>'+total+'개 · 무게 '+Math.round(mass*100)/100+'</span></div>'+list(items,false)+
-    '<button class="haul-foot found-take'+(heavy?' heavy':'')+'" data-a="goodsTake"'+(busy||!plan.n?' disabled':'')+'>'+
-    (heavy&&!busy?'과적 주의 · ':'')+take+(plan.n&&!busy?' <kbd>E</kbd>':'')+'</button></section></div>';
+    '<section><div class="haul-head">'+chest+'<b>'+escH(name)+'</b><span>'+total+'개 · 무게 '+mass(totalMass)+'</span></div>'+list(items,false)+
+    (lesson?'<button class="haul-foot found-take" data-a="goodsTake"'+(busy||!plan.n?' disabled':'')+'>'+take+'</button>':
+      '<div class="haul-choice">'+supplyButton(chosen,busy,'goodsTake')+
+      '<button class="haul-foot extra'+(heavy?' heavy':'')+'" data-a="goodsAll"'+(busy||!plan.n?' disabled':'')+
+      ' title="선별 없이 '+plan.n+'개 · +'+Math.round(plan.w*100)/100+'">'+(plan.left?'최대':'전부')+(heavy?' ⚠':'')+'</button></div>')+'</section></div>';
   bar.querySelectorAll("[data-i]").forEach(function(el){el.goodsItem=refs[+el.getAttribute("data-i")]});
   bar.querySelectorAll(".haul-list").forEach(function(el,i){el.scrollTop=scroll[i]||0});
   if(!goods.refs)goodsBind(bar);
@@ -22453,7 +22857,7 @@ function fpField(){
   }
   else if(!target&&CTX[0]&&CTX[0].cell===fpFocus()&&CTX[0].cell!=null&&!goods)
     fpText(CTX[0].lb,x,y+CH*.071,color,size);
-  if(P.bub&&P.bub.t>0&&P.bub.txt)fpText(P.bub.txt,x,CH*.7,"#fff6d6",size);
+  if(P.bub&&P.bub.t>0&&P.bub.txt)fpText(P.bub.txt,x,CH*(CW<=800&&ROOT&&ROOT.classList.contains("touch")?.42:.7),"#fff6d6",size);
   if(!lesson&&performance.now()<fpHintUntil&&!P.act&&!PANEL&&!goods&&!P.hurtT&&!target&&!JS.on&&
     !dangerNear()&&!$s("svtoast").children.length){
     fpText(ROOT.classList.contains("touch")?"왼쪽 드래그로 이동  ·  오른쪽 드래그로 둘러보기":"WASD 이동  ·  드래그 또는 ← → 시선  ·  E 행동",

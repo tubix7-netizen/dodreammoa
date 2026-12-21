@@ -8,7 +8,7 @@ for(const id of ['engine','haven-data','fire-path','cloud-sea','island-levels','
 const source=fs.readFileSync(path.join(__dirname,'haven-work.js'),'utf8');
 const stub={addEventListener(){}};
 new Function('document','matchMedia',source.replace('globalThis.HavenWork={start,challenges,prepareStage}',
-  'globalThis.HavenWork={prepareStage,kitFor,newTask,applyWave,taskWon}'))(
+  'globalThis.HavenWork={prepareStage,kitFor,newTask,applyWave,taskWon,finishAction,recommend,priority,deliver}'))(
     {getElementById:()=>stub,addEventListener(){}},()=>({matches:true}));
 const W=HavenWork;
 function make(n,branch=0,help=0){
@@ -43,7 +43,40 @@ for(let i=0;i<100;i++){
   const res=Puzzle.resolve(board,16,17,6,task.rockets);
   assert.equal(res.steps[0].rockets.length,16);
   assert(res.steps[0].removed.length>=35);
-  W.applyWave(task,res.steps[0],HavenData.RES,true);
+  const {RES}=HavenData;
+  for(const wave of res.steps)W.applyWave(task,wave,RES,true);
+  assert(!W.taskWon(task),'An opening cascade cannot end the story');
+  assert.equal(W.finishAction(task,res.board,res,RES),4);
+  assert.equal(task.path.cleared,0);
+  let grid=res.board;
+  // A pin rearranges targets without striking one. A hammer can untie one
+  // group, even if it starts a chain reaction. Neither gives extra moves.
+  if(i===0){
+    const test=structuredClone(task),cell=test.path.cells[0];
+    assert.equal(W.finishAction(test,grid,null,RES),0);
+    assert.equal(test.path.cleared,0);
+    assert.equal(test.path.fresh,false);
+    assert.equal(test.path.cells[0],cell);
+    // A distant pin must seek an unclaimed ribbon ahead of a plain power-up.
+    const other=cell<24?48:0,near=other===48?47:1;
+    const pinned=grid.map((tile,i)=>({...tile,p:i===other?'butterfly':i===24&&i!==cell?'bomb':''}));
+    const seek=Puzzle.preview(pinned,other,near,6,test.rockets,W.priority(test,RES));
+    assert(seek.fired.find(v=>v.p==='butterfly').targets.includes(cell));
+    const hit=Puzzle.use(grid,cell,'hammer',6,test.rockets,W.priority(test,RES));
+    for(const wave of hit.steps)W.applyWave(test,wave,RES,false);
+    assert.equal(W.finishAction(test,hit.board,hit,RES),0);
+    assert.equal(test.path.cleared,1);
+    assert(!W.taskWon(test));
+  }
+  for(let j=1;j<=4;j++){
+    assert(!W.taskWon(task));
+    const {a,b}=W.recommend(task,grid,RES);
+    const move=Puzzle.resolve(grid,a,b,6,task.rockets,W.priority(task,RES));
+    for(const wave of move.steps)W.applyWave(task,wave,RES,true);
+    grid=move.board;W.deliver(task,grid);
+    assert.equal(W.finishAction(task,grid,move,RES),0);
+    assert.equal(task.path.cleared,j);
+  }
   assert(W.taskWon(task));
 }
-console.log('Two tutorial chapters, both branches, tool unlocks, returning saves and 100 opening swaps passed.');
+console.log('Two tutorial chapters, both branches, tool unlocks, returning saves and 100 five-swap openings and pin and hammer ribbons passed.');

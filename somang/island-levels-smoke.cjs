@@ -11,7 +11,7 @@ require('./star-thread.js');
 const {RES}=HavenData;
 const stub={addEventListener(){}};
 const source=fs.readFileSync(path.join(__dirname,'haven-work.js'),'utf8')
-  .replace(/globalThis.HavenWork=\{.*?\}/,'globalThis.HavenWork={prepareStage,newTask,deliver,applyWave,taskWon,recommend,priority,drumGain,DRUM_MAX}');
+  .replace(/globalThis.HavenWork=\{.*?\}/,'globalThis.HavenWork={prepareStage,newTask,deliver,applyWave,taskWon,recommend,priority,drumGain,DRUM_MAX,finishAction,kitFor}');
 new Function('document','matchMedia',source)({getElementById:()=>stub,addEventListener(){}},()=>({matches:true}));
 const W=HavenWork;
 const cells=Array.from({length:49},(_,i)=>i);
@@ -67,37 +67,57 @@ function targets(t,board){
   }
   return {aim,order:W.priority(t,RES)};
 }
-function play(stage){
+const lengths={};
+function play(raw){
+  const stage=W.storyStage(raw),kit=W.kitFor(stage);
+  let turns=0,played=0,phase=-1;
   let board=Puzzle.prime(Puzzle.create(6),stage.id),moves=stage.moves,meter=2;
-  const t=W.newTask(stage,board),pair=StarThread.board(stage,board,t);
+  const t=W.newTask(stage,board),pair=kit.thread&&StarThread.board(stage,board,t);
   while(moves>0&&!W.taskWon(t)){
     const {aim,order}=targets(t,board);
     let cascade,swap=false;
-    if(meter===W.DRUM_MAX){
+    played++;
+    assert(played<125,'finite puzzle');
+    if(!t.path.active&&kit.drum&&meter===W.DRUM_MAX){
       cascade=Puzzle.drum(board,aim(beats,3),6,t.rockets,order);
       meter=0;
-    }else if(t.charge===2||t.charge===1&&moves<=2){
-      const wide=t.charge===2;
+    }else if(!t.path.active&&kit.tools.length&&((kit.tools.includes('cross')&&t.charge===2)||t.charge>=1&&moves<=2)){
+      const wide=kit.tools.includes('cross')&&t.charge===2;
       cascade=Puzzle.use(board,aim(wide?cross:single)[0],wide?'cross':'hammer',6,t.rockets,order);
-      t.charge=0;
+      t.charge-=wide?2:1;
     }else{
-      const m=W.recommend(t,board,RES);
-      cascade=Puzzle.resolve(board,m.a,m.b,6,t.rockets,order);
+      const m=played===1&&kit.first?{a:16,b:17}:W.recommend(t,board,RES);
+      const reverse=t.path.active&&played%2;
+      cascade=Puzzle.resolve(board,reverse?m.b:m.a,reverse?m.a:m.b,6,t.rockets,order);
       meter=Math.min(W.DRUM_MAX,meter+W.drumGain(cascade));
-      swap=true;moves--;
+      swap=true;moves--;turns++;
     }
     for(const wave of cascade.steps)W.applyWave(t,wave,RES,swap&&wave===cascade.steps[0]);
-    const link=StarThread.turn(pair,cascade.steps,swap);
-    meter=StarThread.charge(pair,link,t,meter,W.DRUM_MAX);
+    if(pair){
+      const link=StarThread.turn(pair,cascade.steps,swap);
+      meter=StarThread.charge(pair,link,t,meter,W.DRUM_MAX);
+    }
     if(t.sky)CloudSea.settle(t,swap);
     board=cascade.board;
     W.deliver(t,board);
+    const before=t.path.cleared,available=t.path.cells.length;
+    moves+=W.finishAction(t,board,cascade,RES);
+    if(t.path.active){
+      if(phase<0)phase=turns;
+      assert.equal(t.path.cleared-before,available,'The suggested swap should reach each visible knot');
+    }
+  }
+  if(W.taskWon(t)){
+    const n=stage.post.n,key=n<10?'early':n<180?'first book':n<1080?'later books':'endless';
+    (lengths[key]??=[]).push([phase,turns]);
+    assert(turns>=phase+3&&t.path.cleared===t.path.total);
   }
   return W.taskWon(t);
 }
 const sims=Number(process.argv[2])||8;
 let wins=0,total=0;
-for(const chapter of [0,1,2,3,6,8,10,11,12,13,14,15,16,17,18,20000]){
+const chapters=[0,1,2,3,6,8,10,11,12,13,14,15,16,17,18,36,72,108,144,180,215,216,217,218,232,333,1000,20000];
+for(const chapter of chapters){
   const rates=[];
   for(let step=0;step<5;step++)for(let branch=0;branch<=(step<2?0:1);branch++){
     const stage=make(chapter,step,branch,chapter%6);
@@ -108,7 +128,7 @@ for(const chapter of [0,1,2,3,6,8,10,11,12,13,14,15,16,17,18,20000]){
   }
   if(process.argv[2])console.log(chapter,rates.join(' '));
 }
-console.log(wins+' wins in '+total+' complete puzzle attempts over 128 stages.');
+console.log(wins+' wins in '+total+' complete puzzle attempts over '+chapters.length*8+' stage and branch combinations.');
 assert(wins>total/4&&wins<total);
 
 // Optional full campaign sweep, both replies, exactly the live tool rules.
@@ -130,4 +150,9 @@ if(process.argv.includes('--campaign')){
   console.log(solved+' variants won in '+attempts+' attempts, '+variants.size+' distinct configurations.');
   assert.equal(solved,1728);
   assert.equal(variants.size,1728);
+}
+
+for(const [key,sample] of Object.entries(lengths)){
+  const mean=i=>(sample.reduce((sum,p)=>sum+p[i],0)/sample.length).toFixed(2);
+  console.log(key+': '+sample.length+' wins, average swaps before '+mean(0)+', with ribbons '+mean(1));
 }
