@@ -13,7 +13,7 @@ globalThis.document={
 globalThis.matchMedia=()=>({matches:true});
 for(const script of ['haven-data','engine','fire-path','cloud-sea','campaign',
   ...Array.from({length:6},(_,i)=>'volume-'+(i+1)),
-  'island-letters','island-levels','star-thread','keepsakes-1','keepsakes-2','keepsakes-3','island-post','sky-art','blueprints','haven-work']){
+  'island-letters','island-levels','star-thread','keepsakes-1','keepsakes-2','keepsakes-3','story-moments','island-post','sky-art','blueprints','haven-work']){
   require('./'+script+'.js');
 }
 const C=Campaign,P=IslandPost,B=Blueprints;

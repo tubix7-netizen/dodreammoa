@@ -320,7 +320,13 @@
      $('board').append(whale);
    }
    const info=stage.post;
-   $('siteName').textContent=(info?info.n>=1080?'∞ '+(info.n-1079):info.n+1:stage.id%12+1)+'. '+stage.name;
+   if(info){
+     // Freeze the scene here. Collecting the reward advances the saved story
+     // before this screen closes, and can reset the player's chosen reply.
+     task.scene=StoryMoments.at(info.n,info.branch);
+     $('work').classList.add('storyWork');
+     $('siteName').innerHTML=opts.img(info.letter.face,'sceneFace',info.letter.name)+'<span>'+task.scene.title+'</span>';
+   }else $('siteName').textContent=(stage.id%12+1)+'. '+stage.name;
    $('siteLine').textContent=(info?info.letter.island:opts.site.name)+' · '+R.find(r=>r.id===stage.res).name+' ×2';
    $('movesLeft').textContent=moves;
    $('gainBar').insertAdjacentHTML('afterend','<div id="trailGoals" aria-live="polite"></div>');
@@ -348,7 +354,7 @@
    for(const cell of $('cells').children){cell.className='';cell.removeAttribute('data-ice');delete cell.dataset.beat}
    if(!task)return;
    task=null;
-   $('work').classList.remove('trailWork','fireWork','skyWork');
+   $('work').classList.remove('trailWork','fireWork','skyWork','storyWork');
    $('skyWhale')?.remove();
    $('trailGoals').remove();
  }
@@ -381,11 +387,12 @@
    drawKit();
    if(task.tool==='drum')return;
    if(task.tool)tip(toolTip[task.tool]);
-   else if(taskWon(task))tip('모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
+   else if(taskWon(task))tip(task.scene?arrival():'모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
    else if(lesson.tools.length&&moves<=2&&task.charge)tip('도구는 손길을 쓰지 않아요. 마지막 손길 전에 써 보세요!');
    else if(lesson.drum&&rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
    else if(pair?.left)tip('남은 별을 '+pair.left+'수 안에 맞혀요! 망치와 불꽃북도 쓸 수 있어요.');
    else if(moves===task.stage.moves)tip((task.stage.post?.help?'응원 +'+task.stage.post.help+'! ':'')+task.stage.tip);
+   else if(task.scene&&task.stage.goals.some(([k])=>!task.left[k]))tip(friendHint());
    else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
    else if(task.left.clouds)tip('남은 구름 '+task.left.clouds+'칸을 걷어 내요. 구름을 놓치면 점선 칸에 하나 더 생겨요.');
    else if(task.left.rockets)tip('빨간 폭죽이 있는 칸을 터뜨리세요. 옆 폭죽도 따라 터져요!');
@@ -457,6 +464,81 @@
  function resultInfo(){
    return {id:task.stage.id,won:taskWon(task),stars:rating(task,moves),remaining:moves};
  }
+ function arrival(){
+   if(task.scene.arrival)return task.scene.arrival;
+   const stage=task.stage;
+   if(stage.whale)return '고래가 눈을 뜨고 꼬리를 살랑살랑 흔들어요!';
+   if(stage.mail)return '마지막 편지까지 무사히 도착했어요!';
+   if(stage.clouds)return '구름이 걷히자 '+task.scene.island+' 위로 햇살이 쏟아져요.';
+   if(stage.ice)return '얼음이 사르르 녹고 물방울이 반짝여요.';
+   return task.scene.island+' 하늘에 알록달록 불꽃이 피었어요!';
+ }
+ // Let the sender help with the unfinished part of a request, including
+ // when several goals are cleared in a different order by the same combo.
+ function friendHint(){
+   const left=task.left;
+   if(left.whale)return '고래가 있는 칸을 톡 건드려 봐. 특수 조각이면 하트가 두 개야!';
+   if(left.clouds)return '구름 위에서 조각을 맞춰 줘. 놓치면 점선 칸으로 번져!';
+   if(left.rockets)return '빨간 폭죽 하나만 터뜨려도 이웃 폭죽까지 불이 옮겨붙어!';
+   if(left.mail)return '편지를 아래로 내려 줘. 맨 밑에서 내가 받을게!';
+   if(left.ice)return task.ice.includes(2)?'두꺼운 얼음은 두 번 톡톡 두드려 줄래?':'하늘색 얼음 위에서 조각 셋을 맞춰 줄래?';
+   if(left.powers)return '같은 조각 넷을 이어 봐. 반짝이는 조각이 생길 거야!';
+   if(left.boom)return '특수 조각 두 개를 맞바꿔 보자. 눈부시게 터질 거야!';
+   return R.find(r=>r.id===task.stage.res).name+' 조각을 모아 줄래? 하나마다 두 개씩 챙겨 갈 수 있어!';
+ }
+ function storyTally(box,stars,total){
+   const info=task.stage.post,scene=task.scene,letter=info.letter;
+   const page=box.firstElementChild,heading=page.querySelector('h2'),note=page.querySelector('p');
+   const home=page.querySelector('[data-work="home"]');
+   const well=stars&&lesson.first&&!globalThis.Haven?.state?.places?.some(p=>p?.b==='well');
+   const last=info.n===Campaign.length-1,star=info.n<Campaign.length&&(info.n+1)%180===0;
+   box.classList.add('storyTally');
+   // Keep the reply and its consequence together, even in a small viewport.
+   heading.textContent=scene.title;
+   const speech=stars?letter.reply:moves===0?friendHint():scene.request;
+   heading.insertAdjacentHTML('afterend','<div class="islandReply">'+opts.img(letter.face)+
+     '<div><b>'+letter.name+'</b>'+speech+'</div></div>');
+   if(stars){
+     if(scene.teaser)note.textContent=scene.teaser;else note.remove();
+     if(star)heading.insertAdjacentHTML('beforebegin','<b class="volumeStar">★ '+Campaign.subjects[Math.floor(info.n/180)]+'의 별이 켜졌어요!</b>');
+   }else{
+     page.querySelector('.stars').remove();
+     const gift=info.help+Number(moves===0&&info.help<3&&info.tries%2===1);
+     note.textContent=gift?'이웃이 도와줘요. 다시 시작하면 손길 +'+gift+'!':
+       total?'모은 재료는 마을로 보냈어요.':'편지는 여기 두고 갈게요. 언제든 돌아와요!';
+   }
+   note.className='storyBridge';
+   const actions=document.createElement('nav');
+   actions.className='storyActions';
+   home.textContent=well?'마을에 우물 짓기':'마을로';
+   if(stars&&last)home.remove();
+   else actions.append(home);
+   actions.insertAdjacentHTML('beforeend',stars?
+     '<button class="big berry" data-work="next">'+scene.next+' ›</button>':
+     '<button class="big blue" data-work="retry">다시 도와주기</button>');
+   page.append(actions);
+   if(stars&&info.step===4){
+     const stamp=opts.img(letter.stamp)+letter.island+' 우표';
+     actions.insertAdjacentHTML('afterend',info.n<Campaign.length-1?
+       '<button class="threadRead" data-work="stamp">'+stamp+' 펼치기 ›</button>':
+       '<b class="stampKeepsake">'+stamp+'를 받았어요</b>');
+   }
+   // Keep all of the actual tally and bonus notices, but let the story
+   // continue without paging through the haul after every short scene.
+   const reward=stars&&opts.rewardText?' · '+opts.rewardText:'';
+   const dust=stars&&info.n>=Campaign.length?' · 별가루 +'+(stars+(info.step===4?3:0)):'';
+   page.append(...page.querySelectorAll('.threadPrize,.lampPrize'));
+   if(!total&&!stars){
+     page.querySelector('.total').remove();page.querySelector('.got').remove();
+     return;
+   }
+   const bag=document.createElement('details');
+   bag.className='storyBag';
+   bag.innerHTML='<summary>재료 '+total+'개'+reward+dust+'</summary><p>남은 손길 '+moves+'번</p>'+
+     '<div class="trailSummary">'+goalHTML()+'</div>';
+   bag.append(...page.querySelectorAll('.got,.total,.fireRecord'));
+   page.append(bag);
+ }
  function taskTally(box,stars){
    const note=box.querySelector('p');
    note.className='trailNote';
@@ -464,11 +546,6 @@
      ?'남은 손길 '+moves+'번'+(opts.rewardText?' · '+opts.rewardText:'')
      :'이번에 모은 재료도 마을에 쌓여요.';
    note.insertAdjacentHTML('afterend','<div class="trailSummary">'+goalHTML()+'</div>');
-   if(!stars&&task.stage.post&&moves===0){
-     const old=task.stage.post;
-     const gift=old.help+Number(old.help<3&&old.tries%2===1);
-     if(gift)note.textContent='이웃의 응원! 다시 도전하면 손길 +'+gift+' · 재료는 마을로 보내요.';
-   }
    if(!stars&&!Object.keys(gains).length){
      box.querySelector('h2').textContent='다음에 다시 만나요!';
      note.textContent='재료를 모으기 전에 일터를 나왔어요.';
@@ -478,20 +555,9 @@
    if(!stars)box.querySelector('[data-work="home"]').insertAdjacentHTML('beforebegin',
      '<button class="big blue" data-work="retry">다시 도전</button>');
    else{
-     const info=task.stage.post;
-     const copy=info?info.n===1079?'엔딩 보기':info.step===4?'다음 여정으로':info.step===1?'답장 고르기':'다음 편지':(task.stage.id+1)%12?'다음 길 도전':'소망길로';
-     if(info){
-       const end=(info.n+1)%180===0&&info.n<1080;
-       const extra=info.n>=1080?' · 별가루 +'+(stars+(info.step===4?3:0)):'';
-       note.textContent+=extra;
-       note.insertAdjacentHTML('beforebegin','<div class="islandReply">'+opts.img(info.step===4?info.letter.stamp:info.letter.face)+
-         '<div><b>'+(end?'★ '+Campaign.subjects[Math.floor(info.n/180)]+'의 별을 켰어요!':info.step===4?info.letter.island+' 우표 획득!':info.letter.name+'의 답장')+'</b>'+info.letter.reply+'</div></div>');
-     }
+     const copy=(task.stage.id+1)%12?'다음 길 도전':'소망길로';
      const button=box.querySelector('[data-work="home"]');
-     if(lesson.first&&!globalThis.Haven?.state?.places?.some(p=>p?.b==='well')){
-       box.classList.add('wellReady');
-       button.textContent='마을에 우물 짓기';
-     }else button.textContent='마을로';
+     button.textContent='마을로';
      button.insertAdjacentHTML('afterend','<button class="big berry" data-work="next">'+copy+' ›</button>');
    }
  }
@@ -892,7 +958,7 @@
    box.innerHTML='<div><div class="stars"><i></i><i></i><i></i></div><h2>'+title+'</h2><p>'+opts.site.name+'에서 모은 재료예요.</p><div class="got">'+
      R.filter(r=>gains[r.id]).map(r=>'<span><img alt="" src="art/'+r.gem+'.webp"><b data-n="'+gains[r.id]+'">+0</b><small>'+r.name+'</small></span>').join('')+
      '</div><p class="total">모두 <b>'+total+'</b>개'+(best>=3?' · 최고 '+best+'연쇄!':'')+'</p><button class="big green" data-work="home">마을로 가져가기</button></div>';
-   if(task)taskTally(box,stars);
+   if(task&&!task.scene)taskTally(box,stars);
    if(stars&&task?.stage.whale){
      box.querySelector('h2').insertAdjacentHTML('beforebegin','<i class="skyAwake" aria-hidden="true"></i>');
    }
@@ -912,14 +978,11 @@
    if(threadText){
      const line=document.createElement('p');line.className='threadPrize';line.textContent='✦ '+threadText;
      if(task?.stage.post?.n===0&&pair?.done){
-       line.insertAdjacentHTML('beforeend','<small>몽실이가 파란 실에 금빛 실을 묶어 줬어.<br>“다섯 번째 편지가 오면 우표에 수를 놓자!”</small>');
+       line.insertAdjacentHTML('beforeend','<small>몽실이가 파란 실에 금빛 실을 묶어 줬어.<br>“우표가 오면 여기에 수를 놓자!”</small>');
      }
      box.querySelector('.total').after(line);
    }
-   const info=task?.stage.post;
-   if(stars&&info?.step===4&&info.n<1079){
-     box.querySelector('[data-work="home"]').insertAdjacentHTML('beforebegin','<button class="threadRead" data-work="stamp">✦ 새 우표 열어 보기</button>');
-   }
+   if(task?.scene)storyTally(box,stars,total);
    $('work').append(box);
    anim(box.firstChild,[{transform:'scale(.7)',opacity:0},{transform:'scale(1.04)',opacity:1,offset:.7},{transform:'none'}],380);
    box.querySelectorAll('.got span').forEach((el,i)=>{

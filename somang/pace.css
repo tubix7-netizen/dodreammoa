@@ -54,3 +54,10 @@
  #village #dock .wayRow button{width:100%}
  #village #dock .wayRow{gap:1em}
 }
+/* Longer invitations can wrap without hiding the satchel on narrow screens. */
+#village #postGo span,#title #startPost span{min-width:0;white-space:normal;word-break:keep-all;text-wrap:balance;line-height:1.25}
+#village #postGo img,#title #startPost img{flex:none;filter:drop-shadow(0 .1em .06em #78361547)}
+@media(max-width:360px){
+ #village #postGo{padding-inline:.53em;font-size:.95em}
+ #title .titleLine{font-size:clamp(12px,4.1vw,14px);letter-spacing:.06em}
+}

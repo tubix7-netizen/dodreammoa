@@ -114,7 +114,7 @@
    const bar=()=>'<div class="wishString">'+lamps.map((l,i)=>'<i style="--tint:'+colors[i]+'" class="'+(i<f.tier?'lit':'')+'">'+(i<f.tier?'★':'')+'</i>').join('')+'</div>';
    function chapter(){
      if(f.tier===8)return '<button class="feastEnd" data-fair="final">'+img('festival2')+'<span><b>여덟 등불이 모두 켜졌어요!</b><small>마지막 편지 다시 읽기 ›</small></span></button>';
-     if(!nextLamp())return '<p class="fairSoon">'+img('goods2')+'다음 편지는 이야기 퍼즐을 더 풀면 도착해요.</p>';
+     if(!nextLamp())return '<p class="fairSoon">'+img('goods2')+'친구들의 부탁을 더 들어주면 새 편지가 와요.</p>';
      const [title,face,name,,lamp,,,target,tasks]=lamps[f.tier];
      const list=tasks.filter(([key])=>available(goals[key][1])).map(([key,n])=>{
        const now=progress(key),[label,link]=goals[key];

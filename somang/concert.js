@@ -177,12 +177,12 @@
      const gifts=prize?'<div class="concertGift">첫 공연 선물 · 금화 +75　금빛 실 +1</div>':'';
      const extra=finished?'<div class="encoreBox"><b>'+(played?'♥':'♡')+' '+name(friend)+'의 앙코르 · '+patterns[kind][0]+'</b><small>이웃을 초대하고 이야기·도전·자유 퍼즐에서 이 모양을 연주하고 완주하면 금화 +5'+(played?'':' · 첫 성공은 금빛 실도 +1')+'</small>'+
        (selected?'<strong>✓ 응원하러 갈게요!</strong>':button('invite','응원하러 와 줘!','invitation',group))+'</div>':'';
-     const next=group<8?button('group','다음 무대로 ›','big green',group+1):button('post','이야기 퍼즐로 ›','big green');
+     const next=group<8?button('group','다음 무대로 ›','big green',group+1):button('post','편지로 돌아가기 ›','big green');
      const main=finished?(show?next:button('watch','공연 다시 보기 ›','big berry',group)):button('play',state.cleared%3?'다음 악장 연주하기 ›':'첫 악장 연주하기 ›','big green',state.cleared);
      sheet('<section class="concertBook"><header><span>별빛 연주회　'+(group+1)+' / 9</span><h2 id="sheetTitle">'+title+'</h2></header>'+
        perf+'<div class="concertBody"><div class="cSpeech">'+img(face(friend))+'<div><b>'+name(friend)+'</b>'+intro+'</div></div>'+gifts+
        '<nav class="cParts">'+pieces+'</nav>'+main+extra+
-       '</div><div class="cChooser"><nav class="cSeats">'+faces+'</nav><div class="concertBack">'+button('post','‹ 이야기 퍼즐')+'<b>악보 '+state.cleared+'/27　♥ '+state.encores.toString(2).replaceAll('0','').length+'/9</b></div>'+
+       '</div><div class="cChooser"><nav class="cSeats">'+faces+'</nav><div class="concertBack">'+button('post','‹ 편지로 돌아가기')+'<b>악보 '+state.cleared+'/27　♥ '+state.encores.toString(2).replaceAll('0','').length+'/9</b></div>'+
        (unlocked(state)?'<div class="cGolden">'+(golden(state)?'★ 황금 불꽃북 · 자유 퍼즐 시작 충전 +1':'아홉 친구의 앙코르를 모으면 황금 불꽃북이 열려요.')+'</div>':'')+
        '</div></section>');
    }

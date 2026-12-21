@@ -126,10 +126,10 @@
        '<h3>다음 뽑기 확률</h3>'+rates()+'<p class="sub">같은 등급의 두 건물은 확률이 같아요.</p>'+
        '<button class="big amber" data-bp="ask" '+(enough(S,mode)?'':'disabled')+'>한 번 뽑기 · '+cost()+'</button>'+
        (enough(S,mode)?'':'<p class="sub">'+[S.market.coins<price[mode]?'금화 '+fmt(price[mode]-S.market.coins)+'개':'',S.post.dust<dust[mode]?'별가루 '+(dust[mode]-S.post.dust)+'개':''].filter(Boolean).join('와 ')+' 더 필요해요.</p>')+
-       '<div class="bpFoot"><button class="mini" data-bp="book">도감 '+q.levels.filter(Boolean).length+'/12</button><button class="mini" data-act="post">퍼즐로 ›</button></div></section>');
+       '<div class="bpFoot"><button class="mini" data-bp="book">도감 '+q.levels.filter(Boolean).length+'/12</button><button class="mini" data-act="post">편지로 ›</button></div></section>');
    }
    function lock(){
-     sheet('<section class="bpClub">'+nav+'<h2 id="sheetTitle">은하 도면</h2><div class="bpStand cosmic">'+cover(items[11])+cover(items[10])+'</div><h3>전설 · 초월 등급</h3><p>이야기 퍼즐 1,080판을 깨고 엔딩을 보면 열려요.</p><p>한 번에 금화 25,000개와 별가루 80개가 들어요. 별가루는 무한 여정에서 얻어요.</p><button data-act="post" class="big blue">편지 읽으러 가기</button></section>');
+     sheet('<section class="bpClub">'+nav+'<h2 id="sheetTitle">은하 도면</h2><div class="bpStand cosmic">'+cover(items[11])+cover(items[10])+'</div><h3>전설 · 초월 등급</h3><p>지도의 여섯 별을 밝히고 마지막 편지를 읽으면 열려요.</p><p>한 번에 금화 25,000개와 별가루 80개가 들어요. 별가루는 무한 여정에서 얻어요.</p><button data-act="post" class="big blue">편지 읽으러 가기</button></section>');
    }
    function ask(){
      if(!enough(S,mode))return open(mode);

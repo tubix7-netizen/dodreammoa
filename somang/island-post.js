@@ -49,7 +49,17 @@
  function create({S,img,sheet,save,goWork,resName,classicStars,concertLink}){
    const p=init(S);
    const make=()=>{const raw=current(p);return raw&&HavenWork.storyStage(raw)};
-   const num=()=>p.cleared>=1080?'무한 여정 · '+(p.cleared-1079)+'판':'소망길 · '+(p.cleared+1)+'판';
+   // Only recap a saved journey. A player who just saw this reply on the
+   // previous board can go straight to the next scene.
+   const resumed=p.cleared;
+   function previousLine(n){
+     if(!n||n!==resumed||n===Campaign.length)return '';
+     const chapter=Math.floor((n-1)/5),step=(n-1)%5;
+     const past=chapter<216?p.archive[chapter]:p.recent[0];
+     if(step===4&&past?.chapter!==chapter)return '';
+     const last=Campaign.read(chapter,step,step===4?past.branch:p.branch);
+     return '<div class="storyRecall"><b>지난 이야기</b> '+last.reply+'</div>';
+   }
    const needsEnd=()=>p.cleared===1080&&!p.ending;
    function ending(i=0){
      if(p.cleared<1080)return open();
@@ -57,20 +67,24 @@
        p.ending=true;save();return open();
      }
      const [t,body]=Campaign.ending[i],last=i===Campaign.ending.length-1;
-     sheet('<section class="postEnd" data-scene="'+i+'"><div></div><small>소망을 잇는 편지 · 1,080판 완주</small>'+
+     sheet('<section class="postEnd" data-scene="'+i+'"><div></div><small>소망을 잇는 편지 · 우리 집 식탁</small>'+
        '<h2 id="sheetTitle">'+t+'</h2><p>'+body+'</p>'+
        (last?'<b>무한 여정 · 전설과 초월 건물 뽑기 해금</b>':'')+
        '<button class="big amber" data-act="ending" data-i="'+(i+1)+'">'+(last?'무한 여정 열기':'다음 장')+' ›</button></section>');
    }
-   function artHeader(chapter,l,kicker){
+   function artHeader(chapter,l,scene){
+     const item=scene?.art||(l.stamp==='festival1'?'festival0':'festival1');
+     const partner=scene?(item==='drum'?'grove1':'hero'):l.stamp;
+     const place=chapter>=216?'무한 여정':Campaign.books[Math.floor(chapter/36)];
      return '<header class="parcelSky" data-tint="'+l.theme+'"><div class="postStars"></div>'+
-       '<span class="postBalloon">'+img(l.stamp==='festival1'?'festival0':'festival1')+'</span>'+
-       '<b>'+(kicker||(chapter>=216?'무한 여정 · '+(chapter-215)+'번째 섬':(1+Math.floor(chapter/36))+'부 · '+Campaign.books[Math.floor(chapter/36)]))+'</b><h2 id="sheetTitle">'+l.island+'</h2>'+
-       '<div class="postIsle">'+img(l.stamp)+'</div></header>';
+       '<span class="postBalloon">'+img(item)+'</span>'+
+       '<b>'+(scene?l.island:place)+'</b><h2 id="sheetTitle">'+(scene?scene.title:l.island)+'</h2>'+
+       '<div class="postIsle">'+img(partner)+'</div></header>';
    }
    function link(){
-     return '<button class="trailLink postLink" data-act="post">'+img('festival1')+
-       '<span><b>'+(needsEnd()?'마지막 편지':num())+'</b><small>다섯 판마다 새로운 곳으로 떠나요!</small></span> ›</button>';
+     const end=needsEnd(),scene=!end&&StoryMoments.at(p.cleared,p.branch);
+     return '<button class="trailLink postLink" data-act="post">'+img(end?'festival2':scene.art)+
+       '<span><b>'+StoryMoments.home(p)+'</b><small>'+(end?'우리 집 식탁':scene.island+' · '+scene.name)+'</small></span> ›</button>';
    }
    const can=key=>globalThis.SomangPace?.can(S,key)??true;
    function extras(stage){
@@ -78,11 +92,11 @@
      const links=[
        can('album')&&'<button data-act="postbook">'+img('goods2')+'우표첩 '+chapter+(S.embroidery?.thread&&chapter?' ✦':'')+'</button>',
        can('plans')&&'<button data-act="blueprints">건물 뽑기</button>',
-       can('classic')&&'<button data-act="journey" data-path="'+S.puzzlePath+'">별길 36판 ★ '+classicStars()+'</button>'
+       can('classic')&&'<button data-act="journey" data-path="'+S.puzzlePath+'">별길 산책 ★ '+classicStars()+'</button>'
      ].filter(Boolean);
      const music=can('concert')&&concertLink?.()||'';
      if(!links.length&&!music)return '';
-     const progress=n>=1080?'무한 여정 · 별가루 '+p.dust:Campaign.books[Math.floor(chapter/36)]+' · '+(n+1)+' / 1,080판';
+     const progress=n>=1080?'무한 여정 · 별가루 '+p.dust:Campaign.books[Math.floor(chapter/36)]+' · '+l.island;
      const bonus=n>=1080?' · 별당 별가루 1개'+(step===4?'에 3개 더':''):step===4?' · 기념우표':'';
      const label=!can('album')?'더보기':links.length===1&&!music?'우표첩과 보상':'우표첩과 더보기';
      return '<details class="parcelExtras"><summary>'+label+'</summary>'+
@@ -99,17 +113,16 @@
    function open(){
      if(needsEnd())return ending();
      const stage=make(),{letter:l,chapter,step,branch,n,help}=stage.post;
-     const endless=n>=1080,level=endless?n-1079:n+1;
-     const progress=endless?'무한 여정 '+level+'판':'이야기 '+level+'판';
+     const scene=StoryMoments.at(n,branch);
      const perks=can('thread');
-     const fork=step===2?'<section class="letterFork"><b>어떻게 답장할까요?</b><div>'+
+     const fork=step===2?'<section class="letterFork"><b>드림이는 어떻게 할까요?</b><div>'+
        l.choices.map((str,i)=>'<button data-act="route" data-i="'+i+'" aria-pressed="'+(i===branch)+'">'+
          '<strong>'+str+'</strong>'+(perks?'<small>별 잇기 · '+(i?'도구 +1':'불꽃북 +2')+'</small>':'')+'</button>').join('')+'</div></section>':'';
-     sheet('<div class="postBook parcelLetter">'+artHeader(chapter,l,progress)+'<div class="parcelPage">'+
-       '<div class="postMessage">'+img(l.face)+'<div><b>'+l.name+'의 편지</b><p>'+l.request+'</p></div></div>'+fork+
+     sheet('<div class="postBook parcelLetter">'+artHeader(chapter,l,scene)+'<div class="parcelPage">'+previousLine(n)+
+       '<div class="postMessage">'+img(l.face)+'<div><b>'+l.name+'</b><p>'+scene.request+'</p></div></div>'+fork+
        '<div class="postMission"><strong>'+mission(stage)+'</strong></div>'+
        (help?'<b class="postGift">이웃의 응원으로 손길 +'+help+'!</b>':'')+
-       '<button class="big green postGo" data-act="island" data-i="'+n+'">퍼즐 시작하기 <span aria-hidden="true">›</span></button>'+
+       '<button class="big green postGo" data-act="island" data-i="'+n+'">'+scene.action+' <span aria-hidden="true">›</span></button>'+
        extras(stage)+'</div></div>');
    }
    function album(page=Math.floor((p.archive.length-1)/12)){
@@ -119,23 +132,27 @@
      const list=p.archive.slice(page*12,page*12+12);
      const stamp=(c,i)=>{const l=Campaign.read(c.chapter,4,c.branch);
        return '<button'+StarThread.ribbon(S,i)+' data-act="postcard" data-i="'+i+'">'+img(l.stamp)+'<b>'+l.island+'</b><small>'+
-         (c.chapter<216?c.chapter+1:'∞ '+(c.chapter-215))+' · ★ '+c.marks.reduce((a,b)=>a+b,0)+'</small></button>';
+         '★ '+c.marks.reduce((a,b)=>a+b,0)+'</small></button>';
      };
      const pages=list.map(c=>stamp(c,c.chapter)).join('');
      sheet('<div class="albumPage"><h2 id="sheetTitle">드림이의 우표첩</h2>'+
-       '<p class="postCount">우표 '+Math.floor(p.cleared/5)+'장 · '+p.cleared+'판 성공 · ★ '+p.stars+'</p>'+
+       '<p class="postCount">우표 '+Math.floor(p.cleared/5)+'장 · ★ '+p.stars+'</p>'+
        StarThread.wallet(S)+
        '<div class="sixLights">'+Campaign.subjects.map((s,i)=>'<span class="'+(p.cleared>=(i+1)*180?'lit':'')+'">★<small>'+s+'</small></span>').join('')+'</div>'+
        (p.ending?'<button class="mini" data-act="ending" data-i="0">엔딩 다시 보기</button>':'')+
        (pages?'<p class="sub">우표를 눌러 편지를 다시 읽어요.</p><div class="stampGrid">'+pages+'</div>':
-       '<div class="firstStamp">'+img('goods2')+'<p>다섯 번째 퍼즐을 깨면<br>첫 우표를 붙여 줄게!</p></div>')+
+       '<div class="firstStamp">'+img('goods2')+'<p>아기 구름에게 자리를 내어 주면<br>첫 우표를 붙여 줄게!</p></div>')+
        (last>0?'<div class="paging"><button class="mini" data-act="postbook" data-i="'+(page-1)+'" '+(!page?'disabled':'')+'>‹ 이전</button> '+(page+1)+' / '+(last+1)+' <button class="mini" data-act="postbook" data-i="'+(page+1)+'" '+(page===last?'disabled':'')+'>다음 ›</button></div>':'')+
        (p.recent.length?'<h3>무한 여정 · 최근 열두 섬</h3><div class="stampGrid">'+p.recent.map((c,j)=>stamp(c,216+j)).join('')+'</div>':'')+
-       '<button class="big blue" data-act="post">다음 편지로</button></div>');
+       '<button class="big blue" data-act="post">'+StoryMoments.home(p)+' ›</button></div>');
    }
    function card(i){
      const c=i>=216?p.recent[i-216]:p.archive[i];if(!c)return album();
-     const ls=c.marks.map((_,j)=>Campaign.read(c.chapter,j,c.branch));
+     const ls=c.marks.map((_,j)=>{
+       const letter=Campaign.read(c.chapter,j,c.branch);
+       const {title,request}=StoryMoments.at(5*c.chapter+j,c.branch);
+       return {...letter,title,request};
+     });
      const l=ls[0];
      sheet('<div class="postBook stampRead">'+artHeader(c.chapter,ls[4])+'<div class="parcelPage">'+
        '<b>'+l.name+'에게 보낸 답장 · '+l.choices[c.branch]+'</b>'+

@@ -59,8 +59,7 @@
  }
  function villageFocus(){
    const n=S.post.cleared;
-   $('postGo').querySelector('span').textContent=n<1080?'이야기 퍼즐 · '+(n+1)+'판':
-     S.post.ending?'무한 여정 · '+(n-1079)+'판':'엔딩 보기';
+   showLetter($('postGo'),S.post);
    $('satchelGo').hidden=!can('work')&&!can('build')&&!can('fair')&&!can('market')&&!can('classic')&&!can('plans')&&!can('folk');
    $('drumBtn').hidden=!can('drum');
    $('village').classList.toggle('newTown',!can('build'));
@@ -330,7 +329,7 @@
  function renderGoal(){
    const g=nextGoal(),el=$('goal');
    if(!S.post.cleared&&!can('build')&&!can('work')){
-     el.innerHTML='<div class="firstWish">'+img('grove1')+'<b>첫 퍼즐을 깨고 우물을 지어요!</b></div>';return
+     el.innerHTML='<div class="firstWish">'+img('grove1')+'<b>우물 안에서 파닥파닥 소리가 나요!</b></div>';return
    }
    let btn='';
    if(g.kind==='guide')btn='<button class="big green" data-act="guide" data-i="'+g.i+'">이야기 듣기</button>';
@@ -344,7 +343,7 @@
      btn='<button class="big green" data-act="work" data-res="'+lack+'">'+img(resGem(lack))+resName(lack)+' 모으러 가기</button>';
    }
    if(!can('work')&&g.cost&&!canPay(g.cost)){
-     el.innerHTML='<div class="firstWish">'+img(g.kind==='folk'?FOLK[g.i].home:'grove1')+'<b>'+(g.kind==='folk'?FOLK[g.i].name+'의 집을 지을 재료를 모아요!':'다음 퍼즐에서 재료를 모아요!')+'</b></div>';return
+     el.innerHTML='<div class="firstWish">'+img(g.kind==='folk'?FOLK[g.i].home:'grove1')+'<b>'+(g.kind==='folk'?FOLK[g.i].name+'의 집을 지을 재료를 모아요!':'편지를 따라가며 재료를 모아요!')+'</b></div>';return
    }
    const picture=g.kind==='build'?BUILD[g.id].art[0]:g.kind==='folk'?FOLK[g.i].home:'guide0';
    el.innerHTML='<div class="thisJob">'+img(picture)+'<div class="goalHead"><b>'+g.title+'</b>'+
@@ -478,11 +477,11 @@
    if(!can('classic'))return sheet('<h2 id="sheetTitle">처음 만나는 마을</h2><div class="help">'+
      '<p>'+img('gem-apple')+'<b>퍼즐</b> · 이웃한 조각을 서로 바꿔 같은 모양 셋을 한 줄로 맞춰요.</p>'+
      '<p>'+img('grove1')+'<b>마을</b> · 모은 재료로 우물을 짓고 토끼 토실이가 쉴 집을 마련해요. 드림이를 움직이려면 땅을 눌러 보세요.</p>'+
-     '<p>'+img('goods2')+'<b>가방</b> · 두 판을 마치면 가방이 생겨요. 이야기를 따라가다 보면 할 수 있는 일이 하나씩 늘어요.</p></div>');
+     '<p>'+img('goods2')+'<b>가방</b> · 얼어붙은 편지를 녹이면 가방이 생겨요. 도와준 친구가 늘면 할 수 있는 일도 늘어요.</p></div>');
 
    sheet('<h2 id="sheetTitle">게임 방법</h2><div class="help">'+
      '<p>'+img('gem-plank')+'<b>일터로</b> · 퍼즐에서 같은 재료 셋을 한 줄로 맞춰요. 맞춘 재료는 전부 가져와요. 고른 일터의 재료는 두 배예요. 넷을 맞추면 줄무늬, 다섯이면 무지개 조각! 손길을 다 쓰면 <b>마무리 축복</b>으로 남은 특수 조각이 한꺼번에 터져요. 실패는 없어요.</p>'+
-     '<p>'+img('goods2')+'<b>소망을 잇는 편지</b> · 아래쪽 퍼즐 버튼으로 편지를 열어요. 5판마다 우표 한 장, 180판마다 지도에 별 하나! 1,080판의 이야기를 마치고 엔딩을 보면 무한 여정이 열려요.</p>'+
+     '<p>'+img('goods2')+'<b>소망을 잇는 편지</b> · 아래쪽 금빛 버튼으로 친구의 부탁을 들어 보세요. 한 곳의 이야기를 마치면 우표가 남아요. 지도에 여섯 별을 다 밝히고 마지막 편지를 읽으면 무한 여정이 열려요.</p>'+
      '<p>'+img('landmark1')+'<b>건물 뽑기</b> · 짓기에서 도면을 뽑아 하늘 마을에 세워요. 무한 여정에서만 별가루를 모아 전설과 초월에 도전할 수 있어요.</p>'+
      '<p>'+img('festival0')+'<b>퍼즐 도전</b> · 별빛 길은 얼음과 편지, 불꽃 길은 연달아 터지는 폭죽, 구름 바다에는 잠꾸러기 고래가 기다려요. 세 길을 따로 시작할 수 있어요. 별을 모으면 장터의 마을 사업이 열려요.</p>'+
      '<p>'+img('landmark3')+'<b>소망별 축제</b> · 지도 오른쪽 아래 초대장을 열어요. 편지마다 원하는 목표를 골라 등불을 켜세요. 등불 수첩에서 보너스를 바꾸고 마을의 계절도 골라요. 반짝이는 소망별까지 걸어가면 선물을 받아요.</p>'+
@@ -532,7 +531,7 @@
    const tab=(id,title)=>'<button data-act="journey" data-path="'+id+'" aria-pressed="'+(offset===id)+'">'+title+
      '<small>★ '+S.trail.slice(id,id+12).reduce((n,x)=>n+x,0)+' / 36</small></button>';
    sheet('<div class="trail'+(fire?' fireTrail':sky?' skyTrail':'')+'"><h2 id="sheetTitle">퍼즐 도전 <em>★ '+classicStars()+' / 108</em></h2>'+
-     '<button class="postBack" data-act="post">‹ 이야기 퍼즐로</button>'+
+     '<button class="postBack" data-act="post">‹ 편지로 돌아가기</button>'+
      '<nav class="pathSwitch">'+tab(0,'별빛 길')+tab(12,'불꽃 길')+tab(24,'구름 바다')+'</nav>'+
      '<p class="sub">'+(sky?'구름을 하나도 못 걷으면 점선 칸에 구름이 생겨요.':fire?'고난도 · 빨간 폭죽을 터뜨리면 상하좌우로 불꽃이 번져요.':'도전에 실패해도 모은 재료는 전부 가져가요.')+'</p>'+
      '<div class="trailGrid">'+nodes+'</div>'+
@@ -635,9 +634,9 @@
          if(a==='stitch')dlg.querySelector('.threadCard')?.classList.add('freshStitch');
        }
        break;
-     case 'ending':post.ending(i);break;
+     case 'ending':post.ending(i);if(i===Campaign.ending.length)render();break;
      case 'island':if(b.isConnected)post.start(i);break;
-     case 'route':post.choose(i);break;
+     case 'route':post.choose(i);showLetter($('postGo'),S.post);break;
      case 'blueprints':plans.open();break;
      case 'journey':journey(i,Number(b.dataset.path));break;
      case 'challenge':{const st=HavenWork.challenges[i];if(st&&unlockedStage(i)){S.puzzlePath=pathOffset(i);save();goWork(st.res,i)}break}
@@ -671,7 +670,16 @@
  // 몽실 always knows what comes next.
  function shepTalk(){
    const g=nextGoal();
-   const say=g.kind==='done'?'천국 같은 마을이 됐어. 고마워, 드림!':g.kind==='work'?'일터에 가서 재료를 모아 오자!':'다음엔 「'+g.title+'」 어때?';
+   const p=S.post,cloud=p.branch===1?'깃털을':'북채를';
+   const voice=[
+     '쉿, 들었어? 우물 쪽이야. 같이 보러 갈래?',
+     '편지 날개가 차가워. 파란 실은 내가 풀어 볼게.',
+     '아직 누가 아래에 있나 봐. 귀를 기울여 봐.',
+     '아기 구름이 '+cloud+' 꼭 쥐고 있네. 사과 반쪽 줄까?',
+     '저기, 내 옆에 폭신한 자리를 하나 더 만들자.',
+     '쉿, 아기 구름이 잠들었어. 이 발자국은 누구 걸까?'
+   ][p.cleared];
+   const say=voice||(g.kind==='done'?'천국 같은 마을이 됐어. 고마워, 드림!':g.kind==='work'?'일터에 가서 재료를 모아 오자!':'다음엔 「'+g.title+'」 어때?');
    toast('몽실 · '+say,3000);sound('chirp');
  }
  // ---------------------------------------------------------------- Dream
@@ -733,7 +741,13 @@
    }else if(n%8===0)hero.say(['좋아요!','둥둥!','준비완료!'][n/8%3]);
  }
  const pokes=['안녕!','아멘!','준비완료!','오늘도 힘내요!'];let pokeN=0;
- function heroPoke(){hero.say(pokes[pokeN++%pokes.length])}
+ function heroPoke(){
+   const p=S.post;
+   const first=['파닥파닥…?','내가 녹여 줄게!','누가 울고 있지?',p.branch?'깃털이 간지러워!':'쿵쿵, 들렸어!','옆에 앉자!','발자국이다!'];
+   const last=p.cleared===Campaign.length&&!p.ending;
+   const thought=last?'내 자리도 있어?':first[p.cleared]||StoryMoments.at(p.cleared,p.branch).title+'…';
+   hero.say(pokeN++%2?pokes[Math.floor((pokeN-1)/2)%pokes.length]:thought)
+ }
  function heroBlocked(side){
    const now=Date.now();if(now-lastToast<2500)return;lastToast=now;
    toast(side==='w'?'강 건너 서쪽 들판은 마을 단계 4에서 열려요':'강 건너 동쪽 들판은 마을 단계 6에서 열려요');
@@ -798,9 +812,21 @@
  }
  const saved=load();
  if(saved)$('startResume').hidden=false;
- if(saved?.post?.cleared){
-   const n=saved.post.cleared;
-   $('startPost').querySelector('span').textContent=n<1080?'이야기 퍼즐 · '+(n+1)+'판':saved.post.ending?'무한 여정 · '+(n-1079)+'판':'이야기 엔딩 보기';
+ showLetter($('startPost'),saved?.post);
+ function showLetter(button,p){
+   const n=Number.isSafeInteger(p?.cleared)&&p.cleared>=0?p.cleared:0;
+   const finale=n===Campaign.length&&!p?.ending;
+   const moment=finale?null:StoryMoments.at(n,p?.branch);
+   const entry=StoryMoments.home(p);
+   const icon=button.querySelector('img'),pic=art(moment?.art||'goods2');
+   if(icon.getAttribute('src')!==pic)icon.setAttribute('src',pic);
+   button.querySelector('span').textContent=entry;
+   const place=finale?'돌아온 지도':moment.island;
+   button.setAttribute('aria-label',place+' · '+entry);
+   if(button.id==='startPost'&&n){
+     const ribbon=document.querySelector('#title .titleLine');
+     ribbon.textContent='✦　'+place+'　✦';
+   }
  }
  $('startPost').onclick=()=>begin(load(),'post');
  $('startResume').onclick=()=>begin(load());
