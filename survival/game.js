@@ -208,7 +208,7 @@ rel8:{n:"광주리 손잡이 매듭",ic:"🧺",c:"s",w:.05,d:"빵집 딸 루디�
 rel9:{n:"그물 한 자락",ic:"🕸️",c:"s",w:.05,d:"어부 바르나의 오래된 그물 조각이에요. 밤새 아무것도 못 잡은 날, 말씀대로 다시 던진 그물이래요. 매듭 사이에 쪽지가 끼어 있어요. '나루에서 다시 만나자.' (눅 5:5-6)"},
 shovel:{n:"삽",ic:"⛏️",c:"t",w:1.2,d:"땅을 빨리 팔 수 있어요. 감추인 보화를 캘 때 좋아요."},
 meal:{n:"마르지 않는 가루통",ic:"🫙",c:"s",w:.6,d:"엘리야 때 사르밧 과부의 가루통처럼 (왕상 17:16) 매일 아침 가루와 기름이 생겨요."},
-scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"읽으면 두려움이 가라앉고 믿음이 자라요."}
+scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"처음 얻은 구절마다 능력이 자랍니다. 읽으면 믿음이 자라고 두려움이 가라앉아요."}
 };
 var WOFF={lamp:1,torch:1,shield:1};
 /* ---------- 말씀 (개역한글) ---------- e: 특별 효과 */
@@ -319,7 +319,7 @@ function dijk(out,seeds,x0,y0,x1,y1,lim){x0=Math.max(0,x0);y0=Math.max(0,y0);x1=
 }
 function mkObj(t,x,y,ex){var o={t:t,x:x,y:y};if(OT[t]&&OT[t].inv)o.inv=[];if(ex)for(var q in ex)o[q]=ex[q];OB.push(o);var k=I(x,y);oid[k]=OB.length-1;st[k]=FURN;return o}
 function addTo(inv,id,n,ex){var d=IT[id];if(!d)return null;n=n||1;
-  if(d.cap!==undefined||d.burn||d.uses||d.dur||id==="scroll"||d.c==="a"||d.c==="s"&&id!=="cord"){var last=null;for(var j=0;j<n;j++){var o={id:id,n:1};if(d.cap!==undefined)o.c=0;if(d.burn)o.c=100;if(d.uses)o.c=d.uses;if(d.dur)o.c=d.dur;if(ex)for(var q in ex)o[q]=ex[q];inv.push(o);last=o}return last}
+  if(d.cap!==undefined||d.burn||d.uses||d.dur||id==="scroll"||d.c==="a"||d.c==="s"&&id!=="cord"){var last=null;for(var j=0;j<n;j++){var o={id:id,n:1};if(d.cap!==undefined)o.c=0;if(d.burn)o.c=100;if(d.uses)o.c=d.uses;if(d.dur)o.c=d.dur;if(ex)for(var q in ex)o[q]=ex[q];inv.push(o);if(id==="scroll"&&P&&inv===P.inv)receiveWord(o,false);last=o}return last}
   var sp=ex&&ex.sp!==undefined?ex.sp:null;
   // Separate batches keep their own expiry when food moves between bags.
   for(var i=0;i<inv.length;i++){var it=inv[i];if(it.id===id&&it.sp===(sp===null?undefined:sp)){it.n+=n;return it}}
@@ -1438,7 +1438,7 @@ function loadGame(o){
   GI=o.gi.map(function(g){return{x:g[0],y:g[1],it:unpackI([g[2]])[0],fg:g[3]||0}}).filter(function(g){return g.it});
   FG=o.fg||{};(o.pr||[]).forEach(function(id){if(BL[id])BL[id].prot=1});(o.bu||[]).forEach(function(id){if(BL[id]){BL[id].burnt=1;BL[id].sty=5}});
   G=newG(o.seed,o.mode);G.T=o.T;for(var q in o.g)G[q]=o.g[q];
-  P=newPlayer(o.p.x,o.p.y);for(q in o.p){if(q==="inv"||q==="eq")continue;P[q]=o.p[q]}P.inv=unpackI(o.p.inv);for(var s in o.p.eq){var it=P.inv[o.p.eq[s]];if(it)P.eq[s]=it}
+  P=newPlayer(o.p.x,o.p.y);for(q in o.p){if(q==="inv"||q==="eq")continue;P[q]=o.p[q]}P.inv=unpackI(o.p.inv);restoreWords();for(var s in o.p.eq){var it=P.inv[o.p.eq[s]];if(it)P.eq[s]=it}
   restoreBelt();
   // Old saves treated rolled-up robes as a stack and tracked wearing one in the weather state.
   // Append the extra copies only after restoring every saved equipment index.
@@ -2047,7 +2047,7 @@ function hurtP(e,hold,arrow,clasp){
     if(P.act)cancelAct();
     sfx("grab");return
   }
-  goodsClear();if(PANEL==="bag")closePanel();dm*=(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);P.hp-=dm;P.hurtT=.4;P.guardT=.36;
+  goodsClear();if(PANEL==="bag")closePanel();dm*=(1-scriptureBonus("guard")/100)*(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);P.hp-=dm;P.hurtT=.4;P.guardT=.36;
   contactImpact(Math.round(dm),from,(front?"방패 ":hold?"붙잡힘 ":arrow?"화살 ":"")+"−");
   P.fear=Math.min(100,P.fear+(hold?8:6));SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
   try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
@@ -2113,7 +2113,7 @@ function attack(tx,ty,stomp,bufferedAngle){
     var spread=precise?0:volleySpread(steady,trained);
     if(spread)aim+=spread*(Math.random()-Math.random());
     FX.push({k:"pj",originX:P.x,originY:P.y,x:P.x,y:P.y,vx:Math.cos(aim)*speed,vy:Math.sin(aim)*speed,t:0,max:w.rng/speed,
-      am:w.ammo,dmg:w.dmg*(1+.06*skill("fight"))*(P.buf.str>G.T?1.5:1),stun:w.stun,
+      am:w.ammo,dmg:w.dmg*(1+scriptureBonus("power")/100)*(1+.06*skill("fight"))*(P.buf.str>G.T?1.5:1),stun:w.stun,
       precision:precise,steady:steady});
     FOCUS.hold=0;
     sfx(w.ammo==="stone"?"sling":"bow");noise(P.x,P.y,3);return;
@@ -2132,7 +2132,7 @@ function resolveStrike(s){
   // The bearing is committed through contact. A target can step clear,
   // and another moving into the arc can intercept the blow.
   var half=move[0]+(heavy&&move[6]!=="thrust"?.27:0),hit=0,quiet=true,targets=[];
-  var base=w.dmg*(1+.075*skill("fight"))*(P.fear>75?.72:P.fear>45?.9:1)*(s.tired?.76:1)*(P.buf.str>G.T?1.5:1);
+  var base=w.dmg*(1+scriptureBonus("power")/100)*(1+.075*skill("fight"))*(P.fear>75?.72:P.fear>45?.9:1)*(s.tired?.76:1)*(P.buf.str>G.T?1.5:1);
   // An unhurried attack or timely response is stronger than swinging in retreat.
   if(!s.down)base*=1+(s.counter?.42:0)+(s.braced?.15:0)+s.drive*.12;
   var id=s.it.id;
@@ -2419,15 +2419,15 @@ function updPlayer(dt,gm){
   WCT-=dt;if(WCT<=0){WCT=.4;WCACHE=invW()}
   footwork(dt,gn);
   if(P.nzBT>0)P.nzBT-=dt;
-  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*climateRest()*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+IT.belt.sr:1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
+  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*(1+scriptureBonus("breath")/100)*climateRest()*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+IT.belt.sr:1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
   /* 등불 */
-  var o=P.eq.off;if(o&&P.lampOn&&IT[o.id].burn){o.c-=gm/IT[o.id].burn*100*(o.id==="torch"&&skyId()==="sWind"&&skyOutside()?2:1);if(o.c<=0){o.c=0;P.lampOn=false;if(o.id==="torch"){rmInst(o);toast("횃불이 다 타 버렸어요","bad")}else toast("등불의 기름이 떨어졌어요 · 🧴 감람유로 채워요","bad");say("앗, 불이 꺼졌어…")}}
+  var o=P.eq.off;if(o&&P.lampOn&&IT[o.id].burn){o.c-=gm/IT[o.id].burn*100*(1-scriptureBonus("fuel")/100)*(o.id==="torch"&&skyId()==="sWind"&&skyOutside()?2:1);if(o.c<=0){o.c=0;P.lampOn=false;if(o.id==="torch"){rmInst(o);toast("횃불이 다 타 버렸어요","bad")}else toast("등불의 기름이 떨어졌어요 · 🧴 감람유로 채워요","bad");say("앗, 불이 꺼졌어…")}}
   /* 두려움 */
   var fg=0,nk=nightK(),inside=bid[I(P.x|0,P.y|0)]>=0;
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var dd=hyp(e.x-P.x,e.y-P.y);if(dd<7&&visE(e))fg+=e.s==="chase"?1.7:.9;if(ET[e.t].fear&&dd<4.5)fg+=ET[e.t].fear}
   fg=Math.min(fg,9);if(nk>.6&&!inside&&!lightR()&&!nearFire(P.x,P.y))fg+=.45;
   fg*=(talent("faith",0)?.75:1)*(trait("brave")?.55:1)*(1-.09*skill("faith"))*(fullArmor()?.5:1);
-  if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt);else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
+  if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt*(1-scriptureBonus("calm")/100));else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
   /* 시간 걸리는 행동 */
   if(P.act){var a=P.act;a.t+=dt;if(a.nz){a.nt=(a.nt||0)-dt;if(a.nt<=0){a.nt=1;noise(P.x,P.y,a.nz)}}if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
 }
@@ -2452,12 +2452,12 @@ function needs(dts,gm){var sl=P.sleep,rn=P.running&&!sl;
   restTick(gm);
   // A full stomach lasts about two and a half days and a full drink about one
   // and two thirds, so meals punctuate the day instead of interrupting it.
-  P.hun=Math.max(0,P.hun-gm*provisionPressure()*((trait("strong")?125:100)/3600)*(sl?.5:1)*(rn?1.2:1));P.thi=Math.max(0,P.thi-gm*(talent("fora",0)?.82:1)*((trait("swift")?125:100)/2400)*(sl?.5:1)*(rn?1.3:1));
-  if(sl)P.ene=Math.min(100,P.ene+gm*100/400);else P.ene=Math.max(0,P.ene-gm*(talent("faith",1)?.82:1)*(100/1900)*(rn?1.4:1)*(1+1.15*sleepStrain()));
+  P.hun=Math.max(0,P.hun-gm*(1-scriptureBonus("food")/100)*provisionPressure()*((trait("strong")?125:100)/3600)*(sl?.5:1)*(rn?1.2:1));P.thi=Math.max(0,P.thi-gm*(1-scriptureBonus("water")/100)*(talent("fora",0)?.82:1)*((trait("swift")?125:100)/2400)*(sl?.5:1)*(rn?1.3:1));
+  if(sl)P.ene=Math.min(100,P.ene+gm*100/400*(1+scriptureBonus("sleep")/100));else P.ene=Math.max(0,P.ene-gm*(1-scriptureBonus("vigor")/100)*(talent("faith",1)?.82:1)*(100/1900)*(rn?1.4:1)*(1+1.15*sleepStrain()));
   if(P.hun<=0){P.hp-=gm*.12;if(P.hp<=0)return die("굶주림")}if(P.thi<=0){P.hp-=gm*.2;if(P.hp<=0)return die("목마름")}
   // Blood loss tracks wound duration in game minutes, independent of the day speed.
   if(medTick(gm/4.5,gm))return;
-  if(P.hun>35&&P.thi>35&&!P.bleed&&P.hp<100)P.hp=Math.min(100,P.hp+gm*(sl?.2:.045)*(skill("faith")>=5?1.6:1)*(fullArmor()?1.6:1))}
+  if(P.hun>35&&P.thi>35&&!P.bleed&&P.hp<100)P.hp=Math.min(100,P.hp+gm*(1+scriptureBonus("mend")/100)*(sl?.2:.045)*(skill("faith")>=5?1.6:1)*(fullArmor()?1.6:1))}
 /* 보이는 곳 계산 */
 function wxK(){
   if(inCave())return "";
@@ -2807,16 +2807,99 @@ function healIt(it){medUse(it)}
 function equipIt(it,slot){var d=IT[it.id];if(d.faith&&skill("faith")<d.faith){toast("믿음 "+d.faith+"단계부터 들 수 있어요 · 말씀을 읽고 기도하며 믿음을 키워요","bad");sfx("nope");return}
   slot=slot||(d.c==="w"?"main":d.slot);if(!slot)return;var cur=P.eq[slot];if(cur===it){P.eq[slot]=null;if(slot==="off")P.lampOn=false;sfx("tap");return}
   P.eq[slot]=it;if(slot==="off"){P.lampOn=!!(d.burn&&it.c>0&&nightK()>.3)}sfx("equip");if(fullArmor()&&!G.ev.armorMsg){G.ev.armorMsg=1;toast("✨ 하나님의 전신갑주를 모두 입었어요! 두려움이 절반으로 줄고 체력이 빨리 회복돼요 (엡 6:13)","good");say("주님의 전신갑주!")}}
-function readIt(it){var b=it.b;if(b===undefined)b=it.b=Math.floor(Math.random()*VS.length);closePanel();startAct("말씀 읽는 중",5,function(){readVerse(b)},{snd:"page",si:1.6})}
-function readVerse(b){var v=VS[b],first=G.stats.read.indexOf(b)<0,recent=(G.ev["rv"+b]||-9999)>G.T-DAYMIN;G.ev["rv"+b]=G.T;
+function readIt(it){if(!it||it.id!=="scroll"||!P.inv.includes(it)||P.act||P.sleep||G.over||lesson)return;var b=it.b;if(b===undefined)b=it.b=Math.floor(Math.random()*VS.length);closePanel();startAct("말씀 읽는 중",5,function(){readVerse(b)},{snd:"page",si:1.6})}
+function readVerse(b){if(!VS[b]||G.over||lesson)return;rememberWord(b,false);var v=VS[b],first=G.stats.read.indexOf(b)<0,recent=(G.ev["rv"+b]||-9999)>G.T-DAYMIN;G.ev["rv"+b]=G.T;
   if(first){G.stats.read.push(b);addXP("faith",15)}else addXP("faith",recent?1:4);
   P.fear=Math.max(0,P.fear-(recent?12:38));var ef=v[2],msg="";
   if(!recent&&ef){if(ef==="lamp"){P.inv.forEach(function(it){if(it.id==="lamp")it.c=100})}else if(ef==="bread")P.hun=Math.min(100,P.hun+20);else if(ef==="str")P.buf.str=G.T+180;else if(ef==="eagle"){P.buf.eagle=G.T+150;P.sta=100}
     else if(ef==="still"){EN.forEach(function(e){if(!e.dead&&e.s==="chase"){e.s="wander";e.lost=0}})}else if(ef==="sleep")P.buf.sleep=G.T+DAYMIN;else if(ef==="rest")P.ene=Math.min(100,P.ene+30);else if(ef==="life"){P.hun=Math.min(100,P.hun+20);P.thi=Math.min(100,P.thi+20)}
     else if(ef==="angel"){EN.forEach(function(e){if(!e.dead&&hyp(e.x-P.x,e.y-P.y)<7){e.scare=5;e.s="wander"}});FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1,c:"255,240,190",r:7})}else if(ef==="pray")P.buf.pray=G.T+DAYMIN;msg=VEF[ef]}
-  sfx("holy");showVerse(v,first,msg,recent)}
-function prayAct(){closePanel();startAct("기도하는 중",4.5,function(){var k=(1+.12*skill("faith"))*(P.buf.pray>G.T?2:1)*(G.T-P.prayT<60?.5:1);P.prayT=G.T;P.prayN++;townPrayer();P.fear=Math.max(0,P.fear-24*k);addXP("faith",3);sfx("holy");FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1,c:"255,236,170",r:2.5});
-  toast(["🙏 마음에 평안이 찾아왔어요","🙏 주님이 함께하심을 느껴요","🙏 두려움이 조금 가라앉았어요"][P.prayN%3],"good");say(["주님, 함께해 주세요","아멘!","나를 지키소서"][P.prayN%3])},{snd:"hum",si:1.4})}
+  sfx("holy");saveGame();showVerse(v,first,msg,recent)}
+/* The 24 scrolls have stable indices in saves and in the verse notebook.
+   Finding a roll teaches a habit. Reading it still has its own daily effect.
+   Only the set of indices is saved; totals are always derived from the set. */
+var WORD_GROWTH=[
+  ["calm",7],["guard",4],["calm",6],["mend",12],["power",4],["breath",8],
+  ["fuel",10],["fuel",12],["food",4],["vigor",6],["quiet",7],["run",7],
+  ["food",6],["calm",7],["power",5],["run",8],["quiet",7],["sleep",12],
+  ["vigor",6],["water",6],["guard",4],["fire",20],["breath",9],["prayer",20]
+];
+var WORD_TRAITS={
+  calm:"두려움 증가량 −",guard:"적에게 받는 피해 −",mend:"체력 자연 회복 +",power:"무기 공격력 +",
+  breath:"지구력 회복 속도 +",fuel:"등불과 횃불 소모 −",food:"허기 진행 속도 −",vigor:"기력 소모 −",
+  quiet:"발소리 반경 −",run:"달릴 때 지구력 소모 −",sleep:"수면 중 기력 회복 +",water:"갈증 진행 속도 −",
+  fire:"화재 피해 −",prayer:"기도 회복량 +"
+};
+var wordCache={mask:0,bonuses:{},known:[]};
+function wordTotals(){
+  var mask=!lesson&&G&&G.ev?G.ev.wordMask|0:0;
+  if(wordCache.mask!==mask){
+    var totals={},known=[];
+    WORD_GROWTH.forEach(function(entry,b){
+      if(mask&(1<<b)){
+        known.push(b);totals[entry[0]]=(totals[entry[0]]||0)+entry[1]
+      }
+    });
+    wordCache={mask:mask,bonuses:totals,known:known}
+  }
+  return wordCache
+}
+function scriptureBonus(k){return wordTotals().bonuses[k]||0}
+function scriptureKnown(){return wordTotals().known.slice()}
+function scriptureLabel(b){
+  var entry=WORD_GROWTH[b];return entry?WORD_TRAITS[entry[0]]+entry[1]+"%":""
+}
+function scriptureTotals(){
+  var totals=wordTotals().bonuses;
+  return Object.keys(totals).map(function(k){return WORD_TRAITS[k]+totals[k]+"%"})
+}
+function rememberWord(b,silent){
+  if(lesson||!G||!G.ev||!Number.isInteger(b)||!VS[b]||!WORD_GROWTH[b]||G.ev.wordMask&(1<<b))return;
+  G.ev.wordMask=(G.ev.wordMask|0)|(1<<b);
+  if(!silent){
+    var line=VS[b][0]+" · "+scriptureLabel(b);
+    journalLine(line);toast(line,"good");HUDT=0
+  }
+}
+function receiveWord(it,silent){
+  if(!it||it.id!=="scroll"||lesson||!G||!G.ev)return;
+  if(it.b===undefined)it.b=mulberry((G.seed|0)^(G.ev.wordMask|0)^0x1fd96a)()*VS.length|0;
+  rememberWord(it.b,silent)
+}
+function restoreWords(){
+  if(lesson||!G||!G.ev||!P)return;
+  (G.stats.read||[]).forEach(function(b){rememberWord(b,true)});
+  P.inv.forEach(function(it){if(it.id==="scroll")receiveWord(it,true)})
+}
+// Healing is proportional to time since the last completed prayer. Each
+// short prayer earns only its share, including fractional points and XP.
+function prayerForecast(){
+  var elapsed=clamp(G.T-(Number.isFinite(P.prayT)?P.prayT:-9999),0,90);
+  var k=elapsed/90*(1+.12*skill("faith"))*(1+scriptureBonus("prayer")/100)*(P.buf.pray>G.T?2:1);
+  function amount(n,room){return Math.max(0,Math.min(room,n*k))}
+  return {hp:P.bleed>0?0:amount(7,100-P.hp),ene:amount(4,100-P.ene),sta:amount(24,100-P.sta),
+    peace:amount(24,P.fear),wait:Math.ceil(90-elapsed),xp:elapsed/30}
+}
+function prayAct(){
+  if(!G||!P||G.over||P.act||P.sleep||P.grabT>0||lesson)return;
+  var owner=P,world=G;
+  walkTarget=null;closePanel();
+  startAct("기도하는 중",4.5,function(){
+    if(P!==owner||G!==world||G.over||P.sleep||P.grabT>0||lesson)return;
+    var r=prayerForecast(),before=P.fear;
+    P.prayT=G.T;P.prayN=(P.prayN||0)+1;
+    P.hp=Math.min(100,P.hp+r.hp);P.ene=Math.min(100,P.ene+r.ene);P.sta=Math.min(100,P.sta+r.sta);
+    P.fear=Math.max(0,P.fear-r.peace);
+    townPrayer();addXP("faith",r.xp);sfx("holy");
+    FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1,c:"255,236,170",r:2.5});
+    var lines=[];
+    function gain(name,n){if(n>=.05)lines.push(name+" +"+Math.round(n*10)/10)}
+    gain("체력",r.hp);gain("기력",r.ene);gain("지구력",r.sta);gain("평안",before-P.fear);
+    toast(lines.length?lines.join(" · "):"잠시 고요히 기도했어요.","good");
+    say(["주님, 함께해 주세요.","아멘.","제게 새 힘을 주세요."][P.prayN%3]);
+    HUDT=0;saveGame()
+  },{snd:"hum",si:1.4})
+}
 function harpAct(){if(G.T-P.harpT<240){toast("손가락이 아파요 · "+Math.ceil((240-(G.T-P.harpT))/60)+"시간 뒤에 다시 연주할 수 있어요","bad");return}closePanel();
   startAct("수금 연주하는 중",3,function(){P.harpT=G.T;P.fear=Math.max(0,P.fear-50);var n=0;EN.forEach(function(e){if(!e.dead&&hyp(e.x-P.x,e.y-P.y)<8){e.s="wander";e.scare=5;e.lost=0;n++}});addXP("faith",5);FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1.4,c:"200,230,255",r:8});toast("🪕 악신이 떠나가듯 검은 무리 "+n+"이(가) 물러갔어요 (삼상 16:23)","good")},{snd:"harp",si:.45})}
 function shofarIt(it){it.c--;sfx("horn");var n=0;EN.forEach(function(e){if(!e.dead&&hyp(e.x-P.x,e.y-P.y)<6){e.scare=6;e.s="wander";e.stun=.6;n++}});noise(P.x,P.y,30);FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1.2,c:"255,220,140",r:6});
@@ -5191,6 +5274,7 @@ function openInv(o){
   panBind(bag,left);panBind(near,right);
 }
 function transferItem(inv,it){
+  if(it.id==="scroll"&&P&&inv===P.inv)receiveWord(it,false);
   if(it.bad||it.c!==undefined||it.b!==undefined||it.id==='scroll')inv.push(it);
   else addTo(inv,it.id,it.n||1,it.sp===undefined?null:{sp:it.sp});
 }
@@ -5502,7 +5586,11 @@ function openChar(){var L=[["체력",P.hp,"#c8463e"],["배부름",P.hun,"#d48b2c
   var a='<div class="info"><h4>몸 상태</h4>'+L.map(function(r){return '<div class="sr"><span>'+r[0]+'</span>'+bar(r[1],r[2])+'<b>'+Math.round(r[1])+'</b></div>'}).join("")+
   restInfo()+medButton()+climateInfo()+provisionInfo()+'<div class="sr"><span>짐</span><b style="width:auto;text-align:left">'+invW()+' / '+capW()+'</b></div>'+
   '<h4>장비</h4><div class="slots">'+SLOTS.map(function(s){var it=P.eq[s[0]];return '<div class="slot'+(it?" on":"")+'" data-a="slot" data-k="'+s[0]+'"><span>'+(it?itemArt(it.id):s[0]==="body"?itemArt("linen"):"·")+'</span><small>'+s[1]+'</small></div>'}).join("")+'</div></div>';
+  var growth=scriptureTotals().map(function(text){return '<li>'+escH(text)+'</li>'}).join("");
   var ac=armorCount(),b='<div class="info"><h4>하나님의 전신갑주 '+ac+' / 6</h4><div class="arm">'+["helm","breast","belt","shoes","shield","sword"].map(function(id){var has=P.inv.some(function(it){return it.id===id});return '<span class="'+(has?"on":"")+'">'+(has?itemArt(id):"?")+'</span>'}).join("")+'</div><div style="font-size:11px;color:var(--tx2)">회당 · 망대 · 대장간 · 여관 · 목자의 오두막의 빛나는 성물함에 있어요. 모두 갖추면 두려움이 절반!</div>'+
+  '<h4>말씀으로 얻은 능력 · '+scriptureKnown().length+'구절</h4>'+
+  (growth?'<ul class="verse-totals">'+growth+'</ul>':'<p>두루마리를 얻으면 그 말씀의 능력이 여정 내내 남아요.</p>')+
+  '<button class="bt" data-a="pray">말씀과 기도</button>'+
   '<h4>능력</h4>'+Object.keys(SKN).map(function(k){var x=P.xp[k]||0,l=lvOf(x),nx=lvNext(x),T=[0,20,60,140,260,450],pr=nx?((x-T[l])/(nx-T[l]))*100:100;return '<div class="sr"><span>'+SKN[k][1]+' '+l+'</span>'+bar(pr,"#8cb882")+'<b></b></div><div style="font-size:10.5px;color:var(--tx2);margin:-2px 0 4px 64px">'+SKN[k][2]+'</div>'}).join("")+
   '<h4>기록</h4><div style="font-size:11.5px;color:var(--tx2)">견딘 시간 '+survStr()+' · 흩어진 무리 '+G.stats.kills+' · 읽은 말씀 '+G.stats.read.length+'/'+VS.length+' · 먹은 양식 '+G.stats.eat+'</div></div>';
   layer("char",'<div class="win C inv-window"><div class="wh"><b>건강 · 능력</b><small>'+nameplate()+" · "+MODES[G.mode].n+' · '+day()+'일째</small><button class="x" data-a="close">'+ico("close")+'</button></div><div class="wb"><div class="cols"><div class="l svscroll">'+a+'</div><div class="r svscroll">'+b+'</div></div></div></div>')}
@@ -5571,25 +5659,56 @@ function openCraft(cat){
 function openPray(){
   var fl=skill('faith'),T=[0,20,60,140,260,450],xp=P.xp.faith,nx=lvNext(xp),pr=nx?(xp-T[fl])/(nx-T[fl])*100:100;
   var scrolls=P.inv.map(function(it,i){return [it,i]}).filter(function(p){return p[0].id==='scroll'});
+  var forecast=prayerForecast(),known=scriptureKnown(),read=new Set(G.stats.read);
+  var restore=PANEL==="verse"&&openPray.back;
+  openPray.back=null;
+  var healing=[["체력",forecast.hp],["기력",forecast.ene],["지구력",forecast.sta],["평안",forecast.peace]].map(function(r){
+    var value=Math.round(r[1]*10)/10;
+    return '<span>'+r[0]+'<b>'+(value>0?'+'+value:'0')+'</b></span>'
+  }).join("");
   var actions='<div class="info"><div class="sr"><span>믿음 '+fl+'</span>'+bar(pr,'#e7bb71')+'<b>'+Math.round(pr)+'%</b></div>'+
     '<div class="sr"><span>두려움</span>'+bar(P.fear,'#d07971')+'<b>'+Math.round(P.fear)+'</b></div>'+
-    '<button class="bt w" data-a="codex">복음의 증언　'+codexCount(codexState())+' / 4</button><div class="inv-pray"><button class="bt p w" data-a="prayNow">기도하기 · 4.5초</button>'+
-    (cnt('harp')?'<button class="bt w" data-a="harp">수금 연주</button>':'')+'</div><h4>가진 두루마리</h4></div>';
+    '<h4>예상 회복량 <small>'+(forecast.wait>0?'온전한 효과까지 '+provisionTime(forecast.wait):'온전한 효과')+'</small></h4>'+
+    '<div class="pray-forecast" aria-label="예상 회복량">'+healing+'</div>'+
+    (P.bleed>0?'<p class="inv-danger">출혈을 멈춰야 체력도 회복돼요.</p>':'')+
+    '<div class="inv-pray"><button class="bt p w" data-a="prayNow">기도하기 · 4.5초</button>'+
+    (cnt('harp')?'<button class="bt w" data-a="harp">수금 연주</button>':'')+'</div>'+
+    '<button class="bt pray-codex" data-a="codex">복음의 증언　'+codexCount(codexState())+' / 4</button>'+
+    '<h4>가진 두루마리 <small>첫 낭독 · 믿음 +15</small></h4></div>';
   var rows=scrolls.map(function(p){
-    var v=VS[p[0].b],rd=G.stats.read.indexOf(p[0].b)>=0;
+    var b=p[0].b,v=VS[b];
     return '<button class="tr" data-a="rd" data-i="'+p[1]+'">'+invArtBox('scroll')+'<span class="nm">'+(v?v[0]:'펼치지 않은 말씀')+
-      (rd?'':'<span class="tag">새 말씀</span>')+'</span><span class="c">읽기</span></button>';
+      (read.has(b)?'':'<span class="tag">새 말씀</span>')+'</span><span class="c">읽기 · 5초</span></button>'
   }).join('');
-  var notes=G.stats.read.map(function(i){
-    var v=VS[i];
-    return '<button class="vn" data-a="vview" data-i="'+i+'"><b>'+v[0]+'</b>'+escH(v[1])+'</button>';
+  var notes=known.map(function(b){
+    var v=VS[b],seen=read.has(b);
+    var head='<b>'+v[0]+'<small>'+(seen?'다시 보기':'아직 읽지 않음')+'</small></b>'+
+      '<strong>'+escH(scriptureLabel(b))+'</strong>';
+    return seen?'<button class="vn" data-a="vview" data-i="'+b+'">'+head+escH(v[1])+'</button>':
+      '<div class="vn">'+head+'</div>'
   }).join('');
-  layer('pray','<div class="win C inv-window">'+invHeading('말씀과 기도','말씀 노트 '+G.stats.read.length+' / '+VS.length)+
-    '<div class="inv-grid"><section class="svscroll">'+actions+(rows||'<div class="emp">회당의 두루마리 함이나 집 안의 궤를 찾아보세요.</div>')+
-    '</section><section class="svscroll"><div class="info"><h4>말씀 노트</h4></div>'+
-    (notes||'<div class="emp">두루마리를 읽으면 이곳에 말씀이 남아요.</div>')+'</section></div></div>');
+  layer('pray','<div class="win C inv-window pray-book">'+invHeading('말씀과 기도','읽은 말씀 '+read.size+' / '+VS.length)+
+    '<div class="inv-grid"><section id="svPrayActions" class="svscroll">'+actions+(rows||'<div class="emp">회당의 두루마리 함이나 집 안의 궤를 찾아보세요.</div>')+
+    '</section><section id="svPrayNotes" class="svscroll"><div class="info"><h4>말씀 노트 <small>상시 능력 '+known.length+'구절</small></h4>'+
+    '<p>두루마리를 가방에 넣으면 이번 여정 내내 능력이 남아요. 같은 구절은 한 번만 적용돼요.</p></div>'+
+    (notes||'<div class="emp">말씀을 읽으면 여기에 원문이 남아요.</div>')+'</section></div></div>');
+  if(restore){
+    var left=$s('svPrayActions'),right=$s('svPrayNotes');
+    if(left)left.scrollTop=restore.left;
+    if(right)right.scrollTop=restore.right
+  }
 }
-function showVerse(v,first,msg,recent){layer("verse",'<div class="vcard"><div class="r">'+v[0]+'</div><p>'+escH(v[1])+'</p>'+(first?'<div class="g">처음 읽은 말씀 · 믿음이 자랐어요</div>':'')+'<div class="m">'+(recent?"마음이 조금 편안해졌어요":"두려움이 가라앉았어요")+(msg?" · "+msg:"")+'</div><button class="bt" data-a="close">아멘</button></div>')}
+function showVerse(v,first,msg,recent,viewOnly){
+  if(!v)return;
+  var b=VS.indexOf(v);
+  openPray.back=viewOnly&&PANEL==="pray"?{left:invScroll("svPrayActions"),right:invScroll("svPrayNotes")}:null;
+  var passive=b>=0&&scriptureKnown().includes(b)?'<div class="verse-gift">상시 능력 · '+escH(scriptureLabel(b))+'</div>':'';
+  var result=viewOnly?'<div class="m">말씀 노트 · 다시 보기</div>':
+    (first?'<div class="g">처음 읽은 말씀 · 믿음 +15</div>':'')+
+    '<div class="m">'+(recent?"마음이 조금 편안해졌어요":"두려움이 가라앉았어요")+(msg?" · "+escH(msg):"")+'</div>';
+  layer("verse",'<div class="vcard svscroll"><div class="r">'+v[0]+'</div><p>'+escH(v[1])+'</p>'+passive+result+
+    (viewOnly?'<button class="bt" data-a="pray">노트로 돌아가기</button> ':'')+'<button class="bt" data-a="close">아멘</button></div>')
+}
 
 /* ----- 지도 ----- */
 /* Explored roads and the current route, in the same orientation as the field. */
@@ -5940,6 +6059,7 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
     activeSlot+'번 칸 자동 저장 · '+MODES[G.mode].n+' · '+day()+'일째 '+clockStr())+'</div></div>';
   layer("menu",win("S","일시 정지","",b))}
 var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라”<br>요한복음 16:33</p><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 새 여정의 목표는 40일 생존입니다. 두 번 결말을 보면 기한이 없는 무한 모드가 열려요. 배를 타고 떠난 여정도 포함됩니다.</p>'+
+'<h3>말씀과 기도</h3><p>두루마리를 처음 챙기면 그 구절에 맞는 능력이 이번 여정 내내 오릅니다. 같은 구절은 한 번만 적용돼요. <b>말씀과 기도(P)</b>에서 구절을 읽고 효과를 살펴보세요. 기도를 마치면 체력, 기력, 지구력과 평안이 회복돼요. 기도 사이에 게임 시간으로 90분이 지나면 온전히 회복 효과를 받습니다. 출혈 중에는 체력이 회복되지 않으니 상처를 먼저 싸매세요.</p>'+
 '<h3>밤 수첩</h3><p><b>지도 → 밤 수첩</b>에서 가방의 식사와 물, 피로를 풀 수면 시간을 확인하세요. 민가를 수색하다 남겨진 꾸러미를 발견하면 그 자리에서 쪽지를 읽을 수 있어요. 물건을 꺼내면 최대 하루 동안 잠이 얕아집니다. 두 번째 아침 6시 전에 같은 자리에 돌려놓으면 다시 깊이 잘 수 있습니다. 그 뒤에 집을 다시 찾아가면 누가 다녀간 흔적이 남아 있어요.</p>'+
 '<h3>초대교회 · 로마령 항구 마을</h3><p>예수께서 부활하신 뒤, 믿는 이들은 각자의 집에 모여 복음을 나눕니다. 순찰대를 피해 흩어진 이들이 네 장의 증언을 숨겨 두었습니다. 실제 지명과 연대를 따로 정하지 않은 이야기입니다.</p>'+
 '<h3>이중 바닥</h3><p>일부 궤와 찬장에는 얕은 밑칸이 있습니다. 가까이 서서 주변 행동을 여세요. 걸쇠 세 개를 풀 때 베 조각을 감으면 한 번의 실수를 막습니다. 망치나 도끼를 쓰면 첫 타격부터 소리가 납니다. 손을 떼도 이미 들은 적은 되돌아가지 않습니다.</p>'+
@@ -5969,7 +6089,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 지도에서 <b>가까운 은신처</b>를 누르면 집이나 이미 발견한 가구까지 갈 수 있는 길을 표시합니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지고 <b>지금이 기회예요</b>가 뜨면 문 쪽을 확인한 뒤 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
-'<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 기도하고 말씀을 읽으면 두려움이 가라앉고 믿음이 자라요. 믿음 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
+'<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 기도하고 말씀을 읽으면 믿음이 자라고 두려움이 가라앉아요. 믿음 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
 '<h3>성경 속 무기와 도구</h3><p>목자의 지팡이 · 소 모는 막대기 · 나귀의 새 턱뼈 · 에훗의 양날 칼 · 다윗의 물매 · 요나단의 활 · 성령의 검 · 양각나팔 · 기드온의 항아리 · 다윗의 수금 · 라합의 붉은 줄 · 하나님의 전신갑주</p></div>';
 function openHelp(){layer("help",win("C","도움말","",HELP))}
 /* ----- HUD ----- */
@@ -7789,7 +7909,7 @@ function updEvents(dt,gm){
   if(E.loc&&E.loc.e>G.T){E.loc.nt-=dt;if(E.loc.nt<=0){E.loc.nt=11;var ins=bid[I(P.x|0,P.y|0)]>=0;if(!ins){NZ.push([P.x,P.y,20]);if(Math.random()<.4)toast("🦗 메뚜기 떼가 머리 위에서 윙윙거려요… 무리가 몰려와요")}else NZ.push([P.x+(Math.random()-.5)*16,P.y+(Math.random()-.5)*16,16])}}
   if(E.ecl&&!E.eclT&&G.T>=E.ecl.s){E.eclT=1;toast("☀️ 한낮인데 해가 어두워져요… 무리가 밤처럼 날뛰어요 (계 8:12)","bad");say("해가… 어두워졌어")}
   if(G.fires&&G.fires.length){for(var i=G.fires.length-1;i>=0;i--){var f=G.fires[i],b=BL[f.b];f.nt-=dt;if(f.nt<=0){f.nt=1.5;NZ.push([(b.x0+b.x1)/2+.5,(b.y0+b.y1)/2+.5,12]);sfxAt("fire",(b.x0+b.x1)/2,(b.y0+b.y1)/2,.8)}
-    if(P.x>=b.x0&&P.x<=b.x1+1&&P.y>=b.y0&&P.y<=b.y1+1){P.hp-=dt*4;P.fear=Math.min(100,P.fear+dt*8);P.hurtT=Math.max(P.hurtT,.15);if(P.hp<=0)return die("불길")}
+    if(P.x>=b.x0&&P.x<=b.x1+1&&P.y>=b.y0&&P.y<=b.y1+1){P.hp-=dt*4*(1-scriptureBonus("fire")/100);P.fear=Math.min(100,P.fear+dt*8);P.hurtT=Math.max(P.hurtT,.15);if(P.hp<=0)return die("불길")}
     if(G.T>f.e){burnOut(b);G.fires.splice(i,1)}}}
   if(wxK()==="rain"){if(Math.random()<dt*.004*Math.pow(weatherAir().rain,2)){G.flashT=.5;setTimeout(function(){sfx("thunder")},600);if(!chronicleIs("search")&&Math.random()<.3)igniteNear("bolt")}}}
 function burnOut(b){b.burnt=1;b.sty=5;for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){var k=I(x,y);if(st[k]===DOOR||st[k]===DOORO)st[k]=DOORB;if(st[k]===WIN)st[k]=WINB;bhp[k]=0;lck[k]=0}OB.forEach(function(o){if(o.b===b.id&&o.inv)o.inv=o.inv.filter(function(it){return it.id==="bronzeHook"||IT[it.id].c==="w"&&Math.random()<.4})});PFT=0;
@@ -8386,7 +8506,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"invfilter":INVFILTER=k;openInv();break;case"search":lootSearch(LTAB,k==="quiet");break;case"lt":lootTake(+i,false,k==="one");break;case"ltab":LTAB=+i<0?"floor":CONTS[+i];openInv();break;case"lall":lootAll();break;case"takeExtra":lootTake(0,true,false,true);break;
   case"slot":var it2=P.eq[k];if(k==="body"&&!it2){climateOpen();break}if(it2){P.eq[k]=null;if(k==="off")P.lampOn=false;sfx("tap")}openChar();break;
   case"crt":CRT=k;openCraft();break;case"crs":CRS=+i;sfx("tap");openCraft();break;case"benchSource":case"benchCount":case"make":benchAction(a,+i);break;
-  case"prayNow":prayAct();break;case"harp":harpAct();break;case"rd":readIt(P.inv[+i]);break;case"vview":showVerse(VS[+i],false,"",true);break;
+  case"prayNow":prayAct();break;case"harp":harpAct();break;case"rd":readIt(P.inv[+i]);break;case"vview":if(VS[+i]&&G.stats.read.includes(+i))showVerse(VS[+i],false,"",true,true);break;
   case"snd":OPT.snd=OPT.snd?0:1;saveOpt();if(!OPT.snd){windOff();ambOff()}else windOn();openMenu();break;case"zoom":delete OPT.lens;OPT.zoom=+k;saveOpt();resetView();openMenu();break;case"low":OPT.low=OPT.low?0:1;saveOpt();resize();openMenu();break;case"fs":goFull();break;case"path":OPT.path=OPT.path===0?1:0;saveOpt();openMenu();break;case"sense":OPT.sense=detailedCues()?0:1;saveOpt();openMenu();break;case"stl":toast("부채꼴은 무리의 눈길이에요. 살금살금(소리 범위 작게) 등 뒤로 다니면 들키지 않아요. 쫓기면 시야를 끊고 빨간 점선 밖으로 벗어나세요");break;
   case"help":openHelp();break;case"savequit":slotQuit();break;
   case"wake":wake();break;
@@ -12648,7 +12768,7 @@ function footwork(dt,handful){
   P.nzR=0;
   if(P.running&&!eagle){
     var drain=(P.sprinting?30:15)*(trait("swift")?.65:1);
-    P.sta=Math.max(0,P.sta-drain*dt*(talent("travel",0)?.8:1)*(1+.55*excess+(sand?.18:0)));
+    P.sta=Math.max(0,P.sta-drain*dt*(1-scriptureBonus("run")/100)*(talent("travel",0)?.8:1)*(1+.55*excess+(sand?.18:0)));
     P.effortT=P.sprinting?.42:.21;
   }
   if(moved<=.00015)return;
@@ -12656,6 +12776,7 @@ function footwork(dt,handful){
   var phase=moved*Math.PI/step*(P.backpedal?-1:1);
   P.walkPh=(P.walkPh+phase+Math.PI*2)%(Math.PI*2);
   var nr=P.sneak?.42:P.sprinting?8.8:P.running?5.5:1.85;
+  nr*=1-scriptureBonus("quiet")/100;
   nr*=glass?1.65:brush?1.33:wood?1.19:stone?1.05:sand?.76:1;
   if(P.eq.feet)nr*=1-IT.shoes.qt;
   if(profession("scout"))nr*=.77;if(trait("brave"))nr*=1.28;

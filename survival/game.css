@@ -2768,3 +2768,27 @@ body.svon nav{display:none}
  #sv .night-page button{padding:5px 9px;min-height:32px}
  #sv .night-page h4{margin:0 0 3px}
 }
+
+/* 말씀 노트와 기도 회복량 */
+#sv .pray-book .info{padding-bottom:4px}
+#sv .pray-book :is(h4,.vn b){display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 6px}
+#sv .pray-book :is(h4,.vn) small{font-weight:500;color:var(--mute);font-size:12px}
+#sv .pray-book .pray-forecast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 4px}
+#sv .pray-forecast span{text-align:center;font-size:12px;color:var(--mute)}
+#sv .pray-forecast span+span{border-left:1px solid var(--hair)}
+#sv .pray-forecast b{display:block;font-size:16px;color:var(--mint);font-variant-numeric:tabular-nums}
+#sv .pray-book .pray-codex{width:100%}
+#sv .pray-book .inv-pray .bt{white-space:nowrap}
+#sv .pray-book .vn{box-sizing:border-box;word-break:keep-all;overflow-wrap:anywhere;border-top:1px solid var(--hair);border-bottom:none}
+#sv .pray-book .vn b{font-size:14px}
+#sv .pray-book .vn strong{display:block;color:var(--mint);font-size:12.5px;margin:2px 0 5px}
+#sv .verse-totals{list-style:none;margin:6px 0;padding:0;color:var(--mint);font-size:13px;line-height:1.65;word-break:keep-all}
+#sv .vcard.svscroll{max-height:92%;overflow:auto;box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y}
+#sv .vcard .verse-gift{padding:9px 0;border-top:1px solid #7a3e1033;font-size:13px;font-weight:700;color:#2e533c}
+#sv .vcard .bt{min-height:36px}
+@media(max-height:500px),(max-width:700px){
+  #sv .pray-book .vn{padding:10px 12px}
+  #sv .pray-book .info .sr{margin:0;min-height:20px}
+  #sv .pray-book .inv-pray{gap:4px}
+  #sv .pray-book .inv-pray .bt{padding-inline:4px}
+}
