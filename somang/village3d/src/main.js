@@ -16,7 +16,7 @@ const W = x => x * 2, D = y => y / S;
 const SUN = new THREE.Vector3(-.42, 1, .5).normalize();
 
 // Nominal widths of the prop models, to match the painted sizes.
-const PROP_WIDTH = {cottage: 5.1, cottage2: 4.7, tower: 3.6, mill: 5.6, gazebo: 4.8, bakeryCart: 3, jetty: 5, fountain: 5.4,
+const PROP_WIDTH = {cottage: 5.1, cottage2: 4.7, tower: 3.6, mill: 5.6, gazebo: 4.8, bakeryCart: 3, jetty: 5, fountain: 6.6,
   stonegate: 4.4, shell: 3.8, parasol: 4.8, apple: 4.4, oven: 4, beacon: 2.4, oak: 4.2, pine: 3.8, blossom: 4.2};
 const SHEETS = {pals: FOLK_KINDS.slice(0, 4), guests: FOLK_KINDS.slice(4, 8), restpals: FOLK_KINDS.slice(0, 4), restguests: FOLK_KINDS.slice(4, 8)};
 
@@ -215,6 +215,11 @@ export function attach(o) {
       const a = actor(el, FOLK_KINDS[+el.dataset.i % 8]);
       place(a, pct(el.style.left), pct(el.style.top), dt);
       if (el.classList.contains('townRest')) a.speed *= .5;
+    }
+    for (const el of map.querySelectorAll('#crowd .walker')) {
+      const a = actor(el, el.dataset.kind || 'bear');
+      place(a, pct(el.style.left), pct(el.style.top), dt);
+      if (el.classList.contains('townRest')) a.speed *= .3;
     }
     for (const el of map.querySelectorAll('#visits .mkVisitor')) {
       const sp = el.querySelector('.sprite'), kind = kindFromArt(sp?.getAttribute('style'));

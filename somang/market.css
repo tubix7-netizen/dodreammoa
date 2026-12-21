@@ -131,3 +131,25 @@
  .loop{display:none}
 }
 @media(prefers-reduced-motion:reduce){.mkVisitor{transition:none}}
+
+/* Coins waiting in a shop's till. Dream collects them by walking past. */
+#visits .mkTill{position:absolute;transform:translate(-50%,-100%);margin-top:-5.4em;display:flex;align-items:center;gap:.2em;
+  padding:.18em .55em .18em .25em;border-radius:1.2em;background:linear-gradient(#fff6c4,#ffd35a);color:#6a3500;font-weight:1000;
+  font-size:clamp(12px,1.7vh,16px);box-shadow:0 .14em 0 #c58a3b,0 .3em .5em #0003;pointer-events:auto;animation:tillBob 1.6s ease-in-out infinite}
+#visits .mkTill .mkCoin{width:1.4em;height:1.4em}
+#visits .mkTill.heavy{box-shadow:0 .14em 0 #c58a3b,0 0 .9em .2em #ffe27a;font-size:clamp(13px,1.9vh,18px)}
+@keyframes tillBob{50%{translate:0 -.3em}}
+@media(prefers-reduced-motion:reduce){#visits .mkTill{animation:none}}
+/* 마을 키우기 */
+.upgrades h3{margin:.9em 0 .1em}
+.upRow{display:flex;align-items:center;gap:.7em;margin:.45em 0;padding:.55em .7em;border-radius:1em;background:#fffdf4;box-shadow:inset 0 0 0 .1em #f0dfb4}
+.upRow>img{width:2.6em;height:2.6em;object-fit:contain}
+.upRow>div{flex:1;min-width:0;display:grid;gap:.1em}
+.upRow small{font-size:.78em;color:#7a5a3a}
+.upRow .upNext{color:#3f8a2f}
+.upRow button{display:flex;align-items:center;gap:.25em;white-space:nowrap}
+.upRow button img{width:1.2em;height:1.2em}
+.upRow strong{font-size:.8em;color:#3f8a2f;white-space:nowrap}
+.upDots{display:inline-flex;gap:.2em;vertical-align:middle;margin-left:.3em}
+.upDots i{width:.55em;height:.55em;border-radius:50%;background:#ead9b0}
+.upDots i.on{background:#ffb02e;box-shadow:0 0 0 .08em #c47a1c}

@@ -86,3 +86,28 @@
 .v3d #map .who img,.v3d #map .who .sprite,.v3d #map .frPal .frFace{visibility:hidden}
 .v3d #map .townBird svg,.v3d #visits>img[id^=mkArt]{visibility:hidden}
 .v3d #walkers .walker:before,.v3d #visits .mkVisitor:before,.v3d #map .townBird:before{display:none}
+
+/* Figures sized against the map shrink with the zoom so they keep their size. */
+#map #walkers .walker,#map #visits .mkVisitor,#map #crowd .walker{width:calc(2.9%/var(--zoom,1))}
+#map .townBird{width:calc(1.46%/var(--zoom,1))}
+#map .frPal{width:calc(2.9%/var(--zoom,1))}
+#map .frPal[data-pal="8"]{width:calc(3.375%/var(--zoom,1))}
+#map .heroMark{width:calc(3.2%/var(--zoom,1))}
+#map #visits>img{width:calc(3%/var(--zoom,1))}
+#map #visits #mkArt0{width:calc(2.35%/var(--zoom,1))}
+/* 북적북적: visitors stroll between the doors of a lively quarter. */
+#crowd{position:absolute;inset:0;pointer-events:none}
+#crowd .walker{position:absolute;transform:translate(-50%,-100%);transition:none}
+#crowd .walker>.sprite{animation:frames .88s steps(8) infinite;transform:scaleX(var(--heading,1))}
+#crowd .walker.townRest>.sprite{animation-duration:2.4s}
+#crowd .walker:before{content:"";position:absolute;inset:84% 21% 1%;border-radius:50%;background:radial-gradient(#6f3c206b,#59331600 73%)}
+.v3d #crowd .walker .sprite{visibility:hidden}
+.v3d #crowd .walker:before{display:none}
+#quarterSign{position:absolute;left:50%;top:3.2em;z-index:5;transform:translate(-50%,-.6em);opacity:0;pointer-events:none;
+  display:grid;justify-items:center;gap:.08em;padding:.45em 1.1em .5em;border-radius:1.1em;text-align:center;
+  background:linear-gradient(#fffaf0f2,#fff0c8f2);box-shadow:0 .2em .6em #4a2a1040,inset 0 0 0 .12em #f2d9a8;color:#5b2c0c;
+  transition:opacity .35s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+#quarterSign.on{opacity:1;transform:translate(-50%,0)}
+#quarterSign b{font-size:clamp(16px,2.6vh,22px);font-weight:1000}
+#quarterSign span,#quarterSign small{font-size:clamp(11px,1.5vh,13px);color:#8a5a33}
+#quarterSign em{font-style:normal;font-weight:900;color:#f08c00;letter-spacing:.06em}
