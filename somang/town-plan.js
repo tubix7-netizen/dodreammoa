@@ -15,7 +15,7 @@ globalThis.TownPlan=(()=>{
  ];
  const places=addresses.map(([x,y,lv],i)=>({x,y,lv,big:i<26}));
  // Two waterways with different bends, pools and delta mouths.
- function bank(y){
+ function originalBank(y){
    const w=25+1.7*Math.cos((y+4)*.117)+.5*Math.sin(y*.219);
    const e=74.8+1.58*Math.sin(y*.132-1.24)-.47*Math.cos(y*.224);
    const bowl=(cy,r)=>Math.exp(-((y-cy)**2)/(r*r));
@@ -79,12 +79,157 @@ globalThis.TownPlan=(()=>{
    ['파란 돛 나루',81,64,6,'작은 배들이 오가는 여울이에요.','landmark1'],
    ['포도 덩굴원',90.4,79.7,6,'포도송이가 주렁주렁 열려요.','deco5']
  ].map(([name,x,y,lv,note,art])=>({name,x,y,lv,note,art}));
- const fixed=props.filter(p=>p.kind!=='jetty').map(({kind,x,y,w})=>({
-   x,y:y-1.3,rx:Math.min(2.35,w*.38),ry:kind==='fountain'?2.05:Math.min(2.15,w*.38)
- }));
- let obstacles=fixed;
+ // Every new page redraws this town from the original coordinates. The
+ // plots retain their IDs, including the big/small distinction in old saves.
+ const old={start:{...start},bridges:bridges.slice(),roads:roads.slice(),walks:walks.slice(),
+   props:props.slice(),stops:stops.slice()};
+ const anchors=[0,16,36,54,64,79,92,100];
+ // Six sets of survey markers for the west river, town square, east
+ // river and elevation. No two streets have to run parallel.
+ const plans=[
+   [[-3,-1,4,2,0,-3,-2,2],[-3,-5,-3,-4,-3,-1,2,2],[3,4,1,-3,-4,-3,1,3],[0,-3,-7,-7,-6,-3,-1,0]],
+   [[2,4,2,-2,-3,1,4,3],[4,3,5,4,5,3,0,-1],[-2,-3,1,4,4,1,-2,-2],[0,3,8,7,6,3,1,0]],
+   [[3,3,-2,-3,-2,3,4,2],[-2,1,1,-4,-5,-4,-1,0],[-2,-3,-1,3,3,1,-3,0],[0,4,6,1,-1,-3,-1,0]],
+   [[0,-3,-3,2,4,3,-2,-1],[-3,-2,-1,4,5,4,2,0],[3,3,4,0,-2,-3,-2,-1],[0,-3,-7,-1,1,3,1,0]],
+   [[3,1,-2,1,3,4,0,-2],[2,4,3,1,-1,-2,-3,-2],[-1,2,3,3,1,-2,-3,-1],[0,1,-2,-6,-7,-4,-2,0]],
+   [[1,3,4,1,-1,-2,1,3],[1,-2,-4,-2,0,2,4,3],[0,-2,-3,1,3,2,-1,0],[0,1,1,5,6,4,1,0]]
+ ];
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ function interpolate(points,values,t){
+   let j=1;
+   while(j<points.length-1&&points[j]<t)j++;
+   return lerp(values[j-1],values[j],(t-points[j-1])/(points[j]-points[j-1]))
+ }
+ let page=0,survey,heights,phase,form,occupied=[];
+ function east(x,v){
+   const w=interpolate(anchors,survey[0],v);
+   const c=interpolate(anchors,survey[1],v);
+   const e=interpolate(anchors,survey[2],v);
+   if(x<24)return x+w*x/24;
+   if(x<44)return x+lerp(w,c,(x-24)/20);
+   if(x<=56)return x+c;
+   if(x<=75)return x+lerp(c,e,(x-56)/19);
+   return x+e*(100-x)/25
+ }
+ function at(x,y){
+   return !page?{x,y}:{x:east(x,y),y:interpolate(anchors,heights,y)}
+ }
+ function bank(y){
+   if(!page)return originalBank(y);
+   const v=interpolate(heights,anchors,y),p=originalBank(v);
+   for(const side of ['w','e']){
+     const a=side==='w'?phase:phase+3.6;
+     const wave=.49*Math.sin(y*.165+a)+.27*Math.sin(y*.083-2*a);
+     const wide=.22*Math.cos(y*.2+a);
+     p[side]=[east(p[side][0],v)+wave-wide,east(p[side][1],v)+wave+wide];
+   }
+   return p
+ }
+ function area(x,y){
+   const {w,e}=bank(y);
+   return x<(w[0]+w[1])/2?0:x>(e[0]+e[1])/2?2:1
+ }
+ // Additional streets replace selected lanes. Courtyards, forked alleys
+ // and waterside walks join public streets at shared junctions.
+ const shortcuts=[
+   [[36,35],[39,38],[40,43],[40,48.9],[42.5,51.5],[46.8,50]],
+   [[46,39],[48.4,42],[50,46.7],[50,51],[53.6,50],[55,55]],
+   [[55,38.5],[51.5,43],[50,51],[46.8,50],[42.5,51.5],[37,59.8]],
+   [[41,35.5],[37.1,30],[36.6,25],[40.2,22.7],[44.8,18],[50,15],[54.6,9]],
+   [[55,38.5],[57.9,33],[61.5,26],[64.7,26.5],[68.7,31.8],[68,35.5]],
+   [[46,85],[50.5,82],[51.6,75],[51.6,68],[50,62]],
+   [[40,63],[41.1,68],[43,71],[46.6,76.7],[51,78.1],[58.5,79],[65.6,77]],
+   [[55.1,61],[57.3,65],[60.2,67],[64.4,66],[69,64]],
+   [[31,36],[30.9,44],[31.8,54],[30.6,59.4],[32,72]],
+   [[65,42],[69,42.6],[69.5,49],[65,55.7],[62,60]],
+   [[5,46],[10.8,50],[14.6,51],[19.3,54.5],[16,62.7],[14,70]],
+   [[19,72],[12.1,71.6],[8.8,72.2],[5,66],[1,62]],
+   [[81,35.5],[86.1,40],[89,49],[93,49.7],[98,44]],
+   [[86,63],[90.7,59.4],[96,57],[98,64],[94,80],[89,80]],
+   [[87.5,55],[86,63],[84.1,68.2],[86.6,75],[90,78],[92.8,82.5],[87,89]],
+   [[47,43],[50,40],[53.3,43],[53.6,50],[50,51],[46.8,50],[47,43]],
+   [[36,67],[35.6,74],[39.5,74.5],[43,71],[45,66],[44,62]],
+   [[60,34],[55,30],[50,27.5],[45,27],[41.6,22],[38.5,22]]
+ ];
+ const layouts=[
+   [1,3,6,8,10,12],[2,4,5,7,11,14],[0,2,6,9,10,13,17],
+   [3,5,8,12,14,15,16],[1,4,7,9,11,13,16,17],[2,5,6,8,10,13,15]
+ ];
+ // The four trade crossings remain open at the same milestones. Some
+ // villages have a shortcut from the mill, gardens, docks or south fields.
+ const crossings=[
+   ['w',50.2,[[14.6,51],[18.2,49.5],[20.2,50.2],[31.5,50.2],[35,54]]],
+   ['e',80.7,[[65.6,77],[68.5,80.7],[80.5,80.7],[85,79],[86.6,75]]],
+   ['e',17,[[60.9,13],[64,17],[69,17],[81,17],[85,18]]],
+   ['w',25.2,[[18,36],[19,25.2],[21,25.2],[31,25.2],[37.1,30],[36,35]]]
+ ];
+ // Which north, south and riverside lanes form the town's high streets?
+ // These rejoin the same narrower residential lanes at their endpoints.
+ function avenues(lines,kind){
+   const [north,south,west,east,clock,park,gate,ridge]=lines;
+   const routes=[
+     [west,south], [north,east], [park,gate], [ridge,west],
+     [clock,north], [south,ridge]
+   ][kind];
+   return routes.concat(lines.filter(line=>!routes.includes(line)))
+ }
+ let fixed=[],obstacles=[];
  function occupy(state){
+   occupied=state;
    obstacles=fixed.concat(places.flatMap((p,i)=>p.big&&state[i]?[{x:p.x,y:p.y-1.3,rx:2.02,ry:1.85}]:[]))
  }
- return {start,places,roads,walks,props,stops,bank,bridges,blocks:()=>obstacles,occupy}
+ function select(n){
+   n=Number.isSafeInteger(n)&&n>=0?n:0;
+   if(n===page&&fixed.length)return;
+   page=n;form=(page+5)%plans.length;
+   let seed=(Math.imul(n,0x9e3779b1)^0xa71b1945)>>>0;
+   const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   phase=next()*Math.PI*2;
+   survey=plans[form].map((row,k)=>row.map((v,i)=>v+(k===3&&(i===0||i===row.length-1)?0:(next()-.5)*(k===3?1.6:1.4))));
+   heights=anchors.map((v,i)=>v+survey[3][i]);
+   const address=p=>({...p,ox:p.x,oy:p.y,...at(p.x,p.y)});
+   const transform=points=>points.map(([x,y])=>{const p=at(x,y);return [p.x,p.y]});
+   const replace=(a,b)=>a.splice(0,a.length,...b);
+   Object.assign(start,at(old.start.x,old.start.y));
+   addresses.forEach(([x,y],i)=>Object.assign(places[i],{ox:x,oy:y},at(x,y)));
+   replace(bridges,old.bridges.map(b=>({...b,y:at(50,b.y).y})));
+   replace(props,old.props.map(address));
+   replace(stops,old.stops.map(address));
+   let lines=old.roads;
+   if(page){
+     const cut=new Set([8,9,10,12,14,16,18,19,20,21,22].filter(()=>next()<.57));
+     const links=layouts[form].slice();
+     for(let i=0;i<2;i++){
+       const j=Math.floor(next()*shortcuts.length);
+       if(!links.includes(j))links.push(j)
+     }
+     lines=avenues(old.roads.filter((_,i)=>!cut.has(i)),form).concat(links.map(i=>shortcuts[i]));
+     const crossingsHere=[[0],[1,3],[],[2],[0,1],[3]][form].slice();
+     if(n>6&&next()<.55){
+       const j=Math.floor(next()*crossings.length);
+       if(!crossingsHere.includes(j)&&!crossingsHere.some(k=>crossings[k][0]===crossings[j][0]))crossingsHere.push(j)
+     }
+     for(const j of crossingsHere){
+       const [side,y,path]=crossings[j];
+       bridges.push({side,y:at(50,y).y,h:2.55});lines.push(path)
+     }
+     // Keep the bread cart clear of the doorstep on the inside bend,
+     // and the orchard cottage just beyond its decoration bed.
+     props[12].x=Math.max(props[12].x,places[2].x+1.58);
+     props[5].y=Math.max(props[5].y,places[35].y+6.12);
+   }
+   replace(roads,lines.map(transform));
+   replace(walks,old.walks.map(w=>({lv:w.lv,pts:transform(w.pts)})));
+   if(page){
+     // Leave room to turn south past the house above the eastern fork.
+     const first=walks[0].pts;
+     first.splice(7,0,...transform([[66.1,51]]))
+   }
+   fixed=props.filter(p=>p.kind!=='jetty').map(({kind,x,y,w})=>({
+     x,y:y-1.3,rx:Math.min(2.35,w*.38),ry:kind==='fountain'?2.05:Math.min(2.15,w*.38)
+   }));
+   occupy(occupied)
+ }
+ select(0);
+ return {start,places,roads,walks,props,stops,bank,bridges,blocks:()=>obstacles,occupy,select,area,at,get page(){return page}}
 })();

@@ -697,7 +697,8 @@
      page.insertAdjacentHTML('beforeend','<div class="nextLetter">'+opts.img(icon)+
        '<div><b>'+from+' · '+next.name+'</b>'+body+'</div></div>');
    }
-   const go=next?(next.choice?'답장 고르기':next.arrival?'새 섬에서 계속하기':'다음 퍼즐 바로 시작'):scene.next;
+   if(next?.arrival)home.textContent='여기 더 머물기';
+   const go=next?(next.choice?'답장 고르기':next.arrival?next.island+' 가기':'다음 퍼즐 바로 시작'):scene.next;
    actions.insertAdjacentHTML('beforeend',stars?
      '<button class="big berry" data-work="next">'+go+' ›</button>':
      '<button class="big blue" data-work="retry">다시 도와주기</button>');

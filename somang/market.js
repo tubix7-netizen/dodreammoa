@@ -31,12 +31,23 @@
    costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival}){
    const {BUILD,RES,FOLK}=HavenData;
    const m=S.market={coins:0,day:0,orders:0,sales:0,stock:{},keep:{},bulk:{},bought:0,plans:[],order:null,...S.market};
+   // The first village retains its original fields and old saves. Each other
+   // village owns one shelf. Currency, sales, expansion plans and the daily
+   // purchase limit belong to the player travelling between the villages.
+   const page=()=>globalThis.TownPlan?.page??0;
+   function shelf(){
+     const id=page();
+     if(!id)return m;
+     const shelves=m.shelves??={};
+     return shelves[id]??={stock:{},keep:{},bulk:{},order:null}
+   }
+   if(m.order&&m.order.customer==null)m.order.customer=m.orders%ORDERS.length;
    const shops=()=>Object.keys(GOODS).filter(k=>placeOf(k)!==-1);
-   const count=id=>m.stock[id]||0;
+   const count=id=>shelf().stock[id]||0;
    const coin=n=>img('coin','mkCoin')+n;
    const hot=()=>{const ids=shops();return ids[m.day%ids.length]};
    const price=id=>Math.round((GOODS[id].price+(hot()===id?(m.plans[0]?6:3):0))*(1+garden.bonus(placeOf(id))/100));
-   const salePrice=id=>(m.bulk[id]?Math.round(price(id)*.76):price(id))+(S.festival?.lamp===4?2:0);
+   const salePrice=id=>(shelf().bulk[id]?Math.round(price(id)*.76):price(id))+(S.festival?.lamp===4?2:0);
    const batch=id=>1+(S.places[placeOf(id)]?.lv||1)+Number(!!m.plans[3]);
    function cost(id){
      const bill={...GOODS[id].cost};
@@ -46,7 +57,7 @@
    // A request remains exactly as quoted until delivery, even after a shop
    // moves or another shop opens. Later orders rotate among the open shops.
    function request(){
-     if(m.order)return m.order;
+     if(shelf().order)return shelf().order;
      const ids=shops();
      if(!ids.length)return null;
      const n=m.orders,items={},size=Math.min(ids.length,1+Math.min(2,n%4));
@@ -55,9 +66,9 @@
        const id=ids[(n+k)%ids.length],qty=k===0?2:1+((n+k)%2);
        items[id]=qty;reward+=(GOODS[id].price+4)*qty;
      }
-     m.order={items,reward};
+     shelf().order={items,reward,customer:n%ORDERS.length};
      save();
-     return m.order;
+     return shelf().order;
    }
    const ready=o=>o&&Object.keys(o.items).every(k=>count(k)>=o.items[k]);
    const value=o=>o.reward+(m.plans[1]?8:0)+(S.festival?.lamp===6?10:0);
@@ -71,7 +82,7 @@
      const tabs=titles.map(([k,n])=>'<button data-mk="tab" data-key="'+k+'" aria-pressed="'+(k===tab)+'">'+n+'</button>').join('');
      const banner='<div class="mkHead"><b id="sheetTitle">소망 장터</b><strong>'+coin(m.coins)+'</strong><em>★ '+stars()+'</em></div>';
      const body=tab==='plans'?plans():!ids.length?empty():tab==='orders'?orders(o):store(ids,pick);
-     sheet('<section class="market">'+banner+'<nav>'+tabs+'</nav>'+(message?'<div class="mkNote" role="status">'+message+'</div>':'')+body+'<button class="moonLink" data-fair="moon">'+img('festival2')+'달빛 야시장 열기 ›</button></section>');
+     sheet('<section class="market" data-market-town="'+page()+'">'+banner+'<nav>'+tabs+'</nav>'+(message?'<div class="mkNote" role="status">'+message+'</div>':'')+body+'<button class="moonLink" data-fair="moon">'+img('festival2')+'달빛 야시장 열기 ›</button></section>');
    }
    function empty(){
      const waiting=S.folk[0].st!=='home';
@@ -87,11 +98,11 @@
    function store(ids,pick){
      const id=focus,i=placeOf(id),b=BUILD[id],g=GOODS[id],p=S.places[i],c=cost(id),lack=lacking(c);
      const tabs=ids.map(k=>'<button data-mk="shop" data-key="'+k+'" aria-pressed="'+(id===k)+'" aria-label="'+BUILD[k].name+'">'+icon(k)+'<b>'+count(k)+'</b>'+(pick===k?'<i>★</i>':'')+'</button>').join('');
-     const mode=m.keep[id]?'hold':m.bulk[id]?'bulk':'each';
+     const mode=shelf().keep[id]?'hold':shelf().bulk[id]?'bulk':'each';
      const policy=[['each','낱개 판매'],['bulk','묶음 할인'],['hold','보관']].map(([k,label])=>
        '<button data-mk="mode" data-key="'+k+'" aria-pressed="'+(mode===k)+'">'+label+'</button>').join('');
      const help={each:'손님 한 명에게 한 개씩 제값에 팔아요.',bulk:'개당 가격을 낮춰 두 개까지 한꺼번에 팔아요.',hold:'주문용으로 남겨 둬요. 이웃에게 팔지 않아요.'};
-     const order=m.order?.items[id]||0;
+     const order=shelf().order?.items[id]||0;
      return '<div class="mkStrip">'+tabs+'</div>'+
        '<div class="mkScene">'+img(b.art[p.lv-1],'stall')+'<div><small>'+FOLK[b.by].name+'의 '+b.name+' · '+p.lv+'단계</small><b>'+g.n+' <strong>'+count(id)+'개</strong></b><span>개당 '+coin(salePrice(id))+(pick===id?' · 인기 상품':'')+'</span></div></div>'+
        '<button class="mkNear" data-mk="place">'+garden.describe(i)+' ›</button>'+
@@ -103,10 +114,10 @@
        '<p class="mkFoot">퍼즐에서 재료 24개를 모으거나 도전에 성공하면 가게마다 손님이 한 명씩 다녀가고 인기 상품이 바뀌어요.</p>';
    }
    function orders(o){
-     const [face,who,title,ask]=ORDERS[m.orders%ORDERS.length];
+     const [face,who,title,ask]=ORDERS[o.customer??m.orders%ORDERS.length];
      const lines=Object.entries(o.items).map(([id,n])=>'<button data-mk="orderShop" data-key="'+id+'">'+icon(id)+'<span>'+GOODS[id].n+'<small>'+BUILD[id].name+'</small></span><b class="'+(count(id)>=n?'enough':'')+'">'+count(id)+' / '+n+'</b> ›</button>').join('');
      return '<div class="mkLetter">'+img(face)+'<div><b>'+who+'의 '+title+'</b><p>'+ask+'</p></div></div>'+
-       '<section class="mkItems">'+lines+'</section><p class="mkFoot">상품을 누르면 가게로 가요. 보관해 둔 상품도 배달할 수 있어요.</p>'+
+       '<section class="mkItems">'+lines+'</section><p class="mkFoot">상품을 누르면 가게로 가요. 재고와 주문은 마을마다 따로 보관해요.</p>'+
        '<button class="big green" data-mk="deliver"'+(ready(o)?'':' disabled')+'>배달하기 · '+coin(value(o))+'</button>'+
        '<p class="mkFoot">지금까지 배달 '+m.orders+'건 · 가게 판매 '+m.sales+'개</p>';
    }
@@ -116,7 +127,7 @@
        return '<div class="mkPlan">'+img(pic)+'<div><b>'+n+'</b><small>'+line+'</small></div>'+
          (done?'<strong>완성 ✓</strong>':'<button data-mk="plan" data-i="'+i+'"'+(stars()<star||m.coins<c?' disabled':'')+'><span>★ '+star+'</span><span>'+coin(c)+'</span></button>')+'</div>';
      }).join('');
-     return '<p class="mkFoot">사업은 원하는 순서로 골라요. 필요한 별을 모으면 금화만 써요.</p>'+
+     return '<p class="mkFoot">모든 마을에 함께 적용되는 사업이에요. 필요한 별을 모으면 금화만 써요.</p>'+
        rows+'<button class="mkOrderLink" data-act="journey">★ 퍼즐에 도전해 별 모으기 ›</button>'+
        '<h3>재료 한 묶음 · 금화 16개로 6개씩</h3><p class="mkFoot">남은 묶음 '+(2-m.bought)+' / 2 · 퍼즐에서 재료 24개를 모으거나 도전에 성공하면 새로 들어와요.</p><div class="mkBuy">'+RES.map(r=>'<button data-mk="buy" data-key="'+r.id+'"'+(m.coins<16||m.bought>=2?' disabled':'')+'>'+img(r.gem)+r.name+'<small>현재 '+S.res[r.id]+'</small></button>').join('')+'</div>';
    }
@@ -129,6 +140,8 @@
    $('sheet').addEventListener('click',e=>{
      const el=e.target.closest('[data-mk]');
      if(!el||el.disabled||!el.isConnected)return;
+     const panel=el.closest?.('[data-market-town]');
+     if(panel&&panel.dataset.marketTown!==String(page()))return;
      const {mk,key}=el.dataset,i=+el.dataset.i;
      if(mk==='tab'){fromOrder=false;return open(key)}
      if(mk==='build')return buildMenu();
@@ -145,33 +158,34 @@
      }
      if(mk==='deliver'){
        const o=request();if(!ready(o))return;
-       for(const [id,n] of Object.entries(o.items))m.stock[id]-=n;
-       const earned=value(o);m.coins+=earned;m.orders++;m.order=null;
+       for(const [id,n] of Object.entries(o.items))shelf().stock[id]-=n;
+       const earned=value(o);m.coins+=earned;m.orders++;shelf().order=null;
        return commit('무사히 도착했어요! 금화 +'+earned+' · 다음 편지가 왔어요.');
      }
      if(!isShop(focus)||placeOf(focus)<0)return;
      if(mk==='place')return placeSheet(placeOf(focus));
      if(mk==='work')return goWork(lacking(cost(focus)));
      if(mk==='mode'){
-       m.keep[focus]=key==='hold';m.bulk[focus]=key==='bulk';
+       shelf().keep[focus]=key==='hold';shelf().bulk[focus]=key==='bulk';
        return commit('');
      }
      if(mk==='make'){
        const c=cost(focus);if(!canPay(c))return;
-       pay(c);m.stock[focus]=count(focus)+batch(focus);
-       return commit(GOODS[focus].n+' '+batch(focus)+'개 완성! '+(ready(m.order)?'주문을 배달할 수 있어요.':m.keep[focus]?'창고에 넣었어요.':'가게에 진열했어요.'));
+       pay(c);shelf().stock[focus]=count(focus)+batch(focus);
+       return commit(GOODS[focus].n+' '+batch(focus)+'개 완성! '+(ready(shelf().order)?'주문을 배달할 수 있어요.':shelf().keep[focus]?'창고에 넣었어요.':'가게에 진열했어요.'));
      }
    });
    function sell(id){
-     if(!count(id)||m.keep[id]||placeOf(id)<0)return 0;
-     const units=Math.min(count(id),m.bulk[id]?2:1);
-     const n=salePrice(id)*units;m.coins+=n;m.sales+=units;m.stock[id]-=units;
+     if(!count(id)||shelf().keep[id]||placeOf(id)<0)return 0;
+     const units=Math.min(count(id),shelf().bulk[id]?2:1);
+     const n=salePrice(id)*units;m.coins+=n;m.sales+=units;shelf().stock[id]-=units;
      return n;
    }
    function newDay(){
      const earned=shops().reduce((n,id)=>n+sell(id),0);
      m.day++;m.bought=0;
-     if(earned)setTimeout(()=>{if(!$('village').hidden)toast('일하는 사이 이웃들이 다녀갔어요 · 금화 +'+earned)},450);
+     const issued=epoch;
+     if(earned)setTimeout(()=>{if(issued===epoch&&!$('village').hidden)toast('일하는 사이 이웃들이 다녀갔어요 · 금화 +'+earned)},450);
    }
    function button(p){
      if(!isShop(p.b))return '';
@@ -180,15 +194,23 @@
    function tag(p){
      if(!isShop(p.b))return '';
      const n=count(p.b);
-     return '<span class="mkStock'+(m.keep[p.b]?' kept':'')+'">'+icon(p.b)+(n||'+')+'</span>';
+     return '<span class="mkStock'+(shelf().keep[p.b]?' kept':'')+'">'+icon(p.b)+(n||'+')+'</span>';
    }
    function paint(){
-     $('marketCount').textContent=ready(m.order)?'배달 가능!':'금화 '+m.coins;
+     const order=page()?m.shelves?.[page()]?.order:m.order;
+     $('marketCount').textContent=ready(order)?'배달 가능!':'금화 '+m.coins;
      $('map').classList.toggle('starlit',!!m.plans[3]);
      PLANS.forEach(([pic],i)=>{
-       if(!m.plans[i]||$('mkArt'+i))return;
-       const el=document.createElement('img');el.id='mkArt'+i;el.alt='';el.src=art(pic);
-       $('visits').append(el);
+       if(!m.plans[i])return;
+       let el=$('mkArt'+i);
+       if(!el){
+         el=document.createElement('img');el.id='mkArt'+i;el.alt='';el.src=art(pic);
+         $('visits').append(el);
+       }
+       const [x,y]=[[42.7,61],[70,24],[57.5,67.6],[22,25]][i];
+       const at=globalThis.TownPlan?.at?.(x,y)??{x,y};
+       el.style.left=at.x+'%';el.style.top=at.y+'%';
+       el.style.zIndex=i%2?525:Math.round(at.y*10)-2;
      });
    }
 
@@ -219,13 +241,24 @@
        return path[path.length-1];
      };
    }
-   let visit=null,clock=0,cursor=0;
+   let visit=null,clock=0,cursor=0,epoch=0;
+   function finish(){
+     if(!visit)return;
+     visit.node.remove();visit=null;
+     document.querySelectorAll('.walker.shopping').forEach(w=>w.classList.remove('shopping'));
+   }
+   function beforeTravel(){
+     // No stock is reserved before service. A paid sale has already been
+     // persisted. Dismissing the visitor must never debit or refund twice.
+     finish();epoch++;clock=cursor=tick.last=0;
+     focus=message='';tab='shops';fromOrder=false;
+   }
    function tick(){
      const now=performance.now(),dt=Math.min(500,now-(tick.last||now));
      tick.last=now;
      if(document.hidden||$('village').hidden||$('sheet').open)return;
      if(!visit){
-       const ids=shops().filter(k=>count(k)&&!m.keep[k]);
+       const ids=shops().filter(k=>count(k)&&!shelf().keep[k]);
        if(!ids.length){clock=0;return}
        if((clock+=dt)<(m.sales?3800:600))return;
        clock=0;
@@ -238,11 +271,10 @@
        node.className='mkVisitor'+(f.sheet==='guests'?' guest':'');
        node.innerHTML='<i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span>'+icon(id)+'</span>';
        $('visits').append(node);
-       visit={id,i,node,t:0,k,paid:0,route,face:1};
+       visit={id,i,node,t:0,k,paid:0,route,face:1,where:page(),lot:S.places[i]};
      }
      const v=visit,{id,i,node,k}=v;
-     const finish=()=>{node.remove();visit=null;document.querySelectorAll('.walker.shopping').forEach(w=>w.classList.remove('shopping'))};
-     if(placeOf(id)!==i||(!v.paid&&(m.keep[id]||!count(id))))return finish();
+     if(v.where!==page()||S.places[i]!==v.lot||placeOf(id)!==i||(!v.paid&&(shelf().keep[id]||!count(id))))return finish();
      document.querySelector('.walker[data-i="'+k+'"]')?.classList.add('shopping');
      v.t+=dt;
      const u=calm.matches?1:Math.max(0,Math.min(1,v.t/3100,(8000-v.t)/2900));
@@ -268,7 +300,7 @@
      if(v.t>=8000)finish();
    }
    setInterval(tick,150);
-   return {open,openShop,tag,button,newDay,render:paint,isShop};
+   return {open,openShop,tag,button,newDay,render:paint,isShop,beforeTravel};
  }
  globalThis.HavenMarket={create};
 })();

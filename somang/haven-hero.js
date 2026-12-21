@@ -28,7 +28,7 @@
  // Dream can take short cuts on dry land, including by joystick or keys.
  const W=201,SIZE=W*101,cell=(x,y)=>Math.round(x*2)+Math.round(y)*W;
  const point=i=>({x:(i%W)*.5,y:Math.floor(i/W)});
- let terrain=null,cached=null;
+ let terrain=null,cached=null,terrainPage=-1;
  function laneCosts(){
    const costs=new Float32Array(SIZE).fill(1.84);
    for(const road of TownPlan.roads){
@@ -49,6 +49,9 @@
    return costs;
  }
  function navigation(level){
+   if(terrainPage!==TownPlan.page){
+     terrainPage=TownPlan.page;terrain=null;cached=null;
+   }
    const blocks=TownPlan.blocks();
    if(cached?.level===level&&cached.blocks===blocks)return cached;
    const key=JSON.stringify([level,blocks]);
@@ -99,6 +102,14 @@
    // side exactly, including crossings shorter than a single sample.
    const edges=TownPlan.bridges.flatMap(b=>[b.y-b.h-.00001,b.y+b.h+.00001])
      .map(y=>({y,bank:TownPlan.bank(y)}));
+   // On a bend, consecutive grid cells can both be dry while the line
+   // between them cuts off the corner of the bridge. Exclude those links
+   // from the search itself so a second, valid approach can still win.
+   const crossingRows=[];
+   for(const edge of edges){
+     const r=Math.floor(edge.y);
+     (crossingRows[r]||(crossingRows[r]=[])).push(edge);
+   }
    const banks=Array.from({length:1001},(_,i)=>TownPlan.bank(i/10));
    const westMin=Math.min(...banks.map(b=>b.w[0]))-.2,westMax=Math.max(...banks.map(b=>b.w[1]))+.2;
    const eastMin=Math.min(...banks.map(b=>b.e[0]))-.2,eastMax=Math.max(...banks.map(b=>b.e[1]))+.2;
@@ -192,6 +203,13 @@
          if(k>=4){
            const h=k%2?1:-1;
            if(!free[i+h]||!free[j-h])continue;
+         }
+         if(k>=2){
+           const lo=Math.min(i,j),r=Math.floor(lo/W),row=crossingRows[r];
+           if(row&&row.some(edge=>{
+             const x=(lo%W+(Math.max(i,j)-lo-W)*(edge.y-r))/2;
+             return !ground(x,edge.y,edge.bank,.02);
+           }))continue;
          }
          const score=g[i]+(costs[i]+costs[j])*(k>=4?Math.SQRT1_2:.5);
          if(pos[j]>=0&&score>=g[j])continue;

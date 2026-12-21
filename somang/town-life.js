@@ -4,7 +4,8 @@
   'use strict';
   const quiet=matchMedia('(prefers-reduced-motion:reduce)');
   const distance=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);
-  let map,town,locals=[],birds=[],last=0;
+  const at=(x,y)=>globalThis.TownPlan?.at?.(x,y)??{x,y};
+  let map,town,page,locals=[],birds=[],last=0;
   function show(person){
     const {el,x,y,face,rest}=person;
     el.style.left=x.toFixed(3)+'%';
@@ -43,7 +44,7 @@
     a.rest=b.rest=2.4;
     a.cool=b.cool=22;
     hello(a,false);
-    setTimeout(()=>{if(b.el.isConnected&&b.rest>0)hello(b,true)},560);
+    setTimeout(()=>{if(locals.includes(b)&&b.el.isConnected&&b.rest>0)hello(b,true)},560);
   }
   // Tiny ground birds peck in the square. As Dream approaches they fly to
   // opposite verges. The shadow stays on the ground during the short arc.
@@ -61,7 +62,7 @@
       '<path class="townWing" d="M23 18Q18 9 6 17Q10 28 21 23Z" fill="'+(pale?'#a8bddd':'#b56634')+'"/>'+
       '<path d="M22 7q3-5 8-2" fill="none" stroke="#fff9bd" stroke-width="2" stroke-linecap="round"/></svg>';
     el.style.setProperty('--delay',-i*1.74+'s');
-    const bird={el,home:{x,y},edge:{x:edgeX,y:edgeY},away:false,wait:0};
+    const bird={el,home:at(x,y),edge:at(edgeX,edgeY),away:false,wait:0};
     perch(bird);
     map.append(el);
     return bird;
@@ -82,13 +83,17 @@
     b.el.classList.add('takingOff');perch(b);
   }
   function paint(S){
-    const next=document.getElementById('map');
-    if(town!==S||next!==map){
+    const next=document.getElementById('map'),plan=globalThis.TownPlan;
+    if(!next||!plan)return;
+    const arrived=town!==S||next!==map||page!==plan.page;
+    if(arrived){
+      page=plan.page;
+      for(const p of locals)p.el.querySelectorAll('.townHello').forEach(el=>el.remove());
       for(const b of birds)b.el.remove();
       map=next;town=S;last=0;locals=[];
       birds=[sparrow(map,0,51.9,65.7,54.6,61.6),sparrow(map,1,50.8,67.3,49.3,69.4)];
     }
-    const walks=TownPlan.walks.filter(w=>w.lv<=S.level&&w.pts.length>1);
+    const walks=plan.walks.filter(w=>w.lv<=S.level&&w.pts.length>1);
     if(!walks.length)return;
     const group=document.getElementById('walkers');
     group.setAttribute('aria-hidden','true');
@@ -100,7 +105,7 @@
       if(!person){
         const walk=walks[i%walks.length],pts=walk.pts.map(([x,y])=>({x,y}));
         // Leave space for the player when the village opens on the square.
-        const start=i===0?pts.reduce((j,p,k)=>distance(p,TownPlan.start)>5&&distance(p,TownPlan.start)<distance(pts[j],TownPlan.start)?k:j,0):
+        const start=i===0?pts.reduce((j,p,k)=>distance(p,plan.start)>5&&distance(p,plan.start)<distance(pts[j],plan.start)?k:j,0):
           Math.floor((i*.618%1)*pts.length);
         const dir=start===0?1:start===pts.length-1?-1:!i||i%2?1:-1;
         person={el,i,pts,...pts[start],step:start+dir,dir,face:dir,rest:0,speed:3.4+.42*(i%4),cool:0};
@@ -108,6 +113,10 @@
       person.el=el;
       locals.push(person);
       show(person);
+      // A resident may be present in both villages and reuse its element.
+      if(arrived)for(const a of el.getAnimations?.()||[]){
+        if(a.transitionProperty==='left'||a.transitionProperty==='top')a.cancel()
+      }
     }
   }
   function tick(x,y){

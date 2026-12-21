@@ -18,16 +18,16 @@ globalThis.TownTerrain=(()=>{
    ['mill','cottage','cottage2','mill','oak','oak',['#ffe07a','#ff9b28','#bc522e','#833223']],
    ['gazebo','gazebo','cottage2','cottage','blossom','blossom',['#ffbade','#ee78b7','#bf3884','#75234c']]
  ];
- function district(name,fallback){
-   if(/돛|바다|나루|물비늘|부두|포구|등대|선착장|여울|해변|바닷|뱃|호수|파도|잔교|개울|물결|항$/.test(name))return 2;
-   if(/돌|바위|굴$|동굴|도서|서고/.test(name))return 1;
-   if(/농|밀|언덕|빵|부엌|화덕|목장|조반|식탁|냄비|풍차/.test(name))return 4;
-   if(/사과|과일|살구|모과|포도|도토리|수박|수염|버섯|장터/.test(name))return 3;
-   if(/골목/.test(name))return 1;
-   if(/꽃|정원|민들레|숲|가랑비|마당|그늘|뜰|봄/.test(name))return 5;
-   if(/우체|마른샘|우편|우물|정거장|광장/.test(name))return 0;
-   return fallback
- }
+ const {at}=TownPlan;
+ const pt=(x,y)=>{const t=at(x,y);return [t.x*X,t.y*Y]};
+ const landPalette=[
+   ['#80b55b','#b5d26b','#c4df6d','#96cb67','#edb36e','#fad292','#4e972e6f'],
+   ['#716aa0','#acc2ca','#9bc3bc','#9991bb','#9686ac','#e2d4e3','#6178a16d'],
+   ['#6fc8c0','#f6dd96','#fbdc93','#6fd2bc','#eda950','#fff0bb','#0bb7bf83'],
+   ['#b48739','#e6b752','#d4c54b','#ce924a','#ce7650','#ffc289','#a5632566'],
+   ['#de9c3a','#f6cd62','#f6e177','#b5b73c','#b86f33','#ffe797','#c588278c'],
+   ['#72af92','#96d69d','#a5d5a6','#8ab6a2','#b6798d','#ffd9c9','#c47ea379']
+ ];
  let build,letter,ground,scene=[],key='',seed=0,stage,season,night,chapter,theme,colors,camProps=[],state;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rand()*a.length)];
@@ -74,13 +74,13 @@ globalThis.TownTerrain=(()=>{
      oval(x,y,r*.4,r*.4,'#ffb13b');oval(x,y-r*.18,r*.23,r*.2,'#fff7bb')
    }
    const dry=stage===1,fall=season===2;
-   const grass=dry?['#c3ad65','#dfc57a','#f1d791','#cbb875']:fall?['#b4be55','#d6d059','#ecd076','#c1a74e']:
+   const pal=landPalette[theme],grass=chapter&&theme?pal.slice(0,4):dry?['#c3ad65','#dfc57a','#f1d791','#cbb875']:fall?['#b4be55','#d6d059','#ecd076','#c1a74e']:
     season===1?['#76bd57','#a5da64','#a1df6d','#77ba56']:['#8bbc59','#b7d966','#c5df70','#93ce63'];
    c.fillStyle=tint(0,H,...grass);c.fillRect(0,0,W,H);
    // Patches of grass and sand, with flecks of fallen petals and clover.
    for(let i=0;i<880;i++){
      const x=rand()*W,y=rand()*H;
-     soft(x,y,52+rand()*184,pick(dry?['#995d2541','#fff1bb85','#a0b74f9c','#de9d515b']:['#4e972e6f','#6fb34180','#fff97f91','#ffe1915c']),.48+rand()*.39)
+     soft(x,y,52+rand()*184,pick(chapter&&theme?[pal[6],pal[6],'#fffab264','#ffdac75c']:dry?['#995d2541','#fff1bb85','#a0b74f9c','#de9d515b']:['#4e972e6f','#6fb34180','#fff97f91','#ffe1915c']),.48+rand()*.39)
    }
    // Fine stippling is one tile. Large patches, clover and flower clusters
    // are scattered independently over the full area.
@@ -115,10 +115,19 @@ globalThis.TownTerrain=(()=>{
      }));
      if(d<190)tracks.push({path:curve([[x*X,y*Y],[x*X,(y+1.8)*Y],[bx*X,by*Y]]),w:25})
    });
-   const p0=new Path2D();p0.ellipse(50*X,59*Y,177,139,0,0,TAU);
-   const p1=new Path2D();p1.ellipse(50*X,37.3*Y,99,53,0,0,TAU);
-   const p2=new Path2D();p2.ellipse(15.6*X,29*Y,106,49,-.04,0,TAU);
-   for(const [size,color] of [[32,'#805c2821'],[17,'#76532429'],[10,'#ac712d8f'],[7,'#ffedb7'],[1,'#ecab68'],[-4,'#fad292']]){
+   const p0=new Path2D(),[cx,cy]=pt(50,59);
+   if(!chapter)p0.ellipse(cx,cy,177,139,0,0,TAU);
+   else {
+     const sides=[12,8,86,6,10,95][theme];
+     for(let i=0;i<sides;i++){
+       const t=(i+.5)*TAU/sides,k=1+(theme===5||theme===2?.072*Math.cos(t*(theme===2?5:8)):0);
+       p0.lineTo(cx+Math.cos(t)*196*k,cy+Math.sin(t)*163*k)
+     }
+     p0.closePath()
+   }
+   const p1=new Path2D();p1.ellipse(...pt(50,37.3),99,53,0,0,TAU);
+   const p2=new Path2D();p2.ellipse(...pt(15.6,29),106,49,-.04,0,TAU);
+   for(const [size,color] of [[32,'#805c2821'],[17,'#76532429'],[10,'#ac712d8f'],[7,'#ffedb7'],[1,pal[4]],[-4,pal[5]]]){
      for(const {path,w} of tracks)stroke(path,color,w+size);
      for(const p of [p0,p1,p2]){stroke(p,color,Math.max(2,size+6));fill(p,color)}
    }
@@ -131,6 +140,17 @@ globalThis.TownTerrain=(()=>{
          const px=u+rand()*31-15,py=v+rand()*28-14,r=1+rand()*4;
          oval(px,py,r*1.6,r*.79,pick(['#dea05a8c','#fff1c397','#c9884652','#fff7d8ca']),rand()*.8)
        }
+     }
+   }
+   if(theme===1||theme===2){
+     // Stepping stones in the hills, plank walks along the tide line.
+     for(const {path,w} of tracks.slice(0,roads.length)){
+       c.save();
+       c.setLineDash(theme===1?[16,3]:[12,3]);c.lineCap='butt';
+       stroke(path,theme===1?'#aaa0bc99':'#c88444a3',w*.68);
+       if(theme===1){c.lineDashOffset=9;stroke(path,'#f3ece8ad',w*.31)}
+       else stroke(path,'#ffda96',w*.59);
+       c.restore()
      }
    }
    // Worn terracotta inlays around the old village spring.
@@ -174,15 +194,15 @@ globalThis.TownTerrain=(()=>{
      }
      c.restore()
    }
-   square(1500,885,161,.805);square(1500,566,76,.62);square(474,427,58,.63);
+   square(cx,cy,161,.805);square(...pt(50,37.73),76,.62);square(...pt(15.8,28.47),58,.63);
    // Trails left behind by visitors from the different letters.
    if(theme===1)for(let i=0;i<14;i++){
-     const x=1500+Math.sin(i*.66)*27+(i%2?8:-8),y=988+i*14;
+     const [x,y]=pt(50+(Math.sin(i*.66)*27+(i%2?8:-8))/X,(988+i*14)/Y);
      oval(x,y,17,9,'#79556099');oval(x,y-2,16,9,'#dfd1ca');
      oval(x,y-2,6,3,'#aa7966');for(let k=-1;k<=1;k++)oval(x+k*5,y-6+Math.abs(k),2,1.6,'#aa7966')
    }
    if(theme===2){
-     const d=chapter%2?-1:1,x=1513,y=1067;
+     const d=chapter%2?-1:1,[x,y]=pt(50.43,71.13);
      for(const [r,shade] of [[56,'#c67f50'],[53,'#fff6c1'],[47,'#3098b6'],[42,'#5fcecc']])oval(x,y,r,r*.56,shade);
      oval(x-16,y+3,11,2,'#b7ffec');oval(x+15,y+10,12,1.6,'#eaf9e4');
      c.save();c.translate(x,y);c.scale(d,1);
@@ -213,7 +233,10 @@ globalThis.TownTerrain=(()=>{
      const p=new Path2D();for(const a of coords)p.lineTo(a[0],a[2]);for(const a of [...coords].reverse())p.lineTo(a[1],a[2]);p.closePath();
      for(const [w,m] of [[49,'#304e2e29'],[28,dry?'#d8ab5e':'#6da03e'],[21,dry?'#ffda8b':'#d5e16d'],[16,'#92653b'],[10,'#d19755'],[6,'#f6c47c']])stroke(p,m,w);
      c.save();c.clip(p);
-     fill(p,tint(0,H,'#3799bd','#5cd8d9','#3fb7d1','#55d4d6','#4ec8d3'));
+     const water=[['#3799bd','#5cd8d9','#3fb7d1','#55d4d6','#4ec8d3'],['#6265a5','#7e9de3','#82b5e2','#8595da'],
+       ['#2385cb','#26bdec','#4de7d5','#168bd0'],['#578e70','#7fd488','#59b391','#54a5a2'],
+       ['#38afb4','#8ad7bc','#48aeb3','#56caca'],['#618bc2','#8bd2ed','#8d94e4','#688dcf']];
+     fill(p,tint(0,H,...water[theme]));
      for(const [w,m] of [[76,'#56ffdd35'],[43,'#aaf8d95e'],[23,'#aef1e2a0'],[12,'#f9ffecd1'],[7,'#539e968c']])stroke(p,m,w);
      for(let i=0;i<685;i++){
        const y=rand()*100,[l,r]=bank(y)[side],x=(l+rand()*(r-l))*X;
@@ -237,21 +260,30 @@ globalThis.TownTerrain=(()=>{
    stream('w');stream('e');
    function bridge({side,y,h}){
      const [a,b]=bank(y)[side],l=(a-1.7)*X,r=(b+1.7)*X,top=(y-h)*Y,bottom=(y+h)*Y;
-     const n=Math.ceil((r-l)/19),w=(r-l)/n;
+     const trim=[
+       ['#b66934','#f9c068','#f3ae59','#eba555','#c77840','#995028','#ffcf70'],
+       ['#676096','#dedcf6','#c3badd','#c7c5e4','#8b81a6','#564774','#d8c3f0'],
+       ['#126e8a','#baf3de','#77cfcc','#61bfbc','#117f99','#245e7c','#b3fdef'],
+       ['#8e3b2b','#ffb06c','#ec8757','#df7341','#ac4538','#843720','#ffc59c'],
+       ['#b96434','#ffd971','#ffca5c','#efb149','#cc893b','#984e25','#ffff97'],
+       ['#9a4770','#ffc3cb','#f994aa','#eb8ca2','#b34b61','#964264','#ffe0db']
+     ][theme];
+     const n=Math.ceil((r-l)/(theme===1?34:19)),w=(r-l)/n;
      box(l+4,top+14,r-l,bottom-top,14,'#36404f68');
      box(l,top,r-l,bottom-top,8,'#96512f');
      for(let i=0;i<n;i++){
        const x=l+i*w,t=top-7*Math.sin(i*Math.PI/n),length=bottom-top;
-       box(x,t,w-1,length,3,tint(t,length,'#b66934','#f9c068',i%2?'#f3ae59':'#eba555','#c77840'));
+       box(x,t,w-1,length,3,tint(t,length,trim[0],trim[1],trim[2+i%2],trim[4]));
        box(x,t+6,2.5,length-12,1,'#ffdf99aa');oval(x+w*.48,t+12,2,2,'#a96039');oval(x+w*.48,t+length-9,2,2,'#a96039')
      }
      for(const v of [top-4,bottom]){
        const rail=curve([[l,v-13],[(l+r)/2,v-22],[r,v-13]]);
-       stroke(rail,'#995028',11);c.save();c.translate(0,-2);stroke(rail,'#ffcf70',5);c.restore();
+       stroke(rail,trim[5],11);c.save();c.translate(0,-2);stroke(rail,trim[6],5);c.restore();
        for(let j=0;j<=4;j++){
          const x=l+(r-l)*j/4,t=v-8*Math.sin(Math.PI*j/4);
-         box(x-7,t-21,14,27,3,'#944b2b');box(x-4,t-21,6,25,2,'#d9833f');
-         oval(x,t-21,8,5,'#ffcf79');oval(x,t-21,5,2.8,'#d5823e');
+         box(x-7,t-21,14,27,3,trim[5]);box(x-4,t-21,6,25,2,trim[4]);
+         oval(x,t-21,8,5,trim[6]);oval(x,t-21,5,2.8,trim[4]);
+         if((theme===3||theme===5)&&j%4)bloom(x,t-24,11,colors[0]);
          if(!(j%4)){
            box(x-9,t-44,18,21,4,'#aa5134');box(x-6,t-42,12,16,3,'#ffe984');
            oval(x,t-44,12,5,colors[0]);oval(x,t-48,5,5,'#ffd451');
@@ -317,17 +349,17 @@ globalThis.TownTerrain=(()=>{
        [35,32.4,1.3,-.5],[42.8,32,2,.2],[39.6,53.7,1.5,-.2],[56.5,60.3,2,-1],
        [38,82.3,2.1,.4],[48.5,84,2.1,-.6],[61.5,87.2,3.4,-1],[65.8,27.8,2.5,.8],
        [44.9,74,1.1,.6],[80.1,82.3,3.8,-1.4],[90.5,33.4,3.3,-1],[92.2,51,3.2,-.8]])
-     fence(x*X,y*Y,len*X,s*Y);
+     fence(...pt(x,y),len*X,s*Y);
    for(const [x,y,w] of [[47.4,52.7,51],[52.5,52.7,52],[45.4,65.4,42],[52.6,69,48],[42.3,56.9,44],[58.4,57,33],
        [48.1,37.7,48],[52,37.8,49],[35.3,66.6,46],[13.3,26.5,68],[91,24,64],[84.5,62.2,54],[41.2,80.8,66]])
-     flowerbed(x*X,y*Y,w,pick(colors));
-   pennants(46.3*X,42.4*Y,7.4*X,22);
-   if(stage>=3||chapter>0)pennants(45.2*X,76.8*Y,6*X,16);
-   if(stage>=4)pennants(12*X,35*Y,4.6*X,19);
-   if(stage>=6)pennants(86.8*X,62*Y,5.1*X,14);
+     flowerbed(...pt(x,y),w,pick(colors));
+   pennants(...pt(46.3,42.4),7.4*X,22);
+   if(stage>=3||chapter>0)pennants(...pt(45.2,76.8),6*X,16);
+   if(stage>=4)pennants(...pt(12,35),4.6*X,19);
+   if(stage>=6)pennants(...pt(86.8,62),5.1*X,14);
    // Every address has a freshly painted market apron outside the old spring.
    for(const [x,y] of [[43.7,60.6],[56.4,66.7],[38,61],[61.5,61.3],[47.5,40],[52.55,40],[11,40],[88,64]]){
-     const a=x*X,b=y*Y;oval(a,b,13,6,'#71503875');box(a-5,b-48,10,48,3,'#864837');box(a-3,b-45,4,42,2,'#f6be65');
+     const [a,b]=pt(x,y);oval(a,b,13,6,'#71503875');box(a-5,b-48,10,48,3,'#864837');box(a-3,b-45,4,42,2,'#f6be65');
      box(a-11,b-70,22,26,6,'#984434');box(a-8,b-68,16,21,5,'#ffdb65');box(a-5,b-65,9,13,4,'#fffdcf');
      oval(a,b-69,15,6,colors[0]);oval(a,b-73,8,6,colors[2]);oval(a,b-79,4,4,'#fff18b');
      if(night)soft(a,b-52,69,'#ffdc67e8')
@@ -350,7 +382,7 @@ globalThis.TownTerrain=(()=>{
    }
    function away(x,y,r){
      if([...places,...props].some(q=>Math.hypot((x-q.x)*2,y-q.y)<(q.big===false?2.6:4.4)+r))return false;
-     if(Math.hypot((x-50)*2,y-60)<14+r)return false;
+     if(Math.hypot((x-cx/X)*2,y-cy/Y)<14+r)return false;
      const {w,e}=bank(y);
      if(x>w[0]-.3&&x<w[1]+.3||x>e[0]-.3&&x<e[1]+.3)return false;
      return roads.every((a,i)=>a.slice(1).every(([ex,ey],j)=>{
@@ -373,13 +405,14 @@ globalThis.TownTerrain=(()=>{
      if(x>w[0]&&x<w[1]||x>e[0]&&x<e[1])continue;
      groundPlant(pick(['rock','shrub','shrub']),x,y,2.3+rand()*1.76)
    }
+   function gardenPlant(kind,u,v,w){const p=at(u,v);groundPlant(kind,p.x,p.y,w)}
    for(const [x,y,kind,n,m] of [[3,28,'wheat',2,2],[18,16,'wheat',2,3],[5,21.4,'wheat',2,1],[5,75.5,'wheat',3,1],
      [82,17,'vine',2,2],[92,77.1,'vine',3,1],[92,93.2,'vine',3,2],[24,12,'rock',1,1]]){
-     for(let i=0;i<n;i++)for(let j=0;j<m;j++)groundPlant(kind,x+2.65*i,y-3*j+i*.45,2.83)
+     for(let i=0;i<n;i++)for(let j=0;j<m;j++)gardenPlant(kind,x+2.65*i,y-3*j+i*.45,2.83)
    }
    for(const [x,y,w] of [[17.2,32,3.5],[4,36,2.9],[46.3,47.1,3.2],[54.3,47.4,3.4],[44.3,58,2.2],[55.8,57.7,2.6],
      [45.2,72.7,2.9],[56.2,75.3,2.1],[48,78,2.45],[40.4,43.9,2.8],[59.5,46.3,3.1],[43.9,87.4,3.4],[58,89.5,3.5]])
-     groundPlant('shrub',x,y,w);
+     gardenPlant('shrub',x,y,w);
    for(const p of places.filter(p=>p.big&&!open(p)&&vacant(p))){
      const t=places.indexOf(p);
      if(t%2)fence((p.x-1.7)*X,(p.y-.8)*Y,94,7);
@@ -387,14 +420,28 @@ globalThis.TownTerrain=(()=>{
      groundPlant(t%3===1?'rock':'shrub',p.x+1,p.y+.62,2.1)
    }
    for(const d of [-1,1]){
-     if(theme===3||theme===4)for(let i=0;i<3;i++)groundPlant(theme===4?'wheat':'vine',50+d*(2.1+.97*i),72.4+i*.78,2.3);
-     if(theme===5)for(let i=0;i<3;i++)flowerbed(1500+d*(53+37*i),1080-i*7,47,colors[i]);
-     if(theme===1)groundPlant('rock',50+d*2.96,72.5,2.62)
+     if(theme===3||theme===4)for(let i=0;i<3;i++)gardenPlant(theme===4?'wheat':'vine',50+d*(2.1+.97*i),72.4+i*.78,2.3);
+     if(theme===5)for(let i=0;i<3;i++)flowerbed(...pt(50+d*(53+37*i)/X,72-i*7/Y),47,colors[i]);
+     if(theme===1)gardenPlant('rock',50+d*2.96,72.5,2.62)
    }
    for(const p of meadow.sort((a,b)=>a.y-b.y)){
      const s=sprite(p.kind,p.seed);
      c.drawImage(s,p.x-p.w/2,p.y-p.w*s.height/s.width,p.w,p.w*s.height/s.width)
    }
+   if(chapter){
+     // A skyline planted in this village's terrain. The same silhouettes
+     // return on later visits, irrespective of the harvest or season.
+     const clusters=[[4,12,8],[13.4,10,10],[19.3,12,6],[34.5,10.7,8],[43,10.2,9],
+       [50,12.1,8.8],[59.5,11,9],[66,10.3,6],[83,11.5,7.8],[91.4,10.7,9.6],[98,13,5.8],
+       [2.4,57,4.2],[95.4,35,5.7],[37,95.8,5.1],[53,94.6,6],[83.8,94,5.7]];
+     clusters.forEach(([x,y,w],i)=>{
+       const [a,b]=pt(x,y),[l,h]=Object.values(bank(b/Y));
+       if((a/X+w*.32>l[0]&&a/X-w*.32<l[1])||(a/X+w*.32>h[0]&&a/X-w*.32<h[1]))return;
+       JourneyLand.draw(c,theme,a,b,w*X,chapter*101+i,night)
+     })
+   }
+   for(const plant of cache.values())plant.width=0;
+   tile.width=0;
    // At dusk the field is cool and the lanterns light the way home.
    if(night){
      c.fillStyle='#332d80a6';c.fillRect(0,0,W,H);
@@ -417,18 +464,28 @@ globalThis.TownTerrain=(()=>{
  function scenery(artUrl){
    const [left,right,south,back,west,east,awning]=markets[theme];
    const stalls=new Map([[43.2,left],[57.6,right],[47.3,south],[54.5,back]]);
-   const figures=props.map(p=>stalls.has(p.x)?{...p,kind:stalls.get(p.x)}:p)
-     .concat(flora.map(([x,y,w,kind])=>({x,y,w,kind:x>38&&x<62?(x<50?west:east):kind,tree:true})));
+   const {icon,north}=TownJourney.summary(chapter);
+   const figures=props.map(p=>{
+     const gate=p.kind==='fountain';
+     const kind=gate?icon:p.kind==='tower'?north:stalls.get(p.ox)||p.kind;
+     return {...p,kind,gate}
+   }).concat(flora.map(([x,y,w,kind],i)=>{
+     const patch=chapter&&(theme===2?[2,9,14,20]:[2,3,5,9,11,12,14,20]).includes(i);
+     return {...at(x,y),w:w*(patch?1.31:1),kind:x>38&&x<62?(x<50?west:east):kind,tree:true,patch}
+   }));
    const root=document.getElementById('streets');
+   for(const previous of scene)previous.art.width=0;
    root.replaceChildren();scene=[];camProps=[];
-   figures.forEach(({kind,x,y,w,tree},i)=>{
-     const height=tree?1.42:TownCrafts.heights[kind]/100||1;
+   figures.forEach(({kind,x,y,w,tree,gate,patch},i)=>{
+     const crafts=JourneyCrafts.heights[kind]?JourneyCrafts:TownCrafts;
+     const height=patch?.66:tree?1.42:crafts.heights[kind]/100||1;
      const art=make(238,Math.ceil(229*height+9));
      const c=art.getContext('2d');
      if(tree){
-       TownGroves.draw(c,kind,119,art.height-4,229,stage,season,i);
+       if(patch)JourneyLand.draw(c,theme,119,art.height-4,229,i+chapter*83,night);
+       else TownGroves.draw(c,kind,119,art.height-4,229,stage,season,i);
        if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#1b24699c';c.fillRect(0,0,art.width,art.height)}
-     }else TownCrafts.draw(c,kind,119,art.height-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
+     }else crafts.draw(c,kind,119,art.height-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
      const prop=document.createElement('div');
      prop.className='streetProp '+kind;
      prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;z-index:'+Math.round(y*10-1);
@@ -436,23 +493,28 @@ globalThis.TownTerrain=(()=>{
      if(['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
        const trail=document.createElement('i');trail.className='townPuff';trail.style.animationDelay=-i*.85+'s';prop.append(trail)
      }
-     if(kind==='fountain'){
+     if(gate){
        const sign=document.createElement('button');
        sign.type='button';sign.className='springSign';sign.dataset.act='townSpring';
        sign.dataset.x=x;sign.dataset.y=y;
-       sign.setAttribute('aria-label','광장 우물 · '+letter.island+' 편지');
+       sign.setAttribute('aria-label','광장 · '+letter.island+' 편지');
        prop.append(sign)
      }
      root.append(prop);scene.push({art,x,y,w});camProps.push({el:prop,x,y,w,h:w*height*2})
    });
    const tag=document.createElement('button'),seal=document.createElement('img');
    tag.className='letterGate';tag.type='button';tag.dataset.act='townSpring';
-   tag.dataset.x=50;tag.dataset.y=42;
+   const pos=at(50,43.4),gate=figures.find(p=>p.gate);
+   // Keep the whole letter sign just above the highest point of the roof.
+   const roof=(JourneyCrafts.heights[icon]||TownCrafts.heights[icon])/100;
+   pos.y=Math.min(pos.y,gate.y-gate.w*2*roof-.35);
+   tag.dataset.x=pos.x;tag.dataset.y=pos.y;
+   tag.style.left=pos.x+'%';tag.style.top=pos.y+'%';tag.style.zIndex=Math.round(gate.y*10);
    tag.style.setProperty('--trim',awning[2]);
    seal.src=artUrl(letter.stamp);seal.alt='';
    tag.append(seal,letter.island);
    tag.setAttribute('aria-label',letter.island+' 편지 읽기');
-   root.append(tag);camProps.push({el:tag,x:50,y:43.4,w:7,h:5})
+   root.append(tag);camProps.push({el:tag,...pos,w:7,h:5})
  }
  function preview(canvas){
    if(!ground||!canvas)return;
@@ -472,13 +534,13 @@ globalThis.TownTerrain=(()=>{
  }
  function render(S,atFestival,canBuild,artUrl){
    state=S;
-   const page=S.post.cleared===Campaign.length&&!S.post.ending?Campaign.length/5-1:Math.floor(S.post.cleared/5),lv=S.level,sn=atFestival?S.festival.season:0;
+   const page=TownPlan.page,lv=S.level,sn=atFestival?S.festival.season:0;
    const next=[page,lv,sn,canBuild,S.places.map((p,i)=>p&&places[i].big?1:0).join('')].join(':');
    if(key===next)return;
    key=next;stage=lv;season=sn;night=sn===3;chapter=page;
    build=canBuild;letter=Campaign.read(page,0,0);
-   theme=district(letter.island,letter.theme%6);colors=motifs[theme];
-   seed=247128;
+   theme=TownJourney.summary(page).theme;colors=motifs[theme];
+   seed=247128+page*113;
    const land=document.getElementById('land');
    if(!ground){ground=make(W,H);land.replaceChildren(ground)}
    const ctx=ground.getContext('2d');if(!ctx)return;

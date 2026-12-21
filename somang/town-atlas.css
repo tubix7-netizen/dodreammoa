@@ -127,3 +127,84 @@
  .taPlace img{height:1.66em}
  .townAtlas .taTip{padding-top:.22em}
 }
+/* Chapter ferry and keepsake cards. */
+#townAtlas b{text-align:left;line-height:1.16}
+#townAtlas small{display:block;font-size:.85em;color:#fff7c5;max-width:min(11em,30vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.townAtlas header h2{overflow:hidden;text-overflow:ellipsis;font-size:1.12em}
+.townAtlas header button{margin-left:auto;flex:none;min-height:2.36em;border-radius:1.3em;background:linear-gradient(#fff4af,#ffc74e);
+ padding:.28em .85em;font-size:.97em;color:#714115;box-shadow:0 .15em #b97729,0 .23em .22em #0946546e;font-weight:950}
+.taBook{grid-template-areas:"header" "short" "cards" "browse" "card";grid-template-columns:minmax(0,1fr)}
+.taShort,.taBrowse{display:flex;align-items:center;justify-content:space-between;gap:.45em}
+.taShort{grid-area:short}
+.taShort button,.taBrowse button{background:#fffdfa;border:1px solid #e3bd82;box-shadow:0 .12em #d6a970;
+ color:#714126;font-weight:900;border-radius:.85em;min-height:2.62em;font-size:.95em;flex:1;padding:.22em .32em}
+.taShort button:disabled,.taBrowse button:disabled{opacity:.5}
+.taBrowse{grid-area:browse;justify-content:center;gap:.75em}
+.taBrowse button{flex:none;width:2.6em;min-height:1.75em;font-size:1.32em;line-height:1}
+.taBrowse label{position:relative;min-width:11em;text-align:center;font-weight:900;color:#196e78;line-height:2.6}
+.taBrowse select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.taBrowse label:focus-within{outline:2px solid teal;border-radius:1em}
+.taGrid{grid-area:cards;display:grid;gap:.58em;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center}
+.taTown{display:flex;gap:.57em;align-items:center;text-align:left;color:#553516;border:1px solid #eac78a;min-height:4.8em;
+ background:linear-gradient(#fffffb,#ffefc9);box-shadow:0 .14em #c59258;padding:.33em;border-radius:.9em}
+.taTown span,.taChoice>div{min-width:0}
+.taTown small,.taChoice small{display:block;font-size:.82em;color:#986229;font-weight:850}
+.taTown b{display:block;font-weight:1000;line-height:1.22;margin-top:.22em;font-size:.97em;word-break:normal}
+.taTown[aria-pressed=true]{background:linear-gradient(#248e92,#116772);border-color:#125765;
+ box-shadow:inset 0 0 0 .13em #8be2cb,0 .14em #10505e;color:#fff}
+.taTown[aria-pressed=true] small{color:#ffeb98}
+.taStamp{position:relative;flex:none;overflow:hidden;width:36%;aspect-ratio:1;
+ border-radius:.62em;border:.13em solid #fff9e3;box-shadow:0 .08em .22em #59350b49}
+.taStamp svg,.taStamp img,.taStamp canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.taStamp img,.taStamp canvas{width:79%;height:79%;margin:auto;filter:drop-shadow(0 .12em .08em #4a212155)}
+.taPostcard{grid-area:card;padding:.75em;background:#f4e2b1;border-radius:1em;
+ box-shadow:inset 0 0 0 .13em #eac988;text-align:center}
+.taChoice{display:flex;align-items:center;gap:.85em;text-align:left}
+.taChoice .taStamp{width:23%;aspect-ratio:1.18;transform:rotate(-4deg);border-width:.22em}
+.taChoice strong{font-weight:1000;display:block;color:#136b6c;font-size:1.26em;margin:.1em 0}
+.taChoice p{margin:0;font-size:.88em;font-weight:850;color:#734827}
+#sheet .taPostcard .taDepart{width:100%;min-height:2.76em;font-weight:1000;margin:.63em 0 .25em;padding:.36em .55em}
+@media(max-width:365px){
+ .taBook{gap:.5em}
+ .taTown{font-size:.9em;gap:.32em}
+ .townAtlas header h2{font-size:1.03em}
+ .townAtlas header button{font-size:.93em}
+}
+@media(min-width:755px) and (min-aspect-ratio:6/5), (min-width:540px) and (max-height:520px){
+ .taBook{grid-template-areas:"header header" "short card" "cards card" "browse card";
+ grid-template-columns:minmax(0,1fr) minmax(15em,35%)}
+ .taPostcard{display:flex;flex-flow:column;align-items:center;justify-content:center}
+ .taChoice{flex-direction:column;text-align:center}
+ .taChoice .taStamp{width:9em;aspect-ratio:1.36}
+ .taTown{min-height:4.1em}
+ .taTown .taStamp{width:29%;aspect-ratio:1.2}
+}
+@media(min-width:540px) and (max-height:520px){
+ .taTown{min-height:3.2em;padding:.18em .27em}
+ .taTown .taStamp{width:26%;aspect-ratio:1.26}
+ .taShort button{min-height:2.28em}
+ .taGrid{gap:.42em}
+ .taChoice{gap:.62em}
+ .taChoice .taStamp{width:8.2em}
+ .taBrowse label{line-height:2.2}
+}
+@media(min-width:540px) and (max-height:350px){
+ .taBook{gap:.41em .65em}
+ .taTown{font-size:.94em}
+ .taTown .taStamp{width:23%}
+ .taChoice .taStamp{width:6.8em}
+}
+.taAhead{display:flex;align-items:center;justify-content:center;gap:.7em;background:#f7eaca;
+ border:1.5px dashed #d8ad69;color:#84602e;border-radius:.9em;text-align:left}
+.taAhead .taLock{width:1.28em;height:1.58em;color:#b47c37}
+.taAhead small,.taAhead b{display:block}
+.taHint{grid-area:short;margin:.5em .2em 0;align-self:center;text-align:left;text-wrap:balance;color:#704419;line-height:1.48}
+@media(min-width:755px) and (min-aspect-ratio:6/5), (min-width:540px) and (max-height:520px){
+ .taBook:has(.taHint){grid-template-areas:"header header" "cards card" "short card";grid-template-rows:auto 1fr 1fr}
+ .taBook:has(.taHint) .taGrid{align-self:end}
+ .taBook .taHint{align-self:start;text-align:center}
+}
+@media(min-width:720px) and (max-height:490px){
+ #townAtlas{padding:.18em .74em .18em .34em;border-radius:1.6em}
+ #townAtlas b{display:block}
+}

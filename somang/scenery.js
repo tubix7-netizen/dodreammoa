@@ -9,6 +9,8 @@
    {colors:['#fff','#b4eeff','#c5caff','#94ffff','#ffdc83'],accent:'#e4fbff',gift:'fruit'}
  ];
  const tau=2*Math.PI;
+ const at=(x,y)=>globalThis.TownPlan?.at?.(x,y)??{x,y};
+ const currentPage=()=>globalThis.TownPlan?.page??0;
  function decorate(canvas,season,tier,chapter){
    const c=canvas.getContext('2d');
    if(!c)return;
@@ -99,7 +101,9 @@
    }
    // Walk each road, planting small irregular groups along its verge. A
    // road junction, a future garden plot or a bridgehead stays unobstructed.
-   const plan=TownPlan,roads=[];
+   const plan=globalThis.TownPlan,roads=[];
+   if(!plan)return;
+   const plaza=at(50,59),cx=plaza.x*20,cy=plaza.y*10;
    for(const line of plan.roads)for(let i=1;i<line.length;i++){
      const [ax,ay]=line[i-1],[bx,by]=line[i];
      const x=ax*20,y=ay*10,dx=bx*20-x,dy=by*10-y,d=Math.hypot(dx,dy);
@@ -109,7 +113,7 @@
    for(const p of plan.places)occupied.push({x:p.x*20,y:p.y*10,rx:p.big?54:27,ry:p.big?66:33});
    for(const p of plan.props)occupied.push({x:p.x*20,y:p.y*10,rx:p.w*10,ry:p.w*16});
    const free=(x,y,r)=>{
-     if(x<r||x>2000-r||y<115+r||y>946-r||Math.hypot(x-1000,y-610)<110+r)return false;
+     if(x<r||x>2000-r||y<115+r||y>946-r||Math.hypot(x-cx,y-cy)<110+r)return false;
      const {w,e}=plan.bank(y/10);
      for(const bank of [w,e])if(x>bank[0]*20-r-13&&x<bank[1]*20+r+13)return false;
      for(const p of occupied)if(Math.abs(x-p.x)<r+p.rx&&y>=p.y-p.ry-r&&y<=p.y+r+6)return false;
@@ -194,7 +198,7 @@
      for(let j=0;j<34;j++){
        const y=11+j*2.4+rand()*1.8;
        if(plan.bridges.some(b=>side===b.side&&Math.abs(y-b.y)<b.h+4.5))continue;
-       if(plan.props.some(p=>p.kind==='jetty'&&Math.abs(p.y-3-y)<5&&(p.x<50?'w':'e')===side))continue;
+       if(plan.props.some(p=>p.kind==='jetty'&&Math.abs(p.y-3-y)<5&&(p.x<plaza.x?'w':'e')===side))continue;
        const [lo,hi]=plan.bank(y)[side],w=20*(hi-lo);
        if(w<32)continue;
        const x=(lo+hi)*10+(rand()-.5)*(w-27)*.58,h=y*10;
@@ -214,11 +218,11 @@
      }
    }
    if(tier>=7)for(let i=0;i<12;i++){
-     const a=tau*i/12,x=1000+96*Math.cos(a),y=590+77*Math.sin(a);
+     const a=tau*i/12,x=cx+96*Math.cos(a),y=cy+77*Math.sin(a);
      glow(x,y,15,'#fff9a485');star(x,y,5,'#fffbe2',5)
    }
    if(tier===8){
-     c.save();c.translate(1000,590);c.scale(.49,.395);
+     c.save();c.translate(cx,cy);c.scale(.49,.395);
      glow(0,0,135,'#fff3a8bb');
      star(0,3,57,'#b7771b',5);star(0,0,56,'#fffdec',5);
      star(0,0,49,'#ffa61d',5);star(0,-3,43,'#ffe449',5);
@@ -235,12 +239,17 @@
    [51.7,68.9,'빵 냄새 골목'],[68.6,64,'동쪽 아랫다리 앞']
  ];
  function findWish(S){
-   const turn=S.festival.turn;
-   if(S.wishStarTick>=turn)return null;
+   const turn=S.festival?.turn;
+   if(turn==null||S.wishStarTick>=turn)return null;
    const first=S.wishStarTick==null?0:turn%wishes.length;
    for(let j=0;j<wishes.length;j++){
-     const [x,y,where]=wishes[(first+j)%wishes.length];
-     if(HavenHero.walkable(x,y,S.level))return {x,y,where}
+     const [u,v,where]=wishes[(first+j)%wishes.length];
+     const {x,y}=at(u,v);
+     if(globalThis.HavenHero?.walkable?.(x,y,S.level)===false)continue;
+     const stops=globalThis.TownPlan?.stops;
+     const label=stops?where.replace('두레박 광장',stops[0].name).replace('종탑 우체길',stops[1].name)
+       .replace('꽃그늘 정자',stops[2].name).replace('빵 냄새 골목',stops[3].name):where;
+     return {x,y,where:label}
    }
    return null
  }
@@ -261,32 +270,44 @@
    function flight(night){
      const perches=night?[[9,19],[18,57],[30,24],[35,73],[40,53],[42,22],[46,78],[48,33],[52,16],[54,43],[58,68],[62,25],[66,49],[69,81],[81,31],[92,79]]:
        [[11,31],[34,71],[44,30],[51,57],[58,48],[63,79],[85,44]];
-     meadow.innerHTML=perches.map(([x,y],i)=>
+     meadow.innerHTML=perches.map(([x,y])=>at(x,y)).map(({x,y},i)=>
        '<i class="'+(night?'nightSpark':'meadowWing')+'" style="left:'+x+'%;top:'+y+'%;--drift:'+(8+i%6)+'s;--delay:-'+(i*2.93).toFixed(2)+'s;--wing:'+['#ff70a1','#4dccff','#ffbd26'][i%3]+'"></i>').join('');
    }
-   flight(false);
    let scene=-1,level=-1,chapter=-1,stamp=-1,target=null;
-   function paint({season,tier,turn}){
-     const page=Math.floor((S.post?.cleared||0)/5);
-     if(scene!==season||level!==tier||chapter!==page){
+   let partyTimer,hintTimer;
+   function beforeTravel(){
+     clearTimeout(partyTimer);clearTimeout(hintTimer);
+     for(const a of sky.getAnimations?.()||[])a.cancel();
+     scene=chapter=stamp=-1;target=null;
+     sky.hidden=trim.hidden=wish.hidden=true;
+     delete map.dataset.season;
+   }
+   function paint(view){
+     const page=currentPage(),changed=chapter!==page;
+     if((changed||!view)&&scene!==-1)beforeTravel();
+     const {season=-1,tier=0,turn}=view||{};
+     if(changed||(scene===3)!==(season===3))flight(season===3);
+     chapter=page;
+     sky.hidden=trim.hidden=!view;
+     if(!view)return;
+     if(scene!==season||level!==tier||changed){
        map.dataset.season=sky.dataset.season=String(season);
-       if((scene===3)!==(season===3))flight(season===3);
-       scene=season;level=tier;chapter=page;
+       scene=season;level=tier;
        decorate(trim,scene,level,chapter);
      }
      if(stamp===turn)return;
-     stamp=turn;
+     clearTimeout(hintTimer);stamp=turn;
      target=findWish(S);
      wish.hidden=!target;
      if(!target)return;
      const {x,y}=target;
-     wish.style.cssText='left:'+x+'%;top:'+y+'%;z-index:'+(y*10-2);
+     wish.style.cssText='left:'+x+'%;top:'+y+'%;z-index:'+Math.round(y*10-2);
      wish.innerHTML='<i>'+img('goods4')+'</i>'+(S.wishStarTick==null?'<b>내게 걸어와!</b>':'');
      const hint=wish.querySelector('b');
-     if(hint)setTimeout(()=>hint.remove(),10500);
+     if(hint)hintTimer=setTimeout(()=>hint.remove(),10500);
    }
    function tick(x,y){
-     if(!target||Math.hypot((target.x-x)*2,target.y-y)>3.8)return;
+     if(!target||chapter!==currentPage()||Math.hypot((target.x-x)*2,target.y-y)>3.8)return;
      target=null;S.wishStarTick=stamp;
      const gift=HavenData.RES.find(r=>r.id===seasons[scene].gift),n=3+Math.floor(level/4);
      S.res[gift.id]=(S.res[gift.id]||0)+n;save();
@@ -296,7 +317,6 @@
      celebrate(b.left+b.width/2,b.top+b.height/2,42);
      toast('소망별이 두고 간 선물 · '+gift.name+' +'+n);
    }
-   let partyTimer;
    function party(){
      const calm=matchMedia('(prefers-reduced-motion:reduce)');
      if(calm.matches){toast('마을에 소망의 등불이 반짝여요!');return}
@@ -321,7 +341,7 @@
      }
      volley();
    }
-   return {paint,tick,party};
+   return {paint,tick,party,beforeTravel};
  }
  globalThis.HavenScenery={create,findWish};
 })();

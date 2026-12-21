@@ -14,7 +14,7 @@
  ];
  const goals={
    story:['이야기 듣기','friends'],gather:['퍼즐 재료','work'],sky:['소풍 누적 별','flight'],guests:['야시장 손님','moon'],
-   residents:['입주한 이웃','folk'],win:['도전 성공','puzzle'],fired:['특수 발동','puzzle'],sale:['상품 판매','market'],
+   residents:['한 마을 최다 입주','folk'],win:['도전 성공','puzzle'],fired:['특수 발동','puzzle'],sale:['상품 판매','market'],
    heart:['우정 하트','friends'],combo:['최고 연쇄','puzzle'],stars:['도전 별','puzzle'],orders:['주문 배달','orders'],
    fireworks:['폭죽 터뜨리기','fire'],burst:['한 번에 터뜨리기','puzzle'],cloud:['구름 바다 성공','cloud']
  };
@@ -31,6 +31,13 @@
    // Keep counting puzzle progress before the invitation arrives. A lamp
    // that changes a side game's rewards arrives with that game.
    const can=key=>globalThis.SomangPace?.can(S,key)??true;
+   // Keep the best single village. Revisiting a familiar face must not
+   // count that same resident again toward a festival milestone.
+   function rememberTown(){
+     f.residents=Math.max(f.residents||0,S.folk?.filter(p=>p.st==='home').length||0);
+     return f.residents;
+   }
+   rememberTown();
    const routes={friends:'friends',moon:'moon',flight:'flight',cloud:'classic',fire:'classic',orders:'market',market:'market',folk:'folk'};
    const available=action=>!routes[action]||can(routes[action]);
    const nextLamp=()=>can('fair')&&(f.tier!==1||can('moon'))&&(f.tier!==2||can('flight'));
@@ -39,7 +46,7 @@
        case 'orders':return S.market.orders;
        case 'sale':return S.market.sales;
        case 'stars':return o.stars();
-       case 'residents':return S.folk.filter(p=>p.st==='home').length;
+       case 'residents':return rememberTown();
        case 'heart':return o.friends().total();
        default:return f[k]||0;
      }
@@ -93,6 +100,7 @@
      save();return true;
    }
    function paint(){
+     rememberTown();
      const el=document.getElementById('fairBtn');
      if(!el||!can('fair'))return;
      const lit=ready();

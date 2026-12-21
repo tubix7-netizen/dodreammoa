@@ -7,7 +7,7 @@
     post:'harbour', carousel:'pavilion', observatory:'starhouse'
   };
   const banks = ['서쪽 들판', '마을 중심', '동쪽 들판'];
-  const bank = x => x < 26 ? 0 : x > 74 ? 2 : 1;
+  const bank = ({x,y}) => globalThis.TownPlan?.area?.(x,y) ?? (x < 26 ? 0 : x > 74 ? 2 : 1);
   const reach = 29;
   const isShop = p => p && Object.hasOwn(partner, p.b);
   function create({S,PLACES,isDecor,img,save,sheet,render,closeSheet,pop,toast}) {
@@ -19,12 +19,28 @@
       return S.heaven && b.heaven ? b.heaven : b.art[Math.min(p.lv || 1,b.art.length) - 1];
     }
     // Map width is twice its height. Rivers divide the three neighbourhoods.
-    const nearby = PLACES.map((a,i) => PLACES.flatMap((b,j) =>
-      i !== j && bank(a.x) === bank(b.x) && Math.hypot(2*(a.x-b.x),a.y-b.y) <= reach ? [j] : []));
+    // Addresses move when the atlas changes page. A bonus always uses the
+    // landscape currently in view, including a preview of a proposed swap.
+    function nearby(i) {
+      const a=PLACES[i], side=bank(a);
+      return PLACES.flatMap((b,j) => i!==j && side===bank(b) &&
+        Math.hypot(2*(a.x-b.x),a.y-b.y)<=reach ? [j] : []);
+    }
+    function clipRange(at) {
+      const side=bank(at),left=[],right=[];
+      const percent=x => Math.max(0,Math.min(100,50+(x-at.x)*100/reach)).toFixed(2)+'%';
+      for(let j=0;j<=50;j++){
+        const y=Math.max(0, Math.min(100,at.y+(j/25-1)*reach));
+        const {w,e}=TownPlan.bank(y),lo=[0,w[1],e[1]][side],hi=[w[0],e[0],100][side];
+        left.push(percent(lo)+' '+j*2+'%');
+        right.push(percent(hi)+' '+j*2+'%');
+      }
+      return 'polygon('+left.concat(right.reverse()).join(',')+')';
+    }
     function ties(i, places) {
       if(!isShop(places[i])) return [];
       const id = places[i].b, owner = BUILD[id].by;
-      const near = nearby[i].map(j => places[j]).filter(Boolean);
+      const near = nearby(i).map(j => places[j]).filter(Boolean);
       return [
         {label:name({home:owner}), hit:near.some(p => p.home === owner)},
         {label:BUILD[partner[id]].name, hit:near.some(p => p.b === partner[id])},
@@ -59,7 +75,7 @@
         '자리를 바꿔도 지금까지 모은 재료와 생기는 그대로예요.';
     }
     function open(i) {
-      const source = S.places[i], lot = PLACES[i];
+      const source = S.places[i], lot = PLACES[i], places = S.places, page = TownPlan.page;
       if(!source || lot.lv > S.level) return;
       const allowed = j => PLACES[j]?.big === lot.big && PLACES[j].lv <= S.level && j !== i;
       if(!PLACES.some((_,j) => allowed(j))) return;
@@ -85,7 +101,7 @@
         if(!allowed(j) && j !== i) {
           return p ? '<span class="gdScenery" style="' + style + '">' + img(picture(p)) + '</span>' : '';
         }
-        const title = banks[bank(pl.x)] + ' ' + name(p) + (j === i ? ' · 현재 자리' : '');
+        const title = banks[bank(pl)] + ' ' + name(p) + (j === i ? ' · 현재 자리' : '');
         const cls = j === i ? 'here' : !p ? 'free' : '';
         return '<button class="gdSpot ' + cls + '" data-garden="spot" data-j="' + j +
           '" style="' + style + '" aria-label="' + title + '" aria-pressed="false">' +
@@ -117,36 +133,39 @@
         for(const btn of spots) btn.setAttribute('aria-pressed', +btn.dataset.j === j ? 'true' : 'false');
         if(isShop(source)) {
           // Clip the radius at the river so it cannot imply a cross-bank bonus.
-          const [left,right] = [[0,26],[26,74],[74,100]][bank(at.x)];
           range.hidden = false;
           range.style.cssText = 'left:' + at.x + '%;top:' + at.y + '%;width:' + reach + '%;height:' + reach*2 +
-            '%;clip-path:inset(0 ' + Math.max(0,50-(right-at.x)*100/reach) + '% 0 ' + Math.max(0,50-(at.x-left)*100/reach) + '%)';
+            '%;clip-path:' + clipRange(at);
         }
         if(same) {
           summary.innerHTML = '<p>' + hint(source) + '</p>' + badges(i,S.places);
         } else {
-          const to = other ? img(picture(other)) + name(other) : banks[bank(at.x)] + ' 빈터';
+          const to = other ? img(picture(other)) + name(other) : banks[bank(at)] + ' 빈터';
           summary.innerHTML = '<div class="gdPair">' + img(picture(source)) + name(source) +
             '<b>' + (other ? '↔' : '→') + '</b>' + to + '</div>' + report(j,preview(j));
         }
         apply.disabled = same;
         apply.textContent = same ? '지도에서 자리를 고르세요' : other ? '서로 자리 바꾸기' : '이곳으로 옮기기';
       }
-      const maxScroll = () => strip.scrollWidth-strip.clientWidth;
+      const centers = banks.map((_,b) => {
+        const xs=PLACES.filter(p=>bank(p)===b).map(p=>p.x);
+        return (Math.min(...xs)+Math.max(...xs))/2;
+      });
       function showBank() {
-        const current = Math.round(2*strip.scrollLeft / Math.max(1,maxScroll()));
+        const mid=(strip.scrollLeft+strip.clientWidth/2)*100/Math.max(1,strip.scrollWidth);
+        const current=centers.reduce((best,x,k)=>Math.abs(x-mid)<Math.abs(centers[best]-mid)?k:best,0);
         bankButtons.forEach((b,k) => b.setAttribute('aria-pressed', current === k ? 'true' : 'false'));
       }
       function go(b) {
-        strip.scrollLeft = maxScroll()*b/2;
+        strip.scrollLeft = strip.scrollWidth*centers[b]/100 - strip.clientWidth/2;
         showBank();
       }
       choose(i);
-      go(bank(lot.x));
+      go(bank(lot));
       strip.addEventListener('scroll',showBank,{passive:true});
       root.addEventListener('click', e => {
         const el = e.target.closest('[data-garden]');
-        if(!el || el.disabled) return;
+        if(!el || el.disabled || !root.isConnected || places !== S.places || page !== TownPlan.page) return;
         const j = +el.dataset.j;
         switch(el.dataset.garden) {
           case 'bank': go(j); break;

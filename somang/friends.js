@@ -76,13 +76,14 @@
    const {FOLK,RES}=HavenData;
    const old=S.friends||{};
    const valid=i=>Number.isInteger(i)&&i>=0&&i<=SHEEP;
-   const here=i=>valid(i)&&(i===SHEEP||S.folk[i]?.st==='home');
    const records=tales.map((_,i)=>{
      const r=old.entries?.[i],picks=[];
      for(const a of [r?.path?.[0],r?.path?.[1]]){if(a!==0&&a!==1)break;picks.push(a)}
      return {hearts:Math.max(0,Math.min(CAP,Math.floor(r?.hearts)||0)),path:picks};
    });
-   const ready=i=>here(i)&&(i===SHEEP||records[i].path.length>0);
+   // Friends remember a walk even when the player saves in another village.
+   const ready=i=>valid(i)&&(i===SHEEP||records[i].path.length>0);
+   const here=i=>ready(i)||(valid(i)&&S.folk[i]?.st==='home');
    const state=S.friends={with:ready(old.with)?old.with:null,entries:records};
    const name=i=>i===SHEEP?'몽실':FOLK[i].name;
    const resource=k=>RES.find(r=>r.id===k);
@@ -142,7 +143,7 @@
      const tabs='<nav><button data-fr="list" aria-pressed="'+!album+'">친구들 ♥ '+total()+'</button>'+
        '<button data-fr="album" aria-pressed="'+album+'">추억 '+memoryCount()+' / 18</button></nav>';
      const cards=order.map(i=>{
-       const r=records[i],lock=!here(i),active=i===state.with;
+       const r=records[i],lock=!here(i),active=!lock&&i===state.with;
        if(album)return r.path.map((a,j)=>{
          const label=tales[i][j?8:6][a][0];
          return '<button class="frPhoto frHue'+i+'" data-fr="memory" data-i="'+i+'" data-j="'+j+'">'+
@@ -156,7 +157,7 @@
      sheet('<section class="frBook">'+header(title,'festival')+tabs+'<p class="frIntro">'+blurb+'</p>'+
        (cards?'<div class="'+(album?'frPhotos':'frRoll')+'">'+cards+'</div>':
         '<div class="frEmpty">'+img('hero')+'<b>몽실이 이야기부터 들어 볼까요?</b><button class="big green" data-fr="open" data-i="8">몽실 만나기</button></div>')+
-       (!album?'<small class="frFoot">마을에 맞이한 이웃부터 만날 수 있어요.</small>':'')+'</section>');
+       (!album?'<small class="frFoot">첫 이야기를 나눈 친구는 어느 마을에서든 함께 걸을 수 있어요.</small>':'')+'</section>');
    }
    function scene(i,pic){
      return '<div class="frScene frHue'+i+'"><i class="frCloud"></i>'+img('hero','frDream')+img(pic,'frProp')+portrait(i)+'<em>♥</em></div>';
@@ -174,7 +175,7 @@
        (lacks?'<button data-fr="gather" data-i="'+i+'" class="mini amber">'+resource(lacks).name+' 모으기</button>':
        '<button class="mini green" data-fr="give" data-i="'+i+'">선물 주기</button>')+'</div>';
      const walk=ready(i)?'<button data-fr="walk" data-i="'+i+'" class="big '+(active?'blue':'green')+'">'+
-       (active?'동행 쉬기':state.with===null?'함께 걷기':'동행 바꾸기')+'</button>':'';
+       (active?'동행 쉬기':!ready(state.with)?'함께 걷기':'동행 바꾸기')+'</button>':'';
      const talk=note||(bff?'오늘도 너랑 걸어서 참 좋아!':max?'우리 이야기의 뒷부분이 궁금하지 않아?':t[2]);
      sheet('<section class="frBook frPage">'+header(name(i)+(bff?' · 단짝':active?' · 동행 중':''))+
        scene(i,t[3])+'<div class="frBody"><div class="frMeter">'+gauge(i)+hearts(i)+'</div>'+
@@ -250,8 +251,9 @@
    // Use the same banks, open bridges and house footprints as Dream.
    const gap=5.6;
    function sheepHome(map){
-     const pos=map.querySelector('.shepherd').dataset;
-     return {x:+pos.x,y:+pos.y}
+     const pos=map.querySelector('.shepherd')?.dataset;
+     if(pos?.x&&pos.y)return {x:+pos.x,y:+pos.y};
+     return globalThis.TownPlan?.at?.(46.1,61)??{x:46.1,y:61}
    }
    function beside(p){
      // A companion invited from a bridge, doorstep or bend starts beside
@@ -341,12 +343,31 @@
      if(sheep)approach(sheepHome(map));
      else place(node,initial);
    }
+   function beforeTravel(){
+     // Cancel both joining and returning animations before replacing the map.
+     ++sentHome;
+     observer?.disconnect();observer=null;
+     if(frame){cancelAnimationFrame(frame);frame=0}
+     companion=null;
+     const map=document.getElementById('map');
+     if(!map)return;
+     for(const node of map.querySelectorAll('.frPal')){
+       for(const a of node.getAnimations?.()||[]){a.onfinish=null;a.cancel()}
+       node.remove()
+     }
+     map.classList.remove('frSheepAway');
+     map.querySelectorAll('.walker.frAway').forEach(el=>el.classList.remove('frAway'));
+   }
    function render(){
      const map=document.getElementById('map'),hero=document.getElementById('hero');
      if(!map)return;
      const i=ready(state.with)?state.with:null;
      if(companion&&+companion.dataset.pal!==i)detach(map);
      map.querySelectorAll('.walker').forEach(w=>w.classList.toggle('frAway',+w.dataset.i===i));
+     // A travelling friend may also be next in line for a house here.
+     // Leave their request on the board without showing a second copy.
+     const guest=map.querySelector('.traveller');
+     if(guest)guest.classList.toggle('frInvite',+guest.dataset.i===i);
      if(i===null)return;
      if(!hero){
        if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(document.getElementById('hero'))render()});
@@ -355,7 +376,7 @@
      if(!companion)attach(map,hero,i);
      companion.classList.toggle('frBest',records[i].hearts===CAP&&!!keepsake(i));
    }
-   return {open,render,partner,total,reward,onRound};
+   return {open,render,beforeTravel,partner,total,reward,onRound};
  }
  globalThis.HavenFriends=Object.freeze({create});
 })();
