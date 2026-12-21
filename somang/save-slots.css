@@ -1,0 +1,43 @@
+/* Three villages share one row of secondary actions on the title. */
+#title .titleVillage{display:flex;justify-content:center;align-items:center;gap:.65em;min-width:0;width:100%}
+#title .titleVillage #startResume,#slotOpen,#slotHome{
+ display:inline-flex;justify-content:center;align-items:center;gap:.42em;font-size:1em;min-width:0;min-height:max(3em,40px);
+ padding:.38em 1em;border-radius:2em;font-weight:900;white-space:nowrap;line-height:1.15;
+}
+#title .titleVillage #startResume{background:#322056eb}
+#slotOpen{color:#fff6d7;background:#38286be8;box-shadow:inset 0 0 0 .1em #d0c2ff,0 .16em #1f133b}
+#slotOpen b{width:1.58em;height:1.58em;border-radius:50%;display:grid;place-items:center;color:#783d0c;background:linear-gradient(#fff3b0,#ffb642)}
+#slotHome{font-size:.96em;padding-inline:.83em;min-height:2.8em;background:#ebdffc;color:#563581;box-shadow:inset 0 0 0 .1em #cbafe8,0 .13em #906498}
+#sheet .sheetBody:has(.saveSlots){width:min(94vw,30em);max-height:calc(100dvh - var(--safeT) - var(--safeB) - 2em);padding:1.18em .85em 1em}
+.saveSlots{text-align:center;color:#59321e}
+.saveSlots h2{color:#57336f}
+.saveSlots .sub{margin:.45em .25em .76em;font-weight:750;color:#754e3f}
+.slotRow{display:flex;align-items:stretch;gap:.17em;text-align:left;margin-top:.64em;border-radius:1.2em;overflow:hidden;background:#fffefa;box-shadow:0 .16em #deb779,inset 0 0 0 .12em #f7d79c}
+.slotRow.current{background:linear-gradient(110deg,#f2edff,#fffaff);box-shadow:0 .16em #aa83d1,inset 0 0 0 .14em #b68ae0}
+.slotRow button{display:flex;align-items:center;justify-content:flex-start;gap:.55em;text-align:left;min-height:5.72em;flex:1;padding:.66em .5em;font-weight:900;color:#65402e;line-height:1.35}
+.slotRow button:active{background:#efcc7745}
+.slotRow img{width:2.8em;height:2.8em;object-fit:contain;filter:drop-shadow(0 .15em .1em #38113230)}
+.slotRow span{flex:1;min-width:0}
+.slotRow em{background:#855ab3;border-radius:1em;padding:.15em .5em;font-size:.69em;font-style:normal;color:white;vertical-align:.12em;white-space:nowrap}
+.slotRow small{display:block;font-size:.78em;margin-top:.1em;color:#806046;word-break:keep-all}
+.slotRow strong{font-size:.85em;color:#126549;text-align:center;white-space:nowrap}
+.slotRow [data-clear]{flex:0 0 auto;align-self:center;min-height:max(40px,3.66em);min-width:44px;justify-content:center;padding:0 .6em;font-size:.83em;color:#a0473c;border-left:1px dashed #d6b49d}
+.slotConfirm button,.saveSlots [data-reload],.saveSlots [data-temporary]{min-height:3.15em;min-width:6em;justify-content:center;margin:.5em .2em}
+.slotConfirm p{font-weight:800;font-size:.93em;line-height:1.55;word-break:keep-all}
+#saveNotice{position:fixed;z-index:110;left:50%;transform:translateX(-50%);bottom:calc(var(--safeB) + .36em);display:flex;gap:.6em;align-items:center;width:max-content;max-width:min(95vw,36em);padding:.48em .7em;background:#79293af2;color:white;font-weight:750;border-radius:.85em;font-size:13px}
+#saveNotice button{padding:.55em;white-space:nowrap;border-radius:1em;color:#5b3013;background:#ffe597}
+@media(max-width:380px){
+ .slotRow button{gap:.32em;padding-inline:.4em}
+ .slotRow img{width:2.2em;height:2.2em}
+ .slotRow [data-clear]{padding-inline:.52em}
+ .slotRow small{font-size:.82em}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #title .titleVillage #startResume,#slotOpen{min-height:3em;padding:.42em .75em}
+ #sheet .sheetBody:has(.saveSlots){font-size:clamp(12px,3.66dvh,15px);padding:.58em .83em .72em;max-height:calc(100dvh - var(--safeT) - var(--safeB) - 1em);width:min(38em,94vw)}
+ .saveSlots h2{font-size:1.22em;margin:0}
+ .saveSlots .sub{margin:.28em}
+ .slotRow{margin-top:.42em}
+ .slotRow button{min-height:4.55em;padding-block:.28em}
+ .slotRow small{font-size:.87em}
+}

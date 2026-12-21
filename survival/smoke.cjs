@@ -18,10 +18,10 @@ function tests(){
       [save,save,'{"outcomes":{"escape":2}}','{"tipDone":1}'].forEach((data,i)=>localStorage.setItem(old[i],data));
     }
     keep.forEach(k=>localStorage.setItem(k,"keep"));seedOld();
-    assert(!hasSave()&&!previousJourney()&&!endlessOpen());
+    assert(!hasSave()&&!slotRead(2)&&!endlessOpen());
     removeLegacySaves();
     old.forEach(k=>assert.equal(localStorage.getItem(k),null));
-    const current=[SKEY,SKEY+"-previous",RKEY,OKEY];
+    const current=[slotKey(1),slotKey(2),slotKey(3),SLOT_ROOT,SLOT_ROOT+"-previous",RKEY,OKEY];
     current.forEach((k,i)=>localStorage.setItem(k,"new"+i));
     seedOld(); // A stale browser tab writes the old keys again.
     removeLegacySaves();removeLegacySaves();
@@ -108,7 +108,7 @@ console.log('all combat checks passed');
   doorF(I(51,50))();walkTo(53.5,50.5);ticks(1.8);
   assert(Math.abs(P.x-53.5)<.16);
   assert.equal(ATKH,false);
-  // Manual steering can clear a jamb but must not open or bypass a shut door.
+  // A glancing blow on the jamb must not open the door.
   reset();P.y=49.92;IN.kx=.8944;IN.ky=.4472;
   st[I(51,49)]=st[I(51,51)]=WALL;st[I(51,50)]=DOOR;
   ticks(.5);assert(P.x<51);assert.equal(st[I(51,50)],DOOR);
@@ -125,7 +125,7 @@ console.log('all combat checks passed');
     assert.equal(P.eq.main,null);assert.equal(P.eq.off,null);
     assert(!P.inv.some(it=>IT[it.id].c==="w"));
     assert(!P.hot.some(id=>id&&IT[id].c==="w"));
-    assert.equal(G.ev.camp.crew.length,3);
+    assert.equal(G.ev.camp.crew.length,1);assert.equal(G.ev.camp.arrivals.length,2);
     assert(!armedForStrike());
     if(job==="medic")assert.equal(cnt("bandage"),3);
     assert(Object.values(P.eq).every(it=>it===null));
@@ -251,9 +251,13 @@ console.log('all combat checks passed');
   assert(!shipIn()&&sailDay()===14);codexBoard();assert.notEqual(PANEL,"embark");
   PANEL="embark";codexCastOff();assert(!P.act&&!codexState().result&&!G.over);
   G.T=(sailDay()-1)*DAYMIN+8*60;assert(shipIn()&&day()===14);
+  PANEL="embark";codexCastOff();assert(!P.act&&!G.over);
+  G.ev.voyage.sites.forEach((p,i)=>{moveToTile(p);voyageFind(i);finishTask()});
+  give("matzo",2);give("bottle",1,{c:2});moveToTile(harbourSpot());
   PANEL="embark";codexCastOff();finishTask();assert.equal(codexState().result,"escape");
   assert.equal(hasSave().g.ev.testimony.result,"escape");
-  for(const key of Object.keys(CONCLUSIONS))assert.equal(getRec().outcomes[key],1);
+  for(const key of ["gospel","survive","escape"])assert.equal(getRec().outcomes[key],1);
+  assert.equal(completedRuns(),3);
   console.log("Cave, clothing, testimony, deadlines, ship and three ending records passed");
 
   newGame("d7");EN=[];
@@ -395,7 +399,7 @@ console.log('all combat checks passed');
     assert(calendars.size>=90);
     for(const def of [...primary,...errandList])assert(seenIds.has(def.id),def.id);
 
-    newGame("d40",418);
+    newGame("d40",421);
     function at(time){
       G.T=time;G.lh=Math.floor(time/60);chronicleTick(.05,.05*GMS);
       return G.ev.chronicle;
@@ -414,14 +418,14 @@ console.log('all combat checks passed');
         helpDays.push(d)
       }
     }
-    assert(helpDays.length>=4&&helpDays.length<=12);
+    assert(helpDays.length>=1&&helpDays.length<=4);
     // Old editions keep the promised first-day encounter.
-    delete G.ev.ruins;
+    delete G.ev.ruins;delete G.ev.quietFrom;
     assert(!at(firstDay.active.start-1).active);
     assert.equal(at(firstDay.active.start).active.id,"rest");
     assert.equal(at(firstDay.errand.start).errand.id,firstDay.errand.id);
     assert(!at(firstDay.errand.end).errand);
-    G.ev.ruins=ruins;
+    G.ev.ruins=ruins;G.ev.quietFrom=1;
     const third=chronicleHour(3).errand;
     assert.equal(at(third.start).errand.id,third.id);
     assert(!at(third.end).errand);
@@ -779,7 +783,8 @@ console.log('all combat checks passed');
     settlersWatch(G.ev.camp,m);assert.equal(m.hp,100);
     m.hp=26;civilianHit(m,e,true);assert.equal(m.hp,5);assert(!civilianTarget(m));
     caveTop={};assert(!civilianList().length);civilianHit(m,e,true);assert.equal(m.hp,5);
-    caveTop=null;EN=[];go(12);assert(civilianTarget(m));
+    caveTop=null;EN=[];go(49/GMS);assert(!civilianTarget(m));
+    go(2/GMS);assert(civilianTarget(m));
     // A detour does not replace a companion's trail. Continue collecting
     // player footsteps and rejoin after losing the threat.
     meeting(1);m.state="follow";m.path=[];m.life=profile().deaths||0;
@@ -955,7 +960,7 @@ console.log('all combat checks passed');
     box.inv[0].sp=G.T-1;next();assert.equal(cnt("bread"),1);
     assert.equal(have("water"),2);assert.equal(oven.fuel,60);assert(!P.act);
     box=ready();give("flour",5);give("skin",1).c=5;
-    const fire=mkObj("campfire",50,51,{fuel:120});
+    const fire=mkObj("campfire",50,51,{fuel:100});
     assert(!benchPlan(food,3));assert(craft(food,2));
     next();fire.fuel=2;next();assert.equal(have("water"),4);assert.equal(cnt("bread"),1);
     box=ready();give("cloth",10);addTo(box.inv,"skin",1).c=4;
@@ -1453,13 +1458,13 @@ console.log('all combat checks passed');
     const draw=(seed)=>{
       G.seed=seed;
       const s={count:0,deck:[]};
-      return Array.from({length:13},(_,i)=>roadDeal(s,roadRandom(i)))
+      return Array.from({length:roadStories.length+1},(_,i)=>roadDeal(s,roadRandom(i)))
     };
     reset("inf");fightReset();closePanel();
-    assert.equal(roadStories.length,12);
+    assert.equal(roadStories.length,18);
     const a=draw(20);
-    assert.equal(new Set(a.slice(0,-1)).size,12);
-    assert.notEqual(a[11],a[12]);
+    assert.equal(new Set(a.slice(0,-1)).size,roadStories.length);
+    assert.notEqual(a.at(-2),a.at(-1));
     assert.deepEqual(a,draw(20));assert.notDeepEqual(a,draw(21));
     for(const t of roadStories){
       assert(IT[t.art]);assert.equal(t.choices.length,2);
@@ -1478,10 +1483,12 @@ console.log('all combat checks passed');
     assert.equal(s.next,2);
     s.walk=120;roadTick(.05);assert(!roadCurrent(),"no traveller on the first day");
     G.T=DAYMIN+600;
+    s.walk=200;roadTick(.05);assert(!roadCurrent(),"the shared calendar leaves the second day quiet");
+    G.T=3*DAYMIN+600;
     s.walk=10;roadTick(.05);assert(!roadCurrent(),"a short walk should be quiet");
     for(let i=0;i<300;i++)roadTick(.05);
     assert.equal(s.walk,10);
-    s.walk=100;
+    s.walk=200;
     G.ev.chronicle.active={id:"search",end:G.T+150};
     roadTick(.05);assert(!roadCurrent());
     G.ev.chronicle.active=null;
@@ -1525,12 +1532,12 @@ console.log('all combat checks passed');
   function testStreetScenes(){
     newGame("d40",132);
     const oldDay=day(),c=chronicleReady(),ruins=G.ev.ruins;
-    delete G.ev.ruins;
+    delete G.ev.ruins;delete G.ev.quietFrom;
     delete c.streetEdition;chronicleWelcome(false);
     assert.equal(c.legacyDay,oldDay);
     assert.deepEqual(chronicleHour(oldDay),chroniclePlan(G.seed,oldDay,true));
     assert.deepEqual(chronicleHour(oldDay+1),chroniclePlan(G.seed,oldDay+1));
-    G.ev.ruins=ruins;
+    G.ev.ruins=ruins;G.ev.quietFrom=1;
     G.T=15*DAYMIN+18*60;
     EN=[];NZ=[];P.running=false;
     function begin(id){
@@ -1590,9 +1597,9 @@ console.log('all combat checks passed');
     assert(P.y>51&&Math.abs(P.x-x)<.001&&P.fa===0);
     reset();G.ev.survivor={view:"first",risk:"normal"};
     const door=I(51,50);
-    st[door]=DOOR;
+    st[door]=DOOR;lck[door]=0;
     findCtx();assert.equal(fpFocus(),door);
-    assert.equal(CTX[0].lb,"문 열기");
+    assert.equal(CTX[0].lb,"문 잠그기");
     assert(foleyPath(P.x,P.y+2).pan>.5);
     assert(foleyPath(P.x-2,P.y).rear);
     P.fa=Math.PI;findCtx();
@@ -1667,7 +1674,7 @@ console.log('all combat checks passed');
       hudTapStart(tap,button,"ctx1");
       st[door]=DOORO;hudTapEvent(release);
       assert.equal(st[door],DOORO);
-      st[door]=DOOR;findCtx();hudTapStart(tap,button,"ctx1");
+      st[door]=DOOR;lck[door]=1;findCtx();hudTapStart(tap,button,"ctx1");
       canvasTouch({pointerId:7},[CW*.25,130]);
       assert(hand.touch.moved);
       moveStick(hand.touch,[CW*.25,80]);assert(JS.on);
@@ -1675,22 +1682,22 @@ console.log('all combat checks passed');
       hudTapEvent(release);
       // The stick rests under the thumb: a tremor keeps the action, a push walks again.
       assert(P.act&&!JS.on&&hand.touch&&hand.touch.rest&&!hudTaps.size);
-      assert.equal(P.act.lb,"문을 살며시 여는 중");
+      assert.equal(P.act.lb,"자물쇠 두드리는 중");
       moveStick(hand.touch,[CW*.25+6,86]);assert(!JS.on&&P.act&&hand.touch.rest);
       moveStick(hand.touch,[CW*.25,58]);assert(JS.on&&!hand.touch.rest);
       footwork(.05,0);assert(!P.act);
-      stopStick();hand.touch=null;st[door]=DOOR;
+      stopStick();hand.touch=null;st[door]=DOOR;lck[door]=0;
       hudTapStart(tap,button,"survey");
       FOCUS.touch={auto:true};ATKH=true;interruptGestures();
       assert(!FOCUS.touch&&!ATKH&&!hudTaps.size)
     }finally{
       ROOT=oldRoot;document.elementFromPoint=hit;resetControls()
     }
-    console.log("Independent touch controls, changed targets, quiet door and rotation cancellation passed")
+    console.log("Independent touch controls, changed targets, lock interruption and rotation cancellation passed")
   }
   testHudTaps();
   function testHarbourLesson(){
-    const keys=[SKEY,SKEY+"-previous",RKEY],snapshot=()=>keys.map(k=>localStorage.getItem(k));
+    const keys=[slotKey(1),slotKey(2),slotKey(3),RKEY,SLOT_LAST],snapshot=()=>keys.map(k=>localStorage.getItem(k));
     const original=snapshot();
     keys.forEach((k,i)=>localStorage.setItem(k,"campaign"+i));
     const before=snapshot();
@@ -1713,7 +1720,7 @@ console.log('all combat checks passed');
       P.x=59.5;P.y=46.57;ticks(.2);
       assert(codexAtDock()&&lesson.stage===8);
       assert.equal(CTX[0].lb,"배에 오르기");
-      P.hp=0;die("test");saveGame();keepJourney();delSave();setRec({});
+      P.hp=0;die("test");saveGame();delSave();setRec({});
       assert(!G.over&&P.hp>=30);
       startLesson(view);assert(!EN.length&&lesson.stage===1);
       exitLesson();
@@ -1725,7 +1732,7 @@ console.log('all combat checks passed');
   }
   testHarbourLesson();
   function testHideLesson(){
-    const save=localStorage.getItem(SKEY),prev=localStorage.getItem(SKEY+"-previous");
+    const save=localStorage.getItem(SKEY),prev=localStorage.getItem(slotKey(2));
     for(const [view,kind,early] of [["first","bed",false],["quarter","shelf",false],["first","shelf",true],["quarter","bed",true]]){
       STATE="title";startLesson(view,true);
       const l=lesson,s=l.sweep,k=countryCell(l.map.exit),e=s.man;
@@ -1752,10 +1759,12 @@ console.log('all combat checks passed');
       leaveHide();ticks(.32,.04);assert(l.stage===6&&P.sneak);
       ticks(4,.04);assert.equal(l.guard,e);assert.equal(EN.length,1);
       P.x=43.45;P.y=54.5;P.fa=0;findCtx();pressNearby(0);
-      ticks(.4,.04);assert(P.act&&st[k]===DOOR);
-      ticks(1,.04);assert.equal(st[k],DOORO);
+      ticks(.4,.04);assert(lck[k]===PLAYER_BOLT&&st[k]===DOOR);
+      pressNearby(0);assert(!lck[k]&&st[k]===DOOR);
+      if(view==="first")IN.ky=-1;else{IN.kx=.8944;IN.ky=.4472}
+      ticks(1,.04);assert.equal(st[k],DOORO);assert(P.x>45);
       exitLesson();assert(!lesson&&!G&&!P);
-      assert.equal(localStorage.getItem(SKEY),save);assert.equal(localStorage.getItem(SKEY+"-previous"),prev)
+      assert.equal(localStorage.getItem(SKEY),save);assert.equal(localStorage.getItem(slotKey(2)),prev)
     }
     STATE="play";reset();resetControls();
     console.log("Wardrobe, under-bed practice, early exits, pause, quiet door and sentry return passed")
@@ -2005,6 +2014,8 @@ console.log('all combat checks passed');
     assert.equal(h.rows.length,pre);assert.equal(snap.rows.at(-1)[2],25);
     for(let j=0;j<2000;j++){G.T++;routeRemember(7)}
     assert(h.trimmed&&h.rows.length<=1800);
+    G.T=Math.max(G.T,(sailDay()-1)*DAYMIN+360);
+    moveToTile(harbourSpot());G.ev.voyage.found=3;give("ration",2);give("skin",1,{c:3});
     setRec({});ending("escape");ending("escape");
     let r=getRec();assert(routeValid(r.trip));assert.equal(r.trip.end,"escape");
     assert.equal(r.trip.rows.at(-1)[2],20);assert.equal(r.outcomes.escape,1);
@@ -2082,6 +2093,7 @@ console.log('all combat checks passed');
     const prior=setup;setup={job:"carpenter",risk:"normal",trait:"plain",death:"legacy"};
     newGame("d40",422);PANEL=null;
     const c=G.ev.camp,j=G.ev.journey,h=passageHere(0),f=passageHere(2);
+    c.crew.push(c.arrivals.shift());
     const m=c.crew[0],n=c.crew[1];
     m.state="follow";m.path=[];m.life=profile().deaths||0;m.x=h.x;m.y=h.y;
     j.phase="escort";j.trail=[];j.npc.x=h.x;j.npc.y=h.y;
@@ -2145,13 +2157,13 @@ console.log('all combat checks passed');
       const k=countryCell(lesson.map.exit);
       lesson.map.box.inv=[];P.sneak=true;
       P.x=43.48;P.y=54.5;P.fa=0;
-      findCtx();assert.equal(CTX[0].lb,"문 열기");
+      findCtx();assert.equal(CTX[0].lb,"문 잠그기");
       assert.equal(CTX[1].lb,"문틈 엿보기");lessonGuide();
       assert.equal(lesson.key,"#svctx2");pressNearby(1);
       assert(doorPeeking()&&doorPeeking().axis===0&&listenState.left>4);
       ticks(.24,.04);assert.equal(st[k],DOOR);assert.equal(P.x,43.48);
       assert(!los(P.x,P.y,45.5,54.5));assert.equal(P.fa,0);
-      assert(lesson.peeked&&lesson.key==="#svctx1");
+      assert(lesson.peeked&&!lesson.key&&lesson.text.includes("걸어"));
       st[k]=DOORO;ticks(.12,.04);assert(!P.act);
       st[k]=DOOR;P.x=45.5;P.fa=Math.PI;
       peekOn(k);assert(Math.abs(doorPeeking().axis)===Math.PI);
@@ -2258,7 +2270,7 @@ console.log('all combat checks passed');
     assert(bait!=null);
     NZ=[];stealthStone(bait%MW+.5,(bait/MW|0)+.5);hearNoise();
     assert(t.echo&&t.echo.k===bait&&!e.seen&&!e.nocking);
-    march(130,()=>t.corner!=null);
+    march(Math.ceil(6/(.05*GMS)),()=>t.corner!=null);
     assert.equal(t.corner,bait);
     saveGame();loadGame(hasSave());sessionStart(false);
     ev=chronicleEvent();r=ev.raid;t=r.teams[team];e=EN.find(o=>o.raid===team+1);
@@ -2266,7 +2278,7 @@ console.log('all combat checks passed');
     march(70,()=>t.wait>0);
     assert(t.wait&&bid[countryCell(e)]===home);
     assert(hyp(bait%MW+.5-e.x,(bait/MW|0)+.5-e.y)<.64);
-    march(42,()=>t.at>0);
+    march(Math.ceil(8/(.05*GMS)),()=>t.at>0);
     assert.equal(t.at,1);assert(!t.wait&&t.corner==null&&!t.echo);
     G.T=ev.end-GMS*8.9;delete t.entry;
     march(160,()=>bid[countryCell(e)]!==home);
@@ -2704,22 +2716,22 @@ console.log('all combat checks passed');
 
 
 
-  // Swapping the two journeys must be reversible, with older armed saves preserved.
+  // Switching numbered slots never exchanges a character's inventory or skills.
   setup={job:"shepherd",risk:"story",trait:"plain",death:"legacy"};
-  newGame("d40");P.eq.main=give("staff");const first=G.seed;
+  slotActivate(1);newGame("d40");P.eq.main=give("staff");const first=G.seed;
   trainState().picks.fight=1;saveGame();
-  newGame("d7");const second=G.seed;
-  assert.equal(previousJourney().seed,first);assert.notEqual(first,second);
+  slotActivate(2);newGame("d7");const second=G.seed;
+  assert.equal(slotRead(1).seed,first);assert.notEqual(first,second);
   assert(!armedForStrike());assert(!talent("fight",0));
-  showTitle=()=>{STATE="title"};showTitle();swapJourney();
+  slotActivate(1);contGame();
   assert.equal(G.seed,first);assert.equal(P.eq.main.id,"staff");
-  assert.equal(previousJourney().seed,second);assert(talent("fight",0));
-  showTitle();swapJourney();assert.equal(G.seed,second);assert(!armedForStrike());
+  assert.equal(slotRead(2).seed,second);assert(talent("fight",0));
+  slotActivate(2);contGame();assert.equal(G.seed,second);assert(!armedForStrike());
   const held=localStorage.setItem;
   localStorage.setItem=()=>{throw Error("No space")};
-  newGame("inf");assert.equal(hasSave().seed,second);assert.equal(previousJourney().seed,first);
+  newGame("inf");assert(window.__svSaveErr);assert.equal(hasSave().seed,second);assert.equal(slotRead(1).seed,first);
   localStorage.setItem=held;
-  console.log("Unarmed shove, equipment, talents and previous journey passed");
+  console.log("Unarmed shove, equipment, talents, independent slots and quota protection passed");
 
 }
 vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, '('+tests.toString()+')();\n})();'),dom);

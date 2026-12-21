@@ -4,7 +4,7 @@
 (() => {
  'use strict';
  const {RES,SITES,BUILD,FOLK,GUIDES,LEVELS,STORY}=HavenData;
- const KEY='somang.haven.v1',HOUR=3600e3,CAP=12;
+ const HOUR=3600e3,CAP=12;
  const $=id=>document.getElementById(id);
  const art=n=>'art/'+n+(n==='coin'||n==='apple'||n==='flower'?'.svg':'.webp');
  const img=(n,cl='',alt='')=>'<img class="'+cl+'" src="'+art(n)+'" alt="'+alt+'">';
@@ -73,8 +73,118 @@
    return {v:1,res,places:PLACES.map(()=>null),folk:FOLK.map(()=>({st:'away'})),guides:{},level:1,heaven:false,
      intro:false,day:null,streak:0,stats:{works:0,gathered:0},sound:true,music:true,created:Date.now()};
  }
- function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1&&s.places?.length===PLACES.length?s:null}catch{return null}}
- function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+ // ---------------------------------------------------------------- save slots
+ const slots=HavenSlots.create(s=>s?.v===1&&Array.isArray(s.places)&&s.places.length===PLACES.length&&
+   Array.isArray(s.folk)&&s.folk.length===FOLK.length&&s.res&&s.stats&&s.guides&&
+   s.places.every(p=>!p||(p.home!=null?!!FOLK[p.home]:!!BUILD[p.b])));
+ let active=slots.read(slots.selected()),leaving=false,unsaved='',temporary=false;
+ const messages={
+   blocked:'저장 공간을 사용할 수 없어요. 브라우저의 저장 설정과 남은 공간을 확인해 주세요.',
+   changed:'다른 창에서 기록이 바뀌었어요. 덮어쓰지 않도록 저장을 멈췄어요.',
+   protected:'읽을 수 없는 기록을 보호하고 있어요. 다른 칸을 선택해 주세요.'
+ };
+ function report(error){
+   unsaved=error;
+   const note=$('saveNotice');
+   note.hidden=!error;
+   if(!error)return;
+   note.querySelector('span').textContent=temporary?'임시 플레이 중 · 이 마을은 저장되지 않아요.':messages[error];
+   const b=note.querySelector('button');
+   b.textContent=temporary?'확인':error==='blocked'?'다시 저장':'새로고침';
+   b.onclick=()=>temporary?note.hidden=true:error==='blocked'?save():location.reload();
+ }
+ function save(){
+   if(!S||leaving||temporary)return false;
+   const result=slots.save(active,S);
+   if(result.error){report(result.error);return false}
+   active=result.item;
+   if(unsaved)report('');
+   return true;
+ }
+ function titleSlot(){
+   const ok=active.status==='ok',locked=!ok&&active.status!=='empty';
+   $('startResume').hidden=!ok;
+   $('startPost').disabled=locked;
+   $('slotOpen').querySelector('b').textContent=active.id;
+   $('slotOpen').querySelector('span').textContent=locked?'저장 확인':ok?'저장 칸':'빈 저장 칸';
+   $('slotHome').textContent='저장 칸 '+active.id;
+   $('slotHome').setAttribute('aria-label',active.id+'번 마을 · 저장 칸 관리');
+   document.querySelector('#title .titleLine').textContent='✦　소망을 잇는 편지　✦';
+   showLetter($('startPost'),active.state?.post);
+ }
+ function launch(item,atFair){
+   if(S||leaving)return;
+   const error=slots.select(item);
+   if(error)return slotMenu(messages[error],error==='blocked');
+   active=item;titleSlot();closeSheet();begin(item.state,atFair);
+ }
+ const stampTime=t=>{
+   if(!Number.isSafeInteger(t)||t<=0||t>8640000000000000)return '';
+   const d=new Date(t),pad=n=>String(n).padStart(2,'0');
+   return d.getFullYear()+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+ };
+ const slotCount=n=>Number.isSafeInteger(n)&&n>0?n:0;
+ function slotInfo(item){
+   const s=item.state;
+   if(!s)return item.status==='empty'?'빈 칸 · 첫 편지부터':item.status==='blocked'?'저장 공간 확인 필요':'읽기 오류 · 보호 중';
+   return (slotCount(s.level)||1)+'단계 · 편지 '+slotCount(s.post?.cleared)+'통 · 건물 '+s.places.filter(Boolean).length+'채';
+ }
+ function slotMenu(message='',blocked=false){
+   const items=slots.list(),stale=S&&slots.check(active)==='changed';
+   const rows=items.map(item=>{
+     const {id,status,state}=item,here=id===active.id&&!temporary&&!stale,valid=status==='ok';
+     const playable=!temporary&&!stale&&(valid||status==='empty'),same=here&&S&&playable;
+     const time=stampTime(item.time);
+     const text=!playable?'':same?'돌아가기':valid?'이어하기':'새로 시작';
+     const date=valid?(time?(item.legacy?'시작 ':'저장 ')+time:'기존 마을'):'';
+     return '<section class="slotRow'+(here?' current':'')+'"><button data-pick="'+id+'" '+(playable?'':'disabled')+'>'+
+       img(['grove1','shop0','festival1'][id-1])+'<span><b>'+id+'번 마을 '+(here?'<em>'+(S?'플레이 중':'선택됨')+'</em>':'')+'</b>'+
+       '<small>'+slotInfo(item)+'</small>'+(date?'<small>'+date+'</small>':'')+'</span>'+
+       (text?'<strong>'+text+' ›</strong>':'')+'</button>'+
+       (!temporary&&!stale&&(valid||status==='protected')?'<button data-clear="'+id+'" aria-label="'+id+'번 마을 초기화">초기화</button>':'')+'</section>';
+   }).join('');
+   const unavailable=blocked||items.every(x=>x.status==='blocked');
+   sheet('<div class="saveSlots"><h2 id="sheetTitle">내 마을 저장 칸</h2>'+
+     '<p class="sub">'+(message||(temporary?'임시 플레이 중에는 저장 칸을 바꿀 수 없어요.':stale?messages.changed:unavailable?messages.blocked:'마을마다 이 브라우저에 따로 자동 저장돼요.'))+'</p>'+
+     rows+(stale||temporary?'<button class="mini" data-reload>진행을 종료하고 새로고침</button>':!S&&unavailable?'<button class="mini" data-temporary>저장 없이 플레이</button>':'')+'</div>');
+   const menu=dlg.querySelector('.saveSlots');
+   menu.onclick=e=>{
+     const b=e.target.closest('button');if(!b||!b.isConnected)return;
+     if(b.hasAttribute('data-reload'))return location.reload();
+     if(b.hasAttribute('data-temporary')){
+       temporary=true;$('slotHome').textContent='임시 플레이';closeSheet();report('blocked');return begin(null,'post');
+     }
+     const item=items.find(x=>x.id===Number(b.dataset.pick||b.dataset.clear));
+     if(!item)return;
+     if(b.dataset.clear)return confirmReset(item);
+     if(!S)return launch(item,item.state?false:'post');
+     if(temporary)return;
+     if(item.id===active.id&&!slots.check(active))return closeSheet();
+     if(!save())return slotMenu(messages[unsaved]);
+     const error=slots.select(item);if(error)return slotMenu(messages[error]);
+     // Recreate scene timers and listeners as well as game state. A single
+     // navigation token is local to this tab, and contains no player data.
+     leaving=true;
+     try{sessionStorage.setItem(HavenSlots.handoff,JSON.stringify({id:item.id,at:Date.now()}))}catch{}
+     location.reload();
+   };
+ }
+ function confirmReset(item){
+   const id=item.id;
+   sheet('<div class="saveSlots slotConfirm"><h2 id="sheetTitle">'+id+'번 마을 초기화</h2>'+
+     '<p>'+slotInfo(item)+'</p><p>'+id+'번 마을의 건물, 편지, 재료를 모두 지울까요?<br>이 작업은 되돌릴 수 없어요.</p>'+
+     '<button class="mini green" data-cancel>취소</button> <button class="mini danger" data-erase>'+id+'번만 지우기</button></div>');
+   dlg.querySelector('[data-cancel]').onclick=()=>slotMenu();
+   dlg.querySelector('[data-erase]').onclick=()=>{
+     const result=slots.reset(item);
+     if(result.error)return slotMenu(messages[result.error]);
+     if(id===active.id){
+       if(S){leaving=true;location.reload();return}
+       active=result.item;titleSlot();
+     }
+     slotMenu(id+'번 마을을 비웠어요.');
+   };
+ }
 
  // ---------------------------------------------------------------- derived
  function life(){
@@ -469,9 +579,9 @@
    sheet('<h2 id="sheetTitle">설정</h2><div class="settings">'+
      '<button class="mini '+(S.sound?'green':'')+'" data-act="toggle" data-key="sound">효과음 '+(S.sound?'켜짐':'꺼짐')+'</button>'+
      '<button class="mini '+(S.music?'green':'')+'" data-act="toggle" data-key="music">배경 음악 '+(S.music?'켜짐':'꺼짐')+'</button></div>'+
-     '<p class="sub">이 브라우저에 자동으로 저장돼요.</p>'+
+     '<p class="sub">'+(temporary?'이 마을은 저장되지 않아요.':unsaved?messages[unsaved]:active.id+'번 마을에 자동 저장돼요.')+'</p>'+
      '<button class="mini" data-act="help">게임 방법</button> <button class="mini" data-act="story">처음 이야기 다시 보기</button><br><br>'+
-     '<a class="mini" href="../#games">드림모아 게임 목록으로</a> <button class="mini danger" data-act="reset">처음부터 다시</button>');
+     '<a class="mini" href="../#games">드림모아 게임 목록으로</a> <button class="mini" data-act="slots">저장 칸 관리</button>');
  }
  function helpSheet(){
    if(!can('classic'))return sheet('<h2 id="sheetTitle">처음 만나는 마을</h2><div class="help">'+
@@ -547,7 +657,7 @@
    Sounds.scene('puzzle');
    const partner=can('friends')?friends.partner():null;
    HavenWork.start({site,res:RES,sound,celebrate,challenge,
-     partner,stage,img,guest:can('concert')?concert.guest():null,golden:can('concert')&&concert.golden(),
+     partner,stage,img,preview:stage&&post.preview,guest:can('concert')?concert.guest():null,golden:can('concert')&&concert.golden(),
      festivalBonus:(g,r)=>[can('fair')&&fair.bonus(g,r),can('friends')&&friends.reward(g,r)?.line,can('plans')&&Blueprints.reward(S,g,r)].filter(Boolean).join('\n'),
      rewardText:stage&&!can('market')?'':stage?'금화 +'+stage.post.reward:Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · 금화 '+firstGift(challenge)+'개':'',
      collect:(gains,result)=>{
@@ -578,6 +688,7 @@
      done:(gains,result)=>{
      const n=Object.values(gains).reduce((a,b)=>a+b,0);
      if(result?.retry)return stage?post.start(stage.post.n):goWork(res,challenge);
+     if(stage&&result?.won&&result.next&&post.proceed(stage.post.n+1))return;
      const continuePost=stage?result.next||S.post.cleared===1080&&!S.post.ending:result.next&&result.won&&(challenge+1)%12===0;
      if(!stage&&result?.next&&result.won&&(challenge+1)%12!==0){
        const next=HavenWork.challenges[challenge+1];
@@ -603,7 +714,7 @@
 
  // ---------------------------------------------------------------- input
  document.addEventListener('click',e=>{
-   const b=e.target.closest('[data-act]');if(!b||!S&&!['story'].includes(b.dataset.act))return;
+   const b=e.target.closest('[data-act]');if(!b||!S&&b.dataset.act!=='close')return;
    // Things on the map: Dream walks over first, then it happens.
    if(hero&&b.dataset.x&&b.closest('#map')){
      sound('tap');
@@ -661,10 +772,7 @@
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
      case 'shep':shepTalk();break;
      case 'drum':if(hero)hero.drum(!hero.drumming);break;
-     case 'reset':
-       if(b.dataset.sure){localStorage.removeItem(KEY);location.reload()}
-       else{b.dataset.sure='1';b.textContent='정말 처음부터? 한 번 더 누르세요'}
-       break;
+     case 'slots':slotMenu();break;
    }
  }
  // 몽실 always knows what comes next.
@@ -810,9 +918,7 @@
    setTimeout(()=>{if(!dlg.open&&!$('village').hidden)toast('아래 카드의 버튼을 따라가도 돼요!',3000)},3900);
    hero?.cheer();
  }
- const saved=load();
- if(saved)$('startResume').hidden=false;
- showLetter($('startPost'),saved?.post);
+ titleSlot();
  function showLetter(button,p){
    const n=Number.isSafeInteger(p?.cleared)&&p.cleared>=0?p.cleared:0;
    const finale=n===Campaign.length&&!p?.ending;
@@ -828,13 +934,26 @@
      ribbon.textContent='✦　'+place+'　✦';
    }
  }
- $('startPost').onclick=()=>begin(load(),'post');
- $('startResume').onclick=()=>begin(load());
- $('startFair').onclick=()=>begin(load(),true);
- $('startNew').onclick=()=>{
-   if(load()&&!$('startNew').dataset.sure){$('startNew').dataset.sure='1';$('startNew').textContent='예전 마을을 지울까요? 한 번 더';return}
-   begin(null);save();
- };
+ $('slotOpen').onclick=()=>slotMenu();
+ $('startPost').onclick=()=>launch(active,'post');
+ $('startResume').onclick=()=>launch(active,false);
+ $('startFair').onclick=()=>launch(active,true);
+ function verifySlot(){
+   if(leaving||temporary)return;
+   const error=slots.check(active);
+   if(!error)return;
+   if(S)report(error);
+   else{active=slots.read(active.id);titleSlot()}
+ }
+ window.addEventListener('storage',verifySlot);
+ window.addEventListener('pageshow',verifySlot);
+ try{
+   const key=HavenSlots.handoff,once=JSON.parse(sessionStorage.getItem(key));
+   sessionStorage.removeItem(key);
+   if(once&&once.id===active.id&&Math.abs(Date.now()-once.at)<30000){
+     setTimeout(()=>launch(active,active.state?false:'post'),0);
+   }
+ }catch{}
  let titleSound=true;
  $('titleSound').onclick=()=>{titleSound=!titleSound;$('titleSound').textContent=titleSound?'🔊':'🔇';$('titleSound').setAttribute('aria-pressed',String(titleSound));
    Sounds.unlock();Sounds.settings(titleSound,titleSound)};

@@ -92,10 +92,14 @@ function tests(){
     assert.deepEqual(after.lk,original.lk);assert.deepEqual(after.bh,original.bh);passes++;
     if(i===0){
       let another=false;
-      for(let j=0;j<1800&&!another;j++){
+      // Dispatch follows the game clock. Allow one 18-minute retry after
+      // the scheduled return, independently of the real-time day length.
+      assert(next>DAYMIN&&next<DAYMIN+120,'unexpected return time');
+      const frames=Math.ceil((next+18-G.T)/(dt*GMS))+1;
+      for(let j=0;j<frames&&!another;j++){
         frame();another=active().some(other=>other!==e)
       }
-      assert(another,'the patrol never returned after midnight')
+      assert(another&&G.T>=next,'the patrol never returned after midnight')
     }
   }
   // Seed 420 has a west-facing window. One step down the inside wall

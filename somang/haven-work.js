@@ -144,7 +144,19 @@
    const rows=patterns[(n+branch+Math.floor(n/5))%patterns.length].slice();
    if(n>=10&&n%5===4)rows.push(3);
    if(n>=1080)rows.push(2);
-   return {rows,total:rows.reduce((a,b)=>a+b),cleared:0,row:0,cells:[],active:false};
+   const kind=n<2?'ribbon':['ribbon','bloom','bell'][n%3];
+   return {kind,rows,total:rows.reduce((a,b)=>a+b),cleared:0,row:0,cells:[],active:false};
+ }
+ // Keep the original exact hit as a valid solution in all three modes.
+ // The counter, flight animation and butterfly use the same footprint.
+ function reached(p,i,step){
+   const at=j=>j===i||(p.kind==='bell'?adjacent(i,j):p.kind==='bloom'&&i%N===j%N);
+   return step.removed.some(at)||step.made.some(at);
+ }
+ function pathRule(p){
+   if(p.kind==='bell')return '종이 있는 칸이나 상하좌우 한 칸을 터뜨려요.';
+   if(p.kind==='bloom')return '분홍 세로줄 어디서든 터뜨리면 꽃이 피어요.';
+   return '파란 리본 칸에서 같은 조각 셋을 맞춰요.';
  }
  const allGoals=t=>Object.values(t.left).every(n=>n===0);
  function taskWon(t){return allGoals(t)&&(!t.path||t.path.cleared===t.path.total)}
@@ -199,8 +211,7 @@
    const first=!p.active;
    p.fresh=first;p.active=true;
    if(!first&&result){
-     const hit=new Set(result.steps.flatMap(step=>[...step.removed,...step.made]));
-     const remaining=p.cells.filter(i=>!hit.has(i));
+     const remaining=p.cells.filter(i=>!result.steps.some(step=>reached(p,i,step)));
      p.cleared+=p.cells.length-remaining.length;
      p.cells=remaining;
    }
@@ -242,7 +253,7 @@
          sky:source.sky&&{...source.sky,clouds:new Set(source.sky.clouds)}};
        for(const step of earlier)applyWave(t,step,resources,false);
        if(t.path?.active)t.path={...t.path,cells:t.path.cells.filter(i=>
-         !earlier.some(s=>s.removed.includes(i)||s.made.includes(i)))};
+         !earlier.some(s=>reached(t.path,i,s)))};
      }
      return grid.map(({id,c,p},i)=>[i,(t.sky?.whale===i?50:0)+(t.sky?.clouds.has(i)?11:0)+
        (t.path?.cells.includes(i)?16:0)+(t.rockets.has(i)?12:0)+(t.ice[i]?8+t.ice[i]:0)+(t.letters.has(id)?9:0)+
@@ -386,7 +397,11 @@
  }
  function knotTip(){
    const p=task.path;
-   if(p.fresh)return '손길 +'+p.rows.length+'! 파란 리본 칸에서 같은 조각 셋을 맞춰요.';
+   if(p.fresh)return '손길 +'+p.rows.length+'! '+pathRule(p);
+   if(p.kind==='bell')return p.moved?'종이 옮겨 갔어요. 바로 옆 칸을 노려요!':
+     p.cells.length>1?'종 바로 옆에서 맞춰도 딸랑! 여러 종을 울려요.':pathRule(p);
+   if(p.kind==='bloom')return p.moved?'새로 빛나는 분홍 세로줄에 꽃을 피워요!':
+     new Set(p.cells.map(i=>i%N)).size>1?'가로로 길게 맞춰 여러 꽃을 함께 피워요!':pathRule(p);
    if(p.moved)return '리본이 옮겨 갔어요. 새로 빛나는 칸에서 맞춰요!';
    if(p.cells.length>1)return '리본을 한꺼번에 풀 수 있어요. 어느 줄일까요?';
    if(p.cleared&&task.stage.post.n===0)return ['','줄이 팽팽해졌어. 리본 하나 더 풀어 줄래?','두레박이 보여! 조금만 더 당겨 줘.','마지막 리본이야! 안에서 뭔가 반짝여.'][p.cleared];
@@ -398,13 +413,15 @@
    if(!p?.active)return;
    let row=$('knotMarks');
    if(!row){
-     row=document.createElement('div');row.id='knotMarks';row.setAttribute('aria-hidden','true');
+     row=document.createElement('div');row.id='knotMarks';row.className=p.kind;row.setAttribute('aria-hidden','true');
      $('board').append(row);
    }
    const sig=p.cleared+':'+p.cells.join(',');
    if(row.dataset.at===sig)return;
    row.dataset.at=sig;
-   row.innerHTML=p.cells.map(i=>'<i style="left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%"><u></u></i>').join('');
+   const rain=p.kind==='bloom'?[...new Set(p.cells.map(i=>i%N))]
+     .map(x=>'<b style="left:'+x*100/N+'%"></b>').join(''):'';
+   row.innerHTML=p.cells.map(i=>'<i style="left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%"><u></u></i>').join('')+rain;
  }
  // A freed ribbon flies to the letter once, even across a long cascade.
  function releaseKnots(step){
@@ -412,13 +429,13 @@
    if(!marks)return;
    task.path.cells.forEach((cell,index)=>{
      const mark=marks[index];
-     if(!mark||mark.style.visibility||!step.removed.includes(cell)&&!step.made.includes(cell))return;
+     if(!mark||mark.style.visibility||!reached(task.path,cell,step))return;
      mark.style.visibility='hidden';
      if(calm.matches)return;
      const end=$('trailGoals').querySelector('.knotIcon')?.getBoundingClientRect();
      if(!end)return;
      const rect=mark.firstChild.getBoundingClientRect(),tag=document.createElement('i');
-     tag.className='knotIcon';
+     tag.className='knotIcon '+task.path.kind;
      tag.style.cssText='position:absolute;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px';
      layer().append(tag);
      const dx=end.left-rect.left+(end.width-rect.width)/2,dy=end.top-rect.top+(end.height-rect.height)/2;
@@ -428,7 +445,7 @@
  }
  function goalHTML(){
    const p=task.path;
-   if(p?.active)return '<span class="questCount knotGoal'+(taskWon(task)?' met':'')+'"><i class="knotIcon"></i><span>'+knotAction()+'</span><b>'+p.cleared+'/'+p.total+'</b></span>';
+   if(p?.active)return '<span class="questCount knotGoal '+p.kind+(taskWon(task)?' met':'')+'"><i class="knotIcon '+p.kind+'"></i><span>'+knotAction()+'</span><b>'+p.cleared+'/'+p.total+'</b></span>';
    return task.stage.goals.map(([k,label,n])=>
      '<span class="questCount'+(!task.left[k]?' met':'')+'">'+taskIcon(k)+
      '<span>'+(k==='powers'?'제작':k==='boom'?'발동':label)+'</span><b>'+
@@ -614,7 +631,7 @@
  // when several goals are cleared in a different order by the same combo.
  function friendHint(){
    const left=task.left;
-   if(task.path?.active)return '파란 리본 칸에서 조각을 맞춰 줘. 어려우면 드림이한테 힌트를 부탁해!';
+   if(task.path?.active)return pathRule(task.path)+' 드림이에게 힌트를 부탁해 봐요!';
    if(left.whale)return '고래가 있는 칸을 톡 건드려 봐. 특수 조각이면 하트가 두 개야!';
    if(left.clouds)return '구름 위에서 조각을 맞춰 줘. 놓치면 점선 칸으로 번져!';
    if(left.rockets)return '빨간 폭죽 하나만 터뜨려도 이웃 폭죽까지 불이 옮겨붙어!';
@@ -651,8 +668,18 @@
    home.textContent=well?'마을에 우물 짓기':'마을로';
    if(stars&&last)home.remove();
    else actions.append(home);
+   const next=stars&&!last&&opts.preview?.(info.n+1);
+   if(next){
+     const from=next.arrival?'새로 온 편지 · '+next.island:'다음 편지';
+     const body=next.choice?'드림이의 답장에 따라 길이 달라져요.':
+       next.request+'<strong>'+next.goal+'</strong>';
+     const icon=next.name===letter.name&&!next.arrival?next.art||'goods2':next.face;
+     page.insertAdjacentHTML('beforeend','<div class="nextLetter">'+opts.img(icon)+
+       '<div><b>'+from+' · '+next.name+'</b>'+body+'</div></div>');
+   }
+   const go=next?(next.choice?'답장 고르기':next.arrival?'새 섬에서 계속하기':'다음 퍼즐 바로 시작'):scene.next;
    actions.insertAdjacentHTML('beforeend',stars?
-     '<button class="big berry" data-work="next">'+scene.next+' ›</button>':
+     '<button class="big berry" data-work="next">'+go+' ›</button>':
      '<button class="big blue" data-work="retry">다시 도와주기</button>');
    page.append(actions);
    if(stars&&info.step===4){
@@ -1217,7 +1244,7 @@
  function guide(){
    if(busy||pointer)return;
    const book=document.createElement('dialog');book.id='toolGuide';
-   const ribbons=task?.path?'<div>부탁을 마치면 손길이 '+task.path.rows.length+'번 늘어요. 파란 리본 칸에서 맞추면 리본이 풀려요. 눈앞의 리본을 다 풀면 다음 리본이 나타나요.</div>':'';
+   const ribbons=task?.path?'<div>부탁을 마치면 손길이 '+task.path.rows.length+'번 늘어요. '+pathRule(task.path)+' 빛나는 곳을 모두 맞히면 다음 목표가 나타나요.</div>':'';
    if(lesson.simple){
      const how=task?'<h3>'+task.stage.goal+'</h3><div>'+task.stage.tip+'</div>'+ribbons:'';
      book.innerHTML='<h2>드림이의 퍼즐 수첩</h2>'+how+

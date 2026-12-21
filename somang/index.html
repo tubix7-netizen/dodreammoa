@@ -35,9 +35,10 @@
 <link rel="stylesheet" href="star-thread.css?v=thread1">
 <link rel="stylesheet" href="concert-stage.css?v=concert1">
 <link rel="stylesheet" href="concert.css?v=concert1">
-<link rel="stylesheet" href="first-puzzles.css?v=knots1">
+<link rel="stylesheet" href="first-puzzles.css?v=relay1">
 <link rel="stylesheet" href="pace.css?v=letters2">
 <link rel="stylesheet" href="storybook.css?v=bloom1">
+<link rel="stylesheet" href="save-slots.css?v=slots3">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -49,8 +50,10 @@
     <p class="titleLine">✦ &nbsp; 소망을 잇는 편지 &nbsp; ✦</p>
     <div class="titleButtons">
       <button class="big green" id="startPost"><img src="art/goods2.webp" alt=""><span>우물 들여다보기</span> ›</button>
-      <button class="big green" id="startResume" hidden>내 마을로</button>
-      <button class="big green" id="startNew" hidden>마을로 출발</button>
+      <div class="titleVillage">
+        <button class="big green" id="startResume" hidden>내 마을로</button>
+        <button id="slotOpen" aria-haspopup="dialog"><b>1</b><span>저장 칸</span> ▾</button>
+      </div>
       <button class="big berry" id="startFair" hidden><img src="art/goods2.webp" alt="">소망별 축제</button>
     </div>
     <button class="soundToggle" id="titleSound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
@@ -62,6 +65,7 @@
       <div class="resBar" id="resBar"></div>
       <button class="levelBadge" id="levelBadge" data-act="levels"><b id="levelNo">1</b><span id="levelName">메마른 땅</span><i><u id="levelFill"></u></i></button>
       <button hidden class="journeyBadge" data-act="post" aria-label="소망을 잇는 편지"><span>★</span> 퍼즐 <b id="starCount">0</b></button>
+      <button id="slotHome" data-act="slots" aria-haspopup="dialog">저장 1</button>
       <button class="iconBtn" data-act="settings" aria-label="설정">⚙️</button>
     </header>
     <div id="mapArea">
@@ -107,6 +111,7 @@
     </footer>
   </section>
 
+  <aside id="saveNotice" role="alert" hidden><span></span><button></button></aside>
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status"></div>
 </main>
@@ -134,10 +139,10 @@
 <script src="keepsakes-2.js?v=thread1"></script>
 <script src="keepsakes-3.js?v=thread1"></script>
 <script src="story-moments.js?v=letters2"></script>
-<script src="island-post.js?v=knots1"></script>
+<script src="island-post.js?v=relay1"></script>
 <script src="sky-art.js?v=wish1"></script>
 <script src="blueprints.js?v=letters2"></script>
-<script src="haven-work.js?v=knots1"></script>
+<script src="haven-work.js?v=relay1"></script>
 <script src="haven-hero.js?v=bloom1"></script>
 <script src="garden.js?v=1"></script>
 <script src="market.js?v=fair1"></script>
@@ -146,6 +151,7 @@
 <script src="moon-market.js?v=fair1"></script>
 <script src="starflight.js?v=fair1"></script>
 <script src="festival.js?v=letters2"></script>
-<script src="haven.js?v=letters2"></script>
+<script src="save-slots.js?v=slots3"></script>
+<script src="haven.js?v=slots3"></script>
 </body>
 </html>

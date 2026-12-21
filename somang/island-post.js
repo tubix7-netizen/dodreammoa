@@ -171,7 +171,20 @@
      const stage=make();if(!stage)return ending();
      goWork(stage.res,stage.id,stage);
    }
-   return {link,open,album,card,start,choose,ending};
+   // Preview the saved cursor, never the last branch of the previous island.
+   // A choice and the book ending always open their full page first.
+   function preview(n){
+     if(n!==p.cleared||needsEnd())return null;
+     const stage=make(),scene=StoryMoments.at(n,stage.post.branch);
+     if(n%5===2)return {face:scene.face,name:scene.name,choice:true};
+     return {face:scene.face,name:scene.name,island:scene.island,art:scene.art,
+       request:scene.request,goal:mission(stage),arrival:n%5===0};
+   }
+   function proceed(n){
+     if(n!==p.cleared||needsEnd()||n%5===2)return false;
+     start(n);return true;
+   }
+   return {link,open,album,card,start,choose,ending,preview,proceed};
  }
  globalThis.IslandPost=Object.freeze({init,current,record,create});
 })();

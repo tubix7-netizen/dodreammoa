@@ -116,6 +116,30 @@ function follow(choice){
     }
     IslandPost.record(S,stage,{won:true,remaining:2,stars:2});
     assert.equal(S.market.coins,coins+stage.post.reward);
+    const wonStage=stage,pending=n+1;
+    const next=post.preview(pending);
+    const auto=pending%5!==2&&pending!==Campaign.length;
+    assert(!post.preview(n)&&!post.proceed(n),'A stale result opened another board');
+    if(pending===Campaign.length)assert.equal(next,null);
+    else{
+      const sender=StoryMoments.at(pending,S.post.branch);
+      assert.equal(next.name,sender.name);
+      assert.equal(next.face,sender.face);
+      if(auto){
+        assert.equal(next.arrival,step===4);
+        assert.equal(next.request,sender.request);
+      }else assert(next.choice&&!next.goal&&!next.request);
+    }
+    stage=null;
+    assert.equal(post.proceed(pending),auto);
+    if(auto){
+      assert.equal(stage.post.n,pending);
+      assert.equal(stage.post.branch,pending%5<2?0:branch);
+      assert(clean(next.goal).includes(stage.goal));
+    }else assert.equal(stage,null,'Do not skip an answer or the ending');
+    IslandPost.record(S,wonStage,{won:true,remaining:2,stars:2});
+    assert.equal(S.post.cleared,pending);
+    assert.equal(S.market.coins,coins+wonStage.post.reward);
     if(step!==4||n+1===Campaign.length)assert.equal(moment.next,StoryMoments.home(S.post));
     else assert(moment.next.startsWith(Campaign.read(chapter+1,0,0).island));
     if(step===4){
@@ -131,4 +155,4 @@ function follow(choice){
 }
 follow(0);
 follow(1);
-console.log('Rendered all 1,080 story scenes and 65 endless scenes along both routes, including resumes, postcards and ending.');
+console.log('Rendered all 1,080 story scenes and 65 endless scenes along both routes, including direct play, choices, duplicate rewards, resumes, postcards and ending.');

@@ -96,3 +96,52 @@
 #work #trailGoals .knotGoal span{overflow:hidden;text-overflow:ellipsis}
 @keyframes ribbonLight{from{filter:brightness(1)}to{filter:brightness(1.22) drop-shadow(0 0 .32em #6dcfff)}}
 @media(prefers-reduced-motion:reduce){#knotMarks i{animation:none}}
+
+/* The next sender hands over their request on this very page. */
+.storyTally .nextLetter{
+ display:flex;align-items:center;gap:.55em;padding:.57em .75em;margin:.6em 0;
+ border-radius:1.04em;text-align:left;background:linear-gradient(#effaff,#dcf4ff);
+ box-shadow:inset 0 0 0 .1em #9cdcfa;color:#264762;font-size:.93em;font-weight:750;line-height:1.45;
+}
+.nextLetter>img{width:3.4em;height:3.4em;object-fit:contain;flex:none}
+.nextLetter b,.nextLetter strong{display:block;color:#1b657f;font-size:.94em;font-weight:950}
+.nextLetter strong{margin-top:.24em;display:flex;flex-wrap:wrap;align-items:center;gap:.3em;color:#704489}
+.nextLetter strong img,.nextLetter strong i{height:1.45em;width:1.45em;object-fit:contain}
+#work .storyActions [data-work=next]{background:linear-gradient(#39bc99,#008457);box-shadow:inset 0 .14em #b0ffb8,0 .2em #136344;text-shadow:0 .09em #195a35}
+@media(orientation:landscape) and (max-height:440px){
+ #work .storyTally .nextLetter{padding:.35em .6em;line-height:1.28;margin:.37em 0}
+ #work .storyTally .storyActions{position:sticky;bottom:0;padding:.18em 0 .4em;background:#fff9e8;border-radius:1em;z-index:1}
+ #work .storyTally .stars i{width:1.5em;height:1.5em}
+}
+
+/* The bell responds on the four sides, and a flower drinks from its
+   entire glowing column. Neither overlay intercepts a drag. */
+#knotMarks.bell i{
+ border-radius:50%;background:#ffbc3029;
+ box-shadow:inset 0 0 0 .17em #fffdd9,inset 0 0 0 .33em #ffb438,inset 0 0 .84em .25em #ffb438;
+}
+#knotMarks.bell i:after{
+ content:'';position:absolute;inset:-5%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 50% 5%,#fff9b8 4%,transparent 6%),
+ radial-gradient(circle at 95% 50%,#fff9b8 4%,transparent 6%),
+ radial-gradient(circle at 50% 95%,#fff9b8 4%,transparent 6%),
+ radial-gradient(circle at 5% 50%,#fff9b8 4%,transparent 6%);
+}
+#knotMarks.bell u,.knotIcon.bell{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke='%23fffada' stroke-width='3' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='8' r='5' fill='%23ff8231'/%3E%3Ccircle cx='24' cy='39' r='6' fill='%23fc7318'/%3E%3Cpath fill='%23ffbf1d' d='M5 36 Q10 31 10 25Q10 10 24 9Q38 10 38 25 Q38 31 43 36Z'/%3E%3C/g%3E%3Cpath stroke='%23f0781b' d='M10 31H38' stroke-width='4'/%3E%3Cpath stroke='%23fffed6' stroke-linecap='round' stroke-width='4' fill='none' d='M16 24Q16 18 21 16'/%3E%3C/svg%3E");
+ aspect-ratio:1;filter:drop-shadow(0 .11em .07em #793517);
+}
+#knotMarks.bloom i{
+ background:#ffb9dd24;border-radius:45% 16%;
+ box-shadow:inset 0 0 0 .17em #fff4ae,inset 0 0 0 .33em #fe77b9,inset 0 0 .84em .25em #ff6ead;
+}
+#knotMarks.bloom b{
+ position:absolute;top:0;bottom:0;width:14.285714%;border-radius:.8em;pointer-events:none;
+ background:linear-gradient(90deg,#ff71c077,transparent 27% 73%,#ff71c077);
+ box-shadow:inset 0 0 .62em .17em #ff4e9f,inset 0 0 0 .14em #ffb5e7;
+}
+#knotMarks.bloom u,.knotIcon.bloom{
+ aspect-ratio:1;background-color:#fffdeb;background-image:url('art/gem-flower.webp');border-radius:50%;filter:drop-shadow(0 .11em .07em #7c1449)
+}
+#work #trailGoals .knotGoal.bell{background:linear-gradient(#c3620c,#98451b)}
+#work #trailGoals .knotGoal.bloom{background:linear-gradient(#d44283,#9c2769)}

@@ -80,3 +80,23 @@ for(let i=0;i<100;i++){
   assert(W.taskWon(task));
 }
 console.log('Two tutorial chapters, both branches, tool unlocks, returning saves and 100 five-swap openings and pin and hammer ribbons passed.');
+
+// A cross-shaped bell cannot be rung diagonally or by wrapping over a row.
+// A blossom can be watered anywhere in its column. One cascade still only
+// releases the current group, and a pin without an explosion cannot score.
+const grid=Puzzle.create(6);
+for(const [n,kind,cell,hit,miss] of [[2,'bell',24,23,16],[2,'bell',20,27,21],
+  [3,'ribbon',24,24,17],[4,'bloom',45,3,44]]){
+  const task=W.newTask(W.storyStage(make(n)),grid);
+  for(const k in task.left)task.left[k]=0;
+  const p=task.path;assert.equal(p.kind,kind);
+  p.active=true;p.row=1;p.cells=[cell];p.rows[0]=1;p.total=p.rows.reduce((a,b)=>a+b);
+  const wrong=structuredClone(task);
+  W.finishAction(wrong,grid,{steps:[{removed:[miss],made:[]}]},HavenData.RES);
+  assert.equal(wrong.path.cleared,0);
+  const hitStep={removed:[],made:[hit]};
+  W.finishAction(task,grid,{steps:[hitStep,hitStep]},HavenData.RES);
+  assert.equal(p.cleared,1);assert.equal(p.row,2);
+  assert(!W.taskWon(task));
+}
+console.log('Ribbons, bell neighbours, flower columns and cascade boundaries passed.');
