@@ -1371,7 +1371,7 @@ console.log('all combat checks passed');
         const b=BL[G.home],door=[];
         for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){
           const k=I(x,y);
-          if(st[k]===DOOR||st[k]===DOORO)door.push(k)
+          if((x===b.x0||x===b.x1||y===b.y0||y===b.y1)&&(st[k]===DOOR||st[k]===DOORO))door.push(k)
         }
         assert(door.length);
         const k=door[0],outside=[k+1,k-1,k+MW,k-MW].find(j=>bid[j]<0&&!solid(j));
