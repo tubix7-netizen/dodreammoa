@@ -6,13 +6,230 @@
  'use strict';
  const SHEET='art/trot.webp?v=2',COLS=10,ROWS=7;
  const ROW={s:0,se:1,e:2,ne:3,n:4,rest:5,hello:6};
- const SPEED=34;            // % of map height per second
- const TOP=14,BOTTOM=86;
- // The rivers can only be crossed on the four bridges.
- const BRIDGES=[{x0:22,x1:30,y0:32.5,y1:37.5,side:'w'},{x0:22,x1:30,y0:62.5,y1:67.5,side:'w'},
-   {x0:70,x1:78,y0:32.5,y1:37.5,side:'e'},{x0:70,x1:78,y0:62.5,y1:67.5,side:'e'}];
- const BANK={w:{x0:2,x1:22.5,lv:4},c:{x0:29.5,x1:70.5,lv:1},e:{x0:77.5,x1:98,lv:6}};
+ // Distances are measured in hundredths of the map height. At 2:1 a
+ // horizontal percentage is twice as long as a vertical percentage.
+ const SPEED=23.5,TOP=9,BOTTOM=94,LEFT=2,RIGHT=98;
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
+ const clamp=(a,v,b)=>Math.max(a,Math.min(b,v));
+ const dist=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);
+ const open=(side,level)=>side==='w'?level>=4:side==='e'?level>=6:true;
+ function water(x,y){
+   const {w,e}=TownPlan.bank(y);
+   return x>w[0]&&x<w[1]?'w':x>e[0]&&x<e[1]?'e':null;
+ }
+ function region(x,y){
+   const {w,e}=TownPlan.bank(clamp(TOP,y,BOTTOM));
+   return x<(w[0]+w[1])/2?'w':x>(e[0]+e[1])/2?'e':'c';
+ }
+ function onBridge(side,y){
+   return TownPlan.bridges.some(b=>b.side===side&&Math.abs(b.y-y)<=b.h);
+ }
+ // The art and navigation share the same curves. Taps prefer lanes, but
+ // Dream can take short cuts on dry land, including by joystick or keys.
+ const W=201,SIZE=W*101,cell=(x,y)=>Math.round(x*2)+Math.round(y)*W;
+ const point=i=>({x:(i%W)*.5,y:Math.floor(i/W)});
+ let terrain=null,cached=null;
+ function laneCosts(){
+   const costs=new Float32Array(SIZE).fill(1.84);
+   for(const road of TownPlan.roads){
+     for(let j=1;j<road.length;j++){
+       const x=road[j-1][0]*2,y=road[j-1][1],dx=road[j][0]*2-x,dy=road[j][1]-y;
+       const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)*1.5));
+       for(let k=0;k<=count;k++){
+         const cx=x+dx*k/count,cy=y+dy*k/count;
+         for(let v=Math.max(0,Math.ceil(cy-5));v<=Math.min(100,cy+5);v++){
+           for(let u=Math.max(0,Math.ceil(cx-5));u<=Math.min(200,cx+5);u++){
+             const i=v*W+u,d=Math.sqrt((cx-u)**2+(cy-v)**2);
+             costs[i]=Math.min(costs[i],1+Math.max(0,d-1.4)*.235);
+           }
+         }
+       }
+     }
+   }
+   return costs;
+ }
+ function navigation(level){
+   const blocks=TownPlan.blocks();
+   if(cached?.level===level&&cached.blocks===blocks)return cached;
+   const key=JSON.stringify([level,blocks]);
+   if(cached?.key===key){cached.blocks=blocks;return cached}
+   const costs=terrain||(terrain=laneCosts());
+   const free=new Uint8Array(SIZE);
+   function ground(x,y,{w,e},pad=0){
+     if(x<LEFT||x>RIGHT||y<TOP||y>BOTTOM)return false;
+     if(x<w[1]+pad)return level>=4&&(x<=w[0]-pad||onBridge('w',y));
+     if(x>e[0]-pad)return level>=6&&(x>=e[1]+pad||onBridge('e',y));
+     return true;
+   }
+   function walkable(x,y){
+     if(!ground(x,y,TownPlan.bank(y)))return false;
+     for(const b of blocks){
+       if(Math.abs(x-b.x)<b.rx&&Math.abs(y-b.y)<b.ry&&((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2<1)return false;
+     }
+     return true;
+   }
+   // Cache the crossings and occupied footprints until a house moves,
+   // a bridge opens or the player changes save slots.
+   for(let v=TOP;v<=BOTTOM;v++){
+     const bank=TownPlan.bank(v);
+     for(let u=LEFT*2;u<=RIGHT*2;u++)free[v*W+u]=ground(u/2,v,bank,.08)?1:0;
+   }
+   for(const b of blocks){
+     const rx=b.rx+.065,ry=b.ry+.13;
+     for(let v=Math.max(TOP,Math.ceil(b.y-ry));v<=Math.min(BOTTOM,b.y+ry);v++){
+       const span=rx*Math.sqrt(Math.max(0,1-((v-b.y)/ry)**2));
+       for(let u=Math.max(LEFT*2,Math.ceil((b.x-span)*2));u<=Math.min(RIGHT*2,(b.x+span)*2);u++)free[v*W+u]=0;
+     }
+   }
+   function settle(px,py){
+     const x=clamp(LEFT,px,RIGHT),y=clamp(TOP,py,BOTTOM);
+     if(walkable(x,y))return {x,y};
+     let best=Infinity,at=-1;
+     for(let v=TOP;v<=BOTTOM;v++){
+       const dy=(v-y)**2;
+       if(dy>=best)continue;
+       for(let u=LEFT*2;u<=RIGHT*2;u++){
+         const i=v*W+u,d=dy+(u-2*x)**2;
+         if(free[i]&&d<best){at=i;best=d}
+       }
+     }
+     return at<0?TownPlan.start:point(at);
+   }
+   // At each bridge edge the bank test changes abruptly. Check the dry
+   // side exactly, including crossings shorter than a single sample.
+   const edges=TownPlan.bridges.flatMap(b=>[b.y-b.h-.00001,b.y+b.h+.00001])
+     .map(y=>({y,bank:TownPlan.bank(y)}));
+   const banks=Array.from({length:1001},(_,i)=>TownPlan.bank(i/10));
+   const westMin=Math.min(...banks.map(b=>b.w[0]))-.2,westMax=Math.max(...banks.map(b=>b.w[1]))+.2;
+   const eastMin=Math.min(...banks.map(b=>b.e[0]))-.2,eastMax=Math.max(...banks.map(b=>b.e[1]))+.2;
+   // Before replacing grid steps with a smooth chord, check continuous
+   // ellipse intersections and sample the river edges along the chord.
+   function lineCost(a,b){
+     const dx=b.x-a.x,dy=b.y-a.y,d=dist(a,b);
+     if(!d)return 0;
+     for(const r of blocks){
+       if(Math.min(a.x,b.x)>r.x+r.rx||Math.max(a.x,b.x)<r.x-r.rx||
+          Math.min(a.y,b.y)>r.y+r.ry||Math.max(a.y,b.y)<r.y-r.ry)continue;
+       const sx=(a.x-r.x)/r.rx,sy=(a.y-r.y)/r.ry,vx=dx/r.rx,vy=dy/r.ry;
+       const t=clamp(0,-(sx*vx+sy*vy)/(vx*vx+vy*vy),1);
+       if((sx+vx*t)**2+(sy+vy*t)**2<1)return Infinity;
+     }
+     const min=Math.min(a.x,b.x),max=Math.max(a.x,b.x);
+     const nearWater=(max>westMin&&min<westMax)||(max>eastMin&&min<eastMax);
+     if(nearWater&&dy){
+       for(const edge of edges){
+         const t=(edge.y-a.y)/dy;
+         if(t>0&&t<1&&!ground(a.x+dx*t,edge.y,edge.bank))return Infinity;
+       }
+     }
+     const n=Math.ceil(d*(nearWater?5:2));
+     let total=0;
+     for(let k=1;k<=n;k++){
+       const x=a.x+dx*k/n,y=a.y+dy*k/n;
+       if(nearWater&&!ground(x,y,banks[Math.round(y*10)],.045)&&
+          !ground(x,y,TownPlan.bank(y),k<n ? .002 : 0))return Infinity;
+       total+=costs[cell(x,y)];
+     }
+     return d*total/n;
+   }
+   function anchor(p){
+     const i=cell(p.x,p.y);
+     if(free[i]&&isFinite(lineCost(p,point(i))))return i;
+     let at=-1,best=Infinity;
+     for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){
+       const j=i+u+v*W;
+       if(!free[j])continue;
+       const q=point(j),d=dist(p,q);
+       if(d<best&&isFinite(lineCost(p,q))){best=d;at=j}
+     }
+     return at;
+   }
+   // One reusable A* queue shared by Dream and the village walkers.
+   const prev=new Int32Array(SIZE),g=new Float64Array(SIZE),f=new Float64Array(SIZE);
+   const heap=new Int32Array(SIZE),pos=new Int32Array(SIZE);
+   const steps=[-1,1,-W,W,-W-1,-W+1,W-1,W+1];
+   function path(start,goal){
+     if(start===goal)return [point(start)];
+     const gx=goal%W,gy=Math.floor(goal/W);
+     let length=0;
+     function push(i){
+       const dx=Math.abs(i%W-gx),dy=Math.abs(Math.floor(i/W)-gy);
+       f[i]=g[i]+Math.max(dx,dy)+(Math.SQRT2-1)*Math.min(dx,dy);
+       let j=pos[i]<0?length++:pos[i];
+       while(j>0){
+         const k=(j-1)>>1;
+         if(f[heap[k]]<=f[i])break;
+         heap[j]=heap[k];pos[heap[j]]=j;j=k;
+       }
+       heap[j]=i;pos[i]=j;
+     }
+     function pop(){
+       const first=heap[0],last=heap[--length];
+       pos[first]=-2;
+       if(length){
+         let j=0;
+         while(j*2+1<length){
+           let k=j*2+1;
+           if(k+1<length&&f[heap[k+1]]<f[heap[k]])k++;
+           if(f[last]<=f[heap[k]])break;
+           heap[j]=heap[k];pos[heap[j]]=j;j=k;
+         }
+         heap[j]=last;pos[last]=j;
+       }
+       return first;
+     }
+     pos.fill(-1);g[start]=0;push(start);
+     while(length){
+       const i=pop();
+       if(i===goal){
+         const points=[point(i)];
+         for(let j=i;j!==start;){j=prev[j];points.push(point(j))}
+         return points.reverse();
+       }
+       for(let k=0;k<steps.length;k++){
+         const j=i+steps[k];
+         if(!free[j]||pos[j]===-2)continue;
+         if(k>=4){
+           const h=k%2?1:-1;
+           if(!free[i+h]||!free[j-h])continue;
+         }
+         const score=g[i]+(costs[i]+costs[j])*(k>=4?Math.SQRT1_2:.5);
+         if(pos[j]>=0&&score>=g[j])continue;
+         prev[j]=i;g[j]=score;push(j);
+       }
+     }
+     return [];
+   }
+   function route(from,to){
+     const a=settle(from.x,from.y),b=settle(to.x,to.y);
+     if(dist(a,b)<11&&isFinite(lineCost(a,b)))return [a,b];
+     const s=anchor(a),t=anchor(b);
+     if(s<0||t<0)return [];
+     const grid=path(s,t);
+     if(!grid.length)return [];
+     const chain=[a,...grid,b],result=[a],lengths=[0];
+     for(let i=1;i<chain.length;i++){
+       const p=chain[i-1],q=chain[i];
+       lengths.push(lengths[i-1]+dist(p,q)*(costs[cell(p.x,p.y)]+costs[cell(q.x,q.y)])*.5);
+     }
+     for(let i=0;i<chain.length-1;){
+       // Shorten long runs of grid steps without cutting across a shop
+       // or replacing an appealing lane with a long diagonal over grass.
+       let lo=i,hi=Math.min(chain.length,i+49),j=hi-1;
+       while(hi-lo>1){
+         const straight=lineCost(chain[i],chain[j]);
+         if(Number.isFinite(straight)&&(straight<=(lengths[j]-lengths[i])*1.025+.32||j===i+1))lo=j;
+         else hi=j;
+         j=(lo+hi)>>1;
+       }
+       if(lo===i)return [];
+       i=lo;
+       if(dist(result[result.length-1],chain[i])>1e-6||i===chain.length-1)result.push(chain[i]);
+     }
+     return result;
+   }
+   return cached={key,level,blocks,route,settle,walkable};
+ }
 
  function create(o){
    const map=o.map,wrap=o.wrap;
@@ -25,56 +242,34 @@
    const stick=document.createElement('div');stick.className='stick';stick.hidden=true;stick.innerHTML='<i></i>';
    document.body.append(stick);
 
-   let x=50,y=64,face=1,row=ROW.rest,phase=0,path=[],done=null,pose=null,poseT=0,last=0,raf=0,idleT=0;
-   let visitToken=0,joy=null,keys={},blockedT=0,tickT=0,camX=null;
+   let x=TownPlan.start.x,y=TownPlan.start.y,face=1,row=ROW.rest,phase=0,path=[],done=null,pose=null,poseT=0,last=0,raf=0,idleT=0;
+   let visitToken=0,joy=null,keys={},blockedT=0,tickT=0;
    // Drumming: each tap on the map is a stroke; the sheet's mallets land on
    // cells 0 and 6, so a stroke plays half of the twelve-frame cycle.
    let drumming=false,strokeT=0,half=0,strokes=0,lastStroke=0;
 
-   const open=side=>o.level()>=BANK[side].lv;
-   const region=px=>px<26?'w':px>74?'e':'c';
-   function walkable(px,py){
-     if(py<TOP||py>BOTTOM)return false;
-     for(const k in BANK){const b=BANK[k];if(px>=b.x0&&px<=b.x1)return open(k)}
-     for(const b of BRIDGES)if(px>=b.x0&&px<=b.x1&&py>=b.y0&&py<=b.y1)return open(b.side);
-     return false;
-   }
-   // Pull a point onto ground Dream may stand on, on the bank it lies in.
-   function settle(px,py){
-     py=Math.max(TOP,Math.min(BOTTOM,py));
-     let k=region(px);if(!open(k))k='c';
-     const b=BANK[k];
-     return {x:Math.max(b.x0,Math.min(b.x1,px)),y:py,bank:k};
-   }
-   const dist=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);
-   // Waypoints from here to there, crossing on whichever bridges are shorter.
-   function route(to){
-     const from={x,y},a=region(x),t=settle(to.x,to.y),b=t.bank;
-     if(a===b)return [t];
-     const hops=a==='c'?[b]:b==='c'?[a]:[a,b];
-     let best=null;
-     const ys=[35,65];
-     for(const y1 of ys)for(const y2 of (hops.length>1?ys:[0])){
-       const pts=[];let at=a;
-       hops.forEach((side,j)=>{
-         const yy=j?y2:y1,inner=side==='w'?31:69,outer=side==='w'?21:79;
-         if(at==='c'){pts.push({x:inner,y:yy},{x:outer,y:yy});at=side}
-         else{pts.push({x:outer,y:yy},{x:inner,y:yy});at='c'}
-       });
-       pts.push(t);
-       let len=0,p=from;for(const q of pts){len+=dist(p,q);p=q}
-       if(!best||len<best.len)best={pts,len};
-     }
-     return best.pts;
-   }
-
    // ------------------------------------------------------------ drawing
+   let drawnX,drawnY,drawnFace,drawnCell,facades=[];
    function frame(r,f){
+     const next=r*COLS+f;if(next===drawnCell)return;drawnCell=next;
      spr.style.backgroundPosition=(f*100/(COLS-1))+'% '+(r*100/(ROWS-1))+'%';
    }
+   function revealDream(){
+     for(const lot of facades){
+       const dy=lot.y-y;
+       const behind=dy>.5&&dy<lot.h&&Math.abs(x-lot.x)<lot.r;
+       if(behind!==lot.shaded){
+         lot.node.classList.toggle('behindDream',behind);
+         lot.shaded=behind;
+       }
+     }
+   }
    function draw(){
-     el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y*10)+5;
-     spr.style.setProperty('--face',face);
+     if(x!==drawnX||y!==drawnY){
+       el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y*10)+5;
+       drawnX=x;drawnY=y;revealDream();
+     }
+     if(face!==drawnFace){spr.style.setProperty('--face',face);drawnFace=face}
    }
    // Measure the trail on the ground. Sliding the camera, holding the stick
    // against a bank and standing still should never grow flowers.
@@ -85,15 +280,15 @@
      const dx=(x-px)*2,dy=y-py,step=Math.hypot(dx,dy);
      if(step===0||step>5)return;
      travel+=step;
-     if(travel<4.6)return;
-     travel%=4.6;
-     const index=foot%12,side=(foot++%2?1:-1)*1.1;
+     if(travel<3.1)return;
+     travel%=3.1;
+     const index=foot%12,side=(foot++%2?1:-1)*.8;
      let bud=buds[index];
      if(!bud){
        bud=document.createElement('i');bud.setAttribute('aria-hidden','true');
        map.append(bud);buds[index]=bud;
      }
-     const bridge=(px>BANK.w.x1&&px<BANK.c.x0)||(px>BANK.c.x1&&px<BANK.e.x0);
+     const bridge=water(px,py);
      const sparkle=bridge||map.dataset.season==='3';
      bud.className='wishStep '+(sparkle?'starStep':'petalStep');
      bud.style.left=(px-side*dy/(2*step))+'%';
@@ -112,40 +307,85 @@
      return [ROW.e,ROW.se,ROW.s,ROW.se,ROW.e,ROW.ne,ROW.n,ROW.ne][s];
    }
 
+   let nav=navigation(o.level()),escape=null;
+   const settle=(px,py)=>nav.settle(px,py);
+   function refresh(){
+     // The lot elements are replaced during village renders. Cache their
+     // anchors here so walking never has to measure a DOM rectangle.
+     facades=Array.from(map.querySelectorAll('.lot.built'),node=>{
+       const cls=node.classList,p=TownPlan.places[+node.dataset.i];
+       const w=cls.contains('tree')?8.1:cls.contains('landmark')?6.9:cls.contains('small')?3.1:5.5;
+       return {node,x:p.x,y:p.y,r:w*.47+.55,h:w*1.7,shaded:cls.contains('behindDream')};
+     });
+     revealDream();refreshNavigation();
+   }
+   function refreshNavigation(){
+     const current=navigation(o.level());
+     if(current===nav)return;
+     nav=current;
+     // If a new house occupies the point under Dream, walk out to its
+     // nearest edge instead of snapping the sprite across the map.
+     escape=nav.walkable(x,y)?null:settle(x,y);
+     if(path.length){
+       const end=path[path.length-1];
+       path=nav.route({x,y},end).slice(1);
+       if(!path.length){done=null;mark.classList.remove('on')}
+     }
+   }
+   function steer(ux,uy,step,dt){
+     // Small substeps keep narrow embankments solid even at 20 fps.
+     const oldX=x,oldY=y,n=Math.max(1,Math.ceil(step/.35));
+     const dx=ux*step/(2*n),dy=uy*step/n;
+     for(let j=0;j<n;j++){
+       if(nav.walkable(x+dx,y+dy)){x+=dx;y+=dy}
+       else if(dx&&nav.walkable(x+dx,y))x+=dx;
+       else if(dy&&nav.walkable(x,y+dy))y+=dy;
+       else break;
+     }
+     if(x!==oldX||y!==oldY){blockedT=0;return}
+     const side=water(x+dx,y+dy);
+     if(!side||open(side,o.level()))return;
+     blockedT+=dt;
+     if(blockedT>.5){blockedT=-4;o.blocked?.(side)}
+   }
    // ------------------------------------------------------------ loop
    function tick(now){
      raf=0;
      const dt=Math.min(.05,last?(now-last)/1000:0);last=now;
      if(!o.visible()){last=0;setTimeout(()=>{if(!raf)raf=requestAnimationFrame(tick)},300);return}
      const px=x,py=y;
-     let ux=0,uy=0,speed=SPEED;
+     let speed=SPEED;
      const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
      const pad=joy&&joy.on?joy:kx||ky?{vx:kx,vy:ky}:null;
-     if(pad&&!o.frozen()){
-       path=[];done=null;mark.classList.remove('on');
-       const m=Math.hypot(pad.vx,pad.vy);
-       if(m>.12){
-         ux=pad.vx/Math.max(1,m);uy=pad.vy/Math.max(1,m);
-         speed=SPEED*(.4+.65*Math.min(1,m));
-         const nx=x+ux*speed*dt/2,ny=y+uy*speed*dt;
-         if(walkable(nx,ny)){x=nx;y=ny;blockedT=0}
-         else if(walkable(nx,y)){x=nx}
-         else if(walkable(x,ny)){y=ny}
-         else{
-           blockedT+=dt;
-           if(blockedT>.5){blockedT=-4;const side=x<50?'w':'e';if(!open(side))o.blocked?.(side)}
+     if(!o.frozen()){
+       if(escape){
+         const f=Math.min(1,dt*SPEED/Math.max(1e-8,dist({x,y},escape)));
+         x+=(escape.x-x)*f;y+=(escape.y-y)*f;
+         if(f===1)escape=null;
+       }else if(pad){
+         path=[];done=null;mark.classList.remove('on');
+         const m=Math.hypot(pad.vx,pad.vy);
+         if(m>.12){
+           const scale=1/Math.max(1,m);
+           speed=SPEED*(.4+.65*Math.min(1,m));
+           steer(pad.vx*scale,pad.vy*scale,speed*dt,dt);
          }
-       }
-     }else if(path.length&&!o.frozen()){
-       const t=path[0],dx=(t.x-x)*2,dy=t.y-y,d=Math.hypot(dx,dy);
-       let left=0;{let p={x,y};for(const q of path){left+=dist(p,q);p=q}}
-       speed=SPEED*(1+Math.min(1,left/90));
-       if(d<=speed*dt||d<.3){
-         x=t.x;y=t.y;path.shift();
+       }else if(path.length){
+         let left=0,p={x,y};
+         for(const q of path){left+=dist(p,q);p=q}
+         speed=SPEED*(1+Math.min(1,left/65));
+         let budget=speed*dt;
+         while(path.length){
+           const t=path[0],d=dist({x,y},t);
+           if(d>budget){
+             x+=(t.x-x)*budget/d;y+=(t.y-y)*budget/d;break;
+           }
+           x=t.x;y=t.y;path.shift();budget-=d;
+         }
          if(!path.length){mark.classList.remove('on');const f=done;done=null;if(f)f()}
-       }else{ux=dx/d;uy=dy/d;x+=ux*speed*dt/2;y+=uy*speed*dt}
+       }
      }
-     const moving=!!(ux||uy);
+     const ux=(x-px)*2,uy=y-py,moving=!!(ux||uy);
      if(px!==x||py!==y)footprints(px,py);
      else if(!moving)travel=0;
      if(drumming&&(moving||now-lastStroke>3800))drum(false);
@@ -172,31 +412,55 @@
      if(tickT>.18){tickT=0;o.tick?.(x,y,moving)}
      raf=requestAnimationFrame(tick);
    }
-   function camera(dt){
-     const W=map.clientWidth,view=wrap.clientWidth;
-     if(W<=view+2)return;
-     const goal=Math.max(0,Math.min(W-view,x/100*W-view/2));
-     if(camX==null||Math.abs(wrap.scrollLeft-camX)>2)camX=wrap.scrollLeft;
-     camX+=(goal-camX)*Math.min(1,dt*(calm.matches?60:5));
-     wrap.scrollLeft=camX;camX=wrap.scrollLeft;
+   // Follow the feet on both axes. Keep a little more of the scene visible
+   // above Dream's head and limit lag on narrow phones. Dragging only moves
+   // Dream, never the map independently.
+   let width=0,height=0,viewW=0,viewH=0,camX=null,camY=null;
+   function centre(){
+     width=map.clientWidth;height=map.clientHeight;
+     viewW=wrap.clientWidth;viewH=wrap.clientHeight;
+     camX=camY=null;camera(0);
    }
+   function camera(dt){
+     if(!width||!height||!viewW||!viewH)return;
+     const gx=clamp(0,x*width/100-viewW*.5,Math.max(0,width-viewW));
+     const gy=clamp(0,y*height/100-viewH*.56,Math.max(0,height-viewH));
+     const ease=calm.matches||camX===null?1:1-Math.exp(-dt*8);
+     const nx=clamp(gx-viewW*.18,camX===null?gx:camX+(gx-camX)*ease,gx+viewW*.18);
+     const ny=clamp(gy-viewH*.18,camY===null?gy:camY+(gy-camY)*ease,gy+viewH*.18);
+     if(camX===null||Math.round(nx)!==Math.round(camX))wrap.scrollLeft=Math.round(nx);
+     if(camY===null||Math.round(ny)!==Math.round(camY))wrap.scrollTop=Math.round(ny);
+     camX=nx;camY=ny;
+   }
+   if(typeof ResizeObserver==='function'){
+     const resize=new ResizeObserver(centre);
+     resize.observe(wrap);resize.observe(map);
+   }
+   addEventListener('resize',centre);
    function wake(){if(!raf)raf=requestAnimationFrame(tick)}
 
    // ------------------------------------------------------------ actions
    function walkTo(px,py,then){
-     visitToken++;
-     const k=region(px);if(!open(k))o.blocked?.(k);
-     path=route({x:px,y:py});done=then||null;
+     if(!Number.isFinite(px)||!Number.isFinite(py))return false;
+     refreshNavigation();
+     visitToken++;path=[];done=null;mark.classList.remove('on');
+     const k=region(px,py);
+     if(!open(k,o.level())){o.blocked?.(k);return false}
+     path=nav.route({x,y},{x:px,y:py}).slice(1);
+     if(!path.length)return false;
+     done=then||null;
      const end=path[path.length-1];
      mark.style.left=end.x+'%';mark.style.top=end.y+'%';
-     mark.classList.remove('on');void mark.offsetWidth;mark.classList.add('on');
-     wake();
+     void mark.offsetWidth;mark.classList.add('on');
+     wake();return true;
    }
-   // Walk up to something at (px,py) and stand just in front of it.
    function visit(px,py,then,greet){
-     const spot=settle(px,py+3.5);
+     refreshNavigation();
      path=[];done=null;visitToken++;
      mark.classList.remove('on');
+     const k=region(px,py);
+     if(!open(k,o.level())){o.blocked?.(k);return false}
+     const spot=settle(px,py+2.6);
      const go=()=>{
        if(greet){
          const token=visitToken;
@@ -205,8 +469,8 @@
        }
        else{hop();then&&then()}
      };
-     if(dist({x,y},spot)<5){go();return}
-     walkTo(spot.x,spot.y,go);
+     if(dist({x,y},spot)<1.4){go();return true}
+     return walkTo(spot.x,spot.y,go);
    }
    function hello(){pose='hello';poseT=performance.now()+900;o.sound?.('hello');heart();wake()}
    function hop(){spr.classList.remove('hop');void spr.offsetWidth;spr.classList.add('hop')}
@@ -238,7 +502,10 @@
      bubble.textContent=text;bubble.classList.remove('on');void bubble.offsetWidth;bubble.classList.add('on');
      clearTimeout(bubbleT);bubbleT=setTimeout(()=>bubble.classList.remove('on'),ms);
    }
-   function placeAt(px,py){const s=settle(px,py);x=s.x;y=s.y;path=[];done=null;draw();camX=null;wake()}
+   function placeAt(px,py){
+     cancelInput();refresh();
+     const s=settle(px,py);x=s.x;y=s.y;escape=null;draw();centre();wake();
+   }
 
    // ------------------------------------------------------------ input
    const R=26;  // joystick travel in px
@@ -248,7 +515,7 @@
    }
    map.addEventListener('pointerdown',e=>{
      if(joy||o.frozen()||e.button>0||e.isPrimary===false)return;
-     visitToken++;
+     visitToken++;path=[];done=null;mark.classList.remove('on');
      if(drumming&&!e.target.closest('button'))stroke();
      joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:0,vy:0,on:false,drum:drumming};
    });
@@ -278,7 +545,7 @@
      if(e.type!=='pointerup'||!o.visible()||o.frozen()||e.target.closest('button')||was.drum)return;
      const p=mapPoint(e);
      // Tapping Dream herself says hello.
-     if(Math.abs(p.x-x)<3.2&&p.y<y+1&&p.y>y-11){cheer();o.poke?.();return}
+     if(Math.abs(p.x-x)<2.0&&p.y<y+.6&&p.y>y-7.2){cheer();o.poke?.();return}
      walkTo(p.x,p.y);o.sound?.('tap');
    }
    // Keep ownership of the first contact. A release outside the map, app
@@ -299,15 +566,19 @@
    addEventListener('keydown',e=>{
      if(drumming&&(e.key===' '||e.key==='Enter')&&o.visible()&&!o.frozen()){e.preventDefault();if(!e.repeat)stroke();return}
      if(!KEYS[e.key]||!o.visible()||o.frozen()||e.target.closest?.('input,textarea'))return;
-     keys[e.key]=true;e.preventDefault();wake();
+     visitToken++;keys[e.key]=true;e.preventDefault();wake();
    });
    addEventListener('keyup',e=>{if(KEYS[e.key])keys[e.key]=false});
    addEventListener('blur',cancelInput);
    addEventListener('pagehide',cancelInput);
    document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()});
 
-   draw();frame(ROW.rest,0);wake();
-   return {cancelInput,walkTo,visit,hello,cheer,hop,heart,placeAt,drum,stroke,say,get drumming(){return drumming},get x(){return x},get y(){return y},stand:(px,py)=>settle(px,py+3.5)};
+   placeAt(x,y);frame(ROW.rest,0);
+   return {centre,refresh,settle,cancelInput,walkTo,visit,hello,cheer,hop,heart,placeAt,drum,stroke,say,get drumming(){return drumming},get x(){return x},get y(){return y},stand:(px,py)=>settle(px,py+2.6)};
  }
- globalThis.HavenHero={create};
+ globalThis.HavenHero={
+   create,
+   route:(from,to,level)=>navigation(level).route(from,to),
+   walkable:(x,y,level)=>navigation(level).walkable(x,y)
+ };
 })();

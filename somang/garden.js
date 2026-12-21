@@ -99,12 +99,13 @@
       sheet('<div class="gdBook"><h2 id="sheetTitle">' + name(source) + ' 옮기기</h2>' +
         '<p class="sub">빈터로 옮기거나 같은 크기의 자리를 맞바꿔요.</p>' +
         '<div class="gdTabs">' + tabs + '</div>' +
-        '<div class="gdStrip"><div class="gdMap"><i class="gdRange" hidden></i>' +
+        '<div class="gdStrip"><div class="gdMap"><canvas width="1200" height="600" aria-hidden="true"></canvas><i class="gdRange" hidden></i>' +
         PLACES.map(marker).join('') + '</div></div>' +
         '<div class="gdKey"><span>지금 자리</span><span>옮길 자리</span><span>빈터</span></div>' +
         '<div class="gdSummary" aria-live="polite"></div>' +
         '<button class="big green" data-garden="apply" disabled>지도에서 자리를 고르세요</button></div>');
       const root = document.querySelector('#sheet .gdBook');
+      TownTerrain.preview(root.querySelector('.gdMap canvas'));
       const strip = root.querySelector('.gdStrip'), range = root.querySelector('.gdRange');
       const apply = root.querySelector('[data-garden=apply]'), summary = root.querySelector('.gdSummary');
       const bankButtons = [...root.querySelectorAll('[data-garden=bank]')];

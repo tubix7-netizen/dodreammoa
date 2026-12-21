@@ -82,9 +82,9 @@
 .frChoices button span{font-size:.89em;padding:.12em .5em;border-radius:.64em;background:#5225524f}
 .frLink{font-weight:900;color:#af3559;padding:.63em .8em}
 #map.frSheepAway .shepherd,#map .walker.frAway,#map:has(.walker.frAway.shopping) .frPal:not([data-pal="8"]){visibility:hidden}
-.frPal{position:absolute;transform:translate(-50%,-96%);width:4.66%;aspect-ratio:1;padding:0}
+.frPal{position:absolute;transform:translate(-50%,-96%);width:2.9%;aspect-ratio:1;padding:0}
 .frPal.frReturn{opacity:1;pointer-events:none}
-.frPal[data-pal="8"]{width:5.4%}
+.frPal[data-pal="8"]{width:3.375%}
 .frPal .frFace{display:block;width:100%;transform:scaleX(var(--frDirection,1));transition:translate .12s;filter:drop-shadow(0 .24em .13em #54270d50)}
 .frPal[data-pal="8"] .frFace{aspect-ratio:auto}
 #map.beat .frPal .frFace{translate:0 -16%}

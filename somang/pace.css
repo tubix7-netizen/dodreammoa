@@ -21,8 +21,6 @@
 #village .wayRow button img{width:1.85em;height:1.85em;object-fit:contain}
 #village #levelBadge{max-width:16em}
 #village #hud{justify-content:space-between}
-#village #map:not([data-season]) #land,#village #map[data-season="0"] #land{filter:saturate(calc(.77 + .23 * var(--heal))) brightness(1.02) sepia(calc(.13 - .13 * var(--heal)))}
-#village #map:not([data-season]) #land:after,#village #map[data-season="0"] #land:after{opacity:calc(.21 - .21 * var(--heal))}
 #village.newTown #levelBadge{max-width:11.4em}
 .satchel{padding-bottom:.62em;text-align:center}
 .satchel>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.68em}

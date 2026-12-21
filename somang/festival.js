@@ -158,9 +158,12 @@
      sheet('<div class="fairBook">'+home+'<h2 id="sheetTitle">등불 수첩</h2><p class="sub">등불은 한 번에 하나씩 걸어요. 언제든 바꿔도 돼요.</p><div>'+cards+'</div></div>');
    }
    function chooseSeason(){
+     const star=globalThis.HavenScenery?.findWish(S);
+     const trail=star&&o.walkTo?'<button class="wishWalk" data-fair="wish">'+img('goods4')+'<span>소망별 찾으러 걷기<small>'+star.where+'</small></span> ›</button>':
+       '<p class="sub">퍼즐로 재료 24개를 모으거나 도전에 성공하면 별이 돌아와요.</p>';
      const picks=seasons.map(([name,art,gift],i)=>'<button data-fair="season" data-i="'+i+'" aria-pressed="'+(i===f.season)+'">'+img(art)+'<b>'+name+'</b><small>소망별 선물 · '+gift+'</small></button>').join('');
      sheet('<div class="fairBook">'+home+'<h2 id="sheetTitle">우리 마을의 사계절</h2><p class="sub">마음에 드는 계절을 골라요. 마을에 반짝이는 소망별까지 걸어가면 선물이 기다려요!</p><div class="chooseSky">'+picks+'</div>'+
-       '<p class="sub">퍼즐로 재료 24개를 모으거나 도전에 성공하면 별이 돌아와요.</p></div>');
+       trail+'</div>');
    }
    function handle(action,i){
      if(!can('fair')||!available(action))return;
@@ -173,7 +176,16 @@
        case 'final':if(f.tier===lamps.length)letter(7);return;
        case 'wear':if(i>=0&&i<f.tier){f.lamp=i+1;save();render();hub()}return;
        case 'seasons':return chooseSeason();
-       case 'season':if(seasons[i]){f.season=i;save();o.closeSheet();render();o.toast(seasons[i][0]+' 풍경 · 반짝이는 소망별을 찾아봐요!')}return;
+       case 'wish':{
+         const star=globalThis.HavenScenery?.findWish(S);
+         if(star&&o.walkTo){o.closeSheet();o.walkTo(star.x,star.y)}
+         return
+       }
+       case 'season':if(seasons[i]){
+         f.season=i;save();o.closeSheet();render();
+         const star=globalThis.HavenScenery?.findWish(S);
+         o.toast(seasons[i][0]+' 풍경'+(star?' · '+star.where+'에서 소망별이 반짝여요!':''))
+       }return;
        default:return o.go(action);
      }
    }

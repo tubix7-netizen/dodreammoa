@@ -103,9 +103,7 @@ button.who.shepherd{pointer-events:auto}
 @keyframes drumCycle{0%{background-position:0 0}8.33%{background-position:33.33% 0}16.67%{background-position:66.67% 0}25%{background-position:100% 0}
   33.33%{background-position:0 50%}41.67%{background-position:33.33% 50%}50%{background-position:66.67% 50%}58.33%{background-position:100% 50%}
   66.67%{background-position:0 100%}75%{background-position:33.33% 100%}83.33%{background-position:66.67% 100%}91.67%{background-position:100% 100%}}
-#land{position:absolute;inset:0;background:url(art/squarepark.webp) center/100% 100%;--heal:0;
-  filter:saturate(calc(.18 + .82*var(--heal))) sepia(calc(.62 - .62*var(--heal))) brightness(calc(.88 + .12*var(--heal))) hue-rotate(calc(-12deg + 12deg*var(--heal)));transition:filter 1.6s}
-#land::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#d9b77a00 25%,#b98a4e 100%),linear-gradient(#e9cf9d,#caa36a);mix-blend-mode:multiply;opacity:calc(.55 - .55*var(--heal));transition:opacity 1.6s}
+#land{position:absolute;inset:0;background:#d7bd75;pointer-events:none}
 #glory{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2.4s;
   background:radial-gradient(ellipse at 50% 45%,#fff7c8cc,#ffe48a55 35%,#ffffff00 70%),repeating-conic-gradient(from 0deg at 50% 40%,#fff6c444 0 4deg,#fff6c400 4deg 14deg);mix-blend-mode:screen}
 #map.heaven #glory{opacity:1;animation:rays 40s linear infinite}

@@ -192,28 +192,20 @@
      });
    }
 
-   // Borrow the walking resident at their actual coordinates. Return to the
-   // same spot via the bridge so the regular walk cycle can resume there.
+   // Borrow a neighbour at the exact point on their stroll, then retrace
+   // their steps after the sale. Both crossings use Dream's bridge map.
    function routeToShop(k,pl){
      const walker=document.querySelector('.walker[data-i="'+k+'"]');
-     const lane=pl.y>46?65:35;
-     let x=30,y=lane;
-     if(walker){
-       walker.classList.add('shopping');
-       x=100*walker.offsetLeft/$('map').offsetWidth;
-       y=100*walker.offsetTop/$('map').offsetHeight;
+     const map=$('map');
+     const from=walker?{x:100*walker.offsetLeft/map.offsetWidth,y:100*walker.offsetTop/map.offsetHeight}:TownPlan.start;
+     const points=HavenHero.route(from,{x:pl.x,y:pl.y+2.6},S.level);
+     if(!points.length)return null;
+     const path=[{...points[0],at:0}];
+     for(const {x,y} of points.slice(1)){
+       const a=path[path.length-1],step=Math.hypot((x-a.x)*2,y-a.y);
+       if(step>.02)path.push({x,y,at:a.at+step});
      }
-     const path=[{x,y,at:0}];
-     function step(x,y){
-       const a=path[path.length-1],distance=Math.hypot((x-a.x)*2,y-a.y);
-       if(distance>.02)path.push({x,y,at:a.at+distance});
-     }
-     if(pl.x<26||pl.x>74){
-       const dir=pl.x<26?-1:1;
-       step(50+dir*18,lane);
-       step(50+dir*30,lane);
-     }
-     step(pl.x,lane);step(pl.x,pl.y+4);
+     walker?.classList.add('shopping');
      const length=path[path.length-1].at;
      return u=>{
        const d=u*length;
@@ -240,11 +232,13 @@
        const id=ids[cursor++%ids.length],i=placeOf(id),pl=PLACES[i];
        const pool=FOLK.map((_,k)=>k).filter(k=>S.folk[k].st==='home'&&BUILD[id].by!==k&&k!==S.friends?.with);
        const k=pool.length?pool[cursor%pool.length]:(S.friends?.with===4?5:4),f=FOLK[k];
+       const route=routeToShop(k,pl);
+       if(!route)return;
        const node=document.createElement('i');
-       node.className='mkVisitor';
+       node.className='mkVisitor'+(f.sheet==='guests'?' guest':'');
        node.innerHTML='<i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span>'+icon(id)+'</span>';
        $('visits').append(node);
-       visit={id,i,node,t:0,k,paid:0,route:routeToShop(k,pl),face:1};
+       visit={id,i,node,t:0,k,paid:0,route,face:1};
      }
      const v=visit,{id,i,node,k}=v;
      const finish=()=>{node.remove();visit=null;document.querySelectorAll('.walker.shopping').forEach(w=>w.classList.remove('shopping'))};
@@ -258,6 +252,7 @@
      node.style.cssText='left:'+x+'%;top:'+y+'%;z-index:'+Math.round(y*10+3)+';--dir:'+v.face;
      if(v.t>=5100&&v.paid&&!v.returning){
        v.returning=true;
+       node.classList.remove('atCounter');
        node.querySelector('span').innerHTML=icon(id);
      }
      if(v.t>=3100&&!v.paid){
@@ -267,7 +262,7 @@
        const badge=document.querySelector('.lot[data-i="'+i+'"] .mkStock');
        if(badge)badge.outerHTML=tag(S.places[i]);
        node.querySelector('span').innerHTML=coin('+'+v.paid);
-       node.classList.add('served');
+       node.classList.add('served','atCounter');
        toast((S.folk[k].st==='home'?FOLK[k].name:'나그네')+' · “'+['기다리던 맛이에요!','한 모금에 기운이 나요!','우리 집이 환해지겠어요!','소중한 마음을 담을게요!','한 바퀴 더 탈래요!','별이 입안에서 반짝여요!'][['bakery','juice','florist','post','carousel','observatory'].indexOf(id)]+'”  금화 +'+v.paid,2300);
      }
      if(v.t>=8000)finish();

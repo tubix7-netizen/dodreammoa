@@ -247,25 +247,32 @@
      node.style.left=p.x+'%';node.style.top=p.y+'%';
      node.style.zIndex=Math.round(p.y*10)+2;
    }
-   function toCentre(a){
-     const route=[];
-     if(a.x<29.5||a.x>70.5){
-       const west=a.x<29.5,edge=west?22:78;
-       const y=a.y<50?35:65;
-       if(west?a.x<=edge:a.x>=edge)route.push({x:edge,y});
-       route.push({x:west?30:70,y});
+   // Use the same banks, open bridges and house footprints as Dream.
+   const gap=5.6;
+   function sheepHome(map){
+     const pos=map.querySelector('.shepherd').dataset;
+     return {x:+pos.x,y:+pos.y}
+   }
+   function beside(p){
+     // A companion invited from a bridge, doorstep or bend starts beside
+     // Dream, on the same continuous piece of walkable ground.
+     for(const d of [gap,gap*.6])for(const angle of [4,0,3,1,5,7,2,6]){
+       const dx=Math.cos(angle*Math.PI/4)*d/2,dy=Math.sin(angle*Math.PI/4)*d;
+       let i=1;
+       while(i<=8&&HavenHero.walkable(p.x+dx*i/8,p.y+dy*i/8,S.level))i++;
+       if(i===9)return {x:p.x+dx,y:p.y+dy}
      }
-     return route;
+     return p;
    }
    function travel(node,a,b,done){
-     const path=[a,...toCentre(a),...toCentre(b).reverse(),b];
+     const path=HavenHero.route(a,b,S.level);
      const len=[0];
      for(let j=1;j<path.length;j++)len.push(len[j-1]+span(path[j-1],path[j]));
      const total=len.at(-1);
      place(node,b);
      if(!total||!node.animate||calm.matches)return done();
      const tween=node.animate(path.map((p,j)=>({left:p.x+'%',top:p.y+'%',zIndex:Math.round(p.y*10)+2,offset:len[j]/total})),
-       {duration:Math.min(1900,Math.max(380,total*17)),easing:'ease-in-out'});
+       {duration:Math.min(2600,Math.max(120,total*15)),easing:'linear'});
      tween.onfinish=done;
    }
    function detach(map){
@@ -274,11 +281,18 @@
      const node=companion;
      companion=null;
      if(+node.dataset.pal!==SHEEP){node.remove();return}
+     // The player can change partners while the sheep is still on its way.
      const p={x:parseFloat(node.style.left),y:parseFloat(node.style.top)};
+     const animations=node.getAnimations?.()||[];
+     if(animations.length&&map.clientWidth&&map.clientHeight){
+       const style=getComputedStyle(node);
+       p.x=100*parseFloat(style.left)/map.clientWidth;
+       p.y=100*parseFloat(style.top)/map.clientHeight
+     }
      const n=++sentHome;
      node.disabled=true;node.classList.add('frReturn');
-     node.getAnimations?.().forEach(a=>a.cancel());
-     travel(node,p,{x:44,y:61},()=>{
+     animations.forEach(a=>a.cancel());
+     travel(node,p,sheepHome(map),()=>{
        node.remove();
        if(n===sentHome)map.classList.remove('frSheepAway');
      });
@@ -295,25 +309,36 @@
      node.innerHTML=(sheep?img('npc0','frFace'):portrait(i))+'<b>♥</b>';
      map.append(node);companion=node;
      const position=()=>({x:parseFloat(hero.style.left),y:parseFloat(hero.style.top)});
-     const now=position(),lane=now.x<26?2:now.x<74?29.5:77.5;
-     const initial={x:now.x+(now.x-lane>=4.5?-4.5:4.5),y:now.y};
+     const now=position(),initial=beside(now);
      const path=[initial,now];
-     let d=span(initial,now),previous=initial;
+     let d=span(initial,now),previous=initial,approaching=sheep;
+     // A moving target may have rounded a corner during the first leg.
+     // Rejoin it at the current tail of the trail without snapping forward.
+     function approach(start){
+       if(companion!==node)return;
+       const finish=previous;
+       if(span(start,finish)<.25){approaching=false;place(node,finish);return}
+       travel(node,start,finish,()=>approach(finish))
+     }
      function step(){
        if(companion!==node)return;
        const pos=position(),delta=span(path.at(-1),pos);
        if(delta<.06)return;
-       path.push(pos);d+=delta;
-       while(path.length>2&&d-span(path[0],path[1])>=9){d-=span(path[0],path[1]);path.shift()}
+       if(delta>4){
+         const route=HavenHero.route(path.at(-1),pos,S.level);
+         for(const p of route.slice(1,-1)){d+=span(path.at(-1),p);path.push(p)}
+       }
+       d+=span(path.at(-1),pos);path.push(pos);
+       while(path.length>2&&d-span(path[0],path[1])>=gap){d-=span(path[0],path[1]);path.shift()}
        const a=path[0],b=path[1];
-       const k=Math.max(0,Math.min(1,(d-9)/span(a,b)));
+       const k=Math.max(0,Math.min(1,(d-gap)/(span(a,b)||1)));
        const pt={x:a.x+k*(b.x-a.x),y:a.y+k*(b.y-a.y)};
        if(Math.abs(pt.x-previous.x)>.01)node.style.setProperty('--frDirection',pt.x<previous.x?-1:1);
-       previous=pt;place(node,pt);
+       previous=pt;if(!approaching)place(node,pt);
      }
      observer=new MutationObserver(step);
      observer.observe(hero,{attributes:true,attributeFilter:['style']});
-     if(sheep)travel(node,{x:44,y:61},initial,()=>{});
+     if(sheep)approach(sheepHome(map));
      else place(node,initial);
    }
    function render(){

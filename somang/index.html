@@ -11,34 +11,38 @@
 <link rel="preload" href="art/first-feast.webp" as="image" fetchpriority="high">
 <link rel="preload" href="art/storybook.webp" as="image" media="(orientation:portrait)">
 <link rel="preload" href="art/storybook-wide.webp" as="image" media="(orientation:landscape)">
-<link rel="preload" href="art/squarepark.webp" as="image">
+<link rel="preload" href="art/trot.webp?v=2" as="image">
+<link rel="preload" href="art/npc0.webp" as="image">
 <link rel="preload" href="art/festival2.webp" as="image">
 <link rel="preload" href="art/deco11.webp" as="image">
 <link rel="preload" href="art/drum.webp" as="image">
 <link rel="preload" href="art/pals.webp" as="image">
 <link rel="preload" href="art/guests.webp" as="image">
 <link rel="preload" href="art/drumbeats.webp?v=2" as="image">
-<link rel="stylesheet" href="haven.css?v=8e2d42ec">
+<link rel="stylesheet" href="haven.css?v=lanes1">
 <link rel="stylesheet" href="challenges.css?v=1">
-<link rel="stylesheet" href="garden.css?v=1">
-<link rel="stylesheet" href="market.css?v=1">
+<link rel="stylesheet" href="garden.css?v=lanes1">
+<link rel="stylesheet" href="market.css?v=lanes1">
 <link rel="stylesheet" href="fireworks.css?v=fire2">
 <link rel="stylesheet" href="cloud-sea.css?v=fair1">
-<link rel="stylesheet" href="scenery.css?v=bloom1">
-<link rel="stylesheet" href="friends.css?v=fair1">
+<link rel="stylesheet" href="scenery.css?v=lanes1">
+<link rel="stylesheet" href="friends.css?v=lanes1">
 <link rel="stylesheet" href="moon-market.css?v=fair1">
 <link rel="stylesheet" href="starflight.css?v=fair1">
-<link rel="stylesheet" href="festival.css?v=pace1">
+<link rel="stylesheet" href="festival.css?v=lanes1">
 <link rel="stylesheet" href="spark.css?v=wish1">
 <link rel="stylesheet" href="post.css?v=letters2">
 <link rel="stylesheet" href="blueprints.css?v=wish1">
-<link rel="stylesheet" href="star-thread.css?v=thread1">
+<link rel="stylesheet" href="star-thread.css?v=lanes1">
 <link rel="stylesheet" href="concert-stage.css?v=concert1">
 <link rel="stylesheet" href="concert.css?v=concert1">
 <link rel="stylesheet" href="first-puzzles.css?v=relay1">
-<link rel="stylesheet" href="pace.css?v=letters2">
+<link rel="stylesheet" href="pace.css?v=lanes1">
 <link rel="stylesheet" href="storybook.css?v=bloom1">
 <link rel="stylesheet" href="save-slots.css?v=slots3">
+<link rel="stylesheet" href="town.css?v=lanes1">
+<link rel="stylesheet" href="town-life.css?v=lanes1">
+<link rel="stylesheet" href="town-atlas.css?v=lanes1">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -70,7 +74,7 @@
     </header>
     <div id="mapArea">
       <div id="mapWrap">
-        <div id="map"><div id="land"></div><div id="skyLots"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div><div id="visits" aria-hidden="true"></div></div>
+        <div id="map"><div id="land" aria-hidden="true"></div><div id="streets"></div><div id="skyLots"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div><div id="visits" aria-hidden="true"></div></div>
       </div>
       <button id="threadFlag" data-act="postcard" hidden></button>
       <button id="harvestAll" data-act="harvest" hidden></button>
@@ -115,7 +119,7 @@
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status"></div>
 </main>
-<script src="pace.js?v=pace1"></script>
+<script src="pace.js?v=lanes1"></script>
 <script src="engine.js?v=finale1"></script>
 <script src="concert-levels.js?v=concert1"></script>
 <script src="concert-stage.js?v=concert1"></script>
@@ -134,7 +138,7 @@
 <script src="volume-6.js?v=wish1"></script>
 <script src="island-letters.js?v=wish1"></script>
 <script src="island-levels.js?v=wish1"></script>
-<script src="star-thread.js?v=thread1"></script>
+<script src="star-thread.js?v=lanes1"></script>
 <script src="keepsakes-1.js?v=thread1"></script>
 <script src="keepsakes-2.js?v=thread1"></script>
 <script src="keepsakes-3.js?v=thread1"></script>
@@ -143,15 +147,21 @@
 <script src="sky-art.js?v=wish1"></script>
 <script src="blueprints.js?v=letters2"></script>
 <script src="haven-work.js?v=finale1"></script>
-<script src="haven-hero.js?v=bloom1"></script>
-<script src="garden.js?v=1"></script>
-<script src="market.js?v=fair1"></script>
-<script src="friends.js?v=fair1"></script>
-<script src="scenery.js?v=bloom1"></script>
+<script src="town-plan.js?v=lanes1"></script>
+<script src="town-groves.js?v=lanes1"></script>
+<script src="town-crafts.js?v=lanes1"></script>
+<script src="town-terrain.js?v=lanes1"></script>
+<script src="town-life.js?v=lanes1"></script>
+<script src="town-atlas.js?v=lanes1"></script>
+<script src="haven-hero.js?v=lanes1"></script>
+<script src="garden.js?v=lanes1"></script>
+<script src="market.js?v=lanes1"></script>
+<script src="friends.js?v=lanes1"></script>
+<script src="scenery.js?v=lanes1"></script>
 <script src="moon-market.js?v=fair1"></script>
 <script src="starflight.js?v=fair1"></script>
-<script src="festival.js?v=letters2"></script>
+<script src="festival.js?v=lanes1"></script>
 <script src="save-slots.js?v=slots3"></script>
-<script src="haven.js?v=slots3"></script>
+<script src="haven.js?v=lanes1"></script>
 </body>
 </html>

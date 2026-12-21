@@ -1,0 +1,129 @@
+/* Compact folded-map clasp on the village, shared stop numbers in the book. */
+#townAtlas{position:absolute;z-index:4;bottom:.8em;right:calc(.78em + var(--safeR));display:flex;align-items:center;gap:.3em;
+ font-size:clamp(13px,3.35vw,16px);color:#fffae6;text-shadow:0 .08em #156077;min-height:42px;
+ background:linear-gradient(#49c6ce,#138890 60%,#0c6c7e);border:2px solid #fff3bd;border-radius:1.6em;
+ padding:.22em .85em .22em .28em;box-shadow:inset 0 .13em #b1f8e597,0 .2em #825326,0 .32em .55em #5a331e55}
+#townAtlas b{font-weight:1000}
+#townAtlas svg{width:2.65em;height:2.35em;margin:-.53em 0 -.05em -.36em;transform:rotate(-8deg);filter:drop-shadow(0 .14em .04em #003c5260)}
+#townAtlas:active{transform:translateY(.16em)}
+#fairBtn:not([hidden])~#townAtlas{bottom:5.2em}
+@media(min-width:950px) and (min-height:600px) and (min-aspect-ratio:13/10){
+ #fairBtn:not([hidden])~#townAtlas{bottom:.8em}
+}
+@media(max-height:490px){
+ #townAtlas{min-width:40px;min-height:37px;padding:.28em .31em;border-radius:50%;font-size:12px}
+ #townAtlas b{display:none}
+ #townAtlas svg{margin:-.3em -.14em -.08em -.28em}
+ #fairBtn:not([hidden])~#townAtlas{bottom:6.95em}
+}
+@media(max-height:420px){
+ #fairBtn:not([hidden])~#townAtlas{bottom:.8em;right:calc(9.6em + var(--safeR))}
+}
+#sheet .sheetBody:has(.townAtlas){
+ --paper:#fff7de;--lake:#116c70;width:min(calc(100vw - var(--safeL) - var(--safeR) - 1.5em),38em);
+ max-height:calc(100dvh - var(--safeT) - var(--safeB) - 1.4em);padding:0;overflow:auto;
+ background:radial-gradient(circle,#b7802610 1px,transparent 1.4px) 0 0/.63em .63em,var(--paper);
+ box-shadow:0 0 0 .18em #fff1b6,0 0 0 .3em #b87539,0 .46em .95em #43231282
+}
+#sheet .sheetBody:has(.townAtlas)>.x{z-index:2;top:.52em;right:.55em;display:grid;place-items:center;background:#fff5db;
+ color:#99532e;font-size:1.06em;width:2.1em;height:2.1em;font-weight:900;line-height:1;box-shadow:0 .15em #09465461}
+.townAtlas{display:grid;grid-template-areas:"header" "land" "stops" "info";grid-template-columns:minmax(0,1fr);gap:.68em;color:#5b361a;
+ padding:0 .88em .9em;word-break:keep-all;letter-spacing:-.02em}
+.townAtlas header{grid-area:header;display:flex;align-items:center;min-height:3.9em;gap:.52em;padding:.28em 3.6em .3em .74em;
+ margin:0 -.88em;color:#fff8d8;background:linear-gradient(130deg,#168f93,#116977);
+ box-shadow:inset 0 -.18em #0858695e;white-space:nowrap}
+.townAtlas .taFold{width:2.7em;height:2.6em;flex:none;filter:drop-shadow(0 .16em .06em #073f6099)}
+.townAtlas header h2{margin:0;line-height:1.3;font-size:1.26em;font-weight:1000;text-shadow:0 .12em #00374c69}
+.townAtlas header span{font-size:.9em;font-weight:800;overflow:hidden;text-overflow:ellipsis;
+ text-align:left;color:white;border-left:1px solid #abe1cd80;padding-left:.74em;margin-left:.27em}
+.taLand{grid-area:land;min-width:0;align-self:center}
+.taWorld{position:relative;isolation:isolate;width:100%;aspect-ratio:2;cursor:crosshair;touch-action:manipulation;overflow:hidden;
+ border-radius:.87em;background:#d4e3ba;box-shadow:0 .14em #bd824c,0 0 0 .14em #f2c16d}
+.taWorld>canvas,.taWorld>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.taWorld>svg polyline{fill:none;stroke:#663315;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round}
+.taWorld>svg polyline+polyline{stroke:#fff7ab;stroke-width:1.4;stroke-dasharray:.38 2.45}
+.taBuilt{position:absolute;transform:translate(-50%,-100%);width:5.3%;pointer-events:none}
+.taBuilt.tiny{width:3.2%}
+.taBuilt img{display:block;width:100%;filter:drop-shadow(0 1px 1px #48261862)}
+.taPin,.taDream,.taPoint{position:absolute;display:grid;place-items:center;border-radius:50%;padding:0;
+ width:1.72em;height:1.72em;line-height:1;font-weight:1000;box-shadow:inset 0 0 0 .15em #fff8da,0 0 0 1px #75421e75,0 .13em .16em #40341e89}
+.taPoint{width:.84em;height:.84em;transform:translate(-50%,-50%);background:#e84238;pointer-events:none}
+.taPin{color:white;background:#116d76;transform:translate(-50%,-110%);text-shadow:0 .09em #38515a;z-index:1}
+.taPin::after{content:'';position:absolute;top:95%;border:.29em solid transparent;border-top-color:#fff8da;filter:drop-shadow(0 1px #4b323888)}
+.taPin[data-pin="3"]{transform:translate(-50%,10%)}
+.taPin[data-pin="3"]::after{top:auto;bottom:95%;border-top-color:transparent;border-bottom-color:#fff8da}
+.taPin.taShut{background:#5f5149;color:#fff0c7}
+.taPin[aria-pressed=true]{color:#fff8d9;background:#e44440;box-shadow:inset 0 0 0 .15em white,0 0 0 .2em #ffca4b,0 .23em .25em #803a1399;text-shadow:0 .08em #9c2e21}
+.taDream{width:1.94em;height:1.94em;background:#ffdf65;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+.taDream img{width:110%;height:110%;object-fit:cover;object-position:center top;position:absolute;bottom:.09em;filter:drop-shadow(0 .11em .06em #784d2a79)}
+.taDream.taLeft{transform:translate(-150%,-50%)}
+.taDream.taRight{transform:translate(50%,-50%)}
+.taDream.taLeft:after,.taDream.taRight:after{content:"";position:absolute;border:.56em solid transparent}
+.taDream.taLeft:after{left:94%;border-left-color:white}
+.taDream.taRight:after{right:94%;border-right-color:white}
+.taTip{display:flex;align-items:center;gap:.35em;padding-top:.66em;font-size:.87em;color:#795128}
+.taTip img{height:1.53em}
+.taTip span{margin-left:auto}
+.taStops{grid-area:stops;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em;align-content:center}
+.taPlace{display:flex;align-items:center;min-width:0;gap:.46em;padding:.3em .55em .3em .43em;font-weight:850;font-size:.98em;
+ background:linear-gradient(#fffef7,#ffedc4);border:1px solid #eec993;border-radius:.8em;
+ min-height:3.17em;box-shadow:0 .13em #deb477;color:#664323;text-align:left}
+.taPlace>i{display:grid;place-items:center;flex:none;font-size:.9em;line-height:1;width:1.62em;height:1.62em;
+ border-radius:50%;background:#137879;color:white;font-style:normal;font-weight:900}
+.taPlace>img{width:2.5em;height:2.3em;object-fit:contain;margin-left:auto;filter:drop-shadow(0 .1em .08em #a1763a56)}
+.taPlace.taShut{background:#efe6d1;border-color:#e4d2b3;box-shadow:0 .12em #d0be9f;color:#735b45}
+.taPlace.taShut i{background:#806e5d}
+.taPlace small{display:flex;align-items:center;gap:.22em;font-size:.79em;font-weight:750;white-space:nowrap;margin-left:auto}
+.taLock{width:.9em;height:1em;vertical-align:middle}
+.taPlace[aria-pressed=true]{border-color:#d67430;background:linear-gradient(#ffedaa,#ffd46a);color:#5a3513;box-shadow:0 .13em #ba6839,inset 0 0 0 1px #fff1a0}
+.taPlace[aria-pressed=true] i{background:#d93935}
+.townAtlas footer{grid-area:info;display:flex;align-items:center;gap:.72em;background:#f4e5bc;border-radius:1em;
+ margin-top:.23em;padding:.57em .65em;text-align:left}
+.townAtlas footer b{font-size:1.13em;color:var(--lake)}
+.townAtlas footer p{margin:.23em 0 0;font-size:.93em;line-height:1.4;color:#755022}
+#sheet .townAtlas footer button{min-width:7.4em;min-height:2.85em;margin:0 0 .13em auto;flex:none;padding:.45em .85em .58em;font-weight:1000}
+#sheet .townAtlas footer button:disabled{opacity:1;background:#fff7dc;box-shadow:0 .11em #d7ae62;color:#875b27;text-shadow:none}
+@media(max-width:365px){
+ .townAtlas header{gap:.35em}
+ .townAtlas header h2{font-size:1.15em}
+ .taPlace{font-size:.92em;gap:.3em;padding-inline:.3em}
+ .taPlace .taLock{display:none}
+ .taPlace>img{width:2em}
+ .taPin{font-size:12px}
+}
+@media(min-width:755px) and (min-aspect-ratio:6/5), (min-width:540px) and (max-height:520px){
+ #sheet .sheetBody:has(.townAtlas){
+   width:min(calc(100vw - var(--safeL) - var(--safeR) - 1.8em),95vw,calc(131dvh + 21em),65em);
+   font-size:clamp(12px,min(1.85vw,3.52dvh),17px)
+ }
+ .townAtlas{grid-template-areas:"header header" "land stops" "info stops";grid-template-columns:minmax(0,1fr) minmax(18em,37%);
+   gap:.67em .87em;padding:0 .76em .8em}
+ .townAtlas header{margin-inline:-.76em;min-height:3.3em}
+ .townAtlas .taStops{align-self:stretch;display:flex;flex-direction:column;gap:.44em}
+ .taPlace{min-height:0;flex:1 1 0;padding-block:.07em;gap:.62em}
+ .taPlace img{max-height:2.55em}
+ .townAtlas footer{margin:0}
+}
+@media(min-width:540px) and (max-height:520px){
+ #sheet .sheetBody:has(.townAtlas){width:min(calc(100vw - var(--safeL) - var(--safeR) - 1.8em),96vw,calc(194dvh - 2.8 * (var(--safeB) + var(--safeT))))}
+ .townAtlas{grid-template-columns:minmax(0,1fr) minmax(16em,36%);gap:.48em .72em;padding:0 .66em .6em}
+ .townAtlas header{min-height:3em;margin-inline:-.66em;padding-block:.05em}
+ #sheet .sheetBody:has(.townAtlas)>.x{top:.38em}
+ .townAtlas .taStops{gap:.32em}
+ .taPlace{padding:.04em .47em;font-size:1em}
+ .taPlace img{height:1.85em}
+ .taTip{padding-top:.34em;font-size:.86em}
+ .taTip img{height:1.39em}
+ .townAtlas footer{padding:.4em .63em}
+ .townAtlas footer b{font-size:1em}
+ .townAtlas footer p{margin-top:.1em;font-size:.86em}
+ #sheet .townAtlas footer button{min-height:2.6em}
+}
+@media(max-height:350px) and (min-width:540px){
+ .townAtlas header{min-height:2.7em}
+ .townAtlas .taFold{height:2.15em}
+ .townAtlas .taStops{gap:.26em}
+ .taPlace{font-size:.98em}
+ .taPlace img{height:1.66em}
+ .townAtlas .taTip{padding-top:.22em}
+}

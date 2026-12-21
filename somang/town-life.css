@@ -1,0 +1,28 @@
+/* Residents share Dream's depth order and pause on their own errands. */
+#walkers,#map .townBird{pointer-events:none}
+#walkers .walker,#visits .mkVisitor{width:2.9%}
+#walkers .walker{animation:none;transition:left .2s linear,top .2s linear}
+#walkers .walker>.sprite{animation:frames .88s steps(8) infinite;transform:scaleX(var(--heading,1))}
+#walkers .walker:before,#visits .mkVisitor:before,#map .townBird:before{
+  content:"";position:absolute;inset:84% 21% 1%;border-radius:50%;background:radial-gradient(#6f3c206b,#59331600 73%)
+}
+#walkers .walker.townRest>.sprite,#visits .mkVisitor.atCounter>.sprite{animation-duration:2.4s;background-image:url(art/restpals.webp)}
+#walkers .walker.townRest:is([data-i="4"],[data-i="5"],[data-i="6"],[data-i="7"])>.sprite,
+#visits .mkVisitor.atCounter.guest>.sprite{background-image:url(art/restguests.webp)}
+.townHello{
+  position:absolute;top:8%;left:75%;border-radius:55%;background:#fffdec;
+  color:#ef6486;font:900 clamp(12px,1.7vh,18px)/1 system-ui;padding:.23em .3em;
+  box-shadow:0 .1em .18em #69400d59;animation:townHello 1.42s ease-out both
+}
+@keyframes townHello{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:translateY(-62%) scale(1.1)}76%{opacity:1}100%{opacity:0;transform:translateY(-104%)}}
+#map .townBird{position:absolute;width:1.46%;transform:translate(-50%,-100%);transition:top .76s ease-in-out,left .76s ease-in-out}
+#map .townBird svg{display:block;width:100%;overflow:visible;transform-origin:65% 94%;transform:scaleX(var(--heading));animation:townPeck 3s ease-in-out var(--delay) infinite}
+#map .townBird.takingOff svg{animation:townFlight .76s ease-in-out}
+#map .townBird.takingOff .townWing{transform-origin:23px 19px;animation:townFlap .12s ease-in-out infinite alternate}
+@keyframes townPeck{36%,56%,72%{rotate:0deg}47%,65%{rotate:calc(var(--heading)*24deg)}}
+@keyframes townFlight{50%{translate:0 -120%}}
+@keyframes townFlap{to{transform:rotate(58deg)}}
+@media(prefers-reduced-motion:reduce){
+  #walkers .walker,#visits .mkVisitor,#map .townBird{transition:none}
+  #map .townBird svg,#map .townBird .townWing,#walkers .walker>.sprite,#visits .mkVisitor>.sprite{animation:none!important}
+}

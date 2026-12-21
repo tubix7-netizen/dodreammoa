@@ -1,30 +1,6 @@
-/* The land still heals as neighbours arrive. The four seasonal washes sit
-   behind the actors, so small items remain legible even on a snowy night. */
-#map[data-season] #land{
- filter:saturate(calc(.47 + var(--heal)*.53)) sepia(calc(.32 - var(--heal)*.32))
-   brightness(calc(.96 + var(--heal)*.04)) hue-rotate(calc(-16deg + var(--heal)*16deg));
-}
-#map[data-season] #land:after{opacity:calc(.31 - var(--heal)*.31)}
-#map[data-season="1"] #land{
- filter:saturate(calc(.58 + var(--heal)*.46)) hue-rotate(22deg) brightness(calc(.94 + var(--heal)*.07));
-}
-#map[data-season="2"] #land{
- filter:saturate(calc(.67 + var(--heal)*.52)) hue-rotate(-37deg) sepia(.19);
-}
-#map[data-season="3"] #land{
- filter:saturate(calc(.46 + var(--heal)*.28)) hue-rotate(119deg) brightness(calc(.66 + var(--heal)*.13));
-}
+/* The terrain paints its own seasonal light. Keep all overlays transparent
+   so the same colors reach the houses and the water beneath the bridges. */
 #seasonTrim,#seasonSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#seasonTrim{background:linear-gradient(#fc9bb784,transparent 20%,transparent 81%,#ff9c7733 89%,#53c7ff4f 95%)}
-#map[data-season="1"] #seasonTrim{
- background:linear-gradient(124deg,#ffface79,transparent 24%,#fffcd322 27%,transparent 42%),linear-gradient(transparent 88%,#46d9f16e 95%);
-}
-#map[data-season="2"] #seasonTrim{
- background:linear-gradient(#f6692385,transparent 28%,transparent 81%,#ffab504f 89%,#6fc8eb72 96%);
-}
-#map[data-season="3"] #seasonTrim{
- background:radial-gradient(ellipse at 50% 58%,#ad9df031,#1d1e6399),linear-gradient(#8cbfff33,#5a51b344 79%,#1a256f73 95%);
-}
 #map[data-season="3"] .lot.empty{background:radial-gradient(ellipse,#615788 0 50%,#423467 62%,transparent 72%)}
 #map[data-season="3"] .lot.built:before{
  content:"";position:absolute;inset:12% -16% -22%;pointer-events:none;
@@ -53,7 +29,7 @@
  100%{opacity:0;transform:translate3d(36px,17vh,0) rotate(222deg)}
 }
 #seasonWish{
- position:absolute;width:clamp(25px,3.8%,58px);aspect-ratio:1;z-index:700;pointer-events:none;
+ position:absolute;width:clamp(26px,2.45%,52px);aspect-ratio:1;z-index:700;pointer-events:none;
  transform:translate(-50%,-50%);text-align:center;
 }
 #seasonWish:before{
@@ -85,7 +61,7 @@
 /* A few quiet moving silhouettes keep the paths clear for the player. */
 #meadow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #meadow i{position:absolute;display:block;pointer-events:none;animation:meadowDrift var(--drift) ease-in-out var(--delay) infinite}
-#meadow .meadowWing{width:clamp(12px,1.55%,26px);aspect-ratio:1.28;filter:drop-shadow(0 2px 1px #7944195c)}
+#meadow .meadowWing{width:clamp(12px,.96%,23px);aspect-ratio:1.28;filter:drop-shadow(0 2px 1px #7944195c)}
 .meadowWing:before,.meadowWing:after{content:'';position:absolute;width:53%;height:100%;left:0;
  background:radial-gradient(circle at 33% 25%,#fff 0 10%,transparent 13%),radial-gradient(ellipse at 50% 74%,var(--wing) 0 21%,#fff5ce 23% 28%,transparent 30%),radial-gradient(ellipse at 53% 40%,var(--wing) 0 42%,#fff5ce 46% 51%,transparent 53%);
  transform-origin:right center;animation:meadowFlap .22s ease-in-out var(--delay) alternate infinite}

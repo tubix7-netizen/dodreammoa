@@ -1,0 +1,46 @@
+/* A 2:1 canvas with a moving viewport. A drag belongs to Dream. */
+#mapWrap{overflow:hidden;container-type:size;isolation:isolate}
+#map{height:max(154cqh,77cqw,560px);min-width:0;width:auto;aspect-ratio:2/1;overflow:hidden;overflow:clip}
+@media(orientation:portrait){#map{height:max(141cqh,77cqw,600px)}}
+#land>canvas,#streets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map #hero{width:4.4%}
+#map .lot{width:5.5%}
+#map .lot.landmark{width:6.8%}
+#map .lot.tree{width:8%}
+#map .lot.small{width:3.1%}
+#map .lot.built .bld{transition:opacity .22s,scale .12s ease-out}
+#map .lot.built.behindDream .bld{opacity:.52}
+#map .lot.empty{
+ width:4.45%;transform:translate(-50%,-70%);background:none;border:none;box-shadow:none;
+ min-height:38px;min-width:39px;display:grid;place-items:center
+}
+#map .lot.empty.small{width:3.1%;min-width:32px;min-height:32px}
+#map .lot.empty i{display:grid;place-items:center;width:1.87em;height:1.68em;margin-top:-.45em;
+ color:#fff6ce;text-shadow:0 .08em #a85522;font-size:clamp(15px,2.1vh,21px);font-weight:900;line-height:1;
+ box-shadow:inset 0 .12em #ffdf83,0 .14em #824524,0 .2em .2em #6b3d2659;border:.12em solid #99502c;border-radius:25%;
+ background:linear-gradient(#f7b558,#d37d37);transform:rotate(-5deg);animation:none}
+#map .lot.empty i:after{content:'';border-radius:0 0 30% 30%;position:absolute;top:104%;height:.57em;width:.3em;background:#b97030;border:.09em solid #7b4022}
+#map .lot.empty.small i{font-size:clamp(13px,1.65vh,17px);filter:hue-rotate(47deg)}
+#map .lot.empty:active i{scale:.92}
+#map .who.shepherd{width:3.55%}
+#map .who.traveller{width:3.9%}
+#map .who.visitor{width:3.2%}
+#map #skyLots button{width:4.75%}
+.streetProp{position:absolute;transform:translate(-50%,-100%);pointer-events:none;transition:opacity .2s}
+.streetProp canvas{display:block;width:100%;height:auto}
+.streetProp.nearDream{opacity:.5}
+.streetProp .springSign{position:absolute;inset:8% 8% 6%;pointer-events:auto;border-radius:45%}
+#map .townPuff{position:absolute;bottom:88%;left:72%;width:9%;aspect-ratio:1;border-radius:50%;
+ background:#fffde5a8;box-shadow:.24em -.16em #fffdef96,-.22em .08em #fffdef85;opacity:0;animation:townPuff 4.5s infinite linear}
+#map .tower .townPuff{bottom:54%;left:76%}
+@keyframes townPuff{0%{opacity:0;transform:translate(0,4%) scale(.55)}27%{opacity:.7}100%{opacity:0;transform:translate(240%,-300%) scale(2.6)}}
+@media(prefers-reduced-motion:reduce){#map .townPuff{display:none}}
+#streets .letterGate{position:absolute;left:50%;top:43.4%;z-index:433;transform:translate(-50%,-100%);pointer-events:auto;
+ display:flex;align-items:center;justify-content:center;gap:.28em;white-space:nowrap;
+ color:#683819;font-size:clamp(12px,1.42cqh,17px);font-weight:900;line-height:1.15;
+ padding:.1em .66em .1em .38em;border:.16em solid #8a4625;border-radius:.6em;
+ background:linear-gradient(#fff8d2,#ffd484);box-shadow:inset 0 .11em #fffceb,0 .14em var(--trim),0 .24em #803b1c,0 .33em .25em #753a2844;
+ text-shadow:0 1px #fff1b9;transition:opacity .18s}
+#streets .letterGate>img{width:1.56em;height:1.56em;object-fit:contain}
+#streets .letterGate.nearDream{opacity:.4;pointer-events:none}
+@media(max-height:490px){#toast{font-size:12px;top:calc(var(--safeT) + 4em);padding:.48em .85em}}

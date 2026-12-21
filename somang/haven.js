@@ -12,27 +12,9 @@
  const subject=n=>n+((n.charCodeAt(n.length-1)-44032)%28?'이':'가');
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
- // Lots on art/squarepark: x,y is where a building stands, in % of the map.
- // Big lots hold buildings and homes, small ones hold decorations.
- const LOTS=[
-   // centre, above the upper path
-   {x:34,y:30,lv:1},{x:42,y:30,lv:1},{x:50,y:30,lv:1},{x:58,y:30,lv:1},{x:66,y:30,lv:1},
-   // centre lawn inside the loop, either side of Dream
-   {x:37,y:57,lv:1},{x:63,y:57,lv:1},{x:43,y:56,lv:2},{x:57,y:56,lv:2},
-   // centre, below the lower path
-   {x:34,y:84,lv:2},{x:42,y:84,lv:3},{x:50,y:84,lv:3},{x:58,y:84,lv:3},{x:66,y:84,lv:3},
-   // west bank
-   {x:6,y:31,lv:4},{x:20,y:31,lv:4},{x:6,y:57,lv:4},{x:20,y:57,lv:4},{x:7,y:84,lv:5},{x:20,y:84,lv:5},
-   // east bank
-   {x:80,y:31,lv:6},{x:94,y:31,lv:6},{x:80,y:57,lv:6},{x:94,y:57,lv:6},{x:80,y:84,lv:7},{x:94,y:84,lv:7}
- ].map(l=>({...l,big:true}));
- const SPOTS=[
-   {x:38,y:43,lv:2},{x:50,y:43,lv:2},{x:62,y:43,lv:2},{x:38,y:71,lv:2},{x:50,y:71,lv:3},{x:62,y:71,lv:3},
-   {x:29.5,y:52,lv:3},{x:70.5,y:52,lv:3},{x:13,y:44,lv:4},{x:13,y:72,lv:5},{x:87,y:44,lv:6},{x:87,y:72,lv:7},
-   {x:46,y:16,lv:5},{x:54,y:16,lv:5}
- ].map(l=>({...l,big:false}));
- const PLACES=[...LOTS,...SPOTS];
-
+ // Lot indices are persistent even after new paths open.
+ const PLACES=TownPlan.places;
+ let townAtlas;
  let garden,market,fair,friends,scenery,moon,flight,post,plans,concert;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
  // The village keeps one story button and one current job. Side trips
@@ -103,7 +85,8 @@
  }
  function titleSlot(){
    const ok=active.status==='ok',locked=!ok&&active.status!=='empty';
-   $('startResume').hidden=!ok;
+   $('startResume').hidden=locked;
+   $('startResume').textContent=ok?'내 마을로':'마을 둘러보기';
    $('startPost').disabled=locked;
    $('slotOpen').querySelector('b').textContent=active.id;
    $('slotOpen').querySelector('span').textContent=locked?'저장 확인':ok?'저장 칸':'빈 저장 칸';
@@ -376,10 +359,11 @@
    $('levelFill').style.width=(S.heaven?100:hi===Infinity||hi==null?100:Math.max(4,Math.min(100,(L-lo)/(hi-lo)*100)))+'%';
    $('starCount').textContent=stars();
    $('folkCount').textContent=settled()+' / '+FOLK.length;
-   // The land heals with life: sepia and dust give way to green.
-   const heal=S.heaven?1:Math.min(1,L/LEVELS[8].life);
-   $('land').style.setProperty('--heal',heal.toFixed(3));
+   // Terrain, courtyard plantings and bridge gates depend on the town level.
    $('map').classList.toggle('heaven',!!S.heaven);
+   TownPlan.occupy(S.places);
+   TownTerrain.render(S,can('fair'),can('build'),art);
+   townAtlas.paint();
    // lots
    const h=[];
    PLACES.forEach((pl,i)=>{
@@ -388,7 +372,7 @@
      if(!p){
        if(!can('build')||!pl.big&&!can('garden'))return;
        if(open)h.push('<button class="lot empty'+(pl.big?'':' small')+'" style="'+style+'" data-act="lot" data-i="'+i+'" data-x="'+pl.x+'" data-y="'+pl.y+'" aria-label="빈터"><i>+</i></button>');
-       else if(pl.big&&S.level>2)h.push('<span class="lot locked" style="'+style+'" aria-hidden="true"></span>');
+
        return;
      }
      let name,pic,cls='';
@@ -402,18 +386,19 @@
      h.push('<button class="lot built'+cls+'" style="'+style+'" data-act="place" data-i="'+i+'" data-x="'+pl.x+'" data-y="'+pl.y+'" aria-label="'+name+'">'+img(pic,'bld')+bubble+counter+lvTag+'</button>');
    });
    // The shepherd and whoever is waiting or visiting. Dream is walked by the player.
-   h.push('<button class="who shepherd" style="left:44%;top:61%;z-index:610" data-act="shep" data-x="44" data-y="61" aria-label="몽실과 이야기하기">'+img('npc0')+'</button>');
+   h.push('<button class="who shepherd" style="left:46.1%;top:61%;z-index:610" data-act="shep" data-x="46.1" data-y="61" aria-label="몽실과 이야기하기">'+img('npc0')+'</button>');
    const w=S.folk.findIndex(f=>f.st==='waiting');
    if(w>=0){const f=FOLK[w];
-     h.push('<button class="who traveller" style="left:31%;top:68%;z-index:680" data-act="welcome" data-i="'+w+'" data-x="31" data-y="68" aria-label="나그네 '+f.name+'"><i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span class="ask">'+Object.keys(f.need).map(k=>img(resGem(k))).join('')+'</span></button>')}
-   GUIDES.forEach((g,i)=>{if(S.guides[i]==='visiting')h.push('<button class="who visitor" style="left:'+(66+i)+'%;top:66%;z-index:660" data-act="guide" data-i="'+i+'" data-x="'+(66+i)+'" data-y="66" aria-label="'+g.name+'">'+img(g.art)+'<span class="bang">!</span></button>')});
+     h.push('<button class="who traveller" style="left:39.8%;top:63%;z-index:630" data-act="welcome" data-i="'+w+'" data-x="39.8" data-y="63" aria-label="나그네 '+f.name+'"><i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span class="ask">'+Object.keys(f.need).map(k=>img(resGem(k))).join('')+'</span></button>')}
+   GUIDES.forEach((g,i)=>{if(S.guides[i]==='visiting')h.push('<button class="who visitor" style="left:'+(58.1+i*2.8)+'%;top:59.5%;z-index:595" data-act="guide" data-i="'+i+'" data-x="'+(58.1+i*2.8)+'" data-y="59.5" aria-label="'+g.name+'">'+img(g.art)+'<span class="bang">!</span></button>')});
    $('lots').innerHTML=h.join('');
+   hero?.refresh();
    // residents stroll along the paths
    const walkers=$('walkers'),residents=S.folk.map(f=>f.st==='home'?1:0).join('');
    if(walkers.dataset.residents!==residents){
    walkers.dataset.residents=residents;
    walkers.innerHTML=S.folk.map((f,i)=>f.st!=='home'?'':
-     '<i class="walker" data-i="'+i+'" style="z-index:'+(i%2?670:390)+';--y:'+(i%2?67:39)+'%;--from:'+(30+(i*7)%20)+'%;--to:'+(55+(i*11)%15)+'%;--dur:'+(16+i*3)+'s;--delay:-'+(i*2.7)+'s"><i class="sprite" style="--sheet:url('+art(FOLK[i].sheet)+');--row:'+FOLK[i].row+'"></i></i>').join('');
+     '<i class="walker" data-i="'+i+'"><i class="sprite" style="--sheet:url('+art(FOLK[i].sheet)+');--row:'+FOLK[i].row+'"></i></i>').join('');
    }
    if(can('plans'))plans.paint();
    if(can('thread'))StarThread.paint(S,img);
@@ -422,6 +407,7 @@
    friends.render();
    fair.paint();
    if(can('fair'))scenery.paint(fair.view());
+   TownLife.paint(S);
    villageFocus();
    // harvest button
    const all={};S.places.forEach(p=>{if(p)for(const [k,v] of Object.entries(ready(p)))all[k]=(all[k]||0)+v});
@@ -734,6 +720,8 @@
      case 'talkNext':nextLine();break;
      case 'work':b.dataset.res?goWork(b.dataset.res):workSheet(lacking(nextGoal().cost||{}));break;
      case 'satchel':openSatchel();break;
+     case 'townAtlas':townAtlas.open();break;
+     case 'townSpring':post.open();break;
      case 'post':post.open();break;
      case 'concert':concert.act(b,i,post);break;
      case 'postbook':post.album(i);break;
@@ -794,6 +782,8 @@
  const greeted={};
  function heroTick(x,y){
    if(!S||dlg.open)return;
+   TownLife.tick(x,y);
+   TownTerrain.tick(x,y);
    if(can('fair'))scenery.tick(x,y);
    // Walking up to a building gathers what it has made.
    for(let i=0;i<PLACES.length;i++){
@@ -808,7 +798,7 @@
    // Neighbours out for a walk light up when Dream passes.
    const me=document.getElementById('hero')?.getBoundingClientRect();if(!me)return;
    const now=Date.now();
-   document.querySelectorAll('#walkers .walker').forEach(w=>{
+   document.querySelectorAll('#walkers .walker:not(.shopping):not(.frAway)').forEach(w=>{
      const k=w.dataset.i;if(greeted[k]>now)return;
      const r=w.getBoundingClientRect();
      if(Math.hypot(r.left+r.width/2-me.left-me.width/2,r.bottom-me.bottom)>me.width*.8)return;
@@ -866,7 +856,7 @@
    Sounds.settings(S.sound,S.music);
  }
  function centre(){
-   const w=$('mapWrap');requestAnimationFrame(()=>{w.scrollLeft=(w.scrollWidth-w.clientWidth)/2});
+   requestAnimationFrame(()=>hero?.centre());
  }
  function begin(saved,atFair=false){
    S=saved||fresh();
@@ -875,13 +865,14 @@
    S.trail=HavenWork.challenges.map((_,i)=>Math.max(0,Math.min(3,Math.floor(S.trail?.[i])||0)));
    const concertLink=()=>can('concert')?concert.link():'';
    post=IslandPost.create({S,img,sheet,save,goWork,resName,classicStars,concertLink});
+   townAtlas=TownAtlas.create({S,img,art,sheet,closeSheet,toast,hero:()=>hero});
    concert=HavenConcert.create({S,img,art,sheet,save,render});
    StarThread.init(S);
    plans=Blueprints.create({S,img,sheet,save,render,celebrate,resName});
    garden=HavenGarden.create({S,PLACES,isDecor,art,img,save,sheet,render,closeSheet,pop,toast});
    market=HavenMarket.create({S,PLACES,garden,img,art,save,sheet,render,closeSheet,toast,celebrate,stars,
      pay,canPay,costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival:()=>fair?.paint()});
-   const tools={S,flyGains,img,art,save,sheet,render,toast,celebrate,goWork,costChips,canPay,pay,placeOf,closeSheet,
+   const tools={S,walkTo:(x,y)=>hero?.walkTo(x,y),flyGains,img,art,save,sheet,render,toast,celebrate,goWork,costChips,canPay,pay,placeOf,closeSheet,
      back:()=>fair.hub(),notify:(key,n)=>fair.notify(key,n)};
    friends=HavenFriends.create(tools);
    moon=HavenMoon.create(tools);
@@ -903,8 +894,10 @@
    if(!hero)hero=HavenHero.create({map:$('map'),wrap:$('mapWrap'),level:()=>S?S.level:1,
      visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:n=>sound(n),blocked:heroBlocked,tick:heroTick,
      drumChange,beat:drumBeat,poke:heroPoke});
-   friends.render();fair.paint();
-   if(atFair==='post'){
+   hero.refresh();friends.render();fair.paint();
+   if(atFair==='explore'){
+     S.intro=true;S.walkTip=true;save();walkTip()
+   }else if(atFair==='post'){
      if(S.intro&&S.post.cleared>=2)manna();
      if(!S.intro){S.intro=true;S.walkTip=true;save()}
      post.open();
@@ -914,8 +907,8 @@
    setInterval(()=>{if(!$('village').hidden&&!dlg.open)render()},30000);
  }
  function walkTip(){
-   toast('화면을 누르면 드림이가 걸어가요 · 꾹 누른 채 밀어도 돼요!',3600);
-   setTimeout(()=>{if(!dlg.open&&!$('village').hidden)toast('아래 카드의 버튼을 따라가도 돼요!',3000)},3900);
+   toast('길을 누르거나 꾹 밀어 걸어요. 지도에서 갈 곳을 골라도 돼요!',3600);
+   setTimeout(()=>{if(!dlg.open&&!$('village').hidden)toast('광장 우물에 날개 달린 편지가 있어요!',3000)},3900);
    hero?.cheer();
  }
  titleSlot();
@@ -936,7 +929,7 @@
  }
  $('slotOpen').onclick=()=>slotMenu();
  $('startPost').onclick=()=>launch(active,'post');
- $('startResume').onclick=()=>launch(active,false);
+ $('startResume').onclick=()=>launch(active,active.state?false:'explore');
  $('startFair').onclick=()=>launch(active,true);
  function verifySlot(){
    if(leaving||temporary)return;

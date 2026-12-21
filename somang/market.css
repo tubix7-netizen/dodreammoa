@@ -12,11 +12,11 @@
 #map .mkStock.kept{background:#c8e6ff}
 #map.starlit .lot:has(.mkStock) .bld{filter:drop-shadow(0 .25em .2em #a25409a6) drop-shadow(0 0 .5em #fff74e)}
 #visits{position:absolute;inset:0;pointer-events:none}
-#visits>img{position:absolute;object-fit:contain;width:4.5%;transform:translate(-50%,-100%);filter:drop-shadow(0 .3em .25em #442a0755)}
-#mkArt0{left:40%;top:58%;z-index:578}
-#mkArt1{left:61%;top:24%;z-index:525;animation:marketDrift 22s ease-in-out alternate infinite}
-#mkArt2{left:50%;top:59%;z-index:588}
-#mkArt3{left:36%;top:24%;z-index:528;animation:marketDrift 24s ease-in-out alternate-reverse infinite}
+#visits>img{position:absolute;object-fit:contain;width:3%;transform:translate(-50%,-100%);filter:drop-shadow(0 .3em .25em #442a0755)}
+#visits #mkArt0{left:42.7%;top:61%;z-index:608;width:2.35%}
+#mkArt1{left:70%;top:24%;z-index:525;animation:marketDrift 22s ease-in-out alternate infinite}
+#mkArt2{left:57.5%;top:67.6%;z-index:674}
+#mkArt3{left:22%;top:25%;z-index:528;animation:marketDrift 24s ease-in-out alternate-reverse infinite}
 @keyframes marketDrift{to{translate:160% -30%}}
 .mkVisitor{position:absolute;width:4.2%;transform:translate(-50%,-100%);transition:top .16s linear,left .16s linear}
 .mkVisitor .sprite{transform:scaleX(var(--dir,1))}
