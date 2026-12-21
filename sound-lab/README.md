@@ -10,7 +10,8 @@
 | SFX Kit by Wyzowl (npm `@fastmotion/sfx`) | 팝, 종이, 물보라, 휙 소리, 충격음, 걸쇠, 천둥 | CC0 1.0 |
 | `foley.py`의 물리 모델 | 발소리 질감, 문 삐걱임, 모달 충격음(나무·돌·금속·유리·도자기), 불티, 목소리 포먼트(양, 악귀, 비명, 외침, 짐승), 귀뚜라미, 새, 활시위 | 이 저장소의 코드 |
 | `survival_amb.py`의 모델 | 바람, 비, 실내 빗소리, 메뚜기 떼, 파도 | 이 저장소의 코드 |
-| `survival_wild.py`, `somang_air.py`의 모델 | 까마귀, 덧문, 부엉이, 먼 종소리 / 마을의 산들바람, 작은 새, 비둘기, 풍경 | 이 저장소의 코드 |
+| Freesound 현장 녹음 (`field.py`) | 까마귀, 부엉이, 덧문 삐걱임, 자칼 울음, 참새, 귀뚜라미 / 마을의 봄 숲 새소리와 비둘기 | CC0 1.0 (출처는 `field.py`의 `SOURCES`와 각 게임의 `audio/CREDITS.txt`) |
+| `survival_wild.py`, `somang_air.py` | 먼 종소리 / 마을의 산들바람과 풍경, 환경음 반복 파일 | 이 저장소의 코드 |
 
 곡은 모두 이 저장소를 위해 새로 쓴 것입니다.
 
@@ -20,16 +21,18 @@
 sudo apt-get install fluidsynth musescore-general-soundfont-lossless ffmpeg
 pip install numpy scipy soundfile mido pyloudnorm
 mkdir -p /tmp/sfx-kit && (cd /tmp/sfx-kit && npm pack @fastmotion/sfx && tar xzf fastmotion-sfx-*.tgz)
+# Freesound 미리듣기 파일은 field.py와 somang_air.py가 처음 실행될 때 $FREESOUND로 내려받습니다.
 
 cd sound-lab
-export SOUND_BUILD=/tmp/sound-build FASTMOTION=/tmp/sfx-kit/package/sounds
+export SOUND_BUILD=/tmp/sound-build FASTMOTION=/tmp/sfx-kit/package/sounds FREESOUND=/tmp/freesound
 python3 somang_music.py   $SOUND_BUILD/somang          # town-hope/day/waltz/dusk, puzzle, puzzle-sparkle
-python3 somang_air.py     $SOUND_BUILD/somang/amb      # air
+python3 somang_air.py     $SOUND_BUILD/somang/amb      # air (birdsong and dove from Freesound)
 python3 somang_sfx.py     $SOUND_BUILD/somang/sfx
 python3 survival_music.py $SOUND_BUILD/survival/music  # field, vigil, day, night, cave, dread, chase, lone1-6
 python3 survival_amb.py   $SOUND_BUILD/survival/amb
 python3 survival_sfx.py   $SOUND_BUILD/survival        # sfx/ and foley/
-python3 survival_wild.py  $SOUND_BUILD/survival        # foley/crow, creak, owl, toll
+python3 survival_wild.py  $SOUND_BUILD/survival        # foley/toll
+python3 field.py          $SOUND_BUILD/survival        # crow, owl, creak, bird, insect, sfx/howl (after survival_sfx.py)
 ```
 
 결과를 `somang/audio/{music,amb,sfx}`와 `survival/audio/{music,amb,sfx,foley}`에 복사합니다. 곡 길이를 바꾸면 반복 주기도 함께 고치세요. 소망의 마을은 `somang/sound.js`의 `LISTS`와 `AIR`, 살아남기는 `survival/game.js`의 `SV_LOOP`에 있습니다. 브라우저가 예전 파일을 기억하지 않도록, 이미 배포된 파일의 내용을 바꿀 때는 새 이름으로 내보내세요.
@@ -49,7 +52,7 @@ python3 survival_wild.py  $SOUND_BUILD/survival        # foley/crow, creak, owl,
 - `day`와 `night`는 길이가 같은 배경이고 하늘에 따라 교차합니다. 동굴은 `cave`.
 - `dread`와 `chase`는 템포와 길이가 같고 같은 박에서 함께 시작합니다. 소리 크기만 움직여서, 적이 다가오면 `dread`가, 쫓기면 `chase`가 커지고 배경은 그만큼 낮아집니다.
 - `lone1`~`lone6`은 독주 한 소절입니다. 주변이 조용할 때만 1~3분에 한 번 울리고 위험이 오면 곧 사라집니다.
-- 먼 곳의 까마귀, 덧문, 부엉이, 종은 8칸 넘게 떨어진 자리에서 다른 폴리처럼 벽에 막혀 먹먹해집니다.
+- 먼 곳의 까마귀, 덧문, 부엉이, 자칼(현장 녹음)과 종은 8칸 넘게 떨어진 자리에서 다른 폴리처럼 벽에 막혀 먹먹해집니다.
 
 소리는 별도의 난수열을 쓰므로 들리는 것이 전리품이나 적의 청각을 바꾸지 않습니다. 확인: `node survival/score-smoke.cjs`.
 
@@ -60,3 +63,4 @@ python3 survival_wild.py  $SOUND_BUILD/survival        # foley/crow, creak, owl,
 - `foley.py` 폴리 물리 모델
 - `somang_music.py`, `somang_air.py`, `somang_sfx.py` 소망의 마을
 - `survival_music.py`, `survival_amb.py`, `survival_sfx.py`, `survival_wild.py` 환난에서 살아남기
+- `field.py` Freesound CC0 현장 녹음의 출처, 내려받기, 자를 구간

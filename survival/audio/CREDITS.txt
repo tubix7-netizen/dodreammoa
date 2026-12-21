@@ -7,5 +7,13 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   Fluid (R3) GM SoundFont Copyright (c) 2000-2002, 2008 Frank Wen.
 - Some textures (pops, paper, splash, swishes, impacts, latches, thunder):
   SFX Kit by Wyzowl, CC0 1.0 (via npm @fastmotion/sfx).
+- Field recordings from Freesound, all CC0 1.0 (public domain), cut and
+  processed in sound-lab/field.py:
+  crows: "Hooded Crow: Cawing" by Mish7913 (741366), "crow.wav" by nigelcoop (75162);
+  owl: "Owl Hoot" by Breviceps (465697);
+  shutter: "wood window shutter very stiff heavy creak on offmic" by kyles (450381);
+  jackals: "Jackals howling in the mountains" by Babadeda (737879);
+  crickets: "Crickets At Night - Raw sound" by Defelozedd94 (522299);
+  sparrows: "Sparrows01.wav", "Sparrows02.wav" by Kimskell (628949, 628951).
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

@@ -7,5 +7,9 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   Fluid (R3) GM SoundFont Copyright (c) 2000-2002, 2008 Frank Wen.
 - Some textures (pops, paper, splash, swishes, impacts, latches, thunder):
   SFX Kit by Wyzowl, CC0 1.0 (via npm @fastmotion/sfx).
+- Field recordings from Freesound, all CC0 1.0 (public domain), in the
+  village air (sound-lab/somang_air.py):
+  "sfx_amb_forest_spring_afternoon-01.wav" by bajko (385280),
+  "Domestic Dove Coo" by haulaway (735366).
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.
