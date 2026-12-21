@@ -2960,6 +2960,13 @@ function doorObstructed(k){
     return Math.abs(x+.5-n.x)<.8&&Math.abs(y+.5-n.y)<.8
   })
 }
+// A bolt sits on the inner face of a house door: only someone in that
+// building can slide it home. A door in a free-standing wall has no inside.
+function doorInside(k){
+  var b=bid[k];if(b<0||!BL[b])return true;
+  var me=I(P.x|0,P.y|0);
+  return me!==k&&bid[me]===b
+}
 function doorCommand(k){
   var s=st[k],lock=lck[k],x=k%MW+.5,y=(k/MW|0)+.5,actor=P;
   var old=lock===1||lock===2,tool=old&&(hasTool("axe")||hasTool("hammer"));
@@ -2985,6 +2992,7 @@ function doorCommand(k){
       }
       startAct("갈고리로 빗장 들어 올리는 중",2.4,release,{nz:2.5,snd:"tock",si:1.1})
     }};
+  if(!lock&&!doorInside(k))return {lb:"문 잠그기 · 안에서만",ic:"lock",door:s,fn:null};
   return {lb:!lock?"문 잠그기":old?tool?"잠금 해제 · 도구":"잠금 해제 · 큰 소음":"잠금 해제",
     ic:lock?"unlock":"lock",door:s,fn:function(){
       if(!valid())return;
@@ -2994,6 +3002,7 @@ function doorCommand(k){
         return
       }
       if(lock)return release();
+      if(!doorInside(k))return toast("문은 안쪽에서만 잠글 수 있어요.");
       lck[k]=PLAYER_BOLT;doorChanged();
       foleyLatch(k,false,false,true);noise(P.x,P.y,1.25);
       toast("문을 잠갔어요.")
@@ -4141,10 +4150,13 @@ function timberDoor(k,x,y,cut,fort){
   var px=sx(x0,y0),py=sy(x0,y0),dx=(ux-uy)*HW*.84,dy=(ux+uy)*HH*.84;
   var ex=(-uy-ux)*HW*.045,ey=(ux-uy)*HH*.045;
   if(ey<0){ex=-ex;ey=-ey}
-  var low=cut?1:0;
-  if(d){
+  // The frame and leaf keep their height while the door turns. A leaf
+  // standing between the camera and the player fades a little instead of
+  // sinking into the floor and rising again when the swing ends.
+  var low=cut?1:0,veil=0;
+  if(d&&!cut){
     var near=x+y+1-P.x-P.y;
-    if(Math.abs(x-y-P.x+P.y)<1.65)low=smoothUnit((near+.46)/.67)
+    if(Math.abs(x-y-P.x+P.y)<1.65)veil=smoothUnit((near+.46)/.67)
   }
   var frame=(fort?29:40)*(1-low)+7*low,h=(frame-(fort?1.5:4)*(1-low))*Z;
   function post(i){
@@ -4154,6 +4166,7 @@ function timberDoor(k,x,y,cut,fort){
   }
   post(0);
   if(turn>0)post(1);
+  cx.save();if(veil)cx.globalAlpha*=1-.55*veil;
   cx.fillStyle='#1f171365';
   quad(px+2*ex,py+2*ey,px-2*ex,py-2*ey,px+dx-2*ex,py+dy-2*ey,px+dx+2*ex,py+dy+2*ey);
   var a=dy>0?px+dx:px,b=dy>0?py+dy:py;
@@ -4178,6 +4191,7 @@ function timberDoor(k,x,y,cut,fort){
   }
   cx.fillStyle='#dca66e';
   quad(px-ex,py-ey-h,px+ex,py+ey-h,px+dx+ex,py+dy+ey-h,px+dx-ex,py+dy-ey-h);
+  cx.restore();
   if(turn<=0)post(1);
   if(low<.72&&!fort){
     if(side)box(x+.37,y,x+.63,y+1,h,frame*Z,'#ecc28e','#825539','#52301e');
@@ -11947,7 +11961,7 @@ function fortRender(){
       }else s+=hint("깨진 틈으로 무리도 들어올 수 있어요.");
     }
     if(p&&spec.hp){
-      if(p.i===1&&!lv&&shp[k])s+=closed?btn(doorCommand(k).lb,"door",false,true):hint("문턱을 비우고 문이 닫히면 잠글 수 있어요.");
+      if(p.i===1&&!lv&&shp[k]){var dc=doorCommand(k);s+=closed?btn(dc.lb,"door",!dc.fn,true):hint("문턱을 비우고 문이 닫히면 잠글 수 있어요.")}
       if(shp[k]<spec.hp)s+=btn("수리 · 판자 1 + 못 1","repair",!tool||!cnt("plank")||!cnt("nails")||fortBusy(k));
     }
     if((wall||p&&spec.hp)&&closed){
@@ -11999,7 +12013,7 @@ function fortAct(a,i,k){
   else if(i==="repair")fortRepair(t);
   else if(i==="remove")fortRemove(t);
   else if(!fortInReach(t))return true;
-  else if(i==="door"){closePanel();doorCommand(t).fn();fortRefresh()}
+  else if(i==="door"){closePanel();var dc=doorCommand(t);if(dc.fn)dc.fn();else toast("문은 안쪽에서만 잠글 수 있어요.");fortRefresh()}
   else if(i==="use"){
     var o=OB[oid[t]];closePanel();if(o&&o.fort){if(o.t==="bed")sleepF(o)();else openInv(o)}
   }else if(i==="bar"||i==="unbar"){
