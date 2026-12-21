@@ -7,6 +7,7 @@ require('./engine.js');
 require('./cloud-sea.js');
 require('./fire-path.js');
 require('./island-levels.js');
+require('./star-thread.js');
 const {RES}=HavenData;
 const stub={addEventListener(){}};
 const source=fs.readFileSync(path.join(__dirname,'haven-work.js'),'utf8')
@@ -19,7 +20,7 @@ const cross=cells.map(i=>cells.filter(j=>i%7===j%7||Math.floor(i/7)===Math.floor
 function make(chapter,step,path,theme){
   const res=RES[(chapter+step+theme)%6].id;
   const raw=IslandLevels.make(chapter,step,path,theme,res);
-  return W.prepareStage(raw,36+chapter*5+step);
+  return W.prepareStage({...raw,post:{n:chapter*5+step,step,branch:step<2?0:path}},36+chapter*5+step);
 }
 let checked=0;
 for(const chapter of [...Array.from({length:256},(_,i)=>i),1e5,2**32,1e10]){
@@ -68,7 +69,7 @@ function targets(t,board){
 }
 function play(stage){
   let board=Puzzle.prime(Puzzle.create(6),stage.id),moves=stage.moves,meter=2;
-  const t=W.newTask(stage,board);
+  const t=W.newTask(stage,board),pair=StarThread.board(stage,board,t);
   while(moves>0&&!W.taskWon(t)){
     const {aim,order}=targets(t,board);
     let cascade,swap=false;
@@ -86,6 +87,8 @@ function play(stage){
       swap=true;moves--;
     }
     for(const wave of cascade.steps)W.applyWave(t,wave,RES,swap&&wave===cascade.steps[0]);
+    const link=StarThread.turn(pair,cascade.steps,swap);
+    meter=StarThread.charge(pair,link,t,meter,W.DRUM_MAX);
     if(t.sky)CloudSea.settle(t,swap);
     board=cascade.board;
     W.deliver(t,board);
@@ -118,7 +121,7 @@ if(process.argv.includes('--campaign')){
     const letter=Campaign.read(j,s,path);
     const raw=IslandLevels.make(j,s,path,letter.theme,letter.res);
     variants.add(JSON.stringify(raw));
-    const stage=W.prepareStage(raw,36+j*5+s);
+    const stage=W.prepareStage({...raw,post:{n:j*5+s,step:s,branch:path}},36+j*5+s);
     let won=false;
     for(let n=0;n<72&&!won;n++){attempts++;won=play(stage)}
     assert(won,'No scripted win for stage '+(j*5+s+1)+' path '+path);

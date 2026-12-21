@@ -1,0 +1,53 @@
+/* The stars decorate locations on the board without changing the input surface. */
+#threadMarks{position:absolute;inset:0;pointer-events:none;z-index:3}
+#threadMarks i{position:absolute;width:14.285714%;aspect-ratio:1;border-radius:22%;box-shadow:inset 0 0 0 .145em #fff18f,inset 0 0 .7em #ffae008c}
+#threadMarks b{position:absolute;left:-3%;top:-6%;display:grid;place-items:center;width:46%;height:46%;line-height:1;border-radius:50%;
+ color:#fff391;font-size:clamp(14px,min(4.4vw,2.85dvh),21px);font-style:normal;font-weight:1000;
+ background:linear-gradient(140deg,#cf688e,#8b337c 65%);text-shadow:0 .08em #b44b12,0 0 .34em #fda00f;
+ box-shadow:inset 0 0 0 .08em #fff7ce,0 .07em #723e41,0 .08em .21em #64156c9c;
+ animation:threadTwinkle 1.6s ease-in-out infinite}
+#threadMarks .lit{box-shadow:inset 0 0 0 .16em #63fbf8,inset 0 0 1em #57e4d377}
+#threadMarks .lit b{background:#148690;color:white;animation:none}
+#threadMarks .wanted{animation:threadPulse .88s ease-in-out infinite alternate}
+#threadMarks .wanted b{animation-duration:.78s}
+@keyframes threadTwinkle{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(10deg) scale(1.12);filter:brightness(1.18)}}
+@keyframes threadPulse{to{box-shadow:inset 0 0 0 .24em #fff7ce,inset 0 0 1.4em #ffe629,0 0 .55em #ffe629}}
+#work .workSite{min-width:0}
+.workSite>small{display:flex;align-items:center;justify-content:center;gap:.35em;margin-top:.12em}
+#siteLine{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+#threadStatus{flex:none;width:auto;height:auto;background:#763073;color:#fff3bf;line-height:1.25;white-space:nowrap;padding:.16em .51em .2em;border-radius:1.5em;font-size:1em;box-shadow:0 0 0 1px #ffe5a3}
+#threadStatus.linked{background:#12686c;color:#fff5ab;animation:threadPop .52s ease-out}
+#threadStatus.seeking{background:#a4334f;color:white}
+@keyframes threadPop{0%{transform:scale(.5) rotate(-7deg)}50%{transform:scale(1.15) rotate(3deg)}}
+#toolGuide .big{position:sticky;bottom:0}
+.workDone .threadPrize{font-size:.86em;line-height:1.4;font-weight:900;color:#794393;background:#f2e2ff;padding:.35em .4em;border-radius:.8em;margin:.48em auto}
+.trailWork .workDone button.threadRead{display:block;background:none;color:#844097;border-bottom:1px dashed #ab78d3;margin:.24em auto .4em;font-size:.93em;font-weight:900}
+.trailWork .workDone .threadRead+button{margin-left:0}
+#threadFlag{position:absolute;z-index:4;top:.65em;left:calc(.65em + var(--safeL));display:grid;justify-items:center;width:4.55em;padding:.24em;
+ background:linear-gradient(150deg,#fffadb,#ffd781);color:#6e320f;border-radius:.63em;box-shadow:0 .21em .3em #722a2361;outline:1px dashed #bd7330;outline-offset:-.28em;transform:rotate(-5deg);font-size:clamp(11px,3.1vw,14px)}
+#threadFlag img{height:3.05em;width:3.52em;object-fit:contain;filter:drop-shadow(0 .11em .12em #5529755c)}
+#threadFlag b{margin:.1em auto .2em;font-size:.92em}
+#threadFlag:active{transform:rotate(4deg)}
+#threadFlag[hidden]{display:none}
+.threadPurse,.threadCard{margin:.7em auto .2em;padding:.73em .85em;border-radius:1em;background:linear-gradient(150deg,#fff4c8,#ffe8ad);color:#73420c;font-size:.92em;line-height:1.45;box-shadow:inset 0 0 0 .12em #f6cb72;outline:1px dashed #db9c4e;outline-offset:-.36em}
+.threadPurse small,.threadCard small{display:block;font-size:.91em;margin-top:.38em}
+.threadPurse b,.threadCard b{color:#89384d}
+.stampGrid .embroidered{position:relative;background:linear-gradient(#fff9df,#ffdf7e);box-shadow:inset 0 0 0 .14em #eda12a,0 .18em .3em #d5974980}
+.stampGrid .embroidered:before{content:attr(data-sewn);position:absolute;left:-.2em;top:-.33em;padding:.12em .45em;border-radius:.72em;background:#a73967;color:#ffef99;box-shadow:0 0 0 .1em #fff3ae,0 .11em .25em #762e5794;font-size:.84em;transform:rotate(-9deg)}
+.threadCard>div:first-child{display:flex;justify-content:space-between;align-items:center}
+.threadCard .psNote{margin:.65em 0;background:linear-gradient(110deg,#fffdfa,#fff6e8);border-radius:.85em;box-shadow:0 .1em .2em #ac504247;padding:.72em;text-align:left}
+.threadCard .psNote b{font-size:.93em}
+.psNote p{margin:.35em 0 .54em;color:#613625;line-height:1.55}
+.threadCard button{font-weight:900;padding:.54em .9em;border-radius:1.3em;background:#f3dfff;color:#692889;box-shadow:0 .14em #c38dcd;display:block;width:100%;font-size:.95em}
+.threadCard button[aria-pressed=true]{background:#d8f4da;color:#14614e;box-shadow:0 .14em #82bf98}
+.threadCard .stitchBtn{background:linear-gradient(#ac6bd5,#7a3d9f);color:white;margin:.57em auto;box-shadow:0 .16em #593071;line-height:1.24}
+.threadCard .stitchBtn small{color:#fff8cb;margin-top:.16em}
+.threadCard button:disabled{color:#805e30;background:#f4dbab;box-shadow:none}
+.threadCard button:disabled small{color:#925711}
+.freshStitch .psNote:last-of-type{animation:threadStamp .46s ease-out;position:relative}
+.freshStitch .psNote:last-of-type:after{content:'✧  ✦  ✧';position:absolute;right:.54em;top:0;color:#f49616;text-shadow:0 0 .22em #ffdb54;animation:threadShine 1.12s ease-out both;pointer-events:none}
+@keyframes threadStamp{0%{opacity:0;transform:translateY(-10%) rotate(-7deg) scale(1.16)}48%{opacity:1;transform:rotate(2deg) scale(.95)}}
+@keyframes threadShine{from{opacity:0;transform:scale(.4)}36%{opacity:1}to{transform:translateY(-145%) scale(1.55);opacity:0}}
+@media(max-height:420px){#threadFlag{font-size:10px}#threadFlag img{height:2.4em}}
+@media(prefers-reduced-motion:reduce){#threadMarks i,#threadMarks b,#threadStatus.linked,.freshStitch .psNote:last-of-type{animation:none}.freshStitch .psNote:last-of-type:after{display:none}}
+.workDone .threadPrize small{display:block;margin-top:.3em;font-weight:750;font-size:.97em;color:#613369}

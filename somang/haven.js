@@ -273,6 +273,7 @@
      '<i class="walker" data-i="'+i+'" style="z-index:'+(i%2?670:390)+';--y:'+(i%2?67:39)+'%;--from:'+(30+(i*7)%20)+'%;--to:'+(55+(i*11)%15)+'%;--dur:'+(16+i*3)+'s;--delay:-'+(i*2.7)+'s"><i class="sprite" style="--sheet:url('+art(FOLK[i].sheet)+');--row:'+FOLK[i].row+'"></i></i>').join('');
    }
    plans.paint();
+   StarThread.paint(S,img);
    market.render();
    friends.render();
    fair.paint();
@@ -510,7 +511,9 @@
      }
      if(earned>=24||result?.won)market.newDay();
      if(n>0){S.stats.works++;S.stats.gathered+=n}
+     const message=StarThread.collect(S,result,site.res,resName);
      save();
+     return message;
      },
      done:(gains,result)=>{
      const n=Object.values(gains).reduce((a,b)=>a+b,0);
@@ -523,6 +526,7 @@
      $('work').hidden=true;$('village').hidden=false;
      Sounds.scene('town',S.heaven?0:S.level>=7?0:0);
      render();
+     if(result.stamp&&stage?.post.step===4&&stage.post.chapter<216)return post.card(stage.post.chapter);
      if(continuePost)return post.open();
      if(n)setTimeout(()=>flyGains(gains,$('goal')),120);
      advance();render();
@@ -560,6 +564,13 @@
      case 'post':post.open();break;
      case 'postbook':post.album(i);break;
      case 'postcard':post.card(i);break;
+     case 'stitch':
+     case 'threadPin':
+       if(b.isConnected&&(a==='stitch'?StarThread.stitch(S,i):StarThread.pin(S,i))){
+         save();render();post.card(Math.floor(i/2));
+         if(a==='stitch')dlg.querySelector('.threadCard')?.classList.add('freshStitch');
+       }
+       break;
      case 'ending':post.ending(i);break;
      case 'island':if(b.isConnected)post.start(i);break;
      case 'route':post.choose(i);break;
@@ -676,6 +687,7 @@
    S.puzzlePath=[0,12,24].includes(S.puzzlePath)?S.puzzlePath:24;
    S.trail=HavenWork.challenges.map((_,i)=>Math.max(0,Math.min(3,Math.floor(S.trail?.[i])||0)));
    post=IslandPost.create({S,img,sheet,save,goWork,resName,classicStars});
+   StarThread.init(S);
    plans=Blueprints.create({S,img,sheet,save,render,celebrate,resName});
    garden=HavenGarden.create({S,PLACES,isDecor,art,img,save,sheet,render,closeSheet,pop,toast});
    market=HavenMarket.create({S,PLACES,garden,img,art,save,sheet,render,closeSheet,toast,celebrate,stars,

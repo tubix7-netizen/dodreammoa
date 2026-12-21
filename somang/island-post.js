@@ -81,9 +81,9 @@
        return '<span class="'+(on?'here':done?'passed':'')+'" '+(on?'aria-current="step"':'')+'>'+
           (done?'✓':j===4?'★':j+1)+(done?'<small>'+'★'.repeat(p.marks[j])+'</small>':'')+'</span>';
      }).join('');
-     const fork=step===2?'<section class="letterFork"><b>드림이의 답장은? <small>남은 세 판이 달라져요</small></b><div>'+
+     const fork=step===2?'<section class="letterFork"><b>드림이의 답장은? <small>남은 세 판의 별 잇기 보너스</small></b><div>'+
        l.choices.map((str,i)=>'<button data-act="route" data-i="'+i+'" aria-pressed="'+(i===branch)+'">'+
-         '<strong>'+str+'</strong><small>'+(i?'정밀 공략':'폭죽 연쇄')+'</small></button>').join('')+'</div></section>':'';
+         '<strong>'+str+'</strong><small>'+(i?'정밀 · 도구 +1':'폭죽 · 불꽃북 +2')+'</small></button>').join('')+'</div></section>':'';
      sheet('<div class="postBook">'+artHeader(chapter,l)+'<div class="parcelPage">'+
        '<div class="postTrack"><b>'+(endless?'무한 여정 · '+level+'판':'이야기 '+level+' / 1,080판')+'</b>'+
        '<span>'+(endless?'별가루 '+p.dust:'제'+(chapter%36+1)+'장 · 편지 '+(step+1)+'/5')+'</span></div><div class="postSteps" aria-label="이번 장 '+(step+1)+' / 5">'+dots+'</div>'+
@@ -91,7 +91,7 @@
        '<div class="postMission"><strong>'+stage.goal+'</strong><span>'+resName(l.res)+' ×2 수확 · 성공하면 금화 +'+reward+(endless?' · 별당 별가루 1개'+(step===4?'에 3개 더':''):step===4?' · 기념우표':'')+'</span></div>'+
        (help?'<b class="postGift">이웃의 응원으로 손길 +'+help+'!</b>':'')+
        '<button class="big green postGo" data-act="island" data-i="'+n+'">'+level+'판 시작 <small>손길 '+stage.moves+'번</small> ›</button>'+
-       '<nav class="parcelNav"><button data-act="postbook">'+img('goods2')+'우표첩 '+chapter+'</button><button data-act="blueprints">건물 뽑기</button>'+
+       '<nav class="parcelNav"><button data-act="postbook">'+img('goods2')+'우표첩 '+chapter+(S.embroidery?.thread&&chapter?' ✦':'')+'</button><button data-act="blueprints">건물 뽑기</button>'+
        '<button data-act="journey" data-path="'+S.puzzlePath+'">기존 36판 ★ '+classicStars()+' ›</button></nav></div></div>');
    }
    function album(page=Math.floor((p.archive.length-1)/12)){
@@ -100,12 +100,13 @@
      page=Math.max(0,Math.min(last,page));
      const list=p.archive.slice(page*12,page*12+12);
      const stamp=(c,i)=>{const l=Campaign.read(c.chapter,4,c.branch);
-       return '<button data-act="postcard" data-i="'+i+'">'+img(l.stamp)+'<b>'+l.island+'</b><small>'+
+       return '<button'+StarThread.ribbon(S,i)+' data-act="postcard" data-i="'+i+'">'+img(l.stamp)+'<b>'+l.island+'</b><small>'+
          (c.chapter<216?c.chapter+1:'∞ '+(c.chapter-215))+' · ★ '+c.marks.reduce((a,b)=>a+b,0)+'</small></button>';
      };
      const pages=list.map(c=>stamp(c,c.chapter)).join('');
      sheet('<div class="albumPage"><h2 id="sheetTitle">드림이의 우표첩</h2>'+
        '<p class="postCount">우표 '+Math.floor(p.cleared/5)+'장 · '+p.cleared+'판 성공 · ★ '+p.stars+'</p>'+
+       StarThread.wallet(S)+
        '<div class="sixLights">'+Campaign.subjects.map((s,i)=>'<span class="'+(p.cleared>=(i+1)*180?'lit':'')+'">★<small>'+s+'</small></span>').join('')+'</div>'+
        (p.ending?'<button class="mini" data-act="ending" data-i="0">엔딩 다시 보기</button>':'')+
        (pages?'<p class="sub">우표를 눌러 편지를 다시 읽어요.</p><div class="stampGrid">'+pages+'</div>':
@@ -120,6 +121,7 @@
      const l=ls[0];
      sheet('<div class="postBook stampRead">'+artHeader(c.chapter,ls[4])+'<div class="parcelPage">'+
        '<b>'+l.name+'에게 보낸 답장 · '+l.choices[c.branch]+'</b>'+
+       StarThread.panel(S,i,l)+
        ls.map((v,j)=>'<article><b>'+v.title+' <em>'+'★'.repeat(c.marks[j])+'</em></b><p>'+v.request+'</p><small>'+v.reply+'</small></article>').join('')+
        '<button class="big blue" data-act="postbook" data-i="'+Math.floor(i/12)+'">우표첩으로</button></div></div>');
    }

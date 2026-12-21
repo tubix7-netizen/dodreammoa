@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="spark.css?v=wish1">
 <link rel="stylesheet" href="post.css?v=wish1">
 <link rel="stylesheet" href="blueprints.css?v=wish1">
+<link rel="stylesheet" href="star-thread.css?v=thread1">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -55,6 +56,7 @@
       <div id="mapWrap">
         <div id="map"><div id="land"></div><div id="skyLots"></div><div id="glory" aria-hidden="true"></div><div id="lots"></div><div id="walkers"></div><div id="visits" aria-hidden="true"></div></div>
       </div>
+      <button id="threadFlag" data-act="postcard" hidden></button>
       <button id="harvestAll" data-act="harvest" hidden></button>
       <button id="fairBtn" data-act="fair"><img src="art/festival1.webp" alt=""><span>소망별 축제<small>초대장</small></span></button>
       <button id="drumBtn" data-act="drum" aria-label="드림이 북 치기"><img src="art/drum.webp?v=2" alt=""><b>북 치기</b></button>
@@ -74,12 +76,12 @@
   <section id="work" hidden aria-label="일터 퍼즐">
     <header class="workTop">
       <button class="iconBtn" data-work="quit" aria-label="일 마치고 돌아가기">↩</button>
-      <div class="workSite"><b id="siteName"></b><small id="siteLine"></small></div>
+      <div class="workSite"><b id="siteName"></b><small><span id="siteLine"></span> <button id="threadStatus" data-work="guide"></button></small></div>
       <button class="iconBtn" data-work="guide" aria-label="도구와 특수 조각 도움말">?</button>
       <div class="moves"><small>남은 손길</small><b id="movesLeft">20</b></div>
     </header>
     <div class="gainBar" id="gainBar"></div>
-    <div class="boardWrap"><div id="board" role="grid" aria-label="퍼즐 판"><div id="cells"></div><div id="pieces"></div></div>
+    <div class="boardWrap"><div id="board" role="grid" aria-label="퍼즐 판"><div id="cells"></div><div id="pieces"></div><div id="threadMarks" aria-hidden="true"></div></div>
       <strong id="comboText" aria-hidden="true"></strong></div>
     <footer class="workFoot">
       <button class="hintBtn" data-work="hint"><img src="art/dream.webp?v=2" alt=""><i class="drumSpr" aria-hidden="true"></i>힌트</button>
@@ -94,7 +96,7 @@
 <script src="engine.js?v=wish1"></script>
 <script src="sound.js?v=30110deb"></script>
 <script src="haven-data.js?v=68d07b1a"></script>
-<script src="effects.js?v=wish1"></script>
+<script src="effects.js?v=thread1"></script>
 <script src="fire-path.js?v=fire2"></script>
 <script src="cloud-sea.js?v=fair1"></script>
 <script src="campaign.js?v=wish1"></script>
@@ -102,14 +104,18 @@
 <script src="volume-2.js?v=wish1"></script>
 <script src="volume-3.js?v=wish1"></script>
 <script src="volume-4.js?v=wish1"></script>
-<script src="volume-5.js?v=wish1"></script>
+<script src="volume-5.js?v=thread1"></script>
 <script src="volume-6.js?v=wish1"></script>
 <script src="island-letters.js?v=wish1"></script>
 <script src="island-levels.js?v=wish1"></script>
-<script src="island-post.js?v=wish1"></script>
+<script src="star-thread.js?v=thread1"></script>
+<script src="keepsakes-1.js?v=thread1"></script>
+<script src="keepsakes-2.js?v=thread1"></script>
+<script src="keepsakes-3.js?v=thread1"></script>
+<script src="island-post.js?v=thread1"></script>
 <script src="sky-art.js?v=wish1"></script>
 <script src="blueprints.js?v=wish1"></script>
-<script src="haven-work.js?v=wish1"></script>
+<script src="haven-work.js?v=thread1"></script>
 <script src="haven-hero.js?v=walk2"></script>
 <script src="garden.js?v=1"></script>
 <script src="market.js?v=fair1"></script>
@@ -118,6 +124,6 @@
 <script src="moon-market.js?v=fair1"></script>
 <script src="starflight.js?v=fair1"></script>
 <script src="festival.js?v=wish1"></script>
-<script src="haven.js?v=wish1"></script>
+<script src="haven.js?v=thread1"></script>
 </body>
 </html>
