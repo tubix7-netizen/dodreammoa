@@ -2350,10 +2350,10 @@ function guideStep(dx,dy,r){
   var forward=sign*Math.sqrt(Math.max(0,speed*speed-drift*drift));
   if(!moveC(P,vertical?drift:forward,vertical?forward:drift,r))moveC(P,dx,dy,r)
 }
-function guidedStride(dx,dy,wx,wy,pace){
+function guidedStride(dx,dy,wx,wy,pace,dt){
   var x=P.x,y=P.y,n=Math.max(1,Math.ceil(hyp(dx,dy)/.10));
   for(var j=0;j<n;j++){
-    if(pace)pushDoorStep(dx/n,dy/n,wx,wy,pace);
+    if(pace&&dt&&pushDoorStep(dx/n,dy/n,wx,wy,pace,dt/n))continue;
     guideStep(dx/n,dy/n,.238)
   }
   return hyp(P.x-x,P.y-y)
@@ -2519,7 +2519,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       var win=s===WIN||s===WINB,lv=barLv(k);
       if(lv>0){if(hasTool("hammer"))A.push({lb:"바리케이드 뜯기",ic:"🔨",fn:unbarF(k)});else A.push({lb:"바리케이드 "+lv+"단 (뜯으려면 망치)",ic:"🪵",fn:null})}
       else if(s===DOOR||s===DOORO){
-        if(!lootReach(tx+.5,ty+.5,1.75))continue;
+        if(s!==DOOR||doorSwing(k)||!lootReach(tx+.5,ty+.5,1.75))continue;
         A.push(doorCommand(k))
       }else if(s===GATE||s===GATEO)A.push({lb:s===GATE?"성문 열기":"성문 닫기",ic:"🏯",fn:doorF(k)});
       if(s!==DOORO&&s!==GATEO&&lck[k]!==HOOK_BOLT&&lv<3&&hasTool("hammer")){var ok=cnt("plank")>=1&&cnt("nails")>=2;A.push({lb:ok?"바리케이드 치기":"바리케이드 (판자·못 부족)",ic:"🪵",fn:ok?barF(k):needF("판자 1장과 못 2개가 필요해요 · 목공소를 찾아보세요")})}
@@ -2649,7 +2649,7 @@ function doorCommand(k){
   var old=lock===1||lock===2,tool=old&&(hasTool("axe")||hasTool("hammer"));
   function valid(){
     return P===actor&&!P.sleep&&!G.over&&!P.act&&!hiding()&&!(P.grabT>0)&&
-      (s===DOOR||s===DOORO)&&st[k]===s&&lck[k]===lock&&!bhp[k]&&
+      s===DOOR&&st[k]===s&&!doorSwing(k)&&lck[k]===lock&&!bhp[k]&&
       lootReach(x,y,1.75)&&los(P.x,P.y,x,y)
   }
   function release(){
@@ -2678,47 +2678,128 @@ function doorCommand(k){
         return
       }
       if(lock)return release();
-      if(s===DOORO&&doorObstructed(k))return toast("문턱을 비워야 잠글 수 있어요.","bad");
-      st[k]=DOOR;lck[k]=PLAYER_BOLT;doorChanged();
-      var soft=P.sneak||s===DOOR;
-      foleyLatch(k,false,false,soft);noise(P.x,P.y,soft?1.25:3.5);
+      lck[k]=PLAYER_BOLT;doorChanged();
+      foleyLatch(k,false,false,true);noise(P.x,P.y,1.25);
       toast("문을 잠갔어요.")
     }}
 }
-// Test a deliberate step against the near face, once per collision substep.
-// Never use a diagonal tile, a recoil vector or a projected cursor position.
-function pushDoorStep(dx,dy,wx,wy,pace){
+// A hand meets the timber a little before the player's collision circle.
+// Store only moving leaves on the surface, including a door waiting for
+// someone to clear its sill. The same clock drives both camera views.
+function doorSwing(k){
+  if(!G||!G.ev||!G.ev.hinges||inCave())return null;
+  var d=G.ev.hinges[k];
+  return d&&!bhp[k]&&!lck[k]&&st[k]===(d.pass?DOORO:DOOR)?d:null
+}
+function hingeAt(k,sign,pace,open){
+  var a=G.ev.hinges||(G.ev.hinges={});
+  var d=a[k]={side:+peekAxis(k),sign:sign,progress:open?1:0,fraction:open?1:0,
+    pass:open,opening:open,soft:pace==="soft",duration:pace==="soft"?.94:pace==="run"?.49:.72,
+    hold:open?.42:0,pressure:0};
+  CTT=HUDT=0;
+  return d
+}
+function hingeAngle(k,d,p){
+  d.progress=clamp(p,0,1);d.fraction=smoothUnit(d.progress);
+  // Collision, sight and navigation change together when a body fits.
+  if(!d.pass&&d.fraction>=.65){
+    st[k]=DOORO;d.pass=d.opening=true;d.hold=.42;doorChanged()
+  }else if(d.pass&&d.fraction<.65){
+    st[k]=DOOR;d.pass=false;doorChanged()
+  }
+}
+function pressingDoor(){
+  var a=G.ev.hinges;
+  for(var k in a)if(a[k].pressure>0&&!a[k].pass)return true;
+  return false
+}
+function hingeTick(dt){
+  if(!G||!G.ev||inCave())return;
+  // A room may start with a door ajar, or have been saved in an older
+  // version. Pick it up when approached, leaving scripted patrols alone.
+  if(!lesson){
+    var x=P.x|0,y=P.y|0;
+    for(var i=y-1;i<=y+1;i++)for(var j=x-1;j<=x+1;j++){
+      var v=I(j,i);
+      if(st[v]===DOORO&&!lck[v]&&!bhp[v]&&!doorSwing(v)&&hyp(P.x-j-.5,P.y-i-.5)<1.61)hingeAt(v,1,"soft",true)
+    }
+  }
+  var list=G.ev.hinges;
+  if(!list)return;
+  for(var key in list){
+    var k=+key,d=doorSwing(k);
+    if(!d){delete list[key];continue}
+    if(d.pressure>0)d.pressure-=dt;
+    if(d.pass&&doorObstructed(k)){
+      d.hold=.42;d.opening=true
+    }
+    if(d.opening){
+      hingeAngle(k,d,d.progress+dt/d.duration);
+      if(d.progress>=1)d.opening=false;
+      continue
+    }
+    if(d.pressure>0)continue;
+    if(d.hold>0){d.hold-=dt;continue}
+    // Before first clearance the circle remains outside the solid tile.
+    // Reversing a light push never snaps the panel to the closed pose.
+    var old=d.progress;
+    hingeAngle(k,d,d.progress-dt/(d.soft?.84:.68));
+    if(old>.63&&d.progress<=.63)foleyLatch(k,false,false,d.soft);
+    if(!d.progress){
+      delete list[key];doorChanged()
+    }
+  }
+}
+// Press only on a deliberate step normal to a doorway. No recoil, routed
+// walking, corner brushes or repeated sound when holding against the jamb.
+function pushDoorStep(dx,dy,wx,wy,pace,dt){
   for(var axis=0;axis<2;axis++){
     var u=axis?P.y:P.x,v=axis?P.x:P.y,du=axis?dy:dx,dv=axis?dx:dy;
     var sign=Math.sign(du),intent=axis?wy:wx;
     if(sign*intent<.56)continue;
     var gap=(sign>0?Math.ceil(u)-u:u-Math.floor(u))-.238;
-    if(gap>Math.abs(du)||gap<-.001)continue;
+    if(gap>.205+Math.abs(du)||gap<-.001)continue;
     var i=(u|0)+sign,j=v|0,k=axis?I(j,i):I(i,j);
-    if(st[k]!==DOOR||Math.abs(v+dv*(gap/Math.abs(du))-j-.5)>.36)continue;
+    if(st[k]!==DOOR||Math.abs(v+dv*clamp(gap/Math.abs(du),0,1)-j-.5)>.36||+peekAxis(k)!==1-axis)continue;
     if(bhp[k]||lck[k]){
       if(!P.bub||P.bub.t<=0)say(bhp[k]?"판자로 막혀 있다.":lck[k]===HOOK_BOLT&&!hasTool("bronzeHook")?"대장간의 청동 갈고리가 필요해.":"먼저 잠금을 풀어야 해.");
-      return
+      return false
     }
-    doorF(k,pace)();return
+    var d=doorSwing(k);
+    if(!d){
+      d=hingeAt(k,sign,pace,false);
+      foleyLatch(k,false,true,d.soft,pace==="run");
+      noise(P.x,P.y,d.soft?1.25:pace==="run"?8:3.5)
+    }
+    d.pressure=.098;
+    var speed=hyp(dx,dy),lead=Math.max(0,gap-.205);
+    var p=d.progress+dt*(1-lead/Math.abs(du))*Math.min(1,Math.abs(du)/(.51*dt))/d.duration;
+    hingeAngle(k,d,p);
+    // Ease the feet forward with the wood, keeping the shoulder clear
+    // of either jamb. No position jump, even with very small stick inputs.
+    var along=d.pass?speed:clamp(gap-.205*(1-d.progress/.605),0,speed);
+    var offset=clamp(j+.5-v,-.44*speed,.44*speed);
+    along=sign*Math.min(along,Math.sqrt(Math.max(0,speed*speed-offset*offset)));
+    moveC(P,axis?offset:along,axis?along:offset,.238);
+    return true
   }
+  return false
 }
-function doorF(k,pace){return function(){
+function doorF(k){return function(){
   var s=st[k],gate=s===GATE||s===GATEO,opening=s!==GATEO,tiles=[k];
-  if(!gate&&s!==DOOR)return;
-  if(gate)for(var d=0;d<4;d++){
+  if(!gate)return;
+  for(var d=0;d<4;d++){
     var n=k+D8[d][0]+D8[d][1]*MW;
     if(st[n]===GATE||st[n]===GATEO)tiles.push(n)
   }
   if(tiles.some(function(t){return bhp[t]||lck[t]}))return;
   if(!opening&&tiles.some(doorObstructed))return toast("문턱을 비워야 닫을 수 있어요.","bad");
-  tiles.forEach(function(t){st[t]=gate?opening?GATEO:GATE:DOORO});
-  var soft=pace==="soft",fast=pace==="run";
-  foleyLatch(k,gate,opening,soft,fast);noise(P.x,P.y,soft?1.25:gate?7:fast?8:3.5);
+  tiles.forEach(function(t){st[t]=opening?GATEO:GATE});
+  foleyLatch(k,true,opening,false);noise(P.x,P.y,7);
   doorChanged();
-  if(gate&&!opening&&!G.ev.gateTip){G.ev.gateTip=1;toast("성문을 닫았어요 · 해가 높이 뜨기 전에는 성문을 열지 말고 (느 7:3)","good")}
+  if(!opening&&!G.ev.gateTip){G.ev.gateTip=1;toast("성문을 닫았어요 · 해가 높이 뜨기 전에는 성문을 열지 말고 (느 7:3)","good")}
 }}
-function occupied(tx,ty){var r=.3;if(P.x+r>tx&&P.x-r<tx+1&&P.y+r>ty&&P.y-r<ty+1)return true;for(var i=0;i<EN.length;i++){var e=EN[i];if(!e.dead&&e.x+.25>tx&&e.x-.25<tx+1&&e.y+.25>ty&&e.y-.25<ty+1)return true}return false}
+function occupied(tx,ty){var r=.3;if(P.x+r>tx&&P.x-r<tx+1&&P.y+r>ty&&P.y-r<ty+1)return true;for(var i=0;i<EN.length;i++){var e=EN[i],b=ET[e.t]?ET[e.t].r:.25;if(!e.dead&&e.x+b>tx&&e.x-b<tx+1&&e.y+b>ty&&e.y-b<ty+1)return true}return false}
 function barF(k){return function(){var c=skill("carp");startAct("바리케이드 치는 중",4.2-c*.45,function(){if(!(hasTool("hammer")&&cnt("plank")>=1&&cnt("nails")>=2))return toast("재료가 모자라요","bad");if(barLv(k)>=3)return;take("plank",1);take("nails",skill("carp")>=3&&Math.random()<.4?1:2);bhp[k]=Math.min(165,bhp[k]+55);addXP("carp",4);G.stats.bar++;hordeInvalidate();sfx("nail");toast("🪵 바리케이드 "+barLv(k)+"단 완성!","good")},{nz:11,snd:"nail",si:.7})}}
 function unbarF(k){return function(){startAct("바리케이드 뜯는 중",2.6,function(){if(!bhp[k])return;bhp[k]=Math.max(0,(barLv(k)-1)*55);if(Math.random()<.8)fieldGain("plank",1);if(Math.random()<.5)fieldGain("nails",1);hordeInvalidate();sfx("crack");toast("판자를 뜯어냈어요")},{nz:8,snd:"nail",si:.8})}}
 function cordF(k){return function(){var b=BL[bid[k]];if(!b||b.prot)return;take("cord",1);b.prot=1;hordeInvalidate();sfx("holy");toast("🧶 붉은 줄을 매달았어요! 이제 검은 무리가 이 집을 부수지 못해요 (수 2:18)","good");say("이 집은 지켜질 거야")}}
@@ -3722,13 +3803,76 @@ function buildingPass(x0,y0,x1,y1){
     k=I(x,y);var s=st[k];if(!wallish(s))continue;
     var px=sx(x+.5,y+.5),py=sy(x+.5,y+.5);
     if(px<-4*HW||px>CW+2*HW||py<-2*HW||py>CH+2*HW)continue;
-    if(s!==DOORO&&s!==GATEO&&s!==DOORB&&s!==GATEB)
+    if(s!==DOORO&&s!==GATEO&&s!==DOORB&&s!==GATEB&&s!==DOOR)
       cx.drawImage(shadowTile,px-1.53*HW,py-.765*HW,3.06*HW,1.53*HW);
   }
   cx.restore();
   visionSun(hourF())
 }
 function roofTile(x,y,b,opacity){terraceTile(x,y,b,opacity)}
+// Project the two board edges and the thickness of the leaf around one
+// fixed hinge. Edge-on leaves need a visible end grain even at 45 degrees.
+function timberDoor(k,x,y,cut,fort){
+  var d=doorSwing(k),side=d?d.side:+peekAxis(k),f=d?d.fraction:st[k]===DOORO?1:0;
+  var angle=f*Math.PI*.5,turn=Math.sin(angle)*(d?d.sign:1),across=Math.cos(angle);
+  var ux=side?turn:across,uy=side?across:turn;
+  var x0=x+(side?.5:.08),y0=y+(side?.08:.5);
+  var px=sx(x0,y0),py=sy(x0,y0),dx=(ux-uy)*HW*.84,dy=(ux+uy)*HH*.84;
+  var ex=(-uy-ux)*HW*.045,ey=(ux-uy)*HH*.045;
+  if(ey<0){ex=-ex;ey=-ey}
+  var low=cut?1:0;
+  if(d){
+    var near=x+y+1-P.x-P.y;
+    if(Math.abs(x-y-P.x+P.y)<1.65)low=smoothUnit((near+.46)/.67)
+  }
+  var frame=(fort?29:40)*(1-low)+7*low,h=(frame-(fort?1.5:4)*(1-low))*Z;
+  function post(i){
+    var a=.871*i;
+    if(side)box(x+.38,y+a,x+.62,y+a+.129,0,frame*Z,'#dbab75','#86613f','#523523');
+    else box(x+a,y+.38,x+a+.129,y+.62,0,frame*Z,'#dbab75','#86613f','#523523')
+  }
+  post(0);
+  if(turn>0)post(1);
+  cx.fillStyle='#1f171365';
+  quad(px+2*ex,py+2*ey,px-2*ex,py-2*ey,px+dx-2*ex,py+dy-2*ey,px+dx+2*ex,py+dy+2*ey);
+  var a=dy>0?px+dx:px,b=dy>0?py+dy:py;
+  cx.fillStyle='#51321e';
+  quad(a-ex,b-ey,a+ex,b+ey,a+ex,b+ey-h,a-ex,b-ey-h);
+  if(Math.abs(dx)>.02){
+    cx.save();cx.translate(px+ex,py+ey);cx.transform(dx/14,dy/14,0,Z,0,0);
+    var ht=h/Z;
+    cx.fillStyle='#452b21';cx.fillRect(0,-ht,14,ht);
+    for(var i=0;i<5;i++){
+      cx.fillStyle=i%2?'#754127':'#975933';cx.fillRect(2.8*i,-ht,2.57,ht);
+      cx.fillStyle='#ce975d';cx.fillRect(2.8*i,-ht,.27,ht)
+    }
+    for(i=0;i<2;i++){
+      var bar=-ht*(i?.17:.82);
+      cx.fillStyle='#40302c';cx.fillRect(0,bar,14,1.35);
+      circ(1.2,bar+.65,.33,'#b68c63');circ(12.8,bar+.65,.33,'#b68c63')
+    }
+    circ(11.6,-ht*.46,1.6,'#51392d');circ(11.6,-ht*.46,1,'#f0bc6d');
+    if(lck[k]){cx.fillStyle='#deb258';cx.fillRect(5,-ht*.52,3.4,3.2)}
+    cx.restore()
+  }
+  cx.fillStyle='#dca66e';
+  quad(px-ex,py-ey-h,px+ex,py+ey-h,px+dx+ex,py+dy+ey-h,px+dx-ex,py+dy-ey-h);
+  if(turn<=0)post(1);
+  if(low<.72&&!fort){
+    if(side)box(x+.37,y,x+.63,y+1,h,frame*Z,'#ecc28e','#825539','#52301e');
+    else box(x,y+.37,x+1,y+.63,h,frame*Z,'#ecc28e','#825539','#52301e');
+    var B=BL[bid[k]];
+    if(B&&f<.35&&(x===B.x0||x===B.x1||y===B.y0||y===B.y1)){
+      cx.save();cx.globalAlpha*=1-smoothUnit(f/.35);
+      paintedSeal(B.type,side,sx(x+.5,y+.5),sy(x+.5,y+.5),frame*Z);cx.restore()
+    }
+  }
+  if(lck[k]&&cut){
+    cx.save();cx.translate(sx(x+.5,y+.5),sy(x+.5,y+.5)-h);cx.scale(Z,Z);
+    cx.strokeStyle='#ffda8a';cx.lineWidth=1.25;cx.beginPath();cx.arc(0,-4,1.9,Math.PI,2*Math.PI);cx.stroke();
+    cx.fillStyle='#ffc86b';cx.fillRect(-2.8,-4.2,5.6,4.4);circ(0,-2,.7,'#5e3721');cx.restore()
+  }
+}
 function drawStruct(k,x,y,pb){if(fortDraw(k,x,y,pb))return;
   var s=st[k],f=tf(k),b=bid[k],B=b>=0?BL[b]:null;
   if(s===TWALL&&inCave())return grottoWall(k,x,y);
@@ -3745,6 +3889,7 @@ function drawStruct(k,x,y,pb){if(fortDraw(k,x,y,pb))return;
   }
   var side=wallFace(k),cut=isCut(k,x,y,pb),tall=s===TWALL||s===GATE,lv=barLv(k),style=B?B.sty:3,
       h=cut?5*Z:tall?51*Z:40*Z,px=sx(x+.5,y+.5),py=sy(x+.5,y+.5);
+  if((s===DOOR||s===DOORO)&&!lv)return timberDoor(k,x,y,cut,false);
   if(s===DOORO||s===DOORB||s===GATEO||s===GATEB||s===WINB){
     var postH=s===DOORO||s===GATEO?h:5*Z;
     for(var m=0;m<2;m++){
@@ -6071,7 +6216,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
 '<h3>단축칸과 짐</h3><p>아래 여섯 칸을 짧게 누르면 바로 사용합니다. 빈칸을 누르거나 사용 중인 칸을 길게 눌러 배치를 바꾸세요. 무게 숫자를 누르면 가방이 열립니다. 새 여정의 기본 한도는 이야기 14, 생존 10, 혹독함 8이에요. 가죽 배낭은 메야 한도가 10 늘어납니다.</p><h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E를 다시 누르거나 수색 버튼을 계속 누르면 <b>선별</b> 표시가 붙은 물품만 적정 무게까지 챙깁니다. 상한 음식, 날것, 오염된 물은 선별에서 빠집니다. 수량을 보고 직접 누르거나 <b>전부</b>로 가져올 수도 있어요. 가방에서 물건을 누르거나 보관함의 ⋯를 열어 종류별로 ★ 우선 또는 제외를 정하세요. 무게가 한도의 80%를 넘으면 느려지고, 과적하면 전력 질주할 수 없어요.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다. 새로 시작하는 생존과 혹독함 여정에선 식량이 귀해요. 어부의 항아리와 여관 화덕을 먼저 살피세요. 낚시나 채집 뒤에는 다른 자리로 옮겨 보세요.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
-'<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p><b>문으로 걸어가면 몸으로 밀어 엽니다.</b> 몸을 낮추면 경첩 소리가 작아지고 달리면 멀리까지 들립니다. 문턱에서 비켜서서 ‘문 잠그기’를 누르면 열린 문까지 닫혀요. ‘잠금 해제’ 뒤에는 다시 걸어서 미세요. 새 여정의 성 밖 보급창고는 청동 갈고리로만 빗장을 풀 수 있습니다. 대장간 선반을 수색해 갈고리를 찾으면 가방에서 창고 위치를 지도에 표시할 수 있어요. 문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문 앞에서는 E로 잠그거나 잠금을 풀어요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
+'<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p><b>문을 향해 계속 걸으면 문이 천천히 열려요.</b> 몸을 낮추면 경첩 소리가 작아지고 달리면 멀리까지 들립니다. 문턱을 비우면 문이 저절로 닫혀요. 그때 ‘문 잠그기’를 누르세요. ‘잠금 해제’ 뒤에는 다시 걸어서 미세요. 새 여정의 성 밖 보급창고는 청동 갈고리로만 빗장을 풀 수 있습니다. 대장간 선반을 수색해 갈고리를 찾으면 가방에서 창고 위치를 지도에 표시할 수 있어요. 문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문 앞에서는 E로 잠그거나 잠금을 풀어요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 조준 중 <b>4초 뒤</b>를 누르면 돌 2개와 베 조각 1개로 돌주머니를 만들어요. 착지하고 4초 뒤에 돌이 쏟아지니 그사이 몸을 숨기세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
 '<h3>밤의 순찰</h3><p>밤 8시부터 새벽 5시까지 로마군이 골목을 돕니다. 창살 사이로 등불이 스치면 보조 손을 누르거나 <b>L</b>로 불을 끄세요. 불을 끈 뒤에도 창가에 서 있으면 모습이 보일 수 있어요.</p>'+
 '<p>창문에 베 조각을 달면 불빛을 가릴 수 있습니다. 군화 소리가 멎으면 망치질도 멈추세요. 불빛이 계속 비치거나 소리가 거듭 나면 병사가 문을 확인합니다. 바리케이드가 시간을 벌어 줍니다.</p>'+
@@ -6512,7 +6657,7 @@ function lessonGuide(){
     else if(action.door===DOOR&&lck[countryCell(m.exit)]){
       key="#svctx1";text="‘잠금 해제’를 "+use+" 그다음 문으로 걸어가세요."
     }else if(action.door===DOOR){
-      text=P.sneak?"그대로 문을 향해 걸어가면 조용히 밀고 나가요.":"문으로 걸어가서 미세요. 달리면 큰 소리가 나요.";
+      text=P.sneak?"그대로 문을 향해 걸어가면 조용히 밀고 나가요.":"문 쪽으로 계속 걸어 미세요. 지나가면 저절로 닫혀요.";
       if(P.sneak&&!l.peeked&&CTX[1]&&CTX[1].lb==="문틈 엿보기"){
         text=(touch?"‘문틈 엿보기’":(OPT.oldKeys?"Q":"G"))+"로 밖을 살피고 문을 향해 걸어가세요.";
         key="#svctx2"
@@ -7246,8 +7391,8 @@ function tips(dt){
   navTip();
   if(OPT.tipDone||challenge()!=="story")return;
   var touch=ROOT&&ROOT.classList.contains('touch');
-  var list=touch?[[4,"왼쪽 드래그로 이동 · 가까운 물건을 길게 눌러 살피기"],[8,"문 쪽으로 걸어서 밀기 · 행동 버튼으로 잠그거나 잠금 해제"],[12,armedForStrike()?"공격 버튼에서 끌어 조준 · 놓아서 공격":"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]]:
-    [[5,"WASD 이동　·　E 행동　·　우클릭으로 살피기"],[8,"문 쪽으로 걸어서 밀기 · E로 잠그거나 잠금 해제"],[12,!armedForStrike()?"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요":OPT.oldKeys?"Space 공격 · F 밀치기":"우클릭 유지 + 좌클릭 공격　·　Space 밀치기"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]];
+  var list=touch?[[4,"왼쪽 드래그로 이동 · 가까운 물건을 길게 눌러 살피기"],[8,"걸어서 밀기 · 문이 닫히면 행동 버튼으로 잠그거나 잠금 해제"],[12,armedForStrike()?"공격 버튼에서 끌어 조준 · 놓아서 공격":"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]]:
+    [[5,"WASD 이동　·　E 행동　·　우클릭으로 살피기"],[8,"걸어서 밀기 · 문이 닫히면 E로 잠그거나 잠금 해제"],[12,!armedForStrike()?"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요":OPT.oldKeys?"Space 공격 · F 밀치기":"우클릭 유지 + 좌클릭 공격　·　Space 밀치기"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]];
   G.tipT=(G.tipT||0)+dt;var n=G.tipN||0;
   if(n<list.length&&G.tipT>=list[n][0]){
     if(!$s('svtoast').children.length&&!goods&&!P.act)toast(list[n][1]);
@@ -11021,7 +11166,7 @@ function fightHud(){
    저장은 기존 창문·문과 같은 st / shp / bhp 배열을 사용한다. */
 var fortPlans=[
   {id:"wall",n:"나무벽",req:{plank:2,nails:2},hp:140,desc:"시야와 통행을 막아요. 무리가 두드리면 부서져요."},
-  {id:"gate",n:"쪽문",req:{plank:2,nails:3},hp:95,desc:"걸어서 밀고 지나간 뒤 문을 잠그세요. 판자를 덧대면 더 오래 버텨요."},
+  {id:"gate",n:"쪽문",req:{plank:2,nails:3},hp:95,desc:"걸어서 밀고 지나가세요. 저절로 닫히면 잠글 수 있어요. 판자를 덧대면 더 오래 버텨요."},
   {id:"chest",n:"보관함",req:{plank:2,nails:2},desc:"실내에 짐을 보관해요. 철거하기 전에는 안을 비워야 해요."},
   {id:"bed",n:"침상",req:{plank:2,nails:2,cloth:2},desc:"실내에서 잠을 청해요. 문을 잠그고 창에 가림막을 치세요."}
 ];
@@ -11276,6 +11421,7 @@ function fortDraw(k,x,y,pb){
   if(!(p&&p.i<2)&&!(curtain&&(s===WIN||s===WINB)))return false;
   var px=sx(x+.5,y+.5),py=sy(x+.5,y+.5),cut=isCut(k,x,y,pb),lv=barLv(k);
   if(p){
+    if(p.i===1&&(s===DOOR||s===DOORO)&&!lv){timberDoor(k,x,y,cut,true);return true}
     fortTimber(cx,px,py,Z,p.face,p.i===1,s===DOORO,s===DOORB||s===WINB,cut&&Math.abs(x-y-P.x+P.y)<.82,shp[k]/fortPlans[p.i].hp,lv);
     return true
   }
@@ -11350,7 +11496,7 @@ function fortRender(){
     button+=btn("설치하기","build",!!why||!hasTool("hammer")||!fortEnough(plan.req),true);
     s+=why?'<p class="missing">'+why+'</p>':hint("작업 "+fortTime(4).toFixed(1)+"초　·　소음 큼"+(profession("carpenter")?"　·　목수 보너스":""));
   }else{
-    var spec=p&&fortPlans[p.i],lv=barLv(k),closed=st[k]!==DOORO,tool=hasTool("hammer");
+    var spec=p&&fortPlans[p.i],lv=barLv(k),closed=st[k]!==DOORO&&!doorSwing(k),tool=hasTool("hammer");
     title=wall?(st[k]===WIN?"창문":"깨진 창문"):spec.n;
     if(p&&spec.hp)title+="　"+shp[k]+" / "+spec.hp;
     if(lv)title+="　·　보강 "+lv+"단";
@@ -11370,7 +11516,7 @@ function fortRender(){
       }else s+=hint("깨진 틈으로 무리도 들어올 수 있어요.");
     }
     if(p&&spec.hp){
-      if(p.i===1&&!lv&&shp[k])s+=btn(doorCommand(k).lb,"door",false,true);
+      if(p.i===1&&!lv&&shp[k])s+=closed?btn(doorCommand(k).lb,"door",false,true):hint("문턱을 비우고 문이 닫히면 잠글 수 있어요.");
       if(shp[k]<spec.hp)s+=btn("수리 · 판자 1 + 못 1","repair",!tool||!cnt("plank")||!cnt("nails")||fortBusy(k));
     }
     if((wall||p&&spec.hp)&&closed){
@@ -12647,6 +12793,7 @@ function footworkTick(dt){
 /* Aim and movement vectors are independent. Use actual displacement for steps,
    stopping at walls, stamina costs and the gait phase. */
 function footwork(dt,handful){
+  hingeTick(dt);
   verifyStick();
   if(hiding()){kineticsReset();return}
   var dest=walkInput(dt),jx=dest?dest[0]:IN.jx+IN.kx,jy=dest?dest[1]:IN.jy+IN.ky;
@@ -12743,11 +12890,11 @@ function footwork(dt,handful){
   P.kvx=tx+(vx-tx)*keep;P.kvy=ty+(vy-ty)*keep;
   if(!moving&&hyp(P.kvx,P.kvy)<.055)P.kvx=P.kvy=0;
   var guide=manual&&!focused&&!handful&&!P.strike&&!(P.swing>0||P.shoveT>0||P.stumbleT>0||P.hurtT>0);
-  var x=P.x,y=P.y,moved=guide?guidedStride(dx,dy,wx,wy,P.sneak?"soft":jogging?"run":"walk"):stride(dx,dy),mx=P.x-x,my=P.y-y;
+  var x=P.x,y=P.y,moved=guide?guidedStride(dx,dy,wx,wy,P.sneak?"soft":jogging?"run":"walk",dt):stride(dx,dy),mx=P.x-x,my=P.y-y;
   var intended=dx*dx+dy*dy,blocked=intended>.00001&&(mx*dx+my*dy)<intended*.25;
   if(Math.abs(mx)<Math.abs(dx)*.12)P.kvx=0;
   if(Math.abs(my)<Math.abs(dy)*.12)P.kvy=0;
-  if(sprint&&P.fastT>.14&&old>5.5&&blocked&&!(P.stumbleSafe>0)){
+  if(sprint&&P.fastT>.14&&old>5.5&&blocked&&!(P.stumbleSafe>0)&&!pressingDoor()){
     P.stumbleT=.40;P.stumbleSafe=1.5;P.kvx=P.kvy=P.fastT=0;
     P.sta=Math.max(0,P.sta-11);P.effortT=.6;
     noise(P.x,P.y,10);sfx("tock");SHK=Math.max(SHK,.62);
@@ -15227,7 +15374,7 @@ function peekAxis(k){
 }
 function peekDoor(k){
   var x=k%MW+.5,y=(k/MW|0)+.5,vertical=peekAxis(k),d=vertical?x-P.x:y-P.y;
-  if(Math.abs(d)<.51||st[k]!==DOOR||bhp[k]||lck[k])return;
+  if(Math.abs(d)<.51||st[k]!==DOOR||bhp[k]||lck[k]||doorSwing(k))return;
   var side=Math.sign(d),next=k+(vertical?1:MW)*side;
   if(opaque(next)||!inb(next%MW,next/MW|0))return;
   return {k:k,x:x+(vertical?.36*side:0),y:y+(vertical?0:.36*side),
@@ -20689,6 +20836,7 @@ function goodsTarget(q){
 }
 function goodsLabel(q){
   if(!q.known)return q.name;
+  if(doorSwing(q.k))return q.name+" · "+(st[q.k]===DOORO?"지나가면 자동으로 닫힘":"문이 움직이는 중");
   if(st[q.k]===DOOR)return q.name+(bhp[q.k]?" · 판자로 막힘":lck[q.k]===HOOK_BOLT?" · 청동 갈고리":lck[q.k]?" · 잠김":" · 걸어서 밀기");
   var o=q.o;
   if(o&&o.inv&&(o.t!=="stash"||o.dug)){
@@ -29666,10 +29814,13 @@ function marketModel(id,m){
     r.fDepth.fill(0);r.closest=1e4;
     for(var i=0;i<r.items.length;i++)r.shadows[r.items[i].k]=null;
     r.items.length=0;
+    if(!r.leaves)r.leaves=[];
+    r.leaves.length=0;
     var range=OPT.low?14:21,spot=hideObject(),w=r.w;
     for(var y=Math.max(0,(fpY|0)-range);y<Math.min(MH,(fpY|0)+range+1);y++){
       for(var x=Math.max(0,(fpX|0)-range);x<Math.min(MW,(fpX|0)+range+1);x++){
         var k=I(x,y),t=st[k];
+        if((t===DOOR||t===DOORO)&&doorSwing(k))r.leaves.push(k);
         if(t!==FURN&&t!==FENCE&&!(t===0&&oid[k]>=0&&OB[oid[k]]&&OB[oid[k]].t==="stash"))continue;
         var o=t===FENCE?null:OB[oid[k]];
         if(t!==FENCE&&(!o||o===spot))continue;
@@ -30642,7 +30793,9 @@ function fpWallTex(k,s,closed){
 // openings separately for compositing over actors outside the room.
 function fpCast(room,co,si,f,hz){
   var w=room.w,h=room.h,pix=room.main.data,light=fpAir.day,cave=fpAir.cave;
-  var scale=CW/w;
+  var scale=CW/w,origin=st[I(fpX|0,fpY|0)];
+  var first=origin===DOORO||origin===DOOR?-1:0;
+  var lastDoor=-1,lastLeaf,lastSide,range=OPT.low?14:21;
   room.count=0;room.far=0;room.skyRows=0;room.floorRow=h;
   for(var x=0;x<w;x++){
     var u=(x+.5-w*.5)/f,dx=co-u*si,dy=si+u*co;
@@ -30650,18 +30803,35 @@ function fpCast(room,co,si,f,hz){
     var sx=Math.abs(1/dx),sy=Math.abs(1/dy);
     var nx=(dx<0?fpX-tx:tx+1-fpX)*sx,ny=(dy<0?fpY-ty:ty+1-fpY)*sy;
     var bottom=0,top=h,depth=100;
-    for(var n=0;n<38;n++){
-      var side=nx<=ny,d=side?nx:ny;
+    for(var n=first;n<38;n++){
+      var side=nx<=ny,d=n<0?0:side?nx:ny;
       if(d>23)break;
-      if(side){tx+=ix;nx+=sx}else{ty+=iy;ny+=sy}
+      if(n>=0){if(side){tx+=ix;nx+=sx}else{ty+=iy;ny+=sy}}
       if(!inb(tx,ty))break;
       var k=ty*MW+tx,type=st[k];
       if(type!==THICK&&(type<WALL||type>GATEB))continue;
-      var closed=opaque(k);
+      // Recess the planks and jambs on the hinge plane even at rest.
+      // Use that plane inside the threshold too, until it passes behind the eye.
+      var door=type===DOOR||type===DOORO,leaf=null;
+      if(door){
+        if(lastDoor!==k){
+          lastDoor=k;
+          lastLeaf=Math.abs((fpX|0)-tx)<=range&&Math.abs((fpY|0)-ty)<=range?doorSwing(k):null;
+          lastSide=lastLeaf?!!lastLeaf.side:peekAxis(k)
+        }
+        leaf=lastLeaf;side=lastSide;
+        var normal=side?dx:dy;
+        if(Math.abs(normal)<.00001)continue;
+        var panel=(side?tx+.5-fpX:ty+.5-fpY)/normal;
+        if(panel<Math.max(.014,d-.00001)||panel>Math.min(nx,ny)+.00001)continue;
+        d=panel
+      }
+      var closed=!leaf&&opaque(k);
       if(!closed&&(type===DOORB||type===GATEB))continue;
-      var tex=fpWallTex(k,type,closed);
+      var tex=leaf?fpAtlas.arch:fpWallTex(k,type,closed);
       var across=side?fpY+d*dy:fpX+d*dx;across-=Math.floor(across);
-      var col=Math.min(159,Math.floor(160*((side?dx>0:dy<0)?1-across:across)));
+      var flip=!door&&(side?dx>0:dy<0);
+      var col=Math.min(159,Math.floor(160*(flip?1-across:across)));
       var wall=type===TWALL&&!cave||type===GATE||type===GATEO?3.55:type===THICK?3.05:2.5;
       var unit=f/Math.max(.015,d),y0=hz-(wall-fpEye)*unit,y1=hz+fpEye*unit;
       var start=Math.max(0,Math.round(y0)),end=Math.min(h,Math.round(y1));
@@ -30711,7 +30881,7 @@ function fpCast(room,co,si,f,hz){
         item.reflect=win&&type===WIN&&!barLv(k)&&!fortPiece(k)?
           fpAir.night*(1-fog)*(.44+.56*(1-fpAir.cloud)):0;
         var thickness=.076/Math.max(.001,Math.abs(side?dx:dy));
-        var offset=(side?dy:dx)*((side?dx>0:dy<0)?-1:1)*thickness*160;
+        var offset=(side?dy:dx)*(flip?-1:1)*thickness*160;
         var eyeRow=400*(1-fpEye/wall),shrink=d/(d+thickness);
         item.sill=win?eyeRow+(290-eyeRow)*shrink:400;
         item.header=eyeRow+((win?92:50)-eyeRow)*shrink;
@@ -30766,6 +30936,52 @@ function fpCast(room,co,si,f,hz){
     room.top[x]=top;room.bottom[x]=bottom;room.wallQ[x]=1/Math.max(.001,depth);
     room.skyRows=Math.max(room.skyRows,top);room.floorRow=Math.min(room.floorRow,bottom);
     fpDepth.fill(depth,Math.round(x*scale),Math.round((x+1)*scale))
+  }
+}
+// The leaf can extend into the next tile. Intersect each column in its
+// rotating local coordinates, including the narrow end seen edge-on.
+// Per-pixel depth keeps the planks behind a passing shoulder and in front
+// of people on the far side, even as the eye crosses the doorway.
+function fpDoorLeaves(r,co,si,f,hz){
+  var w=r.w,h=r.h,colors=r.main.data,depth=r.fDepth,air=fpAir;
+  for(var m=0;m<r.leaves.length;m++){
+    var k=r.leaves[m],leaf=doorSwing(k);
+    if(!leaf)continue;
+    var side=leaf.side,a=leaf.fraction*Math.PI*.5,along=Math.cos(a),out=leaf.sign*Math.sin(a);
+    var ux=side?out:along,uy=side?along:out;
+    var x=fpX-(k%MW+(side?.5:.08)),y=fpY-((k/MW|0)+(side?.08:.5));
+    if(x*co+y*si>1||Math.abs(y*co-x*si)>1.4-x*co-y*si)continue;
+    var u=x*ux+y*uy,v=y*ux-x*uy,len=.84,half=.027;
+    var tex=fpWallTex(k,DOOR,true),face=v<0?-1:1,tip=u<0?0:len;
+    var front=co*ux+si*uy,cross=si*ux-co*uy;
+    var facing=face*(ux*air.sunY-uy*air.sunX),sun=Math.max(0,facing)*air.direct;
+    var from=k+(side?1:MW)*((side?x:y)<0?-1:1);
+    var fire=fpFire(from,.5,.5)*air.flicker,inside=bid[k]>=0&&bid[k]===bid[from];
+    var gain=inside?.85+.06*facing*air.direct:.91+.27*sun+Math.min(0,facing)*.14*air.direct;
+    var exposure=inside?.18*air.day+.12*sun:sun;
+    for(var i=0;i<w;i++){
+      var slope=(i+.5-w*.5)/f,du=front-slope*cross,dv=cross+slope*front;
+      var d=(face*half-v)/dv,t=u+d*du,edge=false;
+      if(!(d>.014&&t>=0&&t<=len&&Math.abs(v)>=half)){
+        d=(tip-u)/du;
+        if(!(d>.014&&Math.abs(v+d*dv)<=half&&(u<0||u>len)))continue;
+        edge=true
+      }
+      var q=1/d;if(q<=r.wallQ[i])continue;
+      var unit=f*q,top=hz-(2.1875-fpEye)*unit,base=hz+fpEye*unit;
+      var first=Math.max(0,Math.round(top)),end=Math.min(h,Math.round(base));
+      var step=160/unit,row=50+(first+.5-top)*step;
+      var col=edge?(tip?140:19):clamp((t+.08)*160|0,16,143);
+      var strength=Math.min(1.14,(1-fpShade(d))*gain+fire*(.55+.126*air.night));
+      var fog=fpMist(d);
+      if(edge)strength*=.58;
+      for(var j=first*w+i,b=end*w+i;j<b;j+=w,row+=step){
+        if(q<=depth[j])continue;
+        var dark=row>352?1-.0055*(row-352):1;
+        depth[j]=q;
+        colors[j]=fpSurface(tex[(row|0)*160+col],strength*dark,fire,fog,exposure)
+      }
+    }
   }
 }
 // The sprite list is painted back to front. Before drawing the next sprite,
@@ -31140,6 +31356,7 @@ function fpWorld(){
   stepTrace.floor(r,co,si,f,hz);
   if(listenState.left>0)orderFloor(r,co,si,f,hz);
   fpFurniture.draw(r,co,si,f,hz);
+  if(r.leaves.length)fpDoorLeaves(r,co,si,f,hz);
   if(r.aperture&&a.direct>=.15&&!low&&fpBudget.level<2){
     // The indoor air is in front of the bars and sill. Composite the
     // depth-tested frame directly into the colour buffer before scattering.

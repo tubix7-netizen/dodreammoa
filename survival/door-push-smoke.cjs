@@ -33,30 +33,61 @@ function tests(){
     assert(!actions.some(a=>/문 열기|문 닫기|살며시 열기/.test(a.lb)));
     assert(actions[0].door);return actions[0]
   }
+  function idle(fps,seconds){
+    for(let i=0;i<fps*seconds;i++)footwork(1/fps,0)
+  }
+  function unlatched(){
+    findCtx(k);
+    assert(!nearActions.some(a=>a.cell===k&&a.door));
+    doorCommand(k).fn();assert.equal(lck[k],0)
+  }
   for(const axis of [1,MW])for(const sign of [-1,1])for(const fps of [20,60,120]){
     for(const first of [true,false])for(const touch of [true,false]){
       reset(axis,sign,first);
-      assert(opaque(k)&&solid(k));assert.equal(context().lb,"문 잠그기");
-      move(fps,.62,touch);
-      assert.equal(st[k],DOORO);assert(!opaque(k)&&!solid(k));
-      assert((axis===1?P.x-51.5:P.y-50.5)*sign>.8);
+      const along=()=>(axis===1?P.x-51.5:P.y-50.5)*sign;
+      assert(opaque(k)&&solid(k));const stale=context();assert.equal(stale.lb,"문 잠그기");
+      move(fps,.15,touch);
+      const early=doorSwing(k);assert(early&&early.fraction>0&&early.fraction<.28);
+      assert.equal(early.sign,sign);assert.equal(early.side,+(axis===1));
+      assert(solid(k)&&opaque(k));const at=along(),angle=early.fraction;
+      stale.fn();unlatched();
+      move(fps,.15,touch);
+      assert(doorSwing(k).fraction>angle&&along()>at&&along()<-.73);
       assert(!hitsSolid(P.x,P.y,.238));
-      const stale=context();stale.fn();
-      assert.equal(lck[k],PLAYER_BOLT);assert.equal(st[k],DOOR);assert(opaque(k));
-      stale.fn();assert.equal(lck[k],PLAYER_BOLT);
+      move(fps,.6,touch);
+      assert.equal(st[k],DOORO);assert(!opaque(k)&&!solid(k));
+      assert(along()>.45);assert(!hitsSolid(P.x,P.y,.238));
+      unlatched();
+      if(along()<.85)move(fps,.1,touch);
+      assert(along()>.8);idle(fps,.63);
+      const closing=doorSwing(k);assert(closing&&closing.fraction>0&&closing.fraction<1);unlatched();
+      idle(fps,.7);assert.equal(st[k],DOOR);assert(!doorSwing(k));assert.equal(lck[k],0);
+      const bolt=context();bolt.fn();assert.equal(lck[k],PLAYER_BOLT);assert(opaque(k));
+      bolt.fn();assert.equal(lck[k],PLAYER_BOLT);
       P.fa+=Math.PI;move(fps,.45,touch);assert.equal(st[k],DOOR);
       assert.equal(context().lb,"잠금 해제");context().fn();
       assert(!lck[k]&&solid(k)&&opaque(k));
-      move(fps,.65,touch);assert.equal(st[k],DOORO)
+      move(fps,.87,touch);assert.equal(st[k],DOORO)
     }
   }
+  reset();P.x=50.71;P.y=50.72;
+  G.ev.fort={pieces:{[k]:{i:1,face:1}},cloth:{}};
+  move(60,.25);assert(doorSwing(k).fraction>0&&doorSwing(k).fraction<.65);
+  move(60,.8);assert(P.x>52&&st[k]===DOORO);
+  idle(60,2);assert.equal(st[k],DOOR);
+  reset();move(60,.22);idle(60,1);
+  assert.equal(st[k],DOOR);assert(!doorSwing(k)&&!hitsSolid(P.x,P.y,.238));
+  reset();move(60,.7);idle(60,3);assert.equal(st[k],DOORO);assert(doorSwing(k).fraction===1);
+  P.x=52.5;idle(60,.6);assert(doorSwing(k).fraction<1);
+  P.fa=Math.PI;move(60,.33);assert.equal(st[k],DOORO);idle(60,1);assert.equal(doorSwing(k).fraction,1);
+  hitStruct(k,110);idle(60,2);assert(!doorSwing(k)&&st[k]===DOORB);
   const loud=[];
   for(const mode of ["sneak","walk","run"]){
     reset();P.sneak=mode==="sneak";P.run=mode==="run";
     let latch=0;
     const prior=foleyLatch;
     foleyLatch=(...args)=>{latch++;prior(...args)};
-    for(let i=0;i<30&&st[k]===DOOR;i++)move(60,1/60);
+    for(let i=0;i<70&&st[k]===DOOR;i++)move(60,1/60);
     assert.equal(st[k],DOORO);assert.equal(latch,1);loud.push(NZ.find(n=>!n.foot)[2]);foleyLatch=prior
   }
   assert(loud[0]<loud[1]&&loud[1]<loud[2]);
@@ -67,10 +98,10 @@ function tests(){
   reset();walkTo(53.5,50.5);for(let i=0;i<60;i++)footwork(1/60,0);assert.equal(st[k],DOOR);
   reset();const hidden=context();P.y=49.5;st[I(50,50)]=WALL;
   hidden.fn();assert.equal(lck[k],0);
-  reset();st[k]=DOORO;P.x=51.5;context().fn();assert.equal(st[k],DOORO);
-  P.x=50.5;EN=[{x:51.5,y:50.5}];context().fn();assert.equal(st[k],DOORO);
-  EN=[];G.ev.camp={crew:[{x:51.5,y:50.5}]};doorCommand(k).fn();assert.equal(st[k],DOORO);
-  G.ev.camp=null;doorCommand(k).fn();assert.equal(st[k],DOOR);
+  reset();st[k]=DOORO;P.x=51.5;idle(60,2);unlatched();assert.equal(st[k],DOORO);
+  P.x=50.5;EN=[{x:51.5,y:50.5}];idle(60,2);unlatched();assert.equal(st[k],DOORO);
+  EN=[];G.ev.camp={crew:[{x:51.5,y:50.5}]};idle(60,2);doorCommand(k).fn();assert.equal(st[k],DOORO);
+  G.ev.camp=null;idle(60,1.6);assert.equal(st[k],DOOR);
   hitStruct(k,110);assert(!lck[k]&&st[k]===DOORB);
   for(const lock of [1,2])for(const tool of [false,true]){
     reset();lck[k]=lock;if(tool)give("hammer",1);
@@ -80,7 +111,7 @@ function tests(){
     const finish=P.act.fn;P.act=null;bhp[k]=55;finish();assert.equal(lck[k],lock);
     bhp[k]=0;act.fn();const done=P.act.fn;P.act=null;done();
     assert.equal(lck[k],0);assert.equal(st[k],DOOR);assert.equal(!!G.alarm,lock===2);
-    move(60,.45);assert.equal(st[k],DOORO)
+    move(60,.83);assert.equal(st[k],DOORO)
   }
   newGame("d7",501);
   const orig=st.findIndex((s,i)=>s===DOOR&&!bhp[i]&&!lck[i]);
@@ -132,12 +163,17 @@ function tests(){
     give("bronzeHook",1);
     doorCommand(door).fn();finish();
     assert(!lck[door]&&st[door]===DOOR);
-    move(60,.93);assert.equal(st[door],DOORO);
+    move(60,.24);assert.equal(st[door],DOOR);
+    const angle=doorSwing(door).fraction;assert(angle>0&&angle<.65);
+    saveGame();loadGame(hasSave());assert.equal(doorSwing(door).fraction,angle);
+    move(60,1.11);assert.equal(st[door],DOORO);
     const reward=OB.find(o=>o.hookStore===door);
     assert(nearConts().includes(reward));assert(reward.inv.some(it=>it.id==="balm"));
     lootSearch(reward,true);finish();goodsClear();reward.inv.length=0;
     saveGame();loadGame(hasSave());assert.equal(st[door],DOORO);
-    assert.equal(OB.find(o=>o.hookStore===door).inv.length,0)
+    assert.equal(OB.find(o=>o.hookStore===door).inv.length,0);
+    assert(doorSwing(door));idle(60,2);
+    assert.equal(st[door],DOOR);assert(!doorSwing(door)&&!lck[door]);
   }
   console.log("Bronze hook passed. Guaranteed search, locked perimeter, interruption, map marker, walking, loot and saved empty store.");
   console.log("Door push passed. Camera modes, sticks, keyboard, four faces, 20/60/120 FPS, locks, obstructions, bells, save reload. Noise radii",loud)

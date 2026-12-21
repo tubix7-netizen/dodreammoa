@@ -105,14 +105,14 @@ console.log('all combat checks passed');
   reset();
   st[I(51,50)]=DOOR;st[I(51,49)]=WALL;st[I(51,51)]=WALL;
   walkTo(53.5,50.5);ticks(.5);assert(P.x<51);
-  doorF(I(51,50))();walkTo(53.5,50.5);ticks(1.8);
+  st[I(51,50)]=DOORO;doorChanged();walkTo(53.5,50.5);ticks(1.8);
   assert(Math.abs(P.x-53.5)<.16);
   assert.equal(ATKH,false);
   // A glancing blow on the jamb must not open the door.
   reset();P.y=49.92;IN.kx=.8944;IN.ky=.4472;
   st[I(51,49)]=st[I(51,51)]=WALL;st[I(51,50)]=DOOR;
   ticks(.5);assert(P.x<51);assert.equal(st[I(51,50)],DOOR);
-  doorF(I(51,50))();ticks(.6);assert(P.x>52);assert(!hitsSolid(P.x,P.y,.238));
+  st[I(51,50)]=DOORO;doorChanged();ticks(.6);assert(P.x>52);assert(!hitsSolid(P.x,P.y,.238));
   console.log("Save, rescue, resupply and walking checks passed");
   // Profiles, controls and district state must survive a round trip in all modes.
   Math.random=mulberry(2004);
@@ -1762,7 +1762,7 @@ console.log('all combat checks passed');
       ticks(.4,.04);assert(lck[k]===PLAYER_BOLT&&st[k]===DOOR);
       pressNearby(0);assert(!lck[k]&&st[k]===DOOR);
       if(view==="first")IN.ky=-1;else{IN.kx=.8944;IN.ky=.4472}
-      ticks(1,.04);assert.equal(st[k],DOORO);assert(P.x>45);
+      ticks(1.62,.04);assert.equal(st[k],DOORO);assert(P.x>45);
       exitLesson();assert(!lesson&&!G&&!P);
       assert.equal(localStorage.getItem(SKEY),save);assert.equal(localStorage.getItem(slotKey(2)),prev)
     }
