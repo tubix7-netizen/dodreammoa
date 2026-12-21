@@ -104,7 +104,7 @@ function tests(){
   for(const risk of ['normal','hard','story','legacy']){
     start(421,risk==='legacy'?'normal':risk);
     if(risk==='legacy')delete G.ev.ransacked;
-    EN=[];GI=[];P.inv=[];P.eq={};PANEL=null;
+    EN=[];GI=[];P.inv=P.eq.back?[P.eq.back]:[];PANEL=null;
     const sparse=risk==='normal'||risk==='hard';
     // Camp in a real building outside the old map. Local forage must be
     // reachable on clear land without increasing the original daily budget.

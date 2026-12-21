@@ -15,7 +15,7 @@ function tests(){
   layer=(panel,markup)=>{PANEL=panel;html=markup};
   setup={job:'scout',risk:'normal',trait:'plain',death:'legacy'};
   function fresh(seed){
-    newGame('d40',seed);EN=[];GI=[];P.inv=[];P.eq={};P.act=null;PANEL=null;
+    newGame('d40',seed);EN=[];GI=[];P.inv=P.eq.back?[P.eq.back]:[];P.act=null;PANEL=null;
     assert.deepEqual(scriptureKnown(),[]);
   }
   function resume(s){

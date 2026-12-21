@@ -58,7 +58,7 @@ function tests(){
   visit(1);press('seed');assert(!P.act);press('build');assert(!P.act);
   press('pin');assert.equal(G.ev.pin.x,catacombSite(2).x+.5);
   visit(2);done('seed');press('seed');assert(!P.act);
-  visit(1);P.inv=[];give('plank');give('cloth',2);give('skin',1,{c:1});
+  visit(1);P.inv=P.eq.back?[P.eq.back]:[];give('plank');give('cloth',2);give('skin',1,{c:1});
   press('build');assert(!P.act);give('ejar');
   press('build');assert(P.act);cancelAct();assert.equal(cnt('ejar'),1);
   done('build');assert(!cnt('ejar')&&!cnt('plank')&&!cnt('cloth'));

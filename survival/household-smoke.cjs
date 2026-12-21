@@ -38,14 +38,14 @@ function tests(){
   }
   setup={job:'scout',risk:'normal',trait:'plain',death:'legacy'};
   newGame('d40',420);
-  EN=[];P.inv=[];P.eq={};P.act=null;PANEL=null;
+  EN=[];P.inv=P.eq.back?[P.eq.back]:[];P.act=null;PANEL=null;
   let q=find();
   assert.equal(bundleDay(q),3);
   bundleAction("take");cancelAct();assert.equal(cnt("matzo"),0);
   nightBook();bundleAction("take");P.x+=3;finish();P.x-=3;
   assert.equal(q.status,"untouched");assert.equal(cnt("matzo"),0);
   give('log',40);nightBook();bundleAction("take");assert(!P.act);
-  P.inv=[];nightBook();bundleAction("take");finish();
+  P.inv=[P.eq.back];nightBook();bundleAction("take");finish();
   assert.equal(cnt("matzo"),1);assert.equal(bundleRest(),2);
   restore();q=houseBundle();
   nightBook();bundleAction("take");assert(!P.act);
