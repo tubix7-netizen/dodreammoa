@@ -8,6 +8,8 @@
   const POP=14, HEART=15, WINGS=16, SPOKES=17, CONSTELLATION=18;
   const COMET=19, CHORD=20, RAY=21, FLUTTER=22, PRISM=23; // Composites use no atlas slots.
   const COURIER=24, FUSE=25;
+  const FRIEND=26, GARLAND=27;
+  const BERRY=0, SUN=1, DROP=2, FLOWER=3, DREAM=4, LAUGH=5, FEATHERS=6, TIARA=7;
   const N = 96, WHITE = 6, GOLD = 1;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const game = document.getElementById('game');
@@ -20,14 +22,16 @@
   // Bake highlights, facets and gradients once. There is no shadow blur, filter,
   // pixel readback or gradient construction on the animation path.
   const atlas = document.createElement('canvas');
-  // Only the two board-wide textures need double resolution. Pack four
-  // colours per column so the smaller particles keep their original cost.
+  // Pack four wide textures per column so small particles keep their
+  // original cost. A final strip holds the faces and four firework motifs.
   const tiles=Array.from({length:CONSTELLATION+1},(_,type)=>palette.map((_,row)=>{
     if(type<SPOKES)return {x:type*N,y:row*N,d:N};
     const column=(type-SPOKES)*2+Math.floor(row/4);
     return {x:(SPOKES+column*2)*N,y:(row%4)*2*N,d:N*2};
   }));
-  atlas.width = (SPOKES+8)*N;
+  tiles[FRIEND]=Array.from({length:8},(_,j)=>({x:(SPOKES+8)*N,y:j*N,d:N}));
+  tiles[GARLAND]=Array.from({length:4},(_,j)=>({x:(SPOKES+9)*N,y:2*j*N,d:N*2}));
+  atlas.width = (SPOKES+11)*N;
   atlas.height = palette.length*N;
   const a = atlas.getContext('2d');
   function shape(points, fill, stroke, width) {
@@ -37,6 +41,125 @@
     a.fillStyle = fill;
     a.fill();
     if (stroke) { a.lineWidth=width; a.strokeStyle=stroke; a.stroke(); }
+  }
+  // Candy faces and Dream's two expressions are drawn once at startup.
+  // All of the strokes, highlights and colour bands travel as single stamps.
+  function bakeFriends(){
+    function tile(type,id){
+      const {x,y,d}=tiles[type][id];
+      a.setTransform(d/N,0,0,d/N,x+d/2,y+d/2);
+      a.lineJoin=a.lineCap='round';
+    }
+    function oval(x,y,w,h,ink,angle=0){
+      a.beginPath();a.ellipse(x,y,w,h,angle,0,TAU);a.fillStyle=ink;a.fill();
+    }
+    function icing(top,mid,base){
+      const gloss=a.createLinearGradient(0,-36,0,36);
+      gloss.addColorStop(0,top);gloss.addColorStop(.58,mid);gloss.addColorStop(1,base);
+      a.strokeStyle='#842758';a.lineWidth=10;a.stroke();
+      a.strokeStyle='#fffee8';a.lineWidth=6;a.stroke();
+      a.fillStyle=gloss;a.fill();
+    }
+    function smile(eagle=false,laugh=false){
+      for(const sign of [-1,1]){
+        const x=sign*(eagle?15:12),y=eagle?1:4;
+        oval(x*1.59,y+8,5.8,3.5,eagle?'#ff967e':'#ff527a',sign*.17);
+        if(laugh){
+          a.beginPath();a.moveTo(x-5,y+1);
+          a.quadraticCurveTo(x,y-8,x+5,y+1);
+          a.lineWidth=4;a.strokeStyle='#482031';a.stroke();
+        }else{
+          oval(x,y,4.9,6.6,'#442239');
+          oval(x-1.1,y-2.4,1.7,2.2,'#fff');
+        }
+      }
+      if(eagle){
+        oval(0,12,9.5,8.5,'#612929');oval(0,16,5.6,2.9,'#ff6371');
+        shape([-10,8,-5,3,0,2,5,3,10,8,0,11],'#ffbe13','#cc6415',1.7);
+        oval(-3,5,2,1,'#fffaa3');
+      }else{
+        a.beginPath();a.moveTo(-5,8);a.quadraticCurveTo(0,16,5,8);
+        a.strokeStyle='#661f41';a.lineWidth=3.2;a.stroke();
+      }
+    }
+    tile(FRIEND,BERRY);
+    a.beginPath();a.moveTo(0,38);
+    a.bezierCurveTo(-79,-11,-24,-58,0,-22);
+    a.bezierCurveTo(24,-58,79,-11,0,38);a.closePath();
+    icing('#ffd3e3','#ff6698','#eb1948');oval(-23,-21,9,4,'#fff8fc',-.6);smile();
+    tile(FRIEND,SUN);
+    a.beginPath();a.moveTo(-12,-19);
+    for(let i=0;i<5;i++){
+      a.quadraticCurveTo(0,-59,12,-19);
+      a.rotate(TAU/5);a.lineTo(-12,-19);
+    }
+    a.closePath();icing('#fffbb6','#ffcf32','#ff8c0d');
+    oval(-3,-25,3,6,'#fffef0',.25);smile();
+    tile(FRIEND,DROP);
+    a.beginPath();a.moveTo(0,-39);a.bezierCurveTo(6,-36,34,-9,34,7);
+    a.bezierCurveTo(34,49,-34,49,-34,7);a.bezierCurveTo(-34,-9,-6,-36,0,-39);
+    icing('#e8ffff','#45e3ff','#2174f5');oval(-12,-13,8,4,'#fff',-.9);smile();
+    tile(FRIEND,FLOWER);
+    a.beginPath();a.moveTo(-12,-20);
+    for(let i=0;i<6;i++){
+      a.bezierCurveTo(-22,-48,22,-48,12,-20);
+      a.rotate(TAU/6);
+    }
+    a.closePath();icing('#ffe9ff','#ff92c2','#d53083');
+    oval(0,1,21,19,'#ffe065');oval(-4,-31,7,3,'white',-.32);smile();
+    for(const id of [DREAM,LAUGH]){
+      tile(FRIEND,id);
+      a.beginPath();a.moveTo(-8,-29);
+      a.bezierCurveTo(-21,-42,-11,-45,-5,-36);
+      a.bezierCurveTo(-5,-45,7,-47,5,-35);
+      a.quadraticCurveTo(18,-44,11,-29);
+      a.bezierCurveTo(43,-21,46,15,27,24);
+      a.bezierCurveTo(24,46,-24,46,-27,24);
+      a.bezierCurveTo(-46,15,-43,-21,-8,-29);
+      icing('#fffce5','#fffdf7','#edc9a8');
+      a.beginPath();a.moveTo(-27,23);a.quadraticCurveTo(0,28,27,23);
+      a.bezierCurveTo(24,46,-24,46,-27,23);
+      a.fillStyle='#a84e27';a.fill();
+      shape([-10,25,0,28,9,25,0,33],'#da7941');smile(true,id===LAUGH);
+    }
+    tile(FRIEND,FEATHERS);
+    for(const sign of [-1,1]){
+      a.save();a.scale(sign,1);
+      a.beginPath();a.moveTo(12,6);
+      a.bezierCurveTo(26,3,41,-25,42,-11);a.quadraticCurveTo(44,11,15,16);
+      a.closePath();icing('#f7ba62','#bb6837','#913725');
+      a.restore();
+    }
+    tile(FRIEND,TIARA);
+    shape([-38,-17,-16,-4,0,-29,16,-4,38,-17,29,17,-29,17],'#ffc226','#fffae5',7);
+    shape([-32,8,30,8,29,16,-29,16],'#ed8419');
+    shape([0,-11,7,0,0,11,-7,0],'#f3406b','#fffdee',3);
+    for(const sign of [-1,0,1])oval(sign*38,sign?-17:-29,5,5,'#fff3a4');
+    // A single draw call paints the whole necklace. Leave its middle clear
+    // for the flying pieces, the score and the face on the match.
+    const colours=['#fc4d84','#ffac2c','#fff283','#72edac','#4edcff','#c483ff'];
+    for(let j=0;j<4;j++){
+      tile(GARLAND,j);
+      for(let k=0;k<12;k++){
+        const ink=j===3?colours[k%6]:[j===0?'#ff558c':j===1?'#54dbff':'#ffb201','#fff994'][k%2];
+        if(j===3){
+          for(let i=0;i<3;i++){
+            a.beginPath();a.arc(0,0,31+i*1.8,-.47,-.045);
+            a.strokeStyle=colours[(k+i)%6];a.lineWidth=1.75;a.stroke();
+          }
+        }
+        a.save();a.translate(k%2?33:39,0);a.rotate(Math.PI/2);
+        if(k%2){
+          shape([0,-6,1,-1,4,0,1,1,0,6,-1,1,-4,0,-1,-1],ink,'#fffceb',1);
+        }else{
+          a.beginPath();a.moveTo(0,6);
+          a.bezierCurveTo(-12,-2,-4,-8,0,-3);a.bezierCurveTo(4,-8,12,-2,0,6);
+          a.strokeStyle='#fffae1';a.lineWidth=1.85;a.stroke();a.fillStyle=ink;a.fill();
+          oval(-3,-2,1.4,.75,'#fff',-.7);
+        }
+        a.restore();a.rotate(TAU/12);
+      }
+    }
   }
   function bake(color,row) {
     function at(col) {
@@ -213,6 +336,7 @@
   let sprites=atlas;
   if (a && g) {
     palette.forEach(bake);
+    bakeFriends();
     // An immutable source avoids per-sprite canvas snapshots on some renderers.
     if(window.createImageBitmap) window.createImageBitmap(atlas)
       .then(bitmap=>{ sprites=bitmap; atlas.width=atlas.height=1; })
@@ -320,10 +444,40 @@
     const fall=s*t*t*.14;
     stamp(CONSTELLATION,c,x,y+fall,d,d,r,fade);
     if(t>.13){
-      const spread=s*(.28+.86*u);
-      stamp(CONSTELLATION,accent,x,y+fall*.7,spread,spread,r+TAU/24,
+      const spread=Math.min(s*(.24+.77*u),b.cell*(4.9+tier*.21));
+      stamp(GARLAND,b.garland,x,y+fall*.55,spread,spread,r+TAU/24,
         Math.min(1,(t-.13)*5)*fade);
     }
+  }
+  // The swap launches one charm regardless of how many cells clear. It
+  // follows the centre of a real match and springs inward at the board rim.
+  // No extra timers or free-floating particles survive the next impact.
+  function cheer(b,t){
+    if(t<.07||t>.95)return;
+    const u=(t-.07)/.88, up=1-(1-u)**3, hero=b.tier>=3;
+    const scale=Math.min(1,u*5)+.18*Math.sin(Math.min(1,u*2.2)*Math.PI);
+    const alpha=Math.min(1,u*8,(1-u)*3.1);
+    const s=b.cell*(.84+Math.min(7,b.tier)*.068)*scale;
+    const turn=b.spin*(.27*Math.sin(u*5.9)-.15);
+    const x=b.x+up*b.dx,y=b.y+up*b.dy+s*.31*u*u;
+    if(b.tier>=2){
+      const ring=s*(1.04+.85*up),angle=.87*u*b.spin;
+      stamp(GARLAND,b.tier>3?3:0,x,y,ring,ring,angle,.89*alpha);
+    }
+    stamp(LIGHT,b.accent,x,y,s*1.66,s*1.66,0,.64*alpha);
+    if(hero){
+      const flap=.81+.27*Math.sin(u*14);
+      stamp(FRIEND,FEATHERS,x,y+s*.16,s*1.63,s*1.52*flap,turn,alpha);
+      if(b.tier>=5){
+        const lift=s*(.49+.13*Math.sin(u*Math.PI));
+        stamp(FRIEND,TIARA,x+Math.sin(turn)*lift,y-lift,s*.68,s*.68,turn+.24*b.spin,alpha);
+      }
+    }
+    const face=hero?(u>.32&&u<.72?LAUGH:DREAM):b.face;
+    stamp(FRIEND,face,x,y,s,s,turn,alpha);
+    const wink=s*(.16+.21*Math.sin(u*Math.PI));
+    stamp(GLINT,WHITE,x+s*.39,y-s*.25,wink,wink,turn-u,alpha);
+    if(b.tier>=4)stamp(GLINT,GOLD,x-s*.48,y-s*.15,wink,wink,turn+u,alpha);
   }
   // A comet follows a curved path in local coordinates. Draw only a short
   // section behind the head, so no line stays across the next move.
@@ -510,6 +664,7 @@
       active=true;
       if(now>=b.start)firework(b,(now-b.start)/(b.end-b.start));
     }
+    if(nova&&now>=nova.start&&now<nova.end)cheer(nova,(now-nova.start)/(nova.end-nova.start));
     if(score&&now>=score.end)score=null;
     if(score){
       active=true;
@@ -899,7 +1054,14 @@
       const reach=s*(1.64+tier*.21);
       const size=s*(3.39+Math.min(6,tier)*.62+Math.max(0,tier-6)*.25);
       const start=t+(focus?Math.min(64,path.delays.get(focus.i)):0);
-      nova={x,y,c:color,accent,size,tier,spin:tier%2?1:-1,start,end:start+445+12*tier};
+      const ink=centre.c,spin=tier%2?1:-1;
+      const face=ink===0?BERRY:ink===3||ink===6?DROP:ink===7||ink===2?FLOWER:SUN;
+      const garland=tier>=3?3:tier===2||face===SUN?2:face===DROP?1:0;
+      const col=(x-(rect?rect.left-box.left:0))/s,row=(y-(rect?rect.top-box.top:0))/s;
+      const dx=s*(col<1.5?.89:col>5.5?-.89:.27*spin);
+      const dy=s*(row<1.8?1:-1)*(.94+Math.min(7,tier)*.095);
+      nova={x,y,c:color,accent,size,tier,spin,start,end:start+445+12*tier,
+        face,garland,cell:s,dx,dy};
       if(path){
         for(const target of path.groups.slice(1,4)){
           bloom(target.x-box.left,target.y-box.top,target.c,s*(3.15+.2*tier),

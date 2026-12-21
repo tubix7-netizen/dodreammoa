@@ -118,7 +118,8 @@
      const fork=step===2?'<section class="letterFork"><b>드림이는 어떻게 할까요?</b><div>'+
        l.choices.map((str,i)=>'<button data-act="route" data-i="'+i+'" aria-pressed="'+(i===branch)+'">'+
          '<strong>'+str+'</strong>'+(perks?'<small>별 잇기 · '+(i?'도구 +1':'불꽃북 +2')+'</small>':'')+'</button>').join('')+'</div></section>':'';
-     sheet('<div class="postBook parcelLetter">'+artHeader(chapter,l,scene)+'<div class="parcelPage">'+previousLine(n)+
+     const landscape=stage.clouds?.length||stage.whale?'sky':stage.rockets?.length?'night':'field';
+     sheet('<div class="postBook parcelLetter" data-landscape="'+landscape+'">'+artHeader(chapter,l,scene)+'<div class="parcelPage">'+previousLine(n)+
        '<div class="postMessage">'+img(l.face)+'<div><b>'+l.name+'</b><p>'+scene.request+'</p></div></div>'+fork+
        '<div class="postMission"><strong>'+mission(stage)+'</strong></div>'+
        (help?'<b class="postGift">이웃의 응원으로 손길 +'+help+'!</b>':'')+

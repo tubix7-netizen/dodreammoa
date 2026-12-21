@@ -76,6 +76,35 @@
      el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y*10)+5;
      spr.style.setProperty('--face',face);
    }
+   // Measure the trail on the ground. Sliding the camera, holding the stick
+   // against a bank and standing still should never grow flowers.
+   const buds=[];
+   let foot=0,travel=0;
+   function footprints(px,py){
+     if(calm.matches||!el.animate)return;
+     const dx=(x-px)*2,dy=y-py,step=Math.hypot(dx,dy);
+     if(step===0||step>5)return;
+     travel+=step;
+     if(travel<4.6)return;
+     travel%=4.6;
+     const index=foot%12,side=(foot++%2?1:-1)*1.1;
+     let bud=buds[index];
+     if(!bud){
+       bud=document.createElement('i');bud.setAttribute('aria-hidden','true');
+       map.append(bud);buds[index]=bud;
+     }
+     const bridge=(px>BANK.w.x1&&px<BANK.c.x0)||(px>BANK.c.x1&&px<BANK.e.x0);
+     const sparkle=bridge||map.dataset.season==='3';
+     bud.className='wishStep '+(sparkle?'starStep':'petalStep');
+     bud.style.left=(px-side*dy/(2*step))+'%';
+     bud.style.top=(py+side*dx/step)+'%';
+     bud.style.setProperty('--petal',['#ff7ab1','#fffef7','#ffad4d','#cea3ff'][index%4]);
+     bud.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},
+       {transform:'translate(-50%,-57%) scale(1.12)',opacity:1,offset:.23},
+       {transform:'translate(-50%,-55%)',opacity:1,offset:.54},
+       {transform:'translate(-50%,-105%) rotate('+side*28+'deg) scale(.5)',opacity:0}],
+       {duration:870,easing:'ease-out'});
+   }
    function heading(ux,uy){
      const a=Math.atan2(uy,ux)*180/Math.PI;   // 0 = east, 90 = south
      const s=Math.round(((a+360)%360)/45)%8;  // e se s sw w nw n ne
@@ -88,6 +117,7 @@
      raf=0;
      const dt=Math.min(.05,last?(now-last)/1000:0);last=now;
      if(!o.visible()){last=0;setTimeout(()=>{if(!raf)raf=requestAnimationFrame(tick)},300);return}
+     const px=x,py=y;
      let ux=0,uy=0,speed=SPEED;
      const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
      const pad=joy&&joy.on?joy:kx||ky?{vx:kx,vy:ky}:null;
@@ -116,6 +146,8 @@
        }else{ux=dx/d;uy=dy/d;x+=ux*speed*dt/2;y+=uy*speed*dt}
      }
      const moving=!!(ux||uy);
+     if(px!==x||py!==y)footprints(px,py);
+     else if(!moving)travel=0;
      if(drumming&&(moving||now-lastStroke>3800))drum(false);
      if(drumming){
        const f=half+Math.min(5,Math.floor((now-strokeT)/38));

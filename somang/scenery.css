@@ -82,3 +82,26 @@
  #seasonSky{display:none}
  #map[data-season] #land{transition:none}
 }
+/* A few quiet moving silhouettes keep the paths clear for the player. */
+#meadow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#meadow i{position:absolute;display:block;pointer-events:none;animation:meadowDrift var(--drift) ease-in-out var(--delay) infinite}
+#meadow .meadowWing{width:clamp(12px,1.55%,26px);aspect-ratio:1.28;filter:drop-shadow(0 2px 1px #7944195c)}
+.meadowWing:before,.meadowWing:after{content:'';position:absolute;width:53%;height:100%;left:0;
+ background:radial-gradient(circle at 33% 25%,#fff 0 10%,transparent 13%),radial-gradient(ellipse at 50% 74%,var(--wing) 0 21%,#fff5ce 23% 28%,transparent 30%),radial-gradient(ellipse at 53% 40%,var(--wing) 0 42%,#fff5ce 46% 51%,transparent 53%);
+ transform-origin:right center;animation:meadowFlap .22s ease-in-out var(--delay) alternate infinite}
+.meadowWing:after{left:auto;right:0;transform-origin:left center;--flip:-1}
+#meadow .nightSpark{width:clamp(3px,.43%,8px);aspect-ratio:1;border-radius:50%;background:#fffde1;box-shadow:0 0 4px 2px #fffa94,0 0 12px 6px #ffde4877;
+ animation:meadowDrift var(--drift) ease-in-out var(--delay) infinite,meadowGlow 3.25s ease-in-out var(--delay) alternate infinite}
+@keyframes meadowDrift{
+ 0%,100%{transform:translate(0,0) rotate(-11deg)}
+ 29%{transform:translate(210%,-156%) rotate(31deg)}
+ 54%{transform:translate(295%,64%) rotate(10deg)}
+ 76%{transform:translate(90%,141%) rotate(-29deg)}
+}
+@keyframes meadowFlap{from{transform:scaleX(var(--flip,1)) rotate(-11deg)}to{transform:scaleX(calc(var(--flip,1) * .36)) rotate(13deg)}}
+@keyframes meadowGlow{0%,16%{opacity:.08}70%,100%{opacity:1}}
+#game:has(#sheet[open]) #meadow i,#game:has(#sheet[open]) .meadowWing:before,#game:has(#sheet[open]) .meadowWing:after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ #meadow i,.meadowWing:before,.meadowWing:after{animation:none}
+ .meadowWing:after{transform:scaleX(-1)}
+}
