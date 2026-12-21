@@ -1,9 +1,11 @@
 """드림이의 소망의 마을 — background music.
 
-Town: one 24-bar tune in F major at 100 BPM with a light shuffle, arranged
-three ways (day, dusk, night). The three share tempo, swing and length, so
-the game can cross-fade between them at the same playback position when the
-sky changes. Puzzle: a separate, brisker 24-bar tune in G major.
+Town: four tunes take turns (see somang/sound.js). '소망의 아침' (hope) in C
+major, the 24-bar village tune in F at 100 BPM with a light shuffle in its
+day and dusk arrangements, and '꽃길 왈츠' (waltz) in F. town() can still
+render a sleepier night arrangement, which the game no longer uses.
+Puzzle: a brisker 24-bar tune in G major alternating with '반짝 블록'
+(sparkle) in D.
 """
 import sys
 import numpy as np
@@ -342,15 +344,309 @@ def puzzle():
     return x, n_loop
 
 
+# ------------------------------------------------------------------ hope (town)
+# '소망의 아침': a bouncy C major tune for the village, ocarina and glockenspiel
+# over ukulele, pizzicato and a soft shaker. The middle lifts through A7 to
+# Dm7 the way a wish lifts. Ends on C so it can hand over to any tune.
+HOPE_BPM = 104
+HOPE_CHORDS = [
+    'C C', 'G/B G/B', 'Am Am', 'Em/G Em/G', 'F F', 'C/E C/E', 'Dm7 G7', 'C C',
+    'F F', 'G G', 'Em7 Em7', 'A7 A7', 'Dm7 Dm7', 'G7 G7', 'C/E F', 'Dm7 G7',
+    'C C', 'G/B G/B', 'Am Am', 'Em/G Em/G', 'F F', 'C/E C/E', 'Dm7 G7', 'C C',
+]
+HOPE_A = [
+    'E5:.5 G5:.5 C6:1 B5:.5 G5:.5 E5:1',
+    'D5:.5 G5:.5 B5:1 A5:.5 G5:.5 D5:1',
+    'C5:.5 E5:.5 A5:1 G5:.5 E5:.5 C5:1',
+    'B4:.5 C5:.5 D5:1 E5:2',
+    'F5:.5 A5:.5 C6:1.5 A5:.5 F5:1',
+    'G5:.5 E5:.5 C5:1 E5:.5 G5:.5 C6:1',
+    'D5:.5 F5:.5 A5:1 G5:.5 F5:.5 D5:1',
+    'C5:1.5 E5:.5 G5:1 -:1',
+]
+HOPE_B = [
+    'A5:1.5 G5:.5 F5:1 C5:1',
+    'D5:1.5 E5:.5 G5:2',
+    'G5:1 E5:.5 D5:.5 B4:1 E5:1',
+    'C#5:1.5 D5:.5 E5:1 G5:1',
+    'F5:1.5 E5:.5 D5:1 A5:1',
+    'G5:1.5 F5:.5 D5:1 B4:1',
+    'C5:1 E5:1 F5:1 A5:1',
+    'G5:2 F5:1 D5:1',
+]
+HOPE_A2 = HOPE_A[:7] + ['C6:1 G5:.5 E5:.5 C5:2']
+
+
+def bars_of(rows):
+    out = []
+    for row in rows:
+        out += mel(row)
+    return out
+
+
+def hope():
+    s = lab.Song(HOPE_BPM, seed=31, swing=.06)
+    hall = lab.hall_ir(2.4, (2.6, 2.0, 1.5, .8), .018, seed=33)
+    ch = chords_at(HOPE_CHORDS)
+    bars = len(HOPE_CHORDS)
+    total = bars * 4
+
+    bass = s.part('bass', 32, pan=-.05, send=.12, gain_db=-3, ir=hall, hpf=48, eq=[(85, -2.5, .9), (720, 5, 1.0)])
+    for i, (b, sym, d) in enumerate(ch):
+        if b % 4:
+            continue
+        r = bass_note(sym, 36, 47)
+        nxt = ch[i + 1][1]
+        bass.n(b, .9, r, 84)
+        bass.n(b + 2, .9, tone(sym, 2, r + 5, r + 9) if nxt == sym else bass_note(nxt, 36, 47), 74)
+        if (b // 4) % 4 == 3 and i + 2 < len(ch):
+            tgt = bass_note(ch[i + 2][1], 36, 47)
+            bass.n(b + 3.5, .4, tgt + 2 if tgt + 2 <= 47 else tgt - 1, 60)
+
+    uke = s.part('ukulele', 24, bank=8, pan=.3, send=.16, gain_db=-4, ir=hall)
+    prev = None
+    for bi in range(bars):
+        for off, v, up, ln in [(0, 70, False, .45), (1, 56, False, .35), (1.5, 50, True, .3), (2.5, 52, True, .3), (3, 60, False, .35), (3.5, 48, True, .3)]:
+            sym = HOPE_CHORDS[bi].split()[0 if off < 2 else 1]
+            vc = voicing(sym, 60, 76, prev, 4 if len(parse(sym)[1]) > 3 else 3)
+            prev = vc
+            if bi == bars - 1 and off >= 3:
+                continue
+            strum(uke, bi * 4 + off, vc, ln, v, up)
+
+    pizz = s.part('pizz', 45, pan=-.3, send=.2, gain_db=-5, ir=hall)
+    prev = None
+    for b, sym, d in ch:
+        vc = voicing(sym, 55, 69, prev, 3)
+        prev = vc
+        pizz.n(b + 1, .3, vc, 58)
+
+    lead = s.part('ocarina', 79, pan=-.06, send=.26, gain_db=-3, ir=hall)
+    place(lead, 0, bars_of(HOPE_A), vel=84, legato=.86)
+    place(lead, 64, bars_of(HOPE_A2), vel=84, legato=.86)
+    rec = s.part('recorder', 74, pan=.08, send=.28, gain_db=-1.5, ir=hall)
+    place(rec, 32, bars_of(HOPE_B), vel=82, legato=.93)
+
+    glock = s.part('glock', 9, pan=.34, send=.3, gain_db=3, ir=hall)
+    for bar_i, notes in [(3, 'G6:.5 E6:.5 C6:1'), (7, '-:1 G6:.5 A6:.5'), (19, 'G6:.5 E6:.5 C6:1')]:
+        place(glock, bar_i * 4 + 2, mel(notes), vel=66)
+    place(glock, 64, [(p + 12 if p and d >= 1 else None, d) for p, d in bars_of(HOPE_A2)], vel=44, legato=.6)
+    place(glock, 23 * 4 + 2, mel('E7:.5 G7:1.5'), vel=52)
+
+    # The lift: kalimba arpeggios and warm strings under the middle section.
+    kal = s.part('kalimba', 108, pan=.28, send=.3, gain_db=-6, ir=hall)
+    strings = s.part('strings', 49, pan=-.12, send=.35, gain_db=-5, ir=hall, expression=88)
+    prev = None
+    for bi in range(8, 16):
+        sym = HOPE_CHORDS[bi].split()[0]
+        r = bass_note(sym, 60, 71)
+        arp = [r, tone(sym, 1, r + 3, r + 5), tone(sym, 2, r + 6, r + 8), r + 12]
+        for k in range(8):
+            kal.n(bi * 4 + k * .5, .4, arp[[0, 1, 2, 3, 2, 1, 2, 3][k]], 58 if k % 2 else 66)
+        vc = voicing(sym, 53, 69, prev, 3)
+        prev = vc
+        strings.n(bi * 4, 3.9, vc, 56)
+    strings.ramp(32, 64, 11, 60, 110, 16)
+
+    kit = s.part('kit', 0, drum=True, pan=0, send=.12, gain_db=-2, ir=hall, humanize=.004, hpf=150)
+    for bi in range(bars):
+        for e in range(8):
+            kit.n(bi * 4 + e * .5, .2, 70, 40 if e % 2 else 50)
+        if bi >= 16:
+            kit.n(bi * 4 + 1, .2, 39, 44)
+            kit.n(bi * 4 + 3, .2, 39, 48)
+        if 8 <= bi < 16:
+            kit.n(bi * 4 + 3, .2, 54, 40)
+        if bi % 4 == 0:
+            kit.n(bi * 4, 1.5, 81, 54)
+
+    tail = 3.0
+    x, n_loop = s.render(total, tail=tail, stems=STEMS)
+    return lab.shape_tail(x, n_loop, tail), n_loop
+
+
+# ------------------------------------------------------------------ flower waltz (town)
+# '꽃길 왈츠': music box and celesta over a harp oom-pah-pah in F. The minor
+# iv (Bbm) in the second phrase is the sweet catch. Ends on C7, which leads
+# home to F or across to the C major tune.
+WALTZ_BPM = 132
+WALTZ_CHORDS = ['F', 'Am', 'Bb', 'F', 'Gm7', 'C7', 'F', 'C7',
+                'F', 'Am', 'Bb', 'Bbm', 'F/C', 'C7', 'F', 'F',
+                'Dm', 'Am', 'Bb', 'F', 'Gm', 'A7', 'Dm', 'C7',
+                'F', 'Am', 'Bb', 'Bbm', 'F/C', 'C7', 'F', 'C7']
+WALTZ_MELODY = [
+    'C5:1 F5:1 A5:1', 'G5:2 E5:1', 'F5:1.5 E5:.5 D5:1', 'C5:3',
+    'D5:1 G5:1 Bb5:1', 'A5:1.5 G5:.5 E5:1', 'F5:1 A5:1 C6:1', 'Bb5:2 G5:1',
+    'A5:1 F5:1 C5:1', 'E5:1.5 F5:.5 G5:1', 'D6:2 Bb5:1', 'Db6:2 Bb5:1',
+    'A5:1.5 G5:.5 F5:1', 'E5:1 G5:1 Bb5:1', 'A5:3', 'F5:2 -:1',
+    'A5:1 F5:1 D5:1', 'E5:2 C5:1', 'D5:1 F5:1 Bb5:1', 'A5:3',
+    'Bb5:1 G5:1 D5:1', 'C#5:2 E5:1', 'F5:1 E5:1 D5:1', 'E5:1 G5:1 C6:1',
+    'A5:1 F5:1 C5:1', 'E5:1.5 F5:.5 G5:1', 'D6:2 Bb5:1', 'Db6:2 Bb5:1',
+    'A5:1.5 G5:.5 F5:1', 'E5:1 G5:1 Bb5:1', 'A5:3', 'E5:1 D5:1 Bb4:1',
+]
+
+
+def waltz():
+    s = lab.Song(WALTZ_BPM, seed=32)
+    hall = lab.hall_ir(2.6, (2.8, 2.2, 1.6, .9), .02, seed=34)
+    bars = len(WALTZ_CHORDS)
+    total = bars * 3
+    melody = bars_of(WALTZ_MELODY)
+    assert abs(sum(d for _, d in melody) - total) < 1e-6
+
+    bass = s.part('basses', 45, bank=50, pan=-.05, send=.16, gain_db=-4, ir=hall, hpf=40)
+    harp = s.part('harp', 46, pan=.2, send=.3, gain_db=-5, ir=hall)
+    pizz = s.part('pizz', 45, pan=-.28, send=.22, gain_db=-9, ir=hall)
+    prev = None
+    for bi, sym in enumerate(WALTZ_CHORDS):
+        b = bi * 3
+        r = bass_note(sym, 36, 47)
+        bass.n(b, 1.2, r, 80)
+        harp.n(b, 1.8, r + 12, 68)
+        vc = voicing(sym, 60, 72, prev, 3)
+        prev = vc
+        harp.n(b + 1, .9, vc, 50)
+        harp.n(b + 2, .9, vc, 46)
+        pizz.n(b + 1, .3, vc, 54)
+        pizz.n(b + 2, .3, vc, 50)
+
+    box = s.part('music box', 10, pan=-.08, send=.3, gain_db=7, ir=hall)
+    place(box, 0, melody, vel=86, legato=.95)
+    cel = s.part('celesta', 8, pan=.22, send=.34, gain_db=-2, ir=hall)
+    place(cel, 24, melody[sum(1 for _ in bars_of(WALTZ_MELODY[:8])):], vel=70, legato=.95)
+
+    strings = s.part('strings', 49, pan=-.14, send=.38, gain_db=-10, ir=hall, expression=84)
+    prev = None
+    for bi in range(8, bars):
+        vc = voicing(WALTZ_CHORDS[bi], 53, 67, prev, 3)
+        prev = vc
+        strings.n(bi * 3, 2.95, vc, 52)
+
+    flute = s.part('flute', 73, pan=.15, send=.36, gain_db=-5, ir=hall)
+    place(flute, 48, mel('F5:3 E5:3 D5:3 C5:3 D5:3 C#5:3 D5:3 E5:3'), vel=62, legato=.98)
+
+    glock = s.part('glock', 9, pan=.35, send=.32, gain_db=1, ir=hall)
+    for bar_i, notes in [(3, '-:1 C7:1 A6:1'), (7, '-:1 G6:1 E6:1'), (15, '-:1 A6:1 C7:1'), (23, '-:1 E6:1 G6:1'), (31, '-:1 G6:1 C7:1')]:
+        place(glock, bar_i * 3, mel(notes), vel=60)
+
+    kit = s.part('kit', 0, drum=True, pan=0, send=.15, gain_db=-5, ir=hall, humanize=.004, hpf=200)
+    for bi in range(0, bars, 4):
+        kit.n(bi * 3, 1.5, 81, 60)
+    for bi in range(bars):
+        kit.n(bi * 3 + 1, .2, 70, 34)
+        kit.n(bi * 3 + 2, .2, 70, 30)
+
+    tail = 3.0
+    x, n_loop = s.render(total, tail=tail, stems=STEMS)
+    return lab.shape_tail(x, n_loop, tail), n_loop
+
+
+# ------------------------------------------------------------------ sparkle puzzle
+# '반짝 블록': a second puzzle tune in D, xylophone and steel drum over marimba
+# offbeats, pizzicato and temple blocks. Alternates with the G major tune.
+PZ2_BPM = 120
+PZ2_CHORDS = [
+    'D D', 'A/C# A/C#', 'Bm Bm', 'G G', 'D/F# D/F#', 'G G', 'Em7 A7', 'D D',
+    'G G', 'A A', 'F#m F#m', 'Bm Bm', 'Em Em', 'A A', 'G A', 'D A7',
+    'D D', 'A/C# A/C#', 'Bm Bm', 'G G', 'D/F# D/F#', 'G G', 'Em7 A7', 'D D',
+]
+PZ2_A = [
+    'F#5:.5 A5:.5 D6:.5 A5:.5 F#5:1 A5:1',
+    'E5:.5 A5:.5 C#6:.5 A5:.5 E5:1 C#5:1',
+    'D5:.5 F#5:.5 B5:1 A5:.5 F#5:.5 D5:1',
+    'B4:.5 D5:.5 G5:1 F#5:.5 E5:.5 D5:1',
+    'A5:1 F#5:.5 D5:.5 A5:1 D6:1',
+    'B5:1 G5:.5 E5:.5 D5:1 B4:1',
+    'E5:.5 G5:.5 B5:1 A5:.5 G5:.5 E5:1',
+    'D5:1 F#5:.5 A5:.5 D6:1 -:1',
+]
+PZ2_B = [
+    'B5:1.5 A5:.5 G5:1 D5:1',
+    'C#5:1.5 E5:.5 A5:2',
+    'A5:1 F#5:.5 E5:.5 C#5:1 F#5:1',
+    'D5:1.5 C#5:.5 B4:2',
+    'G5:1 B5:1 E6:1 D6:.5 B5:.5',
+    'C#6:1.5 B5:.5 A5:1 E5:1',
+    'G5:1 B5:1 A5:1 C#6:1',
+    'D6:2 C#6:1 A5:.5 G5:.5',
+]
+
+
+def puzzle2():
+    s = lab.Song(PZ2_BPM, seed=22)
+    hall = lab.hall_ir(1.9, (2.0, 1.6, 1.1, .6), .012, seed=35)
+    ch = chords_at(PZ2_CHORDS)
+    bars = len(PZ2_CHORDS)
+    total = bars * 4
+
+    bass = s.part('basses', 45, bank=50, pan=-.05, send=.12, gain_db=-4, ir=hall, hpf=50, eq=[(700, 4, 1.0)])
+    for b, sym, d in ch:
+        r = bass_note(sym, 38, 50)
+        bass.n(b, .5, r, 92)
+        bass.n(b + 1, .4, tone(sym, 2, r + 5, r + 9), 74)
+        bass.n(b + 1.5, .3, r + 12, 60)
+
+    mar = s.part('marimba', 12, pan=.24, send=.16, gain_db=-8, ir=hall)
+    prev = None
+    for b, sym, d in ch:
+        vc = voicing(sym, 62, 74, prev, 3)
+        prev = vc
+        mar.n(b + .5, .3, vc, 58)
+        mar.n(b + 1.5, .3, vc, 54)
+
+    pizz = s.part('pizz', 45, pan=-.3, send=.2, gain_db=-7, ir=hall)
+    for b, sym, d in ch:
+        pizz.n(b + 1, .3, voicing(sym, 55, 67, None, 3), 56)
+
+    xylo = s.part('xylophone', 13, pan=-.08, send=.2, gain_db=5, ir=hall)
+    kal = s.part('kalimba', 108, pan=.12, send=.22, gain_db=-7, ir=hall)
+    a = bars_of(PZ2_A)
+    place(xylo, 0, a, vel=86, legato=.6)
+    place(kal, 0, [(p - 12 if p else None, d) for p, d in a], vel=60, legato=.8)
+    steel = s.part('steel drum', 114, pan=.1, send=.24, gain_db=2, ir=hall)
+    place(steel, 32, bars_of(PZ2_B), vel=84, legato=.85)
+    place(xylo, 64, a, vel=84, legato=.6)
+    glock = s.part('glock', 9, pan=.35, send=.3, gain_db=0, ir=hall)
+    place(glock, 64, [(p + 12 if p and d >= 1 else None, d) for p, d in a], vel=58)
+
+    # The kit's five temple blocks sit on keys 58-62.
+    blocks = s.part('temple blocks', 115, bank=1, pan=.22, send=.14, gain_db=-6, ir=hall)
+    for bi in range(bars):
+        for off, p, v in [(0, 62, 60), (.75, 60, 48), (1.5, 61, 52), (2.5, 62, 50), (3.25, 58, 46), (3.5, 60, 48)]:
+            if bi < 8 and off in (.75, 3.25):
+                continue
+            blocks.n(bi * 4 + off, .2, p, v)
+
+    kit = s.part('kit', 0, drum=True, pan=0, send=.1, gain_db=-7, ir=hall, humanize=.003, hpf=100)
+    for bi in range(bars):
+        for e in range(8):
+            kit.n(bi * 4 + e * .5, .15, 70, 40 if e % 2 else 52)
+        kit.n(bi * 4, .3, 36, 54)
+        kit.n(bi * 4 + 2, .3, 36, 44)
+        if bi >= 8:
+            kit.n(bi * 4 + 1, .2, 39, 46)
+            kit.n(bi * 4 + 3, .2, 39, 50)
+        if bi % 8 == 7:
+            kit.n(bi * 4 + 3.5, .2, 54, 52)
+
+    tail = 2.4
+    x, n_loop = s.render(total, tail=tail, stems=STEMS)
+    return lab.shape_tail(x, n_loop, tail), n_loop
+
+
 if __name__ == '__main__':
     import json, os
     os.makedirs(OUT, exist_ok=True)
     meta = {}
-    which = sys.argv[2:] or ['day', 'dusk', 'night', 'puzzle']
+    jobs = {'day': (lambda: town('day'), 'town-day'), 'dusk': (lambda: town('dusk'), 'town-dusk'),
+            'hope': (hope, 'town-hope'), 'waltz': (waltz, 'town-waltz'),
+            'puzzle': (puzzle, 'puzzle'), 'sparkle': (puzzle2, 'puzzle-sparkle')}
+    which = sys.argv[2:] or list(jobs)
     for name in which:
-        x, n = town(name) if name != 'puzzle' else puzzle()
+        fn, file = jobs[name]
+        x, n = fn()
         y = lab.master_music(x, lufs=-20)
-        path = f'{OUT}/{"town-" + name if name != "puzzle" else "puzzle"}.mp3'
+        path = f'{OUT}/{file}.mp3'
         lab.encode_mp3(y, path, quality=4)
         meta[name] = {'loop': round(n / lab.SR, 5), 'file': os.path.basename(path), 'seconds': round(len(y) / lab.SR, 3)}
         print(name, meta[name], 'lufs', round(lab.loudness(y), 1), 'peak', round(20 * np.log10(lab.peak(y)), 2), os.path.getsize(path))

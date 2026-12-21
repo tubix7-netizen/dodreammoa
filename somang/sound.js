@@ -1,24 +1,30 @@
 // Recorded instruments for the village: a marimba and glockenspiel scale,
-// drums, harp and celesta flourishes, and four arrangements of one tune.
-// Files are decoded once after the first tap. Anything not decoded yet is
-// skipped rather than delayed, so a sound never arrives late.
+// drums, harp and celesta flourishes, and a few tunes for each scene that
+// take turns. Files are decoded once after the first tap. Anything not
+// decoded yet is skipped rather than delayed, so a sound never arrives late.
 (() => {
   'use strict';
   const BASE = 'audio/';
-  const TRACKS = {
-    day: ['town-day', 57.6], dusk: ['town-dusk', 57.6], night: ['town-night', 57.6], puzzle: ['puzzle', 49.65517]
+  // Each scene plays its tunes in turn, one full pass each. A file is the
+  // pass plus its release tail; the tail rings over the start of the next.
+  // Keys run C → F → F → F, and every tune ends on a chord that leads on.
+  const LISTS = {
+    town: [['town-hope', 55.38463], ['town-day', 57.6], ['town-waltz', 43.63637], ['town-dusk', 57.6]],
+    puzzle: [['puzzle', 49.65517], ['puzzle-sparkle', 48]]
   };
-  // Day, dusk and night share tempo and length, so the sky can change mid-phrase.
-  const TOWN = new Set(['day', 'dusk', 'night']);
+  const turn = {town: 0, puzzle: 0};
+  // Breeze, songbirds, a dove and a wind chime under the village. It follows
+  // the sound effects switch, so the town is never silent with music off.
+  const AIR = ['amb/air', 36], AIR_LEVEL = .55;
   const TONES = [55,60,62,64,67,69,71,72,74,76,79,81,83,84,86,88,91,93,96];
   const CLIPS = ['pop1','pop2','pop3','sparkle','paper','page','swish','cards','tap','swap','invalid','sale',
     'chirp','hello','stepl','stepr','jump','land','glide','settle','splash','ignite','beat1','beat2','beat3',
     'roll','curtain','duethit','duetbig','power','buddy','title','finish','win','lose','build',
     ...TONES.map(n => 't' + n)];
-  const MUSIC_LEVEL = .5, FADE = 1.4;
+  const MUSIC_LEVEL = .5;
 
   let ctx, effects, musicBus, sfxOn = true, musicOn = false, lastPop = -1, lastCollect = -1;
-  let want = 'day', song = null, warming = false;
+  let want = 'town', song = null, air = null, warming = false, stride = 0;
   const sounds = new Map(), loading = new Map();
   const visible = () => !globalThis.document?.hidden;
 
@@ -84,7 +90,19 @@
   }
 
   // ---------------------------------------------------------------- music
-  function stopSong(s, fade = FADE) {
+  const tune = (key, i) => 'music/' + LISTS[key][i % LISTS[key].length][0];
+  // Passes start on a fixed grid: each one at the previous start plus its
+  // period, so tails overlap and MP3 padding never opens a gap.
+  function pass(s, buffer, at) {
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(s.gain);
+    const late = Math.max(0, ctx.currentTime + .03 - at);
+    src.start(at + late, late);
+    s.sources.add(src);
+    src.onended = () => { s.sources.delete(src); src.disconnect(); };
+  }
+  function stopLoop(s, fade) {
     if (!s) return;
     clearInterval(s.timer);
     const t = ctx.currentTime;
@@ -93,47 +111,41 @@
     s.gain.gain.linearRampToValueAtTime(0, t + fade);
     for (const src of s.sources) try { src.stop(t + fade + .05); } catch {}
     setTimeout(() => s.gain.disconnect(), (fade + .3) * 1000);
-    sounds.delete(s.path);
+    for (const path of s.paths) sounds.delete(path);
   }
-  // Each pass is the full loop plus its release tail. Passes start on a fixed
-  // grid, so the tail of one rings over the start of the next.
+  function stopSong(s, fade) {
+    if (!s) return;
+    s.paths = LISTS[s.key].map((_, i) => tune(s.key, i));
+    stopLoop(s, fade);
+  }
+  // Only the tune playing and the one after it stay decoded, which keeps a
+  // phone's memory to two songs however long the list.
   function schedule(s) {
-    const horizon = ctx.currentTime + 1.2;
+    const horizon = ctx.currentTime + 1.2, list = LISTS[s.key];
     while (s.next < horizon) {
-      const src = ctx.createBufferSource();
-      src.buffer = s.buffer;
-      src.connect(s.gain);
-      const late = Math.max(0, ctx.currentTime + .03 - s.next);
-      src.start(s.next + late, late);
-      s.sources.add(src);
-      src.onended = () => { s.sources.delete(src); src.disconnect(); };
-      s.next += s.period;
+      let i = turn[s.key], entry = sounds.get(tune(s.key, i));
+      if (!entry) {                      // the next tune is still decoding
+        i = s.last;
+        entry = sounds.get(tune(s.key, i));
+        if (!entry) return;
+      }
+      pass(s, entry.buffer, s.next);
+      s.next += list[i][1];
+      s.last = i;
+      turn[s.key] = (i + 1) % list.length;
+      if (list.length > 1) {
+        list.forEach((_, k) => { if (k !== i && k !== turn[s.key]) sounds.delete(tune(s.key, k)); });
+        fetchSound(tune(s.key, turn[s.key]), false);
+      }
     }
   }
-  function startSong(key, entry) {
-    const [file, period] = TRACKS[key], t = ctx.currentTime + .05, old = song;
-    const gain = ctx.createGain();
+  function startSong(key) {
+    const t = ctx.currentTime + .05, old = song, gain = ctx.createGain();
     gain.connect(musicBus);
-    const s = {key, path: 'music/' + file, buffer: entry.buffer, period, gain, sources: new Set(), timer: 0, origin: t, next: t};
-    // Join the running town tune at the same beat.
-    if (old && TOWN.has(old.key) && TOWN.has(key) && old.period === period) {
-      s.origin = old.origin;
-      const into = (t - old.origin) % period, pass = t - into;
-      const src = ctx.createBufferSource();
-      src.buffer = entry.buffer;
-      src.connect(gain);
-      src.start(t, into);
-      s.sources.add(src);
-      src.onended = () => { s.sources.delete(src); src.disconnect(); };
-      s.next = pass + period;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(1, t + FADE);
-      stopSong(old, FADE);
-    } else {
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(1, t + (old ? .9 : 1.6));
-      if (old) stopSong(old, .7);
-    }
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + (old ? .9 : 1.6));
+    if (old) stopSong(old, .7);
+    const s = {key, gain, sources: new Set(), timer: 0, next: t, last: turn[key], paths: []};
     song = s;
     schedule(s);
     s.timer = setInterval(() => schedule(s), 400);
@@ -142,14 +154,30 @@
     if (!ctx || !musicOn || !visible() || ctx.state !== 'running') return;
     if (song?.key === want) return;
     const key = want;
-    fetchSound('music/' + TRACKS[key][0], false).then(entry => {
+    fetchSound(tune(key, turn[key]), false).then(entry => {
       if (!entry || key !== want || !musicOn || !visible() || song?.key === key) return;
-      startSong(key, entry);
+      startSong(key);
     });
   }
-  function scene(view, sky = 0) {
-    want = view === 'puzzle' ? 'puzzle' : ['day', 'dusk', 'night'][sky] || 'day';
-    playMusic();
+  function startAir() {
+    if (air) return;
+    const t = ctx.currentTime + .05, gain = ctx.createGain();
+    gain.connect(effects);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(AIR_LEVEL, t + 2.5);
+    const s = air = {gain, sources: new Set(), timer: 0, next: t, paths: [AIR[0]]};
+    const tick = () => {
+      const entry = sounds.get(AIR[0]);
+      if (!entry || s !== air) return;
+      while (s.next < ctx.currentTime + 1.2) { pass(s, entry.buffer, s.next); s.next += AIR[1]; }
+    };
+    fetchSound(AIR[0], false).then(() => { if (s === air) { s.next = Math.max(s.next, ctx.currentTime + .05); tick(); } });
+    s.timer = setInterval(tick, 400);
+  }
+  // The sky argument is kept for callers; every tune suits any hour.
+  function scene(view) {
+    want = view === 'puzzle' ? 'puzzle' : 'town';
+    sync();
   }
 
   function sync() {
@@ -161,6 +189,9 @@
       stopSong(song, .4);
       song = null;
     } else if (active) playMusic();
+    const breeze = visible() && sfxOn && want === 'town' && ctx.state === 'running';
+    if (!breeze && air) { stopLoop(air, .8); air = null; }
+    else if (breeze) startAir();
   }
 
   function unlock() {
@@ -226,6 +257,8 @@
       }
       case 'beat': clip(depth >= 3 ? 'beat3' : depth === 2 ? 'beat2' : 'beat1', 0, depth >= 3 ? .8 : .85); break;
       case 'step': clip(depth === 2 ? 'stepr' : 'stepl', 0, .8); break;
+      // Dream's footfalls in the village: soft, alternating, a little uneven.
+      case 'stride': clip(stride++ % 2 ? 'stepr' : 'stepl', 0, .42, .94 + Math.random() * .12); break;
       case 'mail': {
         const index = Math.max(0, Math.min(8, Math.floor(depth) - 1));
         const pitch = [64,67,69,72,74,76,79,81,84][index];

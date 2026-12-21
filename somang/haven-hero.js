@@ -294,12 +294,13 @@
    const buds=[];
    let foot=0,travel=0;
    function footprints(px,py){
-     if(calm.matches||!el.animate)return;
      const dx=(x-px)*2,dy=y-py,step=Math.hypot(dx,dy);
      if(step===0||step>5)return;
      travel+=step;
      if(travel<3.1)return;
      travel%=3.1;
+     o.sound?.('stride');
+     if(calm.matches||!el.animate)return;
      const index=foot%12,side=(foot++%2?1:-1)*.8;
      let bud=buds[index];
      if(!bud){

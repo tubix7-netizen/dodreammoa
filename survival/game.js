@@ -5313,8 +5313,8 @@ try{var oo=JSON.parse(localStorage.getItem(OKEY));if(oo)for(var q0 in oo)OPT[q0]
 function saveOpt(){foleyMaster();try{localStorage.setItem(OKEY,JSON.stringify(OPT))}catch(e){}}
 /* Recorded and modelled sound (see sound-lab/). The files decode after the
    first tap. A cue whose file is still loading is skipped, never delayed. */
-var SV_SFX={swing:2,rustle:3,harp:6,cricket:2,bird:2},SV_FOLEY={stone:3,wood:3,sand:3,soil:3,leaves:3,rain:3,shards:3,boot:3,drag:2,tread:2,drip:3,bird:4,insect:2};
-var SV_LOOP={"music/title":55.38463,"music/vigil":64,"music/bed":38.4,"music/cave":38.4,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
+var SV_SFX={swing:2,rustle:3,harp:6,cricket:2,bird:2},SV_FOLEY={stone:3,wood:3,sand:3,soil:3,leaves:3,rain:3,shards:3,boot:3,drag:2,tread:2,drip:3,bird:4,insect:2,crow:3,creak:2,owl:2};
+var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
 var SVA={buf:Object.create(null),wait:Object.create(null),busy:0,warm:false,last:Object.create(null)};
 function svList(){
   var out=[],k,i;
@@ -5322,7 +5322,7 @@ function svList(){
     if(SV_SFX[n])for(i=1;i<=SV_SFX[n];i++)out.push("sfx/"+n+i);else out.push("sfx/"+n)
   });
   for(k in SV_FOLEY)for(i=1;i<=SV_FOLEY[k];i++)out.push("foley/"+k+i);
-  "patrol palm brace weight edge open gate close rap bash splinter glass jar tools cloth paper chest hush breath embers water pebbles".split(" ").forEach(function(n){out.push("foley/"+n)});
+  "patrol palm brace weight edge open gate close rap bash splinter glass jar tools cloth paper chest hush breath embers water pebbles toll".split(" ").forEach(function(n){out.push("foley/"+n)});
   return out
 }
 function svURL(p){var d=window.SV_AUDIO;return d&&d[p]||"survival/audio/"+p+".mp3"}
@@ -5366,9 +5366,10 @@ function svPlay(p,gain,dest,when,rate){
 }
 /* A loop is a file of period + tail seconds. Each pass starts exactly one
    period after the last, so tails overlap and browsers' MP3 padding never
-   opens a gap. L.g behaves like the old noise loops' gain node. */
-function svLoop(p,dest,level,fade){
-  var a=AC,g=a.createGain(),period=SV_LOOP[p],L={g:g,p:p,next:0,live:[],dead:false,timer:0};
+   opens a gap. L.g behaves like the old noise loops' gain node. Layers that
+   share a tempo pass the same start time so they stay on the beat. */
+function svLoop(p,dest,level,fade,start){
+  var a=AC,g=a.createGain(),period=SV_LOOP[p],L={g:g,p:p,next:start||0,live:[],dead:false,timer:0};
   g.gain.value=fade?0:level;g.connect(dest);
   if(fade)g.gain.setTargetAtTime(level,a.currentTime,fade);
   function tick(){
@@ -5414,22 +5415,76 @@ function sfxAt(k,x,y,vol){
   if(k==="moan")return foleyFoeVoice(x,y,vol);
   if(k==="bang")return foleyPlay("bash",x,y,vol,.97,"bash",.157);
   var d=hyp(x-P.x,y-P.y),v=(vol===undefined?1:vol)*Math.max(0,1-d/17);if(v<.05)return;PANV=fpActive()?fpPan(x-P.x,y-P.y):clamp(((x-y)-(P.x-P.y))/7,-1,1)*.85;sfx(k,v);PANV=0}
-/* Beds under play: a string pad (darker below ground), rain and the swarm.
-   Levels keep the old drone's response to night and fear. */
-function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),play=STATE==="play"&&!!P,cave=play&&inCave(),t=AC.currentTime;
-  var lv=play?(.018+nk*.035+(P&&P.fear>60?.02:0))*12.7:0;
-  if(!DRONE&&play)DRONE={};
-  if(DRONE){
-    if(!DRONE.bed&&play&&!cave)DRONE.bed=svLoop("music/bed",foleyScene().air,0);
-    if(!DRONE.cave&&cave)DRONE.cave=svLoop("music/cave",foleyScene().air,0);
-    if(DRONE.bed)DRONE.bed.g.gain.setTargetAtTime(cave?0:lv,t,1.5);
-    if(DRONE.cave)DRONE.cave.g.gain.setTargetAtTime(cave?lv*1.1:0,t,1.5)
+/* The score under play (see sound-lab/survival_music.py). A day pad and a
+   darker night pad crossfade with the sky, and the cave has its own. Two
+   threat layers written to one tempo start together and only their levels
+   move: dread follows how close the horde is, chase joins when one is on
+   the player's heels. In a quiet stretch a lone instrument plays a short
+   phrase now and then, so the empty town has someone in it. */
+var LONE={next:0,node:null,last:0};
+function threatLevel(){
+  var near=0,run=0;
+  for(var i=0;i<EN.length;i++){
+    var e=EN[i];if(e.dead||e.fade)continue;
+    var d=hyp(e.x-P.x,e.y-P.y);
+    if(e.s==="chase")run=Math.max(run,clamp(1.3-d/14,0,1));
+    var w=e.s==="chase"||e.s==="look"?1:e.s==="horde"||e.s==="go"?.72:.58;
+    near=Math.max(near,w*clamp(1-(d-3)/11,0,1))
   }
+  if(P.grabT>0)run=Math.max(run,1);
+  if(P.hurtT>0||P.bleed)near=Math.max(near,.7);
+  var fear=clamp((P.fear-35)/55,0,1)*.8;
+  return {dread:Math.max(near,fear,run),chase:run}
+}
+function loneQuiet(fast){
+  var n=LONE.node;if(!n||!AC)return;LONE.node=null;
+  try{n.gain.cancelScheduledValues(AC.currentTime);n.gain.setTargetAtTime(0,AC.currentTime,fast?.25:1.2)}catch(e){}
+  setTimeout(function(){try{n.disconnect()}catch(e){}},fast?2500:7000)
+}
+function loneTick(t,calm,night,cave){
+  if(!calm){loneQuiet(true);if(LONE.next)LONE.next=Math.max(LONE.next,t+30);return}
+  if(!LONE.next){LONE.next=t+40+foleyRand()*35;return}
+  if(t<LONE.next||LONE.node)return;
+  var pool=night||cave?[2,3,4]:[1,2,3,4,5,6],k=pool[Math.floor(foleyRand()*pool.length)];
+  if(k===LONE.last)k=pool[(pool.indexOf(k)+1)%pool.length];
+  LONE.last=k;LONE.next=t+75+foleyRand()*90;
+  var p="music/lone"+k;
+  svLoad(p).then(function(b){
+    if(!b||!AC||LONE.node||STATE!=="play"||!P||foleyPaused())return;
+    var g=AC.createGain();g.gain.value=night||cave?.5:.6;g.connect(foleyScene().air);
+    var s=svPlay(p,1,g);if(!s){g.disconnect();return}
+    LONE.node=g;s.onended=function(){if(LONE.node===g)LONE.node=null;try{g.disconnect()}catch(e){}}
+  })
+}
+function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),play=STATE==="play"&&!!P,cave=play&&inCave(),t=AC.currentTime;
+  var lv=play?(.018+nk*.035+(P&&P.fear>60?.012:0))*12.7:0,th=play?threatLevel():{dread:0,chase:0};
+  if(!DRONE&&play){DRONE={};svLoad("music/dread");svLoad("music/chase")}
+  if(DRONE){
+    var air=foleyScene().air,duck=1-.55*th.dread,dayK=clamp(1-nk*1.25,0,1);
+    if(!DRONE.bed&&play&&!cave)DRONE.bed=svLoop("music/day",air,0);
+    if(!DRONE.night&&play&&!cave&&nk>.05)DRONE.night=svLoop("music/night",air,0);
+    if(!DRONE.cave&&cave)DRONE.cave=svLoop("music/cave",air,0);
+    if(DRONE.bed)DRONE.bed.g.gain.setTargetAtTime(cave?0:lv*dayK*duck,t,1.5);
+    if(DRONE.night)DRONE.night.g.gain.setTargetAtTime(cave?0:lv*(1-dayK)*duck,t,1.5);
+    if(DRONE.cave)DRONE.cave.g.gain.setTargetAtTime(cave?lv*1.1*duck:0,t,1.5);
+    // Both threat layers start on one beat once both files are ready.
+    if(!DRONE.dread&&play&&SVA.buf["music/dread"]&&SVA.buf["music/chase"]){
+      var at=t+.1,out=foleyScene().out;
+      DRONE.dread=svLoop("music/dread",out,0,0,at);DRONE.chase=svLoop("music/chase",out,0,0,at)
+    }
+    if(DRONE.dread){
+      // Rise quickly when something comes, ease off slowly after it goes.
+      var dv=.7*th.dread*th.dread,cv=.85*th.chase;
+      DRONE.dread.g.gain.setTargetAtTime(dv,t,dv>DRONE.dread.g.gain.value?.45:2.6);
+      DRONE.chase.g.gain.setTargetAtTime(cv,t,cv>DRONE.chase.g.gain.value?.25:2.2)
+    }
+  }
+  if(play)loneTick(t,th.dread<.06&&P.fear<45&&!dangerNear()&&!P.sleep&&!(G.alarm&&G.alarm.t>0),nk>.55,cave);
   var indoors=play&&bid[I(P.x|0,P.y|0)]>=0;
   if(w.rain>0&&play&&!cave){if(!RAIN)RAIN=svLoop("amb/rain",foleyScene().air,0);RAIN.g.gain.setTargetAtTime((indoors?.019:.061)*8.9*w.rain,t,.62)}else if(RAIN){RAIN.g.gain.setTargetAtTime(0,t,.8)}
   var loc=G&&G.ev&&G.ev.loc&&G.ev.loc.e>G.T&&STATE==="play";if(loc&&!BUZZ)BUZZ=svLoop("amb/swarm",foleyScene().air,0);if(BUZZ)BUZZ.g.gain.setTargetAtTime(loc?(indoors?.03:.09)*3.4:0,t,1);
   foleyAround()}
-function ambOff(){foleyClose();[RAIN,BUZZ,DRONE&&DRONE.bed,DRONE&&DRONE.cave].forEach(function(n){if(n)n.stop(.05)});RAIN=null;DRONE=null;BUZZ=null}
+function ambOff(){loneQuiet(true);LONE.next=0;foleyClose();[RAIN,BUZZ].concat(DRONE?[DRONE.bed,DRONE.night,DRONE.cave,DRONE.dread,DRONE.chase]:[]).forEach(function(n){if(n)n.stop(.05)});RAIN=null;DRONE=null;BUZZ=null}
 
 /* ---------- 화면 (HUD · 창) ---------- */
 var ATKID=-1,ROOT=null,STATE="title",PANEL=null,RAF=0,LAST=0,SAVT=30,HUDT=0,VT=0,AMBT=0,HBT=0,JS={on:false,id:-1,ox:0,oy:0},SAFEB=0,ATKH=false,ROT=false;
@@ -8811,7 +8866,7 @@ function update(dt){
   updEvents(dt,gm);
   if(G.flashT>0)G.flashT-=dt*2.5;if(wxK()==="rain"&&Math.random()<dt*.006*Math.pow(weatherAir().rain,2)){G.flashT=.5;setTimeout(function(){sfx("thunder")},700)}
   AMBU-=dt;if(AMBU<=0){AMBU=1;ambUpd()}
-  AMBT-=dt;if(AMBT<=0){AMBT=2+Math.random()*4;if(!inCave()&&nightK()>.6)foleyWildlife(true);else if(amb()>.9&&bid[I(P.x|0,P.y|0)]<0&&Math.random()<.5)foleyWildlife(false)}
+  AMBT-=dt;if(AMBT<=0){AMBT=2+Math.random()*4;if(!inCave()&&nightK()>.6)foleyWildlife(true);else if(amb()>.9&&bid[I(P.x|0,P.y|0)]<0&&Math.random()<.5)foleyWildlife(false);foleyDistant()}
   if(P.fear>72&&!P.sleep){HBT-=dt;if(HBT<=0){HBT=.85;sfx("heart",.7)}}
   if(hiding())hideTick();
   else if(ATKH&&P.atkT<=0)attack();
@@ -19219,8 +19274,8 @@ function drawLamb(x,y,dir,walk,asImage){
   cx.drawImage(art,sx(x,y)-16*Z,sy(x,y)-21*Z,32*Z,28*Z)
 }
 
-/* 첫 빛 — a slow 6/8 air in D dorian on harp, English horn and flute, with
-   waves on the shore beneath it. */
+/* 빈 들 — a lone shakuhachi over a held D, a cello answering in the second
+   half and a few harp notes, with waves on the shore beneath it. */
 var dawnTrack=null;
 function dawnQuiet(){
   var song=dawnTrack;
@@ -19232,7 +19287,7 @@ function dawnMusic(){
   if(!OPT.snd||document.hidden)return dawnQuiet();
   if(roomTrack)roomQuiet();
   var a=au();if(!a||dawnTrack)return;
-  dawnTrack={music:svLoop("music/title",MG,.92,.7),sea:svLoop("amb/sea",MG,coverMode()===3?.26:.16,1.2)}
+  dawnTrack={music:svLoop("music/field",MG,.92,.7),sea:svLoop("amb/sea",MG,coverMode()===3?.26:.16,1.2)}
 }
 
 /* 세 곳의 불빛. Optional countryside journeys do not change the gospel ending. */
@@ -22787,6 +22842,25 @@ function foleyWildlife(night){
   if(!AC||!P||inCave()||wxK()==="rain"||P.fear>72)return;
   var angle=foleyRand()*6.283;
   foleyPlay(night?"insect":"bird",P.x+4*Math.cos(angle),P.y+4*Math.sin(angle),.88,.79+foleyRand()*.34,"air",1)
+}
+/* Far-off signs of an empty town: a crow on a roof, a shutter working loose
+   in the wind, an owl after dark, one toll of a bell nobody is ringing.
+   Always well away from the player, panned and muffled by walls like any
+   other foley, and never while something is close. */
+function foleyDistant(){
+  if(!AC||AC.state!=="running"||foleyPaused()||!P||inCave()||P.fear>72||dangerNear())return;
+  var f=foleyScene(),t=AC.currentTime;
+  if(!f.far){f.far=t+10+foleyRand()*14;return}
+  if(t<f.far)return;
+  var rain=wxK()==="rain",wind=skyId()==="sWind"||skyId()==="sDust",night=nightK(),h=hourF(),r=foleyRand(),name;
+  f.far=t+(rain?40:20)+foleyRand()*(rain?40:26);
+  if(night>.6)name=r<.45?"owl":r<.8?"creak":"howl";
+  else if(h>=17&&h<19.5||h>=5&&h<7)name=r<.35?"toll":r<.65?"crow":"creak";
+  else name=r<(wind?.35:.6)?"crow":"creak";
+  if(rain&&name!=="toll")name="creak";
+  var a=foleyRand()*6.283,d=name==="toll"?13:8+foleyRand()*5,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
+  if(name==="howl")return sfxAt("howl",x,y,.55);
+  foleyPlay(name,x,y,name==="toll"?2.4:name==="crow"?1.5:1.35,name==="toll"?1:.94+foleyRand()*.12,"far",4)
 }
 function foleyFracture(k,glass){
   foleyPlay(glass?"glass":"splinter",k%MW+.5,(k/MW|0)+.5,1,1,"break",.15)
