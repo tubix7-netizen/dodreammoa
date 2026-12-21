@@ -33,34 +33,43 @@
 .postIsle{left:auto;right:2%;height:64%;width:20%;bottom:0;animation-delay:-2.2s}
 @keyframes postFloat{0%{transform:translateY(0) rotate(-4deg)}100%{transform:translateY(-5%) rotate(4deg)}}
 .parcelPage{padding:.5em 1em .86em;background:linear-gradient(#fff6df,#fffdf0 63%,#ffebc6)}
-.postTrack,.parcelNav,.paging{display:flex;align-items:center;justify-content:space-between;gap:.25em}
-.postTrack{font-variant-numeric:tabular-nums;color:#82542f;font-size:.88em;margin:.1em .14em .75em}
-.postTrack b{color:#55358e}
-.postSteps{display:flex;justify-content:space-between;align-items:center;position:relative;isolation:isolate;margin:.65em 6% 1.25em}
-.postSteps:before{content:'';position:absolute;left:2%;right:2%;top:40%;border-top:.33em dotted #ce9955;z-index:-1}
-.postSteps span{position:relative;display:grid;place-items:center;width:2.16em;aspect-ratio:1;border-radius:50%;background:linear-gradient(#fffde3,#f2d9ab);box-shadow:0 .16em #b77d3e,inset 0 0 0 .14em #fff;color:#a26f3a;font-weight:1000}
-.postSteps .here{transform:scale(1.2);background:linear-gradient(#ff96a8,#d32369 75%);color:white;box-shadow:0 .1em #8c1b56,0 0 0 .14em #ffc33e,0 0 .62em #ffbd49,inset 0 0 0 .14em #ffe5b7}
-.postSteps .passed{background:linear-gradient(#97edba,#3cbb81);color:white;box-shadow:0 .14em #248262,inset 0 0 0 .15em #ffeeb9}
-.postSteps small{position:absolute;top:92%;color:#ffb715;font-size:.73em;text-shadow:0 .1em #ae5620;white-space:nowrap}
+.parcelNav,.paging{display:flex;align-items:center;justify-content:space-between;gap:.25em}
 .postMessage,.islandReply{background:#fff;border-radius:1.15em;box-shadow:0 .15em #eed6ac,inset 0 0 0 .12em #f2c881;display:flex;align-items:center;gap:.55em;text-align:left;padding:.8em .65em .78em .4em}
 .postMessage img,.islandReply img{flex:none;width:4.7em;height:4.9em;object-fit:contain;filter:drop-shadow(0 .18em .11em #b761313f)}
 .postMessage b,.islandReply b{color:#9b425f;display:block;font-weight:1000;font-size:.94em}
 .postMessage p{font-size:1.04em;line-height:1.5;margin:.22em 0 0;color:#513825;letter-spacing:-.02em}
-.postMission{margin:.8em 0 .28em;color:#553394;line-height:1.5}
-.postMission span,.postGift{display:block;font-size:.86em;color:#845024}
+.postMission{margin:.9em auto .38em;color:#553394;line-height:1.5}
+.postMission strong{display:flex;align-items:center;justify-content:center;gap:.34em;font-weight:1000}
+.postMission img{width:1.64em;height:1.64em}
+.parcelLetter .postStars:before{top:5%}
+.parcelLetter .postGo.big{min-height:max(44px,2.88em)}
+.parcelLetter .letterFork button{min-height:max(40px,2.9em)}
+.parcelLetter .parcelSky b{color:#fff3b9;font-size:1em}
+.parcelLetter .parcelPage{padding:1em 1.2em .9em}
+.parcelLetter .postMessage{border-radius:1.4em;background:#fffefa;box-shadow:0 .18em 0 #e3bb7c55,inset 0 0 0 .13em #f8ddaf}
+.parcelLetter .postMessage p{font-weight:700;font-size:1.06em;line-height:1.52;letter-spacing:-.026em}
+.parcelLetter .postMessage b{color:#a34763}
+.parcelExtras{color:#74512d;font-size:.97em}
+.parcelExtras summary{display:flex;align-items:center;justify-content:center;gap:.62em;cursor:pointer;list-style:none;min-height:2.6em;font-size:.95em}
+.parcelExtras summary::-webkit-details-marker{display:none}
+.parcelExtras summary:after{content:'';border:solid currentColor;border-width:0 .15em .15em 0;transform:translateY(-.1em) rotate(45deg);width:.44em;height:.44em}
+.parcelExtras[open] summary:after{transform:translateY(.12em) rotate(225deg)}
+.parcelExtras p{padding-top:.6em;margin:.1em 0 .72em;border-top:.1em dashed #dfb783;font-size:.86em}
+.parcelExtras .parcelNav{flex-wrap:wrap;gap:.52em}
+.parcelExtras .parcelNav button{padding:.3em .65em;min-height:3em}
+.parcelExtras .concertLink{margin:.68em 0 .2em}
+.postGift{display:block;font-size:.86em;color:#845024}
 .postGift{color:#bd2963}
-.sheetBody .big.postGo{width:100%;font-size:1.08em;margin:.52em 0 .85em;background:linear-gradient(#8eed60,#49b031 63%,#36932f);box-shadow:inset 0 .13em #beffa7,0 .19em #237129,0 .28em .34em #67512a47}
-.postGo small{font-size:.78em;background:#195d2c60;border-radius:1em;padding:.14em .6em}
+.sheetBody .big.postGo{width:100%;font-size:1.08em;margin:.44em 0 .38em;background:linear-gradient(#8eed60,#49b031 63%,#36932f);box-shadow:inset 0 .13em #beffa7,0 .19em #237129,0 .28em .34em #67512a47}
 .parcelNav button,.postBack{font-size:.87em;font-weight:900;color:#633c1c;display:flex;align-items:center;justify-content:center;gap:.16em;background:#fff9e7;border-radius:1.4em;min-height:2.78em;box-shadow:0 .14em #dbad71;flex:1;padding:.2em .12em;white-space:nowrap}
 .parcelNav button:nth-child(2){color:#604099;background:#f5e9ff;box-shadow:0 .14em #c6a1c2}
 .parcelNav img{width:1.48em;height:1.28em;object-fit:contain}
 .postBack{margin:auto;padding:.1em .82em;min-height:2.1em}
-.letterFork{padding:.6em;border-radius:1em;background:#f4e9ff;color:#512977;margin-bottom:.54em}
+.letterFork{padding:.63em 0 .4em;color:#512977}
 .letterFork>b{font-size:.91em}
 .letterFork>div{display:flex;gap:.56em;margin-top:.46em}
-.letterFork button{flex:1;padding:.48em .1em;border-radius:.8em;background:white;box-shadow:0 .13em #c0a0d9;font-size:.88em}
+.letterFork button{flex:1;padding:.48em .1em;min-height:3.2em;border-radius:.8em;background:white;box-shadow:0 .13em #c0a0d9;font-size:.88em}
 .letterFork small{display:block;font-size:.86em;margin-top:.2em}
-.letterFork>b small{display:inline;font-weight:650}
 .letterFork button[aria-pressed=true]{color:white;background:linear-gradient(#9877ea,#6140ba);box-shadow:inset 0 0 0 .11em white,0 0 0 .17em #6447ba}
 .letterFork button[aria-pressed=true] small{color:#fff7a9}
 .islandReply{padding:.4em .53em;font-size:.94em;word-break:keep-all;line-height:1.42;margin:.46em auto .6em;font-weight:800}
@@ -88,24 +97,26 @@
 @media(max-height:685px) and (orientation:portrait){
  #sheet .sheetBody:has(.postBook){font-size:clamp(12px,2.1dvh,14px);max-height:94dvh}
  .parcelSky{min-height:6em}
- .postSteps{margin-block:.4em .97em}
  .postMessage{padding-block:.44em}
  .postMission{margin:.5em auto .2em}
 }
 @media(min-aspect-ratio:6/5) and (max-height:620px){
  #sheet .sheetBody:has(.postBook),#sheet .sheetBody:has(.postEnd){width:min(94vw,58em);max-height:94dvh;font-size:clamp(12px,3.5dvh,16px)}
  .postBook{display:grid;grid-template-columns:32% 68%}
- .postBook:has(.letterFork){grid-template-columns:32% 68%}
  .parcelSky{padding:1em .24em;min-height:100%;justify-content:center}
  .postBalloon{width:100%;height:32%;bottom:61%;left:0}
  .postIsle{width:100%;height:28%;right:0}
  .postMessage{padding:.35em}
  .postMessage img{width:3.3em;height:3.7em}
  .postMessage p{font-size:.96em}
- .parcelPage{padding:.64em .85em}
- .postSteps{margin:.2em 6% .84em}
+ .parcelPage,.parcelLetter .parcelPage{padding:.6em .85em;align-self:center}
+ .parcelLetter .postBalloon{bottom:67%;height:30%}
+ .parcelLetter .postIsle{height:25%}
+ .parcelLetter .postMessage{margin-right:2.25em}
+ .parcelLetter .postMessage p{font-size:1em}
+ .parcelLetter .postMission{margin-top:.52em}
+ .parcelExtras summary{min-height:2.6em}
  .postMission{margin-top:.35em}
- .postTrack{padding-right:2.4em}
  .postEnd{padding-left:38%;position:relative;padding-top:.75em}
  .postEnd>div{width:38%;height:100%;position:absolute;inset:0}
  .postEnd p{font-size:.96em}
@@ -114,13 +125,11 @@
  #sheet .sheetBody:has(.postBook){font-size:min(1em,2.03dvh)}
 }
 @media(orientation:landscape) and (max-height:380px){
- .parcelPage .postTrack{margin-bottom:.24em}
- .parcelPage .postSteps{font-size:.86em}
- .parcelPage .postGo.big{min-height:2.54em;margin:.22em 0 .48em}
+ .parcelPage .postGo.big{min-height:40px;margin:.22em 0 .48em}
  .parcelPage .postMission{line-height:1.28}
- .parcelPage .letterFork{padding:.28em .44em;margin-bottom:.42em}
- .parcelPage .letterFork button{padding:.26em .12em}
+ .parcelPage .letterFork{padding:.42em 0 .1em}
+ .parcelPage .letterFork button{padding:.26em .12em;min-height:39px}
  .parcelPage .postMessage img{height:3.1em}
- .parcelPage .postMessage p{line-height:1.34}
+ .parcelLetter .postMessage p{line-height:1.34}
  .parcelNav button{min-height:2.45em}
 }

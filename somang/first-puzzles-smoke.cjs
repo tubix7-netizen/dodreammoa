@@ -1,0 +1,49 @@
+// node somang/first-puzzles-smoke.cjs
+// Check the live lessons on top of the seeded generator tested by island-levels-smoke.
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+for(const id of ['engine','haven-data','fire-path','cloud-sea','island-levels','campaign','volume-1']){
+  require('./'+id+'.js');
+}
+const source=fs.readFileSync(path.join(__dirname,'haven-work.js'),'utf8');
+const stub={addEventListener(){}};
+new Function('document','matchMedia',source.replace('globalThis.HavenWork={start,challenges,prepareStage}',
+  'globalThis.HavenWork={prepareStage,kitFor,newTask,applyWave,taskWon}'))(
+    {getElementById:()=>stub,addEventListener(){}},()=>({matches:true}));
+const W=HavenWork;
+function make(n,branch=0,help=0){
+  const chapter=Math.floor(n/5),step=n%5,letter=Campaign.read(chapter,step,branch);
+  const raw=IslandLevels.make(chapter,step,branch,letter.theme,letter.res);
+  return {...raw,name:letter.title,id:36+n,moves:raw.moves+help,post:{letter,n,step,branch,help}};
+}
+for(let n=0;n<15;n++)for(let branch=0;branch<=(n%5<2?0:1);branch++){
+  const raw=make(n,branch),s=W.storyStage(raw);
+  assert.equal(s.moves+3,W.storyStage(make(n,branch,3)).moves);
+  assert.equal(s.post.branch,branch);
+  if(n<10)assert.equal(s.goals.length,n<3?1:2);
+  else assert.deepEqual(s,W.prepareStage(raw,raw.id));
+  const fields=['ice','thick','rockets','clouds','mail'].flatMap(k=>s[k]||[]);
+  assert.equal(new Set(fields).size,fields.length);
+  if(n%5>=2)assert.equal(!!s.rockets,!branch);
+  for(const kit of [W.kitFor(s),W.kitFor(null,{post:{cleared:n}})]){
+    assert.deepEqual(kit.tools,['hammer','pin','cross','magnet'].slice(0,Math.floor(n/2)));
+    assert.equal(kit.drum,n>=3);
+    assert.equal(kit.thread,n>=5);
+  }
+}
+globalThis.SomangPace={veteran:s=>s.veteran};
+const intro=W.storyStage(make(0));
+assert.equal(W.kitFor(intro,{veteran:true}).tools.length,4);
+assert.equal(W.kitFor(null,{veteran:true}).thread,true);
+assert.equal(intro.rockets.length,16);
+let seed=613;
+Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+for(let i=0;i<100;i++){
+  const board=Puzzle.prime(Puzzle.create(6),intro.id),task=W.newTask(intro,board);
+  const res=Puzzle.resolve(board,16,17,6,task.rockets);
+  assert.equal(res.steps[0].rockets.length,16);
+  assert(res.steps[0].removed.length>=35);
+  W.applyWave(task,res.steps[0],HavenData.RES,true);
+  assert(W.taskWon(task));
+}
+console.log('Two tutorial chapters, both branches, tool unlocks, returning saves and 100 opening swaps passed.');

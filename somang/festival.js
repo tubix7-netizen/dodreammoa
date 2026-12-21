@@ -28,6 +28,12 @@
    for(const k of Object.keys(f))f[k]=int(f[k]);
    f.tier=Math.min(f.tier,lamps.length);f.season%=4;
    if(!f.lamp||f.lamp>f.tier)f.lamp=f.tier;
+   // Keep counting puzzle progress before the invitation arrives. A lamp
+   // that changes a side game's rewards arrives with that game.
+   const can=key=>globalThis.SomangPace?.can(S,key)??true;
+   const routes={friends:'friends',moon:'moon',flight:'flight',cloud:'classic',fire:'classic',orders:'market',market:'market',folk:'folk'};
+   const available=action=>!routes[action]||can(routes[action]);
+   const nextLamp=()=>can('fair')&&(f.tier!==1||can('moon'))&&(f.tier!==2||can('flight'));
    const progress=k=>{
      switch(k){
        case 'orders':return S.market.orders;
@@ -40,7 +46,7 @@
    };
    function ready(){
      const task=lamps[f.tier];
-     return !!task&&task[8].filter(([key,n])=>progress(key)>=n).length>=task[7];
+     return !!task&&nextLamp()&&task[8].filter(([key,n])=>progress(key)>=n).length>=task[7];
    }
    function notify(key,n){
      n=int(n);
@@ -88,7 +94,7 @@
    }
    function paint(){
      const el=document.getElementById('fairBtn');
-     if(!el)return;
+     if(!el||!can('fair'))return;
      const lit=ready();
      el.classList.toggle('claim',lit);
      const status=document.getElementById('fairStatus');
@@ -108,8 +114,9 @@
    const bar=()=>'<div class="wishString">'+lamps.map((l,i)=>'<i style="--tint:'+colors[i]+'" class="'+(i<f.tier?'lit':'')+'">'+(i<f.tier?'★':'')+'</i>').join('')+'</div>';
    function chapter(){
      if(f.tier===8)return '<button class="feastEnd" data-fair="final">'+img('festival2')+'<span><b>여덟 등불이 모두 켜졌어요!</b><small>마지막 편지 다시 읽기 ›</small></span></button>';
+     if(!nextLamp())return '<p class="fairSoon">'+img('goods2')+'다음 편지는 이야기 퍼즐을 더 풀면 도착해요.</p>';
      const [title,face,name,,lamp,,,target,tasks]=lamps[f.tier];
-     const list=tasks.map(([key,n])=>{
+     const list=tasks.filter(([key])=>available(goals[key][1])).map(([key,n])=>{
        const now=progress(key),[label,link]=goals[key];
        return '<button class="'+(now>=n?'achieved':'')+'" data-fair="'+link+'">'+label+' <b>'+(now>=n?'✓':now+'/'+n+' ›')+'</b></button>';
      }).join('');
@@ -120,17 +127,18 @@
    }
    const home='<button data-fair="hub" class="backFair">‹ 축제</button>';
    function hub(){
-     const items=[
-       ['cloud','deco11','구름 바다','새 퍼즐 · ★ '+S.trail.slice(24).reduce((a,b)=>a+b,0)+' / 36'],
-       ['friends','guide0','단짝 수첩','우정 ♥ '+o.friends().total()+' / 72'],
-       ['moon','festival2','달빛 야시장',o.moon().summary()],
-       ['flight','festival1','별똥별 소풍',o.flight().summary()]
-     ];
+     if(!can('fair'))return;
+     const items=[];
+     if(can('friends'))items.push(['friends','guide0','단짝 수첩','우정 ♥ '+o.friends().total()+' / 72']);
+     if(can('classic'))items.push(['cloud','deco11','구름 바다','퍼즐 · ★ '+S.trail.slice(24).reduce((a,b)=>a+b,0)+' / 36']);
+     if(can('moon'))items.push(['moon','festival2','달빛 야시장',o.moon().summary()]);
+     if(can('flight'))items.push(['flight','festival1','별똥별 소풍',o.flight().summary()]);
      const nav=items.map(([key,pic,title,desc])=>'<button data-fair="'+key+'">'+img(pic)+'<span><b>'+title+'</b><small>'+desc+'</small></span></button>').join('');
+     const foot=f.tier?'<div class="fairFoot"><button data-fair="lamps">'+img(lamps[f.lamp-1][5])+'등불 수첩 '+f.tier+'/8 ›</button>'+
+       '<button data-fair="seasons">'+img(seasons[f.season][1])+'계절 바꾸기 ›</button></div>':'';
      sheet('<div class="fairHub"><header><h2 id="sheetTitle">소망별 축제</h2><small>여덟 등불에 마음을 담아</small>'+bar()+'</header>'+
-       '<div class="fairInside"><nav class="fairPlay">'+nav+'</nav>'+(o.concertLink?.()||'')+chapter()+
-       '<div class="fairFoot"><button data-fair="lamps">'+img(f.lamp?lamps[f.lamp-1][5]:'landmark3')+'등불 수첩 '+f.tier+'/8 ›</button>'+
-       '<button data-fair="seasons">'+img(seasons[f.season][1])+'계절 바꾸기 ›</button></div></div></div>');
+       '<div class="fairInside">'+chapter()+'<nav class="fairPlay">'+nav+'</nav>'+
+       (can('concert')?o.concertLink?.()||'':'')+foot+'</div></div>');
    }
    function letter(i,lit=false){
      const [title,face,name,line,lamp,art,tip]=lamps[i];
@@ -145,23 +153,24 @@
        '</section></div>');
    }
    function book(){
-     const cards=lamps.map(([, , , ,name,art,tip],i)=>'<button data-fair="wear" data-i="'+i+'" aria-pressed="'+(f.lamp===i+1)+'"'+(i>=f.tier?' disabled':'')+'>'+img(art)+
-       '<span><b>'+name+'</b><small>'+tip+'</small></span><strong>'+(i>=f.tier?(i+1)+'장':f.lamp===i+1?'사용 중':'걸기')+'</strong></button>').join('');
+     const cards=lamps.slice(0,f.tier).map(([, , , ,name,art,tip],i)=>'<button data-fair="wear" data-i="'+i+'" aria-pressed="'+(f.lamp===i+1)+'">'+img(art)+
+       '<span><b>'+name+'</b><small>'+tip+'</small></span><strong>'+(f.lamp===i+1?'사용 중':'걸기')+'</strong></button>').join('');
      sheet('<div class="fairBook">'+home+'<h2 id="sheetTitle">등불 수첩</h2><p class="sub">등불은 한 번에 하나씩 걸어요. 언제든 바꿔도 돼요.</p><div>'+cards+'</div></div>');
    }
    function chooseSeason(){
      const picks=seasons.map(([name,art,gift],i)=>'<button data-fair="season" data-i="'+i+'" aria-pressed="'+(i===f.season)+'">'+img(art)+'<b>'+name+'</b><small>소망별 선물 · '+gift+'</small></button>').join('');
      sheet('<div class="fairBook">'+home+'<h2 id="sheetTitle">우리 마을의 사계절</h2><p class="sub">마음에 드는 계절을 골라요. 마을에 반짝이는 소망별까지 걸어가면 선물이 기다려요!</p><div class="chooseSky">'+picks+'</div>'+
-       '<p class="sub">퍼즐로 재료 24개를 모으거나 도전에 성공하면 별이 돌아와요. 야시장에서 손님을 맞거나 소풍에서 별을 따도 좋아요.</p></div>');
+       '<p class="sub">퍼즐로 재료 24개를 모으거나 도전에 성공하면 별이 돌아와요.</p></div>');
    }
    function handle(action,i){
+     if(!can('fair')||!available(action))return;
      switch(action){
        case 'hub':return hub();
        case 'light':if(light(i)){render();letter(i,true)}return;
        case 'party':o.closeSheet();o.party();return;
        case 'lamps':return book();
-       case 'letter':return letter(f.tier);
-       case 'final':return letter(7);
+       case 'letter':if(nextLamp()&&f.tier<lamps.length)letter(f.tier);return;
+       case 'final':if(f.tier===lamps.length)letter(7);return;
        case 'wear':if(i>=0&&i<f.tier){f.lamp=i+1;save();render();hub()}return;
        case 'seasons':return chooseSeason();
        case 'season':if(seasons[i]){f.season=i;save();o.closeSheet();render();o.toast(seasons[i][0]+' 풍경 · 반짝이는 소망별을 찾아봐요!')}return;

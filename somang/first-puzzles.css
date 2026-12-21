@@ -1,0 +1,40 @@
+/* Keep the first screen about the goal, the puzzle and a single hint. */
+#work.learning.trailWork .workSite small:has(#threadStatus[hidden]),
+#work.learning .workDone :is(.fireRecord,.trailSummary,.got,.lampPrize){display:none}
+#work.learning.trailWork #trailGoals{width:auto;min-width:11em;align-self:center}
+#work.learning :is(#trailGoals,#trailTools){justify-self:center}
+#work.learning #trailGoals .questCount{font-size:1em;border-radius:2em;padding:.32em 1.25em;gap:.48em}
+#work.learning .workFoot:has(#burstBtn[hidden]){grid-template-columns:auto minmax(0,1fr)}
+#work.learning #workTip{font-size:.97em;font-weight:850;padding:.72em .9em;line-height:1.45}
+#work.learning #trailTools{width:auto;min-width:11em;gap:.8em;padding:.45em .78em}
+#work.learning #trailTools button{min-width:4.2em}
+#work.learning #trailTools>div{flex:none}
+#work.learning .workDone .total{margin:.55em auto}
+#work.learning .workDone.wellReady button{display:block;margin:.3em auto;padding:.75em;width:100%}
+#work.learning .workDone.wellReady [data-work=next]{color:#744f67;box-shadow:none;background:none;text-shadow:none;margin:0 auto;padding:.62em .35em .25em;font-size:.92em}
+#work.learning #toolGuide>div{margin:.4em auto .7em;line-height:1.65;word-break:keep-all}
+#work.firstSwap .hint{z-index:4}
+#work.firstSwap .hint .gem{outline:.19em solid #ffed72;box-shadow:0 0 .65em #ffe350,inset 0 0 .6em #ffc0009e;border-radius:22%}
+#work.firstSwap .piece.hint[data-i="16"]:after{
+  position:absolute;right:-26%;bottom:-21%;width:53%;aspect-ratio:1;display:grid;place-items:center;
+  border-radius:50%;color:#7d371a;content:'↔';font:1000 1.18em/1 sans-serif;
+  background:linear-gradient(#fff5af,#ffbf39);box-shadow:0 .12em #bd660e,0 0 0 .11em white;
+}
+#work.firstSwap .piece.hint[data-i="16"]{z-index:5}
+@media(orientation:portrait){
+ #work.learning.trailWork .boardWrap{margin:.87em 0;width:min(93vw,calc(100dvh - var(--safeT) - var(--safeB) - 19em),32em)}
+ #work.learning.trailWork:not(:has(#trailTools)) .boardWrap{width:min(93vw,calc(100dvh - var(--safeT) - var(--safeB) - 14em),32em)}
+ #work.learning #trailGoals .questCount{min-height:2.4em}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #work.learning #trailGoals .questCount{font-size:.93em;padding:.24em .75em}
+ #work.learning #workTip{font-size:.86em;padding:.5em}
+ #work.learning #trailTools{gap:.44em;padding:.35em .45em}
+ #work.learning #trailTools button{min-width:3.8em}
+}
+@media(max-width:360px){
+ #work.learning #trailGoals .questCount{padding:.32em .88em}
+ #work.learning #trailTools{gap:.58em}
+}
+#work.learning.trailWork #siteLine{display:none}
+#work.learning.trailWork .workSite>small #threadStatus{font-size:.96em;width:auto}

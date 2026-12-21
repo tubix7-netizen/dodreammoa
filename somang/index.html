@@ -26,13 +26,15 @@
 <link rel="stylesheet" href="friends.css?v=fair1">
 <link rel="stylesheet" href="moon-market.css?v=fair1">
 <link rel="stylesheet" href="starflight.css?v=fair1">
-<link rel="stylesheet" href="festival.css?v=fair1">
+<link rel="stylesheet" href="festival.css?v=pace1">
 <link rel="stylesheet" href="spark.css?v=wish1">
-<link rel="stylesheet" href="post.css?v=wish1">
+<link rel="stylesheet" href="post.css?v=pace1">
 <link rel="stylesheet" href="blueprints.css?v=wish1">
 <link rel="stylesheet" href="star-thread.css?v=thread1">
 <link rel="stylesheet" href="concert-stage.css?v=concert1">
 <link rel="stylesheet" href="concert.css?v=concert1">
+<link rel="stylesheet" href="first-puzzles.css?v=pace1">
+<link rel="stylesheet" href="pace.css?v=pace1">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -43,9 +45,9 @@
     <p class="titleLine">✦ &nbsp; 소망을 잇는 편지 &nbsp; ✦</p>
     <div class="titleButtons">
       <button class="big green" id="startPost"><img src="art/goods2.webp" alt=""><span>이야기 퍼즐 · 1판</span> ›</button>
-      <button class="big green" id="startResume" hidden>이어하기</button>
-      <button class="big green" id="startNew">마을로 출발</button>
-      <button class="big berry" id="startFair"><img src="art/goods2.webp" alt="">소망별 축제</button>
+      <button class="big green" id="startResume" hidden>내 마을로</button>
+      <button class="big green" id="startNew" hidden>마을로 출발</button>
+      <button class="big berry" id="startFair" hidden><img src="art/goods2.webp" alt="">소망별 축제</button>
     </div>
     <button class="soundToggle" id="titleSound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
     <a class="backMoa" href="../#games">← 드림모아</a>
@@ -55,7 +57,7 @@
     <header id="hud">
       <div class="resBar" id="resBar"></div>
       <button class="levelBadge" id="levelBadge" data-act="levels"><b id="levelNo">1</b><span id="levelName">메마른 땅</span><i><u id="levelFill"></u></i></button>
-      <button class="journeyBadge" data-act="post" aria-label="이야기 퍼즐 · 소망길"><span>★</span> 퍼즐 <b id="starCount">0</b></button>
+      <button hidden class="journeyBadge" data-act="post" aria-label="이야기 퍼즐 · 소망길"><span>★</span> 퍼즐 <b id="starCount">0</b></button>
       <button class="iconBtn" data-act="settings" aria-label="설정">⚙️</button>
     </header>
     <div id="mapArea">
@@ -64,13 +66,17 @@
       </div>
       <button id="threadFlag" data-act="postcard" hidden></button>
       <button id="harvestAll" data-act="harvest" hidden></button>
-      <button id="fairBtn" data-act="fair"><img src="art/festival1.webp" alt=""><span>소망별 축제<small>초대장</small></span></button>
+      <button hidden id="fairBtn" data-act="fair"><img src="art/festival1.webp" alt=""><span>소망별 축제<small>초대장</small></span></button>
       <button id="drumBtn" data-act="drum" aria-label="드림이 북 치기"><img src="art/drum.webp?v=2" alt=""><b>북 치기</b></button>
     </div>
     <footer id="dock">
       <section id="goal" aria-live="polite"></section>
-      <nav id="fairStatus" aria-label="축제 소식"></nav>
-      <nav class="dockRow">
+      <nav hidden id="fairStatus" aria-label="축제 소식"></nav>
+      <nav class="wayRow" aria-label="마을과 이야기">
+        <button class="big green" id="postGo" data-act="post"><img src="art/goods2.webp" alt=""><span>이야기 퍼즐</span> ›</button>
+        <button id="satchelGo" class="big blue" data-act="satchel" hidden><img src="art/shop0.webp" alt="">가방</button>
+      </nav>
+      <nav class="dockRow" hidden>
         <button class="big green" data-act="work"><img src="art/gem-plank.webp" alt="">일터로<small>자유 퍼즐</small></button>
         <button class="big blue" data-act="build"><img src="art/shop0.webp" alt="">짓기<small>건물과 장식</small></button>
         <button class="big berry" data-act="market"><img src="art/goods0.webp" alt="">장터<small id="marketCount">가게와 주문</small></button>
@@ -99,6 +105,7 @@
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status"></div>
 </main>
+<script src="pace.js?v=pace1"></script>
 <script src="engine.js?v=concert1"></script>
 <script src="concert-levels.js?v=concert1"></script>
 <script src="concert-stage.js?v=concert1"></script>
@@ -121,10 +128,10 @@
 <script src="keepsakes-1.js?v=thread1"></script>
 <script src="keepsakes-2.js?v=thread1"></script>
 <script src="keepsakes-3.js?v=thread1"></script>
-<script src="island-post.js?v=concert1"></script>
+<script src="island-post.js?v=pace1"></script>
 <script src="sky-art.js?v=wish1"></script>
 <script src="blueprints.js?v=wish1"></script>
-<script src="haven-work.js?v=concert1"></script>
+<script src="haven-work.js?v=pace1"></script>
 <script src="haven-hero.js?v=walk2"></script>
 <script src="garden.js?v=1"></script>
 <script src="market.js?v=fair1"></script>
@@ -132,7 +139,7 @@
 <script src="scenery.js?v=fair1"></script>
 <script src="moon-market.js?v=fair1"></script>
 <script src="starflight.js?v=fair1"></script>
-<script src="festival.js?v=concert1"></script>
-<script src="haven.js?v=concert1"></script>
+<script src="festival.js?v=pace1"></script>
+<script src="haven.js?v=pace1"></script>
 </body>
 </html>

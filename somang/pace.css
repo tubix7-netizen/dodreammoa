@@ -1,0 +1,56 @@
+/* 한 번에 한 걸음. Keep the dock short, including after a long journey. */
+#title .titleButtons{grid-template-columns:1fr;justify-items:center;gap:.8em}
+#title .titleButtons #startPost{width:100%;min-height:3.1em;font-size:1.18em}
+#title .titleButtons #startPost img{width:1.74em;height:1.74em;object-fit:contain}
+#title .titleButtons #startResume{background:#302052e8;color:#fffbde;border:1px solid #fff9bd78;min-height:2.4em;width:auto;padding:.46em 1.65em;box-shadow:0 .18em #10093183}
+#village #dock{gap:.65em;padding-bottom:calc(var(--safeB) + .85em)}
+#village #goal{display:block;grid-template-areas:none}
+#dock .firstWish,#dock .thisJob{display:flex;align-items:center;gap:.62em;text-align:left;justify-content:center}
+#dock .thisJob>img,#dock .firstWish>img{width:3.4em;height:3.4em;object-fit:contain;filter:drop-shadow(0 .16em .1em #85491942)}
+#dock .firstWish b{font-size:.96em;word-break:keep-all}
+#dock .thisJob .goalHead{flex:1;display:flex;flex-direction:column;align-items:start;gap:.25em;line-height:1.2;word-break:keep-all}
+#dock .goalHead b{font-size:.98em}
+#dock .thisJob .big{font-size:.86em;min-width:5.2em;max-width:9.5em;min-height:3.1em;line-height:1.2;padding:.61em .75em;word-break:keep-all}
+#dock .thisJob .cost{justify-content:flex-start;font-size:.82em}
+#dock .thisJob .cost .ok{display:none}
+#dock .thisJob .cost img{height:1.4em;width:1.4em}
+#village #dock .wayRow{display:flex;gap:.55em;width:min(100%,36em);justify-content:center}
+#village .wayRow button{display:flex;align-items:center;justify-content:center;gap:.38em;white-space:nowrap;min-height:3.1em;min-width:0;padding:.45em .85em;line-height:1.2}
+#village #postGo{flex:1;background:linear-gradient(#ffe999,#ffc447 49%,#ffa52d);text-shadow:0 .07em #ffe6a2;color:#612e0b;font-size:1.03em;border:2px solid #fff7d4;box-shadow:inset 0 -.15em #df8027,0 .15em #b7611c,0 .31em .4em #954b1b30}
+#village #satchelGo{background:linear-gradient(#61c5e5,#3a82d3);box-shadow:inset 0 -.15em #2355a5,0 .16em #173f85}
+#village .wayRow button img{width:1.85em;height:1.85em;object-fit:contain}
+#village #levelBadge{max-width:16em}
+#village #hud{justify-content:space-between}
+#village #map:not([data-season]) #land,#village #map[data-season="0"] #land{filter:saturate(calc(.77 + .23 * var(--heal))) brightness(1.02) sepia(calc(.13 - .13 * var(--heal)))}
+#village #map:not([data-season]) #land:after,#village #map[data-season="0"] #land:after{opacity:calc(.21 - .21 * var(--heal))}
+#village.newTown #levelBadge{max-width:11.4em}
+.satchel{padding-bottom:.62em;text-align:center}
+.satchel>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.68em}
+.satchel button{display:flex;align-items:center;gap:.48em;padding:.72em .55em;border:2px solid #f6dbab;border-radius:1.14em;background:linear-gradient(#fffffb,#fff2d3);box-shadow:0 .19em #e8ba71;text-align:left;word-break:keep-all}
+.satchel button:active{transform:translateY(.1em)}
+.satchel button img{width:2.8em;height:2.8em;object-fit:contain}
+.satchel button b,.satchel button small{display:block}
+.satchel button b{font-size:1em}
+.satchel button small{font-size:.75em;color:#815534;margin-top:.14em}
+@media(max-width:405px){
+ #village .wayRow button{font-size:.89em}
+ #village #dock .thisJob>img{width:2.7em}
+ .satchel>div{font-size:clamp(11px,3.34vw,14px)}
+}
+@media(min-aspect-ratio:1/1) and (max-height:520px){
+ #title .titleButtons{width:40vw}
+ #village #dock{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-top:.48em;padding-bottom:calc(.7em + var(--safeB))}
+ #village #dock .wayRow{width:auto}
+ #village .thisJob .goalHead b{font-size:1em}
+ #village #dock .thisJob .big{max-width:8em}
+ #dock .thisJob>img,#dock .firstWish>img{height:3em;width:3em}
+}
+@media(min-width:950px) and (min-height:600px) and (min-aspect-ratio:13/10){
+ #village #dock{justify-content:center;gap:1.45em}
+ #village #dock .thisJob,#village #dock .firstWish,#village #dock .wayRow{flex-direction:column;align-items:center;text-align:center}
+ #village #dock .thisJob>img,#village #dock .firstWish>img{height:min(14vh,9em);width:100%}
+ #village #dock .thisJob .goalHead{align-items:center;font-size:1.1em}
+ #village #dock .thisJob .big{width:100%;max-width:16em;font-size:1em;margin-top:.6em}
+ #village #dock .wayRow button{width:100%}
+ #village #dock .wayRow{gap:1em}
+}

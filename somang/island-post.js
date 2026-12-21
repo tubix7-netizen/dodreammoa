@@ -48,7 +48,7 @@
  }
  function create({S,img,sheet,save,goWork,resName,classicStars,concertLink}){
    const p=init(S);
-   const make=()=>{const raw=current(p);return raw&&HavenWork.prepareStage(raw,raw.id)};
+   const make=()=>{const raw=current(p);return raw&&HavenWork.storyStage(raw)};
    const num=()=>p.cleared>=1080?'무한 여정 · '+(p.cleared-1079)+'판':'소망길 · '+(p.cleared+1)+'판';
    const needsEnd=()=>p.cleared===1080&&!p.ending;
    function ending(i=0){
@@ -62,37 +62,55 @@
        (last?'<b>무한 여정 · 전설과 초월 건물 뽑기 해금</b>':'')+
        '<button class="big amber" data-act="ending" data-i="'+(i+1)+'">'+(last?'무한 여정 열기':'다음 장')+' ›</button></section>');
    }
-   function artHeader(chapter,l){
+   function artHeader(chapter,l,kicker){
      return '<header class="parcelSky" data-tint="'+l.theme+'"><div class="postStars"></div>'+
        '<span class="postBalloon">'+img(l.stamp==='festival1'?'festival0':'festival1')+'</span>'+
-       '<b>'+(chapter>=216?'무한 여정 · '+(chapter-215)+'번째 섬':(1+Math.floor(chapter/36))+'부 · '+Campaign.books[Math.floor(chapter/36)])+'</b><h2 id="sheetTitle">'+l.island+'</h2>'+
+       '<b>'+(kicker||(chapter>=216?'무한 여정 · '+(chapter-215)+'번째 섬':(1+Math.floor(chapter/36))+'부 · '+Campaign.books[Math.floor(chapter/36)]))+'</b><h2 id="sheetTitle">'+l.island+'</h2>'+
        '<div class="postIsle">'+img(l.stamp)+'</div></header>';
    }
    function link(){
      return '<button class="trailLink postLink" data-act="post">'+img('festival1')+
        '<span><b>'+(needsEnd()?'마지막 편지':num())+'</b><small>다섯 판마다 새로운 곳으로 떠나요!</small></span> ›</button>';
    }
+   const can=key=>globalThis.SomangPace?.can(S,key)??true;
+   function extras(stage){
+     const {chapter,n,reward,letter:l,step}=stage.post;
+     const links=[
+       can('album')&&'<button data-act="postbook">'+img('goods2')+'우표첩 '+chapter+(S.embroidery?.thread&&chapter?' ✦':'')+'</button>',
+       can('plans')&&'<button data-act="blueprints">건물 뽑기</button>',
+       can('classic')&&'<button data-act="journey" data-path="'+S.puzzlePath+'">별길 36판 ★ '+classicStars()+'</button>'
+     ].filter(Boolean);
+     const music=can('concert')&&concertLink?.()||'';
+     if(!links.length&&!music)return '';
+     const progress=n>=1080?'무한 여정 · 별가루 '+p.dust:Campaign.books[Math.floor(chapter/36)]+' · '+(n+1)+' / 1,080판';
+     const bonus=n>=1080?' · 별당 별가루 1개'+(step===4?'에 3개 더':''):step===4?' · 기념우표':'';
+     const label=!can('album')?'더보기':links.length===1&&!music?'우표첩과 보상':'우표첩과 더보기';
+     return '<details class="parcelExtras"><summary>'+label+'</summary>'+
+       '<p>'+progress+'<br>'+resName(l.res)+' 두 배 수확 · 성공하면 금화 '+reward+'개'+bonus+'</p>'+
+       '<nav class="parcelNav">'+links.join('')+'</nav>'+music+'</details>';
+   }
+   function mission(stage){
+     if(stage.goals.length!==1)return stage.goal;
+     const [key]=stage.goals[0];
+     const icon={rockets:'<i class="sparkBadge"></i>',clouds:'<i class="skyPuff"></i>',mail:'<i class="letterStamp"></i>',ice:'<img src="art/ice.svg" alt="">'}[key]||'';
+     const verb={rockets:' 터뜨리기',ice:' 녹이기',mail:' 배달하기',powers:' 만들기',need:' 모으기',whale:' 모으기'}[key]||'';
+     return icon+stage.goal+verb;
+   }
    function open(){
      if(needsEnd())return ending();
-     const stage=make(),{letter:l,chapter,step,branch,n,reward,help}=stage.post;
+     const stage=make(),{letter:l,chapter,step,branch,n,help}=stage.post;
      const endless=n>=1080,level=endless?n-1079:n+1;
-     const dots=Array.from({length:5},(_,j)=>{
-       const on=step===j,done=step>j;
-       return '<span class="'+(on?'here':done?'passed':'')+'" '+(on?'aria-current="step"':'')+'>'+
-          (done?'✓':j===4?'★':j+1)+(done?'<small>'+'★'.repeat(p.marks[j])+'</small>':'')+'</span>';
-     }).join('');
-     const fork=step===2?'<section class="letterFork"><b>드림이의 답장은? <small>남은 세 판의 별 잇기 보너스</small></b><div>'+
+     const progress=endless?'무한 여정 '+level+'판':'이야기 '+level+'판';
+     const perks=can('thread');
+     const fork=step===2?'<section class="letterFork"><b>어떻게 답장할까요?</b><div>'+
        l.choices.map((str,i)=>'<button data-act="route" data-i="'+i+'" aria-pressed="'+(i===branch)+'">'+
-         '<strong>'+str+'</strong><small>'+(i?'정밀 · 도구 +1':'폭죽 · 불꽃북 +2')+'</small></button>').join('')+'</div></section>':'';
-     sheet('<div class="postBook">'+artHeader(chapter,l)+'<div class="parcelPage">'+
-       '<div class="postTrack"><b>'+(endless?'무한 여정 · '+level+'판':'이야기 '+level+' / 1,080판')+'</b>'+
-       '<span>'+(endless?'별가루 '+p.dust:'제'+(chapter%36+1)+'장 · 편지 '+(step+1)+'/5')+'</span></div><div class="postSteps" aria-label="이번 장 '+(step+1)+' / 5">'+dots+'</div>'+
-       fork+'<div class="postMessage">'+img(l.face)+'<div><b>'+l.name+'의 편지 · '+l.title+'</b><p>'+l.request+'</p></div></div>'+
-       '<div class="postMission"><strong>'+stage.goal+'</strong><span>'+resName(l.res)+' ×2 수확 · 성공하면 금화 +'+reward+(endless?' · 별당 별가루 1개'+(step===4?'에 3개 더':''):step===4?' · 기념우표':'')+'</span></div>'+
+         '<strong>'+str+'</strong>'+(perks?'<small>별 잇기 · '+(i?'도구 +1':'불꽃북 +2')+'</small>':'')+'</button>').join('')+'</div></section>':'';
+     sheet('<div class="postBook parcelLetter">'+artHeader(chapter,l,progress)+'<div class="parcelPage">'+
+       '<div class="postMessage">'+img(l.face)+'<div><b>'+l.name+'의 편지</b><p>'+l.request+'</p></div></div>'+fork+
+       '<div class="postMission"><strong>'+mission(stage)+'</strong></div>'+
        (help?'<b class="postGift">이웃의 응원으로 손길 +'+help+'!</b>':'')+
-       '<button class="big green postGo" data-act="island" data-i="'+n+'">'+level+'판 시작 <small>손길 '+stage.moves+'번</small> ›</button>'+
-       '<nav class="parcelNav"><button data-act="postbook">'+img('goods2')+'우표첩 '+chapter+(S.embroidery?.thread&&chapter?' ✦':'')+'</button><button data-act="blueprints">건물 뽑기</button>'+
-       '<button data-act="journey" data-path="'+S.puzzlePath+'">기존 36판 ★ '+classicStars()+' ›</button></nav>'+(concertLink?.()||'')+'</div></div>');
+       '<button class="big green postGo" data-act="island" data-i="'+n+'">퍼즐 시작하기 <span aria-hidden="true">›</span></button>'+
+       extras(stage)+'</div></div>');
    }
    function album(page=Math.floor((p.archive.length-1)/12)){
      if(!Number.isInteger(page))page=Math.max(0,Math.ceil(p.archive.length/12)-1);

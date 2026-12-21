@@ -324,29 +324,33 @@ html.gtab #gc{touch-action:none}
 /* ===== 게임 고르기 ===== */
 .gsel-back{background:var(--ac2);color:var(--ac);font-weight:700;font-size:13px;padding:7px 12px;border-radius:10px;margin:0 0 8px}
 body.gfull .gsel-back{display:none}
-.gpk{position:relative;display:flex;align-items:center;gap:12px;padding:18px 14px;border-radius:20px;margin-bottom:14px;color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(16,36,77,.18);transition:transform .12s;-webkit-tap-highlight-color:transparent}
-.gpk:active{transform:scale(.97)}
-.gpk-c{background:linear-gradient(135deg,#3a5f8a,#1d2f4f 70%)}
-.gpk-s{background:radial-gradient(circle at 85% 18%,rgba(224,96,60,.55),transparent 34%),linear-gradient(140deg,#4a1a34 0%,#24122c 48%,#0f0b18 100%)}
-.gpk-i{font-size:46px;line-height:1;width:64px;text-align:center;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
-.gpk-t{flex:1;min-width:0}.gpk-t b{display:block;font-size:18px}.gpk-t small{display:block;font-size:12px;opacity:.8;margin-top:1px}.gpk-t p{margin:6px 0 0;font-size:12.5px;opacity:.95;line-height:1.45}
-.gpk-b{flex:0 0 auto;background:#ffd23f;color:#3a2410;font-weight:800;font-size:13px;padding:8px 11px;border-radius:12px;box-shadow:0 3px 0 #a4650f}
-.gpk-r{position:absolute;top:-8px;left:14px;background:#fff;color:var(--ac);font-size:11px;font-weight:800;padding:2px 8px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.gpk-n{position:absolute;top:-8px;right:14px;background:#e0603c;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:8px}
-
- .gpk-s{background:linear-gradient(90deg,#06161bea,rgba(8,21,24,.64) 56%,rgba(8,21,24,.16)),url('survival/art/valley.webp') 64% 45%/cover;min-height:135px;text-shadow:0 1px 5px #031016}
-.gpk-s .gpk-i{display:none}.gpk-s .gpk-t{padding-left:4px}.gpk-s .gpk-t small{color:#ffe2a1;opacity:1}.gpk-s .gpk-b{background:#f4cd80;color:#251909;text-shadow:none}
-.gpk-v{background:linear-gradient(100deg,#073832f5 0%,#103f3de8 41%,#04383785 66%,#0044390a 96%),url('somang/art/titleland.webp') center 78%/cover #195e58;min-height:142px;isolation:isolate;text-decoration:none;gap:4px;text-shadow:0 1px 4px #092d27;padding:15px 16px}
-.gpk-v .gpk-t{max-width:67%;word-break:keep-all}
-.gpk-v .gpk-t b{font-size:clamp(15px,4.6vw,19px);letter-spacing:-.04em}
-.gpk-v .gpk-t small{color:#ffeb9b;opacity:1;font-weight:700}
-.gpk-v .gpk-t p{margin-top:3px;line-height:1.4}
-.gpk-v .gpk-b{position:absolute;bottom:13px;right:5.5%;padding:6px 13px;text-shadow:none}
-.gpk-v img{position:absolute;width:34%;height:82%;object-fit:contain;object-position:center bottom;right:0;bottom:27px;z-index:-1;filter:drop-shadow(0 4px 3px #0a2a2d70)}
-.gpk-v:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
-@media(max-width:360px){.gpk-v{padding:16px 12px}.gpk-v .gpk-b{right:3.5%}.gpk-v .gpk-t{max-width:66%}}
+/* Three pocket-sized journeys on the same shelf */
+.games-shelf{width:min(100%,590px);margin:0 auto 1em;display:grid;gap:16px;isolation:isolate}
+.games-shelf .gpk{--sky:#d9edff;--cloud:#f4fbff;--ink:#203e71;--accent:#3466b8;--base:#224983;--rim:#bbd6f4;display:flex;width:100%;position:relative;isolation:isolate;align-items:center;text-align:left;color:var(--ink);font:inherit;text-decoration:none;cursor:pointer;border:1px solid var(--rim);border-radius:24px;padding:16px clamp(15px,4.8vw,22px);min-height:144px;box-sizing:border-box;background:linear-gradient(107deg,var(--cloud) 13%,var(--sky) 100%);box-shadow:inset 0 2px #fffc,0 3px 0 var(--rim),0 9px 15px -9px #34477344;transition:transform .14s ease;-webkit-tap-highlight-color:transparent}
+.games-shelf .gpk-s{--sky:#ffd9a1;--cloud:#fff5e2;--ink:#6a351f;--rim:#f2c58e;--accent:#ac492a;--base:#793416}
+.games-shelf .gpk-v{--sky:#bcebd6;--cloud:#ecfff5;--ink:#174f47;--rim:#9bd9bd;--accent:#187561;--base:#0f5244}
+.games-shelf .gpk:active{transform:scale(.98)}
+.games-shelf .gpk:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.gpk-t{display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:64%;word-break:keep-all;letter-spacing:-.02em}
+.gpk-t b{display:block;font-weight:900;font-size:clamp(16px,4.85vw,22px);line-height:1.34;letter-spacing:-.05em}
+.gpk-t small{display:block;font-weight:700;font-size:clamp(11px,3.22vw,14px);line-height:1.4;color:var(--ink);opacity:.88}
+.gpk-b{display:inline-flex;align-items:center;justify-content:center;line-height:1;gap:7px;margin:10px 0 3px;background:var(--accent);color:#fff;min-width:94px;font-size:13px;font-weight:800;padding:10px 15px;border-radius:30px;box-shadow:inset 0 1px #ffffff52,0 3px var(--base)}
+.gpk-b:before{content:"";border:5px solid transparent;border-right-width:0;border-left:8px solid #fff;filter:drop-shadow(0 1px #0002)}
+.gpk-r,.gpk-n{position:absolute;z-index:2;top:-9px;left:18px;background:var(--accent);color:#fff;font-size:10px;letter-spacing:.01em;font-weight:800;padding:3px 10px;border-radius:1em;box-shadow:0 1px 4px #101d3521}
+.games-shelf .gpk-n{display:none}
+.gpk-scene{position:absolute;width:39%;right:1%;height:100%;top:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:-1}
+.gpk-scene:before{content:"";position:absolute;bottom:9%;height:83%;aspect-ratio:1;background:linear-gradient(#fff9,#fff1);border-radius:50%;z-index:-2}
+.gpk-scene:after{content:"";width:100%;height:100%;position:absolute;inset:0;background:radial-gradient(#ffffffd9 0 42%,transparent 60%) 4% 33% / 9px 9px no-repeat,radial-gradient(#fff 0 36%,transparent 60%) 97% 52% / 7px 7px no-repeat;z-index:-1}
+.gpk-pic{display:block;align-self:center;width:min(100%,139px);height:auto;flex:none;aspect-ratio:1;background:url('game-art/journeys.webp') left center / 200% 100% no-repeat;filter:drop-shadow(0 4px 3px #7344142b)}
+.gpk-s .gpk-pic{background-position:right center}
+.gpk-v .gpk-pic{background:url('game-art/dream.webp') center bottom/contain no-repeat;width:min(96%,134px)}
+.gpk-scene svg{position:absolute;left:-3%;top:17%;width:102%;height:65%;pointer-events:none;z-index:-1}
+@media(min-width:470px){.games-shelf .gpk{min-height:158px;padding-left:30px}.gpk-r,.gpk-n{left:28px}.gpk-scene{right:2%}}
+@media(max-width:349px){.games-shelf .gpk{min-height:124px;padding:15px 11px}.games-shelf{gap:15px}.gpk-t b{font-size:15px}.gpk-t small{font-size:10.5px}.gpk-b{padding:9px 13px;font-size:12px;margin-top:6px}.gpk-scene{width:36%}}
+@media(hover:hover){.games-shelf .gpk:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.games-shelf .gpk{transition:none}}
 </style>
-<link rel="stylesheet" href="survival/game.css?v=20261221-4210">
+<link rel="stylesheet" href="survival/game.css?v=20261221-4220">
 </head>
 <body>
 <div id="app"></div>
@@ -1956,9 +1960,11 @@ function view(){
   if(tab==="game"){
     const bk=`<button class="gsel-back" onclick="gpPick(null)">← 게임 고르기</button>`,rc=k=>S.gsel===k?`<span class="gpk-r">최근에 한 게임</span>`:"";
     if(!gpick)return `<h1>🎮 게임</h1>${m}<div class="mu" style="margin:-8px 0 14px">하고 싶은 게임을 골라 주세요!</div>
-    <div class="gpk gpk-c" onclick="gpPick('castle')">${rc("castle")}<div class="gpk-i">🏰</div><div class="gpk-t"><b>믿음의 성 지키기</b><small>디펜스 · 말씀 카드</small><p>몰려오는 적들을 말씀의 힘으로 막아 믿음의 성을 지켜요</p></div><span class="gpk-b">▶ 플레이</span></div>
-    <div class="gpk gpk-s" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-i">🕯️</div><div class="gpk-t"><b>환난에서 살아남기</b><small>초대교회 · 잠입 생존 · 세 갈래의 결말</small><p>로마군을 피해 빈 장터와 서고를 뒤지고, 피란민이 남긴 흔적을 따라가세요.</p></div><span class="gpk-b">▶ 플레이</span></div>
-    <a class="gpk gpk-v" href="./somang/" onclick="visitSomang(this)">${rc("somang")}${S.havenSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-t"><b>드림이의 소망의 마을</b><small>별빛 길 퍼즐 · 마을 꾸미기 · 가게 경영</small><p>퍼즐로 재료를 모아 이웃을 맞이하고 빵집을 열어요. 장터에 찾아온 친구들의 주문도 배달해 보세요.</p></div><img src="somang/art/hero.webp" alt=""><span class="gpk-b">▶ 플레이</span></a>`;
+    <section class="games-shelf" aria-label="게임 고르기">
+      <button class="gpk gpk-c" type="button" onclick="gpPick('castle')">${rc("castle")}<span class="gpk-t"><b>믿음의 성 지키기</b><small>말씀 카드로 성을 지켜요</small><span class="gpk-b">플레이</span></span><span class="gpk-scene" aria-hidden="true"><svg viewBox="0 0 140 100" fill="#fff"><path d="M14 7Q14 18 23 19Q14 19 14 30Q13 19 5 19Q14 18 14 7M125 3Q126 11 132 12Q126 13 125 21Q124 13 118 12Q124 11 125 3M136 57Q137 64 142 64Q137 65 136 72Q135 65 130 64Q135 64 136 57"/></svg><span class="gpk-pic"></span></span></button>
+      <button class="gpk gpk-s" type="button" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<span class="gpk-t"><b>환난에서 살아남기</b><small>빈 마을을 누비며 살아남아요</small><span class="gpk-b">플레이</span></span><span class="gpk-scene" aria-hidden="true"><svg viewBox="0 0 140 100" fill="#fff"><path d="M14 7Q14 18 23 19Q14 19 14 30Q13 19 5 19Q14 18 14 7M125 3Q126 11 132 12Q126 13 125 21Q124 13 118 12Q124 11 125 3M136 57Q137 64 142 64Q137 65 136 72Q135 65 130 64Q135 64 136 57"/></svg><span class="gpk-pic"></span></span></button>
+      <a class="gpk gpk-v" href="./somang/" onclick="visitSomang(this)">${rc("somang")}${S.havenSeen?"":`<span class="gpk-n">NEW</span>`}<span class="gpk-t"><b>드림이의 소망의 마을</b><small>퍼즐을 풀고 마을을 꾸며요</small><span class="gpk-b">플레이</span></span><span class="gpk-scene" aria-hidden="true"><svg viewBox="0 0 140 100" fill="#fff"><path d="M14 7Q14 18 23 19Q14 19 14 30Q13 19 5 19Q14 18 14 7M125 3Q126 11 132 12Q126 13 125 21Q124 13 118 12Q124 11 125 3M136 57Q137 64 142 64Q137 65 136 72Q135 65 130 64Q135 64 136 57"/></svg><span class="gpk-pic"></span></span></a>
+    </section>`;
     if(gpick==="surv")return `<div id="sv"></div>`;
     return bk+`<h1>🏰 믿음의 성 지키기</h1>${m}<div class="card game-shell"><div class="gwrap"><canvas id="gc"></canvas><div id="go"></div></div></div><div class="mu center">다양한 성경 내용을 통해 믿음의 성을 지키세요</div>`;
   }
@@ -9756,7 +9762,7 @@ window.gGachaClose=function(){g.gpop=0;g.glast=null;GL.gachaClose(g);SND.play("t
 })();
 render();
 </script>
-<script id="surv-game" src="survival/game.js?v=20261221-4210"></script>
+<script id="surv-game" src="survival/game.js?v=20261221-4220"></script>
 <script>
 if(location.hash==="#games"&&S.role)openGameList();
 window.addEventListener("hashchange",()=>{if(location.hash==="#games"&&S.role)openGameList()});
