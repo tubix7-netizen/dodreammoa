@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 120">
+ <defs>
+  <linearGradient id="red" x1="0" y1=".2" x2=".82" y2=".85">
+   <stop stop-color="#ffaca5"/><stop offset=".25" stop-color="#ff4956"/><stop offset=".47" stop-color="#f5192e"/><stop offset=".62" stop-color="#ff4143"/><stop offset=".82" stop-color="#eb071f"/><stop offset="1" stop-color="#b30224"/>
+  </linearGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+   <stop stop-color="#fff"/><stop offset=".3" stop-color="#c7f8ff"/><stop offset=".5" stop-color="#fff"/><stop offset=".72" stop-color="#79d2ff"/><stop offset="1" stop-color="#5480e9"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".3" y2="1">
+   <stop stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffea28"/><stop offset="1" stop-color="#ff8c00"/>
+  </linearGradient>
+  <g id="pole" stroke-linejoin="round">
+   <path fill="#3761ab" stroke="#382359" stroke-width="3" d="M0 0L14-13L32 5V13L18 27L0 9Z"/>
+   <path fill="url(#silver)" stroke="#413c72" stroke-width="2" d="M0 0L14-13L32 5L18 19Z"/>
+   <path fill="#fff" d="M3 0L14-11L17-8L6 2Z"/>
+   <path fill="#b0eaff" d="M19 20L30 9L30 12L19 23Z"/>
+  </g>
+ </defs>
+ <g stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="#521434" stroke-width="5" fill="#a7072d" d="M53 48L36 65C18 83 43 101 57 88L73 72L89 86L72 104C45 131 3 109 3 76V66L35 21Z"/>
+  <path stroke="#770e2e" stroke-width="4" fill="url(#red)" d="M54 38L35 57C22 72 42 93 57 78L76 59L95 78L76 97C38 135-21 77 15 39L35 19Z"/>
+  <path stroke="#ff9d8c" stroke-width="4" fill="none" d="M31 30L18 44Q1 66 18 85"/>
+  <path stroke="#fff3da" stroke-width="5" fill="none" d="M28 32L18 44L14 51"/>
+  <path stroke="#ff7361" stroke-width="4" fill="none" d="M27 73Q46 101 70 71"/>
+  <path stroke="#ff9e7e" stroke-width="3" fill="none" d="M42 102Q62 107 76 90"/>
+  <use xlink:href="#pole" x="35" y="19"/>
+  <use xlink:href="#pole" x="76" y="59"/>
+  <path stroke="#9a4800" stroke-width="4" fill="url(#gold)" d="M76 13L86 28L104 27L93 42L99 59L81 53L66 64L66 46L51 36L69 30Z"/>
+  <path stroke="#fff7bd" stroke-width="2" fill="none" d="M76 17L85 31L99 30L89 41L95 55L81 49L69 59L69 44L56 36L71 32Z"/>
+  <path fill="#fff" d="M76 22L75 35L63 36L72 32Z"/>
+  <path fill="#ffcd0b" stroke="#b95209" stroke-width="2" d="M105 2L109 12L119 15L109 18L105 29L101 18L91 15L101 12Z"/>
+  <path fill="white" d="M105 7L107 13L114 15L107 17L105 23L103 17L96 15L103 13Z"/>
+ </g>
+</svg>

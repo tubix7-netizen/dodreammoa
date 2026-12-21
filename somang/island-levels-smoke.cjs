@@ -1,0 +1,133 @@
+// node somang/island-levels-smoke.cjs [simulations per stage]
+// Uses real goal, hint and cascade logic without DOM, player data or network.
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+require('./haven-data.js');
+require('./engine.js');
+require('./cloud-sea.js');
+require('./fire-path.js');
+require('./island-levels.js');
+require('./star-thread.js');
+const {RES}=HavenData;
+const stub={addEventListener(){}};
+const source=fs.readFileSync(path.join(__dirname,'haven-work.js'),'utf8')
+  .replace(/globalThis.HavenWork=\{.*?\}/,'globalThis.HavenWork={prepareStage,newTask,deliver,applyWave,taskWon,recommend,priority,drumGain,DRUM_MAX}');
+new Function('document','matchMedia',source)({getElementById:()=>stub,addEventListener(){}},()=>({matches:true}));
+const W=HavenWork;
+const cells=Array.from({length:49},(_,i)=>i);
+const single=cells.map(i=>[i]),beats=cells.map(i=>Puzzle.beatCells(i));
+const cross=cells.map(i=>cells.filter(j=>i%7===j%7||Math.floor(i/7)===Math.floor(j/7)));
+function make(chapter,step,path,theme){
+  const res=RES[(chapter+step+theme)%6].id;
+  const raw=IslandLevels.make(chapter,step,path,theme,res);
+  return W.prepareStage({...raw,post:{n:chapter*5+step,step,branch:step<2?0:path}},36+chapter*5+step);
+}
+let checked=0;
+for(const chapter of [...Array.from({length:256},(_,i)=>i),1e5,2**32,1e10]){
+  for(let theme=0;theme<6;theme++)for(let step=0;step<5;step++){
+    const pair=[0,1].map(branch=>make(chapter,step,branch,theme));
+    if(step<2)assert.deepEqual(pair[0],pair[1]);
+    else{assert(pair[0].rockets);assert(!pair[1].rockets)}
+    for(const stage of pair){
+      const targets=[...stage.ice||[],...stage.thick||[],...stage.rockets||[],...stage.mail||[],
+        ...stage.clouds||[],...new Set(stage.route||[])];
+      assert.equal(targets.length,new Set(targets).size);
+      assert(targets.every(i=>cells.includes(i)));
+      assert(!stage.mail||stage.mail.every(i=>i<35));
+      assert(stage.tip&&stage.goals.length>=2&&stage.goals.length<=3);
+      assert(stage.moves>=8&&stage.moves<=13);
+      if(stage.whale)assert(stage.clouds&&stage.route.length>=8&&stage.whale<=stage.moves*2);
+      checked++;
+    }
+  }
+}
+console.log(checked+' configurations passed terrain, difficulty and branch checks.');
+let seed=7191;
+Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+const arrival=make(0,0,0,0);
+assert.deepEqual(arrival,make(0,0,0,0));
+const grid=Puzzle.prime(Puzzle.create(6),arrival.id);
+const [a,b]=cells.filter(i=>grid[i].p);
+const opening=Puzzle.preview(grid,a,b,6,new Set(arrival.rockets));
+assert.equal(opening.rockets.length,16);
+assert(opening.hit.size>=35);
+// Score only visible objectives. Target different cells on each drum beat.
+function targets(t,board){
+  const values=board.map(({id,p,c},i)=>1+5*!!p+CloudSea.weight(t.sky,i)+6*t.rockets.has(i)+
+     6*!!t.ice[i]+6*t.letters.has(id)+3*!!(t.left.need&&RES[c].id===t.stage.res));
+  function aim(groups,count=1){
+    const marks=[];
+    while(marks.length<count){
+      const scores=groups.map((group,i)=>marks.includes(i)?-1:group.reduce((n,j)=>n+values[j],0));
+      const i=scores.indexOf(Math.max(...scores));
+      marks.push(i);
+      for(const j of groups[i])values[j]=0;
+    }
+    return marks;
+  }
+  return {aim,order:W.priority(t,RES)};
+}
+function play(stage){
+  let board=Puzzle.prime(Puzzle.create(6),stage.id),moves=stage.moves,meter=2;
+  const t=W.newTask(stage,board),pair=StarThread.board(stage,board,t);
+  while(moves>0&&!W.taskWon(t)){
+    const {aim,order}=targets(t,board);
+    let cascade,swap=false;
+    if(meter===W.DRUM_MAX){
+      cascade=Puzzle.drum(board,aim(beats,3),6,t.rockets,order);
+      meter=0;
+    }else if(t.charge===2||t.charge===1&&moves<=2){
+      const wide=t.charge===2;
+      cascade=Puzzle.use(board,aim(wide?cross:single)[0],wide?'cross':'hammer',6,t.rockets,order);
+      t.charge=0;
+    }else{
+      const m=W.recommend(t,board,RES);
+      cascade=Puzzle.resolve(board,m.a,m.b,6,t.rockets,order);
+      meter=Math.min(W.DRUM_MAX,meter+W.drumGain(cascade));
+      swap=true;moves--;
+    }
+    for(const wave of cascade.steps)W.applyWave(t,wave,RES,swap&&wave===cascade.steps[0]);
+    const link=StarThread.turn(pair,cascade.steps,swap);
+    meter=StarThread.charge(pair,link,t,meter,W.DRUM_MAX);
+    if(t.sky)CloudSea.settle(t,swap);
+    board=cascade.board;
+    W.deliver(t,board);
+  }
+  return W.taskWon(t);
+}
+const sims=Number(process.argv[2])||8;
+let wins=0,total=0;
+for(const chapter of [0,1,2,3,6,8,10,11,12,13,14,15,16,17,18,20000]){
+  const rates=[];
+  for(let step=0;step<5;step++)for(let branch=0;branch<=(step<2?0:1);branch++){
+    const stage=make(chapter,step,branch,chapter%6);
+    let won=0;
+    for(let k=0;k<sims;k++)won+=play(stage);
+    total+=sims;wins+=won;
+    rates.push(Math.round(100*won/sims));
+  }
+  if(process.argv[2])console.log(chapter,rates.join(' '));
+}
+console.log(wins+' wins in '+total+' complete puzzle attempts over 128 stages.');
+assert(wins>total/4&&wins<total);
+
+// Optional full campaign sweep, both replies, exactly the live tool rules.
+if(process.argv.includes('--campaign')){
+  require('./campaign.js');
+  for(let i=1;i<=6;i++)require('./volume-'+i+'.js');
+  const variants=new Set();
+  let attempts=0,solved=0;
+  for(let j=0;j<216;j++)for(let s=0;s<5;s++)for(let path=0;path<=(s>=2?1:0);path++){
+    const letter=Campaign.read(j,s,path);
+    const raw=IslandLevels.make(j,s,path,letter.theme,letter.res);
+    variants.add(JSON.stringify(raw));
+    const stage=W.prepareStage({...raw,post:{n:j*5+s,step:s,branch:path}},36+j*5+s);
+    let won=false;
+    for(let n=0;n<72&&!won;n++){attempts++;won=play(stage)}
+    assert(won,'No scripted win for stage '+(j*5+s+1)+' path '+path);
+    solved++;
+  }
+  console.log(solved+' variants won in '+attempts+' attempts, '+variants.size+' distinct configurations.');
+  assert.equal(solved,1728);
+  assert.equal(variants.size,1728);
+}

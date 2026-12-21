@@ -1,10 +1,13 @@
-// Particle effects are independent of board state. One bounded pool and one RAF
-// serve both the puzzle and the village, even during overlapping cascades.
+// Particle effects are independent of board state. Bounded sprites share one
+// RAF for both the puzzle and the village, even during overlapping cascades.
 (() => {
   'use strict';
   const TAU = 2 * Math.PI, random = Math.random;
   const palette = ['#ff4560', '#ffbe24', '#87ee39', '#3cd9ff', '#c583ff', '#ff8a30', '#fff9df', '#ff7ac8'];
-  const RING=0, LIGHT=1, DART=2, GEM=3, PETAL=4, STAR=5, GLINT=6, RIBBON=7, EDGE=8, SWIRL=9, BEAM=10, NOTE=11, COMET=12, CHORD=13, RAY=14;
+  const RING=0, LIGHT=1, DART=2, GEM=3, PETAL=4, STAR=5, GLINT=6, RIBBON=7, EDGE=8, SWIRL=9, BEAM=10, NOTE=11, CROWN=12, EMBERS=13;
+  const POP=14, HEART=15, WINGS=16, SPOKES=17, CONSTELLATION=18;
+  const COMET=19, CHORD=20, RAY=21, FLUTTER=22, PRISM=23; // Composites use no atlas slots.
+  const COURIER=24, FUSE=25;
   const N = 96, WHITE = 6, GOLD = 1;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const game = document.getElementById('game');
@@ -17,7 +20,14 @@
   // Bake highlights, facets and gradients once. There is no shadow blur, filter,
   // pixel readback or gradient construction on the animation path.
   const atlas = document.createElement('canvas');
-  atlas.width = (NOTE+1)*N;
+  // Only the two board-wide textures need double resolution. Pack four
+  // colours per column so the smaller particles keep their original cost.
+  const tiles=Array.from({length:CONSTELLATION+1},(_,type)=>palette.map((_,row)=>{
+    if(type<SPOKES)return {x:type*N,y:row*N,d:N};
+    const column=(type-SPOKES)*2+Math.floor(row/4);
+    return {x:(SPOKES+column*2)*N,y:(row%4)*2*N,d:N*2};
+  }));
+  atlas.width = (SPOKES+8)*N;
   atlas.height = palette.length*N;
   const a = atlas.getContext('2d');
   function shape(points, fill, stroke, width) {
@@ -29,7 +39,10 @@
     if (stroke) { a.lineWidth=width; a.strokeStyle=stroke; a.stroke(); }
   }
   function bake(color,row) {
-    function at(col) { a.setTransform(1,0,0,1,(col+.5)*N,(row+.5)*N); }
+    function at(col) {
+      const {x,y,d}=tiles[col][row];
+      a.setTransform(d/N,0,0,d/N,x+d/2,y+d/2);
+    }
     a.lineJoin='round';
     at(RING);
     a.beginPath();
@@ -115,6 +128,87 @@
     a.lineWidth=6;a.strokeStyle='#fffce6';a.stroke();
     a.fillStyle=ink;a.fill();
     a.beginPath();a.ellipse(-19,16,8,3,-.5,0,TAU);a.fillStyle='#ffffffcf';a.fill();
+
+    // Tapered spokes and their tips separate during a burst. Bake all twelve
+    // spokes at once so each fan costs a single draw even on a full clear.
+    at(CROWN);
+    const spark=a.createLinearGradient(10,0,43,0);
+    spark.addColorStop(0,color+'00'); spark.addColorStop(.6,color);
+    spark.addColorStop(.91,'#fff6c9'); spark.addColorStop(1,'#ffffff');
+    for(let j=0;j<12;j++){
+      const r=j%2?31:43;
+      shape([8,0,r-5,-2.4,r,0,r-5,2.4],spark);
+      shape([r-9,0,r-4,-.85,r,0,r-4,.85],'#ffffdf');
+      a.rotate(TAU/12);
+    }
+    at(EMBERS);
+    for(let j=0;j<12;j++){
+      const r=j%2?31:43;
+      shape([r-5,0,r-1.2,-1.3,r,-4,r+1.2,-1.3,r+4.3,0,r+1.2,1,r,4,r-1.2,1],color,'#fff6d9',1.1);
+      a.rotate(TAU/12);
+    }
+    // Comic impact, tapered streaks and a halo of jewels. Baking each layer
+    // as one sprite lets even a 3-tile match emit dozens of distinct sparks.
+    at(POP);
+    const points=[];
+    for(let i=0;i<24;i++){
+      const angle=TAU*i/24, r=i%2?16:i%4?31:43;
+      points.push(r*Math.cos(angle),r*Math.sin(angle));
+    }
+    shape(points,color,'#5e225f80',8);
+    shape(points,color,'#fffee4',4);
+    a.scale(.77,.77);
+    shape(points,'#fff9bc');
+    a.rotate(.23); a.scale(.78,.78);
+    shape(points,'white');
+    at(SPOKES);
+    const lance=a.createLinearGradient(4,0,46,0);
+    lance.addColorStop(0,'#ffffff00'); lance.addColorStop(.26,'#fffdddcc');
+    lance.addColorStop(.56,color); lance.addColorStop(.91,color+'cc');
+    lance.addColorStop(1,color+'11');
+    for(let j=0;j<16;j++){
+      const r=[47,24,37,30][j%4];
+      shape([3,0,r*.66,-2.2,r,0,r*.56,1.9],lance);
+      shape([12,0,r*.73,-.77,r,0,r*.73,.77],'#fffee8dd');
+      a.rotate(TAU/16);
+    }
+    at(CONSTELLATION);
+    for(let j=0;j<12;j++){
+      a.save();
+      a.translate([41,32,37,29][j%4],0);
+      if(j%3===0){
+        a.scale(.105,.105);
+        shape(star,color,'#ffffe2',9);
+      }else{
+        const r=j%2?3:5;
+        shape([-r,0,-1,-1,0,-r,1,-1,r,0,1,1,0,r,-1,1],
+          j%2?'#fffde8':color,'#fff9cf',.8);
+      }
+      a.restore();
+      a.rotate(TAU/12);
+    }
+    at(HEART);
+    const ruby=a.createLinearGradient(0,-31,0,36);
+    ruby.addColorStop(0,'#fff0ee');ruby.addColorStop(.31,color);ruby.addColorStop(1,'#d82265');
+    a.beginPath();a.moveTo(0,38);
+    a.bezierCurveTo(-80,-11,-25,-58,0,-22);
+    a.bezierCurveTo(25,-58,80,-11,0,38);a.closePath();
+    a.lineWidth=7;a.strokeStyle='#fffce1';a.stroke();a.fillStyle=ruby;a.fill();
+    a.beginPath();a.ellipse(-22,-17,9,5,-.77,0,TAU);a.fillStyle='white';a.fill();
+    at(WINGS);
+    for(const sign of [-1,1]){
+      a.save();a.scale(sign,1);
+      a.beginPath();a.moveTo(0,-10);
+      a.bezierCurveTo(34,-59,63,-19,28,3);
+      a.bezierCurveTo(50,26,17,44,0,12);a.closePath();
+      a.lineWidth=10;a.strokeStyle='#592655';a.stroke();
+      a.lineWidth=5;a.strokeStyle='#fffdee';a.stroke();a.fillStyle=color;a.fill();
+      a.beginPath();a.ellipse(25,-14,9,5,-.85,0,TAU);a.fillStyle='#fffbda';a.fill();
+      a.beginPath();a.ellipse(19,14,6,3,.72,0,TAU);a.fillStyle='#ffffffb2';a.fill();
+      a.restore();
+    }
+    a.beginPath();a.ellipse(0,0,6,21,0,0,TAU);
+    a.lineWidth=4;a.strokeStyle='#8b3778';a.stroke();a.fillStyle='#ffea6c';a.fill();
   }
   let sprites=atlas;
   if (a && g) {
@@ -125,15 +219,24 @@
       .catch(()=>{}); // Canvas is already usable while decoding or as fallback.
   }
   const pool=Array.from({length:280},()=>({end:0}));
-  let cursor=0, frame=0, ratio=1, edge=null, camera=null, recoil=null;
+  // Keep a few guaranteed slots for the main explosions. A 49-cell hit can
+  // otherwise recycle the last of the three launches before it even lands.
+  const blooms=Array.from({length:10},()=>({end:0}));
+  // A delivery has to reach its destination even during a 49-tile cascade.
+  const couriers=Array.from({length:3},()=>({end:0,type:COURIER,alpha:1}));
+  let nextCourier=0;
+  let nextBloom=0;
+  let cursor=0, frame=0, ratio=1, edge=null, nova=null, score=null, camera=null, recoil=null;
   function stop() {
     if(frame) cancelAnimationFrame(frame);
     frame=0;
     if(camera) camera.cancel();
     camera=null;
     recoil?.cancel(); recoil=null;
-    edge=null;
+    edge=nova=score=null;
     for(const p of pool) p.end=0;
+    for(const b of blooms) b.end=0;
+    for(const p of couriers) p.end=0;
     if(g){ g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,canvas.width,canvas.height); }
   }
   function prepare(reduced) {
@@ -161,7 +264,66 @@
     const u=Math.cos(angle)*ratio, v=Math.sin(angle)*ratio;
     g.setTransform(u,v,-v,u,x*ratio,y*ratio);
     g.globalAlpha=alpha;
-    g.drawImage(sprites,type*N+1,color*N+1,N-2,N-2,-w*.5,-h*.5,w,h);
+    const tile=tiles[type][color];
+    g.drawImage(sprites,tile.x+1,tile.y+1,tile.d-2,tile.d-2,-w*.5,-h*.5,w,h);
+  }
+  function bloom(x,y,color,size,start,angle=0){
+    const b=blooms[nextBloom];
+    nextBloom=(nextBloom+1)%blooms.length;
+    b.x=x;b.y=y;b.color=color;b.size=size;b.start=start;b.end=start+485;b.angle=angle;
+  }
+  function firework(b,t){
+    const {x,y,color:c,size:s}=b;
+    const u=1-(1-t)**3, r=b.angle+.14*u, d=s*(.1+.9*u);
+    const alpha=Math.min(1,(1-t)*2.2), fall=s*t*t*.145;
+    const accent=c===GOLD?0:GOLD;
+    // A fast circular wave overtakes the sparks. The long and short tips
+    // separate under gravity while the centre clears for falling pieces.
+    if(t<.56){
+      const q=1-t/.56, wave=s*(1.17-q*q);
+      stamp(RING,c,x,y,wave,wave,0,.85*q);
+      stamp(LIGHT,accent,x,y,d*.8,d*.8,0,.8*q);
+      stamp(GLINT,WHITE,x,y,d*.64,d*.64,-r,.9*q);
+    }
+    stamp(CROWN,c,x,y+fall,d,d,r,alpha*(1-t*t));
+    stamp(CROWN,accent,x,y+fall*.65,d*.78,d*.78,Math.PI/12+r,.92*alpha*(1-t));
+    stamp(EMBERS,c,x,y+fall,d,d,r,alpha);
+    if(t>.21){
+      const second=s*(.44+.52*u);
+      stamp(EMBERS,accent,x,y+fall*1.36,second,second,Math.PI/12+r,alpha*Math.min(1,(t-.21)*5));
+    }
+  }
+
+  // The matched group punches out a single bright, scalloped core, then
+  // separates into three rings. The centre opens before the next drop.
+  function impact(b,t){
+    const {x,y,c,accent,size:s,tier,spin}=b;
+    const u=1-(1-t)**4, d=s*(.25+.75*u), r=spin*(.2+.33*u);
+    const fade=Math.min(1,2.1*(1-t));
+    if(t<.66){
+      const wave=t/.66, strength=1-wave*wave;
+      const rim=s*(.18+.9*(1-(1-wave)**2));
+      stamp(SPOKES,c,x,y,d,d,r,strength);
+      stamp(SPOKES,accent,x,y,d*.83,d*.83,r+TAU/32,.92*strength);
+      stamp(RING,c,x,y,rim*.8,rim*.8,0,.83*(1-wave));
+      if(tier>=2)stamp(SWIRL,accent,x,y,rim,rim,spin*wave*1.8,.8*strength);
+      if(tier>=4)stamp(SWIRL,3,x,y,rim*.9,rim*.9,-spin*wave*1.45,.69*strength);
+      if(tier>=6)stamp(SPOKES,7,x,y,rim*1.11,rim*1.11,-r,.87*strength);
+    }
+    if(t<.46){
+      const p=t/.46, w=s*(.23+.36*Math.sin(p*Math.PI*.93));
+      const opacity=Math.min(1,(1-p)*2.7);
+      stamp(LIGHT,accent,x,y,w*1.55,w*1.55,0,.8*opacity);
+      stamp(POP,c,x,y,w,w,r,opacity);
+      stamp(GLINT,WHITE,x,y,w*.95,w*.95,-r,opacity);
+    }
+    const fall=s*t*t*.14;
+    stamp(CONSTELLATION,c,x,y+fall,d,d,r,fade);
+    if(t>.13){
+      const spread=s*(.28+.86*u);
+      stamp(CONSTELLATION,accent,x,y+fall*.7,spread,spread,r+TAU/24,
+        Math.min(1,(t-.13)*5)*fade);
+    }
   }
   // A comet follows a curved path in local coordinates. Draw only a short
   // section behind the head, so no line stays across the next move.
@@ -208,7 +370,7 @@
     const nx=-p.dy/length,ny=p.dx/length;
     const bow=4*p.fall*u*(1-u);
     const headX=p.x+p.dx*u+nx*bow,headY=p.y+p.dy*u+ny*bow;
-    const alpha=Math.min(1,(1-t)*5.5)*p.alpha;
+    const alpha=p.type===COURIER?1:Math.min(1,(1-t)*5.5)*p.alpha;
     let x=headX,y=headY;
     for(let i=0;i<7;i++){
       const v=Math.max(0,u-(i+1)*.076),bend=4*p.fall*v*(1-v);
@@ -216,12 +378,43 @@
       const w=Math.hypot(x-sx,y-sy)+1,h=p.size*(1-i*.106);
       const mx=(x+sx)/2,my=(y+sy)/2,rot=Math.atan2(y-sy,x-sx);
       stamp(EDGE,p.color,mx,my,w,h,rot,alpha*(.94-.1*i));
-      stamp(EDGE,(p.color+1)%6,mx+nx*h*.19,my+ny*h*.19,w,h*.42,rot,alpha*(.85-.095*i));
+      stamp(EDGE,p.type===COURIER?GOLD:(p.color+1)%6,mx+nx*h*.19,my+ny*h*.19,w,h*.42,rot,alpha*(.85-.095*i));
+      if(p.type===COURIER&&i%3===2)stamp(GLINT,WHITE,mx,my,h*.56,h*.56,rot+t*2,alpha);
       x=sx;y=sy;
       if(!v)break;
     }
     stamp(LIGHT,p.color,headX,headY,p.size*1.39,p.size*1.39,0,.8*alpha);
-    stamp(GLINT,WHITE,headX,headY,p.size*.65,p.size*.83,p.rot+1.6*t,alpha);
+    if(p.type===COURIER){
+      const d=p.size*(.65+.19*Math.sin(t*Math.PI));
+      stamp(WINGS,p.bonus?7:p.color,headX,headY,d*(1.29+.54*Math.abs(Math.cos(11*t))),d*1.44,.26*Math.sin(7*t),1);
+      stamp(STAR,GOLD,headX,headY,d,d,.22*Math.sin(9*t),1);
+    }else if(p.type===FLUTTER){
+      const wing=.68+.42*Math.abs(Math.cos(10*t));
+      stamp(WINGS,p.color,headX,headY,p.size*wing,p.size,p.rot+.37*Math.sin(t*7),alpha);
+    }else stamp(GLINT,WHITE,headX,headY,p.size*.65,p.size*.83,p.rot+1.6*t,alpha);
+  }
+  function link({rect,from,to,color=GOLD,bonus=false,reduced=false}={}){
+    if(!rect?.width||![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<49))return;
+    const box=prepare(reduced);
+    if(!box)return;
+    const s=rect.width/7,t=performance.now();
+    const x=rect.left-box.left+(to%7+.5)*s,y=rect.top-box.top+(Math.floor(to/7)+.5)*s;
+    const dx=(to%7-from%7)*s,dy=(Math.floor(to/7)-Math.floor(from/7))*s;
+    const dist=Math.hypot(dx,dy),life=dist?212+Math.min(70,dist/s*14):0;
+    const ink=Number.isInteger(color)&&palette[color]?color:GOLD;
+    if(dist){
+      // Bend upward on horizontal runs and toward the board on vertical ones.
+      const side=Math.abs(dx)>=Math.abs(dy)?-Math.sign(dx):Math.sign(dy)*(from%7<3?-1:1);
+      const p=couriers[nextCourier];
+      nextCourier=(nextCourier+1)%couriers.length;
+      Object.assign(p,{start:t,end:t+life,life,x:x-dx,y:y-dy,dx,dy,color:ink,
+        size:s*(bonus?1.01:.84),fall:side*s*Math.min(1.44,.46+.17*dist/s),bonus});
+    }
+    const arrival=t+life,c=bonus?GOLD:ink;
+    add(RING,c,arrival,146,x,y,s*(bonus?2.42:1.7));
+    add(GLINT,WHITE,arrival,137,x,y,s*1.47,0,0,0,.15,.52);
+    add(bonus?HEART:STAR,bonus?7:c,arrival,146,x,y,s*(bonus ? .99 : .61),0,-s*.42,0,-.23,.35);
+    if(bonus)add(CONSTELLATION,GOLD,arrival,146,x,y,s*2.1,0,0,0,.12,.3);
   }
   function paint(now) {
     frame=0;
@@ -232,11 +425,20 @@
     if(edge && now<edge.end) {
       const {x,y,w,h,d,start,end,color}=edge;
       const t=Math.max(0,(now-start)/(end-start)), strength=(1-t)*(1-t)*.88;
-      stamp(EDGE,color,x+w/2,y,w,d,0,strength);
-      stamp(EDGE,color,x+w/2,y+h,w,d,0,strength);
-      stamp(EDGE,color,x,y+h/2,h,d,Math.PI/2,strength);
-      stamp(EDGE,color,x+w,y+h/2,h,d,Math.PI/2,strength);
+      stamp(EDGE,color,x+w/2,y,w*.9,d,0,strength);
+      stamp(EDGE,color,x+w/2,y+h,w*.9,d,0,strength);
+      stamp(EDGE,color,x,y+h/2,h*.9,d,Math.PI/2,strength);
+      stamp(EDGE,color,x+w,y+h/2,h*.9,d,Math.PI/2,strength);
+      for(const dx of [-1,1])for(const dy of [-1,1]){
+        const cx=x+w*(.5+.485*dx),cy=y+h*(.5+.485*dy);
+        stamp(LIGHT,color,cx,cy,d*1.7,d*1.7,0,strength);
+        stamp(GLINT,WHITE,cx,cy,d*.95,d*.95,t*.7,strength);
+      }
       active=true;
+    }
+    if(nova && now<nova.end){
+      active=true;
+      if(now>=nova.start)impact(nova,(now-nova.start)/(nova.end-nova.start));
     }
     for (let k=0;k<pool.length;k++) {
       const p=pool[k];
@@ -249,10 +451,24 @@
       const alpha=p.alpha*Math.min(1,remain*1.9);
       if(p.type===CHORD) {
         chord(p,t);
-      } else if(p.type===RAY) {
+      } else if(p.type===RAY || p.type===FLUTTER) {
         ray(p,t);
       } else if(p.type===COMET) {
         comet(p,t,p.alpha*Math.min(1,remain*3.2));
+      } else if(p.type===PRISM) {
+        const reach=Math.min(1,ease*1.47),d=Math.hypot(p.dx,p.dy)*reach;
+        const hx=p.x+p.dx*reach,hy=p.y+p.dy*reach;
+        const mx=(p.x+hx)/2,my=(p.y+hy)/2,shear=s*.14*remain;
+        const nx=Math.sin(r)*shear,ny=-Math.cos(r)*shear;
+        stamp(EDGE,7,mx+nx,my+ny,d,s*.65*remain,r,alpha);
+        stamp(EDGE,3,mx-nx,my-ny,d,s*.65*remain,r,alpha);
+        stamp(EDGE,GOLD,mx,my,d,s*.45*remain,r,alpha);
+        stamp(GLINT,WHITE,hx,hy,s*.7,s*.7,r+.5*t,alpha);
+      } else if(p.type===FUSE) {
+        const lead=Math.min(1,t*1.78),w=s*(.25+lead);
+        const hx=p.x+p.dx*lead,hy=p.y+p.dy*lead;
+        stamp(BEAM,c,hx-.45*w*Math.cos(r),hy-.45*w*Math.sin(r),w,s*.65,r,alpha);
+        stamp(STAR,GOLD,hx,hy,s*.47,s*.47,r+t,alpha);
       } else if(p.type===BEAM) {
         const length=Math.hypot(p.dx,p.dy), d=length*Math.min(1,ease*1.3);
         const trail=Math.min(s*3.7,d)*(1-t*t);
@@ -289,6 +505,21 @@
         stamp(p.type,c,x,y,d,h,r,alpha);
       }
     }
+    for(const b of blooms){
+      if(b.end<=now)continue;
+      active=true;
+      if(now>=b.start)firework(b,(now-b.start)/(b.end-b.start));
+    }
+    if(score&&now>=score.end)score=null;
+    if(score){
+      active=true;
+      if(now>=score.start)playScore(score,now-score.start);
+    }
+    for(const p of couriers){
+      if(p.end<=now)continue;
+      active=true;
+      if(now>=p.start)ray(p,(now-p.start)/p.life);
+    }
     if(active) frame=requestAnimationFrame(paint);
   }
 
@@ -310,21 +541,23 @@
   }
 
   function blossom(x,y,c,s,t,level,count,soft) {
-    const wide=1+.034*level;
-    add(LIGHT,c,t,210,x,y,s*1.84*wide,0,0,0,0,0,soft ? .27 : .86);
-    add(RING,c,t,260+level*13,x,y,s*1.65*wide,0,0,0,0,0,soft ? .46 : .9);
-    if(level>=2 && !soft) add(GLINT,GOLD,t+44,200,x,y,s*.88,0,0,0,.2,.65);
+    const wide=soft?1:1.08+.052*level;
+    add(LIGHT,c,t,210,x,y,s*1.86*wide,0,0,0,0,0,soft ? .36 : .95);
+    add(RING,c,t,266+level*11,x,y,s*1.85*wide,0,0,0,0,0,soft ? .62 : .95);
+    if(!soft)add(GLINT,WHITE,t,200,x,y,s*1.34,0,0,0,.2,.65);
     const angle=random()*TAU;
     for(let k=0;k<count;k++){
       const dir=angle+(k+random()*.58)*TAU/count;
-      const range=(.61+random()*.67)*s*wide;
+      const range=(.86+random()*.9)*s*wide;
       const dx=Math.cos(dir)*range, dy=Math.sin(dir)*range;
       if(k%3===0) {
-        add(DART,k%2?c:GOLD,t,172+random()*95,x,y,s*(.56+random()*.48),dx,dy,0,dir);
+        add(DART,k%2?c:GOLD,t,205+random()*89,x,y,s*(.88+random()*.59),dx,dy,0,dir);
       } else {
-        const type=k%5===0?PETAL:k%2?GLINT:GEM;
-        add(type,type===GLINT && k%4===1?WHITE:c,t+random()*40,275+random()*175,
-          x,y,s*(.15+random()*.16),dx,dy-s*.46,s*(.54+random()*.57),dir,random()*6-3);
+        const type=k===5?HEART:k%2?GLINT:GEM;
+        const ink=type===HEART?7:type===GLINT&&k%4===1?WHITE:c;
+        add(type,ink,t+random()*32,324+random()*205,
+          x,y,s*(type===HEART?.46:.23+random()*.19),dx,dy-s*.61,s*(.58+random()*.69),
+          type===HEART?-.3:dir,type===HEART?.65:random()*6-3);
       }
     }
   }
@@ -355,9 +588,30 @@
     }
     // Limit simultaneous trails when a chain triggers several powers.
     const axes=new Set();
-    for(const {i,p} of fired.slice(0,6)) {
+    let flights=0;
+    for(const {i,p,targets=[]} of fired.slice(0,6)) {
       const x=cx(i), y=cy(i);
-      if(p==='row'||p==='col'||p==='cross'){
+      if(p==='butterfly'){
+        for(const j of targets){
+          if(flights>=6)break;
+          if(!Number.isInteger(j)||j===i||j<0||j>=49)continue;
+          const dx=cx(j)-x,dy=cy(j)-y;
+          const arc=Math.min(s*1.15,Math.hypot(dx,dy)*.32)*(flights%2?1:-1);
+          const color=flights%2?4:7,life=167+Math.min(94,Math.hypot(dx,dy)/s*17);
+          const start=t+flights*12;
+          add(FLUTTER,color,start,life,x,y,s*.94,dx,dy,arc,dx>0?.42:-.42);
+          add(SWIRL,color,start+life*.75,215,cx(j),cy(j),s*1.84,0,0,0,0,1.54);
+          add(HEART,7,start+life*.83,365,cx(j),cy(j),s*.59,0,-s*.89,s*.22,.23,-.5);
+          flights++;
+        }
+      }else if(p==='prism'){
+        for(const vx of [-1,1])for(const vy of [-1,1]){
+          const len=s*(.5+Math.min(vx<0?i%7:6-i%7,vy<0?Math.floor(i/7):6-Math.floor(i/7)));
+          const dx=len*vx,dy=len*vy,life=217+len/s*21;
+          add(PRISM,4,t,life,x,y,s,dx,dy,0,Math.atan2(dy,dx));
+          if(len>s)add(STAR,vx*vy>0?3:7,t+life*.36,233,x+dx,y+dy,s*.48,0,0,0,.39,.8);
+        }
+      }else if(p==='row'||p==='col'||p==='cross'){
         for(const vertical of p==='cross'?[0,1]:[Number(p==='col')]) {
           const axis=vertical?7+i%7:Math.floor(i/7);
           if(axes.has(axis))continue;
@@ -432,56 +686,299 @@
       add(DART,color,start,life*.62,x,y,s*.89,radius*Math.cos(angle),radius*Math.sin(angle),0,angle);
     }
     add(CHORD,GOLD,now,life,x,y,s,0,0,0,axis);
+    // The two musical notes burst away from the axis of the swap.
+    for(const dir of [-1,1]){
+      const d=s*(rainbow?1.55:1.12)*dir;
+      const dx=-Math.sin(axis)*d,dy=Math.cos(axis)*d,ink=dir<0?7:3;
+      add(RAY,ink,start,life*(dir<0 ? .36 : .58),x,y,s*.76,dx,dy,s*.48,axis);
+      bloom(x+dx,y+dy,ink,
+        s*(rainbow?3.15:2.42),now+life*(dir<0?.54:.76),axis+dir*.15);
+    }
   }
 
-  function hit({cells,size:s,power=false,combo=1,rect,reduced=false,fired=[],made=[]}) {
+  // Up to three beats arrive around the 280ms board impact. Nothing
+  // waits for the effect to finish and no drawing timer outlives the RAF.
+  function salvo({rect,marks,size=rect?.width/7,finale=false,reduced=false}={}){
+    if(!rect?.width||!Number.isFinite(size)||size<=0||!Array.isArray(marks)||
+       marks.length<(finale?1:3)||marks.length>3||!marks.every(i=>Number.isInteger(i)&&i>=0&&i<49))return;
+    const box=prepare(reduced);
+    if(!box)return;
+    const now=performance.now(),s=size,l=rect.left-box.left,top=rect.top-box.top;
+    const colors=finale?[4,7,GOLD]:[7,3,GOLD];
+    marks.forEach((i,j)=>{
+      const x=l+(i%7+.5)*s,y=top+(Math.floor(i/7)+.5)*s;
+      const ox=l+(j+2.5)*s,oy=top+6.87*s;
+      const start=now+j*44,life=220+j*16,c=colors[j];
+      add(COMET,c,start,life,ox,oy,s*.55,x-ox,y-oy,s*(.55+j*.14),-.3,3.8);
+      add(SWIRL,c,start,life,x,y,s*1.55,0,0,0,.25,2.74);
+      bloom(x,y,c,s*(finale?4.2:3.3),start+life,j*.25);
+    });
+  }
+
+  // Keep a single score above the match particles. Even a full-board hit at
+  // 280 ms can't evict the motif before the three beats resolve.
+  const heartPath=Array.from({length:20},(_,j)=>{
+    const a=j*TAU/20;
+    return {x:Math.sin(a)**3,y:-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16,
+      size:j%2?.22:.34,type:j%2?GLINT:HEART,color:j%2?GOLD:7};
+  });
+  function concert({rect,marks,focus,kind,extra=[],reduced=false}={}){
+    const valid=i=>Number.isInteger(i)&&i>=0&&i<49;
+    if(!['line','cross','wing'].includes(kind)||!valid(focus)||!Array.isArray(marks)||
+       marks.length!==3||![...marks].every(valid)||new Set(marks).size!==3||
+       !Array.isArray(extra)||extra.length>49||
+       !(rect?.width>0)||![rect.width,rect.left,rect.top].every(Number.isFinite))return;
+    const box=prepare(reduced);
+    if(!box)return;
+    const start=performance.now(),s=rect.width/7,col=focus%7,row=Math.floor(focus/7);
+    const x=rect.left-box.left+(col+.5)*s,y=rect.top-box.top+(row+.5)*s;
+    const arms=[],wing=kind==='wing',line=kind==='line',color=wing?7:line?3:4;
+    score={start,end:start+730,x,y,s,arms,wing,line,color};
+    if(wing){
+      // Each illuminated corner sends its own butterfly to the missing one.
+      marks.forEach((i,j)=>{
+        const dx=(col-i%7)*s,dy=(row-Math.floor(i/7))*s;
+        const d=Math.hypot(dx,dy);
+        if(!d)return;
+        const bend=(j===1?-1:1)*Math.min(d*.31,s*1.1);
+        add(FLUTTER,[7,4,3][j],start+21*j,264-21*j,x-dx,y-dy,s*1.05,dx,dy,bend,dx<0?-.33:.33);
+      });
+    }else{
+      // End the two or four runs at the board rim, even for an off-centre X.
+      const vertical=marks[0]%7===marks[1]%7;
+      const dirs=line?(vertical?[[0,-1],[0,1]]:[[-1,0],[1,0]]):[[-1,-1],[1,1],[1,-1],[-1,1]];
+      for(const [vx,vy] of dirs){
+        const steps=Math.min(!vx?7:vx<0?col:6-col,!vy?7:vy<0?row:6-row)+.41;
+        const angle=Math.atan2(vy,vx),dx=vx*steps*s,dy=vy*steps*s;
+        const c=line?3:vx*vy>0?4:GOLD;
+        arms.push({dx,dy,angle,c,length:Math.hypot(dx,dy)});
+      }
+    }
+    for(const i of extra){
+      if(!valid(i))continue;
+      const px=x+(i%7-col)*s,py=y+(Math.floor(i/7)-row)*s;
+      add(SWIRL,color,start+94,244,px,py,s*1.2,0,0,0,0,2.4);
+      add(GLINT,WHITE,start+143,186,px,py,s*.87,0,0,0,.4,.76);
+    }
+  }
+  function playScore({x,y,s,arms,wing,line,color},ms){
+    const u=Math.min(1,ms/235),fade=Math.max(0,Math.min(1,(465-ms)/178));
+    const after=Math.max(0,(ms-240)/490);
+    const d=s*(.32+.85*Math.sin(u*Math.PI*.63));
+    if(wing){
+      // A pair of wings snaps open, revealing a ruby and a heart of sparks.
+      const open=Math.min(1,Math.max(0,(ms-145)/95));
+      const w=d*(.98+.84*Math.abs(Math.cos(ms*.019)))*open;
+      stamp(LIGHT,7,x,y,d*2.7,d*2.7,0,.73*fade);
+      stamp(WINGS,4,x,y,w,d*1.5,0,fade);
+      stamp(HEART,0,x,y,d*open,d*open,0,fade);
+      if(after){
+        const r=s*(.51+.95*(1-(1-after)**4)),alpha=Math.sin(Math.PI*Math.sqrt(after));
+        for(const p of heartPath){
+          const diam=s*p.size*(1-.42*after);
+          stamp(p.type,p.color,x+r*p.x,y+r*p.y,diam,diam,0,alpha);
+        }
+      }
+      return;
+    }
+    const reach=Math.min(1,Math.max(0,(ms-57)/(line?236:278)));
+    for(const {dx,dy,angle,c,length} of arms){
+      const hx=x+dx*reach,hy=y+dy*reach;
+      if(reach&&fade){
+        const run=length*reach;
+        stamp(EDGE,c,(x+hx)/2,(y+hy)/2,run,s*.68,angle,.79*fade);
+        if(line){
+          // A flickering filament runs between two bevelled arrow tips.
+          const n=Math.ceil(run/(s*.41)),amplitude=s*(.075+.062*Math.sin(ms*.074));
+          let px=x,py=y;
+          for(let k=1;k<=n;k++){
+            const arc=k===n?0:(k%2?1:-1)*amplitude;
+            const qx=x+dx*reach*k/n-arc*dy/length,qy=y+dy*reach*k/n+arc*dx/length;
+            stamp(EDGE,GOLD,(px+qx)/2,(py+qy)/2,Math.hypot(qx-px,qy-py)+1,s*.2,Math.atan2(qy-py,qx-px),fade);
+            px=qx;py=qy;
+          }
+          for(const side of [-1,1]){
+            const a=angle+side*.69;
+            stamp(BEAM,3,hx-.28*s*Math.cos(a),hy-.28*s*Math.sin(a),s*.81,s*.58,a,fade);
+          }
+        }else{
+          const trail=Math.min(s*2.1,run);
+          stamp(BEAM,c,hx-dx*.46*trail/length,hy-dy*.46*trail/length,trail,s*.96,angle,fade);
+        }
+        stamp(LIGHT,c,hx,hy,s*1.22,s*1.22,0,.81*fade);
+        stamp(line?GLINT:STAR,line?WHITE:c,hx,hy,s*.82,s*.82,angle+3*reach,fade);
+      }
+      if(reach===1){
+        const r=s*(.42+1.61*after);
+        stamp(CONSTELLATION,c,hx,hy,r,r,angle+after,.92*(1-after));
+      }
+    }
+    stamp(LIGHT,color,x,y,d*2,d*2,0,.89*fade);
+    stamp(SWIRL,color,x,y,d*1.75,d*1.75,ms*.012,.96*fade);
+    stamp(line?NOTE:STAR,line?3:GOLD,x,y,d,d,line?.31*Math.sin(ms*.018):ms*.009,fade);
+  }
+
+  // Trace the actual squares, so a row lights from the swap, L shapes
+  // turn corners, and two separate matches never get a connecting beam.
+  function ignition(cells,origin,rockets){
+    const fuse=rockets.length>0;
+    const grid=new Map(cells.map(p=>[p.i,p]));
+    const pending=new Set(fuse?rockets:grid.keys());
+    const groups=[],links=[],delays=new Map();
+    const seeds=fuse?rockets:[origin,...pending];
+    for(const start of seeds){
+      if(!pending.delete(start)||!grid.has(start))continue;
+      const root=grid.get(start),group=[root],edges=[];
+      const depth=new Map([[start,0]]);
+      let sumX=0,sumY=0,max=0;
+      for(const parent of group){
+        sumX+=parent.x;sumY+=parent.y;
+        const i=parent.i;
+        for(const j of [i-7,i%7?i-1:-1,i%7===6?-1:i+1,i+7]){
+          if(!pending.has(j))continue;
+          const next=grid.get(j);
+          if(!next||(!fuse&&next.c!==root.c))continue;
+          pending.delete(j);
+          max=depth.get(i)+1;
+          depth.set(j,max);
+          group.push(next);
+          edges.push([parent,next]);
+        }
+      }
+      if(!fuse&&group.length<3)continue;
+      const offset=Math.min(groups.length*23,46);
+      const beat=Math.min(fuse?47:42,((fuse?147:104)-offset)/Math.max(1,max));
+      let nearest=Infinity,centre=root;
+      for(const cell of group){
+        const d=(cell.x-sumX/group.length)**2+(cell.y-sumY/group.length)**2;
+        if(d<nearest){nearest=d;centre=cell}
+        delays.set(cell.i,offset+beat*depth.get(cell.i));
+      }
+      groups.push(centre);
+      for(const [a,b] of edges)if(links.length<18)links.push({a,b,beat});
+    }
+    return {groups,links,delays};
+  }
+  function hit({cells,size:s,power=false,combo=1,rect,reduced=false,fired=[],made=[],rockets=[],origin=-1}) {
     if(!cells?.length || !(s>0)) return;
     const box=prepare(reduced);
     if(!box) return;
     const t=performance.now(),n=cells.length;
-    const level=Math.min(9,Math.max(0,combo-1)+(power?2:0)+Math.min(3,Math.floor(n/5)));
+    // Combo sets the size independent of the number of matched tiles. Even a
+    // small follow-up after a large special gets the next tier's larger wave.
+    const tier=Math.min(10,Math.max(1,combo));
+    const level=Math.min(10,tier+(power?1:0)+Math.min(3,Math.floor(n/5)));
     // Keep the crisp core on every square, trading fragments for broad
     // strokes on large clears. Emission peaks below the fixed pool size.
-    const count=Math.min(10+level,Math.max(0,Math.floor(128/n)-2));
+    const path=n>=3&&(rockets.length||!fired.length)&&Number.isInteger(cells[0].i)
+      ? ignition(cells,origin,rockets):null;
+    const count=Math.min(13+level,Math.max(0,Math.floor((112-(path?.links.length||0))/n)-3));
     let x=0,y=0;
     for(let i=0;i<n;i++) {
       const cell=cells[i],cx=cell.x-box.left,cy=cell.y-box.top;
       x+=cx; y+=cy;
-      blossom(cx,cy,cell.c,s,t+Math.min(i*13,64),level,count,n>9);
+      const delay=path?.delays.get(cell.i)??Math.min(i*16,68);
+      blossom(cx,cy,cell.c,s,t+delay,level,count,n>9);
     }
     x/=n; y/=n;
+    const focus=path?.groups[0];
+    const color=tier>=7?4:tier>=5?0:tier>=3?GOLD:tier===2?3:(focus||cells[0]).c;
+    const accent=color===GOLD?7:color===4?3:GOLD;
     if(n>=3){
-      // Two stars peel away from the pop on different ballistic arcs.
-      const reach=s*(1.33+level*.075),color=cells[0].c;
-      if(n<=9)add(SWIRL,color,t+32,338,x,y,s*(2.95+level*.12),0,0,0,-.32,1.92,.84);
-      for(const dir of [-1,1]){
-        const dx=dir*reach,dy=dir===1?-.37*s:.15*s;
-        add(COMET,dir===1?GOLD:color,t+32,395,x,y,s*.46,dx,dy,reach*(dir===1?.8:.62),dir*.6,dir*3.1);
-        add(GLINT,WHITE,t+215,255,x+dx*.82,y+dy*.6-reach*.51,s*.38,0,0,0,0,.79);
+      // Centre the burst on a real matched tile, including disconnected
+      // groups on opposite sides of the board.
+      let centre=focus;
+      if(!centre){
+        let nearest=Infinity;
+        for(const cell of cells){
+          const d=(cell.x-box.left-x)**2+(cell.y-box.top-y)**2;
+          if(d<nearest){nearest=d;centre=cell}
+        }
       }
-      if(combo>=2||power)shower(x,y,s*(1.21+level*.13),t+54,4+level,false);
+      x=centre.x-box.left;y=centre.y-box.top;
+      const reach=s*(1.64+tier*.21);
+      const size=s*(3.39+Math.min(6,tier)*.62+Math.max(0,tier-6)*.25);
+      const start=t+(focus?Math.min(64,path.delays.get(focus.i)):0);
+      nova={x,y,c:color,accent,size,tier,spin:tier%2?1:-1,start,end:start+445+12*tier};
+      if(path){
+        for(const target of path.groups.slice(1,4)){
+          bloom(target.x-box.left,target.y-box.top,target.c,s*(3.15+.2*tier),
+            t+path.delays.get(target.i),.29*tier);
+        }
+      }
+      if(n<=5&&!fired.length){
+        let fans=0;
+        for(const cell of cells){
+          if(cell===centre)continue;
+          const ink=tier===1?cell.c:fans%2?accent:color;
+          const delay=path?.delays.get(cell.i)??21+fans*26;
+          bloom(cell.x-box.left,cell.y-box.top,ink,s*(2.86+.21*tier),t+delay,.36*combo);
+          if(++fans===3)break;
+        }
+      }
+      // Stars split into two arcs, then a second pair joins from chain two.
+      for(const dir of [-1,1]){
+        const dx=dir*reach,dy=dir===1?-.41*s:.19*s;
+        add(COMET,dir===1?accent:color,start+26,419,x,y,s*.58,dx,dy,reach*(dir===1?.96:.78),dir*.6,dir*3.1);
+        if(tier>=2)add(COMET,dir===1?7:3,start+54,398,x,y,s*.51,dx*.83,-dy,-reach*.69,dir*.8,dir*3.1);
+        add(GLINT,WHITE,start+189,255,x+dx*.82,y+dy*.6-reach*.72,s*.62,0,0,0,0,.79);
+      }
+      shower(x,y,reach*1.08,start+37,8+tier,false);
     }
     if(rect){
       const l=rect.left-box.left,top=rect.top-box.top,w=rect.width,h=rect.height;
       if(fired.length||made.length)specials(fired,made,cells,l,top,s,t,box);
-      if(level>=1){
-        const color=combo>=7?4:combo>=5?5:combo>=3?GOLD:cells[0].c;
-        edge={x:l,y:top,w,h,d:s*(.38+.052*level),color,start:t,end:t+297+level*21};
+      // Stagger just the first two ignitions. For a natural chain without
+      // a power, follow the actual clearing pieces rather than the centre.
+      const peaks=Math.min(2,fired.length)||(n>=8&&!focus?1:0);
+      for(let j=0;j<peaks;j++){
+        const source=fired[j],cell=cells[Math.floor(n/2)];
+        const px=source?l+(source.i%7+.5)*s:cell.x-box.left;
+        const py=source?top+(Math.floor(source.i/7)+.5)*s:cell.y-box.top;
+        const color=source?({row:5,col:3,rainbow:4,bomb:0,butterfly:7,prism:3}[source.p]??7):cell.c;
+        bloom(px,py,color,s*(3.2+.22*level),t+18+j*78,.34*combo+j*.22);
+      }
+      if(n>=3||power){
+        edge={x:l,y:top,w,h,d:s*(.39+.065*tier),color,start:t,end:t+297+tier*21};
         for(let i=0;i<level+2;i++){
           const f=(i+random())/(level+2);
           const cx=l+w*(i%2?f:i%4===0?0:1),cy=top+h*(i%2?(i%4===1?0:1):f);
           add(GLINT,GOLD,t+random()*120,350,cx,cy,s*.42,0,-s*.4,0,0,.57);
         }
       }
-      if(combo>=3){
+      if(tier>=3){
         // Climb the outer rails, keeping the center clear for queued moves.
         for(const dir of [-1,1]){
-          const xx=l+(dir>0?w:0),yy=top+h*.93;
-          const rise=h*Math.min(.91,.36+(combo-3)*.14);
-          add(COMET,GOLD,t+32,420,xx,yy,s*.46,0,-rise,0,dir*.3,dir*3);
-          for(let j=0;j<4;j++)add(GLINT,j%2?WHITE:5,t+75+j*55,270,xx,yy-rise*(j+1)*.23,s*.42,dir*.23*s,-s*.32,0,.35,.47);
-          if(combo>=5)shower(xx,yy-rise,s*(combo>=7?1.34:.97),t+305,combo>=7?12:7,false);
+          const xx=l+(dir>0?w:0),yy=top+h*.95;
+          const rise=h*Math.min(.91,.46+(tier-3)*.15);
+          const ink=dir>0?accent:color;
+          add(COMET,ink,t+12,291,xx,yy,s*.67,0,-rise,0,dir*.3,dir*3);
+          for(let j=0;j<4;j++)add(GLINT,j%2?WHITE:ink,t+31+j*41,270,xx,yy-rise*(j+1)*.23,s*.53,-dir*.23*s,-s*.32,0,.35,.47);
+          bloom(xx-dir*s*.38,yy-rise,ink,s*(1.96+.28*tier),t+204,.18*dir);
+          if(tier>=4){
+            // Split each rising comet into an inward falling star. Its
+            // lingering glints and petals stay near the top, off the action.
+            const dx=-dir*s*Math.min(2.58,1.21+.17*tier),dy=.33*s;
+            const at=t+207+(dir<0?0:38),height=Math.min(s*(.71+.06*tier),yy-rise-top+.07*s);
+            add(COMET,ink,at,294,xx,yy-rise,s*.56,dx,dy,height,-dir*.38,dir*2);
+            for(let j=1;j<=3;j++){
+              const u=.24*j;
+              add(PETAL,j===2?7:GOLD,at+52*j,338,xx+dx*u,yy-rise+dy*u-4*height*u*(1-u),
+                s*.35,-dir*.19*s,s*.19,s*.86,dir*.72,-dir*2.8);
+            }
+            add(GLINT,WHITE,at+216,188,xx+dx,yy-rise+dy,s*.89,0,0,0,.1,.46);
+            shower(xx,yy-rise,s*(1.1+.11*tier),t+227,tier,false);
+          }
+          if(tier>=5)bloom(xx-dir*s*.87,yy,dir>0?3:7,s*(1.31+.34*tier),t+87,.36*dir);
+          if(tier>=6)bloom(xx-dir*s*2.58,top+s*.49,dir>0?GOLD:3,s*(1.3+.25*tier),t+405,.22*dir);
         }
+      }
+    }
+    if(path){
+      for(const {a,b,beat} of path.links){
+        const dx=b.x-a.x,dy=b.y-a.y;
+        add(FUSE,rockets.length?5:a.c,t+path.delays.get(a.i),Math.max(60,beat*1.78),
+          a.x-box.left,a.y-box.top,s,dx,dy,0,Math.atan2(dy,dx));
       }
     }
     shake(Math.min(4.7,s*(.025+.007*level)),level);
@@ -503,5 +1000,5 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   window.addEventListener('resize',stop);
   motion.addEventListener?.('change',()=>{if(motion.matches) stop();});
-  globalThis.Juice=Object.freeze({duet,hit,celebrate});
+  globalThis.Juice=Object.freeze({duet,hit,salvo,concert,celebrate,link});
 })();

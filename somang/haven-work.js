@@ -1,6 +1,6 @@
 // 일터 — a gathering puzzle on the shared 7×7 engine. Every matched tile is
-// brought home; the chosen site's material counts double. No way to lose.
-// Matched pieces fly into the bar, chains are cheered, and every round ends
+// brought home; the chosen site's material counts double even on a failed challenge.
+// Matched pieces fly into the bar, chains are cheered, and free gathering ends
 // with a blessing that sets off the specials left on the board.
 (() => {
  'use strict';
@@ -8,13 +8,434 @@
  const N=7,COLORS=6,MOVES=20,BLESS=2,FLYERS=12;
  // effects.js palette rows for wood, stone, wheat, fruit, water, flower.
  const PAL=[5,6,1,0,3,7],INK=['#d9731f','#6f8fb0','#e0a100','#f0394f','#1f9fe8','#f0529f'];
- const POWER={row:'줄무늬 조각!',col:'줄무늬 조각!',bomb:'폭죽 조각!',rainbow:'무지개 조각!'};
+ const POWER={butterfly:'소망나비!',prism:'별 프리즘!',row:'줄무늬 조각!',col:'줄무늬 조각!',bomb:'폭죽 조각!',rainbow:'무지개 조각!'};
  const PRAISE=['','','','좋아요!','멋져요!','대단해요!','굉장해요!','넘치는 복!'];
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const wait=ms=>new Promise(ok=>setTimeout(ok,calm.matches?1:ms));
  const pos=i=>'translate3d('+(i%N)*100+'%,'+Math.floor(i/N)*100+'%,0)';
  let R=null,board=[],moves=0,gains={},shown={},busy=false,sel=-1,hintTimer=0,twinkleTimer=0,coolTimer=0,
    opts=null,combo=0,best=0,pointer=null,picked=0,moveTotal=0,run=0,settled=false;
+
+ // The terrain stays in place. Letters travel with the tile ID, including
+ // through gravity, power upgrades and a reshuffle. Animation and scoring
+ // consume the same immutable steps as ordinary gathering.
+ const challenges=[
+   {name:'깨어나는 샘',res:'water',moves:10,ice:[0,2,4,6,9,11,16,18,24,30,32,37,39,42,44,46,48],need:22,
+    tip:'파란 칸 위에서 조각을 맞추면 얼음이 녹아요.'},
+   {name:'우물가 돌다리',res:'stone',moves:11,ice:[8,9,11,12,15,16,17,18,19,29,30,31,32,33,36,40],need:28,
+    tip:'얼음을 녹이면서 돌도 모아요. 돌 하나가 두 개로 쌓여요.'},
+   {name:'토실이의 편지',res:'wheat',moves:11,mail:[0,2,4,6,8,10,12],need:34,
+    tip:'편지 조각을 맞추거나 맨 아래 줄까지 내려 보내요.'},
+   {name:'첫 수확 잔치',res:'fruit',moves:12,powers:3,need:34,
+    tip:'넷 이상 또는 ㄱ·ㅗ 모양으로 맞춰 특수 조각을 만들어요.'},
+   {name:'한겨울 숲길',res:'wood',moves:10,ice:[1,5,9,11,15,19,29,33,37,39,43,47],thick:[0,3,6,17,24,31,42,45,48],
+    tip:'진한 파란 칸은 두 겹이에요. 같은 자리에서 두 번 맞춰요.'},
+   {name:'꽃씨 배달부',res:'flower',moves:11,mail:[0,2,4,6,15,19],ice:[7,13,14,16,24,26,30,32,38,42,48],need:44,
+    tip:'편지 아래 얼음부터 녹이면 편지도 함께 내려와요.'},
+   {name:'숲속 우체국',res:'wood',moves:11,mail:[1,3,5,8,12,24],thick:[0,6,22,26,38,42,48],need:42,
+    tip:'두 겹 얼음 위의 편지를 맞춰 두 가지 일을 한 번에 해 봐요.'},
+   {name:'별빛 언덕',res:'stone',moves:12,ice:[3,10,16,18,22,26,30,32,38,45],thick:[0,6,8,12,24,36,40,42,48],powers:4,
+    tip:'특수 조각끼리 바꾸면 큰 합주가 일어나요. 얼음을 겨냥해 봐요.'},
+   {name:'이삭 밭 징검돌',res:'wheat',moves:11,ice:[1,5,7,12,14,20,22,26,28,34,36,41,43,47],thick:[0,6,10,24,38,42,48],need:46,
+    tip:'가장자리부터 공략해 봐요. 한 줄을 따라 번개가 닿아요.'},
+   {name:'노을빛 과수원',res:'fruit',moves:12,mail:[0,1,3,5,6,14,20,24],need:46,powers:5,
+    tip:'과일을 모으면서 편지를 내려요. 다섯을 맞추면 무지개가 생겨요.'},
+   {name:'구름 위 옹달샘',res:'water',moves:10,ice:[8,12,15,19,29,33,36,40],thick:[0,3,6,10,16,18,22,24,26,30,32,38,42,45,48],mail:[1,2,4,5,7,13,17,20],
+    tip:'겹얼음에 먼저 손을 써요. 번개는 가로와 세로로 뻗어요.'},
+   {name:'마을 잔치 초대장',res:'flower',moves:11,ice:[1,5,7,13,22,26,35,41,43,47],thick:[0,6,10,15,19,24,29,33,38,42,48],mail:[2,3,4,8,12,16,18],powers:5,
+    tip:'가장자리에 남은 얼음은 망치로 콕! 초대장도 모두 보내요.'},
+   ...FirePath,...CloudSea.stages
+ ].map((s,id)=>prepareStage({...s,moves:s.moves-(id%12>=8?2:id%12>=4?1:0),
+   powers:s.powers?s.powers+Number(id%12>=5):undefined},id));
+ function prepareStage(s,id){
+   const layers=(s.ice?.length||0)+2*(s.thick?.length||0);
+   const goals=[
+     ['clouds','구름',s.clouds?.length],['whale','하트',s.whale],['ice','얼음',layers],['mail','편지',s.mail?.length],
+     ['need',({stone:'돌',wheat:'밀',fruit:'과일',flower:'꽃',wood:'나무',water:'물'})[s.res],s.need],
+     ['powers','특수 조각',s.powers],['rockets','폭죽',s.rockets?.length],['boom','특수 발동',s.boom]
+   ].filter(g=>g[2]);
+   return {...s,id,goals,goal:goals.map(([k,label,n])=>k==='clouds'?'구름 모두 걷기':label+' '+n+(k==='mail'?'통':k==='ice'?'겹':k==='boom'?'회':'개')).join(' · ')};
+ }
+ function newTask(stage,grid,partner){
+   const ice=Array(N*N).fill(0);
+   for(const i of stage.ice||[])ice[i]=1;
+   for(const i of stage.thick||[])ice[i]=2;
+   const letters=new Set((stage.mail||[]).map(i=>grid[i].id));
+   const t={stage,ice,letters,rockets:new Set(stage.rockets||[]),left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:partner?.boost==='tool'?2:1,tool:''};
+   if(stage.clouds){t.sky=CloudSea.start(stage);CloudSea.forecast(t)}
+   return t;
+ }
+ function deliver(task,grid){
+   for(let i=N*(N-1);i<N*N;i++)task.letters.delete(grid[i].id);
+   if(task.stage.mail)task.left.mail=task.letters.size;
+ }
+ function applyWave(task,step,resources,canCharge){
+   const {ice,letters,left,stage}=task;
+   for(const i of [...step.removed,...step.made]){
+     if(ice[i]){ice[i]--;left.ice--}
+     letters.delete(step.before[i].id);
+   }
+   deliver(task,step.after);
+   if(left.need){
+     const picked=step.removed.filter(i=>resources[step.before[i].c].id===stage.res).length;
+     left.need=Math.max(0,left.need-2*picked);
+   }
+   for(const i of step.rockets)task.rockets.delete(i);
+   if(stage.rockets)left.rockets=task.rockets.size;
+   if(left.boom)left.boom=Math.max(0,left.boom-step.fired.length);
+   if(left.powers)left.powers=Math.max(0,left.powers-step.made.length);
+   if(task.sky)CloudSea.hit(task,step);
+   if(canCharge&&step.made.length)task.charge=Math.min(2,task.charge+1);
+ }
+ function taskWon(task){return Object.values(task.left).every(n=>n===0)}
+ function rating(task,remaining){return !taskWon(task)?0:remaining>=4?3:remaining>=2?2:1}
+ function recommend(task,grid,resources){
+   const goal=resources.findIndex(r=>r.id===task.stage.res);
+   const moves=Puzzle.moves(grid);
+   if(task.left.powers){
+     // Keep hints tied to what a player can see, without guessing the next refill.
+     const makers=moves.filter(m=>m.score>3&&Puzzle.preview(grid,m.a,m.b,COLORS).upgrades.size);
+     if(makers.length)return makers[0];
+   }
+   return Puzzle.recommend({
+     board:grid,colors:COLORS,targets:priority(task,resources),sky:task.sky,rockets:task.rockets,boom:task.left.boom,ice:task.ice.flatMap((v,i)=>v?[i]:[]),wood:[],
+     drops:[...task.letters],goals:task.left.need?[[goal,task.left.need/2]]:[]
+   },moves);
+ }
+
+ const DRUM_MAX=8;
+ function drumGain(res){
+   return 1+Number(res.steps.length>1)+Number(res.steps.some(step=>step.made.length||step.fired.length));
+ }
+ // Reconstruct only the visible objectives for a seeker after gravity. Never
+ // mutate the counters which the renderer will advance one wave at a time.
+ function priority(source,resources){
+   if(!source)return;
+   return (grid,earlier)=>{
+     let t=source;
+     if(earlier.length){
+       t={...source,ice:source.ice.slice(),left:{...source.left},letters:new Set(source.letters),rockets:new Set(source.rockets),
+         sky:source.sky&&{...source.sky,clouds:new Set(source.sky.clouds)}};
+       for(const step of earlier)applyWave(t,step,resources,false);
+     }
+     return grid.map(({id,c,p},i)=>[i,(t.sky?.whale===i?50:0)+(t.sky?.clouds.has(i)?11:0)+
+       (t.rockets.has(i)?12:0)+(t.ice[i]?8+t.ice[i]:0)+(t.letters.has(id)?9:0)+
+       (t.left.need&&resources[c].id===t.stage.res?4:0)+(p?t.left.boom?9:3:0)])
+       .filter(([,score])=>score).sort((a,b)=>b[1]-a[1]).map(([i])=>i);
+   };
+ }
+ const prices={hammer:1,pin:1,cross:2,magnet:2};
+ const toolNames={hammer:'망치',pin:'나비핀',cross:'번개',magnet:'자석'};
+ const toolTip={hammer:'한 칸을 콕 찍어 터뜨려요.',pin:'일반 조각에 나비를 붙여요. 옆 조각과 바꾸면 목표로 날아가요!',
+   cross:'한 칸을 눌러 가로와 세로를 비워요.',magnet:'재료를 찍으면 같은 색이 모두 터져요. 무지개는 제외해요.'};
+ let task=null,kit=null,pair=null;
+ // Build the beat meter with normal swaps. Player-aimed hits can start
+ // chains. Only the one-off star link can recharge tools from an aimed hit.
+ let rhythm=2,aiming=false,marks=[],encore=-1,roundFired=0,roundRockets=0,roundBest=0;
+ function updateMeter(){
+   const el=$('burstBtn'),full=rhythm===DRUM_MAX;
+   el.style.setProperty('--energy',(rhythm/DRUM_MAX*100)+'%');
+   el.classList.toggle('ready',full);
+   el.setAttribute('aria-pressed',String(aiming));
+   el.querySelector('small').textContent=aiming?'취소':full?'준비 완료!':rhythm+' / '+DRUM_MAX;
+   el.setAttribute('aria-label',aiming?'불꽃북 취소':full?'불꽃북으로 세 곳 터뜨리기':'불꽃북 충전 '+rhythm+' / '+DRUM_MAX);
+ }
+ function showMarks(focus=-1){
+   const cells=$('cells').children;
+   const spread=new Set(marks.flatMap(Puzzle.beatCells)),over=new Set(Puzzle.beatCells(focus));
+   const map=$('beatMap'),trio=[...marks,focus],beat=aiming&&Puzzle.scoreBeat(trio);
+   const forecast=beat&&Puzzle.previewBeat(board,trio,COLORS,task?.rockets,priority(task,R));
+   const icons=[];
+   for(let i=0;i<cells.length;i++){
+     const n=marks.indexOf(i),el=cells[i];
+     el.classList.toggle('inBeat',spread.has(i));
+     el.classList.toggle('beatPreview',over.has(i));
+     if(n===-1)delete el.dataset.beat;
+     else el.dataset.beat=n+1;
+     if(!aiming||n>=0)continue;
+     const pos='left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%';
+     if(beat&&forecast.hit.has(i)){
+       icons.push('<i class="beatHit '+(beat.extra.includes(i)?'shapeHit':!beat.cells.includes(i)?'powerHit':'')+'" style="'+pos+'"></i>');
+     }else if(!beat&&marks.length===2){
+       const option=Puzzle.scoreBeat([...marks,i]);
+       if(option.kind!=='free')icons.push('<i class="beatOption '+option.kind+'" style="'+pos+'"><b>'+HavenConcert.patterns[option.kind][3]+'</b></i>');
+     }
+   }
+   if(focus>=0&&!marks.includes(focus)){
+     icons.push('<i class="beatFocus" style="left:'+focus%N*100/N+'%;top:'+Math.floor(focus/N)*100/N+'%"><b>'+(marks.length+1)+'</b></i>');
+   }
+   map.innerHTML=icons.join('');
+   if(!aiming)return;
+   if(beat){
+     const tag=opts.guest?.kind===beat.kind?'♥ ':'';
+     tip(tag+beat.title+' · 첫 폭발 '+forecast.hit.size+'칸'+(forecast.rockets.length?' · 폭죽 '+forecast.rockets.length+'발':'')+'! 손을 떼면 발사해요.');
+   }else describeBeat();
+ }
+ function describeBeat(){
+   const request=opts.guest&&encore<0?opts.guest.name+'의 앙코르 · '+HavenConcert.patterns[opts.guest.kind][1]+'! ':'';
+   if(marks.length===2)tip('마지막 칸을 누른 채 움직여 봐요. 손을 떼면 펑!');
+   else tip(request||'일자·대각선·ㄱ자로 세 곳을 찍으면 더 크게 터져요!');
+ }
+ function toggleBeat(){
+   if(busy||pointer||!opts)return;
+   if(rhythm<DRUM_MAX){
+     tip('조각을 맞추면 +1, 연쇄와 특수 조각으로 최대 +3! 8칸이 차면 세 곳을 터뜨려요.');
+     return;
+   }
+   clearHint();choose(-1);marks=[];aiming=!aiming;
+   kit.tool='';markTool(-1);drawKit();if(task)drawTask();
+   showMarks();updateMeter();
+   if(!aiming){if(!task)tip('특수 조각 두 개의 자리를 바꿔 보세요!');hint(false)}
+ }
+ function beatHint(){
+   // Pick a footprint with visible objectives, never future drops. Keep an
+   // invited neighbour's request if the marks so far still allow that shape.
+   const values=board.map((t,i)=>1+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
+     7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res)+
+     (pair&&!pair.done&&pair.first!==i&&pair.cells.includes(i)?6:0));
+   const i=HavenConcert.suggest(marks,values,encore<0?opts.guest?.kind:'');
+   showMarks(i);
+   tip('반짝이는 '+(marks.length+1)+'번 자리를 찍어 봐요.'+(marks.length===2?' '+Puzzle.scoreBeat([...marks,i]).title+'!':''));
+ }
+ async function targetBeat(i){
+   if(!aiming||busy||i<0)return;
+   const idx=marks.indexOf(i);
+   if(idx<0)marks.push(i);else marks.splice(idx,1);
+   showMarks();
+   if(marks.length<3)return;
+   const beat=Puzzle.scoreBeat(marks);
+   const token=run,res=Puzzle.drum(board,marks,COLORS,task?.rockets,priority(task,R));
+   if(!res)return;
+   busy=true;aiming=false;rhythm=0;moveTotal=0;
+   kit.tool='drum';
+   updateMeter();heat(true);tip('둥! 둥! 둥! 손길은 그대로예요.');
+   const rect=$('board').getBoundingClientRect();
+   $('beatMap').replaceChildren();
+   if(beat.kind!=='free'){
+     const g=opts.guest?.kind===beat.kind?opts.guest:null;
+     if(g)encore=g.i;
+     tip(g?g.name+' · '+g.cheer:beat.title+'! '+HavenConcert.patterns[beat.kind][2]);
+     if(!calm.matches){
+       const banner=document.createElement('div');
+       banner.className='beatRibbon '+beat.kind;
+       banner.innerHTML=(opts.img?.(g?g.face:'drum')||'')+'<span>'+(g?'♥ ':'')+beat.title+'!</span>';
+       $('work').append(banner);
+       banner.style.top=rect.top+rect.height*(beat.focus<21 ? .81 : .16)+'px';
+       banner.style.left=rect.left+rect.width/2+'px';
+       once(banner,[{opacity:0,transform:'translate(-50%,-50%) scale(.45) rotate(-11deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.18},{opacity:1,transform:'translate(-50%,-54%)',offset:.68},{opacity:0,transform:'translate(-50%,-95%) scale(.85)'}],960);
+       Juice.concert?.({rect,marks:marks.slice(),...beat});
+     }
+   }
+   if(!calm.matches)Juice.salvo?.({rect,marks:marks.slice(),size:rect.width/N,finale:false});
+   await wait(280);
+   if(run!==token)return;
+   marks=[];showMarks();
+   const depth=await cascade(res,token,beat.focus);
+   if(run!==token)return;
+   board=res.board;heat(false);praise(depth,false);
+   kit.tool='';if(task){endTurn()}
+   else{busy=false;hint(false);tip('다시 연쇄를 이어서 불꽃북을 채워 봐요!')}
+ }
+
+ function taskIcon(k){
+   if(k==='clouds')return '<i class="skyPuff"></i>';
+   if(k==='whale')return '<i class="skyHeart">♥</i>';
+   if(k==='rockets')return '<i class="sparkBadge"></i>';
+   if(k==='boom')return '<i class="sparkStar">✦</i>';
+   if(k==='mail')return '<i class="letterStamp"></i>';
+   const src=k==='ice'?'ice.svg':k==='need'?R.find(r=>r.id===task.stage.res).gem+'.webp':'gem-rainbow.webp';
+   return '<img alt="" src="art/'+src+'">';
+ }
+ function goalHTML(){
+   return task.stage.goals.map(([k,label,n])=>
+     '<span class="questCount'+(!task.left[k]?' met':'')+'">'+taskIcon(k)+
+     '<span>'+(k==='powers'?'제작':k==='boom'?'발동':label)+'</span><b>'+
+     (k==='clouds'?(task.left[k]?task.left[k]+'칸':'맑음'):(n-task.left[k])+'/'+n)+'</b></span>').join('');
+ }
+ function mountTask(){
+   const stage=task.stage;
+   $('work').classList.add('trailWork');
+   $('work').classList.toggle('fireWork',!!stage.rockets||!!task.sky);
+   $('work').classList.toggle('skyWork',!!task.sky);
+   if(task.sky?.whale>=0){
+     const whale=document.createElement('div');
+     whale.id='skyWhale';whale.setAttribute('aria-hidden','true');
+     if(stage.id===35)whale.className='royal';
+     whale.innerHTML='<i></i>';
+     $('board').append(whale);
+   }
+   const info=stage.post;
+   $('siteName').textContent=(info?info.n>=1080?'∞ '+(info.n-1079):info.n+1:stage.id%12+1)+'. '+stage.name;
+   $('siteLine').textContent=(info?info.letter.island:opts.site.name)+' · '+R.find(r=>r.id===stage.res).name+' ×2';
+   $('movesLeft').textContent=moves;
+   $('gainBar').insertAdjacentHTML('afterend','<div id="trailGoals" aria-live="polite"></div>');
+   drawTask();
+ }
+ function mountKit(){
+   const tools=Object.entries(prices).map(([k,cost])=>
+     '<button data-work="'+k+'" aria-label="'+toolNames[k]+' · 충전 '+cost+' 사용">'+
+     '<span class="gearIcon '+k+'"></span><strong>'+toolNames[k]+'</strong><b>'+cost+'</b></button>').join('');
+   document.querySelector('.workFoot').insertAdjacentHTML('beforebegin',
+     '<div id="trailTools"><div><b><i></i><i></i></b><small>도구 충전</small></div>'+tools+'</div>');
+   drawKit();
+ }
+ function drawKit(){
+   document.querySelectorAll('#trailTools i').forEach((el,i)=>el.classList.toggle('lit',i<kit.charge));
+   document.querySelectorAll('#trailTools button').forEach(el=>{
+     el.disabled=kit.charge<prices[el.dataset.work];
+     el.setAttribute('aria-pressed',kit.tool===el.dataset.work?'true':'false');
+   });
+ }
+ function unmountTask(){
+   $('trailTools')?.remove();kit=null;
+   $('work').classList.remove('freeWork');
+   for(const cell of $('cells').children){cell.className='';cell.removeAttribute('data-ice');delete cell.dataset.beat}
+   if(!task)return;
+   task=null;
+   $('work').classList.remove('trailWork','fireWork','skyWork');
+   $('skyWhale')?.remove();
+   $('trailGoals').remove();
+ }
+ function drawTask(){
+   const html=goalHTML(),goals=$('trailGoals');
+   if(goals.innerHTML!==html){
+     const text=[...goals.children].map(e=>e.textContent);
+     goals.innerHTML=html;
+     if(!calm.matches)[...goals.children].forEach((e,i)=>{
+       if(text[i]&&text[i]!==e.textContent)anim(e,[{transform:'scale(1.06)',filter:'brightness(1.5)'},{transform:'none',filter:'none'}],320);
+     });
+   }
+   for(let i=0;i<N*N;i++){
+     const el=$('cells').children[i],v=task.ice[i];
+     el.classList.toggle('fuse',task.rockets.has(i));
+     if(task.sky){
+       el.classList.toggle('cloud',task.sky.clouds.has(i));
+       el.classList.toggle('forecast',i===task.sky.forecast);
+       el.classList.toggle('whaleHere',i===task.sky.whale);
+     }
+     if(v===Number(el.dataset.ice||0))continue;
+     if(el.dataset.ice&&!calm.matches)anim(el,[{filter:'brightness(3.2)'},{filter:'none'}],410);
+     if(v)el.dataset.ice=v;else el.removeAttribute('data-ice');
+   }
+   const whale=$('skyWhale');
+   if(whale){
+     whale.hidden=task.sky.whale<0;
+     if(!whale.hidden)whale.style.transform=pos(task.sky.whale);
+   }
+   drawKit();
+   if(task.tool==='drum')return;
+   if(task.tool)tip(toolTip[task.tool]);
+   else if(taskWon(task))tip('모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
+   else if(moves<=2&&task.charge)tip('도구는 손길을 쓰지 않아요. 마지막 손길 전에 써 보세요!');
+   else if(rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
+   else if(pair?.left)tip('남은 별을 '+pair.left+'수 안에 맞혀요! 망치와 불꽃북도 쓸 수 있어요.');
+   else if(moves===task.stage.moves)tip((task.stage.post?.help?'응원 +'+task.stage.post.help+'! ':'')+task.stage.tip);
+   else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
+   else if(task.left.clouds)tip('남은 구름 '+task.left.clouds+'칸을 걷어 내요. 구름을 놓치면 점선 칸에 하나 더 생겨요.');
+   else if(task.left.rockets)tip('빨간 폭죽이 있는 칸을 터뜨리세요. 옆 폭죽도 따라 터져요!');
+   else if(task.left.boom)tip('특수 조각을 맞추거나 도구로 터뜨리세요. 두 개를 맞바꾸면 더 강해요!');
+   else if(task.left.mail)tip('편지 조각을 맞추거나 맨 아래 줄까지 내리면 배달돼요.');
+   else if(task.left.ice)tip(task.ice.includes(2)?'숫자 2가 적힌 진한 얼음은 같은 자리에서 두 번 맞춰요.':'하늘색 칸에서 조각을 맞춰 남은 얼음을 녹여요.');
+   else if(task.left.powers)tip('넷 이상, ㄱ 또는 ㅗ 모양으로 맞춰 특수 조각을 만들어요.');
+   else tip(R.find(r=>r.id===task.stage.res).name+' 조각을 '+Math.ceil(task.left.need/2)+'개 더 맞춰요. 하나에 두 개씩 모여요!');
+ }
+ function canAim(i){
+   return i>=0&&i<N*N&&!(kit.tool==='magnet'&&board[i].p==='rainbow'||kit.tool==='pin'&&board[i].p);
+ }
+ function inRange(i,j){
+   if(!canAim(i))return false;
+   if(kit.tool==='magnet')return board[i].c===board[j].c&&board[j].p!=='rainbow';
+   return i===j||kit.tool==='cross'&&(i%N===j%N||Math.floor(i/N)===Math.floor(j/N));
+ }
+ function markTool(i){
+   if(!kit)return;
+   for(let j=0;j<N*N;j++)$('cells').children[j].classList.toggle('toolTarget',inRange(i,j));
+ }
+ function armTool(kind){
+   if(!kit||busy||pointer||kit.charge<prices[kind])return;
+   if(aiming){aiming=false;marks=[];showMarks();updateMeter()}
+   kit.tool=kit.tool===kind?'':kind;
+   clearHint();choose(-1);markTool(-1);drawKit();
+   if(task)drawTask();else tip(toolTip[kit.tool]||'세 개를 맞추고 특수 조각을 만들어 봐요!');
+   if(!kit.tool)hint(false);
+ }
+ async function fireTool(i){
+   if(!kit||busy||i<0||!kit.tool||kit.charge<prices[kit.tool])return;
+   const token=run,kind=kit.tool;
+   if(!canAim(i)){tip(kind==='pin'?'반짝이는 특수 조각 말고 일반 조각을 골라요!':'무지개 말고 재료를 찍어 주세요!');return}
+   const res=kind==='pin'?null:Puzzle.use(board,i,kind,COLORS,task?.rockets,priority(task,R));
+   if(!res&&kind!=='pin')return;
+   busy=true;clearHint();
+   kit.charge-=prices[kind];drawKit();moveTotal=0;
+   if(kind==='pin'){
+     board=board.map((v,j)=>j===i?{...v,p:'butterfly'}:v);
+     layout(board);popPiece(board[i].id,POWER.butterfly);
+     await wait(200);
+   }else{
+     if(kind==='magnet'&&!calm.matches){
+       const rect=$('board').getBoundingClientRect(),s=rect.width/N;
+       const end=$('w'+board[i].id).getBoundingClientRect();
+       board.forEach((v,j)=>{
+         if(!inRange(i,j)||i===j)return;
+         const pin=document.createElement('b');pin.className='magnetSpark';
+         pin.style.cssText='left:'+(rect.left+(j%N+.5)*s)+'px;top:'+(rect.top+(Math.floor(j/N)+.5)*s)+'px';
+         layer().append(pin);
+         once(pin,[{transform:'scale(.4)'},{transform:'translate('+(end.x+s/2-parseFloat(pin.style.left))+'px,'+(end.y+s/2-parseFloat(pin.style.top))+'px) scale(1.5)'}],205);
+       });
+       await wait(185);
+     }
+     const depth=await cascade(res,token,i);
+     if(token!==run)return;
+     board=res.board;
+     praise(depth,false);
+   }
+   kit.tool='';drawKit();heat(false);
+   if(task)endTurn();else{busy=false;hint(false);tip('특수 조각을 만들면 도구가 한 칸 충전돼요!')}
+   if(kind==='pin')tip('나비를 옆 조각과 바꿔요. 특수 조각 옆이라면 함께 터뜨려 보세요!');
+ }
+ function endTurn(){
+   deliver(task,board);drawTask();
+   if(taskWon(task)||moves<=0){finish();return}
+   busy=false;hint(false);
+ }
+ function resultInfo(){
+   return {id:task.stage.id,won:taskWon(task),stars:rating(task,moves),remaining:moves};
+ }
+ function taskTally(box,stars){
+   const note=box.querySelector('p');
+   note.className='trailNote';
+   note.textContent=stars
+     ?'남은 손길 '+moves+'번'+(opts.rewardText?' · '+opts.rewardText:'')
+     :'이번에 모은 재료도 마을에 쌓여요.';
+   note.insertAdjacentHTML('afterend','<div class="trailSummary">'+goalHTML()+'</div>');
+   if(!stars&&task.stage.post&&moves===0){
+     const old=task.stage.post;
+     const gift=old.help+Number(old.help<3&&old.tries%2===1);
+     if(gift)note.textContent='이웃의 응원! 다시 도전하면 손길 +'+gift+' · 재료는 마을로 보내요.';
+   }
+   if(!stars&&!Object.keys(gains).length){
+     box.querySelector('h2').textContent='다음에 다시 만나요!';
+     note.textContent='재료를 모으기 전에 일터를 나왔어요.';
+     box.querySelector('.total').remove();
+     box.querySelector('[data-work="home"]').textContent='마을로 돌아가기';
+   }
+   if(!stars)box.querySelector('[data-work="home"]').insertAdjacentHTML('beforebegin',
+     '<button class="big blue" data-work="retry">다시 도전</button>');
+   else{
+     const info=task.stage.post;
+     const copy=info?info.n===1079?'엔딩 보기':info.step===4?'다음 여정으로':info.step===1?'답장 고르기':'다음 편지':(task.stage.id+1)%12?'다음 길 도전':'소망길로';
+     if(info){
+       const end=(info.n+1)%180===0&&info.n<1080;
+       const extra=info.n>=1080?' · 별가루 +'+(stars+(info.step===4?3:0)):'';
+       note.textContent+=extra;
+       note.insertAdjacentHTML('beforebegin','<div class="islandReply">'+opts.img(info.step===4?info.letter.stamp:info.letter.face)+
+         '<div><b>'+(end?'★ '+Campaign.subjects[Math.floor(info.n/180)]+'의 별을 켰어요!':info.step===4?info.letter.island+' 우표 획득!':info.letter.name+'의 답장')+'</b>'+info.letter.reply+'</div></div>');
+     }
+     const button=box.querySelector('[data-work="home"]');
+     button.textContent='마을로';
+     button.insertAdjacentHTML('afterend','<button class="big berry" data-work="next">'+copy+' ›</button>');
+   }
+ }
 
  const anim=(el,frames,ms,easing='ease-out',delay=0)=>el&&el.animate?el.animate(frames,{duration:calm.matches?1:ms,easing,delay:calm.matches?0:delay,fill:'backwards'}):null;
  // Play once, then drop the element, with or without Web Animations.
@@ -41,6 +462,7 @@
      const g=el.firstChild;
      if(g.dataset.c!=t.c){g.firstChild.src=gem(t.c);g.dataset.c=t.c}
      g.dataset.p=t.p||'';
+     if(task)el.classList.toggle('carriesLetter',task.letters.has(t.id));
      el.dataset.i=i;el.style.transform=pos(i);
      if(!duration)return;
      let prev=old.get(t.id);
@@ -159,14 +581,54 @@
  }
 
  // ---------------------------------------------------------------- resolve
- function burst(step,depth){
+ function burst(step,depth,origin){
+   roundFired+=step.fired.length;
+   roundRockets+=step.rockets.length;
+   if(task){
+     const letters=[...task.letters],hearts=task.left.whale;
+     applyWave(task,step,R,!task.tool&&depth===1);
+     if(task.sky&&!calm.matches){
+       const vis=$('cells').children;
+       for(const i of [...step.removed,...step.made]){
+         if(!vis[i].classList.contains('cloud'))continue;
+         const puff=document.createElement('i');
+         puff.className='skyPuff lifted';puff.style.left=i%N*100/N+'%';puff.style.top=Math.floor(i/N)*100/N+'%';
+         $('board').append(puff);
+         once(puff,[{opacity:1,transform:'scale(.55)'},{transform:'translateY(-20%) scale(1.05)',offset:.5},
+           {opacity:0,transform:'translateY(-90%) scale(1.25)'}],470);
+       }
+       if(hearts>task.left.whale){
+         const r=$('skyWhale').getBoundingClientRect();
+         plus(r.left+r.width/2,r.top,'♥ +'+(hearts-task.left.whale),'#fe4482','dbl');
+         if(!task.left.whale){
+           const awake=document.createElement('i');
+           awake.className='skyAwake';
+           awake.style.cssText='position:absolute;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px';
+           layer().append(awake);
+           once(awake,[{transform:'scale(.8)'},{transform:'translateY(-55%) scale(1.45) rotate(-12deg)',offset:.42},
+             {opacity:0,transform:'translateY(-80%) scale(1.25) rotate(4deg)'}],750);
+           opts.celebrate(r.left+r.width/2,r.top+r.height/2,72);
+         }
+       }
+     }
+     drawTask();
+     for(const id of letters)if(!task.letters.has(id)&&!calm.matches){
+       const start=$('w'+id)?.getBoundingClientRect(),end=$('trailGoals').querySelector('.letterStamp')?.getBoundingClientRect();
+       if(!start||!end)continue;
+       const tag=document.createElement('i');tag.className='letterStamp';
+       tag.style.cssText='position:absolute;left:'+start.left+'px;top:'+start.top+'px';layer().append(tag);
+       once(tag,[{transform:'scale(.7)'},{transform:'translateY(-12px) scale(1.45) rotate(-18deg)',offset:.25},
+         {transform:'translate('+(end.left-start.left)+'px,'+(end.top-start.top)+'px) rotate(12deg) scale(.75)'}],560);
+     }
+   }
+   if(!task&&!kit.tool&&depth===1&&step.made.length){kit.charge=Math.min(2,kit.charge+1);drawKit()}
    const rect=$('board').getBoundingClientRect(),s=rect.width/N,cells=[],groups=new Map();
    for(const i of step.removed){
      const t=step.before[i];
      if(t.c==null||!R[t.c])continue;
      const id=R[t.c].id,n=id===opts.site.res?2:1;
      gains[id]=(gains[id]||0)+n;moveTotal+=n;
-     const cell={x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[t.c]};
+     const cell={i,x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[t.c]};
      cells.push(cell);
      const g=groups.get(t.c)||{cells:[],n:0};g.cells.push(cell);g.n+=n;groups.set(t.c,g);
      const el=$('w'+t.id);
@@ -174,8 +636,12 @@
    }
    combo++;best=Math.max(best,combo);
    const power=!!(step.made.length||step.fired.length);
+   if(step.rockets.length){
+     heat(true);
+     if(!calm.matches)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,3),finale:true});
+   }
    opts.sound(power?'power':'pop',Math.min(9,combo));
-   if(!calm.matches)try{Juice.hit({cells,size:s,fired:step.fired,made:step.made,power,combo,rect,reduced:false})}catch{}
+   if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo,rect,reduced:false})}catch{}
    // The largest groups say how much they brought.
    [...groups].sort((a,b)=>b[1].n-a[1].n).slice(0,2).forEach(([c,g])=>{
      const x=g.cells.reduce((a,p)=>a+p.x,0)/g.cells.length,y=g.cells.reduce((a,p)=>a+p.y,0)/g.cells.length;
@@ -185,16 +651,38 @@
    if(step.fired.some(f=>f.p==='rainbow'))flash('#fff6d6',.7);
    else if(step.fired.some(f=>f.p==='bomb'))flash('#ffd27a',.4);
    if(step.fired.length||depth>=3)heat(true);
-   if(depth>1){
-     const el=$('comboText');el.textContent=depth+'연쇄!';el.className='c'+Math.min(5,depth);
-     anim(el,[{opacity:0,transform:'translate(-50%,-30%) scale(.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.2)',offset:.25},{opacity:0,transform:'translate(-50%,-110%) scale(.9)'}],620);
+   if(!calm.matches&&cells.length){
+     // Above the canvas. Offset from the impact so even a big combo leaves
+     // the matched cells and the material counters visible.
+     const el=$('comboText'),d=Math.min(9,depth);
+     const y=cells.reduce((n,c)=>n+c.y,0)/cells.length;
+     const cy=y<rect.top+rect.height*.43 ? .68 : .29;
+     if(el.parentElement!==$('game'))$('game').append(el);
+     el.getAnimations?.().forEach(a=>a.cancel());
+     el.style.left=(rect.left+rect.width/2)+'px';el.style.top=(rect.top+cy*rect.height)+'px';
+     el.className='c'+Math.min(5,d);
+     el.style.fontSize=Math.min(58,s*(d===1 ? .43 : .49+d*.065))+'px';
+     el.innerHTML=step.rockets.length>1&&depth===1?'<b>'+step.rockets.length+'</b>연발!':
+       '<b>'+depth+'</b>'+(depth===1?'연타!':'연쇄!');
+     anim(el,[{opacity:0,transform:'translate(-50%,-20%) scale(.32) rotate(-13deg)'},
+       {opacity:1,transform:'translate(-50%,-50%) scale(1.2) rotate(4deg)',offset:.19},
+       {opacity:1,transform:'translate(-50%,-66%) scale(1) rotate(-4deg)',offset:.55},
+       {opacity:0,transform:'translate(-50%,-108%) scale(.94) rotate(-5deg)'}],440+20*d);
    }
  }
- async function cascade(res,token){
+ async function cascade(res,token,origin=-1,swap=false){
+   if(token!==run)return 0;
+   const before=pair.left,link=StarThread.turn(pair,res.steps,swap);
    combo=0;let depth=0;
    for(const step of res.steps){
      if(token!==run)return depth;
-     depth++;burst(step,depth);await wait(130);
+     depth++;burst(step,depth,depth===1?origin:-1);
+     if(link?.wave===depth-1){
+       if(link.bonus)$('threadMarks').replaceChildren();
+       else StarThread.draw(pair);
+       if(!calm.matches)try{Juice.link({rect:$('board').getBoundingClientRect(),...link})}catch{}
+     }
+     await wait(step.fired.some(f=>f.p==='butterfly')?310:step.rockets.length>=3||step.fired.length>=2?210:Math.max(116,163-7*depth));
      const dt=Math.max(170,215-6*depth);layout(step.after,step.before,dt);
      if(step.made.length){
        opts.sound('make');
@@ -202,6 +690,19 @@
      }
      await wait(dt);
    }
+   if(token!==run)return depth;
+   if(link?.bonus){
+     rhythm=StarThread.charge(pair,link,kit,rhythm,DRUM_MAX);
+     updateMeter();drawKit();StarThread.draw(pair);
+     const target=pair.branch===0?$('burstBtn'):pair.branch===1?$('trailTools').firstElementChild:null;
+     if(target&&!calm.matches)anim(target,[{filter:'brightness(1)'},{filter:'brightness(1.5) drop-shadow(0 0 .35em gold)',transform:'scale(1.1)'},{filter:'brightness(1)'}],480);
+   }else if(!link&&before!==pair.left)StarThread.draw(pair);
+   roundBest=Math.max(roundBest,res.steps.reduce((n,step)=>n+step.removed.length,0));
+   if(task?.sky){
+     const spread=CloudSea.settle(task,!task.tool);
+     if(spread&&moves>0)announce('구름 한 칸 더!',1);
+   }
+   if(task&&res.shuffled)deliver(task,res.board);
    if(res.shuffled){opts.sound('shuffle');const before=res.steps.at(-1)?.after||board;layout(res.board,before,300);await wait(300)}
    return depth;
  }
@@ -212,6 +713,7 @@
    }else if(moveTotal>=16&&!duet){announce('와르르!',2);opts.sound('cheer',1)}
  }
  function best1(){
+   if(task)return recommend(task,board,R);
    let top=null;
    for(const m of Puzzle.moves(board))if(!top||m.score>top.score)top=m;
    return top;
@@ -219,6 +721,20 @@
  function clearHint(){clearTimeout(hintTimer);document.querySelectorAll('#pieces .hint').forEach(e=>e.classList.remove('hint'))}
  function hint(now){
    clearHint();
+   if(busy)return;
+   if(aiming){if(now)beatHint();return}
+   if(kit?.tool){
+     if(now){
+       // Estimate only the visible strike. Do not inspect future drops.
+       const weight=board.map((t,i)=>1+CloudSea.weight(task?.sky,i)+6*!!task?.rockets.has(i)+5*!!task?.ice[i]+6*!!task?.letters.has(t.id)+
+         3*!!(task?.left.need&&R[t.c].id===task.stage.res)+2*!!t.p);
+       const scores=weight.map((v,i)=>!canAim(i)?-1:weight.reduce((sum,w,j)=>
+         sum+(inRange(i,j)?w:kit.tool==='pin'&&adjacent(i,j)&&board[j].p?20:0),0));
+       const i=scores.indexOf(Math.max(...scores));
+       markTool(i);$('w'+board[i].id)?.classList.add('hint');
+     }
+     return;
+   }
    const show=()=>{const m=best1();if(!m||busy)return;for(const i of [m.a,m.b])$('w'+board[i].id)?.classList.add('hint')};
    if(now)show();else hintTimer=setTimeout(show,5200);
  }
@@ -230,7 +746,7 @@
  async function play(a,b){
    if(busy||moves<=0||!adjacent(a,b))return;
    clearHint();choose(-1);busy=true;
-   const token=run,prev=board,res=Puzzle.resolve(prev,a,b,COLORS);
+   const token=run,prev=board,res=Puzzle.resolve(prev,a,b,COLORS,task?.rockets,priority(task,R));
    if(!res){
      opts.sound('invalid');
      const tmp=prev.slice();[tmp[a],tmp[b]]=[tmp[b],tmp[a]];
@@ -247,14 +763,18 @@
      await wait(duet.rainbow?420:240);
    }
    moveTotal=0;
-   const depth=await cascade(res,token);
+   const depth=await cascade(res,token,b,true);
    if(token!==run)return;
    board=res.board;
+   rhythm=Math.min(DRUM_MAX,rhythm+drumGain(res));
+   updateMeter();
    praise(depth,!!duet);heat(false);
+   if(task){endTurn();return}
    if(moves<=0){await finale(token);if(token===run)finish();return}
    busy=false;
    if(moves===5)tip('손길이 다섯 번 남았어요. 특수 조각을 터뜨려 한꺼번에 모아 봐요!');
    if(moves===3)tip('마지막 세 번! 남은 특수 조각은 끝날 때 축복으로 한꺼번에 터져요.');
+   if(rhythm===DRUM_MAX)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
    hint(false);
  }
  // The last move is followed by a blessing: a few plain pieces turn special,
@@ -293,7 +813,7 @@
  }
  function tip(t){$('workTip').textContent=t}
  function finish(){
-   clearHint();clearTimeout(twinkleTimer);busy=true;
+   clearHint();clearTimeout(twinkleTimer);pointer=null;busy=true;
    const token=run;
    // Let pieces still in the air land before the tally.
    setTimeout(()=>{if(token===run)tally()},calm.matches?0:620);
@@ -301,13 +821,41 @@
  function tally(){
    settled=true;
    for(const r of R){const n=(gains[r.id]||0)-(shown[r.id]||0);if(n)credit(r.id,n)}
-   const total=Object.values(gains).reduce((a,b)=>a+b,0),stars=!total?0:total>=170?3:total>=110?2:1;
+   const total=Object.values(gains).reduce((a,b)=>a+b,0),stars=task?rating(task,moves):!total?0:total>=170?3:total>=110?2:1;
    opts.sound(total?'finish':'tap');
-   const title=stars===3?'넘치도록 모았어요!':stars===2?'풍성하게 모았어요!':'오늘의 일 끝!';
+   const title=task?(stars?task.stage.whale?'고래가 눈을 떴어요!':task.stage.name+' 성공!':'여기까지 잘 왔어요!'):stars===3?'넘치도록 모았어요!':stars===2?'풍성하게 모았어요!':'오늘의 일 끝!';
    const box=document.createElement('div');box.className='workDone';
    box.innerHTML='<div><div class="stars"><i></i><i></i><i></i></div><h2>'+title+'</h2><p>'+opts.site.name+'에서 모은 재료예요.</p><div class="got">'+
      R.filter(r=>gains[r.id]).map(r=>'<span><img alt="" src="art/'+r.gem+'.webp"><b data-n="'+gains[r.id]+'">+0</b><small>'+r.name+'</small></span>').join('')+
      '</div><p class="total">모두 <b>'+total+'</b>개'+(best>=3?' · 최고 '+best+'연쇄!':'')+'</p><button class="big green" data-work="home">마을로 가져가기</button></div>';
+   if(task)taskTally(box,stars);
+   if(stars&&task?.stage.whale){
+     box.querySelector('h2').insertAdjacentHTML('beforebegin','<i class="skyAwake" aria-hidden="true"></i>');
+   }
+   if(roundBest){
+     const msg=opts.festivalBonus?.(gains,{burst:roundBest,fired:roundFired,combo:best,rockets:roundRockets,won:!!(task&&stars),id:task?.stage.id});
+     if(msg){
+       const p=document.createElement('p');
+       p.className='lampPrize';p.textContent=msg;
+       box.querySelector('.total').after(p);
+     }
+     const stats=['한 번에 '+roundBest+'개',roundFired&&'특수 '+roundFired+'회',roundRockets&&'폭죽 '+roundRockets+'발'];
+     box.querySelector('.total').insertAdjacentHTML('afterend','<p class="fireRecord">'+stats.filter(Boolean).join(' · ')+'</p>');
+   }
+   // Commit once, including on mobile if the player closes from the result.
+   const threadText=opts.collect?.(gains,{...(task?resultInfo():{won:false,stars:0}),burst:roundBest,fired:roundFired,combo:best,
+     rockets:roundRockets,thread:pair.done,encore,harvested:!task&&moves===0});
+   if(threadText){
+     const line=document.createElement('p');line.className='threadPrize';line.textContent='✦ '+threadText;
+     if(task?.stage.post?.n===0&&pair.done){
+       line.insertAdjacentHTML('beforeend','<small>몽실이가 파란 실에 금빛 실을 묶어 줬어.<br>“다섯 번째 편지가 오면 우표에 수를 놓자!”</small>');
+     }
+     box.querySelector('.total').after(line);
+   }
+   const info=task?.stage.post;
+   if(stars&&info?.step===4&&info.n<1079){
+     box.querySelector('[data-work="home"]').insertAdjacentHTML('beforebegin','<button class="threadRead" data-work="stamp">✦ 새 우표 열어 보기</button>');
+   }
    $('work').append(box);
    anim(box.firstChild,[{transform:'scale(.7)',opacity:0},{transform:'scale(1.04)',opacity:1,offset:.7},{transform:'none'}],380);
    box.querySelectorAll('.got span').forEach((el,i)=>{
@@ -328,13 +876,19 @@
    });
    if(total)setTimeout(()=>{if(box.isConnected)opts.celebrate(innerWidth/2,innerHeight*.4,140)},calm.matches?0:520+stars*300);
  }
- function home(){
+ function home(action='home'){
+   if(!settled||!document.querySelector('.workDone'))return;
+   const result={...(task?resultInfo():{won:false,stars:0}),retry:action==='retry',next:action==='next',stamp:action==='stamp',
+     burst:roundBest,fired:roundFired,combo:best,rockets:roundRockets};
+   marks=[];aiming=false;showMarks();
+   $('comboText').getAnimations?.().forEach(a=>a.cancel());
+   unmountTask();pair=null;$('threadMarks').replaceChildren();
    const box=document.querySelector('.workDone');box&&box.remove();
    run++;clearTimeout(twinkleTimer);clearTimeout(coolTimer);$('work').classList.remove('fever');
-   $('flyLayer')?.replaceChildren();
+   $('flyLayer')?.replaceChildren();$('work').querySelectorAll('.beatRibbon').forEach(el=>el.remove());
    const out=gains;gains={};
    window.removeEventListener('keydown',onKey);
-   opts.done(out);
+   opts.done(out,result);
  }
  // ---------------------------------------------------------------- input
  function cellAt(e){
@@ -342,14 +896,21 @@
    return x<0||y<0||x>=N||y>=N?-1:y*N+x;
  }
  function onDown(e){
-   if(busy||moves<=0||e.button>0)return;
+   if(busy||pointer||moves<=0||e.button>0)return;
    const i=cellAt(e);if(i<0)return;
    e.preventDefault();clearHint();
    pointer={id:e.pointerId,i,x:e.clientX,y:e.clientY,done:false};
+   if(aiming){pointer.last=i;showMarks(i)}else if(kit?.tool)markTool(i);
    try{$('board').setPointerCapture(e.pointerId)}catch{}
  }
  function onMove(e){
    const p=pointer;if(!p||p.id!==e.pointerId||p.done)return;
+   if(aiming){
+     const i=cellAt(e);
+     if(p.last!==i){p.last=i;showMarks(i)}
+     return;
+   }
+   if(kit?.tool){markTool(cellAt(e));return}
    const dx=e.clientX-p.x,dy=e.clientY-p.y,s=$('board').getBoundingClientRect().width/N;
    if(Math.max(Math.abs(dx),Math.abs(dy))<s*.32)return;
    p.done=true;
@@ -359,26 +920,54 @@
  function onUp(e){
    const p=pointer;if(!p||p.id!==e.pointerId)return;
    pointer=null;
-   if(p.done)return;
+   if(p.done||busy)return;
+   if(aiming){const i=cellAt(e);if(i>=0)targetBeat(i);else showMarks();return}
+   if(kit?.tool){markTool(-1);fireTool(cellAt(e));return}
    if(sel>=0&&adjacent(sel,p.i))play(sel,p.i);
    else{opts.sound('tap');choose(sel===p.i?-1:p.i);hint(false)}
  }
- function onKey(e){if(e.key==='Escape')quit()}
+ function onKey(e){if(e.key==='Escape'&&!$('toolGuide')?.open)quit()}
  function quit(){if(busy&&!document.querySelector('.workDone'))return;if(!document.querySelector('.workDone'))finish()}
  // The glow layers reach past the screen edge. Nothing here may scroll, or
  // the board would slide out from under the finger.
  for(const el of [$('work'),$('game')])el?.addEventListener('scroll',()=>{if(el.scrollTop||el.scrollLeft){el.scrollTop=0;el.scrollLeft=0}},{passive:true});
  const B=$('board');
  B.addEventListener('pointerdown',onDown);B.addEventListener('pointermove',onMove);
- B.addEventListener('pointerup',onUp);B.addEventListener('pointercancel',()=>{pointer=null});
+ B.addEventListener('pointerup',onUp);
+ for(const type of ['pointercancel','lostpointercapture'])B.addEventListener(type,e=>{
+   if(pointer?.id===e.pointerId){pointer=null;if(aiming)showMarks();else markTool(-1)}
+ });
  document.addEventListener('click',e=>{
    const b=e.target.closest('[data-work]');if(!b)return;
    const a=b.dataset.work;
    if(a==='hint'){opts?.sound('tap');hint(true)}
+   else if(a==='beat')toggleBeat();
    else if(a==='quit')quit();
-   else if(a==='home')home();
+   else if(a==='home'||a==='retry'||a==='next'||a==='stamp')home(a);
+   else if(a==='guide')guide();
+   else if(Object.hasOwn(prices,a))armTool(a);
  });
 
+ function guide(){
+   if(busy||pointer)return;
+   const book=document.createElement('dialog');book.id='toolGuide';
+   const list=[['pin','소망나비','같은 재료를 2×2로 맞춰요. 나비를 옆으로 옮기면 주변과 목표 두 곳을 쳐요.'],
+     ['prism','별 프리즘','세 번째 연쇄에서 셋이 맞으면 생겨요. 옆으로 옮기면 대각선 네 방향이 펑!'],
+     ['cross','특수 조각 합치기','나비와 폭죽을 바꾸면 목표에 폭죽을 배달해요. 프리즘과 번개는 여덟 방향으로 터져요.']];
+   const row=([k,title,line])=>'<p><span class="gearIcon '+k+'"></span><span><b>'+title+'</b>'+line+'</span></p>';
+   book.innerHTML='<h2>드림이의 퍼즐 수첩</h2><div>세 개는 수확 · 일렬로 넷은 번개, 다섯은 무지개<br>ㄱ 또는 ㅗ 모양은 폭죽이에요.</div>'+
+     '<h3>불꽃북 · 모양 합주</h3><div>불꽃북을 채우고 세 칸을 찍어요. 세 번째 칸을 누른 채 움직이면 첫 폭발이 보여요. 판 밖에서 떼면 취소돼요.</div>'+
+     '<div class="patternKey">'+['line','wing','cross'].map(k=>{const [t,shape,line]=HavenConcert.patterns[k];return '<b>'+HavenConcert.diagram(k)+t+' · '+shape+'</b>'+line}).join('')+'</div>'+
+     (opts.guest?'<div>♥ '+opts.guest.name+'의 앙코르 · '+opts.guest.title+'을 연주하고 퍼즐을 깨면 선물을 받아요.</div>':'')+
+     '<h3>★ 별 잇기 · 선택 목표</h3><div>별이 있는 두 칸을 한 번에 터뜨리거나 첫 별을 켠 뒤 두 수 안에 나머지 별을 켜요. 도구와 불꽃북은 횟수가 줄지 않아요. 두 수를 넘겨도 처음부터 다시 이을 수 있어요.</div>'+
+     '<div>별을 잇고 퍼즐을 깨면 금빛 실 한 개! 자유 퍼즐은 스무 수를 모두 써요. 우표첩에서 뒷이야기를 수놓아 보세요.</div>'+
+     (pair.branch<0?'':'<div>이번 답장의 선물 · 별을 이으면 '+(pair.branch?'도구 한 칸':'불꽃북 두 칸')+' 충전 (최대치까지)</div>')+
+     list.map(row).join('')+'<h3>손길을 아끼는 도구</h3><div>직접 맞춘 첫 폭발에서 특수 조각을 만들면 한 칸 충전!<br>도구는 손길을 쓰지 않아요. 다시 누르면 취소돼요.</div>'+
+     Object.keys(prices).map(k=>row([k,toolNames[k]+' · '+prices[k]+'칸',toolTip[k]])).join('')+
+     '<button class="big green">퍼즐로 돌아가기</button>';
+   $('work').append(book);book.querySelector('button').onclick=()=>book.close();
+   book.onclose=()=>book.remove();book.showModal();
+ }
  function start(o){
    run++;opts=o;R=o.res;$('work').scrollTop=$('work').scrollLeft=0;gains={};shown={};moves=MOVES;combo=0;best=0;picked=0;busy=false;sel=-1;settled=false;
    $('siteName').textContent=o.site.name;$('siteLine').textContent=o.site.line+' · '+R.find(r=>r.id===o.site.res).name+' ×2';
@@ -386,7 +975,21 @@
    $('work').classList.remove('fever');layer().replaceChildren();
    if(!$('cells').children.length)$('cells').innerHTML='<i></i>'.repeat(N*N);
    tip('같은 재료 셋을 한 줄로 맞추면 그만큼 가져가요. 넷이면 줄무늬, 다섯이면 무지개! 실패는 없어요.');
-   board=Puzzle.create(COLORS);$('pieces').replaceChildren();layout(board);gainBar();
+   pointer=null;encore=-1;
+   const stage=o.stage||(Number.isInteger(o.challenge)?challenges[o.challenge]:null);
+   $('burstBtn').classList.toggle('goldenDrum',!!o.golden);
+   rhythm=(o.partner?.boost==='beat'?4:2)+Number(!stage&&!!o.golden);aiming=false;marks=[];roundFired=roundRockets=roundBest=0;
+   updateMeter();
+   board=Puzzle.prime(Puzzle.create(COLORS),stage?.id??0);
+   task=stage?newTask(stage,board,o.partner):null;
+   kit=task||{charge:o.partner?.boost==='tool'?2:1,tool:''};
+   mountKit();
+   $('work').classList.toggle('freeWork',!stage);
+   if(stage){moves=stage.moves;mountTask()}
+   else tip('반짝이는 특수 조각 두 개를 맞바꿔요. 연쇄를 이어 불꽃북을 채워 보세요!');
+   pair=StarThread.board(stage,board,task,R.findIndex(r=>r.id===o.site.res));StarThread.draw(pair);
+   if(stage?.post?.n===0)tip('가운데 줄무늬와 폭죽을 바꿔 하트를 터뜨려요. 별 두 개도 함께 이을 수 있어요!');
+   $('pieces').replaceChildren();layout(board);gainBar();
    window.addEventListener('keydown',onKey);
    anim($('board'),[{transform:'scale(.85)',opacity:.3},{transform:'none',opacity:1}],300);
    // Pieces drop in row by row.
@@ -396,5 +999,5 @@
    });
    hint(false);twinkle();
  }
- globalThis.HavenWork={start};
+ globalThis.HavenWork={start,challenges,prepareStage};
 })();

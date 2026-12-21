@@ -1,0 +1,139 @@
+/* Star picnic — the route picker and flight share the village's sheet lifecycle. */
+.sfMenu,.sfPlay{font-weight:900;color:#493262;word-break:keep-all}
+.sfMenu .sfBanner{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:.45em;text-align:left;
+ margin:.6em auto .8em;padding:.55em .35em;border-radius:1.2em;
+ background:radial-gradient(ellipse at 60% 127%,#ffda79 8%,transparent 52%),linear-gradient(135deg,#366abf,#7d55c1 63%,#f68695);
+ box-shadow:inset 0 .17em #ffffff48,0 .17em #462779;
+ color:#fff;text-shadow:0 .1em .15em #40205c;
+}
+.sfBanner:before,.sfBanner:after{
+ position:absolute;content:'';inset:0;z-index:-1;
+ background:radial-gradient(ellipse at center,#fff9ca 0 .07em,transparent .11em) 0 0/3.6em 3.7em;
+}
+.sfBanner:after{background-size:2.43em 2.15em;opacity:.5}
+.sfAir{width:6.65em;height:6.65em;margin:-.2em -.5em;object-fit:contain;filter:drop-shadow(0 .35em .2em #4e216b55);animation:sfHover 3s ease-in-out infinite}
+@keyframes sfHover{0%,100%{transform:translateY(3%)}50%{transform:translateY(-3%) rotate(4deg)}}
+.sfBanner b,.sfBanner span{display:block}
+.sfBanner b{font-size:1.15em;color:#fff299}
+.sfBanner span{margin-top:.35em;line-height:1.5;font-size:.84em}
+.sfMenu .sfCourses{display:grid;gap:.65em}
+.sfCourse{
+ display:flex;gap:.72em;align-items:center;position:relative;isolation:isolate;overflow:hidden;
+ min-height:4.88em;padding:.6em .85em;border-radius:1.2em;
+ color:white;text-align:left;text-shadow:0 .08em .16em #26194499;
+ font-weight:1000;background:linear-gradient(110deg,#188ac8,#2663ac 74%,#4bd8d1);
+ box-shadow:0 .2em #174b8b,inset 0 .15em #ffffff50;
+}
+.sfCourse:after{
+ content:'';position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(circle at 99% 88%,#fff4 0 10%,transparent 10.4%),radial-gradient(circle at 90% 133%,#fff3 0 18%,transparent 18.4%);
+}
+.sfCourse.sfC1{background:linear-gradient(110deg,#b656a6,#8248aa 76%,#fcaa91);box-shadow:0 .2em #763585,inset 0 .15em #ffffff50}
+.sfCourse.sfC2{background:linear-gradient(110deg,#1d355d,#3c3a9e 76%,#847ffd);box-shadow:0 .2em #182944,inset 0 .15em #ffffff50}
+.sfCourse:active{transform:translateY(.16em)}
+.sfCourse:disabled{opacity:.8;filter:saturate(.58)}
+.sfCourse b,.sfCourse small{display:block}
+.sfCourse small{font-size:.76em;margin-top:.25em;font-weight:800}
+.sfCourse em{font-size:1.7em;font-style:normal;line-height:1}
+.sfOrb{
+ display:grid;place-items:center;width:2.15em;height:2.15em;border-radius:50%;flex:none;
+ font-size:1.1em;color:#944c20;font-weight:1000;text-shadow:0 .07em #fff3af;
+ background:radial-gradient(circle at 36% 18%,white,#ffed82 23%,#ffb235);
+ box-shadow:inset 0 0 0 .13em #fff6b2,0 .13em #91442c;
+}
+.sfStars{margin-left:auto;color:#ffea69;font-size:1.08em;text-shadow:0 .1em #552441;white-space:nowrap}
+.sfStars i{color:white;font-style:normal}
+.sfMenu p{font-size:.85em;color:#825621;margin:.95em 0 .65em;line-height:1.5}
+.sfResult .sfBanner{justify-content:center;gap:1.5em;margin-bottom:.5em}
+.sfResult .sfStars{font-size:2em;margin:0 auto}
+.sfResult .sfPay{display:flex;align-items:center;justify-content:center;gap:.4em;color:#653021;background:#ffebbd;border-radius:1em;padding:.45em}
+.sfPay img{width:1.85em;height:1.85em;object-fit:contain}
+.sfPay img+img{margin-left:.6em}
+.sfResult .big{margin:.05em auto .93em}
+.sfResult .sfGift{color:#38621e;margin:.15em 0}
+#sheet .sheetBody:has(.sfPlay){
+ padding:0;overflow:hidden;max-height:none;border-radius:1.4em;
+ width:min(95vw,31em);height:min(calc(94dvh - var(--safeT) - var(--safeB)),48em);
+ background:#362459;box-shadow:0 0 0 .16em #fff9ce,0 0 0 .38em #ffc75a,0 1em 2em #381b6c77;
+}
+.sfPlay{
+ position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;color:#fff;
+ background:linear-gradient(135deg,#291956,#554398);
+}
+.sfPlay header,.sfPlay footer{display:flex;align-items:center;gap:.74em;padding:.52em .95em .58em}
+.sfPlay header{border-bottom:.18em solid #b793ef;text-align:left;line-height:1.25;justify-content:space-between}
+.sfPlay header small,.sfPlay header span{display:block;font-size:.8em;color:#ffef96;margin-top:.2em}
+.sfPoints{text-align:right;margin-left:auto}
+.sfPause{
+ display:grid;place-items:center;width:2.65em;height:2.65em;border-radius:50%;font-weight:1000;flex:none;
+ background:linear-gradient(#fffdf2,#ffe6a0);color:#744415;box-shadow:0 .14em #bc702b;
+}
+.sfSky{position:relative;overflow:hidden;touch-action:none}
+.sfSky canvas{display:block;width:100%;height:100%;touch-action:none;outline:none;cursor:crosshair}
+.sfPlay .sfReadout{position:absolute;inset:.6em .6em auto;display:flex;justify-content:space-between;pointer-events:none}
+.sfReadout span:not(:empty){background:#231a55b3;color:white;border-radius:2em;padding:.28em .72em;font-size:.9em;font-variant-numeric:tabular-nums}
+.sfReadout .sfCombo:not(:empty){background:#942046d9;color:#fff1a9}
+.sfGuide{
+ position:absolute;inset:28% 4% auto;padding:.92em .4em;background:#221a58d9;border-radius:1.35em;
+ pointer-events:none;color:#fffdc9;box-shadow:inset 0 .1em .08em #ffffff54,0 .24em #23124c55;
+}
+.sfGuide span,.sfGuide small{display:block;margin-top:.28em;color:white}
+.sfGuide small{font-size:.78em;opacity:.87}
+.sfPlay footer{justify-content:space-between;min-height:3.1em;font-size:.9em}
+.sfFever footer{background:linear-gradient(110deg,#b22567,#7e4193);color:#fff899}
+.sfFruit{display:flex;align-items:center;gap:.28em}
+.sfFruit img{width:1.75em;height:1.75em;object-fit:contain}
+.sfHold{position:absolute;inset:0;display:grid;place-items:center;background:#24135296}
+.sfHold>div{display:grid;justify-items:center;gap:.7em;width:min(89%,22em);padding:1.3em;border-radius:1.4em;background:#fffaea;color:#482161}
+.sfHold small{color:#7a511b}
+.sfHold .big{margin-top:.2em;margin-bottom:.25em}
+@media(max-width:364px){
+ .sfCourse{gap:.55em;padding:.6em}
+ .sfMenu .sfAir{width:5.75em;height:5.75em}
+ .sfMenu .sfBanner span:not(.sfStars){font-size:.8em}
+ .sfStars{font-size:.95em}
+}
+@media(orientation:landscape) and (max-height:610px){
+ #sheet .sheetBody:has(.sfPlay){
+  width:min(calc(94vw - var(--safeL) - var(--safeR)),calc(92dvh + 11em));
+  height:92dvh;font-size:clamp(12px,3.7dvh,16px)
+ }
+ .sfPlay{grid-template-columns:11em minmax(0,1fr);grid-template-rows:1fr auto}
+ .sfSky{grid-row:1/3;grid-column:2}
+ .sfPlay header,.sfPlay footer{flex-direction:column;justify-content:center;text-align:center;padding:.57em}
+ .sfPlay header{border-bottom:0}
+ .sfPlay .sfPoints{margin:0;text-align:center}
+ .sfHold>div{padding:.72em}
+ .sfGuide{inset:22% 5% auto;padding:.63em}
+ #sheet .sheetBody:has(.sfMenu){width:min(93vw,44em);font-size:clamp(12px,3.7dvh,15px);max-height:92dvh}
+ .sfMenu:not(.sfResult){display:grid;grid-template-columns:1fr 1.25fr;column-gap:1em;align-items:center;justify-items:center}
+ .sfMenu:not(.sfResult) h2{grid-column:1/-1}
+ .sfMenu .sfCourses{grid-column:2;grid-row:2/5;width:100%}
+ .sfCourse{padding:.33em .6em;min-height:4.1em;gap:.5em}
+ .sfMenu:not(.sfResult) p{margin:.15em auto .5em}
+ .sfMenu .sfBanner{margin:.5em auto}
+ .sfMenu .sfAir{height:5em;width:5em}
+ .sfResult{display:grid;grid-template-columns:1fr 1fr;gap:.4em .8em;align-items:center}
+ .sfResult h2{grid-column:1/-1}
+ .sfResult .sfBanner{grid-row:2/4;width:100%}
+ .sfResult p,.sfResult .big{margin:.2em auto}
+}
+.sfTrack{
+ position:absolute;left:28%;right:22%;top:1.14em;height:.48em;
+ box-shadow:inset 0 .13em #170e4461,0 .07em #ffffff73;background:#4935769c;border-radius:1em;pointer-events:none
+}
+.sfTrack>div{
+ width:100%;height:100%;border-radius:1em;
+ background:linear-gradient(#fff37c,#ff9527);transform:scaleX(0);transform-origin:left center;
+}
+.sfTrack i{
+ position:absolute;top:46%;transform:translate(-50%,-50%);font-style:normal;
+ color:#d4c6ed;text-shadow:0 .09em #442679,0 0 .14em #40265e;
+}
+.sfTrack i.sfLit{color:#ffea51;text-shadow:0 .09em #ae5528,0 0 .22em #ffff77}
+@media(prefers-reduced-motion:no-preference){
+ .sfTrack>div{transition:transform .23s}
+ .sfTrack i.sfLit{animation:sfLitStar .45s}
+ @keyframes sfLitStar{50%{transform:translate(-50%,-50%) scale(1.65) rotate(19deg)}}
+}

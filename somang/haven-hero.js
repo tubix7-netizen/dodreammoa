@@ -26,7 +26,7 @@
    document.body.append(stick);
 
    let x=50,y=64,face=1,row=ROW.rest,phase=0,path=[],done=null,pose=null,poseT=0,last=0,raf=0,idleT=0;
-   let joy=null,keys={},blockedT=0,tickT=0,camX=null;
+   let visitToken=0,joy=null,keys={},blockedT=0,tickT=0,camX=null;
    // Drumming: each tap on the map is a stroke; the sheet's mallets land on
    // cells 0 and 6, so a stroke plays half of the twelve-frame cycle.
    let drumming=false,strokeT=0,half=0,strokes=0,lastStroke=0;
@@ -152,6 +152,7 @@
 
    // ------------------------------------------------------------ actions
    function walkTo(px,py,then){
+     visitToken++;
      const k=region(px);if(!open(k))o.blocked?.(k);
      path=route({x:px,y:py});done=then||null;
      const end=path[path.length-1];
@@ -162,8 +163,14 @@
    // Walk up to something at (px,py) and stand just in front of it.
    function visit(px,py,then,greet){
      const spot=settle(px,py+3.5);
+     path=[];done=null;visitToken++;
+     mark.classList.remove('on');
      const go=()=>{
-       if(greet){face=px<x?-1:1;hello();setTimeout(()=>then&&then(),520)}
+       if(greet){
+         const token=visitToken;
+         face=px<x?-1:1;hello();
+         setTimeout(()=>{if(token===visitToken&&o.visible()&&!o.frozen())then?.()},520);
+       }
        else{hop();then&&then()}
      };
      if(dist({x,y},spot)<5){go();return}
@@ -208,7 +215,8 @@
      return {x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};
    }
    map.addEventListener('pointerdown',e=>{
-     if(o.frozen()||e.button>0)return;
+     if(joy||o.frozen()||e.button>0||e.isPrimary===false)return;
+     visitToken++;
      if(drumming&&!e.target.closest('button'))stroke();
      joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:0,vy:0,on:false,drum:drumming};
    });
@@ -235,14 +243,26 @@
        setTimeout(()=>map.removeEventListener('click',stop,true),0);
        return;
      }
-     if(e.type!=='pointerup'||e.target.closest('button')||was.drum)return;
+     if(e.type!=='pointerup'||!o.visible()||o.frozen()||e.target.closest('button')||was.drum)return;
      const p=mapPoint(e);
      // Tapping Dream herself says hello.
      if(Math.abs(p.x-x)<3.2&&p.y<y+1&&p.y>y-11){cheer();o.poke?.();return}
      walkTo(p.x,p.y);o.sound?.('tap');
    }
-   map.addEventListener('pointerup',release);
-   map.addEventListener('pointercancel',release);
+   // Keep ownership of the first contact. A release outside the map, app
+   // switch, or modal opening must never leave a movement vector latched.
+   addEventListener('pointerup',e=>{
+     if(map.contains(e.target))release(e);
+     else if(joy?.id===e.pointerId)cancelInput();
+   },true);
+   addEventListener('pointercancel',release,true);
+   map.addEventListener('lostpointercapture',e=>{
+     if(e.target===map&&joy?.on&&joy.id===e.pointerId)cancelInput();
+   });
+   function cancelInput(){
+     keys={};joy=null;stick.hidden=true;visitToken++;
+     done=null;path=[];mark.classList.remove('on');
+   }
    const KEYS={ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,w:1,a:1,s:1,d:1};
    addEventListener('keydown',e=>{
      if(drumming&&(e.key===' '||e.key==='Enter')&&o.visible()&&!o.frozen()){e.preventDefault();if(!e.repeat)stroke();return}
@@ -250,10 +270,12 @@
      keys[e.key]=true;e.preventDefault();wake();
    });
    addEventListener('keyup',e=>{if(KEYS[e.key])keys[e.key]=false});
-   addEventListener('blur',()=>{keys={}});
+   addEventListener('blur',cancelInput);
+   addEventListener('pagehide',cancelInput);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()});
 
    draw();frame(ROW.rest,0);wake();
-   return {walkTo,visit,hello,cheer,hop,heart,placeAt,drum,stroke,say,get drumming(){return drumming},get x(){return x},get y(){return y},stand:(px,py)=>settle(px,py+3.5)};
+   return {cancelInput,walkTo,visit,hello,cheer,hop,heart,placeAt,drum,stroke,say,get drumming(){return drumming},get x(){return x},get y(){return y},stand:(px,py)=>settle(px,py+3.5)};
  }
  globalThis.HavenHero={create};
 })();
