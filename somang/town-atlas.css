@@ -133,7 +133,8 @@
 .townAtlas header h2{overflow:hidden;text-overflow:ellipsis;font-size:1.12em}
 .townAtlas header button{margin-left:auto;flex:none;min-height:2.36em;border-radius:1.3em;background:linear-gradient(#fff4af,#ffc74e);
  padding:.28em .85em;font-size:.97em;color:#714115;box-shadow:0 .15em #b97729,0 .23em .22em #0946546e;font-weight:950}
-.taBook{grid-template-areas:"header" "short" "cards" "browse" "card";grid-template-columns:minmax(0,1fr)}
+.taBook{grid-template-areas:"header" "short" "cards" "card";grid-template-columns:minmax(0,1fr)}
+.taBook.taPaging{grid-template-areas:"header" "short" "cards" "browse" "card"}
 .taShort,.taBrowse{display:flex;align-items:center;justify-content:space-between;gap:.45em}
 .taShort{grid-area:short}
 .taShort button,.taBrowse button{background:#fffdfa;border:1px solid #e3bd82;box-shadow:0 .12em #d6a970;
@@ -171,8 +172,9 @@
  .townAtlas header button{font-size:.93em}
 }
 @media(min-width:755px) and (min-aspect-ratio:6/5), (min-width:540px) and (max-height:520px){
- .taBook{grid-template-areas:"header header" "short card" "cards card" "browse card";
+ .taBook{grid-template-areas:"header header" "short card" "cards card";
  grid-template-columns:minmax(0,1fr) minmax(15em,35%)}
+ .taBook.taPaging{grid-template-areas:"header header" "short card" "cards card" "browse card"}
  .taPostcard{display:flex;flex-flow:column;align-items:center;justify-content:center}
  .taChoice{flex-direction:column;text-align:center}
  .taChoice .taStamp{width:9em;aspect-ratio:1.36}
@@ -194,15 +196,40 @@
  .taTown .taStamp{width:23%}
  .taChoice .taStamp{width:6.8em}
 }
-.taAhead{display:flex;align-items:center;justify-content:center;gap:.7em;background:#f7eaca;
- border:1.5px dashed #d8ad69;color:#84602e;border-radius:.9em;text-align:left}
-.taAhead .taLock{width:1.28em;height:1.58em;color:#b47c37}
-.taAhead small,.taAhead b{display:block}
-.taHint{grid-area:short;margin:.5em .2em 0;align-self:center;text-align:left;text-wrap:balance;color:#704419;line-height:1.48}
-@media(min-width:755px) and (min-aspect-ratio:6/5), (min-width:540px) and (max-height:520px){
- .taBook:has(.taHint){grid-template-areas:"header header" "cards card" "short card";grid-template-rows:auto 1fr 1fr}
- .taBook:has(.taHint) .taGrid{align-self:end}
- .taBook .taHint{align-self:start;text-align:center}
+.taAhead{display:flex;align-items:center;justify-content:center;gap:.55em;background:#f7eaca;
+ border:1.5px dashed #d8ad69;color:#795021;border-radius:.9em;text-align:left;min-height:3.65em}
+.taAhead small,.taAhead b{display:block;font-weight:900}
+.taAhead .taFold{width:2.18em;height:2.1em;filter:none}
+.taLegacy{background:#ffea9a;border-style:solid;box-shadow:0 .14em #c59258}
+.taHint{grid-area:short;margin:.18em .2em 0;align-self:center;text-align:center;text-wrap:balance;
+ color:#704419;line-height:1.4;font-size:.94em;font-weight:800}
+.taTown span{flex:auto}
+.taTown.taShut:not([aria-pressed=true]){color:#6a5340;background:#f7efd9;border-color:#dac8a1;box-shadow:0 .14em #c8af8c}
+.taTown.taShut:not([aria-pressed=true]) small{color:#7b6353}
+.taTown.taShut:not([aria-pressed=true]) canvas{filter:saturate(.6)}
+.taTown small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taMeter{display:block;width:86%;height:.31em;margin-top:.34em;background:#dec79b;border-radius:.2em;overflow:hidden}
+.taMeter i{display:block;height:100%;background:#129292}
+.taTown[aria-pressed=true] .taMeter{background:#044b50}
+.taTown[aria-pressed=true] .taMeter i{background:#ffdc53}
+.taChoice p{line-height:1.45}
+.taChoice .taChapter{color:#694119;margin-bottom:.22em;font-size:.94em}
+#sheet .taPostcard .taDepart:disabled{opacity:1;background:#fffae6;color:#865225;box-shadow:0 .15em #d4ad6e;
+ font-size:.96em;text-shadow:none;line-height:1.28}
+@media(max-width:365px){
+ .taAhead{gap:.3em;font-size:.87em}
+ .taAhead .taFold{width:1.92em}
+ .taTown{min-height:4.28em}
+ .taTown .taStamp{width:31%}
+ .taChoice{gap:.56em}
+ .taChoice .taStamp{width:20%}
+ .taPostcard{padding:.54em}
+}
+@media(min-width:540px) and (max-height:520px){
+ .taTown .taStamp{max-width:4.6em}
+ .taAhead{min-height:3.2em}
+ .taChoice p{line-height:1.31}
+ .taPostcard{padding:.52em}
 }
 @media(min-width:720px) and (max-height:490px){
  #townAtlas{padding:.18em .74em .18em .34em;border-radius:1.6em}

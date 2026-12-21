@@ -266,7 +266,24 @@ globalThis.JourneyLand=(()=>{
      for(let j=0;j<7;j++)flower(vary(25),-7+vary(1.2),1+rand()*.7,j%2?'#fffde8':'#ff7951');
      if(!orchard)shine(7,-40,2.17)
    }
+   function moonReef(){
+     air(0,-9,49,9,'#27275e9c');
+     oval(0,-13,46,11,fade(0,-22,0,-2,'#3f3d93','#3070b4','#5bffec'));
+     oval(0,-15,42,8,'#89f7ff');oval(0,-15,39,7,'#2679bd');
+     for(const [x,y,w,h] of [[-25,-17,10,21],[25,-14,10,32],[13,-12,8,22],[-36,-12,6,12],[36,-12,6,15]]){
+       const d=x*.25;
+       poly(fade(x,y-h,x,y,'#f8e8ff','#ad98ff','#5558b6'),x-w,y,x-w+d,y-h*.65,x+d,y-h,x+w+d,y-h*.57,x+w,y);
+       poly('#5663ab',x+d,y-h,x+w+d,y-h*.57,x+w,y,x+1,y);
+       stroke('#def7ff',1.5,x-w,y,x-w+d,y-h*.65,x+d,y-h);
+     }
+     air(-4,-33,29,29,'#fff78c9c');
+     c.beginPath();c.arc(-4,-34,18,.48,Math.PI*1.58);
+     c.bezierCurveTo(-14,-39,-3,-23,12,-26);fill(fade(0,-52,0,-14,'#ffffd4','#ffe770','#ffae33'));
+     for(const [x,y,r] of [[-2,-12,9],[-3,-9,5],[1,-6,3]])oval(x,y,r,1,'#fff3bc');
+     for(const [x,y,r] of [[6,-41,5],[-27,-47,2],[26,-50,3],[-39,-20,2],[14,-27,2]])shine(x,y,r);
+   }
    switch(theme){
+     case 6:moonReef();break;
      case 1:crags();break;
      case 2:lagoon();break;
      case 3:terraces(true);break;

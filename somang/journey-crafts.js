@@ -1,8 +1,8 @@
-// Miniature landmarks from the five postcards beyond the dry well.
+// Miniature landmarks from the postcards beyond the dry well.
 // All coordinates are local to a 100-unit canvas, with a shared foot anchor.
 (() => {
  'use strict';
- const heights={stonegate:104,shell:101,parasol:107,apple:115,oven:112};
+ const heights={stonegate:104,shell:101,parasol:107,apple:115,oven:112,beacon:115};
  const TAU=2*Math.PI;
  function draw(c,kind,x,y,width,stage=1,night=false){
    const h=heights[kind];
@@ -268,7 +268,45 @@
      shape([7,90,[19,93,29,90],26,104,10,103],v(91,104,'#ffad3e','#b4502d'));
      line([8,91,29,91],'#ffe796',2.8)
    }
-   const paint={stonegate,shell:()=>local(2,3,.95,shell),parasol,apple,oven};
+   function beacon(){
+     const ink='#293a71',light='#fff9b4ff';
+     base(50,103,48);
+     // A tiny reef ringed by moonlit water.
+     dot(50,102,47,v(91,114,'#3691c5','#79fff1','#2c8cb7'),11);
+     dot(50,101,41,'#f6fff2',9);dot(50,100,39,'#455782',9);
+     for(const [x,y,r] of [[19,98,8],[27,93,11],[75,95,12],[85,99,7],[35,104,5],[69,103,6]]){
+       pearl(x,y,r,'#a79cd4','#514d86',r*.77)
+     }
+     // Stone taper and painted courses follow the curve of the tower.
+     shape([36,45,64,45,73,97,[51,107,27,97]],u(28,73,'#d2988e','#fffde8','#fff6d5','#aab2d7','#7875ab'),ink,1.6);
+     const red=u(28,72,'#b53952','#ff8766','#ff5b50','#cb2a4a','#742753');
+     for(const y of [51,77]){
+       const w=14+(y-45)*.166;
+       shape([50-w,y,[50,y+6,50+w,y],52+w,y+12,[50,y+20,48-w,y+12]],red)
+     }
+     dot(50,101,24,ink,4);door(50,103,.86);
+     for(const [x,y] of [[45,67],[56,54]]){
+       dot(x,y,4.8,ink);dot(x,y,3.7,'#f5a423ff');dot(x,y-.3,2.8,light)
+     }
+     // Lantern room, deck and rail.
+     shape([29,41,71,41,65,49,[50,54,35,49]],u(29,71,...teal),ink,1.5);
+     dot(50,41,22,ink,5);dot(50,39,22,'#ffd164',4);
+     shape([35,20,65,20,65,39,[50,43,35,39]],u(35,65,'#fb682cff','#ffcc43ff',light,'#ffcc43ff','#fb682cff'),ink,2);
+     for(const x of [36,42,58,64])line([x,21,x,39],ink,1.65);
+     for(const x of [29,35,42,50,58,65,71])line([x,34,x,40+3*Math.sin((x-29)*.075)],ink,1.4);
+     line([29,33,[50,40,71,33]],ink,2);line([29,32,[50,39,71,32]],'#ffc676',1.2);
+     shape([30,22,[34,14,50,9],[66,14,70,22],[50,27,30,22]],u(31,70,...teal),ink,1.6);
+     line([32,21,[50,25,68,21]],'#ffe198',1.5);line([41,20,[44,12,50,10]],'#edffff',1.6);
+     star(50,7,5.5);
+     plant(23,102,.94);plant(79,102,.77);
+     dot(76,96,8,ink);dot(76,96,7,'#fff7d6');dot(76,96,3.4,ink);
+     for(let i=0;i<4;i++)local(76,96,1,()=>line([3.5,0,7,0],'#ff5945',3),i*TAU/4+.7);
+     for(const x of [15,84])star(x,83+(x%2)*6,3.6);
+     glow(50,30,29,'#ffffc5ff','#ffab2748');
+     glow(50,30,49,'#fffbe6ff','#ffd66d66',.1);
+     dot(50,30,5.3,'#ffffeaff',7);
+   }
+   const paint={beacon,stonegate,shell:()=>local(2,3,.95,shell),parasol,apple,oven};
    paint[kind]();c.restore()
  }
  globalThis.JourneyCrafts={draw,heights}

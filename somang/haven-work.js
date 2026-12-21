@@ -469,7 +469,7 @@
    if(info){
      // Freeze the scene here. Collecting the reward advances the saved story
      // before this screen closes, and can reset the player's chosen reply.
-     task.scene=StoryMoments.at(info.n,info.branch);
+     task.scene=info.scene||StoryMoments.at(info.n,info.branch);
      $('work').classList.add('storyWork');
      $('siteName').innerHTML=opts.img(info.letter.face,'sceneFace',info.letter.name)+'<span>'+task.scene.title+'</span>';
    }else $('siteName').textContent=(stage.id%12+1)+'. '+stage.name;
@@ -667,14 +667,18 @@
    const home=page.querySelector('[data-work="home"]');
    const well=stars&&lesson.first&&!globalThis.Haven?.state?.places?.some(p=>p?.b==='well');
    const last=info.n===Campaign.length-1,star=info.n<Campaign.length&&(info.n+1)%180===0;
+   // The last shared meal also needs a handoff before the ending can start.
+   const next=stars&&opts.preview?.(info.n+1);
+   const gate=next?.gate;
    box.classList.add('storyTally');
    // Keep the reply and its consequence together, even in a small viewport.
    heading.textContent=scene.title;
    const speech=stars?letter.reply:moves===0?friendHint():scene.request;
-   heading.insertAdjacentHTML('afterend','<div class="islandReply">'+opts.img(letter.face)+
-     '<div><b>'+letter.name+'</b>'+speech+'</div></div>');
+   const face=stars&&letter.replyFace||letter.face,name=stars&&letter.replyName||letter.name;
+   heading.insertAdjacentHTML('afterend','<div class="islandReply">'+opts.img(face)+
+     '<div><b>'+name+'</b>'+speech+'</div></div>');
    if(stars){
-     if(scene.teaser)note.textContent=scene.teaser;else note.remove();
+     if(scene.teaser&&!gate)note.textContent=scene.teaser;else note.remove();
      if(star)heading.insertAdjacentHTML('beforebegin','<b class="volumeStar">★ '+Campaign.subjects[Math.floor(info.n/180)]+'의 별이 켜졌어요!</b>');
    }else{
      page.querySelector('.stars').remove();
@@ -688,17 +692,18 @@
    home.textContent=well?'마을에 우물 짓기':'마을로';
    if(stars&&last)home.remove();
    else actions.append(home);
-   const next=stars&&!last&&opts.preview?.(info.n+1);
-   if(next){
-     const from=next.arrival?'새로 온 편지 · '+next.island:'다음 편지';
+   if(gate){
+     page.insertAdjacentHTML('beforeend','<div class="nextLetter taskLetter">'+opts.img(gate.pic)+
+       '<div><b>마을 미션 · '+(gate.task+1)+'/8</b>'+gate.title+'</div></div>');
+   }else if(next){
+     const from=next.arrival?'다음 에피소드 · '+next.island:'다음 편지';
      const body=next.choice?'드림이의 답장에 따라 길이 달라져요.':
        next.request+'<strong>'+next.goal+'</strong>';
-     const icon=next.name===letter.name&&!next.arrival?next.art||'goods2':next.face;
+     const icon=next.name===name&&!next.arrival?next.art||'goods2':next.face;
      page.insertAdjacentHTML('beforeend','<div class="nextLetter">'+opts.img(icon)+
        '<div><b>'+from+' · '+next.name+'</b>'+body+'</div></div>');
    }
-   if(next?.arrival)home.textContent='여기 더 머물기';
-   const go=next?(next.choice?'답장 고르기':next.arrival?next.island+' 가기':'다음 퍼즐 바로 시작'):scene.next;
+   const go=gate?gate.title:next?(next.choice?'답장 고르기':next.arrival?'다음 에피소드':'다음 퍼즐 바로 시작'):scene.next;
    actions.insertAdjacentHTML('beforeend',stars?
      '<button class="big berry" data-work="next">'+go+' ›</button>':
      '<button class="big blue" data-work="retry">다시 도와주기</button>');

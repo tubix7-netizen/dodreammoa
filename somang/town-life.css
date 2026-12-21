@@ -26,3 +26,36 @@
   #walkers .walker,#visits .mkVisitor,#map .townBird{transition:none}
   #map .townBird svg,#map .townBird .townWing,#walkers .walker>.sprite,#visits .mkVisitor>.sprite{animation:none!important}
 }
+/* One street conversation, anchored to the pair rather than the HUD. */
+#map .ltBubble{
+  position:absolute;z-index:1010;transform:translate(-50%,-100%);pointer-events:auto;
+  display:flex;align-items:center;gap:.36em;padding:.36em .76em .4em .46em;
+  color:#61391f;background:#fffef3;border:2px solid #995528;border-radius:1.5em;
+  font-size:clamp(12px,1.65dvh,16px);white-space:nowrap;font-weight:900;
+  box-shadow:0 3px 0 #82452544
+}
+#map.dancing .ltBubble{display:none}
+.ltBubble b{display:grid;place-items:center;color:white;background:#ee657e;border-radius:100%;width:1.6em;height:1.6em}
+.ltBubble:after{content:"";position:absolute;top:100%;left:68%;margin-top:-.32em;height:.55em;width:.55em;border:solid #995528;border-width:0 2px 2px 0;transform:rotate(45deg);background:#fffef3}
+.ltBubble.ltLeft:after{left:26%}
+.ltBubble:active{filter:brightness(.93)}
+.ltTalk{text-align:center;color:#57331b}
+.ltTalk small{color:#996233;font-weight:800}
+.ltLine{display:flex;align-items:center;gap:.55em;text-align:left;margin:.62em 0}
+.ltLine:nth-of-type(even){flex-direction:row-reverse}
+.ltLine span{width:3.45em;flex:none;display:grid;justify-items:center;gap:.1em}
+.ltLine b{font-size:.8em}
+.ltLine .ltFace{width:3.15em;aspect-ratio:1;object-fit:contain;animation:none}
+.ltLine:nth-of-type(even) .sprite{transform:scaleX(-1)}
+.ltLine p{background:white;padding:.76em .9em;border-radius:.3em 1.1em 1.1em 1.1em;box-shadow:0 2px 0 #70400921;font-size:.96em;font-weight:700;margin:0;word-break:keep-all;line-height:1.42}
+.ltLine:nth-of-type(even) p{border-radius:1.1em .3em 1.1em 1.1em;background:#dbf3eb;color:#275342}
+.ltTalk footer{display:flex;gap:.55em;align-items:center;justify-content:center;margin-top:1.1em}
+.ltTalk footer b{font-size:.82em}
+.ltTalk footer .mini{font-size:1.3em;width:2em;height:2em;justify-content:center}
+.ltTalk footer .big{margin:0;min-width:0;min-height:2.62em}
+@media(max-height:490px){
+ .ltLine{margin:.25em 0}
+ .ltLine .ltFace{width:2.25em}
+ .ltLine p{padding:.46em .74em}
+ .ltTalk footer{margin-top:.6em}
+}

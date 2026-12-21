@@ -1,0 +1,35 @@
+/* Keep the chapter and the journal together above the current conversation. */
+.letterChapter{
+ display:flex;align-items:center;justify-content:space-between;gap:.6em;
+ text-align:left;line-height:1.45;letter-spacing:-.02em;
+ padding-bottom:.6em;margin:0 0 .7em;border-bottom:1px dashed #d5af78
+}
+.letterChapter b,.letterChapter span{display:block;font-size:max(13px,.88em);overflow-wrap:anywhere}
+.letterChapter b{color:#754486;font-weight:950}
+.letterChapter span{color:#704324;margin-top:.08em}
+.letterChapter button{
+ flex:none;padding:.45em .72em;border-radius:.9em;font-size:max(13px,.85em);
+ min-height:40px;font-weight:900;color:#58307c;background:#f3ebff;
+ box-shadow:inset 0 0 0 1px #cfb5e9,0 .14em #b89ed1
+}
+.letterChapter button:active{transform:translateY(1px)}
+.stampRead article strong{display:inline-block;color:#a23d5b;font-weight:950;margin-right:.22em}
+.stampRead article small{display:block;font-size:.94em;line-height:1.5}
+.stampRead article small strong{color:#574089}
+.stampRead .oldLetters{margin:.9em 0;border-radius:1em;background:#fffaf3;padding:.1em .7em}
+.oldLetters summary{cursor:pointer;min-height:40px;color:#744878;padding:.72em .1em}
+.oldLetters article:last-child{border:0}
+.storyTally .nextLetter.taskLetter{background:#fff1cc;color:#713917;border:1px solid #e9ba74}
+.storyTally .taskLetter b{color:#8e4c1b}
+@media(orientation:landscape) and (max-height:620px){
+ .parcelLetter .letterChapter{margin-right:2.65em;margin-bottom:.36em;padding-bottom:.36em}
+ .parcelLetter .letterChapter~.storyRecall,.parcelLetter .letterChapter~.postMessage{margin-right:0}
+}
+@media(max-width:359px){
+ .letterChapter{gap:.3em}
+ .letterChapter button{padding-inline:.48em}
+}
+#sheet .sideVoice{display:flex;align-items:center;gap:.48em;background:#e0f4f2;border-radius:1.15em;padding:.42em .75em;margin:0 auto .47em;text-align:left;line-height:1.36;font-size:.9em;color:#2c514c;font-weight:650;word-break:keep-all}
+#sheet .sideVoice img{width:2.8em;height:2.6em;object-fit:contain;flex-shrink:0}
+#sheet .sideVoice b{margin-right:.26em;color:#086d70;font-weight:950}
+.stampRead .sideVoice{margin-top:.42em!important}

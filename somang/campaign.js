@@ -1,6 +1,8 @@
 // Each of the six books contains 36 addresses with five original letters each.
 // The 3rd–5th letters include alternate passages for the two player replies.
 globalThis.SomangVolumes=[];
+globalThis.TownScripts=[];
+globalThis.SideNotes={};
 (() => {
  'use strict';
  const length=1080;

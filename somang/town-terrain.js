@@ -28,7 +28,7 @@ globalThis.TownTerrain=(()=>{
    ['#de9c3a','#f6cd62','#f6e177','#b5b73c','#b86f33','#ffe797','#c588278c'],
    ['#72af92','#96d69d','#a5d5a6','#8ab6a2','#b6798d','#ffd9c9','#c47ea379']
  ];
- let build,letter,ground,scene=[],key='',seed=0,stage,season,night,chapter,theme,colors,camProps=[],state;
+ let build,letter,ground,scene=[],key='',seed=0,stage,season,night,chapter,theme,colors,camProps=[],state,starlit,honored;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rand()*a.length)];
  const make=(w,h)=>{let el=document.createElement('canvas');el.width=w;el.height=h;return el};
@@ -74,13 +74,13 @@ globalThis.TownTerrain=(()=>{
      oval(x,y,r*.4,r*.4,'#ffb13b');oval(x,y-r*.18,r*.23,r*.2,'#fff7bb')
    }
    const dry=stage===1,fall=season===2;
-   const pal=landPalette[theme],grass=chapter&&theme?pal.slice(0,4):dry?['#c3ad65','#dfc57a','#f1d791','#cbb875']:fall?['#b4be55','#d6d059','#ecd076','#c1a74e']:
+   const pal=starlit?['#594d98','#648cbd','#6da5b5','#48578e','#7966a3','#f5c3ac','#5949915c']:landPalette[theme],grass=chapter&&theme?pal.slice(0,4):dry?['#c3ad65','#dfc57a','#f1d791','#cbb875']:fall?['#b4be55','#d6d059','#ecd076','#c1a74e']:
     season===1?['#76bd57','#a5da64','#a1df6d','#77ba56']:['#8bbc59','#b7d966','#c5df70','#93ce63'];
    c.fillStyle=tint(0,H,...grass);c.fillRect(0,0,W,H);
    // Patches of grass and sand, with flecks of fallen petals and clover.
    for(let i=0;i<880;i++){
      const x=rand()*W,y=rand()*H;
-     soft(x,y,52+rand()*184,pick(chapter&&theme?[pal[6],pal[6],'#fffab264','#ffdac75c']:dry?['#995d2541','#fff1bb85','#a0b74f9c','#de9d515b']:['#4e972e6f','#6fb34180','#fff97f91','#ffe1915c']),.48+rand()*.39)
+     soft(x,y,52+rand()*184,pick(starlit?[pal[6],'#5e89ab5c','#5dccc454','#bc86d95c']:chapter&&theme?[pal[6],pal[6],'#fffab264','#ffdac75c']:dry?['#995d2541','#fff1bb85','#a0b74f9c','#de9d515b']:['#4e972e6f','#6fb34180','#fff97f91','#ffe1915c']),.48+rand()*.39)
    }
    // Fine stippling is one tile. Large patches, clover and flower clusters
    // are scattered independently over the full area.
@@ -147,14 +147,14 @@ globalThis.TownTerrain=(()=>{
      for(const {path,w} of tracks.slice(0,roads.length)){
        c.save();
        c.setLineDash(theme===1?[16,3]:[12,3]);c.lineCap='butt';
-       stroke(path,theme===1?'#aaa0bc99':'#c88444a3',w*.68);
+       stroke(path,theme===1?'#aaa0bc99':starlit?'#805692a3':'#c88444a3',w*.68);
        if(theme===1){c.lineDashOffset=9;stroke(path,'#f3ece8ad',w*.31)}
-       else stroke(path,'#ffda96',w*.59);
+       else stroke(path,starlit?'#f7d2b1':'#ffda96',w*.59);
        c.restore()
      }
    }
    // Worn terracotta inlays around the old village spring.
-   const tileColors=[
+   const tileColors=starlit?['#7090ce','#8ac4e0','#afbcee','#8c93d5','#7fd6d6']:[
      ['#f4c284','#fcd59a','#fddea2','#f8cc86','#ffd493'],['#beb7ce','#d2c9de','#e8ddeb','#c7c5df','#dad9ed'],
      ['#85dcd7','#b6ebda','#caefe1','#94dfe1','#c0f4e8'],['#ffc78f','#ffe1be','#ffcf9c','#f7ac80','#fff2bd'],
      ['#ffe77f','#ffd572','#ffe9a6','#ffdb85','#fff0a1'],['#ffbdc0','#ffdbcd','#ffefe4','#ffd5d6','#ffc6d1']
@@ -178,7 +178,9 @@ globalThis.TownTerrain=(()=>{
      for(let i=0;i<8&&theme&&r>100;i++){
        c.save();c.rotate(Math.PI*i/4);c.translate(0,r*.744);
        oval(0,0,18,18,colors[0]);oval(0,-1,16,16,'#fff6d8');
-       if(theme===1){
+       if(starlit){
+         oval(0,0,14,14,'#364289');rosette(0,0,12,5,'#ffc748');rosette(0,-2,9,5,'#fff4ae')
+       }else if(theme===1){
          oval(0,3,8,6,'#9572ac');
          for(let k=-1;k<=1;k++)oval(7*k,-6+3*Math.abs(k),3,4,'#9572ac',k*.52)
        }else if(theme===2){
@@ -227,7 +229,7 @@ globalThis.TownTerrain=(()=>{
    // A little cliff at the delta. Only its lower lip lies past the footpaths.
    const sea=new Path2D();sea.moveTo(-10,H+8);for(let x=-10;x<W+21;x+=10)sea.lineTo(x,1460+Math.sin(x/79)*6+Math.sin(x/27)*3);
    sea.lineTo(W+20,H+10);sea.closePath();
-   stroke(sea,'#9e7244',23);stroke(sea,'#e7b56a',16);stroke(sea,'#ffdf91',7);fill(sea,'#4ec8d3');
+   stroke(sea,'#9e7244',23);stroke(sea,'#e7b56a',16);stroke(sea,'#ffdf91',7);fill(sea,starlit?'#3747a1':'#4ec8d3');
    function stream(side){
      const coords=[];for(let j=-2;j<=102;j+=.5)coords.push(bank(j)[side].map(v=>v*X).concat(j*Y));
      const p=new Path2D();for(const a of coords)p.lineTo(a[0],a[2]);for(const a of [...coords].reverse())p.lineTo(a[1],a[2]);p.closePath();
@@ -236,7 +238,7 @@ globalThis.TownTerrain=(()=>{
      const water=[['#3799bd','#5cd8d9','#3fb7d1','#55d4d6','#4ec8d3'],['#6265a5','#7e9de3','#82b5e2','#8595da'],
        ['#2385cb','#26bdec','#4de7d5','#168bd0'],['#578e70','#7fd488','#59b391','#54a5a2'],
        ['#38afb4','#8ad7bc','#48aeb3','#56caca'],['#618bc2','#8bd2ed','#8d94e4','#688dcf']];
-     fill(p,tint(0,H,...water[theme]));
+     fill(p,starlit?tint(0,H,'#202c80','#2856b5','#297fc7','#433f9a','#3747a1'):tint(0,H,...water[theme]));
      for(const [w,m] of [[76,'#56ffdd35'],[43,'#aaf8d95e'],[23,'#aef1e2a0'],[12,'#f9ffecd1'],[7,'#539e968c']])stroke(p,m,w);
      for(let i=0;i<685;i++){
        const y=rand()*100,[l,r]=bank(y)[side],x=(l+rand()*(r-l))*X;
@@ -245,6 +247,20 @@ globalThis.TownTerrain=(()=>{
      for(let i=0;i<89;i++){
        const y=rand()*100,[l,r]=bank(y)[side],x=(l+rand()*(r-l))*X;
        rosette(x,y*Y,rand()*7+1.8,4,'#fffedcb8')
+     }
+     if(starlit){
+       // Chart the constellations in the current, staying between the banks.
+       for(let j=0;j<7;j++){
+         let previous;
+         for(let k=0;k<6;k++){
+           const y=1+j*14+k*1.85,[l,r]=bank(y)[side];
+           const a=(l+(r-l)*(.5+.25*Math.sin(2*k+j+(side==='e'?4:0))))*X,b=y*Y;
+           if(previous)line(...previous,a,b,'#b0ecffe6',1.75);
+           previous=[a,b];
+           soft(a,b,27,'#fff080c9');
+           rosette(a,b,8+(k%3)*2,4,'#fff797');oval(a,b,3,3,'#fff')
+         }
+       }
      }
      c.restore();
      for(let i=0;i<30;i++){
@@ -362,7 +378,7 @@ globalThis.TownTerrain=(()=>{
      const [a,b]=pt(x,y);oval(a,b,13,6,'#71503875');box(a-5,b-48,10,48,3,'#864837');box(a-3,b-45,4,42,2,'#f6be65');
      box(a-11,b-70,22,26,6,'#984434');box(a-8,b-68,16,21,5,'#ffdb65');box(a-5,b-65,9,13,4,'#fffdcf');
      oval(a,b-69,15,6,colors[0]);oval(a,b-73,8,6,colors[2]);oval(a,b-79,4,4,'#fff18b');
-     if(night)soft(a,b-52,69,'#ffdc67e8')
+     if(night||starlit)soft(a,b-52,69,'#ffdc67e8')
    }
    seed=9538;
    // Seasonal wild hedges form the frame without fences across the lanes.
@@ -437,14 +453,14 @@ globalThis.TownTerrain=(()=>{
      clusters.forEach(([x,y,w],i)=>{
        const [a,b]=pt(x,y),[l,h]=Object.values(bank(b/Y));
        if((a/X+w*.32>l[0]&&a/X-w*.32<l[1])||(a/X+w*.32>h[0]&&a/X-w*.32<h[1]))return;
-       JourneyLand.draw(c,theme,a,b,w*X,chapter*101+i,night)
+       JourneyLand.draw(c,starlit?6:theme,a,b,w*X,chapter*101+i,night)
      })
    }
    for(const plant of cache.values())plant.width=0;
    tile.width=0;
    // At dusk the field is cool and the lanterns light the way home.
-   if(night){
-     c.fillStyle='#332d80a6';c.fillRect(0,0,W,H);
+   if(night||starlit){
+     c.fillStyle=night?'#332d80a6':'#432c772f';c.fillRect(0,0,W,H);
      for(const p of props)soft(p.x*X,p.y*Y,170,'#ffe5ac9c',.68);
      for(const p of places)if(p.big)soft(p.x*X,p.y*Y,118,'#ffe5ac5d',.77);
      for(let i=0;i<70;i++){
@@ -482,7 +498,7 @@ globalThis.TownTerrain=(()=>{
      const art=make(238,Math.ceil(229*height+9));
      const c=art.getContext('2d');
      if(tree){
-       if(patch)JourneyLand.draw(c,theme,119,art.height-4,229,i+chapter*83,night);
+       if(patch)JourneyLand.draw(c,starlit?6:theme,119,art.height-4,229,i+chapter*83,night);
        else TownGroves.draw(c,kind,119,art.height-4,229,stage,season,i);
        if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#1b24699c';c.fillRect(0,0,art.width,art.height)}
      }else crafts.draw(c,kind,119,art.height-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
@@ -497,23 +513,31 @@ globalThis.TownTerrain=(()=>{
        const sign=document.createElement('button');
        sign.type='button';sign.className='springSign';sign.dataset.act='townSpring';
        sign.dataset.x=x;sign.dataset.y=y;
-       sign.setAttribute('aria-label','광장 · '+letter.island+' 편지');
+       sign.setAttribute('aria-label','광장 · '+letter.name+' 편지');
        prop.append(sign)
      }
      root.append(prop);scene.push({art,x,y,w});camProps.push({el:prop,x,y,w,h:w*height*2})
    });
    const tag=document.createElement('button'),seal=document.createElement('img');
-   tag.className='letterGate';tag.type='button';tag.dataset.act='townSpring';
+   tag.className=honored?'letterGate honored':'letterGate';tag.type='button';tag.dataset.act='townSpring';
    const pos=at(50,43.4),gate=figures.find(p=>p.gate);
    // Keep the whole letter sign just above the highest point of the roof.
    const roof=(JourneyCrafts.heights[icon]||TownCrafts.heights[icon])/100;
-   pos.y=Math.min(pos.y,gate.y-gate.w*2*roof-.35);
+   if(starlit)pos.x=gate.x;
+   pos.y=Math.min(pos.y,gate.y-gate.w*2*roof-.35)-(honored?1.5:0);
    tag.dataset.x=pos.x;tag.dataset.y=pos.y;
    tag.style.left=pos.x+'%';tag.style.top=pos.y+'%';tag.style.zIndex=Math.round(gate.y*10);
    tag.style.setProperty('--trim',awning[2]);
    seal.src=artUrl(letter.stamp);seal.alt='';
-   tag.append(seal,letter.island);
-   tag.setAttribute('aria-label',letter.island+' 편지 읽기');
+   tag.append(seal,letter.name);
+   tag.setAttribute('aria-label',letter.name+' 편지 읽기'+(honored?' · 마을 임무 모두 완료':''));
+   if(honored){
+     tag.title=letter.name+'의 기념 별 · 마을 임무 모두 완료';
+     const award=document.createElement('span');
+     award.className='townStars';award.setAttribute('aria-hidden','true');
+     for(let i=0;i<7;i++)award.append(document.createElement('i'));
+     tag.append(award)
+   }
    root.append(tag);camProps.push({el:tag,...pos,w:7,h:5})
  }
  function preview(canvas){
@@ -535,11 +559,12 @@ globalThis.TownTerrain=(()=>{
  function render(S,atFestival,canBuild,artUrl){
    state=S;
    const page=TownPlan.page,lv=S.level,sn=atFestival?S.festival.season:0;
-   const next=[page,lv,sn,canBuild,S.places.map((p,i)=>p&&places[i].big?1:0).join('')].join(':');
+   const finished=page<7&&typeof Seven!=='undefined'&&Seven?.progress?.(S,page)?.done===8;
+   const next=[page,lv,sn,canBuild,finished,S.places.map((p,i)=>p&&places[i].big?1:0).join('')].join(':');
    if(key===next)return;
    key=next;stage=lv;season=sn;night=sn===3;chapter=page;
-   build=canBuild;letter=Campaign.read(page,0,0);
-   theme=TownJourney.summary(page).theme;colors=motifs[theme];
+   build=canBuild;letter=TownJourney.summary(page);starlit=page===6;honored=finished;
+   theme=letter.theme;colors=starlit?['#e5789c','#ffe28b','#79f2ed','#8273db']:motifs[theme];
    seed=247128+page*113;
    const land=document.getElementById('land');
    if(!ground){ground=make(W,H);land.replaceChildren(ground)}

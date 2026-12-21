@@ -18,16 +18,17 @@
     const {w,e}=TownPlan.bank(y);
     return x<w[1]?4:x>e[0]?6:1
   }
-  const chapterNo=page=>page<216?(page+1)+'장':'무한 '+(page-215);
+  const chapterNo=page=>page<7?(page+1)+'장':'옛 마을 '+(page+1);
   function chapter(S){
     const page=TownJourney.current(S);
     return chapterNo(page)+' · '+TownJourney.info(S,page).name
   }
-  // Six ink palettes for the little cut-paper landscapes on the travel cards.
+  // Seven ink palettes for the little cut-paper landscapes on the travel cards.
   const ink=[
     ['#ffde99','#ceb45a','#8d9b3c','#cdde71'],['#dac9fa','#a187cd','#625ea6','#c0b4ed'],
     ['#adf0ff','#57c2c6','#188fb2','#ffe5a1'],['#c4f2e3','#8cbe59','#39896a','#b8de62'],
-    ['#ffe095','#de9d58','#a8564f','#efb557'],['#ffd7e3','#da95c1','#aa67a2','#f3afbd']
+    ['#ffe095','#de9d58','#a8564f','#efb557'],['#ffd7e3','#da95c1','#aa67a2','#f3afbd'],
+    ['#8babe9','#5c75bb','#294679','#61bbbe']
   ];
   function paintStamps(root){
     for(const canvas of root.querySelectorAll('canvas[data-craft]')){
@@ -37,8 +38,8 @@
     }
   }
   function stamp(t,img,large=false){
-    const [sky,far,near,hill]=ink[t.theme];
-    const pic=t.page<6||large?'<canvas width="184" height="184" data-craft="'+t.icon+'"></canvas>':img(t.stamp);
+    const [sky,far,near,hill]=ink[t.page===6?6:t.theme];
+    const pic=(t.page<7||large)&&(t.icon==='fountain'||JourneyCrafts.heights[t.icon])?'<canvas width="184" height="184" data-craft="'+t.icon+'"></canvas>':img(t.stamp);
     return '<div aria-hidden="true" class="taStamp"><svg viewBox="0 0 112 80" preserveAspectRatio="none">'+
       '<path fill="'+sky+'" d="M0 0H112V80H0z"/><circle cx="88" cy="18" r="10" fill="#fff8bd"/>'+
       '<path fill="#fff" opacity=".85" d="M5 19q1-6 7-5 5-12 14-2 9-2 10 7zm70 11q2-6 9-5 4-10 13-2 7-1 10 7z"/>'+
@@ -72,85 +73,98 @@
       button.querySelector('small').textContent=label;
     }
     function passport(){
-      const here=TownJourney.current(S),last=TownJourney.latest(S),size=6;
-      const info=i=>TownJourney.info(S,i);
-      let selected=here,first=-1;
-      const quick=(cls,label)=>'<button class="'+cls+'">'+label+'</button>';
+      const here=TownJourney.current(S),last=TownJourney.latest(S),size=5;
+      const story=Seven.names.map((_,i)=>i),saved=TownJourney.legacy(S);
+      const archive=saved.filter(n=>n>=story.length);
+      const unlocked=story.filter(n=>n<=last||saved.includes(n)).concat(archive);
+      const progress=story.map(n=>Seven.progress(S,n));
+      const total=progress.reduce((sum,t)=>sum+t.total,0);
+      const wins=progress.reduce((sum,t)=>sum+t.wins,0);
+      let selected=here,first=null;
       sheet('<section class="townAtlas taBook"><header>'+fold+'<h2 id="sheetTitle">마을 여행</h2>'+
         '<button class="taLocal">‹ 마을 지도</button></header>'+
-        '<nav class="taShort" aria-label="마을 바로 찾기">'+quick('taEarlier','‹ 이전 마을')+
-        quick('taCurrent','내 위치')+quick('taLatest','최신 마을 ›')+'</nav>'+
+        (unlocked.length===1?'<p class="taHint">퍼즐과 마을 미션을 모두 마치면 다음 마을이 열려요.</p>':
+        '<nav class="taShort" aria-label="마을 바로 찾기"><button class="taEarlier">‹ 이전 마을</button>'+
+        '<button class="taCurrent">내 위치</button><button class="taLatest">최신 마을 ›</button></nav>')+
         '<div class="taGrid"></div>'+
-        '<nav class="taBrowse" aria-label="여행책 넘기기"><button class="taPrev" aria-label="앞쪽 마을">‹</button>'+
-        '<label><span></span><select aria-label="마을 범위 선택"></select></label>'+
+        '<nav class="taBrowse" aria-label="옛 마을 목록 넘기기" hidden><button class="taPrev" aria-label="앞쪽 마을">‹</button>'+
+        '<label><span></span><select aria-label="옛 마을 범위 선택"></select></label>'+
         '<button class="taNext" aria-label="뒤쪽 마을">›</button></nav>'+
         '<div class="taPostcard"><div class="taChoice" aria-live="polite"></div>'+
         '<button class="taDepart big green"></button></div></section>');
       const book=document.querySelector('.taBook'),get=q=>book.querySelector(q),grid=get('.taGrid'),ranges=get('select');
-      if(!last){
-        get('.taShort').outerHTML='<p class="taHint">편지 다섯 통을 전하면 새 마을이 열려요. 이곳에도 언제든 다시 올 수 있어요.</p>';
-        get('.taBrowse').hidden=true;
+      const range=i=>'별책 '+(1+i/size)+' / '+Math.ceil(archive.length/size)+'쪽';
+      const number=(a,b)=>a+' / '+b;
+      function townCard(p){
+        const t=TownJourney.info(S,p),pr=progress[p],shut=!unlocked.includes(p);
+        const tag=shut?' · 잠김':p===here?' · 여기':p===last?' · 최신':p>last&&pr?' · 재방문':'';
+        const meter=pr&&!shut?'<span class="taMeter"><i style="width:'+100*pr.wins/pr.total+'%"></i></span>':'';
+        return '<button data-page="'+p+'" class="taTown'+(shut?' taShut':'')+'">'+stamp(t,img)+
+          '<span><small>'+(shut?lock+' ':'')+chapterNo(p)+tag+'</small><b>'+t.name+'</b>'+meter+'</span></button>'
       }
-      const range=i=>chapterNo(i)+(last>i?' ~ '+chapterNo(Math.min(last,i+size-1)):'');
-      // After the main story the number of islands has no upper bound.
-      function showRanges(from){
-        const end=last-last%size;
-        const start=Math.max(0,Math.min(end-size*100,from-size*50));
-        ranges.replaceChildren();
-        if(start)ranges.add(new Option(range(0),0));
-        const until=Math.min(end,start+size*100);
-        for(let n=start;n<=until;n+=size)ranges.add(new Option(range(n),n));
-        if(until<end)ranges.add(new Option(range(end),end));
-        ranges.value=from
+      // Old saves can contain isolated addresses, so page through actual visits only.
+      function showPages(from){
+        first=from;
+        const old=first>=0,more=old&&archive.length>size;
+        const pages=old?archive.slice(first,first+size):story;
+        book.classList.toggle('taPaging',more);
+        get('#sheetTitle').textContent=old?'별책 · 옛 마을':'마을 여행';
+        let cards=pages.map(townCard).join('');
+        if(archive.length)cards+='<button class="taAhead taLegacy">'+fold+'<span><small>'+
+          (old?'마을 여행':'별책 · '+archive.length+'곳')+'</small><b>'+(old?'일곱 마을 ‹':'옛 마을 ›')+'</b></span></button>';
+        else cards+='<div class="taAhead">'+fold+'<span><small>일곱 마을의 퍼즐</small><b>'+number(wins,total)+'</b></span></div>';
+        grid.innerHTML=cards;
+        paintStamps(grid);
+        get('.taBrowse').hidden=!more;
+        if(more){
+          if(!ranges.length)for(let i=0;i<archive.length;i+=size)ranges.add(new Option(range(i),i));
+          ranges.value=first;
+          get('.taBrowse label span').textContent=range(first)+' ▾';
+          get('.taPrev').disabled=!first;
+          get('.taNext').disabled=first+size>=archive.length;
+        }
       }
       function choose(n){
-        if(n<0||n>last)return;
+        const old=archive.indexOf(n);
+        if(!story.includes(n)&&old<0)return;
         selected=n;
-        const from=Math.floor(n/size)*size;
-        if(first!==from){
-          first=from;
-          let cards='';
-          for(let p=first;p<=Math.min(last,first+size-1);p++){
-            const t=info(p);
-            cards+='<button data-page="'+p+'" class="taTown">'+stamp(t,img)+
-              '<span><small>'+chapterNo(p)+(p===here?' · 여기':p===last?' · 최신':!t.visited?' · 처음':'')+
-              '</small><b>'+t.name+'</b></span></button>'
-          }
-          if(last+1<first+size){
-            const final=S.post.cleared===Campaign.length&&!S.post.ending;
-            cards+='<div class="taAhead">'+lock+'<span><small>다음 마을</small><b>'+
-              (final?'마지막 편지 읽기':'편지 '+(S.post.cleared%5)+' / 5통')+'</b></span></div>'
-          }
-          grid.innerHTML=cards;paintStamps(grid);
-          showRanges(first);
-          ranges.disabled=last<size;
-          get('.taBrowse label span').textContent=range(first)+(last<size?'':' ▾');
-          get('.taPrev').disabled=!first;
-          get('.taNext').disabled=first+size>last
+        const from=old<0?-1:Math.floor(old/size)*size;
+        if(first!==from)showPages(from);
+        if(get('.taEarlier'))get('.taEarlier').disabled=!n;
+        for(const el of grid.querySelectorAll('[data-page]'))el.setAttribute('aria-pressed',+el.dataset.page===n);
+        const t=TownJourney.info(S,n),pr=progress[n],shut=!unlocked.includes(n);
+        const place=chapterNo(n)+' · '+t.region;
+        let detail='';
+        if(pr){
+          const current=Seven.where(Seven.bounds[n]+Math.min(pr.wins,pr.total-1));
+          detail='<p class="taChapter">챕터 '+(current.chapter+1)+' · '+current.chapterName+'</p>'+
+            '<p>퍼즐 '+number(pr.wins,pr.total)+' · 미션 '+number(pr.done,pr.tasks)+'</p>';
         }
-        if(last)get('.taEarlier').disabled=selected===0;
-        for(const el of grid.querySelectorAll('button'))el.setAttribute('aria-pressed',+el.dataset.page===n);
-        const t=info(n);
-        get('.taChoice').innerHTML=stamp(t,img,true)+'<div><small>'+chapterNo(n)+' · '+t.region+'</small>'+
-          '<strong>'+t.name+'</strong><p>마을 '+t.level+'단계 · 건물과 장식 '+t.built+'개 · 이웃 '+t.neighbors+'명</p></div>';
+        if(!shut)detail+='<p>'+t.level+'단계 · 시설 '+t.built+'개 · 이웃 '+t.neighbors+'명</p>';
+        get('.taChoice').innerHTML=stamp(t,img,true)+'<div><small>'+place+(n>last&&!shut?' · 이전에 방문':'')+
+          '</small><strong>'+t.name+'</strong>'+detail+'</div>';
         paintStamps(get('.taChoice'));
         const go=get('.taDepart');
-        go.textContent=n===here?'이 마을 지도 보기':t.visited?'다시 찾아가기 ›':'이 마을로 떠나기 ›';
+        go.disabled=shut;
+        go.textContent=shut?(n+'장 퍼즐과 미션 완료 후 열려요'):n===here?'이 마을 지도 보기':t.visited?'다시 찾아가기 ›':'이 마을로 떠나기 ›';
       }
       grid.onclick=e=>{
         const el=e.target.closest('[data-page]');
-        if(el)choose(+el.dataset.page)
+        if(el)choose(+el.dataset.page);
+        else if(e.target.closest('.taLegacy'))choose(first<0?archive[0]:last)
       };
-      if(last){
-        get('.taEarlier').onclick=()=>choose(selected-1);
+      if(get('.taEarlier')){
+        get('.taEarlier').onclick=()=>choose(unlocked.filter(p=>p<selected).pop());
         get('.taCurrent').onclick=()=>choose(here);
         get('.taLatest').onclick=()=>choose(last);
       }
-      get('.taPrev').onclick=()=>choose(first-size);
-      get('.taNext').onclick=()=>choose(first+size);
-      ranges.onchange=()=>choose(+ranges.value);
+      get('.taPrev').onclick=()=>choose(archive[first-size]);
+      get('.taNext').onclick=()=>choose(archive[first+size]);
+      ranges.onchange=()=>choose(archive[+ranges.value]);
       get('.taLocal').onclick=open;
-      get('.taDepart').onclick=()=>selected===here?open():travel(selected);
+      get('.taDepart').onclick=()=>{
+        if(unlocked.includes(selected))selected===here?open():travel(selected)
+      };
       choose(selected)
     }
     function place(i){

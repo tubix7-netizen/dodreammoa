@@ -6,6 +6,60 @@
   const distance=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);
   const at=(x,y)=>globalThis.TownPlan?.at?.(x,y)??{x,y};
   let map,town,page,locals=[],birds=[],last=0;
+  let api,chat,gap=0,sheep,previous;
+  function connect(options){api=options}
+  function endChat(){
+    if(!chat)return;
+    chat.el.remove();
+    chat.a.rest=chat.b.rest=0;
+    chat=null;
+    gap=6;
+  }
+  function listenNearby(visible,dream,dt){
+    gap=Math.max(0,gap-dt);
+    if(!map.classList.contains('frSheepAway'))visible.push(sheep);
+    sheep.cool=Math.max(0,sheep.cool-dt);
+    if(chat){
+      const {a,b,el,story}=chat;
+      chat.time-=dt;
+      if(!visible.includes(a)||!visible.includes(b)||distance(a,dream)>31||chat.time<=0){endChat();return}
+      if(!chat.replied&&chat.time<5.5){
+        chat.replied=true;
+        el.querySelector('span').textContent=story.reply;
+        el.classList.toggle('ltLeft')
+      }
+      return
+    }
+    if(gap)return;
+    // Prefer two neighbours when both are on screen. The shepherd also
+    // joins the conversations, especially in a new village with one home.
+    for(let i=1;i<visible.length;i++){
+      const b=visible[i];
+      if(b.cool||distance(b,dream)>20)continue;
+      for(let j=0;j<i;j++){
+        const a=visible[j];
+        if(a.cool||distance(a,dream)>20||Math.abs(a.x-b.x)<1.8||distance(a,b)>7.4)continue;
+        const story=LocalTalk.encounter(api,town,page,a.i,b.i,previous);
+        previous=story.key;
+        const el=document.createElement('button');
+        el.className='ltBubble';
+        el.type='button';
+        el.setAttribute('aria-label',story.label);
+        el.innerHTML='<b aria-hidden="true">♥</b><span>'+story.start+'</span>';
+        el.style.left=(a.x+b.x)/2+'%';
+        el.style.top=(Math.min(a.y,b.y)-8.1)+'%';
+        el.classList.toggle('ltLeft',(a.x<b.x)===(story.left===a.i));
+        el.onclick=()=>{if(chat?.el===el){endChat();story.listen()}};
+        map.append(el);
+        a.face=a.x<b.x?1:-1;
+        b.face=-a.face;
+        a.rest=b.rest=11;
+        a.cool=b.cool=24;
+        chat={el,a,b,story,time:11};
+        return
+      }
+    }
+  }
   function show(person){
     const {el,x,y,face,rest}=person;
     el.style.left=x.toFixed(3)+'%';
@@ -87,6 +141,8 @@
     if(!next||!plan)return;
     const arrived=town!==S||next!==map||page!==plan.page;
     if(arrived){
+      endChat();gap=0;previous=null;
+      sheep={...at(46.1,61),i:8,cool:0};
       page=plan.page;
       for(const p of locals)p.el.querySelectorAll('.townHello').forEach(el=>el.remove());
       for(const b of birds)b.el.remove();
@@ -98,17 +154,36 @@
     const group=document.getElementById('walkers');
     group.setAttribute('aria-hidden','true');
     const prev=locals;
+    // Give new households crossing routes near the plaza first. A host
+    // may have any resident index, and keeps their lane when others arrive.
+    const free=[0,2,3,1,4,5,6,7].filter(k=>walks[k]&&!prev.some(p=>p.lane===k));
     locals=[];
-    for(const el of group.querySelectorAll('.walker')){
+    const walkers=Array.from(group.querySelectorAll('.walker'));
+    const opening=S.localTalk?.[page]?.find(r=>r[0]==='v0');
+    if(opening){
+      // Bring both speakers back to the square on a return trip.
+      const rank=el=>opening.includes(+el.dataset.i)?0:1;
+      walkers.sort((a,b)=>rank(a)-rank(b));
+    }
+    for(const el of walkers){
       const i=+el.dataset.i;
       let person=prev.find(p=>p.i===i);
       if(!person){
-        const walk=walks[i%walks.length],pts=walk.pts.map(([x,y])=>({x,y}));
+        const lane=api&&free.length?free.shift():i%walks.length;
+        const pts=walks[lane].pts.map(([x,y])=>({x,y}));
         // Leave space for the player when the village opens on the square.
         const start=i===0?pts.reduce((j,p,k)=>distance(p,plan.start)>5&&distance(p,plan.start)<distance(pts[j],plan.start)?k:j,0):
           Math.floor((i*.618%1)*pts.length);
         const dir=start===0?1:start===pts.length-1?-1:!i||i%2?1:-1;
-        person={el,i,pts,...pts[start],step:start+dir,dir,face:dir,rest:0,speed:3.4+.42*(i%4),cool:0};
+        person={el,i,lane,pts,...pts[start],step:start+dir,dir,face:dir,rest:0,speed:3.4+.42*(i%4),cool:0};
+        if(api&&lane===0){
+          // Start on the lane a few steps to the left of the shepherd.
+          person.x=pts[0].x*.4+pts[1].x*.6;
+          person.y=pts[0].y*.4+pts[1].y*.6;
+          person.step=1;person.dir=person.face=1;
+        }else if(api&&lane===2){
+          Object.assign(person,pts[2],{step:3,dir:1,face:-1});
+        }
       }
       person.el=el;
       locals.push(person);
@@ -120,19 +195,20 @@
     }
   }
   function tick(x,y){
-    if(!map||quiet.matches)return;
+    if(!map||(!api&&quiet.matches))return;
     const now=performance.now(),dt=Math.max(0,Math.min(.32,(now-(last||now))/1000));
     last=now;
     if(map.classList.contains('dancing'))return;
     const visible=locals.filter(p=>!p.el.classList.contains('shopping')&&!p.el.classList.contains('frAway'));
     for(const p of visible){
       p.cool=Math.max(0,p.cool-dt);
-      stroll(p,dt);
+      if(!quiet.matches&&p!==chat?.a&&p!==chat?.b)stroll(p,dt);
     }
-    for(let i=1;i<visible.length;i++)
+    if(api&&globalThis.LocalTalk)listenNearby([...visible],{x,y},dt);
+    else for(let i=1;i<visible.length;i++)
       for(let j=0;j<i;j++)stopTogether(visible[i],visible[j]);
     for(const p of visible)show(p);
-    for(const bird of birds)scatter(bird,{x,y},dt);
+    if(!quiet.matches)for(const bird of birds)scatter(bird,{x,y},dt);
   }
-  globalThis.TownLife={paint,tick};
+  globalThis.TownLife={connect,paint,tick};
 })();

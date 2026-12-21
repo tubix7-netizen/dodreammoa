@@ -46,9 +46,25 @@
      p.marks=[];p.branch=0;
    }
  }
- function create({S,img,sheet,save,goWork,resName,classicStars,concertLink}){
+ function create({S,img,sheet,save,goWork,resName,classicStars,concertLink,story,onTask}){
    const p=init(S);
-   const make=()=>{const raw=current(p);return raw&&HavenWork.storyStage(raw)};
+   const read=(c,j,b)=>story?story.letter(c,j,b):Campaign.read(c,j,b);
+   const moment=(n,b)=>story?story.scene(n,b):StoryMoments.at(n,b);
+   const home=()=>story?story.home(p):StoryMoments.home(p);
+   const scenes=story?.ending||Campaign.ending;
+   const gate=()=>story?.pending(S);
+   function make(){
+     const raw=current(p);
+     if(!raw)return null;
+     // Story text can change without changing the board seed or saved route.
+     if(story){
+       const info=raw.post;
+       info.letter=read(info.chapter,info.step,info.branch);
+       info.scene=moment(info.n,info.branch);
+       raw.name=info.letter.title;
+     }
+     return HavenWork.storyStage(raw);
+   }
    // Only recap a saved journey. A player who just saw this reply on the
    // previous board can go straight to the next scene.
    const resumed=p.cleared;
@@ -57,34 +73,47 @@
      const chapter=Math.floor((n-1)/5),step=(n-1)%5;
      const past=chapter<216?p.archive[chapter]:p.recent[0];
      if(step===4&&past?.chapter!==chapter)return '';
-     const last=Campaign.read(chapter,step,step===4?past.branch:p.branch);
+     const last=read(chapter,step,step===4?past.branch:p.branch);
      return '<div class="storyRecall"><b>지난 이야기</b> '+last.reply+'</div>';
    }
    const needsEnd=()=>p.cleared===1080&&!p.ending;
    function ending(i=0){
+     if(gate())return onTask();
      if(p.cleared<1080)return open();
-     if(i===Campaign.ending.length){
+     if(i===scenes.length){
        p.ending=true;save();return open();
      }
-     const [t,body]=Campaign.ending[i],last=i===Campaign.ending.length-1;
+     const [t,body]=scenes[i],last=i===scenes.length-1;
      sheet('<section class="postEnd" data-scene="'+i+'"><div></div><small>소망을 잇는 편지 · 우리 집 식탁</small>'+
        '<h2 id="sheetTitle">'+t+'</h2><p>'+body+'</p>'+
        (last?'<b>무한 여정 · 전설과 초월 건물 뽑기 해금</b>':'')+
        '<button class="big amber" data-act="ending" data-i="'+(i+1)+'">'+(last?'무한 여정 열기':'다음 장')+' ›</button></section>');
    }
+   function chapterHeader(n){
+     if(!story||n>=Campaign.length)return '';
+     const w=story.where(n);
+     return '<section class="letterChapter"><div><b>'+(w.town+1)+'장 '+story.names[w.town]+' · '+(w.chapter+1)+'챕터 '+w.chapterName+'</b>'+
+       '<span>EP '+(w.episode+1)+' · '+w.episodeName+' · '+(n%5+1)+'/5</span></div>'+
+       '<button data-act="journal" data-i="'+w.town+'">마을 수첩</button></section>';
+   }
    function artHeader(chapter,l,scene){
      const item=scene?.art||(l.stamp==='festival1'?'festival0':'festival1');
      const partner=scene?(item==='drum'?'grove1':'hero'):l.stamp;
-     const place=chapter>=216?'무한 여정':Campaign.books[Math.floor(chapter/36)];
+     const w=chapter<216&&story?.where(5*chapter);
+     const place=w?story.names[w.town]:chapter>=216?'무한 여정':Campaign.books[Math.floor(chapter/36)];
+     const label=!scene?place:w?(w.main?'마을 이야기':'이웃 편지'):l.island;
      return '<header class="parcelSky" data-tint="'+l.theme+'"><div class="postStars"></div>'+
        '<span class="postBalloon">'+img(item)+'</span>'+
-       '<b>'+(scene?l.island:place)+'</b><h2 id="sheetTitle">'+(scene?scene.title:l.island)+'</h2>'+
+       '<b>'+label+'</b><h2 id="sheetTitle">'+(scene?scene.title:l.island)+'</h2>'+
        '<div class="postIsle">'+img(partner)+'</div></header>';
    }
    function link(){
-     const end=needsEnd(),scene=!end&&StoryMoments.at(p.cleared,p.branch);
+     const task=gate();
+     if(task)return '<button class="trailLink postLink" data-act="post">'+img(task.pic)+
+       '<span><b>'+task.title+'</b><small>'+story.names[task.town]+' · 마을 미션</small></span> ›</button>';
+     const end=needsEnd(),scene=!end&&moment(p.cleared,p.branch);
      return '<button class="trailLink postLink" data-act="post">'+img(end?'festival2':scene.art)+
-       '<span><b>'+StoryMoments.home(p)+'</b><small>'+(end?'우리 집 식탁':scene.island+' · '+scene.name)+'</small></span> ›</button>';
+       '<span><b>'+home()+'</b><small>'+(end?'우리 집 식탁':scene.island+' · '+scene.name)+'</small></span> ›</button>';
    }
    const can=key=>globalThis.SomangPace?.can(S,key)??true;
    function extras(stage){
@@ -96,7 +125,7 @@
      ].filter(Boolean);
      const music=can('concert')&&concertLink?.()||'';
      if(!links.length&&!music)return '';
-     const progress=n>=1080?'무한 여정 · 별가루 '+p.dust:Campaign.books[Math.floor(chapter/36)]+' · '+l.island;
+     const progress=n>=1080?'무한 여정 · 별가루 '+p.dust:stage.post.scene?.island||Campaign.books[Math.floor(chapter/36)]+' · '+l.island;
      const bonus=n>=1080?' · 별당 별가루 1개'+(step===4?'에 3개 더':''):step===4?' · 기념우표':'';
      const label=!can('album')?'더보기':links.length===1&&!music?'우표첩과 보상':'우표첩과 더보기';
      return '<details class="parcelExtras"><summary>'+label+'</summary>'+
@@ -111,16 +140,21 @@
      const second=['두레박 올리기','날개 펼치기','목소리 따라가기'][stage.post.n];
      return icon+stage.goal+verb+(second?' → '+second:'');
    }
+   function advice(l){
+     const a=l.advisor;
+     return a?'<aside class="sideVoice">'+img(a.face)+'<span><b>'+a.name+'</b> '+a.line+'</span></aside>':''
+   }
    function open(){
+     if(gate())return onTask();
      if(needsEnd())return ending();
      const stage=make(),{letter:l,chapter,step,branch,n,help}=stage.post;
-     const scene=StoryMoments.at(n,branch);
+     const scene=stage.post.scene||moment(n,branch);
      const perks=can('thread');
-     const fork=step===2?'<section class="letterFork"><b>드림이는 어떻게 할까요?</b><div>'+
+     const fork=step===2?'<section class="letterFork">'+advice(l)+'<b>드림이는 어떻게 할까요?</b><div>'+
        l.choices.map((str,i)=>'<button data-act="route" data-i="'+i+'" aria-pressed="'+(i===branch)+'">'+
          '<strong>'+str+'</strong>'+(perks?'<small>별 잇기 · '+(i?'도구 +1':'불꽃북 +2')+'</small>':'')+'</button>').join('')+'</div></section>':'';
      const landscape=stage.clouds?.length||stage.whale?'sky':stage.rockets?.length?'night':'field';
-     sheet('<div class="postBook parcelLetter" data-landscape="'+landscape+'">'+artHeader(chapter,l,scene)+'<div class="parcelPage">'+previousLine(n)+
+     sheet('<div class="postBook parcelLetter" data-landscape="'+landscape+'">'+artHeader(chapter,l,scene)+'<div class="parcelPage">'+chapterHeader(n)+previousLine(n)+
        '<div class="postMessage">'+img(l.face)+'<div><b>'+l.name+'</b><p>'+scene.request+'</p></div></div>'+fork+
        '<div class="postMission"><strong>'+mission(stage)+'</strong></div>'+
        (help?'<b class="postGift">이웃의 응원으로 손길 +'+help+'!</b>':'')+
@@ -132,7 +166,7 @@
      const last=Math.max(0,Math.ceil(p.archive.length/12)-1);
      page=Math.max(0,Math.min(last,page));
      const list=p.archive.slice(page*12,page*12+12);
-     const stamp=(c,i)=>{const l=Campaign.read(c.chapter,4,c.branch);
+     const stamp=(c,i)=>{const l=read(c.chapter,4,c.branch);
        return '<button'+StarThread.ribbon(S,i)+' data-act="postcard" data-i="'+i+'">'+img(l.stamp)+'<b>'+l.island+'</b><small>'+
          '★ '+c.marks.reduce((a,b)=>a+b,0)+'</small></button>';
      };
@@ -146,27 +180,37 @@
        '<div class="firstStamp">'+img('goods2')+'<p>아기 구름에게 자리를 내어 주면<br>첫 우표를 붙여 줄게!</p></div>')+
        (last>0?'<div class="paging"><button class="mini" data-act="postbook" data-i="'+(page-1)+'" '+(!page?'disabled':'')+'>‹ 이전</button> '+(page+1)+' / '+(last+1)+' <button class="mini" data-act="postbook" data-i="'+(page+1)+'" '+(page===last?'disabled':'')+'>다음 ›</button></div>':'')+
        (p.recent.length?'<h3>무한 여정 · 최근 열두 섬</h3><div class="stampGrid">'+p.recent.map((c,j)=>stamp(c,216+j)).join('')+'</div>':'')+
-       '<button class="big blue" data-act="post">'+StoryMoments.home(p)+' ›</button></div>');
+       '<button class="big blue" data-act="post">'+(gate()?.title||home())+' ›</button></div>');
    }
    function card(i){
      const c=i>=216?p.recent[i-216]:p.archive[i];if(!c)return album();
-     const ls=c.marks.map((_,j)=>{
-       const letter=Campaign.read(c.chapter,j,c.branch);
-       const {title,request}=StoryMoments.at(5*c.chapter+j,c.branch);
+     const lines=classic=>c.marks.map((_,j)=>{
+       const letter=classic?Campaign.read(c.chapter,j,c.branch):read(c.chapter,j,c.branch);
+       const n=5*c.chapter+j;
+       const {title,request}=classic?StoryMoments.at(n,c.branch):moment(n,c.branch);
        return {...letter,title,request};
      });
+     const render=list=>list.map((v,j)=>'<article><b>'+v.title+' <em>'+'★'.repeat(c.marks[j])+'</em></b>'+
+       '<p><strong>'+v.name+'</strong> '+v.request+'</p><small><strong>'+(v.replyName||v.name)+'</strong> '+v.reply+'</small>'+advice(v)+'</article>').join('');
+     const ls=lines(false);
      const l=ls[0];
+     const w=i<216&&story?.where(5*i);
+     const old=w?.main&&(i+1)*5<=S.seven?.old?lines(true):null;
      sheet('<div class="postBook stampRead">'+artHeader(c.chapter,ls[4])+'<div class="parcelPage">'+
-       '<b>'+l.name+'에게 보낸 답장 · '+l.choices[c.branch]+'</b>'+
+       '<b>'+ls[2].name+'에게 보낸 답장 · '+ls[2].choices[c.branch]+'</b>'+
        StarThread.panel(S,i,l)+
-       ls.map((v,j)=>'<article><b>'+v.title+' <em>'+'★'.repeat(c.marks[j])+'</em></b><p>'+v.request+'</p><small>'+v.reply+'</small></article>').join('')+
+       render(ls)+
+       (old?'<details class="oldLetters"><summary>예전 편지 · '+old[0].island+'</summary><b>그때의 답장 · '+old[2].choices[c.branch]+'</b>'+render(old)+'</details>':'')+
+       (w?'<button class="mini" data-act="journal" data-i="'+w.town+'">'+story.names[w.town]+' 수첩</button>':'')+
        '<button class="big blue" data-act="postbook" data-i="'+Math.floor(i/12)+'">우표첩으로</button></div></div>');
    }
    function choose(i){
+     if(gate())return onTask();
      if(p.cleared%5!==2||![0,1].includes(i))return;
      p.branch=i;save();open();
    }
    function start(n){
+     if(gate())return onTask();
      if(n!==p.cleared)return;
      const stage=make();if(!stage)return ending();
      goWork(stage.res,stage.id,stage);
@@ -174,14 +218,17 @@
    // Preview the saved cursor, never the last branch of the previous island.
    // A choice and the book ending always open their full page first.
    function preview(n){
-     if(n!==p.cleared||needsEnd())return null;
-     const stage=make(),scene=StoryMoments.at(n,stage.post.branch);
+     if(n!==p.cleared)return null;
+     const task=gate();
+     if(task)return {gate:task};
+     if(needsEnd())return null;
+     const stage=make(),scene=stage.post.scene||moment(n,stage.post.branch);
      if(n%5===2)return {face:scene.face,name:scene.name,choice:true};
      return {face:scene.face,name:scene.name,island:scene.island,art:scene.art,
        request:scene.request,goal:mission(stage),arrival:n%5===0};
    }
    function proceed(n){
-     if(n!==p.cleared||needsEnd()||n%5===2)return false;
+     if(n!==p.cleared||gate()||needsEnd()||n%5===2)return false;
      start(n);return true;
    }
    return {link,open,album,card,start,choose,ending,preview,proceed};

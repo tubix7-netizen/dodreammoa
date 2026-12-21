@@ -1,0 +1,101 @@
+/* The chapter tabs and village gift stay visible while the story pages scroll. */
+#sheet .sheetBody:has(.sevenJournal){
+ --sjHeight:calc(100dvh - var(--safeT) - var(--safeB) - 1.6em);
+ --sjWidth:calc(100vw - var(--safeL) - var(--safeR) - 1.5em);
+ width:min(var(--sjWidth),35em);padding:0;overflow:hidden;max-height:var(--sjHeight);
+ background:#fff5d9;box-shadow:0 0 0 .19em #ffe7a1,0 0 0 .31em #b57630,0 .55em 1.25em #46280d61;
+}
+#sheet .sheetBody:has(.sevenJournal)>.x{
+ z-index:2;display:grid;place-items:center;top:.55em;right:.64em;
+ background:#fffae8;color:#86471a;box-shadow:0 .15em #10555d;
+}
+.sevenJournal{
+ display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:min(var(--sjHeight),50em);
+ font-weight:700;text-align:left;word-break:keep-all;overflow-wrap:anywhere;line-height:1.23;
+ color:#633916;--lake:#08666d;--sand:#e5c687;
+}
+.sevenJournal button{font-weight:inherit;text-align:inherit;line-height:inherit}
+.sevenJournal button:focus-visible,#sjList:focus-visible{outline:.18em solid #0083c2;outline-offset:-.2em}
+.sevenJournal button:active{transform:translateY(.08em)}
+.sevenJournal header{
+ display:flex;align-items:center;gap:.62em;padding:.62em 3.3em .67em .97em;
+ background:radial-gradient(circle,#ffffff1c 1px,transparent 1.5px) 0 0/.63em .63em,linear-gradient(#218b95,#0a6876);
+ color:#fff8df;text-shadow:0 .09em #00444f;
+}
+.sevenJournal header img{width:3.1em;height:3.1em;object-fit:contain;filter:drop-shadow(0 .13em .05em #053c4770);transform:rotate(-8deg)}
+#sheet .sevenJournal h2{margin:0;font-size:1.26em;font-weight:1000;letter-spacing:-.03em}
+.sevenJournal header p{font-size:.84em;margin:.28em 0 0;color:white}
+.sevenJournal nav{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em;padding:.6em .65em;
+ background:linear-gradient(#ffedbd,#f8dfaa);border-bottom:.1em solid var(--sand);
+}
+.sevenJournal nav button{
+ display:flex;flex-direction:column;justify-content:center;gap:.21em;padding:.44em .65em .54em;
+ border:.1em solid #cd9f5d;border-radius:.87em;background:#fff9e9;box-shadow:0 .09em #d8ad69;
+}
+.sevenJournal nav button[aria-pressed=true]{
+ color:white;background:linear-gradient(#16818a,#07646b);border-color:#0b5f64;box-shadow:0 .1em #034c56,inset 0 .09em #ffffff50;
+}
+.sevenJournal nav small{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:.79em}
+.sevenJournal nav b{font-size:.97em;letter-spacing:-.035em;font-weight:900}
+.sevenJournal nav i{display:block;width:100%;height:.28em;border-radius:1em;background:#ead9b6}
+.sevenJournal nav i i{background:#189898}
+.sevenJournal nav button[aria-pressed=true]>i{background:#003c4d80}
+.sevenJournal nav button[aria-pressed=true] i i{background:#ffdb70}
+#sjList{
+ position:relative;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;
+ padding:.3em .62em .65em;scrollbar-color:#caa364 transparent;scrollbar-width:thin;background:#fff9e9;
+}
+.sjRow{
+ display:flex;align-items:center;width:100%;gap:.6em;padding:.44em .56em;
+ border:.1em solid transparent;border-bottom:.09em dashed #dfc99d;
+}
+.sjEpisode img{object-fit:contain;width:2.62em;height:2.62em;flex:none}
+.sjRow b,.sjRow small{display:block}
+.sjRow b{font-size:.95em;font-weight:900;letter-spacing:-.03em}
+.sjRow small{font-size:.78em;color:#916039;margin-bottom:.16em}
+.sjRow strong{margin-left:auto;flex:none;font-size:.84em;color:var(--lake)}
+.sjLock{display:block;width:1em;height:1.2em;margin-right:.3em;color:#ab8559}
+div.sjEpisode{color:#775638}
+div.sjEpisode img{filter:saturate(.53);opacity:.83}
+.sjTask{border:0;color:#75411b;background:#ffebbe;border-radius:.56em;margin:.24em 0;padding:.48em .6em}
+.sjTask small{margin:0;padding:.26em .57em;color:white;background:#a95c23;border-radius:1em;flex:none}
+.sjTask strong{color:#84441d}
+.sjRow[aria-current]{background:#e0f7ec;border:.14em solid #299286;border-radius:.88em;color:#05555a;margin:.24em 0}
+.sjRow[aria-current] strong,.sevenJournal footer button{
+ padding:.55em .79em;background:linear-gradient(#208b88,#07696e);border-radius:1.25em;
+ color:white;box-shadow:0 .16em #08464b;text-shadow:0 .09em #07555f;
+}
+.sevenJournal footer{
+ display:flex;align-items:center;justify-content:space-between;gap:.4em;padding:.56em 1em .72em;
+ border-top:.11em solid var(--sand);background:linear-gradient(#fff3d0,#ffe4a9);
+}
+.sevenJournal footer small,.sevenJournal footer b{display:block}
+.sevenJournal footer small{font-size:.8em;color:#8d541d;margin-bottom:.12em}
+.sevenJournal footer b{font-size:.95em}
+.sevenJournal footer strong{color:var(--lake)}
+.sevenJournal footer button{flex:none;min-height:2.44em;padding:.51em 1em;font-weight:900}
+@media(min-width:760px),(min-width:530px) and (max-height:540px){
+ #sheet .sheetBody:has(.sevenJournal){width:min(var(--sjWidth),49em)}
+ .sevenJournal{grid-template-columns:33% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:min(var(--sjHeight),44em)}
+ .sevenJournal header,.sevenJournal footer{grid-column:1/-1}
+ .sevenJournal nav{grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;border:0;border-right:.1em solid var(--sand);overflow:auto;overscroll-behavior:contain}
+ .sevenJournal nav button{gap:.4em}
+}
+@media(max-height:540px){
+ #sheet .sheetBody:has(.sevenJournal){font-size:clamp(13px,3.72dvh,16px)}
+ #sheet .sheetBody:has(.sevenJournal)>.x{top:.32em}
+ .sevenJournal header,.sevenJournal footer{padding-block:.35em .46em}
+ .sevenJournal header img{height:2.3em;width:2.3em}
+ .sevenJournal nav{padding:.38em .49em;gap:.36em}
+ .sevenJournal nav button{gap:.14em;padding:.34em .55em}
+ .sevenJournal nav i{height:.21em}
+ .sjRow{padding:.34em .46em}
+}
+@media(max-width:370px){
+ .sevenJournal header{padding-left:.62em;gap:.4em}
+ .sevenJournal header img{width:2.4em;height:2.4em}
+ .sevenJournal nav button{padding-inline:.44em}
+ .sjRow{padding-inline:.36em;gap:.44em}
+ .sjEpisode img{width:2.17em;height:2.17em}
+}

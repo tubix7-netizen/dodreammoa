@@ -6,7 +6,11 @@ globalThis.SomangKeepsakes=[];
  const valid=n=>Number.isSafeInteger(n)&&n>=0;
  const chapter=code=>Math.floor(code/2);
  const branch=code=>code%2;
- const page=i=>SomangKeepsakes[1+Math.floor(i/36)]?.[i%36];
+ function page(i){
+   const w=i<216&&globalThis.Seven?.where(i*5);
+   if(w?.main)return [w.episodeName,...SevenNotes[w.town][w.task]];
+   return SomangKeepsakes[1+Math.floor(i/36)]?.[i%36]
+ }
  const primary=(S,i)=>2*i+S.post.archive[i].branch;
  function init(S){
    const v=S.embroidery||{},has=code=>valid(code)&&code<432&&chapter(code)<S.post.archive.length;
@@ -133,7 +137,7 @@ globalThis.SomangKeepsakes=[];
    const flag=document.getElementById('threadFlag'),code=S.embroidery.pinned;
    flag.hidden=code===-1;
    if(flag.hidden||flag.dataset.code===String(code))return;
-   const i=chapter(code),l=Campaign.read(i,4,branch(code));
+   const i=chapter(code),l=(globalThis.Seven?.letter||Campaign.read)(i,4,branch(code));
    flag.dataset.i=i;flag.dataset.code=code;
    flag.innerHTML=img(l.stamp)+'<b>'+(branch(code)?'재료':'금화')+' +5</b>';
    flag.setAttribute('aria-label',l.island+' 우표 보기 · '+flag.textContent);

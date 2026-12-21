@@ -4,10 +4,23 @@
 globalThis.TownJourney=(()=>{
  'use strict';
  const current=S=>S.journey?.here??0;
- const latest=S=>{
-   const n=S.post?.cleared||0;
-   return n===Campaign.length&&!S.post.ending?Campaign.length/5-1:Math.floor(n/5)
- };
+ const latest=S=>Seven.latest(S);
+ function legacy(S){
+   // An address moves out of the archive while the player lives there.
+   const last=latest(S),saved=new Set([current(S),...Object.keys(S.journey?.towns??{}).map(Number)]);
+   return [...saved].filter(p=>p>last).sort((a,b)=>a-b)
+ }
+ const hosts=[0,3,7,2,1,0,6];
+ const lanternStops=[
+   ['별마중 등대','깜빡, 깜빡, 한참 쉬고 깜빡. 바다에서 답이 와요.','landmark3'],
+   ['밤하늘 종탑','별님이 종을 치면 등대지기가 불을 밝혀요.','goods2'],
+   ['해먹 정자','가지에 걸린 파란 실이 바닷바람에 흔들려요.','grove3'],
+   ['별빵 골목','저녁 배를 기다리며 다 같이 먹을 빵을 구워요.','goods0'],
+   ['거울샘 언덕','샘에 고인 밤하늘에 별이 하나 더 떠 있어요.','gem-p9'],
+   ['달빛 과수원','달이 뜨면 사과마다 작은 불빛이 맺혀요.','grove0'],
+   ['조개등 부두','나루가 뱃머리에 조개 등잔을 달고 있어요.','landmark1'],
+   ['은하수 덩굴길','포도 덩굴 아래로 반딧불이 길을 내요.','deco5']
+ ];
  const icons=['fountain','stonegate','shell','apple','oven','parasol'];
  const regions=['햇살 들판','보랏빛 돌산','산호빛 물가','단풍 과수원','황금 밀밭','비꽃 숲'];
  const landmarks=['두레박 광장','발자국 돌문','진주빛 바위굴','사과 여관','냄비 빵집','버섯 우산정'];
@@ -35,10 +48,10 @@ globalThis.TownJourney=(()=>{
    return theme%6
  }
  const summary=page=>{
+   if(page===6)return {name:Seven.names[6],stamp:'landmark3',region:'별빛 바다',theme:2,icon:'beacon',north:'tower',page};
    const letter=Campaign.read(page,0,0),theme=themeOf(letter);
-   return {name:letter.island,stamp:letter.stamp,region:regions[theme],theme,icon:icons[theme],north:north[theme],page}
+   return {name:Seven.names[page]??letter.island,stamp:letter.stamp,region:regions[theme],theme,icon:icons[theme],north:north[theme],page}
  };
- const host=(theme,page)=>page<6?[0,3,7,1,0,2][theme]:(theme+page*3)%HavenData.FOLK.length;
  function info(S,page){
    const data=summary(page),t=page===current(S)?S:S.journey?.towns[page];
    return {...data,visited:!!t,level:t?.level??2,built:t?t.places.filter(Boolean).length:1,
@@ -47,9 +60,13 @@ globalThis.TownJourney=(()=>{
  function valid(S){
    const j=S.journey;
    if(j===undefined)return true;
-   if(!j||j.v!==1||!Number.isSafeInteger(j.here)||j.here<0||j.here>latest(S)||
+   // Old saves used a new address every five wins. This ceiling is only
+   // for decoding existing records, never for unlocking unvisited towns.
+   const wins=S.post?.cleared??0,ceiling=Math.floor(wins/5);
+   if(!Number.isSafeInteger(wins)||wins<0||
+     !j||j.v!==1||!Number.isSafeInteger(j.here)||j.here<0||j.here>ceiling||
      !j.towns||typeof j.towns!=='object'||Array.isArray(j.towns))return false;
-   return Object.entries(j.towns).every(([k,t])=>String(Number(k))===k&&Number.isSafeInteger(+k)&&+k>=0&&+k<=latest(S)&&+k!==j.here&&
+   return Object.entries(j.towns).every(([k,t])=>String(Number(k))===k&&Number.isSafeInteger(+k)&&+k>=0&&+k<=ceiling&&+k!==j.here&&
      t&&Array.isArray(t.places)&&t.places.length===S.places.length&&
      t.places.every(p=>!p||(p.home!=null?!!HavenData.FOLK[p.home]:!!HavenData.BUILD[p.b]))&&
      Array.isArray(t.folk)&&t.folk.length===S.folk.length&&t.folk.every(f=>['home','away','waiting'].includes(f?.st))&&
@@ -62,6 +79,10 @@ globalThis.TownJourney=(()=>{
  }
  function locate(page){
    TownPlan.select(page);
+   if(page===6){
+     lanternStops.forEach(([name,note,art],i)=>Object.assign(TownPlan.stops[i],{name,note,art}));
+     return
+   }
    const {theme}=summary(page);
    if(!theme)return;
    streets[theme].forEach((name,i)=>TownPlan.stops[i+1].name=name);
@@ -70,13 +91,14 @@ globalThis.TownJourney=(()=>{
  }
  function newTown(S,page){
    const places=S.places.map(()=>null),folk=S.folk.map(()=>({st:'away'}));
-   const i=host(summary(page).theme,page),at=(page+1)%2;
+   const i=hosts[page],at=(page+1)%2;
    // A local host welcomes Dream. No supplies or coins are issued on arrival.
    places[at]={home:i,t:Date.now()};folk[i]={st:'home',at};
    return {places,folk,level:2,heaven:false,guides:{}}
  }
  const snapshot=({places,folk,level,heaven,guides})=>({places,folk,level,heaven,guides});
- const canVisit=(S,n)=>Number.isSafeInteger(n)&&n>=0&&n<=latest(S)&&n!==current(S);
+ const canVisit=(S,n)=>Number.isSafeInteger(n)&&n>=0&&n!==current(S)&&
+   (n<=latest(S)||Object.hasOwn(S.journey?.towns??{},n));
  function move(S,page){
    if(!canVisit(S,page))return false;
    const j=S.journey,arrival=j.towns[page]||newTown(S,page);
@@ -86,5 +108,5 @@ globalThis.TownJourney=(()=>{
    locate(page);
    return true
  }
- return Object.freeze({init,valid,current,latest,info,summary,move,canVisit})
+ return Object.freeze({init,valid,current,latest,legacy,info,summary,move,canVisit})
 })();

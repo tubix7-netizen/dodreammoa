@@ -24,6 +24,7 @@
    garden:'garden',market:'market',journey:'classic',postbook:'album',folk:'folk',drum:'drum'};
  function openSatchel(){
    const entries=[
+     ['journal','goods2','마을 수첩','챕터와 에피소드'],
      ['work','gem-plank','자유 퍼즐','필요한 재료 모으기'],
      ['build','shop0','짓기','건물과 장식'],
      ['folk','guide0','이웃',settled()?settled()+'가족이 살아요':'첫 이웃 만나기'],
@@ -33,7 +34,7 @@
      ['fair','festival1','소망별 축제','단짝과 놀러 가기'],
      ['plans','landmark1','건물 뽑기','하늘 마을 도면','blueprints']
    ];
-   const buttons=entries.filter(entry=>can(entry[0])).map(([key,pic,title,sub,a])=>
+   const buttons=entries.filter(entry=>entry[0]==='journal'||can(entry[0])).map(([key,pic,title,sub,a])=>
      '<button data-act="'+(a||key)+'"'+(key==='album'?' data-i="0"':'')+'>'+img(pic)+
      '<span><b>'+title+'</b><small>'+sub+'</small></span></button>');
    if(!buttons.length)return;
@@ -46,6 +47,12 @@
      const place=TownJourney.summary(TownJourney.latest(S));
      $('postGo').querySelector('span').textContent=place.name+' 편지';
      $('postGo').setAttribute('aria-label',place.name+'에서 편지 계속 읽기')
+   }
+   const gate=Seven.pending(S);
+   if(gate){
+     $('postGo').querySelector('span').textContent=gate.title;
+     $('postGo').setAttribute('aria-label',Seven.names[gate.town]+' · '+gate.title);
+     $('postGo').querySelector('img').src=art(gate.pic)
    }
    $('satchelGo').hidden=!can('work')&&!can('build')&&!can('fair')&&!can('market')&&!can('classic')&&!can('plans')&&!can('folk');
    $('drumBtn').hidden=!can('drum');
@@ -186,6 +193,7 @@
  const placeOf=id=>S.places.findIndex(p=>p&&p.b===id);
  function unlocked(id){
    const b=BUILD[id],L=S.level;
+   if(hereTask()?.id===id)return true;
    if(b.final)return L>=9&&settled()===FOLK.length&&['pavilion','harbour','starhouse'].every(has);
    if(b.by!=null)return S.folk[b.by].st==='home';
    if(b.guide)return !!S.guides[b.guide]&&L>=b.level;
@@ -235,8 +243,11 @@
    if(now>S.level){S.level=now;save();levelUp(before,now);return true}
    const waiting=S.folk.findIndex(f=>f.st==='waiting');
    if(waiting<0){
-     const next=S.folk.findIndex(f=>f.st==='away');
-     if(next>=0&&S.level>=FOLK[next].level&&(next===0?has('well'):true)){
+     const page=TownJourney.current(S);
+     const agenda=page<7?Seven.tasks(page):[];
+     const next=S.folk.findIndex((f,i)=>f.st==='away'&&S.level>=FOLK[i].level&&
+       (i!==0||has('well'))&&!agenda.some(t=>t.i===i&&S.post.cleared<t.at));
+     if(next>=0){
        S.folk[next].st='waiting';save();sound('chirp');
        toast('나그네 '+subject(FOLK[next].name)+' 마을 어귀에 도착했어요!');
      }
@@ -280,7 +291,7 @@
  }
 
  // ---------------------------------------------------------------- actions
- function build(id,lot){
+ function build(id,lot,forTask=false){
    const b=BUILD[id];
    if(!unlocked(id)){toast('아직 지을 수 없어요');return false}
    if(!isDecor(id)&&has(id)){toast('이미 지었어요');return false}
@@ -289,6 +300,7 @@
    if(at<0){toast(isDecor(id)?'장식 자리가 다 찼어요 · 마을이 자라면 자리가 늘어요':'빈 땅이 없어요 · 마을이 자라면 땅이 넓어져요');return false}
    if(!canPay(b.cost[0])){toast(subject(resName(lacking(b.cost[0])))+' 모자라요');return false}
    pay(b.cost[0]);S.places[at]={b:id,lv:1,t:Date.now()};
+   if(forTask){sound('build');return true}
    save();sound('build');closeSheet();
    render();pop(at);
    if(id==='tree'){heaven();return true}
@@ -311,13 +323,14 @@
    for(const [k,v] of Object.entries(r))S.res[k]+=v;
    p.t=Date.now();return r;
  }
- function welcome(i){
+ function welcome(i,forTask=false){
    const f=FOLK[i],cost=sum(f.need,f.house);
-   if(S.folk[i].st!=='waiting')return;
+   if(S.folk[i].st!=='waiting'&&!(forTask&&S.folk[i].st==='away'&&hereTask()?.i===i))return;
    if(!canPay(cost)){toast(subject(resName(lacking(cost)))+' 모자라요');return}
    const at=freePlace(true);
    if(at<0){toast('빈 땅이 없어요 · 마을이 자라면 땅이 넓어져요');return}
    pay(cost);S.places[at]={home:i,t:Date.now()};S.folk[i]={st:'home',at};
+   if(forTask){sound('buddy');return true}
    save();sound('buddy');closeSheet();render();pop(at);
    talk([[f.home,f.name,f.thanks]],()=>{advance();render();hero?.say('아멘!')},'반가워요!');
  }
@@ -432,8 +445,77 @@
      return '<span class="'+(have>=v?'ok':'short')+'">'+img(resGem(k))+'<b>'+Math.min(have,v)+'/'+v+'</b></span>';
    }).join('')+'</div>';
  }
+ // A mission belongs to one address. Visiting an older village must not
+ // credit a building (or charge for a meal) at the current story milestone.
+ function hereTask(){
+   const t=Seven.pending(S);
+   return t?.town===TownJourney.current(S)?t:null
+ }
+ function fulfilled(t){
+   return t.kind==='folk'?S.folk[t.i].st==='home':t.kind==='build'&&has(t.id)
+ }
+ function journal(town){
+   if(!(Number.isInteger(town)&&town>=0&&town<7))town=TownJourney.latest(S);
+   SevenJournal.open({S,art,img,sheet,save,toast,closeSheet,post,town,mission:missionSheet,start:post.open})
+ }
+ function missionSheet(){
+   const t=Seven.pending(S);
+   if(!t)return post.open();
+   if(t.town!==TownJourney.current(S)&&!travel(t.town,true))return;
+   const w=Seven.where(t.at-1),ready=fulfilled(t),lack=!ready&&!canPay(t.cost)&&lacking(t.cost);
+   const about=ready?'벌써 준비해 뒀군요! 재료를 더 쓰지 않고 수첩에 남겨요.':
+     t.kind==='folk'?FOLK[t.i].name+'에게 따뜻한 한 끼와 쉴 집을 마련해 주세요. 함께 살며 '+Object.keys(FOLK[t.i].make).map(resName).join('·')+' 재료를 모아 줄 거예요.':
+     t.kind==='build'?BUILD[t.id].line:'이웃들과 마지막 한 끼를 나눠요. 우리 마을의 선물은 ‘'+Seven.gifts[t.town]+'’예요.';
+   sheet('<section class="sevenTask"><small>'+(t.town+1)+'장 '+Seven.names[t.town]+' · 마을 미션 '+(t.task+1)+'/8</small>'+
+     '<h2 id="sheetTitle">'+t.title+'</h2><div class="stScene">'+img(t.pic)+'<div><b>'+w.episodeName+'</b><p>'+about+'</p></div></div>'+
+     (ready?'':costChips(t.cost))+
+     (lack?'<button class="big green" data-act="work" data-res="'+lack+'">'+img(resGem(lack))+resName(lack)+' 모으기 · 자유 퍼즐</button>':
+      '<button class="big green" data-act="finishTask" data-i="'+t.at+'">'+(ready?'수첩에 기록하기':t.title)+'</button>')+
+     '<button class="mini" data-act="journal" data-i="'+t.town+'">마을 수첩</button> <button class="mini" data-act="close">마을 둘러보기</button></section>');
+ }
+ function finishTask(at){
+   const t=hereTask();
+   if(!t||t.at!==at)return;
+   const ready=fulfilled(t);
+   if(!ready){
+     if(!canPay(t.cost))return missionSheet();
+     if(t.kind==='meal')pay(t.cost);
+     else if(t.kind==='build'){if(!build(t.id,-1,true))return}
+     else if(!welcome(t.i,true))return;
+   }
+   S.seven.done[t.town]++;
+   const before=S.level;
+   S.level=Math.max(before,levelOf(life()));
+   advance();save();render();
+   const feast=t.kind==='meal',last=feast&&t.town===6;
+   const line=feast?[
+     '아기 구름이 식탁보 끝을 잡고 따라나섰어요. 돌문 너머로 작은 발자국이 이어져요.',
+     '냥냥이가 조약돌을 주머니에 넣어 줬어요. 파도 소리가 나는 쪽으로 걸어갈까요?',
+     '말랑이가 조개 등잔을 밝혔어요. 비구름이 내려앉은 고갯길도 이제 환해요.',
+     '삐약이가 우산을 기울여 줬어요. 우산 끝에서 물방울이 떨어질 때마다 사과 향이 짙어져요.',
+     '포근이가 잼병 뚜껑을 꼭 닫아 줬어요. 언덕 너머에서 갓 구운 빵 냄새가 나요.',
+     '토실이가 아직 따뜻한 빵을 싸 줬어요. 멀리 등대가 눈을 깜빡여요.',
+     '식탁에 작은 자리가 하나 더 생겼어요. 작은 별이 파란 의자 옆에서 기다려요.'
+   ][t.town]:t.kind==='folk'?FOLK[t.i].thanks:
+     ['우물가에 모여 물 한 모금씩 나눠 마셨어요.','','다음에 나무 그늘에서 만나기로 약속했어요.','',
+      BUILD[t.id].name+' 앞에 첫 손님이 줄을 섰어요.','','정자에 앉으니 이웃들 노랫소리가 들려요.'][t.task];
+   hero?.cheer();sound(feast?'win':'chirp');
+   if(feast)celebrate(innerWidth/2,innerHeight*.36,150);
+   sheet('<section class="sevenTask"><small>✦ '+Seven.names[t.town]+' · 마을 미션 '+(t.task+1)+'/8 완료</small>'+
+     '<h2 id="sheetTitle">'+(feast?'선물 · '+Seven.gifts[t.town]:t.kind==='folk'?FOLK[t.i].name+'의 새집':BUILD[t.id].name+' 완성')+'</h2>'+
+     '<div class="stScene">'+img(t.pic)+'<p>'+line+'</p></div>'+
+     (before<S.level?'<p class="sub">마을 '+S.level+'단계 · '+LEVELS[S.level-1].name+'</p>':'')+
+     (feast&&!last?'<button class="big green" data-act="departTask" data-i="'+(t.town+1)+'">'+Seven.names[t.town+1]+' 여행하기 ›</button>':
+     '<button class="big green" data-act="post">'+(last?'다 함께 식탁에 앉기':'다음 편지 읽기')+' ›</button>')+
+     '<button class="mini" data-act="journal" data-i="'+t.town+'">마을 수첩</button> <button class="mini" data-act="close">더 머물기</button></section>');
+ }
  function renderGoal(){
    const g=nextGoal(),el=$('goal');
+   const t=hereTask();
+   if(t){
+     el.innerHTML='<div class="thisJob">'+img(t.pic)+'<div class="goalHead"><b>마을 미션 '+(t.task+1)+'/8</b></div><button class="big green" data-act="post">'+(fulfilled(t)?'수첩에 기록':t.title)+'</button></div>';
+     return
+   }
    if(!S.post.cleared&&!can('build')&&!can('work')){
      el.innerHTML='<div class="firstWish">'+img('grove1')+'<b>우물 안에서 파닥파닥 소리가 나요!</b></div>';return
    }
@@ -587,7 +669,7 @@
 
    sheet('<h2 id="sheetTitle">게임 방법</h2><div class="help">'+
      '<p>'+img('gem-plank')+'<b>일터로</b> · 퍼즐에서 같은 재료 셋을 한 줄로 맞춰요. 맞춘 재료는 전부 가져와요. 고른 일터의 재료는 두 배예요. 넷을 맞추면 줄무늬, 다섯이면 무지개 조각! 손길을 다 쓰면 <b>마무리 축복</b>으로 남은 특수 조각이 한꺼번에 터져요. 실패는 없어요.</p>'+
-     '<p>'+img('goods2')+'<b>소망을 잇는 편지</b> · 아래쪽 금빛 버튼으로 친구의 부탁을 들어 보세요. 한 곳의 이야기를 마치면 우표가 남아요. 지도에 여섯 별을 다 밝히고 마지막 편지를 읽으면 무한 여정이 열려요.</p>'+
+     '<p>'+img('goods2')+'<b>소망을 잇는 편지</b> · 아래쪽 금빛 버튼으로 친구의 부탁을 들어 보세요. 한 곳의 이야기를 마치면 우표가 남아요. 일곱 마을에서 선물을 모아 함께 식탁에 앉으면 무한 여정이 열려요.</p>'+
      '<p>'+img('landmark1')+'<b>건물 뽑기</b> · 짓기에서 도면을 뽑아 하늘 마을에 세워요. 무한 여정에서만 별가루를 모아 전설과 초월에 도전할 수 있어요.</p>'+
      '<p>'+img('festival0')+'<b>퍼즐 도전</b> · 별빛 길은 얼음과 편지, 불꽃 길은 연달아 터지는 폭죽, 구름 바다에는 잠꾸러기 고래가 기다려요. 세 길을 따로 시작할 수 있어요. 별을 모으면 장터의 마을 사업이 열려요.</p>'+
      '<p>'+img('landmark3')+'<b>소망별 축제</b> · 지도 오른쪽 아래 초대장을 열어요. 편지마다 원하는 목표를 골라 등불을 켜세요. 등불 수첩에서 보너스를 바꾸고 마을의 계절도 골라요. 반짝이는 소망별까지 걸어가면 선물을 받아요.</p>'+
@@ -599,7 +681,7 @@
      '<p>'+img('grove1')+'<b>짓기</b> · 재료로 우물, 나무, 가게, 장식을 지어요. 지은 건물은 매시간 재료를 모아 줘요. 건물을 누르면 거두거나 키울 수 있어요.</p>'+
      '<p>'+img('buddy0')+'<b>나그네</b> · 마을 어귀에 지친 동물이 찾아와요. 먹을 것과 집을 마련해 주면 이웃이 되고, 새 가게를 열 수 있어요.</p>'+
      '<p>'+img('tile2')+'<b>생기</b> · 건물과 이웃이 늘면 생기가 올라 땅이 푸르러지고 새 땅이 열려요. 열 번째 단계는 천국 같은 마을이에요.</p>'+
-     '<p>'+img('goods2')+'<b>마을 여행</b> · 편지를 다섯 통 마치면 다음 마을로 떠날 수 있어요. 지도에서 마을 여행을 열면 예전 집과 이웃을 다시 만나요. 재료와 금화는 가지고 다녀요.</p>'+
+     '<p>'+img('goods2')+'<b>마을 여행</b> · 한 마을에 네 챕터가 있어요. 가방 속 마을 수첩에서 에피소드를 찾아보세요. 이웃을 맞이하고 건물을 짓고 함께 식탁을 차리면 다음 장이 열려요. 지도에서 마을 여행을 열면 예전 집과 이웃을 다시 만나요. 재료와 금화는 가지고 다녀요.</p>'+
      '<p>'+img('hero')+'<b>드림이 걷기</b> · 땅을 누르면 그리로 걸어가고, 꾹 누른 채 밀면 마음대로 움직여요. 키보드 화살표도 돼요. 건물 앞을 지나가면 만든 재료를 저절로 거둬요. 몽실을 누르면 다음 할 일을 알려 줘요.</p>'+
      '<p>'+img('drum')+'<b>북 치기</b> · 왼쪽 아래 북 버튼을 누르고 화면을 톡톡 두드리면 드림이가 북을 쳐요. 마을 모두가 춤추고, 한 시간에 한 번 열여섯 번을 치면 건물마다 30분 치 재료가 바로 모여요.</p>'+
      '<p>'+img('guide0')+'<b>지금 할 일</b> · 아래 카드가 늘 다음에 할 일을 알려 줘요. 버튼 하나만 누르면 돼요.</p></div>'+
@@ -647,7 +729,11 @@
      '<button class="big '+(fire?'berry':sky?'blue':'green')+'" data-act="challenge" data-i="'+stage.id+'">'+stage.moves+'번 안에 도전'+(S.trail[stage.id]?'':' · 첫 성공 '+img('coin')+' '+firstGift(stage.id))+'</button></div>');
  }
  function goWork(res,challenge,stage=null){
-   if(stage&&stage.post.chapter!==TownPlan.page&&!travel(stage.post.chapter,true))return;
+   if(stage){
+     if(Seven.pending(S))return missionSheet();
+     const town=Seven.where(stage.post.n).town;
+     if(town!==TownPlan.page&&!travel(town,true))return;
+   }
    hero?.cancelInput();
    closeSheet();clearTimeout(toastTimer);$('toast').classList.remove('show');hero?.drum(false);
    const site=SITES.find(s=>s.res===res)||SITES[0];
@@ -686,13 +772,6 @@
      done:(gains,result)=>{
      const n=Object.values(gains).reduce((a,b)=>a+b,0);
      if(result?.retry)return stage?post.start(stage.post.n):goWork(res,challenge);
-     // After the fifth letter, show the town the player has just unlocked.
-     // Choosing to stay, read a stamp, or resume later keeps both addresses.
-     if(stage&&result?.won&&result.next&&stage.post.step===4&&TownJourney.latest(S)>stage.post.chapter){
-       $('work').hidden=true;$('village').hidden=false;Sounds.scene('town',0);
-       if(!travel(TownJourney.latest(S)))render();
-       return
-     }
      if(stage&&result?.won&&result.next&&post.proceed(stage.post.n+1))return;
      const continuePost=stage?result.next||S.post.cleared===1080&&!S.post.ending:result.next&&result.won&&(challenge+1)%12===0;
      if(!stage&&result?.next&&result.won&&(challenge+1)%12!==0){
@@ -739,10 +818,13 @@
      case 'talkNext':nextLine();break;
      case 'work':b.dataset.res?goWork(b.dataset.res):workSheet(lacking(nextGoal().cost||{}));break;
      case 'satchel':openSatchel();break;
+     case 'journal':journal(Number.isInteger(i)?i:TownPlan.page);break;
+     case 'finishTask':if(b.isConnected)finishTask(i);break;
+     case 'departTask':if(b.isConnected&&i===TownJourney.latest(S))travel(i);break;
      case 'townAtlas':townAtlas.open();break;
      case 'townSpring':{
        const here=TownPlan.page;
-       if(here===TownJourney.latest(S))post.open();
+       if(here<7)journal(here);
        else if(here<216)post.card(here);
        else {const past=S.post.recent.findIndex(p=>p.chapter===here);if(past>=0)post.card(216+past);else townAtlas.open()}
        break
@@ -758,7 +840,7 @@
          if(a==='stitch')dlg.querySelector('.threadCard')?.classList.add('freshStitch');
        }
        break;
-     case 'ending':post.ending(i);if(i===Campaign.ending.length&&!travel(TownJourney.latest(S)))render();break;
+     case 'ending':post.ending(i);if(i===Seven.ending.length&&!travel(TownJourney.latest(S)))render();break;
      case 'island':if(b.isConnected)post.start(i);break;
      case 'route':post.choose(i);showLetter($('postGo'),S.post);break;
      case 'blueprints':plans.open();break;
@@ -899,7 +981,7 @@
      if(!calm.matches)area.animate?.([{opacity:.32,transform:'scale(1.045)'},{opacity:1,transform:'scale(1)'}],{duration:430,easing:'ease-out'});
      hero?.cheer();sound('chirp');
      const host=S.folk.findIndex(p=>p.st==='home');
-     const prefix=page<216?(page+1)+'장':'무한 '+(page-215);
+     const prefix=page<7?(page+1)+'장':'예전 여행';
      const line=before.visited?'다시 오셨네요!':host>=0?subject(FOLK[host].name)+' 반겨요!':'어서 오세요!';
      toast(prefix+' · '+before.name+' 　'+line,2800)
    }
@@ -918,7 +1000,9 @@
    S.puzzlePath=[0,12,24].includes(S.puzzlePath)?S.puzzlePath:24;
    S.trail=HavenWork.challenges.map((_,i)=>Math.max(0,Math.min(3,Math.floor(S.trail?.[i])||0)));
    const concertLink=()=>can('concert')?concert.link():'';
-   post=IslandPost.create({S,img,sheet,save,goWork,resName,classicStars,concertLink});
+   post=IslandPost.create({S,img,sheet,save,goWork,resName,classicStars,concertLink,story:Seven,onTask:missionSheet});
+   Seven.init(S,!!saved);
+   TownLife.connect?.({S,img,art,sheet,save,toast,closeSheet});
    const oldVillage=!!saved&&!S.journey&&TownJourney.latest(S)>0;
    TownJourney.init(S);
    townAtlas=TownAtlas.create({S,img,art,sheet,closeSheet,toast,travel,hero:()=>hero});
@@ -972,12 +1056,13 @@
  function showLetter(button,p){
    const n=Number.isSafeInteger(p?.cleared)&&p.cleared>=0?p.cleared:0;
    const finale=n===Campaign.length&&!p?.ending;
-   const moment=finale?null:StoryMoments.at(n,p?.branch);
-   const entry=StoryMoments.home(p);
+   const moment=finale?null:Seven.scene(n,p?.branch);
+   const task=button.id==='startPost'&&active.state&&Seven.pending(active.state);
+   const entry=task?task.title:Seven.home(p);
    const icon=button.querySelector('img'),pic=art(moment?.art||'goods2');
    if(icon.getAttribute('src')!==pic)icon.setAttribute('src',pic);
    button.querySelector('span').textContent=entry;
-   const place=finale?'돌아온 지도':moment.island;
+   const place=task?Seven.names[task.town]:finale?'별마중나루':n>=1080?'무한 여정':Seven.names[Seven.where(n).town];
    button.setAttribute('aria-label',place+' · '+entry);
    if(button.id==='startPost'&&n){
      const ribbon=document.querySelector('#title .titleLine');
