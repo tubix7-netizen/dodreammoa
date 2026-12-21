@@ -111,3 +111,7 @@
 #quarterSign b{font-size:clamp(16px,2.6vh,22px);font-weight:1000}
 #quarterSign span,#quarterSign small{font-size:clamp(11px,1.5vh,13px);color:#8a5a33}
 #quarterSign em{font-style:normal;font-weight:900;color:#f08c00;letter-spacing:.06em}
+/* A touch more colour in the 3D village and a soft vignette at the edges. */
+.village3d{filter:saturate(1.1) contrast(1.03)}
+.v3d #mapArea::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 75% 70% at 50% 46%,#0000 55%,#3a240f2a 82%,#3a240f4d 100%)}

@@ -6,6 +6,7 @@
 import {THREE, part, group, mat, rng, shapes} from './toy.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {fenceRun, flower, bush} from './buildings.js';
+import {toy, shadeBottom} from './look.js';
 
 function painted(geometry, color, m) {
   const g = geometry.clone();
@@ -36,7 +37,7 @@ function kinds(palette) {
       painted(ball, '#7a3fc4', M(-.12, .38, .15, .1)), painted(ball, '#8d55d0', M(.12, .34, .15, .1)), painted(ball, '#7a3fc4', M(0, .25, .17, .09))]
   };
   const out = {};
-  for (const [k, parts] of Object.entries(g)) out[k] = mergeGeometries(parts);
+  for (const [k, parts] of Object.entries(g)) { out[k] = mergeGeometries(parts); shadeBottom(out[k]); }
   return out;
 }
 const SHADOW = {oak: true, pine: true, blossom: true, vine: true, wheat: false, shrub: false, rock: false};
@@ -60,7 +61,7 @@ export function buildNature(root, meadow, {W, D, stage, season, theme, night}) {
     const k = ALIAS[p.kind] || p.kind, cell = Math.min(5, Math.floor(p.x / 16.7)) + 6 * Math.min(2, Math.floor(p.y / 33.4));
     (by[k + ':' + cell] ||= []).push(p);
   }
-  const material = new THREE.MeshLambertMaterial({vertexColors: true});
+  const material = toy('leaf', {vertexColors: true});
   const meshes = [];
   for (const [key, list] of Object.entries(by)) {
     const k = key.split(':')[0], geo = geos[k];

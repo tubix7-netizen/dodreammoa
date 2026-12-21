@@ -4,18 +4,18 @@
 // group are combined. One model then costs a handful of draw calls.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {toy, shadeBottom} from './look.js';
 
 const shared = {};
 function material(kind) {
-  return shared[kind] ??= kind === 'shine' ? new THREE.MeshPhongMaterial({vertexColors: true, shininess: 70, specular: 0x444444})
-    : kind === 'glow' ? new THREE.MeshBasicMaterial({vertexColors: true})
-    : new THREE.MeshLambertMaterial({vertexColors: true});
+  return shared[kind] ??= kind === 'glow' ? new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false})
+    : toy(kind === 'shine' ? 'shine' : 'clay', {vertexColors: true});
 }
 function classOf(m) {
   if (m.transparent || m.opacity < 1 || m.map || m.depthFunc !== THREE.LessEqualDepth) return null;
   if (m.isMeshBasicMaterial) return 'glow';
   if (m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 1.2) return 'glow';
-  return m.isMeshPhongMaterial ? 'shine' : 'clay';
+  return m.roughness < .4 ? 'shine' : 'clay';
 }
 const tmp = new THREE.Matrix4();
 function piece(mesh, local) {
@@ -43,7 +43,9 @@ export function bake(root) {
       g.remove(child);
     }
     for (const [key, list] of Object.entries(bins)) {
-      const merged = new THREE.Mesh(mergeGeometries(list), material(key.slice(0, -1)));
+      const geometry = mergeGeometries(list);
+      if (!key.startsWith('glow') && g === root) shadeBottom(geometry);
+      const merged = new THREE.Mesh(geometry, material(key.slice(0, -1)));
       merged.castShadow = key.endsWith('+');
       merged.matrixAutoUpdate = false;
       g.add(merged);

@@ -10,6 +10,8 @@ import {dream, animal, sparrow, animate, slim, FOLK_KINDS, GUIDE_KINDS} from './
 import {building, home, prop} from './buildings.js';
 import {buildNature, buildStanding, buildBridge} from './nature.js';
 import {bake} from './bake.js';
+import {contactShadow, cloudShade} from './look.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const PITCH = 50 * Math.PI / 180, S = Math.sin(PITCH), C = Math.cos(PITCH);
 const W = x => x * 2, D = y => y / S;
@@ -45,6 +47,9 @@ export function attach(o) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // Neutral tone mapping keeps the toy colours true while bright edges roll off.
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
   const canvas = renderer.domElement;
   canvas.className = 'village3d';
   canvas.setAttribute('aria-hidden', 'true');
@@ -53,12 +58,20 @@ export function attach(o) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9fd36a');
-  const hemi = new THREE.HemisphereLight('#fffaf0', '#d6e4bf', 2.35);
-  const sun = new THREE.DirectionalLight('#fff1da', 2.35);
+  // A small studio of soft light for reflections, a warm sun with soft
+  // shadows from the upper left, and a cool light from behind that rims
+  // the tops and edges of everything.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+  pmrem.dispose();
+  const hemi = new THREE.HemisphereLight('#fff6e6', '#cfe0b0', .55);
+  const sun = new THREE.DirectionalLight('#ffe8c6', 3);
+  const rim = new THREE.DirectionalLight('#d4e8ff', .9);
+  scene.environmentIntensity = .55;
   sun.castShadow = true;
   sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
   sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
-  scene.add(hemi, sun, sun.target);
+  scene.add(hemi, sun, sun.target, rim, rim.target);
 
   const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 3000);
   camera.up.set(0, C, -S);
@@ -72,11 +85,13 @@ export function attach(o) {
   const groundTex = new THREE.CanvasTexture(document.createElement('canvas'));
   groundTex.colorSpace = THREE.SRGBColorSpace;
   groundTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const groundMat = new THREE.MeshBasicMaterial({map: groundTex});
+  const groundMat = new THREE.MeshBasicMaterial({map: groundTex, toneMapped: false});
   const ground = new THREE.Mesh(groundGeo, groundMat);
-  const shade = new THREE.Mesh(groundGeo, new THREE.ShadowMaterial({opacity: .32, color: '#3d3020'}));
+  const shade = new THREE.Mesh(groundGeo, new THREE.ShadowMaterial({opacity: .3, color: '#4a2c12'}));
   shade.receiveShadow = true; shade.position.y = .02;
-  scene.add(ground, shade);
+  const clouds = cloudShade(W(100), D(100));
+  clouds.position.set(W(50), .08, D(50));
+  scene.add(ground, shade, clouds);
 
   const world = group(scene), lots = group(scene), cast = group(scene);
   let layoutVersion = -1, lotKey = '', spinning = [], bobbing = [], swings = [], flappers = [], cabins = [];
@@ -109,15 +124,20 @@ export function attach(o) {
       const k = 2 * f.w / (o.plan.zoom || 1) / nominal * (f.tree ? 1 : .92);
       m.scale.setScalar(k);
       m.position.set(W(f.x), 0, D(f.y));
+      if (!f.tree) m.add(contactShadow(f.kind === 'jetty' ? 0 : (PROP_WIDTH[f.kind] || 4.6) * 1.15, (PROP_WIDTH[f.kind] || 4.6) * .8, .3));
+      else m.add(contactShadow(4.2, 3.2, .28));
       world.add(m); collect(m);
     }
     groundTex.image = L.ground;
     groundTex.needsUpdate = true;
     const night = L.night, star = L.starlit;
-    hemi.intensity = night ? .9 : star ? 1.6 : 2.35;
-    hemi.color.set(night ? '#8f9cff' : star ? '#d7ccff' : '#fffaf0');
-    sun.intensity = night ? .55 : star ? 1.6 : 2.35;
-    sun.color.set(night ? '#a9b4ff' : '#fff1da');
+    hemi.intensity = night ? .4 : star ? .5 : .55;
+    hemi.color.set(night ? '#8f9cff' : star ? '#d7ccff' : '#fff6e6');
+    sun.intensity = night ? .8 : star ? 2.2 : 3;
+    sun.color.set(night ? '#a9b4ff' : '#ffe8c6');
+    rim.intensity = night ? 1.5 : .9;
+    rim.color.set(night ? '#9fb4ff' : '#d4e8ff');
+    scene.environmentIntensity = night ? .3 : star ? .45 : .55;
     lotKey = '';
   }
   function rebuildLots(S) {
@@ -131,6 +151,7 @@ export function attach(o) {
       const target = px && s ? px / s : (P[i].big ? 7.3 : 4.1);
       m.scale.setScalar(target * .9 / 6.2);
       m.position.set(W(P[i].x), 0, D(P[i].y));
+      m.add(contactShadow(7.4, 6.2, .3));
       m.userData.lot = i;
       lots.add(m); collect(m);
     });
@@ -138,15 +159,19 @@ export function attach(o) {
 
   // ------------------------------------------------------------------ characters
   const hero = bake(dream());
+  hero.add(contactShadow(3.6, 2.8, .38));
   scene.add(hero);
-  const flames = group(hero.userData.head, [0, 1.25, -.1]);
-  for (const [x, r, h, c] of [[-.25, .35, 1.1, '#ff7a1a'], [.05, -.05, 1.5, '#ffb41f'], [.3, -.4, 1, '#ff7a1a'], [0, 0, .8, '#fff1a0']])
-    part(flames, 'cone', c, [x, h * .4, 0], [.28, h, .28], [0, 0, r], {glow: .9, shadow: false});
+  // Drumming sets the crest alight, as in the painted Dream.
+  const flames = group(hero.userData.head, [0, 1.1, -.1]);
+  flames.scale.setScalar(1.35);
+  for (const [x, r, h, w, c] of [[-.42, .45, 1.6, .42, '#ff5a1a'], [.42, -.45, 1.5, .42, '#ff5a1a'], [-.12, .15, 2.3, .5, '#ff8a1f'],
+      [.18, -.15, 2.1, .48, '#ffb41f'], [0, 0, 1.4, .36, '#ffe066'], [0, 0, .8, .24, '#fff6c8']])
+    part(flames, 'cone', c, [x, h * .42, 0], [w, h, w], [0, 0, r], {glow: .95, shadow: false});
   flames.visible = false;
-  const drum = group(hero, [0, 1.1, 1.5]);
-  part(drum, 'cyl', '#e8433e', [0, 0, 0], [.95, .9, .95]);
-  part(drum, 'cyl', '#fff6e0', [0, .47, 0], [.9, .05, .9], [0, 0, 0], {shadow: false});
-  part(drum, 'torus', '#ffd23f', [0, .45, 0], [.95, .95, .5], [Math.PI / 2, 0, 0], {shadow: false});
+  const drum = group(hero, [0, .62, 1.65]);
+  part(drum, 'cyl', '#e8433e', [0, 0, 0], [.72, .9, .72]);
+  part(drum, 'cyl', '#fff1d0', [0, .46, 0], [.66, .04, .66], [0, 0, 0], {shadow: false});
+  for (const y of [.42, -.42]) part(drum, 'torus', '#ffd23f', [0, y, 0], [.72, .72, .45], [Math.PI / 2, 0, 0], {shadow: false});
   drum.visible = false;
   // Seen through anything in front: a soft silhouette where Dream is hidden
   // by something else. Dream's own pixels are marked in the stencil, so
@@ -154,7 +179,7 @@ export function attach(o) {
   const ghost = new THREE.MeshBasicMaterial({color: '#fff4c4', transparent: true, opacity: .5, depthFunc: THREE.GreaterDepth, depthWrite: false,
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp});
   const solid = [], own = new Map();
-  hero.traverse(n => { if (n.isMesh) solid.push(n); });
+  hero.traverse(n => { if (n.isMesh && !n.material.transparent) solid.push(n); });
   for (const n of solid) {
     let m = own.get(n.material);
     if (!m) {
@@ -173,6 +198,7 @@ export function attach(o) {
     if (!a) {
       const model = bake(kind === 'bird' ? sparrow(el.querySelector('path')?.getAttribute('fill') === '#9babbf')
         : kind.startsWith('plan') ? planModel(kind) : slim(animal(kind, kind === 'sheep' ? 1.05 : .95)));
+      if (!kind.startsWith('plan')) model.add(contactShadow(kind === 'bird' ? 1.3 : 3.2, kind === 'bird' ? 1 : 2.5, .34));
       a = {model, kind, x: null, y: null, speed: 0, heading: 0, phase: Math.random() * 6};
       cast.add(model); actors.set(el, a);
     }
@@ -327,6 +353,9 @@ export function attach(o) {
     const cx = x0 + width / s / 2, cz = (y0 + height / s / 2) / S, r = Math.hypot(width / s, height / s / S) / 2 + 14;
     sun.target.position.set(cx, 0, cz);
     sun.position.copy(SUN).multiplyScalar(200).add(sun.target.position);
+    rim.target.position.set(cx, 0, cz);
+    rim.position.set(cx + 40, 160, cz - 220);
+    clouds.userData.drift.offset.set(t * .006, t * .0025);
     Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 420});
     sun.shadow.camera.updateProjectionMatrix();
     renderer.render(scene, camera);

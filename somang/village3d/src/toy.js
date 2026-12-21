@@ -3,6 +3,7 @@
 // height. Models stand on y = 0 and face +z, towards the camera.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {toy} from './look.js';
 
 const geo = {};
 export const shapes = {
@@ -58,15 +59,14 @@ function heartShape() {
   return g;
 }
 
-// Soft clay: smooth Lambert shading with a little warmth in the shadows.
+// Soft plastic and clay with a warm rim (look.js).
 const mats = new Map();
 export function mat(color, {glow = 0, shine = false, opacity = 1} = {}) {
   const key = color + '|' + glow + '|' + shine + '|' + opacity;
   let m = mats.get(key);
   if (!m) {
     const c = new THREE.Color(color);
-    m = shine ? new THREE.MeshPhongMaterial({color: c, shininess: 70, specular: 0x555555})
-      : new THREE.MeshLambertMaterial({color: c});
+    m = toy(shine ? 'shine' : 'clay', {color: c});
     if (glow) m.emissive = c.clone().multiplyScalar(glow);
     if (opacity < 1) { m.transparent = true; m.opacity = opacity; m.depthWrite = false; }
     mats.set(key, m);
