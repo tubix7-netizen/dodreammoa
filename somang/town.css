@@ -138,3 +138,14 @@
 #mapArea.fxOn.fxNight .fxRays{display:none}
 #mapArea.fxOn.fxNight::before{background:radial-gradient(ellipse 80% 75% at 50% 48%,#0000 55%,#120c3a40 100%)}
 @media(prefers-reduced-motion:reduce){#mapArea.fxOn .fxRays{animation:none}}
+/* Cute life: trees sway in the breeze and houses breathe a little. */
+.streetProp.tree canvas{transform-origin:50% 100%;animation:treeSway 3.8s ease-in-out var(--sway,0s) infinite alternate}
+@keyframes treeSway{from{rotate:-1.8deg}to{rotate:1.8deg}}
+#map .lot.built .bld{transform-origin:50% 100%;animation:bldBreath 3.4s ease-in-out infinite}
+#map .lot.home .bld{animation-name:homeBreath}
+#map .lot:nth-child(2n) .bld{animation-delay:-1.2s}
+#map .lot:nth-child(3n) .bld{animation-delay:-2.3s}
+@keyframes bldBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(.982,1.028)}}
+@keyframes homeBreath{0%,100%{transform:scale(.92)}50%{transform:scale(.903,.946)}}
+.v3d #map .lot.built .bld,.v3d .streetProp.tree canvas{animation:none}
+@media(prefers-reduced-motion:reduce){.streetProp.tree canvas,#map .lot.built .bld{animation:none}}

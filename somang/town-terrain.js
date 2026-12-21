@@ -528,8 +528,8 @@ globalThis.TownTerrain=(()=>{
        if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#1b24699c';c.fillRect(0,0,art.width,art.height)}
      }else crafts.draw(c,kind,119,art.height-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
      const prop=document.createElement('div');
-     prop.className='streetProp '+kind;
-     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w/Z+'%;z-index:'+Math.round(y*10-1);
+     prop.className='streetProp '+kind+(tree&&!patch?' tree':'');
+     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w/Z+'%;z-index:'+Math.round(y*10-1)+';--sway:'+(-(i*.77)%4).toFixed(2)+'s';
      prop.append(art);
      if(['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
        const trail=document.createElement('i');trail.className='townPuff';trail.style.animationDelay=-i*.85+'s';prop.append(trail)
