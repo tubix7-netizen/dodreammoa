@@ -226,14 +226,14 @@
   const couriers=Array.from({length:3},()=>({end:0,type:COURIER,alpha:1}));
   let nextCourier=0;
   let nextBloom=0;
-  let cursor=0, frame=0, ratio=1, edge=null, nova=null, camera=null, recoil=null;
+  let cursor=0, frame=0, ratio=1, edge=null, nova=null, score=null, camera=null, recoil=null;
   function stop() {
     if(frame) cancelAnimationFrame(frame);
     frame=0;
     if(camera) camera.cancel();
     camera=null;
     recoil?.cancel(); recoil=null;
-    edge=nova=null;
+    edge=nova=score=null;
     for(const p of pool) p.end=0;
     for(const b of blooms) b.end=0;
     for(const p of couriers) p.end=0;
@@ -510,6 +510,11 @@
       active=true;
       if(now>=b.start)firework(b,(now-b.start)/(b.end-b.start));
     }
+    if(score&&now>=score.end)score=null;
+    if(score){
+      active=true;
+      if(now>=score.start)playScore(score,now-score.start);
+    }
     for(const p of couriers){
       if(p.end<=now)continue;
       active=true;
@@ -710,6 +715,109 @@
     });
   }
 
+  // Keep a single score above the match particles. Even a full-board hit at
+  // 280 ms can't evict the motif before the three beats resolve.
+  const heartPath=Array.from({length:20},(_,j)=>{
+    const a=j*TAU/20;
+    return {x:Math.sin(a)**3,y:-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16,
+      size:j%2?.22:.34,type:j%2?GLINT:HEART,color:j%2?GOLD:7};
+  });
+  function concert({rect,marks,focus,kind,extra=[],reduced=false}={}){
+    const valid=i=>Number.isInteger(i)&&i>=0&&i<49;
+    if(!['line','cross','wing'].includes(kind)||!valid(focus)||!Array.isArray(marks)||
+       marks.length!==3||![...marks].every(valid)||new Set(marks).size!==3||
+       !Array.isArray(extra)||extra.length>49||
+       !(rect?.width>0)||![rect.width,rect.left,rect.top].every(Number.isFinite))return;
+    const box=prepare(reduced);
+    if(!box)return;
+    const start=performance.now(),s=rect.width/7,col=focus%7,row=Math.floor(focus/7);
+    const x=rect.left-box.left+(col+.5)*s,y=rect.top-box.top+(row+.5)*s;
+    const arms=[],wing=kind==='wing',line=kind==='line',color=wing?7:line?3:4;
+    score={start,end:start+730,x,y,s,arms,wing,line,color};
+    if(wing){
+      // Each illuminated corner sends its own butterfly to the missing one.
+      marks.forEach((i,j)=>{
+        const dx=(col-i%7)*s,dy=(row-Math.floor(i/7))*s;
+        const d=Math.hypot(dx,dy);
+        if(!d)return;
+        const bend=(j===1?-1:1)*Math.min(d*.31,s*1.1);
+        add(FLUTTER,[7,4,3][j],start+21*j,264-21*j,x-dx,y-dy,s*1.05,dx,dy,bend,dx<0?-.33:.33);
+      });
+    }else{
+      // End the two or four runs at the board rim, even for an off-centre X.
+      const vertical=marks[0]%7===marks[1]%7;
+      const dirs=line?(vertical?[[0,-1],[0,1]]:[[-1,0],[1,0]]):[[-1,-1],[1,1],[1,-1],[-1,1]];
+      for(const [vx,vy] of dirs){
+        const steps=Math.min(!vx?7:vx<0?col:6-col,!vy?7:vy<0?row:6-row)+.41;
+        const angle=Math.atan2(vy,vx),dx=vx*steps*s,dy=vy*steps*s;
+        const c=line?3:vx*vy>0?4:GOLD;
+        arms.push({dx,dy,angle,c,length:Math.hypot(dx,dy)});
+      }
+    }
+    for(const i of extra){
+      if(!valid(i))continue;
+      const px=x+(i%7-col)*s,py=y+(Math.floor(i/7)-row)*s;
+      add(SWIRL,color,start+94,244,px,py,s*1.2,0,0,0,0,2.4);
+      add(GLINT,WHITE,start+143,186,px,py,s*.87,0,0,0,.4,.76);
+    }
+  }
+  function playScore({x,y,s,arms,wing,line,color},ms){
+    const u=Math.min(1,ms/235),fade=Math.max(0,Math.min(1,(465-ms)/178));
+    const after=Math.max(0,(ms-240)/490);
+    const d=s*(.32+.85*Math.sin(u*Math.PI*.63));
+    if(wing){
+      // A pair of wings snaps open, revealing a ruby and a heart of sparks.
+      const open=Math.min(1,Math.max(0,(ms-145)/95));
+      const w=d*(.98+.84*Math.abs(Math.cos(ms*.019)))*open;
+      stamp(LIGHT,7,x,y,d*2.7,d*2.7,0,.73*fade);
+      stamp(WINGS,4,x,y,w,d*1.5,0,fade);
+      stamp(HEART,0,x,y,d*open,d*open,0,fade);
+      if(after){
+        const r=s*(.51+.95*(1-(1-after)**4)),alpha=Math.sin(Math.PI*Math.sqrt(after));
+        for(const p of heartPath){
+          const diam=s*p.size*(1-.42*after);
+          stamp(p.type,p.color,x+r*p.x,y+r*p.y,diam,diam,0,alpha);
+        }
+      }
+      return;
+    }
+    const reach=Math.min(1,Math.max(0,(ms-57)/(line?236:278)));
+    for(const {dx,dy,angle,c,length} of arms){
+      const hx=x+dx*reach,hy=y+dy*reach;
+      if(reach&&fade){
+        const run=length*reach;
+        stamp(EDGE,c,(x+hx)/2,(y+hy)/2,run,s*.68,angle,.79*fade);
+        if(line){
+          // A flickering filament runs between two bevelled arrow tips.
+          const n=Math.ceil(run/(s*.41)),amplitude=s*(.075+.062*Math.sin(ms*.074));
+          let px=x,py=y;
+          for(let k=1;k<=n;k++){
+            const arc=k===n?0:(k%2?1:-1)*amplitude;
+            const qx=x+dx*reach*k/n-arc*dy/length,qy=y+dy*reach*k/n+arc*dx/length;
+            stamp(EDGE,GOLD,(px+qx)/2,(py+qy)/2,Math.hypot(qx-px,qy-py)+1,s*.2,Math.atan2(qy-py,qx-px),fade);
+            px=qx;py=qy;
+          }
+          for(const side of [-1,1]){
+            const a=angle+side*.69;
+            stamp(BEAM,3,hx-.28*s*Math.cos(a),hy-.28*s*Math.sin(a),s*.81,s*.58,a,fade);
+          }
+        }else{
+          const trail=Math.min(s*2.1,run);
+          stamp(BEAM,c,hx-dx*.46*trail/length,hy-dy*.46*trail/length,trail,s*.96,angle,fade);
+        }
+        stamp(LIGHT,c,hx,hy,s*1.22,s*1.22,0,.81*fade);
+        stamp(line?GLINT:STAR,line?WHITE:c,hx,hy,s*.82,s*.82,angle+3*reach,fade);
+      }
+      if(reach===1){
+        const r=s*(.42+1.61*after);
+        stamp(CONSTELLATION,c,hx,hy,r,r,angle+after,.92*(1-after));
+      }
+    }
+    stamp(LIGHT,color,x,y,d*2,d*2,0,.89*fade);
+    stamp(SWIRL,color,x,y,d*1.75,d*1.75,ms*.012,.96*fade);
+    stamp(line?NOTE:STAR,line?3:GOLD,x,y,d,d,line?.31*Math.sin(ms*.018):ms*.009,fade);
+  }
+
   // Trace the actual squares, so a row lights from the swap, L shapes
   // turn corners, and two separate matches never get a connecting beam.
   function ignition(cells,origin,rockets){
@@ -892,5 +1000,5 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   window.addEventListener('resize',stop);
   motion.addEventListener?.('change',()=>{if(motion.matches) stop();});
-  globalThis.Juice=Object.freeze({duet,hit,salvo,celebrate,link});
+  globalThis.Juice=Object.freeze({duet,hit,salvo,concert,celebrate,link});
 })();

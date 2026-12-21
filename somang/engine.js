@@ -190,12 +190,35 @@
 
   function beatCells(index){
     if(!valid(index))return [];
-    return [index,index-7,index-1,index+1,index+7].filter(i=>i===index||adjacent(index,i));
+    return [index,index-N,index-1,index+1,index+N].filter(i=>i===index||adjacent(index,i));
+  }
+  // The shape adds to all three ordinary hits. Use one consistent order
+  // for triggering chained powers regardless of how the shape was traced.
+  function scoreBeat(marks){
+    if(!Array.isArray(marks)||marks.length!==3||new Set(marks).size!==3||![...marks].every(valid))return null;
+    const points=marks.slice().sort((a,b)=>a-b);
+    const covered=new Set(points.flatMap(beatCells));
+    const cols=new Set(points.map(x)), rows=new Set(points.map(y));
+    const mid=points[1];
+    let kind='free',title='세 박자',focus=marks[1],reach=[];
+    if(rows.size===1||cols.size===1){
+      kind='line';title='번개길';focus=mid;
+      for(let k=0;k<N;k++)reach.push(rows.size===1?y(mid)*N+k:k*N+x(mid));
+    }else if(points.every(i=>x(i)-y(i)===x(mid)-y(mid))||points.every(i=>x(i)+y(i)===x(mid)+y(mid))){
+      kind='cross';title='별똥별';focus=mid;
+      for(let i=0;i<SIZE;i++)if(Math.abs(x(i)-x(mid))===Math.abs(y(i)-y(mid)))reach.push(i);
+    }else if(rows.size===2&&cols.size===2){
+      kind='wing';title='나비날개';
+      for(const r of rows)for(const c of cols)if(!points.includes(r*N+c))focus=r*N+c;
+      reach=beatCells(focus);
+    }
+    const extra=reach.filter(i=>!covered.has(i));
+    return {kind,cells:[...covered,...extra],extra,focus,title};
   }
   // All three beats land before gravity, preserving targets and firing each power once.
   function drum(board,marks,colors=5,rockets,targets){
-    if(!Array.isArray(marks)||marks.length!==3||new Set(marks).size!==3||![...marks].every(valid))return null;
-    return settle(board,palette(colors),[],false,{kind:'drum',marks},rockets,targets);
+    const beat=scoreBeat(marks);
+    return beat&&settle(board,palette(colors),[],false,{kind:'drum',cells:beat.cells},rockets,targets);
   }
 
   function impact(before, runs, preferred, combo, tool, n, rockets, targets, earlier=[], prismBonus=false) {
@@ -228,7 +251,7 @@
     if (tool) {
       if (tool.kind === 'hammer') mark(tool.i);
       else if(tool.kind==='magnet')before.forEach((tile,j)=>{if(same(before[tool.i],tile))mark(j)});
-      else if(tool.kind==='drum')tool.marks.forEach(i=>beatCells(i).forEach(mark));
+      else if(tool.kind==='drum')tool.cells.forEach(mark);
       else cross(tool.i);
     }
     if (combo) {
@@ -402,6 +425,13 @@
     const {hit,fired,upgrades,duet,launched}=impact(swapped,combo?[]:scan(swapped),[b,a],combo,null,palette(colors),rockets,targets);
     return {swapped,hit,upgrades,duet,fired,rockets:launched};
   }
+  function previewBeat(board,marks,colors=5,rockets,targets){
+    const beat=scoreBeat(marks);
+    if(!beat)return null;
+    const tool={kind:'drum',cells:beat.cells};
+    const {hit,fired,upgrades,duet,launched}=impact(board,[],[],false,tool,palette(colors),rockets,targets);
+    return {swapped:board,hit,upgrades,duet,fired,rockets:launched};
+  }
   function recommend(r,options=moves(r.board),from=-1){
     let highest=-1,result=null;
     for(const move of options){
@@ -444,5 +474,5 @@
     return settle(board,n,[],false,{i:index,kind},rockets,targets);
   }
 
-  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,drum,beatCells,preview,recommend});
+  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,drum,beatCells,scoreBeat,previewBeat,preview,recommend});
 })();

@@ -128,7 +128,7 @@
      ];
      const nav=items.map(([key,pic,title,desc])=>'<button data-fair="'+key+'">'+img(pic)+'<span><b>'+title+'</b><small>'+desc+'</small></span></button>').join('');
      sheet('<div class="fairHub"><header><h2 id="sheetTitle">소망별 축제</h2><small>여덟 등불에 마음을 담아</small>'+bar()+'</header>'+
-       '<div class="fairInside"><nav class="fairPlay">'+nav+'</nav>'+chapter()+
+       '<div class="fairInside"><nav class="fairPlay">'+nav+'</nav>'+(o.concertLink?.()||'')+chapter()+
        '<div class="fairFoot"><button data-fair="lamps">'+img(f.lamp?lamps[f.lamp-1][5]:'landmark3')+'등불 수첩 '+f.tier+'/8 ›</button>'+
        '<button data-fair="seasons">'+img(seasons[f.season][1])+'계절 바꾸기 ›</button></div></div></div>');
    }

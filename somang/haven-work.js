@@ -131,7 +131,7 @@
  let task=null,kit=null,pair=null;
  // Build the beat meter with normal swaps. Player-aimed hits can start
  // chains. Only the one-off star link can recharge tools from an aimed hit.
- let rhythm=2,aiming=false,marks=[],roundFired=0,roundRockets=0,roundBest=0;
+ let rhythm=2,aiming=false,marks=[],encore=-1,roundFired=0,roundRockets=0,roundBest=0;
  function updateMeter(){
    const el=$('burstBtn'),full=rhythm===DRUM_MAX;
    el.style.setProperty('--energy',(rhythm/DRUM_MAX*100)+'%');
@@ -143,16 +143,38 @@
  function showMarks(focus=-1){
    const cells=$('cells').children;
    const spread=new Set(marks.flatMap(Puzzle.beatCells)),over=new Set(Puzzle.beatCells(focus));
+   const map=$('beatMap'),trio=[...marks,focus],beat=aiming&&Puzzle.scoreBeat(trio);
+   const forecast=beat&&Puzzle.previewBeat(board,trio,COLORS,task?.rockets,priority(task,R));
+   const icons=[];
    for(let i=0;i<cells.length;i++){
      const n=marks.indexOf(i),el=cells[i];
      el.classList.toggle('inBeat',spread.has(i));
      el.classList.toggle('beatPreview',over.has(i));
      if(n===-1)delete el.dataset.beat;
      else el.dataset.beat=n+1;
+     if(!aiming||n>=0)continue;
+     const pos='left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%';
+     if(beat&&forecast.hit.has(i)){
+       icons.push('<i class="beatHit '+(beat.extra.includes(i)?'shapeHit':!beat.cells.includes(i)?'powerHit':'')+'" style="'+pos+'"></i>');
+     }else if(!beat&&marks.length===2){
+       const option=Puzzle.scoreBeat([...marks,i]);
+       if(option.kind!=='free')icons.push('<i class="beatOption '+option.kind+'" style="'+pos+'"><b>'+HavenConcert.patterns[option.kind][3]+'</b></i>');
+     }
    }
+   if(focus>=0&&!marks.includes(focus)){
+     icons.push('<i class="beatFocus" style="left:'+focus%N*100/N+'%;top:'+Math.floor(focus/N)*100/N+'%"><b>'+(marks.length+1)+'</b></i>');
+   }
+   map.innerHTML=icons.join('');
+   if(!aiming)return;
+   if(beat){
+     const tag=opts.guest?.kind===beat.kind?'♥ ':'';
+     tip(tag+beat.title+' · 첫 폭발 '+forecast.hit.size+'칸'+(forecast.rockets.length?' · 폭죽 '+forecast.rockets.length+'발':'')+'! 손을 떼면 발사해요.');
+   }else describeBeat();
  }
  function describeBeat(){
-   tip('세 곳을 고르면 십자 모양으로 터져요! '+marks.length+'/3 · 찍은 칸을 다시 누르면 취소돼요.');
+   const request=opts.guest&&encore<0?opts.guest.name+'의 앙코르 · '+HavenConcert.patterns[opts.guest.kind][1]+'! ':'';
+   if(marks.length===2)tip('마지막 칸을 누른 채 움직여 봐요. 손을 떼면 펑!');
+   else tip(request||'일자·대각선·ㄱ자로 세 곳을 찍으면 더 크게 터져요!');
  }
  function toggleBeat(){
    if(busy||pointer||!opts)return;
@@ -163,33 +185,52 @@
    clearHint();choose(-1);marks=[];aiming=!aiming;
    kit.tool='';markTool(-1);drawKit();if(task)drawTask();
    showMarks();updateMeter();
-   if(aiming)describeBeat();
-   else{if(!task)tip('특수 조각 두 개의 자리를 바꿔 보세요!');hint(false)}
+   if(!aiming){if(!task)tip('특수 조각 두 개의 자리를 바꿔 보세요!');hint(false)}
  }
  function beatHint(){
-   const used=new Set(marks.flatMap(Puzzle.beatCells));
-   const values=board.map((t,i)=>used.has(i)?0:1+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
-     7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res));
-   const scores=board.map((t,i)=>marks.includes(i)?-1:Puzzle.beatCells(i).reduce((n,j)=>n+values[j],0));
-   showMarks(scores.indexOf(Math.max(...scores)));
+   // Pick a footprint with visible objectives, never future drops. Keep an
+   // invited neighbour's request if the marks so far still allow that shape.
+   const values=board.map((t,i)=>1+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
+     7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res)+
+     (pair&&!pair.done&&pair.first!==i&&pair.cells.includes(i)?6:0));
+   const i=HavenConcert.suggest(marks,values,encore<0?opts.guest?.kind:'');
+   showMarks(i);
+   tip('반짝이는 '+(marks.length+1)+'번 자리를 찍어 봐요.'+(marks.length===2?' '+Puzzle.scoreBeat([...marks,i]).title+'!':''));
  }
  async function targetBeat(i){
    if(!aiming||busy||i<0)return;
    const idx=marks.indexOf(i);
    if(idx<0)marks.push(i);else marks.splice(idx,1);
    showMarks();
-   if(marks.length<3){describeBeat();return}
+   if(marks.length<3)return;
+   const beat=Puzzle.scoreBeat(marks);
    const token=run,res=Puzzle.drum(board,marks,COLORS,task?.rockets,priority(task,R));
    if(!res)return;
    busy=true;aiming=false;rhythm=0;moveTotal=0;
    kit.tool='drum';
    updateMeter();heat(true);tip('둥! 둥! 둥! 손길은 그대로예요.');
    const rect=$('board').getBoundingClientRect();
+   $('beatMap').replaceChildren();
+   if(beat.kind!=='free'){
+     const g=opts.guest?.kind===beat.kind?opts.guest:null;
+     if(g)encore=g.i;
+     tip(g?g.name+' · '+g.cheer:beat.title+'! '+HavenConcert.patterns[beat.kind][2]);
+     if(!calm.matches){
+       const banner=document.createElement('div');
+       banner.className='beatRibbon '+beat.kind;
+       banner.innerHTML=(opts.img?.(g?g.face:'drum')||'')+'<span>'+(g?'♥ ':'')+beat.title+'!</span>';
+       $('work').append(banner);
+       banner.style.top=rect.top+rect.height*(beat.focus<21 ? .81 : .16)+'px';
+       banner.style.left=rect.left+rect.width/2+'px';
+       once(banner,[{opacity:0,transform:'translate(-50%,-50%) scale(.45) rotate(-11deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.18},{opacity:1,transform:'translate(-50%,-54%)',offset:.68},{opacity:0,transform:'translate(-50%,-95%) scale(.85)'}],960);
+       Juice.concert?.({rect,marks:marks.slice(),...beat});
+     }
+   }
    if(!calm.matches)Juice.salvo?.({rect,marks:marks.slice(),size:rect.width/N,finale:false});
    await wait(280);
    if(run!==token)return;
    marks=[];showMarks();
-   const depth=await cascade(res,token);
+   const depth=await cascade(res,token,beat.focus);
    if(run!==token)return;
    board=res.board;heat(false);praise(depth,false);
    kit.tool='';if(task){endTurn()}
@@ -286,7 +327,7 @@
    if(task.tool)tip(toolTip[task.tool]);
    else if(taskWon(task))tip('모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
    else if(moves<=2&&task.charge)tip('도구는 손길을 쓰지 않아요. 마지막 손길 전에 써 보세요!');
-   else if(rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 찼어요! 세 곳을 찍으면 손길을 쓰지 않고 한꺼번에 터져요.');
+   else if(rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
    else if(pair?.left)tip('남은 별을 '+pair.left+'수 안에 맞혀요! 망치와 불꽃북도 쓸 수 있어요.');
    else if(moves===task.stage.moves)tip((task.stage.post?.help?'응원 +'+task.stage.post.help+'! ':'')+task.stage.tip);
    else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
@@ -733,7 +774,7 @@
    busy=false;
    if(moves===5)tip('손길이 다섯 번 남았어요. 특수 조각을 터뜨려 한꺼번에 모아 봐요!');
    if(moves===3)tip('마지막 세 번! 남은 특수 조각은 끝날 때 축복으로 한꺼번에 터져요.');
-   if(rhythm===DRUM_MAX)tip('불꽃북이 찼어요! 세 곳을 찍어 십자 모양으로 터뜨리세요.');
+   if(rhythm===DRUM_MAX)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
    hint(false);
  }
  // The last move is followed by a blessing: a few plain pieces turn special,
@@ -803,7 +844,7 @@
    }
    // Commit once, including on mobile if the player closes from the result.
    const threadText=opts.collect?.(gains,{...(task?resultInfo():{won:false,stars:0}),burst:roundBest,fired:roundFired,combo:best,
-     rockets:roundRockets,thread:pair.done,harvested:!task&&moves===0});
+     rockets:roundRockets,thread:pair.done,encore,harvested:!task&&moves===0});
    if(threadText){
      const line=document.createElement('p');line.className='threadPrize';line.textContent='✦ '+threadText;
      if(task?.stage.post?.n===0&&pair.done){
@@ -844,7 +885,7 @@
    unmountTask();pair=null;$('threadMarks').replaceChildren();
    const box=document.querySelector('.workDone');box&&box.remove();
    run++;clearTimeout(twinkleTimer);clearTimeout(coolTimer);$('work').classList.remove('fever');
-   $('flyLayer')?.replaceChildren();
+   $('flyLayer')?.replaceChildren();$('work').querySelectorAll('.beatRibbon').forEach(el=>el.remove());
    const out=gains;gains={};
    window.removeEventListener('keydown',onKey);
    opts.done(out,result);
@@ -859,12 +900,16 @@
    const i=cellAt(e);if(i<0)return;
    e.preventDefault();clearHint();
    pointer={id:e.pointerId,i,x:e.clientX,y:e.clientY,done:false};
-   if(aiming)showMarks(i);else if(kit?.tool)markTool(i);
+   if(aiming){pointer.last=i;showMarks(i)}else if(kit?.tool)markTool(i);
    try{$('board').setPointerCapture(e.pointerId)}catch{}
  }
  function onMove(e){
    const p=pointer;if(!p||p.id!==e.pointerId||p.done)return;
-   if(aiming){showMarks(cellAt(e));return}
+   if(aiming){
+     const i=cellAt(e);
+     if(p.last!==i){p.last=i;showMarks(i)}
+     return;
+   }
    if(kit?.tool){markTool(cellAt(e));return}
    const dx=e.clientX-p.x,dy=e.clientY-p.y,s=$('board').getBoundingClientRect().width/N;
    if(Math.max(Math.abs(dx),Math.abs(dy))<s*.32)return;
@@ -876,7 +921,7 @@
    const p=pointer;if(!p||p.id!==e.pointerId)return;
    pointer=null;
    if(p.done||busy)return;
-   if(aiming){showMarks();targetBeat(cellAt(e));return}
+   if(aiming){const i=cellAt(e);if(i>=0)targetBeat(i);else showMarks();return}
    if(kit?.tool){markTool(-1);fireTool(cellAt(e));return}
    if(sel>=0&&adjacent(sel,p.i))play(sel,p.i);
    else{opts.sound('tap');choose(sel===p.i?-1:p.i);hint(false)}
@@ -911,6 +956,9 @@
      ['cross','특수 조각 합치기','나비와 폭죽을 바꾸면 목표에 폭죽을 배달해요. 프리즘과 번개는 여덟 방향으로 터져요.']];
    const row=([k,title,line])=>'<p><span class="gearIcon '+k+'"></span><span><b>'+title+'</b>'+line+'</span></p>';
    book.innerHTML='<h2>드림이의 퍼즐 수첩</h2><div>세 개는 수확 · 일렬로 넷은 번개, 다섯은 무지개<br>ㄱ 또는 ㅗ 모양은 폭죽이에요.</div>'+
+     '<h3>불꽃북 · 모양 합주</h3><div>불꽃북을 채우고 세 칸을 찍어요. 세 번째 칸을 누른 채 움직이면 첫 폭발이 보여요. 판 밖에서 떼면 취소돼요.</div>'+
+     '<div class="patternKey">'+['line','wing','cross'].map(k=>{const [t,shape,line]=HavenConcert.patterns[k];return '<b>'+HavenConcert.diagram(k)+t+' · '+shape+'</b>'+line}).join('')+'</div>'+
+     (opts.guest?'<div>♥ '+opts.guest.name+'의 앙코르 · '+opts.guest.title+'을 연주하고 퍼즐을 깨면 선물을 받아요.</div>':'')+
      '<h3>★ 별 잇기 · 선택 목표</h3><div>별이 있는 두 칸을 한 번에 터뜨리거나 첫 별을 켠 뒤 두 수 안에 나머지 별을 켜요. 도구와 불꽃북은 횟수가 줄지 않아요. 두 수를 넘겨도 처음부터 다시 이을 수 있어요.</div>'+
      '<div>별을 잇고 퍼즐을 깨면 금빛 실 한 개! 자유 퍼즐은 스무 수를 모두 써요. 우표첩에서 뒷이야기를 수놓아 보세요.</div>'+
      (pair.branch<0?'':'<div>이번 답장의 선물 · 별을 이으면 '+(pair.branch?'도구 한 칸':'불꽃북 두 칸')+' 충전 (최대치까지)</div>')+
@@ -927,9 +975,10 @@
    $('work').classList.remove('fever');layer().replaceChildren();
    if(!$('cells').children.length)$('cells').innerHTML='<i></i>'.repeat(N*N);
    tip('같은 재료 셋을 한 줄로 맞추면 그만큼 가져가요. 넷이면 줄무늬, 다섯이면 무지개! 실패는 없어요.');
-   pointer=null;
+   pointer=null;encore=-1;
    const stage=o.stage||(Number.isInteger(o.challenge)?challenges[o.challenge]:null);
-   rhythm=o.partner?.boost==='beat'?4:2;aiming=false;marks=[];roundFired=roundRockets=roundBest=0;
+   $('burstBtn').classList.toggle('goldenDrum',!!o.golden);
+   rhythm=(o.partner?.boost==='beat'?4:2)+Number(!stage&&!!o.golden);aiming=false;marks=[];roundFired=roundRockets=roundBest=0;
    updateMeter();
    board=Puzzle.prime(Puzzle.create(COLORS),stage?.id??0);
    task=stage?newTask(stage,board,o.partner):null;

@@ -46,7 +46,7 @@
      p.marks=[];p.branch=0;
    }
  }
- function create({S,img,sheet,save,goWork,resName,classicStars}){
+ function create({S,img,sheet,save,goWork,resName,classicStars,concertLink}){
    const p=init(S);
    const make=()=>{const raw=current(p);return raw&&HavenWork.prepareStage(raw,raw.id)};
    const num=()=>p.cleared>=1080?'무한 여정 · '+(p.cleared-1079)+'판':'소망길 · '+(p.cleared+1)+'판';
@@ -92,7 +92,7 @@
        (help?'<b class="postGift">이웃의 응원으로 손길 +'+help+'!</b>':'')+
        '<button class="big green postGo" data-act="island" data-i="'+n+'">'+level+'판 시작 <small>손길 '+stage.moves+'번</small> ›</button>'+
        '<nav class="parcelNav"><button data-act="postbook">'+img('goods2')+'우표첩 '+chapter+(S.embroidery?.thread&&chapter?' ✦':'')+'</button><button data-act="blueprints">건물 뽑기</button>'+
-       '<button data-act="journey" data-path="'+S.puzzlePath+'">기존 36판 ★ '+classicStars()+' ›</button></nav></div></div>');
+       '<button data-act="journey" data-path="'+S.puzzlePath+'">기존 36판 ★ '+classicStars()+' ›</button></nav>'+(concertLink?.()||'')+'</div></div>');
    }
    function album(page=Math.floor((p.archive.length-1)/12)){
      if(!Number.isInteger(page))page=Math.max(0,Math.ceil(p.archive.length/12)-1);

@@ -33,7 +33,7 @@
  ].map(l=>({...l,big:false}));
  const PLACES=[...LOTS,...SPOTS];
 
- let garden,market,fair,friends,scenery,moon,flight,post,plans;
+ let garden,market,fair,friends,scenery,moon,flight,post,plans,concert;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
  function fresh(){
    const res={};RES.forEach(r=>res[r.id]=0);
@@ -274,6 +274,7 @@
    }
    plans.paint();
    StarThread.paint(S,img);
+   $('drumBtn').classList.toggle('goldenDrum',concert.golden());
    market.render();
    friends.render();
    fair.paint();
@@ -495,7 +496,7 @@
    Sounds.scene('puzzle');
    const partner=friends.partner();
    HavenWork.start({site,res:RES,sound,celebrate,challenge,
-     partner,stage,img,
+     partner,stage,img,guest:concert.guest(),golden:concert.golden(),
      festivalBonus:(g,r)=>[fair.bonus(g,r),friends.reward(g,r)?.line,Blueprints.reward(S,g,r)].filter(Boolean).join('\n'),
      rewardText:stage?'금화 +'+stage.post.reward:Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · 금화 '+firstGift(challenge)+'개':'',
      collect:(gains,result)=>{
@@ -511,9 +512,10 @@
      }
      if(earned>=24||result?.won)market.newDay();
      if(n>0){S.stats.works++;S.stats.gathered+=n}
+     const encore=concert.encore(result);
      const message=StarThread.collect(S,result,site.res,resName);
      save();
-     return message;
+     return [message,encore&&encore.name+' 앙코르 · 금화 +5'+(encore.first?' · 금빛 실 +1':'')+(encore.final?' · 황금 불꽃북 획득!':'')].filter(Boolean).join(' / ');
      },
      done:(gains,result)=>{
      const n=Object.values(gains).reduce((a,b)=>a+b,0);
@@ -562,6 +564,7 @@
      case 'talkNext':nextLine();break;
      case 'work':b.dataset.res?goWork(b.dataset.res):workSheet(lacking(nextGoal().cost||{}));break;
      case 'post':post.open();break;
+     case 'concert':concert.act(b,i,post);break;
      case 'postbook':post.album(i);break;
      case 'postcard':post.card(i);break;
      case 'stitch':
@@ -686,7 +689,9 @@
    S=saved||fresh();
    S.puzzlePath=[0,12,24].includes(S.puzzlePath)?S.puzzlePath:24;
    S.trail=HavenWork.challenges.map((_,i)=>Math.max(0,Math.min(3,Math.floor(S.trail?.[i])||0)));
-   post=IslandPost.create({S,img,sheet,save,goWork,resName,classicStars});
+   const concertLink=()=>concert.link();
+   post=IslandPost.create({S,img,sheet,save,goWork,resName,classicStars,concertLink});
+   concert=HavenConcert.create({S,img,art,sheet,save,render});
    StarThread.init(S);
    plans=Blueprints.create({S,img,sheet,save,render,celebrate,resName});
    garden=HavenGarden.create({S,PLACES,isDecor,art,img,save,sheet,render,closeSheet,pop,toast});
@@ -698,7 +703,7 @@
    moon=HavenMoon.create(tools);
    flight=HavenFlight.create(tools);
    scenery=HavenScenery.create(tools);
-   fair=HavenFestival.create({...tools,stars,friends:()=>friends,moon:()=>moon,flight:()=>flight,
+   fair=HavenFestival.create({...tools,stars,concertLink,friends:()=>friends,moon:()=>moon,flight:()=>flight,
      party:()=>{hero?.hop();scenery.party()},
      go:key=>({
        friends:()=>friends.open(),moon:()=>moon.open(),flight:()=>flight.open(),cloud:()=>journey(null,24),

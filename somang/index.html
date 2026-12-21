@@ -12,6 +12,10 @@
 <link rel="preload" href="art/squarepark.webp" as="image">
 <link rel="preload" href="art/festival2.webp" as="image">
 <link rel="preload" href="art/deco11.webp" as="image">
+<link rel="preload" href="art/drum.webp" as="image">
+<link rel="preload" href="art/pals.webp" as="image">
+<link rel="preload" href="art/guests.webp" as="image">
+<link rel="preload" href="art/drumbeats.webp?v=2" as="image">
 <link rel="stylesheet" href="haven.css?v=8e2d42ec">
 <link rel="stylesheet" href="challenges.css?v=1">
 <link rel="stylesheet" href="garden.css?v=1">
@@ -27,6 +31,8 @@
 <link rel="stylesheet" href="post.css?v=wish1">
 <link rel="stylesheet" href="blueprints.css?v=wish1">
 <link rel="stylesheet" href="star-thread.css?v=thread1">
+<link rel="stylesheet" href="concert-stage.css?v=concert1">
+<link rel="stylesheet" href="concert.css?v=concert1">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -81,7 +87,7 @@
       <div class="moves"><small>남은 손길</small><b id="movesLeft">20</b></div>
     </header>
     <div class="gainBar" id="gainBar"></div>
-    <div class="boardWrap"><div id="board" role="grid" aria-label="퍼즐 판"><div id="cells"></div><div id="pieces"></div><div id="threadMarks" aria-hidden="true"></div></div>
+    <div class="boardWrap"><div id="board" role="grid" aria-label="퍼즐 판"><div id="cells"></div><div id="pieces"></div><div id="threadMarks" aria-hidden="true"></div><div id="beatMap" aria-hidden="true"></div></div>
       <strong id="comboText" aria-hidden="true"></strong></div>
     <footer class="workFoot">
       <button class="hintBtn" data-work="hint"><img src="art/dream.webp?v=2" alt=""><i class="drumSpr" aria-hidden="true"></i>힌트</button>
@@ -93,10 +99,13 @@
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status"></div>
 </main>
-<script src="engine.js?v=wish1"></script>
+<script src="engine.js?v=concert1"></script>
+<script src="concert-levels.js?v=concert1"></script>
+<script src="concert-stage.js?v=concert1"></script>
+<script src="concert.js?v=concert1"></script>
 <script src="sound.js?v=30110deb"></script>
 <script src="haven-data.js?v=68d07b1a"></script>
-<script src="effects.js?v=thread1"></script>
+<script src="effects.js?v=concert1"></script>
 <script src="fire-path.js?v=fire2"></script>
 <script src="cloud-sea.js?v=fair1"></script>
 <script src="campaign.js?v=wish1"></script>
@@ -112,10 +121,10 @@
 <script src="keepsakes-1.js?v=thread1"></script>
 <script src="keepsakes-2.js?v=thread1"></script>
 <script src="keepsakes-3.js?v=thread1"></script>
-<script src="island-post.js?v=thread1"></script>
+<script src="island-post.js?v=concert1"></script>
 <script src="sky-art.js?v=wish1"></script>
 <script src="blueprints.js?v=wish1"></script>
-<script src="haven-work.js?v=thread1"></script>
+<script src="haven-work.js?v=concert1"></script>
 <script src="haven-hero.js?v=walk2"></script>
 <script src="garden.js?v=1"></script>
 <script src="market.js?v=fair1"></script>
@@ -123,7 +132,7 @@
 <script src="scenery.js?v=fair1"></script>
 <script src="moon-market.js?v=fair1"></script>
 <script src="starflight.js?v=fair1"></script>
-<script src="festival.js?v=wish1"></script>
-<script src="haven.js?v=thread1"></script>
+<script src="festival.js?v=concert1"></script>
+<script src="haven.js?v=concert1"></script>
 </body>
 </html>
