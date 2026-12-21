@@ -1,7 +1,7 @@
 // 일터 — a gathering puzzle on the shared 7×7 engine. Every matched tile is
 // brought home; the chosen site's material counts double even on a failed challenge.
-// Matched pieces fly into the bar, chains are cheered, and free gathering ends
-// with a blessing that sets off the specials left on the board.
+// Every completed round ends with a blessing that fires all remaining
+// specials. The free gathering mode also creates two bonus powers.
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
@@ -10,6 +10,8 @@
  const PAL=[5,6,1,0,3,7],INK=['#d9731f','#6f8fb0','#e0a100','#f0394f','#1f9fe8','#f0529f'];
  const POWER={butterfly:'소망나비!',prism:'별 프리즘!',row:'줄무늬 조각!',col:'줄무늬 조각!',bomb:'폭죽 조각!',rainbow:'무지개 조각!'};
  const PRAISE=['','','','좋아요!','멋져요!','대단해요!','굉장해요!','넘치는 복!'];
+ const LAST_TIP='마지막 손길이에요. 연쇄가 끝날 때까지 지켜봐요!';
+ const FINALE_TIP='남은 특수 조각이 터져요! 모은 재료도 모두 가져가요.';
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const wait=ms=>new Promise(ok=>setTimeout(ok,calm.matches?1:ms));
  const pos=i=>'translate3d('+(i%N)*100+'%,'+Math.floor(i/N)*100+'%,0)';
@@ -378,8 +380,8 @@
    const depth=await cascade(res,token,beat.focus);
    if(run!==token)return;
    board=res.board;heat(false);praise(depth,false);
-   kit.tool='';if(task){endTurn(res)}
-   else{busy=false;hint(false);tip('다시 연쇄를 이어서 불꽃북을 채워 봐요!')}
+   kit.tool='';if(task)return endTurn(res);
+   busy=false;hint(false);tip('다시 연쇄를 이어서 불꽃북을 채워 봐요!');
  }
 
  function taskIcon(k){
@@ -532,6 +534,7 @@
    drawKit();
    drawKnots();
    if(task.tool==='drum')return;
+   if(busy&&moves===0&&!taskWon(task)){tip(LAST_TIP);return}
    if(task.tool)tip(toolTip[task.tool]);
    else if(taskWon(task))tip(task.scene?arrival():'모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
    else if(task.path?.active)tip(knotTip());
@@ -582,6 +585,7 @@
      board=board.map((v,j)=>j===i?{...v,p:'butterfly'}:v);
      layout(board);popPiece(board[i].id,POWER.butterfly);
      await wait(200);
+     if(token!==run)return;
    }else{
      if(kind==='magnet'&&!calm.matches){
        const rect=$('board').getBoundingClientRect(),s=rect.width/N;
@@ -601,10 +605,11 @@
      praise(depth,false);
    }
    kit.tool='';drawKit();heat(false);
-   if(task)endTurn(res);else{busy=false;hint(false);tip('특수 조각을 만들면 도구가 한 칸 충전돼요!')}
-   if(kind==='pin')tip('나비를 옆 조각과 바꿔요. 특수 조각 옆이라면 함께 터뜨려 보세요!');
+   if(task)await endTurn(res);
+   else{busy=false;hint(false);tip('특수 조각을 만들면 도구가 한 칸 충전돼요!')}
+   if(kind==='pin'&&token===run&&!busy)tip('나비를 옆 조각과 바꿔요. 특수 조각 옆이라면 함께 터뜨려 보세요!');
  }
- function endTurn(res){
+ function updateTask(res){
    deliver(task,board);
    const bonus=finishAction(task,board,res,R);
    if(bonus){
@@ -612,7 +617,22 @@
      moves+=bonus;showMoves();announce(knotAction(),2);
    }
    drawTask();
-   if(taskWon(task)||moves<=0){finish();return}
+ }
+ const roundOver=()=>moves<=0||Boolean(task&&taskWon(task));
+ async function endTurn(res){
+   if(task)updateTask(res);
+   if(roundOver()){
+     const token=run;
+     if(!task||board.some(t=>t.p)){
+       tip(FINALE_TIP);
+       const bonus=await finale(token);
+       if(token!==run)return;
+       // A last blast can save a challenge or unlock the next scene. Only
+       // the newly visible goals can grant more moves, never a second tally.
+       if(task)updateTask(bonus);
+     }
+     if(roundOver()){finish();return}
+   }
    busy=false;hint(false);
  }
  function resultInfo(){
@@ -814,12 +834,11 @@
  }
 
  // ---------------------------------------------------------------- show
- function announce(text,level){
+ function announce(text,level,ms=900+level*150){
    const wrap=document.querySelector('.boardWrap');if(!wrap||calm.matches)return;
    wrap.querySelectorAll('.announce').forEach(e=>e.remove());
    const el=document.createElement('div');el.className='announce lv'+level;el.innerHTML='<span>'+text+'</span>';
    wrap.append(el);
-   const ms=900+level*150;
    anim(el.firstChild,[{opacity:0,transform:'translate(-50%,-50%) scale(.3) rotate(-8deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.22) rotate(3deg)',offset:.16},
      {opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(0)',offset:.3},{opacity:1,transform:'translate(-50%,-56%) scale(1)',offset:.78},
      {opacity:0,transform:'translate(-50%,-80%) scale(.85)'}],ms,'ease-out');
@@ -961,19 +980,30 @@
        {opacity:0,transform:'translate(-50%,-108%) scale(.94) rotate(-5deg)'}],440+20*d);
    }
  }
- async function cascade(res,token,origin=-1,swap=false){
+ async function cascade(res,token,origin=-1,swap=false,closing=false){
    if(token!==run)return 0;
    const before=pair?.left,link=pair&&StarThread.turn(pair,res.steps,swap);
    combo=0;let depth=0;
    for(const step of res.steps){
      if(token!==run)return depth;
-     depth++;burst(step,depth,depth===1?origin:-1);
+     if(closing&&step.fired.length&&!calm.matches){
+       for(const {i} of step.fired){
+         const el=$('w'+step.before[i].id);
+         anim(el?.firstChild,[{transform:'scale(1)'},{transform:'scale(1.28)',filter:'brightness(1.85)'}],155,'ease-in');
+       }
+       await wait(145);
+       if(token!==run)return depth;
+     }
+     const source=closing?(step.fired[0]?.i??-1):(depth===0?origin:-1);
+     burst(step,++depth,source);
+     if(closing)tip(FINALE_TIP);
      if(link?.wave===depth-1){
        if(link.bonus)$('threadMarks').replaceChildren();
        else StarThread.draw(pair);
        if(!calm.matches)try{Juice.link({rect:$('board').getBoundingClientRect(),...link})}catch{}
      }
      await wait(step.fired.some(f=>f.p==='butterfly')?310:step.rockets.length>=3||step.fired.length>=2?210:Math.max(116,163-7*depth));
+     if(token!==run)return depth;
      const dt=Math.max(170,215-6*depth);layout(step.after,step.before,dt);
      if(step.made.length){
        opts.sound('make');
@@ -990,7 +1020,7 @@
    }else if(pair&&!link&&before!==pair.left)StarThread.draw(pair);
    roundBest=Math.max(roundBest,res.steps.reduce((n,step)=>n+step.removed.length,0));
    if(task?.sky){
-     const spread=CloudSea.settle(task,!task.tool);
+     const spread=CloudSea.settle(task,swap);
      if(spread&&moves>0)announce('구름 한 칸 더!',1);
    }
    if(task&&res.shuffled)deliver(task,res.board);
@@ -1049,7 +1079,7 @@
      busy=false;hint(false);return;
    }
    if(lesson.first)$('work').classList.remove('firstSwap');
-   moves--;showMoves();opts.sound('swap');
+   moves--;showMoves();if(!moves)tip(LAST_TIP);opts.sound('swap');
    layout(res.swapped,prev,120);squash(a,b);await wait(120);
    const duet=res.steps[0]?.duet;
    if(duet){
@@ -1065,47 +1095,44 @@
    rhythm=Math.min(DRUM_MAX,rhythm+drumGain(res));
    updateMeter();
    praise(depth,!!duet);heat(false);
-   if(task){endTurn(res);return}
-   if(moves<=0){await finale(token);if(token===run)finish();return}
+   if(task||moves<=0)return endTurn(res);
    busy=false;
    if(moves===5)tip('손길이 다섯 번 남았어요. 특수 조각을 터뜨려 한꺼번에 모아 봐요!');
-   if(moves===3)tip('마지막 세 번! 남은 특수 조각은 끝날 때 축복으로 한꺼번에 터져요.');
+   if(moves===3)tip('마지막 세 번! 손길을 다 쓰면 남은 특수 조각이 차례로 터져요.');
    if(lesson.drum&&rhythm===DRUM_MAX)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
    hint(false);
  }
- // The last move is followed by a blessing: a few plain pieces turn special,
- // then every special left on the board goes off, one after another.
+ // Explicitly leaving a puzzle goes straight to finish(), never here.
  async function finale(token){
    if(token!==run)return;
    await wait(260);
-   announce('마무리 축복!',4);opts.sound('bonus');heat(true);flash('#fff3b0',.5);
-   await wait(700);
-   const rect=$('board').getBoundingClientRect(),s=rect.width/N,kinds=['row','col','bomb'];
-   const plain=board.map((t,i)=>t.p?-1:i).filter(i=>i>=0);
-   board=board.slice();
-   for(let k=0;k<BLESS&&plain.length;k++){
-     if(token!==run)return;
-     const i=plain.splice(Math.floor(Math.random()*plain.length),1)[0];
-     board[i]={...board[i],p:kinds[Math.floor(Math.random()*kinds.length)]};
-     layout(board);popPiece(board[i].id);opts.sound('make');
-     if(!calm.matches)try{Juice.hit({cells:[{x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:1}],size:s,made:[i],power:true,combo:3,rect})}catch{}
-     await wait(320);
-   }
-   moveTotal=0;
-   for(let n=0;n<12;n++){
-     if(token!==run)return;
-     const list=board.map((t,i)=>t.p?i:-1).filter(i=>i>=0);
-     if(!list.length)break;
-     const res=Puzzle.use(board,list[Math.floor(Math.random()*list.length)],'hammer',COLORS);
-     if(!res)break;
-     await cascade(res,token);
-     board=res.board;
-     await wait(140);
+   if(token!==run)return;
+   announce('마무리 축복!',4,780);opts.sound('bonus');heat(true);flash('#fff3b0',.5);
+   await wait(820);
+   if(token!==run)return;
+   if(!task){
+     const rect=$('board').getBoundingClientRect(),s=rect.width/N,kinds=['row','col','bomb'];
+     const plain=board.map((t,i)=>t.p?-1:i).filter(i=>i>=0);
+     board=board.slice();
+     for(let k=0;k<BLESS&&plain.length;k++){
+       if(token!==run)return;
+       const i=plain.splice(Math.floor(Math.random()*plain.length),1)[0];
+       board[i]={...board[i],p:kinds[Math.floor(Math.random()*kinds.length)]};
+       layout(board);popPiece(board[i].id);opts.sound('make');
+       if(!calm.matches)try{Juice.hit({cells:[{x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:1}],size:s,made:[i],power:true,combo:3,rect})}catch{}
+       await wait(320);
+     }
    }
    if(token!==run)return;
-   if(moveTotal)announce('+'+moveTotal+' 축복!',3);
+   moveTotal=0;
+   const res=Puzzle.finale(board,COLORS,task?.rockets,priority(task,R));
+   await cascade(res,token,-1,false,true);
+   if(token!==run)return;
+   board=res.board;
+   if(moveTotal)announce('재료 +'+moveTotal+'개!',3);
    heat(false);
    await wait(700);
+   return res;
  }
  function tip(t){$('workTip').textContent=t}
  function finish(){
@@ -1270,6 +1297,7 @@
        Object.keys(prices).map(k=>row([k,toolNames[k]+' · '+prices[k]+'칸',toolTip[k]])).join('')+
        '<button class="big green">퍼즐로 돌아가기</button>';
    }
+   book.querySelector('button').insertAdjacentHTML('beforebegin','<h3>마무리 축복</h3><div>목표를 모두 이루거나 손길을 다 쓰면 판에 남은 특수 조각이 차례로 터져요. 마지막 연쇄로도 목표를 이룰 수 있어요!</div>');
    $('work').append(book);book.querySelector('button').onclick=()=>book.close();
    book.onclose=()=>book.remove();book.showModal();
  }

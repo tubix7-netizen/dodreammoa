@@ -382,14 +382,29 @@
     return {before,removed:[...hit],made:[...upgrades.keys()],fired,after,rockets:launched,...(duet?{duet}:{})};
   }
 
-  function settle(swapped,n,preferred=[],combo=false,tool=null,rockets,targets) {
+  function settle(swapped,n,preferred=[],combo=false,tool=null,rockets,targets,closing=false) {
     // Simulation and previews must not mutate the live goal counters.
     const remaining=rockets?.size?new Set(rockets):null;
     // A saved game can be resumed after the module's ID counter has reset.
     for (const t of swapped) nextId = Math.max(nextId,t.id + 1);
-    const steps = [], swap = !tool;
-    let board = swapped, runs = combo || tool ? [] : scan(board);
-    while ((runs.length || combo || tool) && steps.length<40) {
+    const steps = [], swap = !tool&&!closing;
+    let board = swapped, runs = combo || tool || closing ? [] : scan(board);
+    // In a finale, let gravity and ordinary cascades finish before lighting
+    // the next surviving power. Include powers earned during the finale.
+    const limit=closing?12:40;
+    while (steps.length<limit) {
+      if(closing&&steps.length===limit-1){
+        // Even a board packed with powers, or an endless matching refill,
+        // gets one last volley. No upgrade can survive into the tally.
+        const cells=board.flatMap((t,i)=>t.p?[i]:[]);
+        for(const run of runs)cells.push(...run.cells);
+        runs=[];
+        if(cells.length)tool={kind:'drum',cells};
+      }else if(closing&&!runs.length){
+        const i=board.findIndex(t=>t.p);
+        if(i>=0)tool={kind:'hammer',i};
+      }
+      if(!runs.length&&!combo&&!tool)break;
       const step = wave(board,runs,preferred,combo,tool,n,remaining,targets,steps,swap&&steps.length===2);
       for(const i of step.rockets)remaining.delete(i);
       steps.push(step);
@@ -399,9 +414,13 @@
       combo = false;
       tool = null;
     }
-    const shuffled = Boolean(runs.length || !moves(board).length);
+    const shuffled = Boolean(steps.length && (runs.length || !moves(board).length));
     if (shuffled) board = shuffle(board,n);
     return {swapped,steps,board,shuffled};
+  }
+
+  function finale(board,colors=5,rockets,targets){
+    return settle(board,palette(colors),[],false,null,rockets,targets,true);
   }
 
   function exchange(board,a,b){
@@ -474,5 +493,5 @@
     return settle(board,n,[],false,{i:index,kind},rockets,targets);
   }
 
-  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,drum,beatCells,scoreBeat,previewBeat,preview,recommend});
+  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,drum,finale,beatCells,scoreBeat,previewBeat,preview,recommend});
 })();
