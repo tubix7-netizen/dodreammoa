@@ -115,3 +115,26 @@
 .village3d{filter:saturate(1.1) contrast(1.03)}
 .v3d #mapArea::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background:radial-gradient(ellipse 75% 70% at 50% 46%,#0000 55%,#3a240f2a 82%,#3a240f4d 100%)}
+
+/* 반짝반짝 마을 (village-fx.js): glints on the water and drifting shade on
+   the ground under the houses; petals, butterflies and motes of light above;
+   a warm light from the top left and a soft miniature focus at the edges. */
+.fxGround{position:absolute;left:0;top:0;pointer-events:none}
+.fxSky{position:absolute;z-index:3;pointer-events:none}
+#mapArea.fxOn::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse 75% 60% at 8% -6%,#fff4c866,#fff4c800 62%),
+    radial-gradient(ellipse 80% 75% at 50% 48%,#0000 62%,#3a240f24 100%)}
+#mapArea.fxOn .fxFocus{position:absolute;left:0;right:0;z-index:2;pointer-events:none;
+  -webkit-backdrop-filter:blur(2.2px);backdrop-filter:blur(2.2px)}
+#mapArea.fxOn .fxFocus.top{top:0;height:15%;-webkit-mask-image:linear-gradient(#000,#0000);mask-image:linear-gradient(#000,#0000)}
+#mapArea.fxOn .fxFocus.bottom{bottom:0;height:13%;-webkit-mask-image:linear-gradient(#0000,#000);mask-image:linear-gradient(#0000,#000)}
+@media(prefers-reduced-motion:reduce){#mapArea.fxOn .fxFocus{display:none}}
+/* Soft beams of sunlight slanting in from the top left, breathing slowly. */
+#mapArea.fxOn .fxRays{position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:soft-light;opacity:.75;
+  background:repeating-linear-gradient(112deg,#fff7d600 0 7%,#fff7d6aa 10%,#fff7d600 15%,#fff7d600 24%,#fffbe866 27%,#fff7d600 31%);
+  -webkit-mask-image:linear-gradient(160deg,#000 0,#0009 45%,#0000 85%);mask-image:linear-gradient(160deg,#000 0,#0009 45%,#0000 85%);
+  animation:fxRays 14s ease-in-out infinite alternate}
+@keyframes fxRays{from{opacity:.45;transform:translateX(-3%)}to{opacity:.85;transform:translateX(3%)}}
+#mapArea.fxOn.fxNight .fxRays{display:none}
+#mapArea.fxOn.fxNight::before{background:radial-gradient(ellipse 80% 75% at 50% 48%,#0000 55%,#120c3a40 100%)}
+@media(prefers-reduced-motion:reduce){#mapArea.fxOn .fxRays{animation:none}}

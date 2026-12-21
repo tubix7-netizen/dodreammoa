@@ -602,5 +602,7 @@ globalThis.TownTerrain=(()=>{
    return {version,ground,flat,standing,figures:figuresNow,theme,colors,night,starlit,stage,season,chapter,
      water:bridges.map(b=>({...b,bank:bank(b.y)[b.side]}))}
  }
- return {render,preview,tick,setFlat,layout}
+ // For the effects layer: is it night, or the starlit last page?
+ function mood(){return {night:!!night,starlit:!!starlit}}
+ return {render,preview,tick,setFlat,layout,mood}
 })();

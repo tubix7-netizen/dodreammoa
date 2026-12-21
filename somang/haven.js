@@ -18,10 +18,15 @@
  let townAtlas;
  let garden,market,fair,friends,scenery,moon,flight,post,plans,concert;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
- // The village is a 3D toy diorama when the device can draw it
- // (village3d.js). The setting is kept per device, not in the save.
+ // The painted village with living effects (village-fx.js) is the default.
+ // The 3D toy diorama (village3d.js) can be chosen in the settings; the
+ // choice is kept per device, not in the save.
  let village3d=null;
- const flatView=()=>{try{return localStorage.getItem('somang.view')==='flat'}catch{return false}};
+ const flatView=()=>{try{return localStorage.getItem('somang.view')!=='3d'}catch{return true}};
+ function effects(){
+   const o={map:$('map'),wrap:$('mapWrap'),area:$('mapArea')};
+   if(village3d)VillageFX.detach();else VillageFX.attach(o);
+ }
  function view3d(on){
    if(on&&!village3d){
      if(!globalThis.Village3D){addEventListener('load',()=>{if(S&&!flatView())view3d(true)},{once:true});return}
@@ -30,6 +35,7 @@
        hero:()=>hero,state:()=>S,plan:TownPlan,terrain:TownTerrain});
      if(!village3d)TownTerrain.setFlat(false);
    }else if(!on&&village3d){village3d.stop();village3d=null;TownTerrain.setFlat(false)}
+   effects();
    if(S)render();
  }
  // The village keeps one story button and one current job. Side trips
