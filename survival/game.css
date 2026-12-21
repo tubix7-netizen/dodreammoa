@@ -2418,3 +2418,84 @@ body.svon nav{display:none}
   #sv .dw-grid aside{border:0;border-top:1px solid var(--hair)}
   #sv .dw-detail{display:grid;grid-template-columns:minmax(0,1fr) 38%;align-items:center;gap:6px}
 }
+
+/* 빈 거리 수첩 · 삼베 표지와 파피루스 */
+#sv #svpan .map-tabs button[data-a=ruinBook]{
+  color:#f2cd91;background:#392f20;border-color:#9c794f99;gap:5px
+}
+#sv #svpan .map-tabs button[data-a=ruinBook] svg{width:17px;height:17px;flex:none}
+#sv #svruins{
+  --edge:#ba9a6e55;--muted:#b5b8a8;--sand:#efd197;
+  left:50%;top:50%;transform:translate(-50%,-50%);width:min(880px,calc(97% - var(--sl) - var(--sr)));
+  height:min(520px,calc(96% - var(--st) - var(--sb)));background:#192a28;color:#ece5cf;border:1px solid #957452;
+  font-size:clamp(12px,1.83cqw,15px);word-break:keep-all;overflow-wrap:anywhere
+}
+#svruins .wh b,#svruins .wh,#svruins .rj-side button,#svruins .rj-actions button,#svruins .rj-title,#svruins .rj-hint{display:flex;align-items:center;gap:9px}
+#sv #svruins .wh{background:linear-gradient(105deg,#293b35,#162220);border-color:var(--edge)}
+#sv #svruins .wh b{color:var(--sand)}
+#sv #svruins .wh small{font-size:12px;color:var(--muted)}
+#sv #svruins .wh button:not(.x){padding:7px;color:#a8d9c4;font-size:13px}
+#svruins :is(button,b) svg{width:1.55em;height:1.55em;flex:none}
+#svruins button:focus-visible{outline:2px solid #f2d493;outline-offset:-2px}
+#svruins .rj-cols{flex:1;min-height:0;display:grid;grid-template-columns:clamp(180px,32%,285px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#svruins .rj-side,#svruins .rj-sheet{min-width:0;overflow:auto;overscroll-behavior:contain}
+#svruins .rj-side{
+  position:relative;padding:clamp(7px,1.65cqw,17px);background:repeating-linear-gradient(0deg,#08161333 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,#bbd3a709 0 1px,transparent 1px 4px),linear-gradient(110deg,#1f3431,#14201e)
+}
+#svruins .rj-side button{
+  width:100%;text-align:left;min-height:clamp(35px,9.35cqh,50px);border-bottom:1px solid var(--edge);padding:5px 8px
+}
+#svruins .rj-side button b{flex:1;min-width:0}
+#svruins .rj-side button span{font-size:11px;color:var(--sand)}
+#svruins .rj-side .rj-checked{color:#a5d4b9;font-weight:700;font-size:1em}
+#svruins .rj-side button svg{color:var(--sand)}
+#svruins .rj-side button[aria-pressed=true]{background:#59866d55;box-shadow:inset 3px 0 0 #81c5a3;color:#fff1c7}
+#svruins .rj-side h4{font-size:.9em;font-weight:600;color:var(--muted);margin:1.25em 8px .2em}
+#svruins .rj-side p{margin:8px;color:var(--muted);font-size:.9em}
+#svruins .rj-marks{display:flex;gap:4px}
+#svruins .rj-marks i{width:6px;height:6px;transform:rotate(45deg);border:1px solid #c6ba8c80}
+#svruins .rj-marks .traced{border-color:var(--sand)}
+#svruins .rj-marks .inked{background:var(--sand);border-color:var(--sand)}
+#svruins .rj-body{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--edge)}
+#sv #svruins .rj-sheet{
+  flex:1;min-height:0;padding:clamp(12px,4.5cqh,30px) clamp(18px,4cqw,40px);color:#32291d;
+  background:linear-gradient(90deg,#52372244,transparent 12px),radial-gradient(ellipse at 8% 35%,transparent 45%,#915f2e26),
+    repeating-linear-gradient(1deg,#ad5e0e0b 0 1px,transparent 1px 4px),repeating-linear-gradient(91deg,#fbe5b833 0 1px,transparent 1px 6px),#ebdab0;
+  box-shadow:inset 0 0 32px #5d371531;scrollbar-color:#94774e #dbc99f;font-family:"Iowan Old Style","AppleMyungjo","Batang","Noto Serif KR",serif
+}
+#svruins .rj-title{gap:1.1em;padding-bottom:1.1em;border-bottom:3px double #966c3d66}
+#svruins .rj-title i{
+  transform:rotate(-7deg);width:clamp(48px,12cqh,81px);height:clamp(48px,12cqh,81px);padding:7px;flex:none;color:#8c432d;
+  border:3px double currentColor;border-radius:50%;background:#e5a65b23
+}
+#svruins .rj-title small{color:#72502e;font:600 .95em/1.3 sans-serif}
+#svruins .rj-title h3{font-size:clamp(21px,3.5cqw,32px);line-height:1.3;margin:.13em 0 0;letter-spacing:-.03em}
+#svruins .rj-sheet p{margin:1em 0;font-size:clamp(15px,2.2cqw,19px);line-height:1.82;white-space:pre-line}
+#svruins .rj-hint{align-items:flex-start;border-top:1px solid #88613755;padding-top:.95em;color:#41492e;line-height:1.65;font-size:1.07em}
+#svruins .rj-hint svg{width:1.55em;height:1.55em;flex:none}
+#svruins .rj-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:flex-end;padding:11px 14px;background:#14211f}
+#svruins .rj-actions button{font-size:.95em;font-weight:700;padding:.65em 1em;border-radius:4px;color:#152824;background:#acd6bc}
+#svruins .rj-actions .rj-cache{margin-right:auto;color:var(--sand);box-shadow:0 0 0 1px #b79457 inset;background:#57401f56}
+#svruins .rj-actions .rj-cache:disabled{opacity:.72;cursor:default}
+@media(hover:hover){
+  #svruins .rj-side button[aria-pressed=false]:hover{background:#bbebd51c}
+  #svruins .rj-actions button:enabled:hover{filter:brightness(1.1)}
+}
+@container (height < 460px) or (width < 690px){
+  #sv #svruins .wh{height:34px}
+  #sv #svruins .wh b{font-size:13px}
+  #svruins .rj-side{padding:5px}
+  #svruins .rj-side button{gap:5px;padding:4px 6px;min-height:31px}
+  #svruins .rj-side h4{margin:.65em 6px .15em}
+  #svruins .rj-actions{padding:5px 8px}
+  #svruins .rj-actions button{padding:.54em .72em;font-size:12px;gap:5px}
+  #sv #svruins .rj-sheet{padding:10px 15px}
+  #svruins .rj-sheet p{font-size:14px;line-height:1.56;margin:.6em 0}
+  #svruins .rj-hint{line-height:1.5;padding-top:.6em;font-size:13px}
+  #svruins .rj-title{padding-bottom:.6em;gap:.7em}
+  #svruins .rj-title h3{font-size:19px}
+  #svruins .rj-title i{padding:4px;width:41px;height:41px}
+  #sv #svpan .map-tabs button[data-a=ruinBook]{gap:3px}
+  #sv #svpan .map-tabs button[data-a=ruinBook] svg{width:14px;height:14px}
+}

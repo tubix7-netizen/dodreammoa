@@ -257,7 +257,7 @@ console.log('all combat checks passed');
   console.log("Cave, clothing, testimony, deadlines, ship and three ending records passed");
 
   newGame("d7");EN=[];
-  assert.deepEqual([MW,MH],[148,144]);assert(countryActive());
+  assert.deepEqual([MW,MH],[200,196]);assert(countryActive());
   const town=BL.filter(b=>b.x0>TX0&&b.x1<TX1&&b.y0>TY0&&b.y1<TY1);
   assert(!town.includes(BL[G.home]));
   for(const a of town)for(const b of town)if(a.id<b.id){
@@ -401,10 +401,30 @@ console.log('all combat checks passed');
       return G.ev.chronicle;
     }
     const firstDay=chroniclePlan(G.seed,1);
+    const ruins=G.ev.ruins;
+    assert(ruins&&!chronicleHour(1).errand&&!chronicleHour(2).errand);
+    const helpDays=[];
+    for(let d=1;d<=40;d++){
+      const p=chronicleHour(d),base=chroniclePlan(G.seed,d);
+      assert.deepEqual(p.active,base.active);
+      if(p.errand){
+        assert.equal(p.errand,base.errand);
+        assert.notEqual(p.active.id,"search");
+        assert(d>=(helpDays.at(-1)||0)+3);
+        helpDays.push(d)
+      }
+    }
+    assert(helpDays.length>=4&&helpDays.length<=12);
+    // Old editions keep the promised first-day encounter.
+    delete G.ev.ruins;
     assert(!at(firstDay.active.start-1).active);
     assert.equal(at(firstDay.active.start).active.id,"rest");
     assert.equal(at(firstDay.errand.start).errand.id,firstDay.errand.id);
     assert(!at(firstDay.errand.end).errand);
+    G.ev.ruins=ruins;
+    const third=chronicleHour(3).errand;
+    assert.equal(at(third.start).errand.id,third.id);
+    assert(!at(third.end).errand);
     const raid=[4,5,6].map(d=>chroniclePlan(G.seed,d).active).find(e=>e.id==="search");
     assert(!at(raid.start-1).active);
     assert.equal(at(raid.start).active.id,"search");
@@ -1455,12 +1475,21 @@ console.log('all combat checks passed');
     for(let i=0;i<300;i++)roadTick(.05);
     assert(!roadCurrent());
     let s=roadState();
-    s.walk=10;
+    assert.equal(s.next,2);
+    s.walk=120;roadTick(.05);assert(!roadCurrent(),"no traveller on the first day");
+    G.T=DAYMIN+600;
+    s.walk=10;roadTick(.05);assert(!roadCurrent(),"a short walk should be quiet");
+    for(let i=0;i<300;i++)roadTick(.05);
+    assert.equal(s.walk,10);
+    s.walk=100;
     G.ev.chronicle.active={id:"search",end:G.T+150};
     roadTick(.05);assert(!roadCurrent());
     G.ev.chronicle.active=null;
     roadTick(.05);
     let v=roadCurrent();assert(v&&v.id);
+    assert.equal(bid[countryCell(v)],-1);
+    assert.equal(bid[countryCell(v.goal)],-1);
+    assert(s.next>=day()+4&&s.next<=day()+6&&roadOccupied());
     assert(roadReserved(countryCell(v)));
     assert(!PANEL&&!P.act);
     saveGame();loadGame(hasSave());sessionStart(false);
@@ -1488,17 +1517,20 @@ console.log('all combat checks passed');
     assert(!s.back&&v.leaving>0);
     assert.equal(cnt(c.gift[0][0]),before+c.gift[0][1]);
     assert.equal(G.ev.chronicle.history.filter(h=>h[1].includes(c.later)).length,1);
-    console.log("Seeded road visitors, raid exclusion, interrupted choices, reunion and save continuity passed")
+    assert(s.next>=day()+4&&s.next<=day()+6);
+    console.log("Seeded rare travellers, raid exclusion, interrupted choices, reunion and save continuity passed")
   }
   testRoads();
 
   function testStreetScenes(){
     newGame("d40",132);
-    const oldDay=day(),c=chronicleReady();
+    const oldDay=day(),c=chronicleReady(),ruins=G.ev.ruins;
+    delete G.ev.ruins;
     delete c.streetEdition;chronicleWelcome(false);
     assert.equal(c.legacyDay,oldDay);
     assert.deepEqual(chronicleHour(oldDay),chroniclePlan(G.seed,oldDay,true));
     assert.deepEqual(chronicleHour(oldDay+1),chroniclePlan(G.seed,oldDay+1));
+    G.ev.ruins=ruins;
     G.T=15*DAYMIN+18*60;
     EN=[];NZ=[];P.running=false;
     function begin(id){

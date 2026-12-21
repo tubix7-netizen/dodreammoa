@@ -346,7 +346,7 @@ body.gfull .gsel-back{display:none}
 .gpk-v:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
 @media(max-width:360px){.gpk-v{padding:16px 12px}.gpk-v .gpk-b{right:3.5%}.gpk-v .gpk-t{max-width:66%}}
 </style>
-<link rel="stylesheet" href="survival/game.css?v=20261221-4200">
+<link rel="stylesheet" href="survival/game.css?v=20261221-4210">
 </head>
 <body>
 <div id="app"></div>
@@ -1957,7 +1957,7 @@ function view(){
     const bk=`<button class="gsel-back" onclick="gpPick(null)">← 게임 고르기</button>`,rc=k=>S.gsel===k?`<span class="gpk-r">최근에 한 게임</span>`:"";
     if(!gpick)return `<h1>🎮 게임</h1>${m}<div class="mu" style="margin:-8px 0 14px">하고 싶은 게임을 골라 주세요!</div>
     <div class="gpk gpk-c" onclick="gpPick('castle')">${rc("castle")}<div class="gpk-i">🏰</div><div class="gpk-t"><b>믿음의 성 지키기</b><small>디펜스 · 말씀 카드</small><p>몰려오는 적들을 말씀의 힘으로 막아 믿음의 성을 지켜요</p></div><span class="gpk-b">▶ 플레이</span></div>
-    <div class="gpk gpk-s" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-i">🕯️</div><div class="gpk-t"><b>환난에서 살아남기</b><small>초대교회 · 잠입 생존 · 세 갈래의 결말</small><p>보리밭에 몸을 숨기고 골목마다 쉼터를 마련해 로마군의 수색을 피해 보세요.</p></div><span class="gpk-b">▶ 플레이</span></div>
+    <div class="gpk gpk-s" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-i">🕯️</div><div class="gpk-t"><b>환난에서 살아남기</b><small>초대교회 · 잠입 생존 · 세 갈래의 결말</small><p>로마군을 피해 빈 장터와 서고를 뒤지고, 피란민이 남긴 흔적을 따라가세요.</p></div><span class="gpk-b">▶ 플레이</span></div>
     <a class="gpk gpk-v" href="./somang/" onclick="visitSomang(this)">${rc("somang")}${S.havenSeen?"":`<span class="gpk-n">NEW</span>`}<div class="gpk-t"><b>드림이의 소망의 마을</b><small>별빛 길 퍼즐 · 마을 꾸미기 · 가게 경영</small><p>퍼즐로 재료를 모아 이웃을 맞이하고 빵집을 열어요. 장터에 찾아온 친구들의 주문도 배달해 보세요.</p></div><img src="somang/art/hero.webp" alt=""><span class="gpk-b">▶ 플레이</span></a>`;
     if(gpick==="surv")return `<div id="sv"></div>`;
     return bk+`<h1>🏰 믿음의 성 지키기</h1>${m}<div class="card game-shell"><div class="gwrap"><canvas id="gc"></canvas><div id="go"></div></div></div><div class="mu center">다양한 성경 내용을 통해 믿음의 성을 지키세요</div>`;
@@ -9756,7 +9756,7 @@ window.gGachaClose=function(){g.gpop=0;g.glast=null;GL.gachaClose(g);SND.play("t
 })();
 render();
 </script>
-<script id="surv-game" src="survival/game.js?v=20261221-4200"></script>
+<script id="surv-game" src="survival/game.js?v=20261221-4210"></script>
 <script>
 if(location.hash==="#games"&&S.role)openGameList();
 window.addEventListener("hashchange",()=>{if(location.hash==="#games"&&S.role)openGameList()});
