@@ -263,7 +263,7 @@ var RUIN_SITES=[
    lead:"등잔 심지를 꼬아 만든 화살표들이 언덕 돌담의 같은 자리를 가리킨다.",
    rooms:["감람 창고","기름독 방","압착실","병을 씻던 곳"],props:"table press mill jar jar shelf logs",stock:"oil olive lamp ejar oil"},
   {id:"stable",n:"고삐 풀린 마굿간",d:2,object:"잘린 가죽 고삐",
-   story:"고삐는 모두 매듭 바로 아래가 잘렸다. 말들이 날뛴 흔적은 없다. 낮은 여물통 바닥에 쓴 글이 보인다. “짐부터 버려라. 수레는 사람만 태운다.”",
+   story:"고삐는 모두 매듭 바로 아래가 잘렸다. 말들이 날뛴 흔적은 없다. 마른 물그릇 옆, 먼지에 찍힌 작은 발자국만 담 쪽으로 이어진다. 낮은 여물통 바닥에 쓴 글이 보인다. “짐부터 버려라. 수레는 사람만 태운다.”",
    lead:"진흙이 마른 바퀴 자국 두 줄. 하나가 유난히 깊다.",
    rooms:["여물간","마구 보관실","말을 매던 곳","수레 통로"],props:"table logs jar shelf logs chest bench",stock:"barley cord stick goad cloth"},
   {id:"caravan",n:"대상들의 짐터",d:2,object:"기운 저울",
@@ -1719,6 +1719,7 @@ function hearNoise(){
     if(e.quarry)hunterRelease(e);
     if(e.raid)raidHeard(e,w,target,strength);
     stealthListen(e,w,target,strength);
+    if(w.forced&&challenge()!=="story")e.probes=challenge()==="hard"?3:2;
     if(w.stone&&lurePulse&&lurePulse.owner===G&&lurePulse.x===w[0]&&lurePulse.y===w[1]&&visE(e))lurePulse.responders.push(e);
   }
   NZ.length=0;
@@ -2226,7 +2227,6 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
     provisionContext(k,A);fortContext(k,A);thresholdContext(k,A);if(A.length){A.forEach(function(a){a.cell=k});C.push({sc:k===chosen?-4:sc,a:A})}}
   caveContext(C);passageContext(C,chosen);
   journeyContext(C);districtContext(C);settlersContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);relicContext(C);trailContext(C);
-  pupContext(C,chosen);
   if(lesson)lessonRank(C);
   C.sort(function(a,b){return a.sc-b.sc});
   nearActions=[];C.forEach(function(group){group.a.forEach(function(a){nearActions.push(a)})});
@@ -5304,6 +5304,7 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
   layer("menu",win("S","일시 정지","",b))}
 var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라”<br>요한복음 16:33</p><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 새 여정의 목표는 40일 생존입니다. 두 번 결말을 보면 기한이 없는 무한 모드가 열려요. 배를 타고 떠난 여정도 포함됩니다.</p>'+
 '<h3>초대교회 · 로마령 항구 마을</h3><p>예수께서 부활하신 뒤, 믿는 이들은 각자의 집에 모여 복음을 나눕니다. 순찰대를 피해 흩어진 이들이 네 장의 증언을 숨겨 두었습니다. 실제 지명과 연대를 따로 정하지 않은 이야기입니다.</p>'+
+'<h3>이중 바닥</h3><p>일부 궤와 찬장에는 얕은 밑칸이 있습니다. 가까이 서서 주변 행동을 여세요. 걸쇠 세 개를 풀 때 베 조각을 감으면 한 번의 실수를 막습니다. 망치나 도끼를 쓰면 첫 타격부터 소리가 납니다. 손을 떼도 이미 들은 적은 되돌아가지 않습니다.</p>'+
 '<h3>빈 거리 수첩</h3><p>새 여정에서는 광장의 가판대에 남은 글을 읽어 보세요. <b>지도(M) → 빈 거리 수첩</b>에서 길목까지 안내를 받을 수 있어요. 폐점한 가게의 궤와 항아리는 직접 수색하고, 작업대에 남은 물건을 조사하세요. 한 구역에서 서로 다른 흔적 네 개를 읽으면 숨겨 둔 짐이 수첩에 표시됩니다.</p>'+
 '<h3>성 밖의 세 불빛</h3><p>넓은 들판은 새 여정에서 열립니다. 지도에서 포도원이나 목초지를 눌러 길을 찾으세요. 포도즙을 세 번 짜면 봉화용 기름을 받습니다. 어린양을 어미에게 데려다주면 심지를 얻습니다. 양이 뒤처지면 잠깐 멈춰 주세요. 길을 잃으면 지도에서 다시 찾을 수 있습니다.</p><p>호숫가 언덕에서 불을 지키면 다음 새벽부터 집의 궤에 이웃의 선물이 놓입니다. 세 장소에서 하루 한 번씩 쉬어 갈 수도 있습니다. 결말과 별개로 진행하는 이야기입니다.</p>'+
 '<h3>복음의 증언과 세 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 지하에서는 등불이 길을 밝히지만 악귀도 그 빛을 봅니다. 글을 주우면 <b>말씀과 기도(P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 동쪽 하구의 상선은 여정의 중반에 들어옵니다(7일 여정은 4일째, 40일 여정은 20일째, 무한 여정은 14일째 아침). 그 뒤로는 상선에 올라 밧줄을 풀면 언제든 탈출할 수 있습니다. 무한 여정에서는 배로 떠나는 결말만 열립니다.</p>'+
@@ -6048,27 +6049,56 @@ function updateLesson(dt){
   lessonTick(dt)
 }
 
-/* 보리와 피란길. Only the dog and the latches are saved. Rebuild a route
-   from the actual floor after loading, closing a door or leaving a cave. */
-var pupNav=null,pupScan=0,pupDanger=null;
-function pupHere(){return ruinActive()&&G.ev.pup||null}
-function pupVisible(){var d=pupHere();return d&&visE(d)?d:null}
-function pupNear(d){return !!(d&&!P.sleep&&!hiding()&&!G.over&&lootReach(d.x,d.y,1.85)&&los(P.x,P.y,d.x,d.y))}
-function pupSetup(){
-  pupNav=pupDanger=null;pupScan=0;
-  if(!ruinActive()||G.ev.pup)return;
-  var b=BL[G.home],base=b&&journeyRoom(b);
-  if(!base)return;
-  // Pick a reachable patch of open yard close to the front door, even on
-  // a 4.21 save where the survivor is now at the far end of town.
-  var yard=new Set();
-  for(var x=b.x0-2;x<=b.x1+2;x++)for(var y=b.y0-2;y<=b.y1+2;y++){
-    var k=I(x,y);
-    if(inb(x,y)&&bid[k]<0&&!solid(k)&&!st[k])yard.add(k)
+/* The one-off encounter is scenery, never a resident or a quest target.
+   Only its next eligible day is saved. No actor or route survives a reload. */
+var streetPrints=[],crossing=null,crossCheck=0;
+function streetSetup(){
+  streetPrints=[];crossing=null;crossCheck=0;
+  if(!G||!G.ev||lesson)return;
+  var ev=G.ev;
+  if(ev.pup){
+    // Remove only entries created by the former companion. In particular,
+    // barley supplies and unrelated custom pins can contain the same word.
+    delete ev.pup;
+    function unmark(owner){
+      if(owner&&owner.pin&&/^(보리|떠돌이 개)를 본 자리$/.test(owner.pin.label))delete owner.pin
+    }
+    unmark(ev);unmark(caveTop);
+    function retain(row){
+      return !/^(마당에서 만난 개에게 보리라는 이름을 지어 줬다\.$|보리의 발자국 [1-3]\/3 · )/.test(row[1])
+    }
+    if(ev.chronicle&&ev.chronicle.history)ev.chronicle.history=ev.chronicle.history.filter(retain);
+    if(ev.training&&ev.training.days)ev.training.days=ev.training.days.filter(retain)
   }
-  var path=journeyRoute(countryCell(base),0,false,yard);
-  var pos=path&&path.length?path[path.length-1]:base;
-  G.ev.pup={x:pos.x,y:pos.y,fa:1.1,bond:0,pose:"sit",mode:"wait",walk:false,phase:0,stories:0};
+  if(!ruinActive())return;
+  var rand=mulberry(G.seed^0x5bc8af09);
+  // Dust survives near sheltered doorways. A short set of tracks gives
+  // no direction to loot, and uses neither the loot nor the map RNG.
+  var market=["potter","bakery","weaver"][Math.floor(rand()*3)];
+  var hill=["bath","archive","scribe"][Math.floor(rand()*3)];
+  BL.forEach(function(b){
+    if(!b.ruin||b.type!=="stable"&&b.type!==market&&b.type!==hill)return;
+    var choices=[];
+    for(var x=b.x0;x<=b.x1;x++)for(var y=b.y0;y<=b.y1;y++){
+      var k=I(x,y);
+      if(st[k]!==DOOR&&st[k]!==DOORO&&st[k]!==DOORB)continue;
+      var ax=x===b.x0?-1:x===b.x1?1:0,ay=y===b.y0?-1:y===b.y1?1:0;
+      if(!ax&&!ay)continue;
+      for(var sign=-1;sign<=1;sign+=2){
+        var line=[],dx=ay*sign,dy=ax*sign;
+        for(var j=0;j<3;j++){
+          var tx=x+ax+dx*j,ty=y+ay+dy*j;
+          if(!streetClear(tx,ty))break;
+          line.push({x:tx+.5,y:ty+.5,fa:Math.atan2(dy,dx)})
+        }
+        if(line.length===3)choices.push(line)
+      }
+    }
+    if(choices.length)streetPrints.push.apply(streetPrints,choices[Math.floor(rand()*choices.length)])
+  });
+  if(ev.emptyStreet)return;
+  ev.emptyStreet={next:day()+1+Math.floor(hash2(G.seed,31)*3)};
+  if(OB.some(function(o){return o.latch}))return;
   // One cache per selected building. Never restock emptied containers or
   // reroll a destroyed piece of furniture on later sessions.
   var order=["chest","scrollbox","shelf","jar","logs","stall"],homes=0;
@@ -6086,158 +6116,68 @@ function pupSetup(){
     if(best){if(house&&h.id!==G.home)homes++;if(!best.latch)best.latch={done:0,miss:0,open:0}}
   })
 }
-function pupFood(){
-  for(var id of ["eggc","bread","fishc","matzo"]){
-    var it=P.inv.find(function(item){return item.id===id&&!spoiled(item)&&!isEq(item)});
-    if(it)return it
+function streetTracks(){return streetPrints}
+function streetClear(x,y){
+  if(!inb(x,y))return false;
+  var k=I(x,y);
+  return bid[k]===-1&&!solid(k)&&!isDoorish(st[k])
+}
+function strayVisible(){
+  return crossing&&ruinActive()&&!P.sleep&&!G.over&&!doorPeeking()&&visE(crossing)&&
+    los(P.x,P.y,crossing.x,crossing.y)?crossing:null
+}
+// Look for an uninterrupted stretch of ground running across the line
+// of sight. Both ends must be out of view. Never start at the player's feet.
+function streetCrossing(rand){
+  var co=Math.cos(P.fa),si=Math.sin(P.fa),offset=rand()*Math.PI/3-Math.PI/6;
+  for(var n=0;n<12;n++){
+    var angle=P.fa+offset+n*.21,dx=Math.sin(angle),dy=-Math.cos(angle);
+    var dist=3.9+rand()*3.5,x=(P.x+co*dist)|0,y=(P.y+si*dist)|0;
+    if(VIS[I(x,y)]!==VST||!streetClear(x,y))continue;
+    x+=.5;y+=.5;
+    function edge(sign){
+      for(var step=1;step<=88;step++){
+        var t=step*.2*sign,px=x+dx*t,py=y+dy*t;
+        if(!streetClear(px|0,py|0)||hitsSolid(px,py,.22)||hyp(px-P.x,py-P.y)<3)return 0;
+        if(VIS[I(px|0,py|0)]!==VST)return step>=8?t:0
+      }
+      return 0
+    }
+    var left=edge(-1),right=edge(1);
+    if(!left||!right)continue;
+    var start=rand()<.5?left:right,sign=start<0?1:-1;
+    return {x:x+dx*start,y:y+dy*start,fa:Math.atan2(dy*sign,dx*sign),phase:0,walk:true,left:right-left}
   }
+  return null
 }
-function pupTarget(d){
-  var o=d&&d.mode==="seek"&&OB[oid[d.target]];
-  return o&&o.latch&&!o.latch.open?o:null
-}
-function pupInfo(){
-  var d=pupHere();if(!pupNear(d)||P.act)return null;
-  var food=pupFood(),fed=d.fed===day(),rest=d.petAt>G.T,seek=d.mode==="seek",wait=d.mode==="wait";
-  var buttons=[
-    {k:"feed",n:"한 끼 나누기",desc:fed?"오늘은 배불러요":!food?"떡이나 익힌 먹이 필요":IT[food.id].n+" 1개 건네기",disabled:fed||!food},
-    {k:"pet",n:d.bond?"쓰다듬기":"손 내밀기",desc:rest?Math.ceil((d.petAt-G.T)/60)+"시간 뒤 다시":d.bond?"두려움 줄이기":"천천히 인사하기",disabled:rest}
-  ];
-  if(d.bond)buttons.push(
-    {k:wait||seek?"follow":"wait",n:wait||seek?"따라와":"기다려",desc:wait||seek?"다시 함께 걷기":"이 자리에서 쉬기"},
-    {k:"sniff",n:"냄새를 찾아",desc:"이중 바닥 찾기 · "+(16+8*d.bond)+"칸",disabled:seek}
-  );
-  return {bond:d.bond,pose:d.pose,title:!d.bond?"마당의 작은 발자국":d.pose==="alert"?"어딘가 낌새가 나요":seek?"코끝을 따라가요":wait?"여기서 기다릴게":"함께 걷는 피란길",
-    description:!d.bond?"발에 밀가루가 묻어 있어요. 보리떡 냄새에 꼬리가 살짝 움직여요.":seek?"닫힌 문 앞에서는 기다려요. 문을 열어 주고 보리가 코를 대는 가구를 살펴보세요.":d.lastStory||"먼저 위험을 알아채면 귀를 쫑긋 세워요. 매일 한 끼를 나누면 더 멀리까지 냄새를 맡아요.",buttons:buttons}
-}
-function pupSet(d,mode,target){
-  d.mode=mode;d.walk=false;d.pose=mode==="wait"?"sit":mode==="seek"?"sniff":"stand";
-  delete d.target;delete d.found;delete d.blocked;pupNav=null;
-  if(target)d.target=countryCell(target);
-  CTT=0
-}
-function pupAction(k){
-  var d=pupHere(),info=pupInfo();
-  if(PANEL!=="pup"||!info||!info.buttons.some(function(b){return b.k===k&&!b.disabled}))return;
-  closePanel();waitSpeed=1;walkTarget=null;
-  if(k==="feed"){
-    var food=pupFood();if(!food)return;
-    if(food.n>1)food.n--;else rmInst(food);
-    WCACHE=invW();HUDT=0;d.fed=day();d.bond=Math.min(3,d.bond+1);
-    if(d.bond===1){
-      pupSet(d,"follow");chronicleNote("마당에서 만난 개에게 보리라는 이름을 지어 줬다.");
-      toast("보리야, 같이 가자! 가까이서 ‘냄새를 찾아’를 골라 보세요.","good")
-    }else toast("보리가 손바닥에 코를 부볐어요.","good")
-  }else if(k==="pet"){
-    startAct(d.bond?"보리 쓰다듬기":"손 내밀기",1.1,function(){
-      if(d!==pupHere()||!pupNear(d))return;
-      d.petAt=G.T+360;
-      P.fear=Math.max(0,P.fear-4-3*d.bond);
-      toast(d.bond?"따뜻한 숨에 마음이 놓여요. 두려움 −"+(4+3*d.bond):"손끝을 킁킁거려요. 먹을 걸 조금 나눠 볼까요?","good")
-    });return
-  }else if(k==="sniff"){
-    var range=16+8*d.bond,nearest=null,best=range+1;
-    catchBoxes().forEach(function(o){
-      if(o.latch.open||o.latch.miss>=3&&!(hasTool("hammer")||hasTool("axe"))||hyp(o.x+.5-d.x,o.y+.5-d.y)>range+1)return;
-      var route=journeyRoute(countryCell(d),countryCell(o),false);
-      if(route&&route.length<best){nearest=o;best=route.length}
-    });
-    if(!nearest){toast("보리가 고개를 갸웃해요. 다른 골목에서 다시 찾아보세요.");return}
-    pupSet(d,"seek",nearest);toast("보리가 냄새를 잡았어요. 앞장서는 보리를 따라가세요!")
-  }else{
-    pupSet(d,k);toast(k==="follow"?"보리가 뒤를 따라와요.":"보리가 여기에 앉았어요. 지도에서 다시 찾을 수 있어요.")
-  }
-  saveGame()
-}
-function pupWatch(d,dt,dist){
-  pupScan-=dt;
-  if(pupScan>0)return;
-  pupScan=.35;
-  var nearest=null,best=3.5+1.5*d.bond;
-  if(dist<5)EN.forEach(function(e){
-    if(e.dead)return;
-    var r=hyp(e.x-d.x,e.y-d.y);
-    if(r<best){nearest=e;best=r}
-  });
-  if(nearest&&!pupDanger&&!(d.warnAt>G.T)){
-    toast("보리가 귀를 세워요. "+discoveryDirection(nearest.x,nearest.y)+"에 인기척이 있어요.","bad");
-    d.warnAt=G.T+22
-  }
-  pupDanger=nearest
-}
-function pupTick(dt){
-  var d=pupHere();if(!d)return;
-  // The survivor can shut a door or put a chest down while the dog is
-  // on the threshold. Step back to its last clear neighbour.
-  var cell=countryCell(d);
-  if(solid(cell)){
-    var side=[cell-1,cell+1,cell-MW,cell+MW].filter(function(k){return k>=0&&k<NT&&!solid(k)});
-    if(!side.length)return;
-    var stepBack=side.indexOf(d.lastTile)>=0?d.lastTile:side[0];
-    d.x=stepBack%MW+.5;d.y=(stepBack/MW|0)+.5;pupNav=null
-  }
-  if(!d.bond)return;
-  d.walk=false;
-  if(P.sleep||hiding()||G.over){d.pose="sit";return}
-  var dist=hyp(P.x-d.x,P.y-d.y),o=pupTarget(d);
-  if(d.mode==="seek"&&!o)pupSet(d,"follow");
-  pupWatch(d,dt,dist);
-  var threat=pupDanger&&!pupDanger.dead&&dist<5;
-  d.pose=threat?"alert":d.mode==="wait"?"sit":o?"sniff":"stand";
-  if(threat)d.fa=Math.atan2(pupDanger.y-d.y,pupDanger.x-d.x);
-  if(d.mode==="wait"||!o&&dist<1.28&&los(P.x,P.y,d.x,d.y)||o&&dist>5.2)return;
-  var goal=countryCell(o||P),here=countryCell(d);
-  if(o&&Math.abs(o.x-(d.x|0))+Math.abs(o.y-(d.y|0))===1){
-    d.fa=Math.atan2(o.y+.5-d.y,o.x+.5-d.x);
-    if(!d.found&&dist<3.8&&visE(d)){
-      d.found=1;toast("보리가 "+panName(o)+" 곁을 긁어요. ‘이중 바닥’을 살펴보세요.","good")
+function streetPass(dt){
+  if(!ruinActive()||G.over||P.sleep){crossing=null;return}
+  var record=G.ev.emptyStreet;
+  if(!record)return;
+  if(crossing){
+    var d=crossing,step=Math.min(d.left,dt*4.65);
+    var nx=d.x+Math.cos(d.fa)*step,ny=d.y+Math.sin(d.fa)*step;
+    if(!streetClear(nx|0,ny|0)||hitsSolid(nx,ny,.2)){crossing=null;return}
+    d.x=nx;d.y=ny;d.phase=(d.phase+step*5.9)%(2*Math.PI);d.left-=step;
+    if(d.left<.001){
+      // If the camera has turned since the start, finish crossing the
+      // visible strip before retiring the figure.
+      if(strayVisible()&&!(d.extra>=12)){d.left=.5;d.extra=(d.extra||0)+1}
+      else crossing=null
     }
     return
   }
-  if(!pupNav||pupNav.goal!==goal||(pupNav.ttl-=dt)<=0){
-    var route=journeyRoute(here,goal,false);
-    pupNav={goal:goal,ttl:route ? .65 : 1.65,route:route||[]};
-    if(!route&&o){pupSet(d,"follow");toast("길이 막혀 보리가 돌아서요.");return}
-  }
-  var next=pupNav.route[0];if(!next)return;
-  var k=countryCell(next);
-  if(solid(k)){
-    if(d.blocked!==k&&dist<4){d.blocked=k;toast("보리가 문 앞에서 멈췄어요. 문을 열어 주세요.")}
-    return
-  }
-  delete d.blocked;
-  var dx=next.x-d.x,dy=next.y-d.y,r=hyp(dx,dy),step=Math.min(r,dt*(o?2.05:dist>3?4.7:2.9));
-  if(r<.001){pupNav.route.shift();return}
-  var nx=d.x+dx*step/r,ny=d.y+dy*step/r;
-  // Align with the cell centre when turning out of a narrow doorway.
-  if(hitsSolid(nx,ny,.18)){
-    dx=(d.x|0)+.5-d.x;dy=(d.y|0)+.5-d.y;r=hyp(dx,dy);
-    if(r<.001)return;
-    step=Math.min(r,step);nx=d.x+dx*step/r;ny=d.y+dy*step/r;
-    if(hitsSolid(nx,ny,.18))return
-  }else if(step===r)pupNav.route.shift();
-  if(I(nx|0,ny|0)!==here)d.lastTile=here;
-  d.x=nx;d.y=ny;d.walk=true;d.phase=(d.phase+step*7)%(2*Math.PI);
-  if(!threat)d.fa=Math.atan2(dy,dx)
-}
-function pupContext(C,chosen){
-  var d=pupHere();if(!pupNear(d)||P.act)return;
-  var k=countryCell(d);
-  C.push({sc:chosen===k?-3.7:d.bond?1.32:.38,a:[{cell:k,lb:d.bond?"보리 · 함께하기":"떠돌이 개 살피기",ic:"🐾",fn:pupPanel}]})
-}
-function pupTap(px,py,walk){
-  var d=pupVisible();
-  if(!d||P.act||hyp(px-sx(d.x,d.y),1.5*(py-sy(d.x,d.y)+HW*.3))>Math.max(13,HW*.73))return false;
-  if(pupNear(d))pupPanel();else if(walk)walk(d.x,d.y);
-  return true
-}
-function pupMapLink(){
-  var d=pupHere();
-  return d?'<button data-a="pupPin">'+(d.bond?"보리":"떠돌이 개")+" 찾기 · "+Math.ceil(hyp(d.x-P.x,d.y-P.y))+" m</button>":""
-}
-function pupPin(){
-  var d=pupHere();if(!d)return;
-  pinTo(d.x,d.y,(d.bond?"보리":"떠돌이 개")+"를 본 자리")
+  if(day()<record.next||P.mv<.2||P.act||PANEL||hiding()||doorPeeking()||waitSpeed!==1)return;
+  if((crossCheck-=dt)>0)return;
+  crossCheck=4;
+  var home=BL[G.home];
+  if(P.x>=TX0&&P.x<TX1+1&&P.y>=TY0&&P.y<TY1+1)return;
+  if(roadCurrent()||!home||!streetClear(P.x|0,P.y|0)||hyp(P.x-(home.x0+home.x1)/2,P.y-(home.y0+home.y1)/2)<20)return;
+  if(EN.some(function(e){return !e.dead&&hyp(e.x-P.x,e.y-P.y)<10}))return;
+  var rand=mulberry(G.seed^Math.imul(day(),0x54d3f183)^countryCell(P));
+  if(rand()>.22)return;
+  crossing=streetCrossing(rand);
+  if(crossing)record.next=day()+5+Math.floor(rand()*4)
 }
 /* 이중 바닥. A latch belongs to a particular piece of furniture, never
    to its inventory. Putting things back cannot reset it. */
@@ -6258,14 +6198,14 @@ function catchOpen(o){
   if(!catchLive(o)||P.act||PANEL&&PANEL!=="catchChoice")return;
   goodsClear();walkTarget=null;waitSpeed=1;catchChoice=o;
   var l=o.latch,jam=l.miss>=3,tool=hasTool("hammer")?"망치":hasTool("axe")?"도끼":"";
-  var desc=jam?"걸쇠가 휘었어요. 도구가 있으면 판자를 뜯을 수 있어요.":"초록 홈 위에서 바늘을 멈추세요. 빗나가면 소리가 나고 세 번이면 걸쇠가 휘어요.";
+  var desc=jam?"걸쇠가 휘었다. 도구로 뜯으면 첫 타격부터 소리가 난다.":"초록 홈에 맞춰 걸쇠를 미세요. 한 번만 빗나가도 바깥에 소리가 샐 수 있습니다.";
   layer("catchChoice",'<section class="underboard svscroll" role="dialog" aria-label="이중 바닥">'+
     '<header><div><small>'+escH(panName(o))+'　·　숨겨진 칸</small><h2>이중 바닥</h2></div><button data-a="close" aria-label="닫기">×</button></header>'+
     '<p>'+desc+'</p><div class="board-options">'+
-    '<button data-a="catchBegin" '+(jam?'disabled':'')+'><b>'+(l.done?'마저 풀기':'살살 풀기')+'　'+l.done+'/3</b><span>온전한 꾸러미 · 실수 '+l.miss+'/3</span></button>'+
-    '<button data-a="catchForce" '+(!tool?'disabled':'')+'><b>'+(tool?tool+"로 뜯기":"망치나 도끼 필요")+'</b><span>큰 소음 · 안쪽 물자 일부 손실</span></button></div>'+
+    '<button data-a="catchBegin" '+(jam?'disabled':'')+'><b>'+(l.done?'마저 풀기':'조용히 풀기')+'　'+l.done+'/3</b><span>온전한 꾸러미 · 실수 '+l.miss+'/3</span></button>'+
+    '<button data-a="catchForce" '+(!tool?'disabled':'')+'><b>'+(tool?tool+"로 뜯기":"망치나 도끼 필요")+'</b><span>첫 타격부터 소음 · 일부 손실</span></button></div>'+
     (jam?'':'<button class="board-pad" data-a="catchPad" '+(l.padded||!cnt("cloth")?'disabled':'')+'>'+(l.padded?'베를 감았어요 · 다음 실수 한 번 보호':'베 조각 1개 감기 · 다음 실수와 소음 한 번 방지')+'</button>')+
-    '<small>언제든 중단할 수 있어요. 풀어 둔 걸쇠와 실수는 남아요.</small></section>')
+    '<small>손을 떼도 진행은 남습니다. 세 번 빗나가면 도구가 필요합니다.</small></section>')
 }
 function catchPad(o){
   if(PANEL!=="catchChoice"||!catchLive(o)||o.latch.miss>=3||o.latch.padded||!cnt("cloth")||!take("cloth",1))return;
@@ -6326,7 +6266,7 @@ function catchFrame(dt){
     update(dt*(challenge()==="hard"?1:.35));
     if(PANEL!=="catch"||!catchGame)return;
     if(G.over||P.hp<catchGame.hp||EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<2.6&&los(P.x,P.y,e.x,e.y)})){
-      catchQuit();if(!G.over)toast("누군가 다가와서 손을 뗐어요!","bad");return
+      catchQuit();if(!G.over)toast("발소리가 코앞이다.","bad");return
     }
   }
   catchTick(dt)
@@ -6336,22 +6276,8 @@ function catchForce(o){
   catchQuit();goodsClear();walkTarget=null;waitSpeed=1;
   startAct("이중 바닥 뜯는 중",Math.max(1.5,2.7-.2*skill("carp")),function(){
     if(!catchLive(o)||!hasTool("axe")&&!hasTool("hammer"))return;
-    noise(P.x,P.y,16);catchFinish(o,false)
-  })
-}
-function pupFragment(o){
-  var d=pupHere();
-  if(!d||!d.bond||hyp(d.x-P.x,d.y-P.y)>3.8||!los(d.x,d.y,P.x,P.y))return;
-  if(d.mode==="seek"&&d.target===countryCell(o))pupSet(d,"follow");
-  var letters=[
-    "작은 발도장이 찍힌 쪽지다. ‘빵집 뒤에 떠는 녀석이 있어. 동생이 보리라고 불렀다.’",
-    "‘나룻배에 자리가 하나 모자랐다. 보리 목에 내 푸른 옷자락을 묶고, 집으로 가라고 했다.’",
-    "‘누구든 이 글을 읽는다면, 보리가 고른 사람이 당신인가 봐요. 우릴 기다리지 말고 같이 가요.’"
-  ];
-  if(d.stories>=letters.length)return;
-  d.lastStory=letters[d.stories++];chronicleNote("보리의 발자국 "+d.stories+"/3 · "+d.lastStory);
-  if(d.stories===3){d.bond=3;P.fear=Math.max(0,P.fear-20)}
-  toast("보리의 발자국 "+d.stories+"/3 · "+(d.stories===3?"친밀도가 가득 찼어요. ":"")+"보리 곁에서 쪽지를 읽어 보세요.","good")
+    noise(P.x,P.y,16);NZ[NZ.length-1].forced=true;catchFinish(o,false)
+  },{nz:11,nt:.55})
 }
 function catchFinish(o,quiet){
   if(!catchLive(o))return catchQuit();
@@ -6364,19 +6290,19 @@ function catchFinish(o,quiet){
   var kit=site&&pairs[site.id]||(o.b===G.home?["bandage","matzo"]:[["cloth","torch"],["nails","plank"],["barley","bandage"]][countryCell(o)%3]);
   addTo(o.inv,kit[0],kit[0]==="nails"?3:1);
   if(quiet)addTo(o.inv,kit[1],1);
-  addXP("carp",quiet?3:1);pupFragment(o);saveGame();
-  toast(quiet?"소리 없이 열었어요. 작은 꾸러미가 온전해요.":"바닥이 쪼개졌어요. 서둘러 챙기세요! ",quiet?"good":"bad");
+  addXP("carp",quiet?3:1);saveGame();
+  toast(quiet?"밑칸이 열렸다. 안쪽까지 온전하다.":"나무가 갈라졌다. 서둘러야 한다.",quiet?"good":"bad");
   goodsShow(o,note||(quiet?"온전한 꾸러미":"부서진 밑칸"))
 }
 function sessionStart(fresh){
-  catchGame=catchChoice=null;pupNav=pupDanger=null;
+  catchGame=catchChoice=null;
   stepTrace.clear();
   fpAir.bob=0;fpBudget.level=fpBudget.slow=fpBudget.fast=0;
   fpBeat=null;listenReset();fpPitch=0;fpHintUntil=performance.now()+8200;
   if(ROOT){roomQuiet();if(OPT.snd)windOn()}
   resetControls();resetView();roofOpacity=[];HUDT=VT=CTT=WCT=0;SHK=0;SAVT=20;
   if(!lesson&&!inCave()){journeyStart(fresh);districtStart(fresh);settlersStart(fresh);caveLocate();codexStart();setupTrails();passageStart()}
-  pupSetup();
+  streetSetup();
   if(P.haven){
     var cover=hideObject();
     if(!cover||P.haven.kind!==cover.t||!hideReach(cover))delete P.haven;
@@ -7453,7 +7379,7 @@ function update(dt){
   if(lesson)return updateLesson(dt);
   var mul=P.sleep?16:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   if(P.sleep){var n=5,sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
-  pupTick(dt);
+  streetPass(dt);
   for(i=OB.length-1;i>=0;i--){var o=OB[i];if(o.t==="campfire"&&o.fuel>0){o.fuel-=gm;if(o.fuel<=0){o.fuel=0}}}
   VT-=dt;if(VT<=0){VT=.07;computeVis()}CTT-=dt;if(CTT<=0){CTT=.07;findCtx()}
   var md=MODES[G.mode];if(md.days&&G.T>=md.days*DAYMIN+T0&&!G.over)return ending();
@@ -7546,7 +7472,6 @@ function worldTap(px,py,walk){
     if(d<bd){bd=d;best=e}
   });
   if(best){attack(best.x,best.y);return}
-  if(pupTap(px,py,walk))return;
   if(caveTap(px,py,walk)||passageTap(px,py,walk)||trailTap(px,py,walk)||codexTap(px,py,walk)||districtTap(px,py,walk))return;
   var q=targetAt(px,py);
   if(!walk&&(!q||!q.near))return;
@@ -8060,7 +7985,6 @@ function mapTools(){
   return '<div class="map-side svscroll"><h3 class="map-start">길 안내'+(countryActive()?'<button data-a="outside">성 밖 ↓</button>':'')+'</h3>'+
     '<div class="map-tabs">'+
     (ruinActive()?'<button data-a="ruinBook">'+ruinInk("book")+'빈 거리 수첩</button>':'')+
-    pupMapLink()+
     dwellingLink()+
     (pin?'<button data-a="mapClear">표식 지우기</button>':'')+'<button data-a="mapHome">나의 집</button>'+(hiding()?'':'<button data-a="findCover">가까운 은신처</button>')+'<button data-a="caveStairs">지하 동굴</button>'+extra+'</div>'+
     (pin?'<button class="map-pin" data-ink="goal" aria-label="표식 확대"><span>◆ '+escH(pin.label)+'　'+Math.ceil(hyp(pin.x-P.x,pin.y-P.y))+' m</span><b>확대</b></button>':'')+(G.ev.trip?routeButton("map","›"):"")+newsMap()+courierNews()+fieldReport()+codexMap()+trailMap()+discoveryMap()+settlersButton()+districtJournalHTML()+atlasList()+'</div>'
@@ -8120,123 +8044,8 @@ function expeditionHud(){
   var f=$s("svpace");if(f){f.classList.toggle("on",waitSpeed>1);setTxt("svpace",waitSpeed>1?"×4":"▷▷")}
   var l=$s("svlure");if(l){l.classList.toggle("on",hordeAiming());l.disabled=!cnt("stone");l.title="돌로 유인하기 (R) · "+cnt("stone")+"개"}
 }
-/* 보리. Animation stays inside this panel; no render loop or save data. */
-function pupPortrait(bond,pose){
-  var mood=pose==="alert"?"alert":pose==="sniff"?"sniff":pose==="sit"?"sit":"stand";
-  return `<svg class="bori-portrait bori-${mood}${bond?' bori-friend':''}" viewBox="0 0 300 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="boriSky" x2="0" y2="1"><stop stop-color="#375a60"/><stop offset=".48" stop-color="#e6a95e"/><stop offset=".77" stop-color="#f6d190"/></linearGradient>
-      <linearGradient id="boriFur" x2=".48" y2=".93"><stop stop-color="#ffd591"/><stop offset=".58" stop-color="#d88a42"/><stop offset="1" stop-color="#ae552d"/></linearGradient>
-      <linearGradient id="boriWhite" x2=".24" y2="1"><stop stop-color="#fff8d8"/><stop offset=".7" stop-color="#f4d39d"/><stop offset="1" stop-color="#cf9158"/></linearGradient>
-      <linearGradient id="boriBlue" x2=".8" y2=".6"><stop stop-color="#65dfb1"/><stop offset=".5" stop-color="#359b85"/><stop offset="1" stop-color="#116158"/></linearGradient>
-      <radialGradient id="boriGlow"><stop stop-color="#ffc674" stop-opacity=".85"/><stop offset="1" stop-color="#ffd08f" stop-opacity="0"/></radialGradient>
-      <g id="boriWheat" fill="#d0a562" stroke-width="1.3">
-        <path d="M0 8V-56" stroke="#deac60"/><path d="M0-43Q-8-46-7-55Q-1-53 0-43M0-36Q8-39 7-48Q1-46 0-36M0-29Q-8-32-7-41Q-1-39 0-29M0-22Q8-25 7-34Q1-32 0-22M0-52Q-4-56 0-66Q4-56 0-52"/>
-      </g>
-    </defs>
-    <path fill="url(#boriSky)" d="M-80-100H380V370H-80Z"/>
-    <circle cx="69" cy="112" r="128" fill="url(#boriGlow)"/><circle cx="68" cy="111" r="32" fill="#ffe2a1"/>
-    <path d="M-30 108H120Q105 101 77 102Q70 94 44 96Q36 89 19 95Q-22 89-30 108M172 69H310Q308 56 278 58Q249 43 228 58Q202 57 196 65Z" fill="#f6d29e" opacity=".43"/>
-    <path fill="#947658" d="M-50 159L29 131L97 144L191 145L250 111L318 148L378 118V312H-50Z"/>
-    <path fill="#695f49" d="M-50 137L16 146V130H36V148H68V162H177V148H228V129H242V118H252V132H268V142H315V126H344V251H-50Z"/>
-    <path fill="#37493e" d="M-50 173H33V158H52V175H110V198H177V170H226V153H266V185H322V159H350V293H-50Z"/>
-    <path fill="#233a32" d="M-40 193Q-15 170 12 199Q32 172 62 199Q114 204 170 197Q236 159 274 208Q308 149 362 196V326H-40Z"/>
-    <path fill="#435440" d="M-50 263Q72 237 156 254Q228 264 353 229V360H-50Z"/>
-    <path fill="#7d6b47" d="M-50 340Q113 236 339 307L352 360H-50Z"/>
-    <path fill="#4d442f" d="M-50 359L75 334L21 322L116 294L207 314L329 308L390 360H-60Z"/>
-    <path fill="#d8b976" opacity=".6" d="M59 306L100 294L123 292L82 305ZM208 289L256 294L274 299L229 294ZM81 338L123 329L202 329L173 334ZM184 346L205 340L242 342Z"/>
-    <path fill="#152e27" d="M-60 280Q-24 269 14 285L3 236L19 260L22 226L30 256L41 224L42 279L61 259L55 306L75 303L108 399H-60ZM362 269L288 297L292 240L278 262L276 209L265 249L252 235L254 277L232 250L220 371H370Z"/>
-    <g class="bori-air" fill="#ffdc94"><circle cx="52" cy="167" r="1.4"/><circle cx="219" cy="57" r="1.8"/><circle cx="73" cy="200" r="1.8"/><circle cx="246" cy="211" r="1.5"/><circle cx="89" cy="49" r="1.1"/><circle cx="178" cy="87" r="1.3"/></g>
-    <ellipse cx="145" cy="312" rx="108" ry="16" fill="#271c16" opacity=".53"/>
-    <g stroke="#4a3024" stroke-width="2.5" fill="url(#boriFur)">
-      <g class="bori-tail">
-        <path d="M131 289Q77 294 69 255L64 259Q51 242 56 211L48 217L44 195Q14 212 24 250L17 246Q24 308 106 313Q120 301 131 289Z"/>
-        <path fill="#ffdfa3" stroke="none" d="M44 198Q17 220 26 253L36 246L35 255L47 246L53 250L52 236L57 240Q51 226 55 213L47 220Z"/>
-      </g>
-      <path d="M119 184Q91 205 95 245Q58 248 70 292L64 302Q61 312 82 312H219Q236 310 227 297Q247 261 203 245Q208 214 184 182Z"/>
-      <path fill="#974a2a" stroke="none" d="M92 258Q74 269 79 291Q94 288 106 308H194Q204 290 223 289Q227 261 205 254L184 222H109Z"/>
-      <path fill="url(#boriWhite)" d="M97 187L94 215L86 226L94 224L90 242L100 238L106 273L108 296Q94 298 96 312Q98 321 129 317Q138 317 138 311L142 286H161L164 310Q164 318 193 317Q213 315 202 301L194 296L201 235L207 240L203 218L209 220L194 185Z"/>
-      <path d="M104 261L114 291L127 282L136 291L140 264M164 264L168 287L178 278Q184 287 192 289L198 246" stroke="none"/>
-      <path d="M125 251Q145 261 142 293M181 254Q158 263 161 293M105 316Q103 308 109 306M116 317Q114 310 119 307M192 316Q195 309 189 306M181 317Q185 310 179 307" stroke="#855035" stroke-width="1.7" fill="none"/>
-      ${bond?`<g stroke="#184039">
-        <path d="M187 207L223 219L210 224L219 238Q194 232 180 219" fill="#2b8877"/>
-        <path d="M99 190Q139 210 201 193Q206 207 197 218L187 231L146 256L106 226L96 215Z" fill="url(#boriBlue)"/>
-        <path d="M100 205Q149 228 199 203L196 216Q147 237 103 218Z" stroke="none" fill="#13564d"/>
-        <path d="M107 220L146 248L186 225" fill="none" stroke="#dfd288" stroke-width="1.5" stroke-dasharray="4 4"/>
-        <circle cx="194" cy="216" r="10" fill="#32917a"/>
-        <path d="M194 207L188 217" stroke="#80cfa8"/>
-      </g>`:''}
-      <g class="bori-head">
-        <g class="bori-ear-l">
-          <path d="M84 149Q60 119 66 59Q68 48 82 57L120 98L113 135Z"/>
-          <path d="M84 131Q73 107 74 69Q89 77 108 110Z" fill="#8a412b" stroke="none"/>
-          <path d="M90 127L83 88L104 113Z" fill="#d98358" stroke="none"/>
-        </g>
-        <g class="bori-ear-r">
-          <path d="M183 103L225 56Q238 47 239 64Q239 121 217 149L190 131Z"/>
-          <path d="M218 130Q230 101 230 69Q213 86 195 105Z" fill="#823b2a" stroke="none"/>
-          <path d="M211 125L222 91L199 110Z" fill="#d98158" stroke="none"/>
-        </g>
-        <path d="M84 123Q101 85 139 88L136 81L151 85L162 78L160 87Q204 89 221 127L227 149L235 161L226 162L231 174L224 173Q217 202 187 210L178 215L176 212L157 222L151 219L140 223L123 213L119 217Q84 210 76 179L69 179L75 165L68 162L79 150Z"/>
-        <path d="M82 137Q106 88 142 92Q119 99 107 117Q93 123 82 137Z" fill="#ffe296" stroke="none"/>
-        <path d="M92 125Q124 119 135 152L154 169L169 151Q173 124 203 123Q191 116 174 123L153 147L136 130Q113 110 92 125Z" stroke="none" fill="#b26735"/>
-        <path d="M149 89Q141 106 141 130Q139 146 125 154Q103 171 79 157L84 163L76 165Q90 202 121 211L125 207L140 219L151 216L158 219L178 207L180 211Q216 200 223 162L213 166L218 157Q195 170 170 151Q160 143 158 125Q158 104 149 89Z" fill="url(#boriWhite)" stroke="none"/>
-        <g class="bori-eyes" fill="#29201c" stroke="none">
-          <ellipse cx="115" cy="143" rx="10.5" ry="12.5"/><ellipse cx="187" cy="143" rx="10.5" ry="12.5"/>
-          <g fill="#985a38"><path d="M107 146Q115 157 123 146Q118 161 107 146M179 146Q187 157 195 146Q190 161 179 146"/></g>
-          <g fill="#fff8e0"><circle cx="112" cy="139" r="3.5"/><circle cx="184" cy="139" r="3.5"/><circle cx="119" cy="147" r="1.6"/><circle cx="191" cy="147" r="1.6"/></g>
-        </g>
-        <g fill="#ffe1a2" stroke="none"><path d="M99 127Q104 112 120 115Q130 126 116 123ZM179 121Q185 109 201 125Q195 122 182 124Z"/></g>
-        <g fill="#d28a64" stroke="none" opacity=".65"><ellipse cx="101" cy="161" rx="9" ry="3"/><ellipse cx="202" cy="161" rx="9" ry="3"/></g>
-        ${bond?`<path d="M130 182Q156 229 174 182L153 170Z" fill="#542821"/>
-        <path d="M138 190Q141 208 152 208Q165 208 165 190Q155 185 138 190Z" stroke-width="1.7" fill="#d87563"/>
-        <path d="M152 190V198" fill="none" stroke-width="1.6" stroke="#a44939"/>`:''}
-        <path d="M125 179Q116 159 149 151Q184 154 178 179Q165 194 151 179Q138 194 125 179Z" fill="#fff1c9" stroke="none"/>
-        <path d="M125 179Q137 193 151 178Q166 194 178 179M151 178V169" fill="none" stroke="#482b22" stroke-width="2.6"/>
-        <path d="M139 162Q136 156 151 156Q167 156 163 163Q161 171 151 172Q142 171 139 162Z" fill="#2b2421" stroke="#30201a"/>
-        <path d="M143 160Q146 158 152 159" fill="none" stroke="#9f9584"/>
-        <g stroke="none" fill="#af8059"><circle cx="130" cy="171" r="1.5"/><circle cx="135" cy="175" r="1.3"/><circle cx="172" cy="171" r="1.5"/><circle cx="168" cy="175" r="1.3"/></g>
-      </g>
-    </g>
-    <path fill="#142b27" d="M-40 360V270L7 294L4 270L33 325L36 290L53 320L91 340L124 350L178 355L237 327L263 281L261 308L300 232V360Z"/>
-    <use href="#boriWheat" transform="translate(33 340) rotate(21)"/><use href="#boriWheat" transform="translate(61 355) rotate(-29) scale(.8)"/>
-    <use href="#boriWheat" transform="translate(260 326) rotate(-12)"/><use href="#boriWheat" transform="translate(245 324) rotate(27) scale(1.2)"/>
-  </svg>`
-}
-function pupSymbol(k){
-  var paths={
-    feed:"M2 12Q11 2 17 10L22 7V17L17 14Q11 22 2 12ZM9 7Q14 12 9 17M6.5 12H7",
-    pet:"M2 14L7 13H13Q16 13 15 16L10 17M15 16L20 13Q23 12 22 15L14 21H8L2 19M12 10Q4 5 8 3Q11 2 12 5Q15 1 17 4Q19 6 12 10Z",
-    follow:"M3 18Q3 14 8 15L7 21Q4 22 3 18ZM3 12Q2 3 8 4Q13 6 9 13ZM16 16L15 12L20 11Q23 16 17 17ZM15 10Q11 2 16 2Q21 1 20 9Z",
-    wait:"M7 5H10V19H7ZM15 5H18V19H15Z",
-    sniff:"M4 10A6.5 6.5 0 1 1 17 10A6.5 6.5 0 1 1 4 10M15 15L21 21M8 10Q8 8 10 7",
-    paw:"M10 11Q12 9 14 11L19 17Q21 21 16 21Q12 19 8 21Q3 21 5 17ZM6 6Q6 1 10 3Q13 9 9 9Q7 9 6 6ZM15 9Q11 9 14 3Q18 1 18 6Q17 9 15 9ZM2 12Q0 8 4 9Q8 12 5 14Q3 15 2 12ZM22 12Q24 8 20 9Q16 12 19 14Q21 15 22 12Z"
-  };
-  return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(paths[k]||paths.paw)+'"/></svg>'
-}
-function pupPanel(){
-  var info=pupInfo();
-  if(!info)return;
-  var hearts="";
-  for(var i=0;i<3;i++)hearts+='<svg viewBox="0 0 20 20" aria-hidden="true"'+(i<info.bond?' class="filled"':'')+'><path d="M10 17.5C6 14 2 11 2 7Q2 3 6 3Q8 3 10 6Q12 3 14 3Q18 3 18 7C18 11 14 14 10 17.5Z"/></svg>';
-  var choices=info.buttons.map(function(b){
-    return '<button type="button" data-a="pupDo" data-k="'+escH(b.k)+'"'+(b.disabled?' disabled':'')+'>'+
-      pupSymbol(b.k)+'<span><b>'+escH(b.n)+'</b><small>'+escH(b.desc||"")+'</small></span>'+
-      (b.disabled?'':'<i aria-hidden="true">›</i>')+'</button>'
-  }).join("");
-  layer("pup",'<div id="svpup" class="win" role="dialog" aria-labelledby="pupName">'+
-    '<div class="bori-scene">'+pupPortrait(info.bond,info.pose)+'</div>'+
-    '<div class="bori-column"><div class="wh">'+pupSymbol("paw")+
-      '<b id="pupName">'+(info.bond?"보리":"길 잃은 개")+'</b>'+
-      '<span class="bori-bond" role="img" aria-label="친밀도 '+info.bond+' / 3">친밀도 '+hearts+'</span>'+
-      '<button class="x" data-a="close" aria-label="닫기">'+ico("close")+'</button></div>'+
-    '<div class="bori-story svscroll"><div class="bori-words"><h3>'+escH(info.title)+'</h3>'+
-      '<p>'+escH(info.description)+'</p></div><div class="bori-choices">'+choices+'</div></div></div></div>')
-}
-
 function expeditionAct(a,i,k,el){
   switch(a){
-    case "pupPin":if(PANEL==="map")pupPin();break;
     case "catchBegin":if(PANEL==="catchChoice")catchBegin(catchChoice);break;
     case "catchPad":if(PANEL==="catchChoice")catchPad(catchChoice);break;
     case "catchForce":if(PANEL==="catchChoice")catchForce(catchChoice);break;
@@ -8267,7 +8076,6 @@ function expeditionAct(a,i,k,el){
     case "mapHome":var p=journeyRoom(BL[G.home]);if(p)pinTo(p.x,p.y,"나의 집");break;
     case "mapPack":var pack=G.ev.packs[+i];if(pack)pinTo(pack.x,pack.y,"유품 "+pack.n);break;
     case "plotPin":plotPin(+i);break;
-    case "pupDo":if(PANEL==="pup")pupAction(k);break;
     case "ruinBook":ruinJournal(k);break;
     case "ruinGuide":ruinGuide(k);break;
     case "catchPress":if(PANEL==="catch")catchPress();break;
@@ -8532,7 +8340,7 @@ function catchDraw(g){
   u.pins.forEach(function(pin,i){pin.className="bolt-pin"+(i<g.done?" freed":i===g.done?" current":"")});
   u.strikes.forEach(function(tick,i){tick.classList.toggle("lost",i<g.miss)});
   u.count.textContent="걸쇠 "+g.done+" / "+g.need;
-  u.cue.textContent=g.done>=g.need?"걸쇠가 모두 풀렸어요":g.miss>=g.limit?"걸쇠가 휘었어요":result==="hit"?"걸쇠 하나가 풀렸어요":result==="miss"?(g.soft?"베 조각이 충격을 막았어요":"빗나가서 소리가 났어요!"):"바늘이 초록 칸에 들어오면 밀어요";
+  u.cue.textContent=g.done>=g.need?"걸쇠가 모두 풀렸어요":g.miss>=g.limit?"걸쇠가 휘었어요":result==="hit"?"걸쇠 하나가 풀렸어요":result==="miss"?(g.soft?"베 조각이 충격을 막았다.":"금속이 부딪혔다."):"바늘이 초록 칸에 들어오면 밀어요";
   u.warn.textContent="실수 "+g.miss+" / "+g.limit+(g.o.latch.padded?"　베 조각으로 다음 실수 한 번 보호":"　빗나가면 소음 · 세 번이면 도구 필요")
 }
 function dwellingPlan(id){
@@ -11777,7 +11585,39 @@ var stepTrace=(function(){
       cx.beginPath();arc(x,y,.032,m.grass?.078:.036);cx.fill()
     }
   }
+  // Two alternating prints, embedded in the same floor as the survivor's
+  // footsteps. Keep the shape and exposure identical across camera changes.
+  var paw={paw:true,soft:true,age:0,life:1};
+  function streetImprints(r,co,si,f,hz){
+    if(!ruinActive()||doorPeeking())return;
+    var list=streetTracks(),saved=false;
+    for(var i=0;i<list.length;i++){
+      var spot=list[i],k=countryCell(spot);
+      if(VIS[k]!==VST||solid(k))continue;
+      var dx=Math.cos(spot.fa),dy=Math.sin(spot.fa);
+      for(var step=-1;step<=1;step+=2){
+        var variation=hash2(k,step*11),turn=spot.fa+step*(.16*variation-.12);
+        var travel=step*(.2+.061*variation),width=step*(.068+.045*hash2(k+7,step));
+        paw.x=spot.x+dx*travel-dy*width;paw.y=spot.y+dy*travel+dx*width;
+        paw.fx=Math.cos(turn);paw.fy=Math.sin(turn);
+        paw.scale=.72+.13*variation;paw.seed=step*k;
+        paw.strength=(.53+.34*variation)*(wxK()==="rain"?.6:1);
+        if(r){stamp(r,co,si,f,hz,paw,null);continue}
+        if(!saved){cx.save();saved=true}
+        plane(paw);cx.scale(paw.scale,paw.scale);
+        cx.beginPath();arc(-.046,-.026,.053,.043);arc(-.046,.026,.053,.043);arc(-.015,0,.045,.041);
+        arc(.071,-.033,.039,.026);arc(.071,.033,.039,.026);
+        arc(.022,-.089,.035,.024);arc(.022,.089,.035,.024);
+        arc(.13,-.032,.013,.006);arc(.127,.033,.012,.006);
+        cx.globalAlpha=.55*paw.strength;cx.fillStyle="#2a170d";cx.fill();
+        cx.globalAlpha=.29*paw.strength;cx.strokeStyle="#e6bd84";cx.lineWidth=.014;
+        cx.beginPath();cx.arc(-.047,-.019,.061,2.83,4.25);cx.stroke()
+      }
+    }
+    if(saved)cx.restore()
+  }
   function iso(){
+    streetImprints(null);
     var t=history.get(P);
     if(!t||!t.marks.length||OPT.low||stillView&&stillView.matches||inCave())return;
     cx.save();
@@ -11799,7 +11639,7 @@ var stepTrace=(function(){
     var p=water||m,rx=p.x-fpX,ry=p.y-fpY,d=rx*co+ry*si,side=ry*co-rx*si;
     var t=m.age/(water?.81:.48),ring=(water||m.rain&&!m.grass)&&t<1?.036+(water?.30:.245)*Math.sqrt(t):0;
     if(water&&!ring)return;
-    var size=Math.max(m.grass?.27:.21,ring+.03);
+    var size=m.paw ? .15*m.scale : Math.max(m.grass?.27:.21,ring+.03);
     if(d<=.31||d>6||Math.abs(side)>d+size*1.44)return;
     var w=r.w,h=r.h,pix=r.main.data,F=f*fpEye;
     var start=Math.max(r.floorRow,(hz+F/(d+size))|0);
@@ -11823,6 +11663,22 @@ var stepTrace=(function(){
           continue
         }
         if(water)continue;
+        if(m.paw){
+          u/=m.scale;v/=m.scale;
+          var a=Math.abs(v);
+          var q=Math.min((u+.046)*(u+.046)*356+(a-.026)*(a-.026)*540,
+            (u-.128)*(u-.128)*5900+(a-.032)*(a-.032)*23600,
+            (u+.015)*(u+.015)*494+a*a*595,
+            (u-.071)*(u-.071)*657+(a-.033)*(a-.033)*1479,
+            (u-.022)*(u-.022)*816+(a-.089)*(a-.089)*1736);
+          if(q<1.3){
+            // Keep wind-scoured edges stable in world space as the eye moves.
+            var dust=hash2((u*146+31)|0,((v*146+29)|0)+m.seed);
+            var tint=opacity*(.66+.42*dust)*Math.min(1,(1.3-q)*(1.09+dust));
+            pix[j]=fpRGB((c&255)*(1-.84*tint),((c>>8)&255)*(1-.93*tint),((c>>16)&255)*(1-tint))
+          }
+          continue
+        }
         var curve=v-.036*m.side;
         var pressure=m.grass?u*u*16+v*v*53:Math.min((u+.092)*(u+.092)*210+v*v*250,
           (u-.062)*(u-.062)*109+v*v*145,(u+.026)*(u+.026)*174+(m.shoe?v*v*300:curve*curve*825));
@@ -11834,6 +11690,7 @@ var stepTrace=(function(){
     }
   }
   function floor(r,co,si,f,hz){
+    streetImprints(r,co,si,f,hz);
     var t=history.get(P);
     if(!t||!t.marks.length||OPT.low||fpAir.still||fpAir.cave||fpBudget.level===2||doorPeeking())return;
     for(var i=0;i<t.marks.length;i++){
@@ -16084,7 +15941,7 @@ function caveLeave(exit){
   var p=exit||caveMouth();
   P.x=p.x;P.y=p.y;P.fa=Math.PI/2;
   if(exit)passageLanding(exit);
-  pupSetup();passagePause(exit);caveRefresh();if(!G.over&&!G.ev.fallen&&!codexState().result)routeRemember(3)
+  streetSetup();passagePause(exit);caveRefresh();if(!G.over&&!G.ev.fallen&&!codexState().result)routeRemember(3)
 }
 function caveRefresh(){
   hordeRock=lurePulse=null;
@@ -17489,8 +17346,8 @@ function trailLights(){
 }
 function trailCollect(dl){
   streetCollect(dl);
-  var pup=pupVisible();
-  if(pup)dl.push(pup.x+pup.y-.018,12,4);
+  var passing=strayVisible();
+  if(passing)dl.push(passing.x+passing.y-.018,12,4);
   if(!countryActive())return;
   var t=G.ev.trails;
   for(var i=0;i<4;i++){
@@ -17501,7 +17358,7 @@ function trailCollect(dl){
   }
 }
 function trailDraw(i){
-  if(i===4){var pup=pupVisible();if(pup)fpFurniture.isoPup(pup);return}
+  if(i===4){var passing=strayVisible();if(passing)fpFurniture.isoStray(passing);return}
   var t=G.ev.trails,p=i===3?t.lamb:WAYPOINTS[i];
   if(i===3)drawLamb(p.x,p.y,p.dir||0,p.walk||0);
   else drawStation(i,p.x,p.y,trailDone(t,i)||i===2&&t.lit>0)
@@ -20942,28 +20799,28 @@ function nookListen(e,d){
 
 // Stable IDs and choice order connect returning neighbours to saved decisions.
 var roadStories=[
-  {id:"whiskers",name:"테온",title:"야옹거리는 항아리",art:"ejar",
-    intro:"빈 항아리가 자꾸 울기에 들여다봤더니, 고양이 한 마리가 바닥에서 절 노려봅니다.",
+  {id:"whiskers",name:"테온",title:"먼지 위의 발자국",art:"ejar",
+    intro:"문은 안에서 빗장이 걸렸는데, 고양이 발자국이 저 항아리 뒤로 이어져요. 저 벽 너머가 어제 봉쇄된 골목입니다.",
     choices:[
-      {text:"항아리를 살살 눕히기",time:3.2,xp:"carp",goods:[["ejar",1]],
-        reply:"아이고, 저 발자국 좀 봐요!",
-        later:"젖은 기와마다 발자국이 났지 뭡니까. 그걸 보고 빵집에서 고양이 기와만 스무 장을 사 갔어요.",
+      {text:"항아리를 눕혀 뒤쪽 살피기",time:3.2,xp:"carp",goods:[["ejar",1]],
+        reply:"바람이 들어와요. 돌 하나가 빠져 있습니다.",
+        later:"돌 틈으로 빵을 밀어 넣었지요. 새벽에 보니 빵 대신 아이 이름 세 개가 적힌 천이 있었습니다.",
         gift:[["bread",1]]},
-      {text:"우유로 꾀어 내기",time:1,cost:["milk",1],effect:"peace",xp:"fora",
-        reply:"한 번에 펄쩍! 나올 줄 알았구나?",
-        later:"아침마다 양젖 짜는 집 앞에 줄을 서요. 오늘은 친구도 둘 데려왔더군요.",
+      {text:"돌 틈 안으로 우유 건네기",time:1,cost:["milk",1],effect:"peace",xp:"fora",
+        reply:"잠깐. 안에서 그릇을 당기는 손이 보여요.",
+        later:"어젯밤 그 가족이 나루를 건넜대요. 아침에 빈 그릇을 돌려놓고 갔더군요.",
         gift:[["cheese",1],["milk",1]]}
     ]},
-  {id:"soles",name:"마론",title:"오른발만 두 짝",art:"shoes",
-    intro:"급히 피난 짐을 꾸리다가 장인어른 신을 한 짝 신고 나왔나 봐요. 둘 다 오른발이네요.",
+  {id:"soles",name:"마론",title:"문턱에 남은 신",art:"shoes",
+    intro:"문을 부수는 소리에 신 두 짝을 움켜쥐고 나왔어요. 불을 켜 보니 둘 다 오른발입니다. 큰 건 장인어른 거예요.",
     choices:[
       {text:"베로 왼발 감싸 주기",cost:["cloth",1],time:1.4,xp:"faith",goods:[["dates",1]],
-        reply:"돌길도 거뜬하겠어요.",
-        later:"장인어른은 왼발 신 두 짝을 들고 절 찾고 계셨어요. 이젠 둘 다 제 신을 신었죠.",
+        reply:"이제 돌길을 걸어도 피가 묻지 않겠어요.",
+        later:"우물가에서 왼발 신 두 짝을 발견했어요. 아직 이 근처에 계신 겁니다.",
         gift:[["bandage",2]]},
       {text:"돌로 밑창 두드려 펴기",time:2.2,noise:8,xp:"carp",goods:[["stone",2]],
-        reply:"이 정도면 왼발도 속겠죠?",
-        later:"장인어른이 밑창을 보시더니 딱 한마디 하셨어요. ‘넌 절대 신 장사 하지 마라.’",
+        reply:"이만하면 날이 저물기 전에 고개를 넘겠습니다.",
+        later:"고개를 넘자 장인어른이 길가에 앉아 계셨어요. 밤새 지나가는 사람들 발만 보셨답니다.",
         gift:[["cloth",1]]}
     ]},
   {id:"knock",name:"레아",title:"문밖의 두 번, 한 번",art:"plank",
@@ -21485,16 +21342,16 @@ var streetScenes=[
     after:"마지막 한 바가지는 길 떠날 사람 몫으로 남겨 뒀어요."},
   {id:"flock",min:3,name:"방울 소리를 따라",at:"shep",prop:"lamb",verb:"가시 빼 주기",
     hint:"목자의 양이 가시덤불에 긁혔어요. 몸을 낮추고 다가가세요. 발소리에 놀라면 방울이 울려 무리가 몰려와요.",
-    goods:[["cheese",1]],after:"절뚝이던 양이 어미를 찾았어요. 목자가 치즈를 건넸습니다."},
+    goods:[["cheese",1]],after:"방울이 멎었다. 빈 우리 기둥 뒤에 천으로 감싼 치즈가 남아 있었다."},
   {id:"clapper",min:7,name:"끊어진 당김줄",danger:1,at:"north",prop:"anvil",verb:"쇳조각 고정하기",
     hint:"북문 밖 망꾼이 놓친 줄에 쇳조각이 매달려 있어요. 소리를 미끼로 쓰거나 직접 가서 멈추고 못을 챙기세요.",
     goods:[["nails",5]],after:"금속이 부딪히던 소리가 멎었어요. 쓸 만한 못 다섯 개를 골랐습니다."},
   {id:"wick",min:6,name:"나루의 길잡이",aid:1,late:1,at:"dock",prop:"menorah",verb:"불씨 옮기기",
     hint:"배에서 돌아오는 이들이 길을 잃었어요. 켠 등불이나 횃불을 가져가 등잔대에 불을 옮기면 나루가 환해져요.",
     goods:[["oil",1]],after:"맞은편에서 작은 불빛이 답해 왔어요. 뱃사람들이 감람유를 두고 갔습니다."},
-  {id:"pigeons",min:4,name:"비둘기의 아침상",at:"granary",prop:"bundle",verb:"보리 자루 묶기",
+  {id:"pigeons",min:4,name:"찢어진 곡식 자루",at:"granary",prop:"bundle",verb:"보리 자루 묶기",
     hint:"곡식 창고 앞에 보리가 쏟아졌어요. 뛰어가면 새들이 흩어져요. 조용히 다가가 자루를 묶으면 남은 보리를 챙길 수 있어요.",
-    goods:[["barley",4]],after:"비둘기 몫을 조금 남기고 자루를 묶었어요."},
+    goods:[["barley",4]],after:"자루를 묶었다. 먼지 위에 작고 날카로운 발자국들이 남았다."},
   {id:"gear",min:11,name:"바퀴가 빠진 군수레",danger:1,at:"east",prop:"cart",verb:"화살통 풀기",
     hint:"동문 밖 수레를 찾으러 궁병들이 옵니다. 수레에 묶인 화살통을 챙기려면 순찰대를 먼저 따돌리세요.",
     goods:[["arrow",6]],after:"가죽끈을 풀어 화살 여섯 발을 빼냈어요."},
@@ -21535,8 +21392,8 @@ function streetTick(e){
       !P.sleep&&los(p.x,p.y,P.x,P.y)&&!(e.startled>G.T)){
     e.startled=G.T+20;
     noise(p.x,p.y,11);sfxAt("bell",p.x,p.y,.7);
-    if(!e.warned){e.warned=true;say(e.id==="flock"?"양이 놀랐어. 몸을 낮추자.":"앗, 비둘기가 날아갔어!")}
-    if(e.id==="pigeons"){e.result="흩어진 새들이 마지막 낟알까지 물고 갔어요.";e.collected=true;chronicleNote(e.result)}
+    if(!e.warned){e.warned=true;say(e.id==="flock"?"양이 놀랐어. 몸을 낮추자.":"새들이 떴다. 여기서 벗어나야 해.")}
+    if(e.id==="pigeons"){e.result="날갯짓이 창고 안에 울렸다. 남은 보리를 챙길 틈이 없었다.";e.collected=true;chronicleNote(e.result)}
     CTT=0
   }
   if(e.next>G.T)return;
@@ -24790,13 +24647,10 @@ function wildStone(id,m){
     }
     passageArt.prepare(r,add);
     if(cave)return;
-    var pup=pupVisible();
-    if(pup){
-      var dog=add(pup,pup.bond>0?"petPup":"pup",.85,"",false,pup.fa||0);
-      if(dog){
-        dog.bones=pupPose(pup,fpAir.still);
-        dog.pupAlert=pup.pose==="alert"
-      }
+    var passing=strayVisible();
+    if(passing){
+      var stray=add(passing,"stray",.76,"",false,passing.fa);
+      if(stray)stray.bones=strayPose(passing,fpAir.still)
     }
     for(i=0;i<districtSprites.length;i++){
       var site=districtSprites[i],k=site.t;
@@ -24947,81 +24801,50 @@ function wildStone(id,m){
 
   // The shepherd's lamb and the animal caught in the thorn bush share a rig.
   // Local +Y points from the dock of the tail to the nose.
-  // A cinnamon saddle, cream socks, a split blaze and one dark-tipped ear.
-  // Both cameras use this rest mesh. Local +Y runs from tail to nose.
-  function pupMesh(id,m){
-    if(id!=="pup"&&id!=="petPup")return false;
-    var fine=m.detail,cream="#fff0cf",milk="#fff7e3",honey="#e49a51",tan="#ce733b",rust="#a85332";
-    var dark="#562f29",ink="#251d22",teal="#21b3a7",deep="#0d7379",weave="cloth";
-    function fur(x,y,z,rx,ry,rz,c,n){
-      m.ball(x,y,z,rx,ry,rz,c,weave,n||(fine?10:8),fine&&(!n||n>8)?5:4)
+  // Lean street dog, local +Y forward. The same rig is used by both views.
+  function strayMesh(id,m){
+    if(id!=="stray")return false;
+    var fine=m.detail,ash="#665c52",dust="#987c60",clay="#86684c",throat="#ad977c";
+    var shadow="#473e36",ink="#2a2625";
+    function fur(x,y,z,rx,ry,rz,c){
+      m.ball(x,y,z,rx,ry,rz,c,"cloth",fine?10:7,fine?5:4)
     }
-    function tuft(x,y,z,u,v,w,r,k,c){
-      m.beam(x,y,z,u,v,w,r,c,weave,fine?8:6,k)
+    function taper(x,y,z,u,v,w,r,k,c){
+      m.beam(x,y,z,u,v,w,r,c,"cloth",fine?8:6,k)
     }
-    fur(0,-.015,.39,.145,.334,.145,tan);
-    fur(0,.066,.339,.131,.256,.117,cream);
-    fur(0,.202,.389,.143,.15,.166,honey);
-
-    fur(0,.269,.38,.125,.115,.152,milk);
-    m.part("neck");
-    tuft(0,.182,.391,0,.324,.606,.15,.121,honey);
-    // The scarf drapes over the shoulders with a two-tone triangular bib.
-    if(id==="petPup"){
-      m.frame(pivot(0,.23,.495,[0,.23,.495],-.54,0,0),"lathe",[0,.23,[
-        [.43,0,deep,weave],[.458,.144,deep,weave],[.492,.154,teal,weave],
-        [.522,.15,"#5cddbd",weave],[.531,.142,teal,weave],[.54,0]
-      ],12,1.1]);
-      var a=[-.105,.349,.442],b=[.112,.349,.442],tip=[-.012,.383,.276],k=[0,.414,.379];
-      m.face([a,k,b],teal,weave);m.face([a,tip,k],deep,weave);m.face([k,tip,b],teal,weave);
-      m.face([[-.028,.394,.33],[-.012,.391,.303],[.009,.397,.33],[0,.411,.357]],"#ffce66",weave);
-      fur(-.13,.202,.515,.051,.05,.04,teal,6);
-      tuft(-.137,.214,.512,-.206,.122,.462,.044,.012,deep);
-      tuft(-.139,.207,.52,-.173,.111,.537,.039,.01,teal)
-    }
+    // Tucked abdomen, lower ribcage and a dark stripe along the spine.
+    fur(0,-.043,.45,.106,.28,.099,clay);
+    fur(0,-.213,.448,.109,.128,.116,ash);
+    fur(0,.129,.425,.117,.177,.138,dust);
+    fur(0,.211,.405,.10,.101,.127,throat);
+    fur(0,.015,.503,.098,.296,.071,ash);
+    taper(0,.192,.449,0,.367,.548,.125,.085,ash);
+    taper(0,.224,.398,0,.38,.522,.097,.067,throat);
     m.part("head");
-    fur(0,.347,.623,.169,.157,.156,honey,12);
-    fur(0,.393,.561,.161,.124,.102,cream);
-    // Short dark lip under the two halves of the muzzle.
-    fur(0,.484,.532,.084,.09,.045,dark);
-    fur(0,.485,.512,.074,.084,.034,cream);
-    fur(0,.554,.512,.035,.038,.024,"#de7976",8);
-    fur(0,.471,.633,.049,.053,.103,milk,8);
+    fur(0,.391,.557,.108,.121,.106,ash);
+    fur(0,.426,.522,.098,.116,.082,dust);
+    taper(0,.467,.539,0,.618,.505,.077,.042,shadow);
+    taper(0,.447,.485,0,.598,.462,.051,.024,throat);
+    taper(0,.49,.487,0,.61,.472,.042,.018,ink);
+    fur(0,.617,.509,.046,.031,.029,ink);
     for(var side=-1;side<=1;side+=2){
-      var s=side;
-      fur(s*.085,.428,.642,.082,.07,.088,s>0?rust:tan);
-      fur(s*.051,.492,.573,.068,.088,.053,milk,8);
-      fur(s*.088,.49,.641,.032,.026,.037,ink,8);
+      fur(.071*side,.472,.564,.039,.049,.042,shadow);
+      fur(.081*side,.513,.566,.014,.012,.012,ink);
       if(fine){
-        fur(s*.088,.506,.634,.024,.012,.022,"#613b28",8);
-        fur(s*.085,.513,.643,.018,.008,.023,ink,8);
-        m.ball(s*.086-.007,.519,.657,.009,.005,.009,"#fffdee","",6,4);
-        for(var i=0;i<3;i++)m.ball(s*(.061+.017*i),.581-.009*i,.57+(i%2)*.012,.004,.004,.004,"#c48f69","",5,3)
+        fur(.083*side,.517,.583,.025,.012,.008,clay);
+        m.ball(.082*side,.525,.568,.004,.003,.004,"#c7a475","",5,3)
       }
-      fur(s*.097,.476,.689,.034,.016,.015,cream,7);
-      // Folded outer rim and inset pink ear. Both twitch independently.
-      m.part("ear"+s);
-      var root=[s*.044,.373,.703],edge=[s*.158,.35,.648],top=[s*.172,.304,.876],back=[s*.105,.221,.687];
-      m.face([root,edge,top],dark,weave);
-      m.face([root,top,back],tan,weave);
-      m.face([back,top,edge],s>0?rust:tan,weave);
-      m.face([root,back,edge],honey,weave);
-      m.face([[s*.078,.371,.713],[s*.149,.356,.69],[s*.159,.323,.835]],"#ed9d84",weave);
-      if(fine&&s===1){
-        var left=[.14,.323,.837],right=[.1685,.317,.819],rear=[.156,.284,.83];
-        m.face([left,right,top],dark,weave);
-        m.face([right,rear,top],dark,weave);m.face([rear,left,top],dark,weave)
-      }
-      m.part("head")
+      // One ear folded, both swept back against the wind.
+      var root=[.024*side,.426,.616],edge=[.114*side,.396,.565];
+      var tip=[.132*side,.269,side===1?.696:.738],back=[.065*side,.315,.591];
+      m.face([root,edge,tip],shadow,"cloth");
+      m.face([root,tip,back],ash,"cloth");
+      m.face([back,tip,edge],clay,"cloth");
+      m.face([root,back,edge],dust,"cloth")
     }
-    fur(0,.559,.593,.053,.046,.036,ink,8);
-    if(fine)fur(-.012,.59,.609,.015,.008,.006,"#90736b",6);
     m.part("tail");
-    // Rings follow the centre line of the curled plume. A continuous skin
-    // keeps the cream tip joined as the tail lifts away from the rump.
-    var tail=[[-.245,.43,.043,tan],[-.357,.463,.057,tan],[-.447,.507,.072,honey],
-      [-.495,.583,.085,honey],[-.505,.649,.08,cream],[-.475,.707,.059,cream],
-      [-.422,.736,.04,milk],[-.36,.739,.002,milk]];
+    var tail=[[-.258,.48,.04,ash],[-.36,.452,.048,ash],[-.455,.393,.043,ash],
+      [-.553,.337,.037,clay],[-.658,.306,.028,shadow],[-.74,.294,.004,shadow]];
     var count=fine?10:7,prev;
     for(var j=0;j<tail.length;j++){
       var ring=[],a=tail[j-1]||tail[j],b=tail[j+1]||tail[j],mid=tail[j];
@@ -25032,60 +24855,44 @@ function wildStone(id,m){
       }
       if(prev)for(var i=0;i<count;i++){
         var next=(i+1)%count;
-        m.face([prev[i],prev[next],ring[next],ring[i]],a[3],weave,true)
+        m.face([prev[i],prev[next],ring[next],ring[i]],a[3],"cloth",true)
       }
       prev=ring
     }
     for(var i=0;i<4;i++){
-      var f=i<2?1:-1,x=(i%2?1:-1)*.091,y=.188*f,knee=y-.06*f;
+      var f=i<2?1:-1,x=(i%2?1:-1)*.078,y=.206*f,knee=y-.064*f;
       m.part("leg"+i);
-      fur(x,y,.365,.073,f>0?.08:.105,.12,f>0?honey:tan,8);
-      tuft(x,y,.346,x,knee,.2,.067,.04,honey);
+      fur(x,y,.412,.054,f>0?.064:.086,.111,f>0?dust:clay);
+      taper(x,y,.39,x,knee,.225,.052,.033,clay);
       m.part("knee"+i);
-      tuft(x,knee,.218,x,y-.022*f,.096,.044,.032,f>0?cream:honey);
-      tuft(x,y-.025*f,.113,x,y,.031,.034,.03,cream);
+      taper(x,knee,.233,x,y-.023*f,.114,.035,.023,dust);
+      taper(x,y-.026*f,.123,x,y,.034,.023,.019,throat);
       m.part("paw"+i);
-      fur(x,y+.028,.039,.048,.069,.039,milk,8);
-      if(fine)for(var toe=-1;toe<=1;toe++)fur(x+.025*toe,y+.067,.026,.021,.034,.024,cream,6)
+      fur(x,y+.019,.029,.034,.051,.029,dust)
     }
     m.part("");
     return true
   }
-  function pupPose(p,still){
-    var t=still?0:TM,walk=p.walk&&!still,phase=walk?p.phase||0:0;
-    var sit=p.pose==="sit",sniff=p.pose==="sniff",alert=p.pose==="alert";
-    var stride=Math.sin(phase),breath=still?0:Math.sin(t*2.87);
-    var bounce=walk?-.027*stride*stride:.004*breath;
-    var pitch=sit?.67:sniff?-.17:alert?.048:0,drop=sit?.034:sniff?.062:0;
-    var body=pivot(0,.188,.38,[0,sit?.12:.188,.38+bounce-drop],pitch,0,0);
+  function strayPose(p,still){
+    var phase=still||!p.walk?0:p.phase,step=Math.sin(phase),wave=Math.cos(phase*2);
+    var body=pivot(0,0,.425,[0,0,.425-.029*step*step],.018*wave,0,0);
     var bones={"":body};
-    bones.neck=pivot(0,.182,.391,point(body,0,.182,.391),sniff?-1.35:sit?.035:alert?.1:0,0,0);
-    var head=sniff?[0,.469,.254+bounce]:point(bones.neck,0,.347,.623);
-    var nod=sniff?-.68+.044*Math.sin(t*11):alert?.16:sit?.08:walk?.053*Math.cos(phase*2):.033*breath;
-    var turn=walk?0:sniff?.21*Math.sin(t*5):alert?0:.127*Math.sin(t*1.8);
-    bones.head=pivot(0,.347,.623,head,nod,alert?-.14:0,turn);
-    for(var s=-1;s<=1;s+=2){
-      var ear=walk?.12*Math.sin(phase*2+s*.5):.068*breath;
-      bones["ear"+s]=compose(bones.head,pivot(s*.105,.338,.693,[s*.105,.338,.693],
-        alert?.18:-.041,s*((alert?-.25:sniff?.12:.026)+ear),0))
-    }
-    var wag=still?0:Math.sin(t*(walk?10:p.bond?7.3:4.4))*(alert?.095:sit?.21:p.bond?.59:.26);
-    var tail=point(body,0,-.26,.443);
-    bones.tail=pivot(0,-.26,.443,tail,sit?.34:sniff?.72:alert?-.27:.059*breath,sit?1.05:0,sit?1.15+wag:wag);
-    // Plant diagonal pairs on opposite half-cycles. The rear hocks bend
-    // forward so the dog can fold down over its hind feet when sitting.
+    bones.head=pivot(0,.39,.55,point(body,0,.39,.55),-.072+.043*wave,0,.035*step);
+    bones.tail=pivot(0,-.258,.48,point(body,0,-.258,.48),-.08+.15*wave,0,-.135*step);
+    // Trotting diagonal pairs. Solve shoulder-to-wrist and hip-to-hock
+    // angles separately, keeping each planted foot level on the ground.
     for(var i=0;i<4;i++){
-      var f=i<2?1:-1,s=i%2?1:-1,x=s*.091,y=.188*f,pair=f*s;
-      var hip=point(body,x,y,.38),lift=walk?.075*Math.max(0,Math.cos(phase)*pair):0;
-      var foot=sit?(f>0?.167:-.078):y+.121*stride*pair;
-      var forward=foot-hip[1],down=hip[2]-.039-lift,reach=hyp(forward,down);
-      var a=Math.hypot(.18,.06),b=Math.hypot(.161,.06);
+      var f=i<2?1:-1,s=i%2?1:-1,x=s*.078,y=.206*f,pair=f*s;
+      var hip=point(body,x,y,.425),lift=still||!p.walk?0:.089*Math.max(0,Math.cos(phase)*pair);
+      var foot=y+.173*step*pair;
+      var forward=foot-hip[1],down=hip[2]-.029-lift,reach=hyp(forward,down);
+      var a=hyp(.2,.064),b=hyp(.196,.064);
       var offset=Math.acos(clamp((a*a+reach*reach-b*b)/(2*a*reach),-1,1));
       var joint=Math.atan2(forward,down)-f*offset,dy=a*Math.sin(joint),dz=a*Math.cos(joint);
-      bones["leg"+i]=pivot(x,y,.38,hip,joint+f*Math.atan2(.06,.18),0,0);
-      bones["knee"+i]=pivot(x,y-.06*f,.2,[x,hip[1]+dy,hip[2]-dz],
-        Math.atan2(forward-dy,down-dz)-f*Math.atan2(.06,.161),0,0);
-      bones["paw"+i]=pivot(x,y,.039,[x,foot,.039+lift],0,0,0)
+      bones["leg"+i]=pivot(x,y,.425,hip,joint+f*Math.atan2(.064,.2),0,0);
+      bones["knee"+i]=pivot(x,y-.064*f,.225,[x,hip[1]+dy,hip[2]-dz],
+        Math.atan2(forward-dy,down-dz)-f*Math.atan2(.064,.196),0,0);
+      bones["paw"+i]=pivot(x,y,.029,[x,foot,.029+lift],0,0,0)
     }
     return bones
   }
@@ -26416,7 +26223,7 @@ function findMesh(id,m){
       else if(ET[kind])fiendModel(kind,api);
       else neighborModel(kind,api)
     }else chestMesh(id,api)||carpentry(id,api)||pottery(id,api)||marketModel(id,api)||
-      trailMesh(id,api)||harbourMesh(id,api)||districtMesh(id,api)||lambMesh(id,api)||pupMesh(id,api)||findMesh(id,api);
+      trailMesh(id,api)||harbourMesh(id,api)||districtMesh(id,api)||lambMesh(id,api)||strayMesh(id,api)||findMesh(id,api);
     if(!verts.length)return library[key]=null;
     if(detail&&!nature)curvedSurfaces(faces);
     var back=0,front=0,half=0,top=0,hinged=false;
@@ -27653,19 +27460,19 @@ function marketModel(id,m){
     cx.restore()
   }
   // Reuse one little z-buffer, sampling the moving rig at sprite cadence.
-  var pupFrame=null;
-  function pupSprite(p){
+  var strayFrame=null;
+  function straySprite(p){
     var still=!!(stillView&&stillView.matches),w=160,h=160;
     var tick=still?0:Math.floor(TM*(OPT.low?9:p.walk?24:15));
-    if(!pupFrame){
+    if(!strayFrame){
       var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
       var q=canvas.getContext("2d"),img=q.createImageData(w,h),depth=new Float32Array(w*h);
-      pupFrame={canvas:canvas,q:q,img:img,depth:depth,triangle:isoTriangles(w,h,depth,img.data)}
+      strayFrame={canvas:canvas,q:q,img:img,depth:depth,triangle:isoTriangles(w,h,depth,img.data)}
     }
-    var r=pupFrame,id=p.bond>0?"petPup":"pup",angle=(p.fa||0)-Math.PI*.5;
-    var key=id+":"+p.pose+":"+tick+":"+Math.round(angle*16)+":"+Number(!!p.walk);
+    var r=strayFrame,angle=(p.fa||0)-Math.PI*.5;
+    var key=tick+":"+Math.round(angle*16)+":"+Number(!!p.walk);
     if(r.key===key)return r.canvas;
-    var mesh=model(id,false,false),bones=pupPose(p,still),yaw=pivot(0,0,0,[0,0,0],0,0,angle);
+    var mesh=model("stray",false,false),bones=strayPose(p,still),yaw=pivot(0,0,0,[0,0,0],0,0,angle);
     for(var name in bones)bones[name]=compose(yaw,bones[name]);
     skin({mesh:mesh,bones:bones});
     r.depth.fill(-1e5);r.img.data.fill(0);
@@ -27683,34 +27490,12 @@ function marketModel(id,m){
     r.q.putImageData(r.img,0,0);r.key=key;
     return r.canvas
   }
-  function isoPup(p){
+  function isoStray(p){
     var x=sx(p.x,p.y),y=sy(p.x,p.y);
     if(x<-24*Z||x>CW+24*Z||y<-12*Z||y>CH+35*Z)return;
     cx.save();
     cx.fillStyle="#23181562";cx.beginPath();cx.ellipse(x,y,8*Z,3.6*Z,0,0,6.284);cx.fill();
-    cx.drawImage(pupSprite(p),x-20*Z,y-30*Z,40*Z,40*Z);
-    var alert=p.pose==="alert",near=hyp(P.x-p.x,P.y-p.y)<3.4;
-    if(alert||near){
-      var size=clamp(6.5*Z,11,16),w=alert?size*.64:size*(p.bond>0?1.2:2.7);
-      var top=y-23*Z-size*.55,labelX=x;
-      function overlaps(a){
-        if(!a||a.dead)return false;
-        var dy=sy(a.x,a.y)-top;
-        return Math.abs(sx(a.x,a.y)-labelX)<w+9*Z&&dy>-size&&dy<42*Z+size
-      }
-      for(var slot=0;slot<3;slot++){
-        labelX=x+(slot===0?0:slot===1?1:-1)*(w+10*Z);
-        if(overlaps(P)||EN.some(overlaps))continue;
-        if(alert)pupSignal(labelX,top,size);
-        else {
-          cx.font="bold "+size+"px sans-serif";cx.textAlign="center";cx.textBaseline="middle";
-          cx.lineWidth=3.2;cx.lineJoin="round";cx.strokeStyle="#2d1c19";cx.fillStyle="#ffebbc";
-          var label=p.bond>0?"보리":"길 잃은 개";
-          cx.strokeText(label,labelX,top);cx.fillText(label,labelX,top)
-        }
-        break
-      }
-    }
+    cx.drawImage(straySprite(p),x-20*Z,y-30*Z,40*Z,40*Z);
     cx.restore()
   }
   function isometricEnemy(e,ghost){
@@ -27789,7 +27574,7 @@ function marketModel(id,m){
       glint(.036,.025,"#ff130b");glint(.018,.012,"#ff8970")
     }
   }
-  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoBench:isoBench,isoPup:isoPup,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
+  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoBench:isoBench,isoStray:isoStray,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
 })();
 
 /* First person. All heights and distances are world tiles. The depth buffer is
@@ -28975,15 +28760,6 @@ function fpWorld(){
 
 
 // Only the small interaction glints are drawn in screen space.
-function pupSignal(x,y,size){
-  cx.save();
-  var g=cx.createRadialGradient(x,y,0,x,y,size*1.25);
-  g.addColorStop(0,"#f6c170c8");g.addColorStop(.5,"#ae5c3394");g.addColorStop(1,"#a64b2c00");
-  cx.fillStyle=g;cx.fillRect(x-size*1.3,y-size*1.3,size*2.6,size*2.6);
-  cx.font="900 "+Math.ceil(size*1.28)+"px sans-serif";cx.textAlign="center";cx.textBaseline="middle";
-  cx.lineJoin="round";cx.lineWidth=3;cx.strokeStyle="#642f1a";cx.fillStyle="#ffe39b";
-  cx.strokeText("!",x,y);cx.fillText("!",x,y);cx.restore()
-}
 function fpCues(){
   var room=fpRoom;
   function spark(obj,height){
@@ -29004,21 +28780,6 @@ function fpCues(){
   for(i=0;i<room.extras.length;i++){
     var obj=room.extras[i];
     if(obj.cue)spark(obj,obj.mesh.top*obj.scale+.115)
-    if(obj.pupAlert){
-      var p=fpProject(obj.pose.x,obj.pose.y,1.04);
-      if(!p||p.x<0||p.x>=CW||p.y<0||p.y>=CH||fpDepth[p.x|0]<p.d)continue;
-      var x=p.x*room.w/CW|0,y=p.y*room.h/CH|0;
-      if(room.fDepth[y*room.w+x]*(p.d-.06)>1)continue;
-      var size=clamp(p.scale*.082,10,16),blocked=false;
-      for(var actor of room.people){
-        var pos=fpProject(actor.pose.x,actor.pose.y,.88);
-        if(!pos||actor.lying)continue;
-        if(Math.abs(pos.x-p.x)<.31*pos.scale+size*.5&&Math.abs(pos.y-p.y)<pos.scale+size*.5){
-          blocked=true;break
-        }
-      }
-      if(!blocked)pupSignal(p.x,p.y,size)
-    }
   }
   cx.restore()
 }

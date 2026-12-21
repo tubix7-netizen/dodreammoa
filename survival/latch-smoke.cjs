@@ -1,4 +1,4 @@
-/* node survival/companion-smoke.cjs [worlds]
+/* node survival/latch-smoke.cjs [worlds]
    Run the actual survival simulation. Only the browser and storage are replaced. */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -49,10 +49,8 @@ function tests(){
     return OB.find(o=>o.t==="chest"&&o.b===G.home)
   }
   function mapCheck(){
-    const p=G.ev.pup,from=countryCell(P);
-    assert(p&&p.bond===0&&p.mode==="wait"&&p.pose==="sit","initial companion");
-    assert(!solid(countryCell(p))&&hyp(P.x-p.x,P.y-p.y)<20,"unsafe spawn");
-    assert(journeyRoute(from,countryCell(p),false),"dog needs an unlocked route");
+    const from=countryCell(P);
+    assert(!("pup" in G.ev),"companion in new game");
     const list=catchBoxes(),cells=list.map(countryCell);
     assert.equal(new Set(cells).size,list.length,"duplicate bottom");
     assert(list.includes(chest()),"home chest missing");
@@ -66,89 +64,73 @@ function tests(){
         assert(journeyRoute(from,k,false),"unreachable box at "+k)
       }
     }
-    stand(from,p.x,p.y);
-    return [p.x,p.y,cells]
+    stand(from,P.x,P.y);
+    return cells
   }
-  function upgrade(){
-    const expected=mapCheck(),v=save();
-    // A 4.21 player can already have searched and emptied the chest.
-    delete v.g.ev.pup;
+  function oldTown(v){
+    // A 4.21 town has no latch data, but a chest can already be empty.
+    delete v.g.ev.emptyStreet;
     for(const o of v.ob)delete o.latch;
     const home=v.ob.find(o=>o.t==="chest"&&o.b===v.g.home);
     home.srch=1;home.inv=[];
+    return v
+  }
+  function upgrade(){
+    const expected=mapCheck(),v=oldTown(save());
+    const contents=v.ob.map(o=>o.inv);
     sizeWorld({g:{ev:{}}});
     reload(v);
     assert.deepEqual(mapCheck(),expected,"seed changed on upgrade");
-    assert(chest().srch&&!chest().inv.length,"restocked old chest")
+    assert(chest().srch&&!chest().inv.length,"restocked old chest");
+    assert.deepEqual(save().ob.map(o=>o.inv),contents,"moved existing supplies")
   }
   function upgradeCave(){
-    // A 4.21 cave save has no surface companion yet. It must be added on
-    // the first climb upstairs even without a second save and reload.
+    // A 4.21 underground save must gain latches on the first ascent,
+    // even if the survivor never reloads again.
     caveEnter(false);
-    const v=save();
-    delete v.g.ev.pup;
-    for(const o of v.ob)delete o.latch;
-    reload(v);assert(inCave()&&!pupVisible()&&!catchBoxes().length);
+    reload(oldTown(save()));
+    assert(inCave()&&!catchBoxes().length);
     caveLeave();
-    assert(G.ev.pup&&catchBoxes().includes(chest()),"uninitialized town after cave migration")
+    assert(catchBoxes().includes(chest()),"uninitialized surface");
+    assert(chest().srch&&!chest().inv.length,"old chest changed on ascent")
   }
-  function command(k){
-    const p=G.ev.pup,cell=countryCell(p);
-    stand(cell,p.x,p.y);findCtx(cell);
-    assert(pupVisible(),"dog invisible up close");
-    const a=nearActions.find(a=>a.lb.includes(p.bond?"보리":"떠돌이 개"));
-    assert(a?.fn,"dog missing from interaction list");
-    a.fn();assert.equal(PANEL,"pup");
-    assert(html.includes('data-k="'+k+'"'),"missing command "+k);
-    expeditionAct("pupDo",null,k);
-    if(P.act)finish();
-    closePanel()
-  }
-  function companion(){
-    const p=G.ev.pup,k=countryCell(p);
-    const o=chest(),route=journeyRoute(k,countryCell(o),false);
-    assert(route);
-    // Offer only spoiled food first. A disabled UI action must also be
-    // guarded when a stale command reaches the simulation.
-    const old=P.inv;
-    P.inv=[];give("bread",1,{sp:G.T-5});
-    command("feed");assert(!p.bond&&cnt("bread")===1);
-    P.inv=old;
-    const n=cnt("bread");
-    command("feed");
-    assert.equal(cnt("bread"),n-1);assert.equal(p.bond,1);assert.equal(p.mode,"follow");
-    give("bread",1);command("feed");
-    assert.equal(cnt("bread"),n,"second meal on same day");
-    const fear=P.fear;
-    command("pet");assert(P.fear<fear);
-    const after=P.fear;command("pet");assert.equal(P.fear,after,"ignored cooldown");
-    command("wait");
-    assert.equal(p.mode,"wait");
-    const where=[p.x,p.y];
-    approach(o);
-    for(let j=0;j<60;j++)pupTick(.05);
-    assert.deepEqual([p.x,p.y],where,"ignored wait");
-    command("follow");assert.equal(p.mode,"follow");
-    for(const step of route){
-      const j=countryCell(step);
-      if(st[j]===DOOR||st[j]===GATE)doorF(j)();
-      stand(j,o.x+.5,o.y+.5);
-      for(let j=0;j<10;j++){
-        pupTick(.05);assert(!solid(countryCell(p)),"walked through wall")
-      }
+  function upgrade422(under,label,keep){
+    // Model a former companion save containing opened and padded latches.
+    const unfinished=catchBoxes().find(o=>!o.latch.open);
+    unfinished.latch={done:1,miss:1,open:0,padded:1};
+    const before=catchBoxes().map(o=>[countryCell(o),{...o.latch},packI(o.inv)]);
+    const inventory=packI(P.inv);
+    const place={x:P.x,y:P.y,label};
+    const keptLine="창고에서 보리 이삭을 챙겼다.";
+    const intro="마당에서 만난 개에게 보리라는 이름을 지어 줬다.";
+    const story="보리의 발자국 1/3 · 작은 발도장이 찍힌 쪽지다.";
+    G.ev.pin=place;
+    chronicleNote(keptLine);chronicleNote(intro);chronicleNote(story);
+    if(under)caveEnter(false);
+    const v=save();
+    delete v.g.ev.emptyStreet;
+    v.g.ev.pup={x:place.x,y:place.y,bond:2,mode:"seek",target:countryCell(unfinished),stories:1};
+    reload(v);
+    assert(!("pup" in G.ev),"old companion still present");
+    if(under){
+      assert(inCave()&&!catchBoxes().length);
+      reload(save());caveLeave()
     }
-    for(let j=0;j<100;j++)pupTick(.05);
-    assert(hyp(P.x-p.x,P.y-p.y)<3,"failed to follow into house");
-    const enemy=spawnE("shade",P.x,P.y,"wander");
-    pupTick(.5);assert.equal(p.pose,"alert");
-    enemy.dead=true;EN=[];pupTick(.5);
-    command("sniff");
-    assert.equal(pupTarget(p),o);
-    assert(!o.latch.open,"dog bypassed latch");
-    for(let j=0;j<100;j++)pupTick(.05);
-    assert(p.found&&!o.latch.open);
-    reload(save());
-    assert.equal(G.ev.pup.bond,p.bond,"lost bond")
+    if(keep)assert.deepEqual(G.ev.pin,place,"unrelated map pin lost");
+    else assert(!G.ev.pin,"stale companion marker");
+    for(const journal of [G.ev.chronicle.history,G.ev.training.days]){
+      const lines=journal.map(row=>row[1]);
+      assert(lines.includes(keptLine),"erased an unrelated barley entry");
+      assert(!lines.includes(intro)&&!lines.includes(story),"stale companion journal")
+    }
+    streetSetup();
+    stand(countryCell(place),place.x,place.y);
+    findCtx(countryCell(place));
+    assert(!nearActions.some(a=>/떠돌이 개 살피기|보리 · 함께하기/.test(a.lb)),"orphaned interaction");
+    assert.deepEqual(packI(P.inv),inventory,"changed survivor items");
+    assert.deepEqual(catchBoxes().map(o=>[countryCell(o),o.latch,packI(o.inv)]),before,"reset a latch");
+    assert(!("pup" in save().g.ev),"old companion returned on save");
+    noRepeat(chest())
   }
   function count(o){return o.inv.reduce((n,it)=>n+(it.n||1),0)}
   function start(o,pad=false){
@@ -202,21 +184,24 @@ function tests(){
     const need=catchGame.need;
     assert(need>=2);
     press(true);
+    expeditionAct("catchPress"); // A duplicate click during feedback is inert.
     assert.equal(o.latch.done,1);assert(!o.latch.open);
+    assert.equal(o.latch.miss,0);
     catchQuit();assert(!catchGame);
     assert.equal(count(o),n);
+    const stale=o;
     reload(save());o=chest();
     assert.equal(o.latch.done,1,"partial progress lost");
+    catchOpen(stale);catchBegin(stale);
+    assert(!PANEL&&!catchGame,"accepted an obsolete chest after loading");
     start(o);
     for(let i=1;i<need;i++)press(true);
     settle();
     assert(count(o)===n+2&&o.inv.every(it=>IT[it.id]&&it.n>0),"missing reward");
-    pupTick(.05);assert.equal(G.ev.pup.stories,1);assert.equal(G.ev.pup.mode,"follow");
     const radius=Math.max(0,...NZ.map(z=>z[2]));
     noRepeat(o);
     const prior=packI(o.inv);
     reload(save());o=chest();assert.deepEqual(packI(o.inv),prior);
-    assert.equal(G.ev.pup.stories,1,"repeated letter");
     noRepeat(o);
     const action=nearActions.find(a=>a.box===o);
     assert(action?.fn,"reward must be searchable");
@@ -253,24 +238,42 @@ function tests(){
     give(i%2?"axe":"hammer",1);
     catchForce(o);assert(P.act);cancelAct();
     assert(!o.latch.open);
+    catchForce(o);
+    const tool=P.inv.find(it=>it.id===(i%2?"axe":"hammer"));
+    rmInst(tool);finish();
+    assert(!o.latch.open,"forced after losing tool");
+    P.inv.push(tool);
     catchForce(o);stand(far,0,0);finish();
     assert(!o.latch.open);assert.deepEqual(packI(o.inv),prior);
-    approach(o);NZ=[];catchForce(o);finish();
+    approach(o);NZ=[];
+    const guard=spawnE("shade",P.x,P.y,"wander");
+    const distant=spawnE("shade",far%MW+.5,(far/MW|0)+.5,"wander");
+    catchForce(o);assert.equal(P.act.nz,11);
+    // An ordinary first blow is audible before the job finishes. Only the
+    // final crack extends the search of a guard that actually heard it.
+    for(let tick=0;tick<12;tick++)updPlayer(.05,.05*GMS);
+    assert(P.act&&!o.latch.open&&NZ.some(z=>z[2]>quietRadius&&!z.forced),"silent first strike");
+    hearNoise();assert(guard.hear>0&&guard.probes<=1);
+    const delayed=P.act.fn;
+    finish();
+    assert(NZ.some(z=>z[2]>quietRadius&&z.forced),"forced entry too quiet");
+    const ordinary=NZ.find(z=>z.forced)[2]>=9?1:0;
+    hearNoise();
+    assert.equal(guard.probes,challenge()==="hard"?3:challenge()==="normal"?2:ordinary);
+    assert(!distant.probes&&!distant.hear,"unheard noise changed a distant guard");
+    const granted=packI(o.inv);
+    delayed();assert.deepEqual(packI(o.inv),granted,"late duplicate callback");
+    assert(!NZ.length,"duplicate final strike");
     goodsClear();closePanel();
     assert.equal(count(o),n+1,"forced reward should be smaller");
-    assert(NZ.some(z=>z[2]>quietRadius),"forced entry too quiet");
     noRepeat(o)
   }
   function underground(){
-    const p=G.ev.pup,where=[p.x,p.y,p.bond,p.mode],loot=packI(chest().inv);
+    const loot=packI(chest().inv);
     caveEnter(false);
-    assert(inCave());pupTick(1);
-    assert(!pupVisible()&&!catchBoxes().length);
-    reload(save());assert(inCave());pupTick(1);
-    assert(!pupVisible()&&!catchBoxes().length);
+    assert(inCave()&&!catchBoxes().length);
+    reload(save());assert(inCave()&&!catchBoxes().length);
     caveLeave();
-    const dog=G.ev.pup;
-    assert.deepEqual([dog.x,dog.y,dog.bond,dog.mode],where);
     assert.deepEqual(packI(chest().inv),loot);
     noRepeat(chest());caves++
   }
@@ -279,9 +282,9 @@ function tests(){
       const a=genMap(420,{g:{ev}});
       G=newG(420,"d40");G.home=a.home;Object.assign(G.ev,ev);
       P=newPlayer(a.sx,a.sy);EN=[];GI=[];FX=[];NZ=[];computeVis();sessionStart(false);
-      reload(save());pupSetup();pupTick(.1);
+      reload(save());streetSetup();
       assert.deepEqual([MW,MH],ev.openCountry?[148,144]:[100,100]);
-      assert(!G.ev.pup&&!pupVisible()&&!catchBoxes().length,"new content in old town")
+      assert(!("pup" in G.ev)&&!catchBoxes().length,"new content in old town")
     }
   }
   const seeds=[0,1,2,420,4294967295,4260046087,535203442];
@@ -298,10 +301,14 @@ function tests(){
       if(i%2)upgrade();else mapCheck();
       boxes+=catchBoxes().length;
       EN=[];NZ=[];
-      companion();
       const quietRadius=quiet();
       noisy(i,quietRadius);
-      if(i%3===0)underground()
+      if(i%3===0)underground();
+      if(i===0){
+        upgrade422(false,"보리를 본 자리",false);
+        upgrade422(true,"떠돌이 개를 본 자리",false);
+        upgrade422(true,"보리 창고",true)
+      }
     }catch(err){console.error("World",i,"seed",seed);throw err}
   }
   legacy();
