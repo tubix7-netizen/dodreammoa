@@ -2,7 +2,14 @@
 // Ground is painted once, with separate depth-sorted cottages and shade trees.
 globalThis.TownTerrain=(()=>{
  'use strict';
- const W=3000,H=1500,X=30,Y=15,TAU=2*Math.PI,{bank,places,bridges,props,roads}=TownPlan;
+ // The canvas keeps its 3000 x 1500 pixels. Painting happens in a world
+ // `zoom` times larger and is scaled down onto it, so the village spreads
+ // out while hedges, fences and flowers keep the size they had beside Dream.
+ // Places that frame the old spring (the square, the mosaic) grow with the
+ // world, streets a little, so the stalls and the well stay on them.
+ const Z=TownPlan.zoom||1,RW=Math.sqrt(Z)*.98,PW=3000,PH=1500;
+ const W=PW*Z,H=PH*Z,X=30*Z,Y=15*Z,TAU=2*Math.PI,{bank,places,bridges,props,roads}=TownPlan;
+ const many=n=>Math.round(n*Z*Z);
  const motifs=[
    ['#ea575e','#ffcd55','#3caac2','#fff6d2'],['#8595de','#f09b6d','#fce9bb','#d6648d'],
    ['#20afbe','#ffecb5','#3899dc','#fc666a'],['#e85072','#ffc135','#98bf39','#ffe3c0'],
@@ -29,11 +36,17 @@ globalThis.TownTerrain=(()=>{
    ['#72af92','#96d69d','#a5d5a6','#8ab6a2','#b6798d','#ffd9c9','#c47ea379']
  ];
  let build,letter,ground,scene=[],key='',seed=0,stage,season,night,chapter,theme,colors,camProps=[],state,starlit,honored;
+ // In flat mode (the 3D village) only the ground is painted: grass, lanes,
+ // water, the square. Everything that stands up is listed in `standing`
+ // in village units instead, for the 3D scene to build as models.
+ let flat=false,standing=null,figuresNow=[],version=0;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rand()*a.length)];
  const make=(w,h)=>{let el=document.createElement('canvas');el.width=w;el.height=h;return el};
  function paint(c){
+   c.setTransform(PW/W,0,0,PH/H,0,0);
    c.lineJoin=c.lineCap='round';
+   standing={meadow:[],fences:[],beds:[],pennants:[],lanterns:[],gates:[],skyline:[]};
    function oval(x,y,rx,ry,col,a=0){
      c.beginPath();c.ellipse(x,y,rx,ry,a,0,TAU);c.fillStyle=col;c.fill()
    }
@@ -78,7 +91,7 @@ globalThis.TownTerrain=(()=>{
     season===1?['#76bd57','#a5da64','#a1df6d','#77ba56']:['#8bbc59','#b7d966','#c5df70','#93ce63'];
    c.fillStyle=tint(0,H,...grass);c.fillRect(0,0,W,H);
    // Patches of grass and sand, with flecks of fallen petals and clover.
-   for(let i=0;i<880;i++){
+   for(let i=0;i<many(880);i++){
      const x=rand()*W,y=rand()*H;
      soft(x,y,52+rand()*184,pick(starlit?[pal[6],'#5e89ab5c','#5dccc454','#bc86d95c']:chapter&&theme?[pal[6],pal[6],'#fffab264','#ffdac75c']:dry?['#995d2541','#fff1bb85','#a0b74f9c','#de9d515b']:['#4e972e6f','#6fb34180','#fff97f91','#ffe1915c']),.48+rand()*.39)
    }
@@ -95,11 +108,11 @@ globalThis.TownTerrain=(()=>{
    }
    c=field;
    c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,W,H);
-   for(let i=0;i<(dry?145:350);i++){
+   for(let i=0;i<many(dry?145:350);i++){
      const x=rand()*W,y=rand()*H;
      for(let j=0;j<5;j++)bloom(x+rand()*44,y+rand()*25,2+rand()*4,pick(['#ffffea','#fff4ae','#ff9e6b',colors[0]]))
    }
-   const tracks=roads.map((a,i)=>({path:curve(a.map(([x,y])=>[x*X,y*Y])),w:i===1?74:i===0?63:i<7?55:i>=20?29:42}));
+   const tracks=roads.map((a,i)=>({path:curve(a.map(([x,y])=>[x*X,y*Y])),w:RW*(i===1?74:i===0?63:i<7?55:i>=20?29:42)}));
    // Shop and home thresholds are spurs of the nearest street.
    const open=p=>build&&p.lv<=stage;
    const vacant=p=>!state.places[places.indexOf(p)];
@@ -116,24 +129,24 @@ globalThis.TownTerrain=(()=>{
      if(d<190)tracks.push({path:curve([[x*X,y*Y],[x*X,(y+1.8)*Y],[bx*X,by*Y]]),w:25})
    });
    const p0=new Path2D(),[cx,cy]=pt(50,59);
-   if(!chapter)p0.ellipse(cx,cy,177,139,0,0,TAU);
+   if(!chapter)p0.ellipse(cx,cy,177*Z,139*Z,0,0,TAU);
    else {
      const sides=[12,8,86,6,10,95][theme];
      for(let i=0;i<sides;i++){
        const t=(i+.5)*TAU/sides,k=1+(theme===5||theme===2?.072*Math.cos(t*(theme===2?5:8)):0);
-       p0.lineTo(cx+Math.cos(t)*196*k,cy+Math.sin(t)*163*k)
+       p0.lineTo(cx+Math.cos(t)*196*Z*k,cy+Math.sin(t)*163*Z*k)
      }
      p0.closePath()
    }
-   const p1=new Path2D();p1.ellipse(...pt(50,37.3),99,53,0,0,TAU);
-   const p2=new Path2D();p2.ellipse(...pt(15.6,29),106,49,-.04,0,TAU);
+   const p1=new Path2D();p1.ellipse(...pt(50,37.3),99*Z,53*Z,0,0,TAU);
+   const p2=new Path2D();p2.ellipse(...pt(15.6,29),106*Z,49*Z,-.04,0,TAU);
    for(const [size,color] of [[32,'#805c2821'],[17,'#76532429'],[10,'#ac712d8f'],[7,'#ffedb7'],[1,pal[4]],[-4,pal[5]]]){
      for(const {path,w} of tracks)stroke(path,color,w+size);
      for(const p of [p0,p1,p2]){stroke(p,color,Math.max(2,size+6));fill(p,color)}
    }
    for(const path of roads)for(let j=1;j<path.length;j++){
      const [x,y]=path[j-1],[a,b]=path[j],l=Math.hypot(2*(a-x),b-y);
-     for(let k=0;k<l;k+=.42){
+     for(let k=0;k<l;k+=.42/Z){
        const u=(x+(a-x)*k/l)*X,v=(y+(b-y)*k/l)*Y;
        if(rand()<.18)soft(u,v,14+rand()*30,'#fff3c18c',.7);
        for(let z=0;z<2;z++){
@@ -175,7 +188,7 @@ globalThis.TownTerrain=(()=>{
      }
      oval(0,0,r*.33,r*.33,'#edaf67');oval(0,0,r*.3,r*.3,'#fff1bd');
      rosette(0,0,r*.255,5,'#f0ad44');rosette(0,-1,r*.21,5,'#ffdc6e');
-     for(let i=0;i<8&&theme&&r>100;i++){
+     for(let i=0;i<8&&theme&&r>100*Z;i++){
        c.save();c.rotate(Math.PI*i/4);c.translate(0,r*.744);
        oval(0,0,18,18,colors[0]);oval(0,-1,16,16,'#fff6d8');
        if(starlit){
@@ -196,10 +209,10 @@ globalThis.TownTerrain=(()=>{
      }
      c.restore()
    }
-   square(cx,cy,161,.805);square(...pt(50,37.73),76,.62);square(...pt(15.8,28.47),58,.63);
+   square(cx,cy,161*Z,.805);square(...pt(50,37.73),76*Z,.62);square(...pt(15.8,28.47),58*Z,.63);
    // Trails left behind by visitors from the different letters.
    if(theme===1)for(let i=0;i<14;i++){
-     const [x,y]=pt(50+(Math.sin(i*.66)*27+(i%2?8:-8))/X,(988+i*14)/Y);
+     const [x,y]=pt(50+(Math.sin(i*.66)*27+(i%2?8:-8))/X,(988*Z+i*14)/Y);
      oval(x,y,17,9,'#79556099');oval(x,y-2,16,9,'#dfd1ca');
      oval(x,y-2,6,3,'#aa7966');for(let k=-1;k<=1;k++)oval(x+k*5,y-6+Math.abs(k),2,1.6,'#aa7966')
    }
@@ -227,7 +240,7 @@ globalThis.TownTerrain=(()=>{
    // A new shop should not move lily pads or trees elsewhere in the village.
    seed=741262;
    // A little cliff at the delta. Only its lower lip lies past the footpaths.
-   const sea=new Path2D();sea.moveTo(-10,H+8);for(let x=-10;x<W+21;x+=10)sea.lineTo(x,1460+Math.sin(x/79)*6+Math.sin(x/27)*3);
+   const sea=new Path2D();sea.moveTo(-10,H+8);for(let x=-10;x<W+21;x+=10)sea.lineTo(x,H-40*Z+Math.sin(x/79)*6+Math.sin(x/27)*3);
    sea.lineTo(W+20,H+10);sea.closePath();
    stroke(sea,'#9e7244',23);stroke(sea,'#e7b56a',16);stroke(sea,'#ffdf91',7);fill(sea,starlit?'#3747a1':'#4ec8d3');
    function stream(side){
@@ -240,11 +253,11 @@ globalThis.TownTerrain=(()=>{
        ['#38afb4','#8ad7bc','#48aeb3','#56caca'],['#618bc2','#8bd2ed','#8d94e4','#688dcf']];
      fill(p,starlit?tint(0,H,'#202c80','#2856b5','#297fc7','#433f9a','#3747a1'):tint(0,H,...water[theme]));
      for(const [w,m] of [[76,'#56ffdd35'],[43,'#aaf8d95e'],[23,'#aef1e2a0'],[12,'#f9ffecd1'],[7,'#539e968c']])stroke(p,m,w);
-     for(let i=0;i<685;i++){
+     for(let i=0;i<many(685);i++){
        const y=rand()*100,[l,r]=bank(y)[side],x=(l+rand()*(r-l))*X;
        oval(x,y*Y,3+rand()*22,1+rand()*3,pick(['#fffce577','#fffce534','#1383ba38','#c4fcfc6f']),-.11+rand()*.22)
      }
-     for(let i=0;i<89;i++){
+     for(let i=0;i<many(89);i++){
        const y=rand()*100,[l,r]=bank(y)[side],x=(l+rand()*(r-l))*X;
        rosette(x,y*Y,rand()*7+1.8,4,'#fffedcb8')
      }
@@ -263,7 +276,7 @@ globalThis.TownTerrain=(()=>{
        }
      }
      c.restore();
-     for(let i=0;i<30;i++){
+     for(let i=0;i<30*Z;i++){
        const y=rand()*87+6,[l,r]=bank(y)[side],left=rand()>.5,x=(left?l+.8:r-.8)*X;
        if(bridges.some(b=>b.side===side&&Math.abs(b.y-y)<6))continue;
        for(let j=0;j<3;j++){
@@ -308,12 +321,13 @@ globalThis.TownTerrain=(()=>{
        }
      }
    }
-   bridges.forEach(bridge);
+   if(!flat)bridges.forEach(bridge);
    // Gate rails are taken down when that bank opens.
    for(const {side,y} of bridges){
      const level=side==='w'?4:6;
      if(stage>=level)continue;
      const edge=bank(y)[side],x=(side==='w'?edge[1]+1.48:edge[0]-1.48)*X;
+     if(flat){standing.gates.push({x:x/X,y,level,side});continue}
      for(let i=-1;i<=1;i++){
        const v=y*Y+i*36;
        box(x-6,v-19,12,29,3,'#9c5734');oval(x,v-18,7,4,'#ffe195');
@@ -323,6 +337,7 @@ globalThis.TownTerrain=(()=>{
      c.fillStyle='#713e22';c.font='bold 21px sans-serif';c.textAlign='center';c.fillText(level+'단계',x,y*Y-6)
    }
    function fence(x,y,width,slant=0){
+     if(flat){standing.fences.push({x:x/X,y:y/Y,len:width/X,slant:slant/Y});return}
      const n=Math.ceil(width/27);
      for(let i=0;i<n;i++){
        const a=x+i*width/n,b=y+slant*i/n;
@@ -337,6 +352,7 @@ globalThis.TownTerrain=(()=>{
      }
    }
    function flowerbed(x,y,w,col){
+     if(flat){soft(x,y,w*.66,'#95572b66',.45);standing.beds.push({x:x/X,y:y/Y,w:w/X,color:col});return}
      soft(x,y,w*.66,'#95572b66',.45);box(x-w*.5,y-15,w,24,7,'#aa5b32');box(x-w*.5,y-15,w,18,7,'#eea456');
      for(let j=0;j<w/4;j++){
        const a=x+(rand()-.5)*(w-9),b=y-rand()*10-12;
@@ -345,6 +361,7 @@ globalThis.TownTerrain=(()=>{
      for(let j=0;j<w/9;j++)bloom(x+(rand()-.5)*(w-9),y-rand()*9-21,5+rand()*3,pick([col,col,'#fff8dc']))
    }
    function pennants(x,y,w,drop){
+     if(flat){standing.pennants.push({x:x/X,y:y/Y,w:w/X,drop:drop/Y,colors:colors.slice(),chapter});return}
      for(const ax of [x,x+w]){
        oval(ax,y+2,12,4,'#74432850');
        line(ax,y,ax,y-64,'#8c452a',7);line(ax-1,y,ax-1,y-64,'#ffd978',3);
@@ -375,7 +392,9 @@ globalThis.TownTerrain=(()=>{
    if(stage>=6)pennants(...pt(86.8,62),5.1*X,14);
    // Every address has a freshly painted market apron outside the old spring.
    for(const [x,y] of [[43.7,60.6],[56.4,66.7],[38,61],[61.5,61.3],[47.5,40],[52.55,40],[11,40],[88,64]]){
-     const [a,b]=pt(x,y);oval(a,b,13,6,'#71503875');box(a-5,b-48,10,48,3,'#864837');box(a-3,b-45,4,42,2,'#f6be65');
+     const [a,b]=pt(x,y);oval(a,b,13,6,'#71503875');
+     if(flat){standing.lanterns.push({x:a/X,y:b/Y,colors:[colors[0],colors[2]]});continue}
+     box(a-5,b-48,10,48,3,'#864837');box(a-3,b-45,4,42,2,'#f6be65');
      box(a-11,b-70,22,26,6,'#984434');box(a-8,b-68,16,21,5,'#ffdb65');box(a-5,b-65,9,13,4,'#fffdcf');
      oval(a,b-69,15,6,colors[0]);oval(a,b-73,8,6,colors[2]);oval(a,b-79,4,4,'#fff18b');
      if(night||starlit)soft(a,b-52,69,'#ffdc67e8')
@@ -390,33 +409,33 @@ globalThis.TownTerrain=(()=>{
      cache.set(id,el);return el
    }
    const meadow=[];
-   function groundPlant(kind,x,y,w){meadow.push({kind,x:x*X,y:y*Y,w:w*X,seed:Math.floor(rand()*3)})}
-   for(let r=0;r<3;r++)for(let i=-2;i<103;i+=1.5+rand()){
-     const y=2.5+r*3+rand()*3,[a,b]=Object.values(bank(y));
+   function groundPlant(kind,x,y,w){meadow.push({kind,x:x*X,y:y*Y,w:w*X/Z,seed:Math.floor(rand()*3)})}
+   for(let r=0;r<3*Z;r++)for(let i=-2;i<103;i+=(1.5+rand())/Z){
+     const y=2.5+(r+rand())*3/Z,[a,b]=Object.values(bank(y));
      if(i>a[0]&&i<a[1]||i>b[0]&&i<b[1])continue;
      groundPlant(pick(['oak','oak','pine','pine','blossom']),i,y,3.1+rand()*2.8)
    }
    function away(x,y,r){
-     if([...places,...props].some(q=>Math.hypot((x-q.x)*2,y-q.y)<(q.big===false?2.6:4.4)+r))return false;
+     if([...places,...props].some(q=>Math.hypot((x-q.x)*2,y-q.y)<(q.big===false?2.6:4.4)/Z+r))return false;
      if(Math.hypot((x-cx/X)*2,y-cy/Y)<14+r)return false;
      const {w,e}=bank(y);
      if(x>w[0]-.3&&x<w[1]+.3||x>e[0]-.3&&x<e[1]+.3)return false;
      return roads.every((a,i)=>a.slice(1).every(([ex,ey],j)=>{
        const [u,v]=a[j],dx=(ex-u)*2,dy=ey-v;
        const t=Math.max(0,Math.min(1,((x-u)*2*dx+(y-v)*dy)/(dx*dx+dy*dy)));
-       return Math.hypot(2*(x-u)-t*dx,y-v-t*dy)>(i<5?2.4:1.6)+r
+       return Math.hypot(2*(x-u)-t*dx,y-v-t*dy)>(i<5?2.4:1.6)*RW/Z+r
      }))
    }
-   for(let i=0;i<980;i++){
+   for(let i=0;i<many(980);i++){
      const x=rand()*100,y=rand()*88+9,w=1.15+rand()*1.75;
-     if(!away(x,y,w*.39))continue;
+     if(!away(x,y,w*.39/Z))continue;
      groundPlant(rand()<.21?'rock':'shrub',x,y,w)
    }
-   for(let i=0;i<155;i++){
+   for(let i=0;i<many(155);i++){
      const y=14+rand()*82,x=rand()*100;
-     if(away(x,y,2.65))groundPlant(pick(['pine','oak','oak','blossom']),x,y,3.7+rand()*1.45)
+     if(away(x,y,2.65/Z))groundPlant(pick(['pine','oak','oak','blossom']),x,y,3.7+rand()*1.45)
    }
-   for(let x=-1;x<102;x+=1.7+rand()){
+   for(let x=-1;x<102;x+=(1.7+rand())/Z){
      const y=98+rand()*2.6,{w,e}=bank(y);
      if(x>w[0]&&x<w[1]||x>e[0]&&x<e[1])continue;
      groundPlant(pick(['rock','shrub','shrub']),x,y,2.3+rand()*1.76)
@@ -424,23 +443,27 @@ globalThis.TownTerrain=(()=>{
    function gardenPlant(kind,u,v,w){const p=at(u,v);groundPlant(kind,p.x,p.y,w)}
    for(const [x,y,kind,n,m] of [[3,28,'wheat',2,2],[18,16,'wheat',2,3],[5,21.4,'wheat',2,1],[5,75.5,'wheat',3,1],
      [82,17,'vine',2,2],[92,77.1,'vine',3,1],[92,93.2,'vine',3,2],[24,12,'rock',1,1]]){
-     for(let i=0;i<n;i++)for(let j=0;j<m;j++)gardenPlant(kind,x+2.65*i,y-3*j+i*.45,2.83)
+     for(let i=0;i<n;i++)for(let j=0;j<m;j++)gardenPlant(kind,x+(2.65*i)/Z,y+(i*.45-3*j)/Z,2.83)
    }
    for(const [x,y,w] of [[17.2,32,3.5],[4,36,2.9],[46.3,47.1,3.2],[54.3,47.4,3.4],[44.3,58,2.2],[55.8,57.7,2.6],
      [45.2,72.7,2.9],[56.2,75.3,2.1],[48,78,2.45],[40.4,43.9,2.8],[59.5,46.3,3.1],[43.9,87.4,3.4],[58,89.5,3.5]])
      gardenPlant('shrub',x,y,w);
    for(const p of places.filter(p=>p.big&&!open(p)&&vacant(p))){
      const t=places.indexOf(p);
-     if(t%2)fence((p.x-1.7)*X,(p.y-.8)*Y,94,7);
-     groundPlant(t%3===0?'rock':t%3===1?'shrub':'wheat',p.x-.63,p.y,2.86);
-     groundPlant(t%3===1?'rock':'shrub',p.x+1,p.y+.62,2.1)
+     if(t%2)fence((p.x-1.7/Z)*X,(p.y-.8/Z)*Y,94,7);
+     groundPlant(t%3===0?'rock':t%3===1?'shrub':'wheat',p.x-.63/Z,p.y,2.86);
+     groundPlant(t%3===1?'rock':'shrub',p.x+1/Z,p.y+.62/Z,2.1)
    }
    for(const d of [-1,1]){
      if(theme===3||theme===4)for(let i=0;i<3;i++)gardenPlant(theme===4?'wheat':'vine',50+d*(2.1+.97*i),72.4+i*.78,2.3);
      if(theme===5)for(let i=0;i<3;i++)flowerbed(...pt(50+d*(53+37*i)/X,72-i*7/Y),47,colors[i]);
      if(theme===1)gardenPlant('rock',50+d*2.96,72.5,2.62)
    }
-   for(const p of meadow.sort((a,b)=>a.y-b.y)){
+   if(flat)for(const p of meadow){
+     standing.meadow.push({kind:p.kind,x:p.x/X,y:p.y/Y,w:p.w/X,seed:p.seed});
+     oval(p.x,p.y,p.w*.36,p.w*.13,'#3d5a2233')
+   }
+   else for(const p of meadow.sort((a,b)=>a.y-b.y)){
      const s=sprite(p.kind,p.seed);
      c.drawImage(s,p.x-p.w/2,p.y-p.w*s.height/s.width,p.w,p.w*s.height/s.width)
    }
@@ -453,6 +476,7 @@ globalThis.TownTerrain=(()=>{
      clusters.forEach(([x,y,w],i)=>{
        const [a,b]=pt(x,y),[l,h]=Object.values(bank(b/Y));
        if((a/X+w*.32>l[0]&&a/X-w*.32<l[1])||(a/X+w*.32>h[0]&&a/X-w*.32<h[1]))return;
+       if(flat){standing.skyline.push({x:a/X,y:b/Y,w,i});return}
        JourneyLand.draw(c,starlit?6:theme,a,b,w*X,chapter*101+i,night)
      })
    }
@@ -463,7 +487,7 @@ globalThis.TownTerrain=(()=>{
      c.fillStyle=night?'#332d80a6':'#432c772f';c.fillRect(0,0,W,H);
      for(const p of props)soft(p.x*X,p.y*Y,170,'#ffe5ac9c',.68);
      for(const p of places)if(p.big)soft(p.x*X,p.y*Y,118,'#ffe5ac5d',.77);
-     for(let i=0;i<70;i++){
+     for(let i=0;i<many(70);i++){
        const a=rand()*W,b=rand()*H;
        soft(a,b,24,'#9fd2f877');rosette(a,b,3+rand()*5,4,'#fcfab8')
      }
@@ -489,6 +513,7 @@ globalThis.TownTerrain=(()=>{
      const patch=chapter&&(theme===2?[2,9,14,20]:[2,3,5,9,11,12,14,20]).includes(i);
      return {...at(x,y),w:w*(patch?1.31:1),kind:x>38&&x<62?(x<50?west:east):kind,tree:true,patch}
    }));
+   figuresNow=figures.map(({kind,x,y,w,tree,gate,patch})=>({kind,x,y,w,tree:!!tree,gate:!!gate,patch:!!patch}));
    const root=document.getElementById('streets');
    for(const previous of scene)previous.art.width=0;
    root.replaceChildren();scene=[];camProps=[];
@@ -504,7 +529,7 @@ globalThis.TownTerrain=(()=>{
      }else crafts.draw(c,kind,119,art.height-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
      const prop=document.createElement('div');
      prop.className='streetProp '+kind;
-     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;z-index:'+Math.round(y*10-1);
+     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w/Z+'%;z-index:'+Math.round(y*10-1);
      prop.append(art);
      if(['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
        const trail=document.createElement('i');trail.className='townPuff';trail.style.animationDelay=-i*.85+'s';prop.append(trail)
@@ -516,7 +541,7 @@ globalThis.TownTerrain=(()=>{
        sign.setAttribute('aria-label','광장 · '+letter.name+' 편지');
        prop.append(sign)
      }
-     root.append(prop);scene.push({art,x,y,w});camProps.push({el:prop,x,y,w,h:w*height*2})
+     root.append(prop);scene.push({art,x,y,w});camProps.push({el:prop,x,y,w:w/Z,h:w/Z*height*2})
    });
    const tag=document.createElement('button'),seal=document.createElement('img');
    tag.className=honored?'letterGate honored':'letterGate';tag.type='button';tag.dataset.act='townSpring';
@@ -524,7 +549,7 @@ globalThis.TownTerrain=(()=>{
    // Keep the whole letter sign just above the highest point of the roof.
    const roof=(JourneyCrafts.heights[icon]||TownCrafts.heights[icon])/100;
    if(starlit)pos.x=gate.x;
-   pos.y=Math.min(pos.y,gate.y-gate.w*2*roof-.35)-(honored?1.5:0);
+   pos.y=Math.min(pos.y,gate.y-gate.w/Z*2*roof-.35/Z)-(honored?1.5/Z:0);
    tag.dataset.x=pos.x;tag.dataset.y=pos.y;
    tag.style.left=pos.x+'%';tag.style.top=pos.y+'%';tag.style.zIndex=Math.round(gate.y*10);
    tag.style.setProperty('--trim',awning[2]);
@@ -538,14 +563,14 @@ globalThis.TownTerrain=(()=>{
      for(let i=0;i<7;i++)award.append(document.createElement('i'));
      tag.append(award)
    }
-   root.append(tag);camProps.push({el:tag,...pos,w:7,h:5})
+   root.append(tag);camProps.push({el:tag,...pos,w:7/Z,h:5/Z})
  }
  function preview(canvas){
    if(!ground||!canvas)return;
    const c=canvas.getContext('2d');if(!c)return;
    c.save();c.scale(canvas.width/W,canvas.height/H);c.drawImage(ground,0,0,W,H);
    for(const p of scene.slice().sort((a,b)=>a.y-b.y)){
-     const w=p.w*X,h=w*p.art.height/p.art.width;
+     const w=p.w*X/Z,h=w*p.art.height/p.art.width;
      c.drawImage(p.art,p.x*X-w/2,p.y*Y-h,w,h)
    }
    c.restore()
@@ -567,9 +592,15 @@ globalThis.TownTerrain=(()=>{
    theme=letter.theme;colors=starlit?['#e5789c','#ffe28b','#79f2ed','#8273db']:motifs[theme];
    seed=247128+page*113;
    const land=document.getElementById('land');
-   if(!ground){ground=make(W,H);land.replaceChildren(ground)}
+   if(!ground){ground=make(PW,PH);land.replaceChildren(ground)}
    const ctx=ground.getContext('2d');if(!ctx)return;
-   paint(ctx);scenery(artUrl);
+   paint(ctx);scenery(artUrl);version++;
  }
- return {render,preview,tick}
+ // The 3D village asks for flat ground and reads what stands on it.
+ function setFlat(on){on=!!on;if(on===flat)return;flat=on;key=''}
+ function layout(){
+   return {version,ground,flat,standing,figures:figuresNow,theme,colors,night,starlit,stage,season,chapter,
+     water:bridges.map(b=>({...b,bank:bank(b.y)[b.side]}))}
+ }
+ return {render,preview,tick,setFlat,layout}
 })();

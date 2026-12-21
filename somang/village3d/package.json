@@ -1,0 +1,10 @@
+{
+  "name": "somang-village3d",
+  "private": true,
+  "description": "Source of somang/village3d.js, the 3D village. Build: npm install && node build.mjs",
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

@@ -1,0 +1,337 @@
+// 드림이의 소망의 마을 in 3D. The village is drawn as a toy diorama under
+// the existing map. An orthographic camera looks down at PITCH, and depth
+// on the ground is stretched by 1/sin(PITCH), so every point on the ground
+// lands exactly where the 2D map puts it. The page keeps its own layer of
+// buttons, speech bubbles, badges and taps on top; only the pictures of the
+// ground, houses and characters are replaced by models.
+import * as THREE from 'three';
+import {mat, part, group} from './toy.js';
+import {dream, animal, sparrow, animate, slim, FOLK_KINDS, GUIDE_KINDS} from './characters.js';
+import {building, home, prop} from './buildings.js';
+import {buildNature, buildStanding, buildBridge} from './nature.js';
+import {bake} from './bake.js';
+
+const PITCH = 50 * Math.PI / 180, S = Math.sin(PITCH), C = Math.cos(PITCH);
+const W = x => x * 2, D = y => y / S;
+const SUN = new THREE.Vector3(-.42, 1, .5).normalize();
+
+// Nominal widths of the prop models, to match the painted sizes.
+const PROP_WIDTH = {cottage: 5.1, cottage2: 4.7, tower: 3.6, mill: 5.6, gazebo: 4.8, bakeryCart: 3, jetty: 5, fountain: 5.4,
+  stonegate: 4.4, shell: 3.8, parasol: 4.8, apple: 4.4, oven: 4, beacon: 2.4, oak: 4.2, pine: 3.8, blossom: 4.2};
+const SHEETS = {pals: FOLK_KINDS.slice(0, 4), guests: FOLK_KINDS.slice(4, 8), restpals: FOLK_KINDS.slice(0, 4), restguests: FOLK_KINDS.slice(4, 8)};
+
+function kindFromArt(text) {
+  const m = /(pals|guests|restpals|restguests|npc(\d)w?|guide(\d)|lambs|buddy(\d))/.exec(text || '');
+  if (!m) return null;
+  if (m[2] != null) return GUIDE_KINDS[+m[2]];
+  if (m[3] != null) return GUIDE_KINDS[+m[3]];
+  if (m[1] === 'lambs') return 'sheep';
+  if (m[4] != null) return FOLK_KINDS[+m[4] % 8];
+  return SHEETS[m[1]];
+}
+
+export function attach(o) {
+  if (attach.live) return attach.live;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({antialias: true, stencil: true, powerPreference: 'high-performance'});
+    if (!renderer.getContext()) throw Error('no gl');
+  } catch {
+    return null;
+  }
+  const {map, wrap, area} = o;
+  const phone = Math.min(screen.width, screen.height) < 700;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.6 : 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const canvas = renderer.domElement;
+  canvas.className = 'village3d';
+  canvas.setAttribute('aria-hidden', 'true');
+  area.prepend(canvas);
+  o.village.classList.add('v3d');
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#9fd36a');
+  const hemi = new THREE.HemisphereLight('#fffaf0', '#d6e4bf', 2.35);
+  const sun = new THREE.DirectionalLight('#fff1da', 2.35);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
+  sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+  scene.add(hemi, sun, sun.target);
+
+  const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 3000);
+  camera.up.set(0, C, -S);
+  camera.position.set(0, S * 1200, C * 1200);
+  camera.lookAt(0, 0, 0);
+
+  // Ground: the painted lanes and water, unlit, with shadows laid over it.
+  const groundGeo = new THREE.PlaneGeometry(W(100), D(100));
+  groundGeo.rotateX(-Math.PI / 2);
+  groundGeo.translate(W(50), 0, D(50));
+  const groundTex = new THREE.CanvasTexture(document.createElement('canvas'));
+  groundTex.colorSpace = THREE.SRGBColorSpace;
+  groundTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const groundMat = new THREE.MeshBasicMaterial({map: groundTex});
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  const shade = new THREE.Mesh(groundGeo, new THREE.ShadowMaterial({opacity: .32, color: '#3d3020'}));
+  shade.receiveShadow = true; shade.position.y = .02;
+  scene.add(ground, shade);
+
+  const world = group(scene), lots = group(scene), cast = group(scene);
+  let layoutVersion = -1, lotKey = '', spinning = [], bobbing = [], swings = [], flappers = [], cabins = [];
+
+  function disposeTree(g) {
+    g.traverse(n => { if (n.isInstancedMesh) n.dispose(); });
+    g.clear();
+  }
+  function collect(model) {
+    const u = model.userData;
+    if (u.spin) spinning.push(...u.spin);
+    if (u.bob) bobbing.push(...u.bob);
+    if (u.swing) swings.push(...u.swing);
+    if (u.flap) flappers.push(...u.flap);
+    if (u.cabins) cabins.push(...u.cabins);
+  }
+  function rebuildWorld(L) {
+    disposeTree(world);
+    spinning = []; bobbing = []; swings = []; flappers = []; cabins = [];
+    const ctx = {W, D, Z: o.plan.zoom || 1, stage: L.stage, season: L.season, theme: L.theme, night: L.night, colors: L.colors};
+    if (L.standing) {
+      buildNature(world, L.standing.meadow, ctx);
+      const standing = group(world);
+      buildStanding(standing, L.standing, ctx);
+      for (const g of [...standing.children]) bake(g);
+    }
+    for (const b of L.water) bake(buildBridge(world, b, ctx));
+    for (const f of L.figures) {
+      const m = bake(prop(f.patch ? 'oak' : f.kind)), nominal = PROP_WIDTH[f.kind] || 4.6;
+      const k = 2 * f.w / (o.plan.zoom || 1) / nominal * (f.tree ? 1 : .92);
+      m.scale.setScalar(k);
+      m.position.set(W(f.x), 0, D(f.y));
+      world.add(m); collect(m);
+    }
+    groundTex.image = L.ground;
+    groundTex.needsUpdate = true;
+    const night = L.night, star = L.starlit;
+    hemi.intensity = night ? .9 : star ? 1.6 : 2.35;
+    hemi.color.set(night ? '#8f9cff' : star ? '#d7ccff' : '#fffaf0');
+    sun.intensity = night ? .55 : star ? 1.6 : 2.35;
+    sun.color.set(night ? '#a9b4ff' : '#fff1da');
+    lotKey = '';
+  }
+  function rebuildLots(S) {
+    disposeTree(lots);
+    const P = o.plan.places;
+    S.places.forEach((p, i) => {
+      if (!p) return;
+      const el = map.querySelector('.lot[data-i="' + i + '"]');
+      const m = bake(p.home != null ? home(p.home) : building(p.b, p.lv || 1));
+      const px = el ? el.offsetWidth : 0, s = map.clientHeight / 100;
+      const target = px && s ? px / s : (P[i].big ? 7.3 : 4.1);
+      m.scale.setScalar(target * .9 / 6.2);
+      m.position.set(W(P[i].x), 0, D(P[i].y));
+      m.userData.lot = i;
+      lots.add(m); collect(m);
+    });
+  }
+
+  // ------------------------------------------------------------------ characters
+  const hero = bake(dream());
+  scene.add(hero);
+  const flames = group(hero.userData.head, [0, 1.25, -.1]);
+  for (const [x, r, h, c] of [[-.25, .35, 1.1, '#ff7a1a'], [.05, -.05, 1.5, '#ffb41f'], [.3, -.4, 1, '#ff7a1a'], [0, 0, .8, '#fff1a0']])
+    part(flames, 'cone', c, [x, h * .4, 0], [.28, h, .28], [0, 0, r], {glow: .9, shadow: false});
+  flames.visible = false;
+  const drum = group(hero, [0, 1.1, 1.5]);
+  part(drum, 'cyl', '#e8433e', [0, 0, 0], [.95, .9, .95]);
+  part(drum, 'cyl', '#fff6e0', [0, .47, 0], [.9, .05, .9], [0, 0, 0], {shadow: false});
+  part(drum, 'torus', '#ffd23f', [0, .45, 0], [.95, .95, .5], [Math.PI / 2, 0, 0], {shadow: false});
+  drum.visible = false;
+  // Seen through anything in front: a soft silhouette where Dream is hidden
+  // by something else. Dream's own pixels are marked in the stencil, so
+  // the head never ghosts over the body.
+  const ghost = new THREE.MeshBasicMaterial({color: '#fff4c4', transparent: true, opacity: .5, depthFunc: THREE.GreaterDepth, depthWrite: false,
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp});
+  const solid = [], own = new Map();
+  hero.traverse(n => { if (n.isMesh) solid.push(n); });
+  for (const n of solid) {
+    let m = own.get(n.material);
+    if (!m) {
+      m = n.material.clone();
+      Object.assign(m, {stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp});
+      own.set(n.material, m);
+    }
+    n.material = m;
+    const g = new THREE.Mesh(n.geometry, ghost); g.renderOrder = 10; n.add(g);
+  }
+
+  const actors = new Map();
+  function actor(el, kind) {
+    let a = actors.get(el);
+    if (a && a.kind !== kind) { cast.remove(a.model); actors.delete(el); a = null; }
+    if (!a) {
+      const model = bake(kind === 'bird' ? sparrow(el.querySelector('path')?.getAttribute('fill') === '#9babbf')
+        : kind.startsWith('plan') ? planModel(kind) : slim(animal(kind, kind === 'sheep' ? 1.05 : .95)));
+      a = {model, kind, x: null, y: null, speed: 0, heading: 0, phase: Math.random() * 6};
+      cast.add(model); actors.set(el, a);
+    }
+    a.seen = true;
+    return a;
+  }
+  function planModel(kind) {
+    const i = +kind.slice(4);
+    if (i === 1) {
+      const g = new THREE.Group(), b = group(g, [0, 9, 0]);
+      for (let k = 0; k < 8; k++) part(b, new THREE.SphereGeometry(2, 16, 12, k * Math.PI / 4, Math.PI / 4), k % 2 ? '#ffffff' : '#ff6b5c', [0, 0, 0], [1, 1.15, 1]);
+      part(b, 'cyl', '#b77a3e', [0, -3.1, 0], [.8, .8, .8]);
+      g.userData.bob = [{obj: b, amount: .6, speed: .7, y: 9}];
+      return g;
+    }
+    return building(['balloons', null, 'fountain', 'starhouse'][i], 1);
+  }
+  const pct = v => parseFloat(v) || 0;
+  function place(a, x, y, dt) {
+    if (a.x != null) {
+      const dx = W(x - a.x), dz = D(y - a.y), d = Math.hypot(dx, dz);
+      const v = dt > 0 ? d / dt : 0;
+      a.speed += (Math.min(1, v / 6) - a.speed) * Math.min(1, dt * 10);
+      if (d > .01) a.heading = Math.atan2(dx, dz);
+    }
+    a.x = x; a.y = y;
+    a.model.position.set(W(x), 0, D(y));
+    let r = a.heading - a.model.rotation.y;
+    r = Math.atan2(Math.sin(r), Math.cos(r));
+    // Turn back towards the camera after standing still for a moment.
+    if (a.speed < .05) { a.still = (a.still || 0) + dt; if (a.still > 1.2) r = Math.atan2(Math.sin(-a.model.rotation.y * .7), Math.cos(-a.model.rotation.y * .7)) * .3; }
+    else a.still = 0;
+    a.model.rotation.y += r * Math.min(1, dt * 9);
+  }
+  function syncActors(dt, t) {
+    for (const a of actors.values()) a.seen = false;
+    const visible = el => el.isConnected && getComputedStyle(el).visibility !== 'hidden' && !el.hidden;
+    for (const el of map.querySelectorAll('#walkers .walker')) {
+      if (!visible(el)) continue;
+      const a = actor(el, FOLK_KINDS[+el.dataset.i % 8]);
+      place(a, pct(el.style.left), pct(el.style.top), dt);
+      if (el.classList.contains('townRest')) a.speed *= .5;
+    }
+    for (const el of map.querySelectorAll('#visits .mkVisitor')) {
+      const sp = el.querySelector('.sprite'), kind = kindFromArt(sp?.getAttribute('style'));
+      const k = Array.isArray(kind) ? kind[+(/--row:\s*(\d)/.exec(sp.getAttribute('style'))?.[1] || 0)] : kind;
+      if (!k || !visible(el)) continue;
+      place(actor(el, k), pct(el.style.left), pct(el.style.top), dt);
+    }
+    for (const el of map.querySelectorAll('.who, .frPal')) {
+      if (!visible(el)) continue;
+      let k = kindFromArt(el.querySelector('img')?.getAttribute('src') || el.querySelector('.sprite')?.getAttribute('style') || el.innerHTML.slice(0, 400));
+      if (Array.isArray(k)) k = k[+(/--row:\s*(\d)/.exec(el.innerHTML)?.[1] || 0)];
+      if (!k) continue;
+      place(actor(el, k), pct(el.style.left), pct(el.style.top), dt);
+    }
+    for (const el of map.querySelectorAll('.townBird')) {
+      const a = actor(el, 'bird');
+      place(a, pct(el.style.left), pct(el.style.top), dt);
+      a.model.position.y = el.classList.contains('takingOff') ? 2.4 : 0;
+    }
+    for (const el of map.querySelectorAll('#visits>img[id^=mkArt]')) {
+      const a = actor(el, 'plan' + el.id.slice(5));
+      place(a, pct(el.style.left), pct(el.style.top), dt);
+      a.model.scale.setScalar(.8);
+    }
+    for (const [el, a] of actors) {
+      if (!a.seen) { cast.remove(a.model); actors.delete(el); continue; }
+      if (a.kind === 'bird') { a.model.userData.rig.rotation.x = Math.sin(t * 6 + a.phase) * .15 - .1; continue; }
+      if (a.kind.startsWith('plan')) continue;
+      animate(a.model, t, a.speed, a.phase);
+    }
+  }
+  const me = {x: null, y: null, speed: 0, heading: 0, model: hero};
+  function syncHero(dt, t) {
+    const h = o.hero();
+    if (!h) { hero.visible = false; return; }
+    hero.visible = true;
+    place(me, h.x, h.y, dt);
+    const drumming = !!h.drumming;
+    flames.visible = drumming; drum.visible = drumming;
+    if (drumming) {
+      flames.children.forEach((f, i) => { f.scale.y = (.8 + Math.abs(Math.sin(t * 14 + i * 1.7)) * .6) * [1.1, 1.5, 1, .8][i]; });
+      hero.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (-.6 - Math.abs(Math.sin(t * 12 + i * Math.PI)) * .9); });
+      hero.userData.rig.position.y = Math.abs(Math.sin(t * 12)) * .2;
+      hero.rotation.y += (0 - hero.rotation.y) * Math.min(1, dt * 8);
+    } else animate(hero, t, me.speed, 0);
+    const hop = map.querySelector('#hero .spr.hop');
+    if (hop) hero.userData.rig.position.y += Math.abs(Math.sin(t * 7)) * .8;
+  }
+
+  // ------------------------------------------------------------------ camera and frame
+  let width = 0, height = 0, last = performance.now(), running = true;
+  // If a device cannot keep up, draw fewer pixels first, then drop shadows.
+  let slow = 0, frames = 0, quality = 2;
+  function pace(dt) {
+    if (quality === 0 || dt <= 0) return;
+    frames++;
+    slow += dt > 1 / 32 ? 1 : 0;
+    if (frames < 90) return;
+    if (slow > 45) {
+      quality--;
+      if (quality === 1) renderer.setPixelRatio(1);
+      else { renderer.shadowMap.enabled = false; shade.visible = false; scene.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.needsUpdate = true; }); }); }
+      width = 0;
+    }
+    frames = slow = 0;
+  }
+  function fit() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    canvas.style.left = wrap.offsetLeft + 'px'; canvas.style.top = wrap.offsetTop + 'px';
+    if (w !== width || h !== height) {
+      width = w; height = h;
+      renderer.setSize(w, h, false);
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    }
+  }
+  function frame(now) {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (document.hidden || o.village.hidden || !map.clientHeight) return;
+    const t = now / 1000;
+    pace(dt);
+    fit();
+    const L = o.terrain.layout();
+    if (L.ground && L.version !== layoutVersion) { layoutVersion = L.version; rebuildWorld(L); }
+    const S = o.state();
+    if (S) {
+      const key = o.plan.page + ':' + JSON.stringify(S.places) + ':' + map.clientHeight;
+      if (key !== lotKey) { lotKey = key; rebuildLots(S); }
+    }
+    syncHero(dt, t);
+    syncActors(dt, t);
+    for (const s of spinning) s.obj.rotation[s.axis] += s.speed * dt;
+    for (const b of bobbing) b.obj.position.y = b.y + Math.sin(t * b.speed) * b.amount;
+    for (const sw of swings) sw.rotation.x = Math.sin(t * 1.6) * .35;
+    for (const f of flappers) f.rotation.z = Math.sin(t * 5) * .25;
+    for (const c of cabins) c.rotation.z = -c.parent.rotation.z;
+
+    // Camera window = the scrolled part of the map, in village units.
+    const s = map.clientHeight / 100, x0 = wrap.scrollLeft / s, y0 = wrap.scrollTop / s;
+    camera.left = x0; camera.right = x0 + width / s;
+    camera.top = -y0; camera.bottom = -(y0 + height / s);
+    camera.updateProjectionMatrix();
+    // Shadows only where we look.
+    const cx = x0 + width / s / 2, cz = (y0 + height / s / 2) / S, r = Math.hypot(width / s, height / s / S) / 2 + 14;
+    sun.target.position.set(cx, 0, cz);
+    sun.position.copy(SUN).multiplyScalar(200).add(sun.target.position);
+    Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 420});
+    sun.shadow.camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+  const live = attach.live = {
+    stop() { running = false; renderer.dispose(); canvas.remove(); o.village.classList.remove('v3d'); attach.live = null; },
+    get renderer() { return renderer; }, scene
+  };
+  return live;
+}
+
+globalThis.Village3D = {attach, PITCH};

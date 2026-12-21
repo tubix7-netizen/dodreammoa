@@ -1,20 +1,22 @@
-/* A 2:1 canvas with a moving viewport. A drag belongs to Dream. */
+/* A 2:1 canvas with a moving viewport. A drag belongs to Dream.
+   --zoom (set from TownPlan.zoom) makes the world larger while every
+   figure on it divides its width by the same number and keeps its size. */
 #mapWrap{overflow:hidden;container-type:size;isolation:isolate}
-#map{height:max(154cqh,77cqw,560px);min-width:0;width:auto;aspect-ratio:2/1;overflow:hidden;overflow:clip}
-@media(orientation:portrait){#map{height:max(141cqh,77cqw,600px)}}
+#map{height:calc(max(154cqh,77cqw,560px)*var(--zoom,1));min-width:0;width:auto;aspect-ratio:2/1;overflow:hidden;overflow:clip}
+@media(orientation:portrait){#map{height:calc(max(141cqh,77cqw,600px)*var(--zoom,1))}}
 #land>canvas,#streets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#map #hero{width:4.4%}
-#map .lot{width:5.5%}
-#map .lot.landmark{width:6.8%}
-#map .lot.tree{width:8%}
-#map .lot.small{width:3.1%}
+#map #hero{width:calc(4.4%/var(--zoom,1))}
+#map .lot{width:calc(5.5%/var(--zoom,1))}
+#map .lot.landmark{width:calc(6.8%/var(--zoom,1))}
+#map .lot.tree{width:calc(8%/var(--zoom,1))}
+#map .lot.small{width:calc(3.1%/var(--zoom,1))}
 #map .lot.built .bld{transition:opacity .22s,scale .12s ease-out}
 #map .lot.built.behindDream .bld{opacity:.52}
 #map .lot.empty{
- width:4.45%;transform:translate(-50%,-70%);background:none;border:none;box-shadow:none;
+ width:calc(4.45%/var(--zoom,1));transform:translate(-50%,-70%);background:none;border:none;box-shadow:none;
  min-height:38px;min-width:39px;display:grid;place-items:center
 }
-#map .lot.empty.small{width:3.1%;min-width:32px;min-height:32px}
+#map .lot.empty.small{width:calc(3.1%/var(--zoom,1));min-width:32px;min-height:32px}
 #map .lot.empty i{display:grid;place-items:center;width:1.87em;height:1.68em;margin-top:-.45em;
  color:#fff6ce;text-shadow:0 .08em #a85522;font-size:clamp(15px,2.1vh,21px);font-weight:900;line-height:1;
  box-shadow:inset 0 .12em #ffdf83,0 .14em #824524,0 .2em .2em #6b3d2659;border:.12em solid #99502c;border-radius:25%;
@@ -22,10 +24,10 @@
 #map .lot.empty i:after{content:'';border-radius:0 0 30% 30%;position:absolute;top:104%;height:.57em;width:.3em;background:#b97030;border:.09em solid #7b4022}
 #map .lot.empty.small i{font-size:clamp(13px,1.65vh,17px);filter:hue-rotate(47deg)}
 #map .lot.empty:active i{scale:.92}
-#map .who.shepherd{width:3.55%}
-#map .who.traveller{width:3.9%}
-#map .who.visitor{width:3.2%}
-#map #skyLots button{width:4.75%}
+#map .who.shepherd{width:calc(3.55%/var(--zoom,1))}
+#map .who.traveller{width:calc(3.9%/var(--zoom,1))}
+#map .who.visitor{width:calc(3.2%/var(--zoom,1))}
+#map #skyLots button{width:calc(4.75%/var(--zoom,1))}
 .streetProp{position:absolute;transform:translate(-50%,-100%);pointer-events:none;transition:opacity .2s}
 .streetProp canvas{display:block;width:100%;height:auto}
 .streetProp.nearDream{opacity:.5}
@@ -70,3 +72,17 @@
 @media(prefers-reduced-motion:reduce){
  #streets .streetProp.beacon::before,#streets .streetProp.beacon::after{animation:none}
  #streets .streetProp.beacon::after{transform:scaleX(-1)}}
+
+/* The 3D village (village3d.js) draws the ground, houses and characters
+   on a canvas behind the map. The map keeps its buttons, badges and speech
+   bubbles; only the painted pictures are hidden. */
+.village3d{position:absolute;z-index:0;pointer-events:none;display:block}
+.v3d #mapWrap{z-index:1}
+.v3d #land{visibility:hidden}
+.v3d #streets .streetProp>canvas,.v3d #streets .townPuff{visibility:hidden}
+.v3d #map .lot.built .bld{visibility:hidden}
+.v3d #hero .spr,.v3d #hero .shadow,.v3d #hero .drm,.v3d #hero .littleLamp{visibility:hidden}
+.v3d #walkers .walker .sprite,.v3d #visits .mkVisitor .sprite{visibility:hidden}
+.v3d #map .who img,.v3d #map .who .sprite,.v3d #map .frPal .frFace{visibility:hidden}
+.v3d #map .townBird svg,.v3d #visits>img[id^=mkArt]{visibility:hidden}
+.v3d #walkers .walker:before,.v3d #visits .mkVisitor:before,.v3d #map .townBird:before{display:none}

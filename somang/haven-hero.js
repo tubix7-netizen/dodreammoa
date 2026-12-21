@@ -8,7 +8,9 @@
  const ROW={s:0,se:1,e:2,ne:3,n:4,rest:5,hello:6};
  // Distances are measured in hundredths of the map height. At 2:1 a
  // horizontal percentage is twice as long as a vertical percentage.
- const SPEED=23.5,TOP=9,BOTTOM=94,LEFT=2,RIGHT=98;
+ // In a zoomed world a percentage is longer on screen: Dream trots a little
+ // faster than before in pixels, and the village still takes longer to cross.
+ const ZOOM=globalThis.TownPlan?.zoom||1,SPEED=23.5/ZOOM*1.2,TOP=9,BOTTOM=94,LEFT=2,RIGHT=98;
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const clamp=(a,v,b)=>Math.max(a,Math.min(b,v));
  const dist=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);
@@ -77,8 +79,10 @@
      const bank=TownPlan.bank(v);
      for(let u=LEFT*2;u<=RIGHT*2;u++)free[v*W+u]=ground(u/2,v,bank,.08)?1:0;
    }
+   // The grid is half a unit across and one unit down, so smaller (zoomed)
+   // footprints get a wider margin to keep grid steps off their edges.
    for(const b of blocks){
-     const rx=b.rx+.065,ry=b.ry+.13;
+     const rx=b.rx+.065+(ZOOM>1?.25:0),ry=b.ry+.13+(ZOOM>1?.5:0);
      for(let v=Math.max(TOP,Math.ceil(b.y-ry));v<=Math.min(BOTTOM,b.y+ry);v++){
        const span=rx*Math.sqrt(Math.max(0,1-((v-b.y)/ry)**2));
        for(let u=Math.max(LEFT*2,Math.ceil((b.x-span)*2));u<=Math.min(RIGHT*2,(b.x+span)*2);u++)free[v*W+u]=0;
@@ -297,8 +301,8 @@
      const dx=(x-px)*2,dy=y-py,step=Math.hypot(dx,dy);
      if(step===0||step>5)return;
      travel+=step;
-     if(travel<3.1)return;
-     travel%=3.1;
+     if(travel<3.1/ZOOM)return;
+     travel%=3.1/ZOOM;
      o.sound?.('stride');
      if(calm.matches||!el.animate)return;
      const index=foot%12,side=(foot++%2?1:-1)*.8;
@@ -488,7 +492,7 @@
        }
        else{hop();then&&then()}
      };
-     if(dist({x,y},spot)<1.4){go();return true}
+     if(dist({x,y},spot)<1.4/ZOOM){go();return true}
      return walkTo(spot.x,spot.y,go);
    }
    function hello(){pose='hello';poseT=performance.now()+900;o.sound?.('hello');heart();wake()}

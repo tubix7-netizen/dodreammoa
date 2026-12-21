@@ -5,6 +5,7 @@
   const quiet=matchMedia('(prefers-reduced-motion:reduce)');
   const distance=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);
   const at=(x,y)=>globalThis.TownPlan?.at?.(x,y)??{x,y};
+  const ZOOM=globalThis.TownPlan?.zoom||1;
   let map,town,page,locals=[],birds=[],last=0;
   let api,chat,gap=0,sheep,previous;
   function connect(options){api=options}
@@ -132,7 +133,7 @@
     if(b.el.classList.contains('takingOff')&&b.wait<3.5)b.el.classList.remove('takingOff');
     if(b.wait)return;
     const d=distance(dream,b.home);
-    if(b.away?d<8:d>4.3)return;
+    if(b.away?d<8/ZOOM:d>4.3/ZOOM)return;
     b.away=!b.away;b.wait=4.4;
     b.el.classList.add('takingOff');perch(b);
   }
@@ -175,7 +176,7 @@
         const start=i===0?pts.reduce((j,p,k)=>distance(p,plan.start)>5&&distance(p,plan.start)<distance(pts[j],plan.start)?k:j,0):
           Math.floor((i*.618%1)*pts.length);
         const dir=start===0?1:start===pts.length-1?-1:!i||i%2?1:-1;
-        person={el,i,lane,pts,...pts[start],step:start+dir,dir,face:dir,rest:0,speed:3.4+.42*(i%4),cool:0};
+        person={el,i,lane,pts,...pts[start],step:start+dir,dir,face:dir,rest:0,speed:(3.4+.42*(i%4))/ZOOM,cool:0};
         if(api&&lane===0){
           // Start on the lane a few steps to the left of the shepherd.
           person.x=pts[0].x*.4+pts[1].x*.6;

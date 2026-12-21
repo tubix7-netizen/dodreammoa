@@ -14,9 +14,24 @@
 
  // Lot indices are persistent even after new paths open.
  const PLACES=TownPlan.places;
+ document.getElementById('map')?.style.setProperty('--zoom',TownPlan.zoom);
  let townAtlas;
  let garden,market,fair,friends,scenery,moon,flight,post,plans,concert;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
+ // The village is a 3D toy diorama when the device can draw it
+ // (village3d.js). The setting is kept per device, not in the save.
+ let village3d=null;
+ const flatView=()=>{try{return localStorage.getItem('somang.view')==='flat'}catch{return false}};
+ function view3d(on){
+   if(on&&!village3d){
+     if(!globalThis.Village3D){addEventListener('load',()=>{if(S&&!flatView())view3d(true)},{once:true});return}
+     TownTerrain.setFlat(true);
+     village3d=Village3D.attach({map:$('map'),wrap:$('mapWrap'),area:$('mapArea'),village:$('village'),
+       hero:()=>hero,state:()=>S,plan:TownPlan,terrain:TownTerrain});
+     if(!village3d)TownTerrain.setFlat(false);
+   }else if(!on&&village3d){village3d.stop();village3d=null;TownTerrain.setFlat(false)}
+   if(S)render();
+ }
  // The village keeps one story button and one current job. Side trips
  // are reached through the satchel, which grows as the player explores.
  const can=key=>SomangPace.can(S,key);
@@ -656,7 +671,8 @@
  function settingsSheet(){
    sheet('<h2 id="sheetTitle">설정</h2><div class="settings">'+
      '<button class="mini '+(S.sound?'green':'')+'" data-act="toggle" data-key="sound">효과음 '+(S.sound?'켜짐':'꺼짐')+'</button>'+
-     '<button class="mini '+(S.music?'green':'')+'" data-act="toggle" data-key="music">배경 음악 '+(S.music?'켜짐':'꺼짐')+'</button></div>'+
+     '<button class="mini '+(S.music?'green':'')+'" data-act="toggle" data-key="music">배경 음악 '+(S.music?'켜짐':'꺼짐')+'</button>'+
+     '<button class="mini '+(village3d?'green':'')+'" data-act="view3d">3D 마을 '+(village3d?'켜짐':'꺼짐')+'</button></div>'+
      '<p class="sub">'+(temporary?'이 마을은 저장되지 않아요.':unsaved?messages[unsaved]:active.id+'번 여행에 자동 저장돼요.')+'</p>'+
      '<button class="mini" data-act="help">게임 방법</button> <button class="mini" data-act="story">처음 이야기 다시 보기</button><br><br>'+
      '<a class="mini" href="../#games">드림모아 게임 목록으로</a> <button class="mini" data-act="slots">저장 칸 관리</button>');
@@ -865,6 +881,13 @@
      case 'help':helpSheet();break;
      case 'story':talk(STORY.opening,()=>render(),'시작하기');break;
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
+     case 'view3d':{
+       const on=!village3d;
+       try{localStorage.setItem('somang.view',on?'3d':'flat')}catch{}
+       view3d(on);settingsSheet();
+       if(on&&!village3d)toast('이 기기에서는 3D 마을을 그릴 수 없어요.',2400);
+       break
+     }
      case 'shep':shepTalk();break;
      case 'drum':if(hero)hero.drum(!hero.drumming);break;
      case 'slots':slotMenu();break;
@@ -1035,6 +1058,7 @@
      visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:n=>sound(n),blocked:heroBlocked,tick:heroTick,
      drumChange,beat:drumBeat,poke:heroPoke});
    hero.refresh();friends.render();fair.paint();
+   view3d(!flatView());
    if(atFair==='explore'){
      S.intro=true;S.walkTip=true;save();walkTip()
    }else if(atFair==='post'){
