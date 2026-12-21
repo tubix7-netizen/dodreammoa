@@ -5,7 +5,8 @@
   const TAU = 2 * Math.PI, random = Math.random;
   const palette = ['#ff4560', '#ffbe24', '#87ee39', '#3cd9ff', '#c583ff', '#ff8a30', '#fff9df', '#ff7ac8'];
   const RING=0, LIGHT=1, DART=2, GEM=3, PETAL=4, STAR=5, GLINT=6, RIBBON=7, EDGE=8, SWIRL=9, BEAM=10, NOTE=11, CROWN=12, EMBERS=13;
-  const COMET=14, CHORD=15, RAY=16; // Composite effects use no atlas slots.
+  const POP=14, HEART=15, WINGS=16, SPOKES=17, CONSTELLATION=18;
+  const COMET=19, CHORD=20, RAY=21, FLUTTER=22, PRISM=23; // Composites use no atlas slots.
   const N = 96, WHITE = 6, GOLD = 1;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const game = document.getElementById('game');
@@ -18,7 +19,14 @@
   // Bake highlights, facets and gradients once. There is no shadow blur, filter,
   // pixel readback or gradient construction on the animation path.
   const atlas = document.createElement('canvas');
-  atlas.width = (EMBERS+1)*N;
+  // Only the two board-wide textures need double resolution. Pack four
+  // colours per column so the smaller particles keep their original cost.
+  const tiles=Array.from({length:CONSTELLATION+1},(_,type)=>palette.map((_,row)=>{
+    if(type<SPOKES)return {x:type*N,y:row*N,d:N};
+    const column=(type-SPOKES)*2+Math.floor(row/4);
+    return {x:(SPOKES+column*2)*N,y:(row%4)*2*N,d:N*2};
+  }));
+  atlas.width = (SPOKES+8)*N;
   atlas.height = palette.length*N;
   const a = atlas.getContext('2d');
   function shape(points, fill, stroke, width) {
@@ -30,7 +38,10 @@
     if (stroke) { a.lineWidth=width; a.strokeStyle=stroke; a.stroke(); }
   }
   function bake(color,row) {
-    function at(col) { a.setTransform(1,0,0,1,(col+.5)*N,(row+.5)*N); }
+    function at(col) {
+      const {x,y,d}=tiles[col][row];
+      a.setTransform(d/N,0,0,d/N,x+d/2,y+d/2);
+    }
     a.lineJoin='round';
     at(RING);
     a.beginPath();
@@ -135,6 +146,68 @@
       shape([r-5,0,r-1.2,-1.3,r,-4,r+1.2,-1.3,r+4.3,0,r+1.2,1,r,4,r-1.2,1],color,'#fff6d9',1.1);
       a.rotate(TAU/12);
     }
+    // Comic impact, tapered streaks and a halo of jewels. Baking each layer
+    // as one sprite lets even a 3-tile match emit dozens of distinct sparks.
+    at(POP);
+    const points=[];
+    for(let i=0;i<24;i++){
+      const angle=TAU*i/24, r=i%2?16:i%4?31:43;
+      points.push(r*Math.cos(angle),r*Math.sin(angle));
+    }
+    shape(points,color,'#5e225f80',8);
+    shape(points,color,'#fffee4',4);
+    a.scale(.77,.77);
+    shape(points,'#fff9bc');
+    a.rotate(.23); a.scale(.78,.78);
+    shape(points,'white');
+    at(SPOKES);
+    const lance=a.createLinearGradient(4,0,46,0);
+    lance.addColorStop(0,'#ffffff00'); lance.addColorStop(.26,'#fffdddcc');
+    lance.addColorStop(.56,color); lance.addColorStop(.91,color+'cc');
+    lance.addColorStop(1,color+'11');
+    for(let j=0;j<16;j++){
+      const r=[47,24,37,30][j%4];
+      shape([3,0,r*.66,-2.2,r,0,r*.56,1.9],lance);
+      shape([12,0,r*.73,-.77,r,0,r*.73,.77],'#fffee8dd');
+      a.rotate(TAU/16);
+    }
+    at(CONSTELLATION);
+    for(let j=0;j<12;j++){
+      a.save();
+      a.translate([41,32,37,29][j%4],0);
+      if(j%3===0){
+        a.scale(.105,.105);
+        shape(star,color,'#ffffe2',9);
+      }else{
+        const r=j%2?3:5;
+        shape([-r,0,-1,-1,0,-r,1,-1,r,0,1,1,0,r,-1,1],
+          j%2?'#fffde8':color,'#fff9cf',.8);
+      }
+      a.restore();
+      a.rotate(TAU/12);
+    }
+    at(HEART);
+    const ruby=a.createLinearGradient(0,-31,0,36);
+    ruby.addColorStop(0,'#fff0ee');ruby.addColorStop(.31,color);ruby.addColorStop(1,'#d82265');
+    a.beginPath();a.moveTo(0,38);
+    a.bezierCurveTo(-80,-11,-25,-58,0,-22);
+    a.bezierCurveTo(25,-58,80,-11,0,38);a.closePath();
+    a.lineWidth=7;a.strokeStyle='#fffce1';a.stroke();a.fillStyle=ruby;a.fill();
+    a.beginPath();a.ellipse(-22,-17,9,5,-.77,0,TAU);a.fillStyle='white';a.fill();
+    at(WINGS);
+    for(const sign of [-1,1]){
+      a.save();a.scale(sign,1);
+      a.beginPath();a.moveTo(0,-10);
+      a.bezierCurveTo(34,-59,63,-19,28,3);
+      a.bezierCurveTo(50,26,17,44,0,12);a.closePath();
+      a.lineWidth=10;a.strokeStyle='#592655';a.stroke();
+      a.lineWidth=5;a.strokeStyle='#fffdee';a.stroke();a.fillStyle=color;a.fill();
+      a.beginPath();a.ellipse(25,-14,9,5,-.85,0,TAU);a.fillStyle='#fffbda';a.fill();
+      a.beginPath();a.ellipse(19,14,6,3,.72,0,TAU);a.fillStyle='#ffffffb2';a.fill();
+      a.restore();
+    }
+    a.beginPath();a.ellipse(0,0,6,21,0,0,TAU);
+    a.lineWidth=4;a.strokeStyle='#8b3778';a.stroke();a.fillStyle='#ffea6c';a.fill();
   }
   let sprites=atlas;
   if (a && g) {
@@ -147,16 +220,16 @@
   const pool=Array.from({length:280},()=>({end:0}));
   // Keep a few guaranteed slots for the main explosions. A 49-cell hit can
   // otherwise recycle the last of the three launches before it even lands.
-  const blooms=Array.from({length:6},()=>({end:0}));
+  const blooms=Array.from({length:10},()=>({end:0}));
   let nextBloom=0;
-  let cursor=0, frame=0, ratio=1, edge=null, camera=null, recoil=null;
+  let cursor=0, frame=0, ratio=1, edge=null, nova=null, camera=null, recoil=null;
   function stop() {
     if(frame) cancelAnimationFrame(frame);
     frame=0;
     if(camera) camera.cancel();
     camera=null;
     recoil?.cancel(); recoil=null;
-    edge=null;
+    edge=nova=null;
     for(const p of pool) p.end=0;
     for(const b of blooms) b.end=0;
     if(g){ g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,canvas.width,canvas.height); }
@@ -186,7 +259,8 @@
     const u=Math.cos(angle)*ratio, v=Math.sin(angle)*ratio;
     g.setTransform(u,v,-v,u,x*ratio,y*ratio);
     g.globalAlpha=alpha;
-    g.drawImage(sprites,type*N+1,color*N+1,N-2,N-2,-w*.5,-h*.5,w,h);
+    const tile=tiles[type][color];
+    g.drawImage(sprites,tile.x+1,tile.y+1,tile.d-2,tile.d-2,-w*.5,-h*.5,w,h);
   }
   function bloom(x,y,color,size,start,angle=0){
     const b=blooms[nextBloom];
@@ -212,6 +286,38 @@
     if(t>.21){
       const second=s*(.44+.52*u);
       stamp(EMBERS,accent,x,y+fall*1.36,second,second,Math.PI/12+r,alpha*Math.min(1,(t-.21)*5));
+    }
+  }
+
+  // The matched group punches out a single bright, scalloped core, then
+  // separates into three rings. The centre opens before the next drop.
+  function impact(b,t){
+    const {x,y,c,accent,size:s,tier,spin}=b;
+    const u=1-(1-t)**4, d=s*(.25+.75*u), r=spin*(.2+.33*u);
+    const fade=Math.min(1,2.1*(1-t));
+    if(t<.66){
+      const wave=t/.66, strength=1-wave*wave;
+      const rim=s*(.18+.9*(1-(1-wave)**2));
+      stamp(SPOKES,c,x,y,d,d,r,strength);
+      stamp(SPOKES,accent,x,y,d*.83,d*.83,r+TAU/32,.92*strength);
+      stamp(RING,c,x,y,rim*.8,rim*.8,0,.83*(1-wave));
+      if(tier>=2)stamp(SWIRL,accent,x,y,rim,rim,spin*wave*1.8,.8*strength);
+      if(tier>=4)stamp(SWIRL,3,x,y,rim*.9,rim*.9,-spin*wave*1.45,.69*strength);
+      if(tier>=6)stamp(SPOKES,7,x,y,rim*1.11,rim*1.11,-r,.87*strength);
+    }
+    if(t<.46){
+      const p=t/.46, w=s*(.23+.36*Math.sin(p*Math.PI*.93));
+      const opacity=Math.min(1,(1-p)*2.7);
+      stamp(LIGHT,accent,x,y,w*1.55,w*1.55,0,.8*opacity);
+      stamp(POP,c,x,y,w,w,r,opacity);
+      stamp(GLINT,WHITE,x,y,w*.95,w*.95,-r,opacity);
+    }
+    const fall=s*t*t*.14;
+    stamp(CONSTELLATION,c,x,y+fall,d,d,r,fade);
+    if(t>.13){
+      const spread=s*(.28+.86*u);
+      stamp(CONSTELLATION,accent,x,y+fall*.7,spread,spread,r+TAU/24,
+        Math.min(1,(t-.13)*5)*fade);
     }
   }
   // A comet follows a curved path in local coordinates. Draw only a short
@@ -272,7 +378,10 @@
       if(!v)break;
     }
     stamp(LIGHT,p.color,headX,headY,p.size*1.39,p.size*1.39,0,.8*alpha);
-    stamp(GLINT,WHITE,headX,headY,p.size*.65,p.size*.83,p.rot+1.6*t,alpha);
+    if(p.type===FLUTTER){
+      const wing=.68+.42*Math.abs(Math.cos(10*t));
+      stamp(WINGS,p.color,headX,headY,p.size*wing,p.size,p.rot+.37*Math.sin(t*7),alpha);
+    }else stamp(GLINT,WHITE,headX,headY,p.size*.65,p.size*.83,p.rot+1.6*t,alpha);
   }
   function paint(now) {
     frame=0;
@@ -283,11 +392,20 @@
     if(edge && now<edge.end) {
       const {x,y,w,h,d,start,end,color}=edge;
       const t=Math.max(0,(now-start)/(end-start)), strength=(1-t)*(1-t)*.88;
-      stamp(EDGE,color,x+w/2,y,w,d,0,strength);
-      stamp(EDGE,color,x+w/2,y+h,w,d,0,strength);
-      stamp(EDGE,color,x,y+h/2,h,d,Math.PI/2,strength);
-      stamp(EDGE,color,x+w,y+h/2,h,d,Math.PI/2,strength);
+      stamp(EDGE,color,x+w/2,y,w*.9,d,0,strength);
+      stamp(EDGE,color,x+w/2,y+h,w*.9,d,0,strength);
+      stamp(EDGE,color,x,y+h/2,h*.9,d,Math.PI/2,strength);
+      stamp(EDGE,color,x+w,y+h/2,h*.9,d,Math.PI/2,strength);
+      for(const dx of [-1,1])for(const dy of [-1,1]){
+        const cx=x+w*(.5+.485*dx),cy=y+h*(.5+.485*dy);
+        stamp(LIGHT,color,cx,cy,d*1.7,d*1.7,0,strength);
+        stamp(GLINT,WHITE,cx,cy,d*.95,d*.95,t*.7,strength);
+      }
       active=true;
+    }
+    if(nova && now<nova.end){
+      active=true;
+      if(now>=nova.start)impact(nova,(now-nova.start)/(nova.end-nova.start));
     }
     for (let k=0;k<pool.length;k++) {
       const p=pool[k];
@@ -300,10 +418,19 @@
       const alpha=p.alpha*Math.min(1,remain*1.9);
       if(p.type===CHORD) {
         chord(p,t);
-      } else if(p.type===RAY) {
+      } else if(p.type===RAY || p.type===FLUTTER) {
         ray(p,t);
       } else if(p.type===COMET) {
         comet(p,t,p.alpha*Math.min(1,remain*3.2));
+      } else if(p.type===PRISM) {
+        const reach=Math.min(1,ease*1.47),d=Math.hypot(p.dx,p.dy)*reach;
+        const hx=p.x+p.dx*reach,hy=p.y+p.dy*reach;
+        const mx=(p.x+hx)/2,my=(p.y+hy)/2,shear=s*.14*remain;
+        const nx=Math.sin(r)*shear,ny=-Math.cos(r)*shear;
+        stamp(EDGE,7,mx+nx,my+ny,d,s*.65*remain,r,alpha);
+        stamp(EDGE,3,mx-nx,my-ny,d,s*.65*remain,r,alpha);
+        stamp(EDGE,GOLD,mx,my,d,s*.45*remain,r,alpha);
+        stamp(GLINT,WHITE,hx,hy,s*.7,s*.7,r+.5*t,alpha);
       } else if(p.type===BEAM) {
         const length=Math.hypot(p.dx,p.dy), d=length*Math.min(1,ease*1.3);
         const trail=Math.min(s*3.7,d)*(1-t*t);
@@ -366,21 +493,23 @@
   }
 
   function blossom(x,y,c,s,t,level,count,soft) {
-    const wide=1+.034*level;
-    add(LIGHT,c,t,210,x,y,s*1.84*wide,0,0,0,0,0,soft ? .27 : .86);
-    add(RING,c,t,260+level*13,x,y,s*1.65*wide,0,0,0,0,0,soft ? .46 : .9);
-    if(level>=2 && !soft) add(GLINT,GOLD,t+44,200,x,y,s*.88,0,0,0,.2,.65);
+    const wide=soft?1:1.08+.052*level;
+    add(LIGHT,c,t,210,x,y,s*1.86*wide,0,0,0,0,0,soft ? .36 : .95);
+    add(RING,c,t,266+level*11,x,y,s*1.85*wide,0,0,0,0,0,soft ? .62 : .95);
+    if(!soft)add(GLINT,WHITE,t,200,x,y,s*1.34,0,0,0,.2,.65);
     const angle=random()*TAU;
     for(let k=0;k<count;k++){
       const dir=angle+(k+random()*.58)*TAU/count;
-      const range=(.61+random()*.67)*s*wide;
+      const range=(.86+random()*.9)*s*wide;
       const dx=Math.cos(dir)*range, dy=Math.sin(dir)*range;
       if(k%3===0) {
-        add(DART,k%2?c:GOLD,t,172+random()*95,x,y,s*(.56+random()*.48),dx,dy,0,dir);
+        add(DART,k%2?c:GOLD,t,205+random()*89,x,y,s*(.88+random()*.59),dx,dy,0,dir);
       } else {
-        const type=k%5===0?PETAL:k%2?GLINT:GEM;
-        add(type,type===GLINT && k%4===1?WHITE:c,t+random()*40,275+random()*175,
-          x,y,s*(.15+random()*.16),dx,dy-s*.46,s*(.54+random()*.57),dir,random()*6-3);
+        const type=k===5?HEART:k%2?GLINT:GEM;
+        const ink=type===HEART?7:type===GLINT&&k%4===1?WHITE:c;
+        add(type,ink,t+random()*32,324+random()*205,
+          x,y,s*(type===HEART?.46:.23+random()*.19),dx,dy-s*.61,s*(.58+random()*.69),
+          type===HEART?-.3:dir,type===HEART?.65:random()*6-3);
       }
     }
   }
@@ -411,9 +540,30 @@
     }
     // Limit simultaneous trails when a chain triggers several powers.
     const axes=new Set();
-    for(const {i,p} of fired.slice(0,6)) {
+    let flights=0;
+    for(const {i,p,targets=[]} of fired.slice(0,6)) {
       const x=cx(i), y=cy(i);
-      if(p==='row'||p==='col'||p==='cross'){
+      if(p==='butterfly'){
+        for(const j of targets){
+          if(flights>=6)break;
+          if(!Number.isInteger(j)||j===i||j<0||j>=49)continue;
+          const dx=cx(j)-x,dy=cy(j)-y;
+          const arc=Math.min(s*1.15,Math.hypot(dx,dy)*.32)*(flights%2?1:-1);
+          const color=flights%2?4:7,life=167+Math.min(94,Math.hypot(dx,dy)/s*17);
+          const start=t+flights*12;
+          add(FLUTTER,color,start,life,x,y,s*.94,dx,dy,arc,dx>0?.42:-.42);
+          add(SWIRL,color,start+life*.75,215,cx(j),cy(j),s*1.84,0,0,0,0,1.54);
+          add(HEART,7,start+life*.83,365,cx(j),cy(j),s*.59,0,-s*.89,s*.22,.23,-.5);
+          flights++;
+        }
+      }else if(p==='prism'){
+        for(const vx of [-1,1])for(const vy of [-1,1]){
+          const len=s*(.5+Math.min(vx<0?i%7:6-i%7,vy<0?Math.floor(i/7):6-Math.floor(i/7)));
+          const dx=len*vx,dy=len*vy,life=217+len/s*21;
+          add(PRISM,4,t,life,x,y,s,dx,dy,0,Math.atan2(dy,dx));
+          if(len>s)add(STAR,vx*vy>0?3:7,t+life*.36,233,x+dx,y+dy,s*.48,0,0,0,.39,.8);
+        }
+      }else if(p==='row'||p==='col'||p==='cross'){
         for(const vertical of p==='cross'?[0,1]:[Number(p==='col')]) {
           const axis=vertical?7+i%7:Math.floor(i/7);
           if(axes.has(axis))continue;
@@ -520,58 +670,85 @@
     const box=prepare(reduced);
     if(!box) return;
     const t=performance.now(),n=cells.length;
-    const level=Math.min(9,Math.max(0,combo-1)+(power?2:0)+Math.min(3,Math.floor(n/5)));
+    // Combo sets the size independent of the number of matched tiles. Even a
+    // small follow-up after a large special gets the next tier's larger wave.
+    const tier=Math.min(10,Math.max(1,combo));
+    const level=Math.min(10,tier+(power?1:0)+Math.min(3,Math.floor(n/5)));
     // Keep the crisp core on every square, trading fragments for broad
     // strokes on large clears. Emission peaks below the fixed pool size.
-    const count=Math.min(10+level,Math.max(0,Math.floor(128/n)-2));
+    const count=Math.min(13+level,Math.max(0,Math.floor(112/n)-3));
     let x=0,y=0;
     for(let i=0;i<n;i++) {
       const cell=cells[i],cx=cell.x-box.left,cy=cell.y-box.top;
       x+=cx; y+=cy;
-      blossom(cx,cy,cell.c,s,t+Math.min(i*13,64),level,count,n>9);
+      blossom(cx,cy,cell.c,s,t+Math.min(i*16,68),level,count,n>9);
     }
     x/=n; y/=n;
+    const color=tier>=7?4:tier>=5?0:tier>=3?GOLD:tier===2?3:cells[0].c;
+    const accent=color===GOLD?7:color===4?3:GOLD;
     if(n>=3){
-      // Two stars peel away from the pop on different ballistic arcs.
-      const reach=s*(1.33+level*.075),color=cells[0].c;
-      if(n<=9)add(SWIRL,color,t+32,338,x,y,s*(2.95+level*.12),0,0,0,-.32,1.92,.84);
-      for(const dir of [-1,1]){
-        const dx=dir*reach,dy=dir===1?-.37*s:.15*s;
-        add(COMET,dir===1?GOLD:color,t+32,395,x,y,s*.46,dx,dy,reach*(dir===1?.8:.62),dir*.6,dir*3.1);
-        add(GLINT,WHITE,t+215,255,x+dx*.82,y+dy*.6-reach*.51,s*.38,0,0,0,0,.79);
+      // Centre the burst on a real matched tile, including disconnected
+      // groups on opposite sides of the board.
+      let nearest=Infinity,centre=cells[0];
+      for(const cell of cells){
+        const d=(cell.x-box.left-x)**2+(cell.y-box.top-y)**2;
+        if(d<nearest){nearest=d;centre=cell}
       }
-      if(combo>=2||power)shower(x,y,s*(1.21+level*.13),t+54,4+level,false);
+      x=centre.x-box.left;y=centre.y-box.top;
+      const reach=s*(1.64+tier*.21);
+      const size=s*(3.39+Math.min(6,tier)*.62+Math.max(0,tier-6)*.25);
+      nova={x,y,c:color,accent,size,tier,spin:tier%2?1:-1,start:t,end:t+445+12*tier};
+      if(n<=5&&!fired.length){
+        let fans=0;
+        for(const cell of cells){
+          if(cell===centre)continue;
+          const ink=tier===1?cell.c:fans%2?accent:color;
+          bloom(cell.x-box.left,cell.y-box.top,ink,s*(2.86+.21*tier),t+21+fans*26,.36*combo);
+          if(++fans===3)break;
+        }
+      }
+      // Stars split into two arcs, then a second pair joins from chain two.
+      for(const dir of [-1,1]){
+        const dx=dir*reach,dy=dir===1?-.41*s:.19*s;
+        add(COMET,dir===1?accent:color,t+26,419,x,y,s*.58,dx,dy,reach*(dir===1?.96:.78),dir*.6,dir*3.1);
+        if(tier>=2)add(COMET,dir===1?7:3,t+54,398,x,y,s*.51,dx*.83,-dy,-reach*.69,dir*.8,dir*3.1);
+        add(GLINT,WHITE,t+189,255,x+dx*.82,y+dy*.6-reach*.72,s*.62,0,0,0,0,.79);
+      }
+      shower(x,y,reach*1.08,t+37,8+tier,false);
     }
     if(rect){
       const l=rect.left-box.left,top=rect.top-box.top,w=rect.width,h=rect.height;
       if(fired.length||made.length)specials(fired,made,cells,l,top,s,t,box);
       // Stagger just the first two ignitions. For a natural chain without
       // a power, follow the actual clearing pieces rather than the centre.
-      const peaks=Math.min(2,fired.length)||(combo>=2||n>=8?1:0);
+      const peaks=Math.min(2,fired.length)||(n>=8?1:0);
       for(let j=0;j<peaks;j++){
         const source=fired[j],cell=cells[Math.floor(n/2)];
         const px=source?l+(source.i%7+.5)*s:cell.x-box.left;
         const py=source?top+(Math.floor(source.i/7)+.5)*s:cell.y-box.top;
-        const color=source?({row:5,col:3,rainbow:4,bomb:0}[source.p]??7):cell.c;
-        bloom(px,py,color,s*(1.86+.17*level),t+18+j*78,.34*combo+j*.22);
+        const color=source?({row:5,col:3,rainbow:4,bomb:0,butterfly:7,prism:3}[source.p]??7):cell.c;
+        bloom(px,py,color,s*(3.2+.22*level),t+18+j*78,.34*combo+j*.22);
       }
-      if(level>=1){
-        const color=combo>=7?4:combo>=5?5:combo>=3?GOLD:cells[0].c;
-        edge={x:l,y:top,w,h,d:s*(.38+.052*level),color,start:t,end:t+297+level*21};
+      if(n>=3||power){
+        edge={x:l,y:top,w,h,d:s*(.39+.065*tier),color,start:t,end:t+297+tier*21};
         for(let i=0;i<level+2;i++){
           const f=(i+random())/(level+2);
           const cx=l+w*(i%2?f:i%4===0?0:1),cy=top+h*(i%2?(i%4===1?0:1):f);
           add(GLINT,GOLD,t+random()*120,350,cx,cy,s*.42,0,-s*.4,0,0,.57);
         }
       }
-      if(combo>=3){
+      if(tier>=3){
         // Climb the outer rails, keeping the center clear for queued moves.
         for(const dir of [-1,1]){
-          const xx=l+(dir>0?w:0),yy=top+h*.93;
-          const rise=h*Math.min(.91,.36+(combo-3)*.14);
-          add(COMET,GOLD,t+32,420,xx,yy,s*.46,0,-rise,0,dir*.3,dir*3);
-          for(let j=0;j<4;j++)add(GLINT,j%2?WHITE:5,t+75+j*55,270,xx,yy-rise*(j+1)*.23,s*.42,dir*.23*s,-s*.32,0,.35,.47);
-          if(combo>=5)shower(xx,yy-rise,s*(combo>=7?1.34:.97),t+305,combo>=7?12:7,false);
+          const xx=l+(dir>0?w:0),yy=top+h*.95;
+          const rise=h*Math.min(.91,.46+(tier-3)*.15);
+          const ink=dir>0?accent:color;
+          add(COMET,ink,t+12,291,xx,yy,s*.67,0,-rise,0,dir*.3,dir*3);
+          for(let j=0;j<4;j++)add(GLINT,j%2?WHITE:ink,t+31+j*41,270,xx,yy-rise*(j+1)*.23,s*.53,-dir*.23*s,-s*.32,0,.35,.47);
+          bloom(xx-dir*s*.38,yy-rise,ink,s*(1.96+.28*tier),t+204,.18*dir);
+          if(tier>=4)shower(xx,yy-rise,s*(1.1+.11*tier),t+227,5+tier,false);
+          if(tier>=5)bloom(xx-dir*s*.87,yy,dir>0?3:7,s*(1.31+.34*tier),t+87,.36*dir);
+          if(tier>=6)bloom(xx-dir*s*2.58,top,dir>0?GOLD:3,s*(1.3+.25*tier),t+292,.22*dir);
         }
       }
     }

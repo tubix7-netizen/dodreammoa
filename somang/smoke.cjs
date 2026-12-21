@@ -20,7 +20,7 @@ load('fire-path.js');
 load('cloud-sea.js');
 load('market.js');
 load('garden.js');
-load('haven-work.js',s=>s.replace('globalThis.HavenWork={start,challenges}',
+load('haven-work.js',s=>s.replace('globalThis.HavenWork={start,challenges,prepareStage}',
   'globalThis.HavenWork={challenges,newTask,deliver,applyWave,taskWon,rating,recommend,drumGain,DRUM_MAX}'));
 vm.runInContext('let seed=1942; Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)',env);
 const {HavenWork:W, Puzzle, CloudSea, HavenData:{RES}}=env;
@@ -130,7 +130,7 @@ for(const stage of W.challenges){
         const boom=task.left.boom||0;
         assert.equal(new Set(step.rockets).size,step.rockets.length);
         assert(step.rockets.every(i=>task.rockets.has(i)&&step.removed.includes(i)));
-        W.applyWave(task,step,RES,swap);
+        W.applyWave(task,step,RES,swap&&step===result.steps[0]);
         assert.equal(task.left.boom||0,Math.max(0,boom-step.fired.length));
         assert.equal(task.rockets.size,task.left.rockets||0);
       }

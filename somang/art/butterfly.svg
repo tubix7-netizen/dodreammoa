@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 120">
+ <defs>
+  <linearGradient id="blue" x2=".28" y2="1">
+   <stop stop-color="#f2ffff"/><stop offset=".22" stop-color="#69fffd"/><stop offset=".55" stop-color="#01cdec"/><stop offset=".85" stop-color="#0975e8"/><stop offset="1" stop-color="#6246db"/>
+  </linearGradient>
+  <radialGradient id="rose" cx=".58" cy=".28" r=".78">
+   <stop stop-color="#fff9af"/><stop offset=".35" stop-color="#ff90ec"/><stop offset=".67" stop-color="#ff43aa"/><stop offset="1" stop-color="#b01d96"/>
+  </radialGradient>
+  <linearGradient id="sun" x2=".15" y2="1">
+   <stop stop-color="#fffddb"/><stop offset=".3" stop-color="#ffe54b"/><stop offset=".55" stop-color="#ffb502"/><stop offset="1" stop-color="#ff6415"/>
+  </linearGradient>
+  <g id="wing" stroke-linejoin="round" stroke-linecap="round">
+   <path fill="#5a257e" stroke="#fff6b8" stroke-width="4" d="M59 65C55 38 24 7 9 21S7 63 22 71C-3 102 39 130 59 85Z"/>
+   <path fill="url(#rose)" stroke="#722070" stroke-width="3" d="M57 64C28 56 4 78 19 100C29 115 54 105 57 74Z"/>
+   <path fill="#fff5b8" d="M48 72Q21 70 21 90Q24 98 35 88Z"/>
+   <path fill="#ff69b3" d="M45 74Q23 74 25 87Q28 90 34 84Z"/>
+   <circle fill="#fffce0" cx="35" cy="97" r="3"/>
+   <path fill="url(#blue)" stroke="#12378b" stroke-width="3" d="M55 72C29 80 8 65 6 41C3 9 29 16 46 39Q56 52 55 72Z"/>
+   <path fill="#75ffff" d="M12 39Q20 64 49 65Q17 75 12 39Z"/>
+   <path fill="#fff7e4" d="M48 60C44 43 28 24 20 35C10 49 37 54 48 60Z"/>
+   <path fill="#7198ff" d="M44 55C40 44 28 32 24 38S35 52 44 55Z"/>
+   <path fill="none" stroke="white" stroke-width="4" d="M12 36Q11 23 23 25"/>
+   <circle fill="white" cx="33" cy="30" r="2"/>
+   <path fill="none" stroke="#78302e" stroke-width="6" d="M57 52Q58 31 49 22"/>
+   <path fill="none" stroke="#ffdc41" stroke-width="3" d="M57 52Q58 31 49 22"/>
+   <circle fill="url(#sun)" stroke="#863030" stroke-width="2" cx="47" cy="20" r="6"/>
+  </g>
+ </defs>
+ <use xlink:href="#wing"/>
+ <use xlink:href="#wing" transform="translate(120) scale(-1 1)"/>
+ <path fill="url(#sun)" stroke="#8e2c45" stroke-width="4" d="M60 50C45 49 47 86 60 96C73 86 75 49 60 50Z"/>
+ <path fill="url(#sun)" stroke="#91322b" stroke-width="4" d="M60 47C46 31 21 52 60 79C99 52 74 31 60 47Z"/>
+ <path fill="#fff3ae" d="M44 53C44 43 54 42 60 51C52 48 49 57 44 53Z"/>
+ <path fill="#fff372" d="M60 73Q74 61 74 56Q72 58 60 66Z"/>
+ </svg>

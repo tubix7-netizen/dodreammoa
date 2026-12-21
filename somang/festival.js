@@ -78,7 +78,7 @@
      if(sum>=24||r?.won)f.turn++;
      f.combo=Math.max(f.combo,int(r?.combo));f.burst=Math.max(f.burst,int(r?.burst));
      f.fireworks+=int(r?.rockets);f.fired+=int(r?.fired);
-     if(r?.won){f.win++;if(r.id>=24)f.cloud++}
+     if(r?.won){f.win++;if(r.id>=24&&r.id<36)f.cloud++}
      bonus(g,r,true);
    }
    function light(i){
