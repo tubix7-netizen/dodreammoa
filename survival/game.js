@@ -225,17 +225,234 @@ function addTo(inv,id,n,ex){var d=IT[id];if(!d)return null;n=n||1;
   for(var i=0;i<inv.length;i++){var it=inv[i];if(it.id===id&&(sp===null?it.sp===undefined:(it.sp!==undefined&&Math.abs(it.sp-sp)<360))){it.n+=n;if(sp!==null)it.sp=Math.min(it.sp,sp);return it}}
   var o2={id:id,n:n};if(sp!==null)o2.sp=sp;inv.push(o2);return o2}
 
+/* 집마다 다른 안채와 길. 방은 월드 좌표, 설계는 긴 벽을 따라 놓은 지역 좌표다. */
+function houseRoomAt(b,x,y){
+  if(!b||!b.plan)return null;
+  x=Math.floor(x);y=Math.floor(y);
+  for(var room of b.plan.rooms)
+    if(x>=room.x0&&x<=room.x1&&y>=room.y0&&y<=room.y1)return room;
+  return null
+}
+function houseLayout(b,seed,variant){
+  var rnd=mulberry(seed^Math.imul(b.id+1,0x6713a7d9));
+  var iw=b.x1-b.x0-1,ih=b.y1-b.y0-1;
+  var turn=iw<ih||iw===ih&&rnd()<.5,mx=rnd()<.5,my=rnd()<.5;
+  var U=Math.max(iw,ih)-1,V=Math.min(iw,ih)-1,mid=U>>1,half=V>>1;
+  var plan=b.plan={name:"",rooms:[]},clear=new Set();
+  function tile(u,v){
+    if(mx)u=U-u;
+    if(my)v=V-v;
+    return I(b.x0+1+(turn?v:u),b.y0+1+(turn?u:v))
+  }
+  function room(kind,n,u,v,s,t){
+    var a=tile(u,v),z=tile(s,t),wood=/^(bed|study|hall|porch)$/.test(kind);
+    plan.rooms.push({kind:kind,n:n,x0:Math.min(a%MW,z%MW),y0:Math.min(a,z)/MW|0,
+      x1:Math.max(a%MW,z%MW),y1:Math.max(a,z)/MW|0});
+    for(var i=u;i<=s;i++)for(var j=v;j<=t;j++)fl[tile(i,j)]=wood?WOODF:STONEF
+  }
+  // Keep both sides of each arch and each closable door clear of furniture.
+  function partition(vertical,line,from,to,door,arch,width){
+    for(var q=from;q<=to;q++){
+      var u=vertical?line:q,v=vertical?q:line,k=tile(u,v);
+      if(q===door||q>=arch&&q<arch+(width||2)){
+        if(q===door){st[k]=DOORO;shp[k]=50}
+        var du=vertical?1:0,dv=vertical?0:1;
+        clear.add(k);clear.add(tile(u-du,v-dv));clear.add(tile(u+du,v+dv))
+      }else st[k]=WALL
+    }
+  }
+  function across(v,a,z,door,arch,w){partition(false,v,a,z,door,arch,w)}
+  function down(u,a,z,door,arch,w){partition(true,u,a,z,door,arch,w)}
+  function wings(inn){
+    room("bed",inn?"안쪽 객실":"침실",0,0,mid-1,half-1);
+    room(inn?"bed":"kitchen",inn?"길가 객실":"부엌",mid+1,0,U,half-1);
+    room(inn?"kitchen":"hall",inn?"손님 식당":"큰마루",0,half+1,U,V);
+    down(mid,0,half);
+    across(half,0,mid-1,mid-2);
+    across(half,mid+1,U,inn?mid+2:null,inn?undefined:mid+1)
+  }
+  function corner(kind,n,kind2,n2,kind3,n3){
+    room(kind,n,0,0,mid-1,half-1);
+    room(kind2,n2,mid+1,0,U,half);
+    room(kind3,n3,0,half+1,U,V);
+    down(mid,0,half);across(half,0,mid-1,1);
+    across(half,U-1,U)
+  }
+  var type=variant>=0?"house":b.type;
+  if(type==="home"&&rnd()<.4){
+    plan.name="가운데 마루와 양쪽 날개";
+    room("bed","침실",0,0,2,3);room("kitchen","부엌",0,5,2,V);
+    room("hall","가족 마루",4,0,5,V);
+    room("study","서재",7,0,U,3);room("store","저장방",7,5,U,V);
+    across(4,0,2);across(4,7,U,8);
+    down(3,0,4,2);down(3,5,V,null,5);
+    down(6,0,4,null,1);down(6,5,V,7)
+  }else if(type==="home"){
+    // A full-width gallery links three private spaces. A second route
+    // between the kitchen and pantry means a pursuer can be circled.
+    var split=4+(rnd()<.5?1:0),loop=rnd()<.5;
+    plan.name=loop?"두 길이 난 안채":"긴 마루가 있는 집";
+    room("bed","침실",0,0,split-1,2);
+    room("study","서재",split+1,0,U,2);
+    room("hall","가족 마루",0,4,U,5);
+    room("kitchen","부엌",0,6,4,V);
+    room("store","저장방",6,6,U,V);
+    down(split,0,3,loop?undefined:1);
+    across(3,0,split-1,1);across(3,split+1,U,null,U-2);
+    down(5,6,V,loop?7:undefined);
+    across(6,0,4,null,2);across(6,6,U,7)
+  }else if(type==="inn"){plan.name="두 객실의 여관";wings(true)}
+  else if(type==="synagogue"||type==="tower"){
+    var prayer=type==="synagogue";
+    plan.name=prayer?"회중석과 두루마리방":"교대 초소";
+    room(prayer?"study":"bed",prayer?"두루마리방":"당직실",0,0,2,half-1);
+    room("store",prayer?"성물실":"무기고",0,half+1,2,V);
+    room(prayer?"chapel":"hall",prayer?"기도실":"경비 홀",4,0,U,V);
+    across(half,0,2);down(3,0,half-1,1);down(3,half,V,null,half+1)
+  }else if(type==="smithy"||type==="carpenter"){
+    var forge=type==="smithy";
+    plan.name=forge?"돌바닥 대장간":"목재 건조 공방";
+    room("store",forge?"광석 창고":"목재 창고",0,0,2,V);
+    room("work",forge?"화덕과 모루":"작업장",4,0,U,half);
+    room("porch",forge?"수리대":"맞춤 마루",4,half+1,U,V);
+    down(3,0,V,1,V-2);across(half,U-1,U)
+  }else if(type==="granary"){
+    plan.name="가운데 길 곡간";
+    room("store","곡물 칸",0,0,1,V);room("work","제분 통로",2,0,U-2,V);room("store","씨앗 칸",U-1,0,U,V);
+    down(2,1,V-1,null,half);down(U-2,1,V-1,null,half-1)
+  }else if(type==="shep"||type==="fisher"){
+    var coast=type==="fisher";
+    plan.name=coast?"강변 그물집":"목자의 돌집";
+    room("bed","잠자리",0,0,2,V);
+    room(coast?"work":"hall",coast?"그물 손질방":"화롯가",4,0,U,V);
+    down(3,0,V,coast?1:V-1,coast?V-1:0)
+  }else{
+    if(type==="farm")variant=b.x0<20?2:b.y0<20?0:5;
+    switch(variant){
+    case 0:
+      plan.name="나란한 두 방";wings(false);break;
+    case 1:
+      plan.name="엇갈린 병풍집";
+      room("bed","침실",0,0,1,V);room("hall","안마루",2,0,U-2,V);room("kitchen","부엌",U-1,0,U,V);
+      down(2,0,half);down(U-2,half,V);break;
+    case 2:
+      plan.name="ㄱ자 안채";corner("bed","안방","kitchen","부엌","hall","바깥마루");break;
+    case 3:
+      plan.name="돌기둥 안뜰집";
+      room("bed","잠자리",0,0,1,V);room("court","안뜰",2,0,U-2,V);room("kitchen","부엌",U-1,0,U,V);
+      down(2,1,1);down(2,V-1,V-1);down(U-2,1,1);down(U-2,V-1,V-1);break;
+    case 4:
+      plan.name="긴 식탁집";
+      room("bed","침실",0,0,mid-1,V);
+      room("kitchen","부엌",mid+1,0,U,half);room("hall","식당",mid+1,half+1,U,V);
+      down(mid,0,V,1,V-2);break;
+    case 5:
+      plan.name="곁채와 툇마루";
+      room("bed","안방",0,0,mid-1,V-3);room("kitchen","부엌",mid+1,0,U,V-3);
+      room("porch","툇마루",0,V-1,U,V);
+      down(mid,0,V-2,1);across(V-2,0,mid-1,mid-2);across(V-2,mid+1,U,null,U-2);break;
+    case 6:
+      plan.name="돌아 나가는 집";
+      room("bed","침실",0,0,mid-1,half-1);room("study","서재",0,half+1,mid-1,V);
+      room("hall","큰방",mid,0,U,half);room("kitchen","부엌",mid,half+1,U,V);
+      across(half,0,mid-1,1);down(mid,0,V,null,1);st[tile(mid,V-1)]=0;
+      for(var u=mid-1;u<=mid+1;u++)clear.add(tile(u,V-1));
+      across(half,U-1,U);break
+    }
+  }
+  // Side entries can lead into a different room. Before cutting a window,
+  // check both landing squares, including water and the country boundary.
+  var sides=[],used=[],front;
+  for(var side=0;side<4;side++){
+    var dx=[0,0,-1,1][side],dy=[-1,1,0,0][side];
+    for(var i=1;i<(dx?ih:iw)+1;i++){
+      var x=dx?(dx<0?b.x0:b.x1):b.x0+i,y=dy?(dy<0?b.y0:b.y1):b.y0+i;
+      var k=I(x,y),step=dx+dy*MW,land=k-step;
+      if(st[land]||st[k+step]||fl[k+step]===WATER||x+dx>=97||type==="shep"&&dx<0||type==="fisher"&&dx>0)continue;
+      var r=houseRoomAt(b,x-dx,y-dy);
+      if(!r)continue;
+      sides.push({x:x,y:y,k:k,land:land,side:side,r:r,score:rnd()*2.7+
+        (r.kind==="hall"||r.kind==="porch"?2:0)-hyp(x-47.5,y-47.5)*.53})
+    }
+  }
+  function cut(best,s){
+    st[best.k]=s;shp[best.k]=s===DOOR?70:28;used.push(best);
+    clear.add(best.land);
+    sides=sides.filter(function(t){return t.land!==best.land&&hyp(t.x-best.x,t.y-best.y)>1.5})
+  }
+  front=sides.sort(function(a,b){return b.score-a.score})[0];cut(front,DOOR);
+  var back=sides.filter(function(t){return t.side!==front.side});
+  for(var t of back)t.rank=hyp(t.x-front.x,t.y-front.y)+(front.r!==t.r?3:0)+rnd()*3;
+  cut(back.sort(function(a,b){return b.rank-a.rank})[0],DOOR);
+  var count=type==="home"?5:type==="tower"?2:3+(rnd()<.45?1:0);
+  while(sides.length&&count--){
+    for(var t of sides)t.rank=Math.min.apply(null,used.map(function(o){return hyp(o.x-t.x,o.y-t.y)}))+
+      (used.some(function(o){return o.r===t.r})?0:1.8)+rnd();
+    cut(sides.sort(function(a,b){return b.rank-a.rank})[0],WIN)
+  }
+  plan.clear=clear
+}
+// Place the family belongings in their rooms. Recheck the entire interior
+// after each move, including access to all previously placed objects.
+function houseFurnish(b,list,lt,connected,seed){
+  var rand=mulberry(seed^Math.imul(0x426aa151,b.id+1)),plan=b.plan,places=[],placed=[],usage=new Map();
+  var pref={bed:["bed"],shelf:["study","bed","store"],chest:["store","study","bed"],
+    oven:["kitchen","work"],jar:["kitchen","store","work"],mill:["kitchen","work"],
+    table:["hall","porch","kitchen"],holy:["store","study"],bench:["chapel"],
+    scrollbox:["study"],menorah:["chapel"],wchest:["store"],logs:["store"],
+    carp:["work"],smith:["work"],anvil:["work"]};
+  var dirs=[1,-1,MW,-MW];
+  for(var y=b.y0+1;y<b.y1;y++)for(var x=b.x0+1;x<b.x1;x++){
+    var k=I(x,y),room=houseRoomAt(b,x,y);
+    if(st[k]||!room||plan.clear.has(k))continue;
+    var walls=dirs.filter(function(d){return st[k+d]===WALL}).length;
+    places.push({x:x,y:y,k:k,r:room,w:walls})
+  }
+  delete plan.clear;
+  if((b.type==="house"||b.type==="home"||b.type==="farm")&&!list.includes("table"))list=list.concat("table");
+  list.forEach(function(t){
+    var kinds=pref[t]||[];
+    for(var p of places){
+      var rank=kinds.indexOf(p.r.kind);
+      var around=dirs.filter(function(d){return st[p.k+d]===FURN}).length;
+      p.score=(rank<0?0:14-rank*2)+(t==="table"?-p.w:p.w*2.5)+rand()*3-
+        around*2-(usage.get(p.r)||0)*.85
+    }
+    places.sort(function(a,b){return b.score-a.score});
+    for(var p of places){
+      if(st[p.k])continue;
+      var o=mkObj(t,p.x,p.y,{b:b.id});
+      if(connected(b)&&placed.concat(o).every(function(item){
+        var cell=I(item.x,item.y);
+        return dirs.some(function(d){return bid[cell+d]===b.id&&!st[cell+d]})
+      })){
+        if(o.inv)o.lt=(lt&&lt[t])||t;
+        placed.push(o);usage.set(p.r,(usage.get(p.r)||0)+1);return
+      }
+      OB.pop();oid[p.k]=-1;st[p.k]=0
+    }
+  });
+  return placed
+}
+
 function genMap(seed,resume){
   caveTop=null;sizeWorld(resume);
+  // Old saves rebuild bid, floors and object indices from their original seed.
+  var halls=openCountry()&&(!resume||!!(resume.g&&resume.g.ev&&resume.g.ev.halls===1)),styleIndex=(seed>>>0)%7;
   var rnd=mulberry(seed),ri=function(a,b){return a+Math.floor(rnd()*(b-a+1))},pick=function(a){return a[Math.floor(rnd()*a.length)]};
   fl.fill(GRASS);st.fill(0);shp.fill(0);bhp.fill(0);bid.fill(-1);oid.fill(-1);seen.fill(0);lck.fill(0);BL=[];OB=[];FG={};
   var x,y,i,k,cx,cy,r;
   // Keep the riverside walk and the northern approach to the fisher's
   // doorway clear. A date palm on that step used to cut off a supply run.
   function riverWalk(x,y){
+    if(halls)return x===77&&y>=49&&y<=70||x>=78&&x<=85&&(y===57||y===69);
     return x===TX1+1&&y>=49&&y<=66||x>=78&&x<=82&&(y===60||y===66)
   }
+  function houseWalk(x,y){
+    return halls&&x>=90&&x<=97&&(y===14||y===25)
+  }
   function grassy(x,y){
+    if(houseWalk(x,y))return false;
     if(openStreets){
       if(cottageLane(x,y)||riverWalk(x,y))return false;
       for(var d=0;d<4;d++)if(isDoorish(st[I(x+D8[d][0],y+D8[d][1])]))return false
@@ -244,7 +461,9 @@ function genMap(seed,resume){
   for(i=0;i<46;i++){cx=ri(4,95);cy=ri(4,95);r=ri(1,3);for(y=cy-r;y<=cy+r;y++)for(x=cx-r;x<=cx+r;x++)if(inb(x,y)&&hyp(x-cx,y-cy)<=r+rnd()*.8)fl[I(x,y)]=DIRT}
   /* 강 */
   var ph=rnd()*6;
-  for(y=0;y<MH;y++){var rc=RIVX+Math.round(Math.sin(y*.11+ph)*1.6);RCX[y]=rc;for(x=rc-1;x<=rc+1;x++)fl[I(x,y)]=WATER;fl[I(rc-2,y)]=SAND;fl[I(rc+2,y)]=SAND;if(rnd()<.55)fl[I(rc-3,y)]=SAND;if(rnd()<.4)fl[I(rc+3,y)]=SAND}
+  for(y=0;y<MH;y++){var rc=RIVX+Math.round(Math.sin(y*.11+ph)*1.6);
+    if(halls&&y>=54&&y<=72)rc=Math.max(rc,87-Math.max(0,58-y,y-68));
+    RCX[y]=rc;for(x=rc-1;x<=rc+1;x++)fl[I(x,y)]=WATER;fl[I(rc-2,y)]=SAND;fl[I(rc+2,y)]=SAND;if(rnd()<.55)fl[I(rc-3,y)]=SAND;if(rnd()<.4)fl[I(rc+3,y)]=SAND}
   /* 성 안 땅 */
   for(y=TY0;y<=TY1;y++)for(x=TX0;x<=TX1;x++)fl[I(x,y)]=rnd()<.82?DIRT:GRASS;
   /* 큰길 */
@@ -277,11 +496,19 @@ function genMap(seed,resume){
     var west=ri(31,32),east=ri(61,62),north=ri(31,32),south=ri(61,62);
     var xs=[[24,west-1],[west+3,43],[52,east-1],[east+3,72]];
     var ys=[[24,north-1],[north+3,43],[52,south-1],[south+3,72]];
+    if(halls){
+      west=north=32;east=south=61;
+      xs=ys=[[23,31],[35,45],[50,60],[64,73]]
+    }
     var plots=[];
     for(var row=0;row<4;row++)for(var col=0;col<4;col++){
       var x0=xs[col][0],x1=xs[col][1],y0=ys[row][0],y1=ys[row][1];
       var outerX=col===0||col===3,outerY=row===0||row===3;
-      if(!outerX&&!outerY){
+      if(halls&&!outerX&&!outerY){
+        // Clip a single edge at the square, keeping a long side for rooms.
+        if((seed+col+row)&1){if(col===1)x1=42;else x0=53}
+        else if(row===1)y1=42;else y0=53
+      }else if(!outerX&&!outerY){
         x0=Math.max(x0,col===1?0:54);x1=Math.min(x1,col===1?41:72);
         y0=Math.max(y0,row===1?0:54);y1=Math.min(y1,row===1?41:72)
       }
@@ -302,7 +529,9 @@ function genMap(seed,resume){
     assign("home");assign("inn");assign("carpenter");assign("smithy");assign("granary");
     plots.forEach(function(p){
       var type=p.kind||"house",w=p.w,h=p.h;
-      if(type==="home")w=h=7;
+      if(halls){
+        if(type==="towerA"||type==="towerB"){w=Math.min(w,9);h=Math.min(h,9)}
+      }else if(type==="home")w=h=7;
       else if(type==="house"||type==="towerA"||type==="towerB"){
         w=ri(6,Math.min(w,8));h=ri(6,Math.min(h,8))
       }else if(type!=="synagogue"){
@@ -353,6 +582,10 @@ function genMap(seed,resume){
     var b={id:BL.length,x0:x0,y0:y0,x1:x1,y1:y1,type:type,prot:0,sty:style};BL.push(b);
     var floorT=style===2?WOODF:STONEF;
     for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++){k=I(x,y);bid[k]=b.id;if(x===x0||x===x1||y===y0||y===y1){st[k]=WALL}else{fl[k]=floorT;st[k]=0}}
+    if(halls){
+      var family=type==="house"||type==="home"&&x0>TX0&&x1<TX1&&y0>TY0&&y1<TY1;
+      houseLayout(b,seed,family?styleIndex++%7:-1);return b
+    }
     var sides=[0,1,2,3].map(function(sd){var mx=sd===2?x0-1:sd===3?x1+1:(x0+x1)/2,my=sd===0?y0-1:sd===1?y1+1:(y0+y1)/2;return{sd:sd,sc:hyp(mx-47.5,my-47.5)+rnd()*6}}).sort(function(a,b){return a.sc-b.sc});
     function sideTiles(sd){var out=[],q;if(sd<2){for(q=x0+1;q<x1;q++)out.push([q,sd===0?y0:y1,0,sd===0?-1:1])}else{for(q=y0+1;q<y1;q++)out.push([sd===2?x0:x1,q,sd===2?-1:1,0])}return out}
     function placeDoor(sd){var T=sideTiles(sd).filter(function(t){var ox=t[0]+t[2],oy=t[1]+t[3];return inb(ox,oy)&&!solidXY(ox,oy)&&st[I(ox,oy)]===0});if(!T.length)return false;var t=pick(T);k=I(t[0],t[1]);st[k]=DOOR;shp[k]=70;return true}
@@ -370,7 +603,9 @@ function genMap(seed,resume){
     return b}
   function bconn(b){var tot=0,start=-1,x,y,k;for(y=b.y0;y<=b.y1;y++)for(x=b.x0;x<=b.x1;x++){k=I(x,y);if(x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&(st[k]===0||st[k]===DOORO))tot++;if(st[k]===DOOR&&start<0){for(var d=0;d<4;d++){var nx=x+D8[d][0],ny=y+D8[d][1];if(nx>b.x0&&nx<b.x1&&ny>b.y0&&ny<b.y1&&st[I(nx,ny)]===0){start=I(nx,ny);break}}}}
     if(start<0)return false;var seenB={},qq=[start],n=0;seenB[start]=1;while(qq.length){var u=qq.pop();n++;var ux=u%MW,uy=(u/MW)|0;for(var d2=0;d2<4;d2++){var vx=ux+D8[d2][0],vy=uy+D8[d2][1];if(vx<=b.x0||vx>=b.x1||vy<=b.y0||vy>=b.y1)continue;var v=I(vx,vy);if(!seenB[v]&&(st[v]===0||st[v]===DOORO)){seenB[v]=1;qq.push(v)}}}return n===tot}
-  function furnish(b,list,lt){var C=[],x,y,k,d;
+  function furnish(b,list,lt){
+    if(halls)return houseFurnish(b,list,lt,bconn,seed);
+    var C=[],x,y,k,d;
     for(y=b.y0+1;y<b.y1;y++)for(x=b.x0+1;x<b.x1;x++){k=I(x,y);if(st[k]!==0)continue;var nw=false,nd=false;
       for(d=0;d<8;d++){var nk=I(x+D8[d][0],y+D8[d][1]),s=st[nk];if(d<4&&(s===WALL||s===WIN))nw=true;if(s===DOOR||s===DOORO)nd=true}
       if(nw&&!nd)C.push([x,y])}
@@ -428,11 +663,18 @@ function genMap(seed,resume){
     st[I(homeB.x1+1,homeB.y1+1)]=BUSH;
     for(var sprig=0;sprig<25;sprig++){
       var gx=ri(24,72),gy=ri(24,72),spot=I(gx,gy);
-      if(!st[spot]&&bid[spot]<0&&fl[spot]===GRASS)st[spot]=BUSH
+      if(!st[spot]&&bid[spot]<0&&fl[spot]===GRASS&&(!halls||okSpot(gx,gy)))st[spot]=BUSH
     }
   }
   /* 성 밖 집들 */
-  function outside(x0,y0,x1,y1,ty,list,lt){for(y=y0-1;y<=y1+1;y++)for(x=x0-1;x<=x1+1;x++){k=I(x,y);if(st[k]===TWALL||st[k]===THICK||fl[k]===WATER)continue;st[k]=0;if(oid[k]>=0)oid[k]=-1;fl[k]=fl[k]===SAND?SAND:DIRT}var b=building(x0,y0,x1,y1,ty,ty==="shep"?2:(rnd()<.5?0:4));b.tag=ty;furnish(b,list,lt);return b}
+  function outside(x0,y0,x1,y1,ty,list,lt){
+    if(halls){
+      var lot=ty==="farm"?(x0===6?[5,50,14,57]:x0===57?[55,81,65,90]:[22,6,30,14]):
+        ty==="fisher"?[78,58,84,68]:ty==="shep"?[90,15,96,24]:
+        x0===6?[6,62,17,72]:y0===7?[34,6,45,16]:[34,80,45,90];
+      x0=lot[0];y0=lot[1];x1=lot[2];y1=lot[3]
+    }
+    for(y=y0-1;y<=y1+1;y++)for(x=x0-1;x<=x1+1;x++){k=I(x,y);if(st[k]===TWALL||st[k]===THICK||fl[k]===WATER)continue;st[k]=0;if(oid[k]>=0)oid[k]=-1;fl[k]=fl[k]===SAND?SAND:DIRT}var b=building(x0,y0,x1,y1,ty,ty==="shep"?2:(rnd()<.5?0:4));b.tag=ty;furnish(b,list,lt);return b}
   special.farmA=outside(6,52,12,57,"farm",["chest","bed","jar","jar","shelf","oven","mill"]);
   special.farmB=outside(57,82,63,87,"farm",["chest","bed","jar","shelf","oven","jar"]);
   special.farmC=outside(26,7,32,12,"farm",["chest","bed","jar","shelf","mill","jar"]);
@@ -452,7 +694,7 @@ function genMap(seed,resume){
         if(bid[I(col,row)]<0)fl[I(col,row)]=DIRT;
     // A short walk to the well leads past either door, never through a
     // gate. Leave both door axes and room for the rain basket clear.
-    mkObj("well",yard.x1<TX0?yard.x0-2:yard.x1+2,yard.y0-2)
+    mkObj("well",halls||yard.x1<TX0?yard.x0-2:yard.x1+2,yard.y0-2)
   }
   /* 우물 · 가판대 */
   function okSpot(x,y){var kk=I(x,y);if(st[kk]!==0||bid[kk]>=0||fl[kk]===WATER)return false;for(var d=0;d<4;d++){var n=I(x+D8[d][0],y+D8[d][1]);if(isDoorish(st[n]))return false}return true}
@@ -486,20 +728,20 @@ function genMap(seed,resume){
   for(x=90;x<=95;x++){st[I(x,28)]=FENCE;st[I(x,36)]=FENCE}for(y=28;y<=36;y++){st[I(95,y)]=FENCE;if(y<31||y>33)st[I(90,y)]=FENCE}
   /* 밭 · 과수원 */
   function rect(x0,y0,x1,y1,f){for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)if(inb(x,y))f(x,y,I(x,y))}
-  [[5,26,17,43],[24,80,44,93],[53,5,72,16]].forEach(function(R){rect(R[0],R[1],R[2],R[3],function(x,y,k){if(!cottageLane(x,y)&&st[k]===0&&(fl[k]===GRASS||fl[k]===DIRT)&&rnd()<.92)fl[k]=FIELD})});
+  [[5,26,17,43],[24,80,44,93],[53,5,72,16]].forEach(function(R){rect(R[0],R[1],R[2],R[3],function(x,y,k){if((!halls||bid[k]<0)&&!cottageLane(x,y)&&st[k]===0&&(fl[k]===GRASS||fl[k]===DIRT)&&rnd()<.92)fl[k]=FIELD})});
   rect(5,5,18,18,function(x,y,k){if((x-5)%3===0&&(y-5)%3===1&&grassy(x,y)&&rnd()<.85)mkObj("ftree",x,y,{k:"olive",rp:0})});
   rect(5,60,18,77,function(x,y,k){if((y-60)%2===0&&x%2===1&&grassy(x,y)&&rnd()<.9)mkObj("ftree",x,y,{k:"vine",rp:0})});
   for(i=0;i<16;i++){y=ri(6,93);x=RCX[y]-ri(4,6);if(x>TX1+1&&grassy(x,y)&&y!==47&&y!==48)mkObj("ftree",x,y,{k:"date",rp:0})}
   for(i=0;i<26;i++){x=ri(4,95);y=ri(4,95);if((x>=TX0-1&&x<=TX1+1&&y>=TY0-1&&y<=TY1+1)||!grassy(x,y)||fl[I(x,y)]===FIELD||x===47||x===48||y===47||y===48)continue;mkObj("ftree",x,y,{k:pick(["fig","fig","pomeg","olive"]),rp:0})}
   /* 숲 · 바위 · 덤불 */
-  function freeOut(x,y){if(cottageLane(x,y))return false;if(openStreets&&riverWalk(x,y))return false;if(!inb(x,y)||x<3||y<3||x>=MW-3||y>=MH-3)return false;if(x>=TX0-1&&x<=TX1+1&&y>=TY0-1&&y<=TY1+1)return false;var kk=I(x,y);if(st[kk]!==0||fl[kk]===FIELD||fl[kk]===WATER||fl[kk]===BRIDGE||fl[kk]===SAND)return false;if(Math.abs(x-47.5)<2||Math.abs(y-47.5)<2)return false;for(var d=0;d<8;d++){var n=I(x+D8[d][0],y+D8[d][1]);if(bid[n]>=0)return false}return true}
+  function freeOut(x,y){if(houseWalk(x,y)||cottageLane(x,y))return false;if(openStreets&&riverWalk(x,y))return false;if(!inb(x,y)||x<3||y<3||x>=MW-3||y>=MH-3)return false;if(x>=TX0-1&&x<=TX1+1&&y>=TY0-1&&y<=TY1+1)return false;var kk=I(x,y);if(st[kk]!==0||fl[kk]===FIELD||fl[kk]===WATER||fl[kk]===BRIDGE||fl[kk]===SAND)return false;if(Math.abs(x-47.5)<2||Math.abs(y-47.5)<2)return false;for(var d=0;d<8;d++){var n=I(x+D8[d][0],y+D8[d][1]);if(bid[n]>=0)return false}return true}
   for(i=0;i<70;i++){cx=ri(4,95);cy=ri(4,95);var edge=Math.min(cx,cy,99-cx,99-cy)<12;r=ri(1,edge?4:2);for(y=cy-r;y<=cy+r;y++)for(x=cx-r;x<=cx+r;x++)if(freeOut(x,y)&&hyp(x-cx,y-cy)<=r&&rnd()<(edge?.6:.45))st[I(x,y)]=TREE}
   for(i=0;i<500;i++){x=ri(3,96);y=ri(3,96);if(Math.min(x,y,99-x,99-y)<8&&freeOut(x,y)&&rnd()<.5)st[I(x,y)]=TREE}
   for(i=0;i<40;i++){x=ri(4,95);y=ri(4,95);if(freeOut(x,y))st[I(x,y)]=ROCK}
   for(i=0;i<160;i++){x=ri(4,95);y=ri(4,95);if(freeOut(x,y))st[I(x,y)]=BUSH}
   /* ----- 여러 파밍 장소 ----- */
   var j;
-  function okOut(x,y){if(cottageLane(x,y))return false;if(openStreets&&(riverWalk(x,y)||x>TX0&&x<TX1&&y>TY0&&y<TY1))return false;if(!inb(x,y)||x<4||y<4||x>=MW-4||y>=MH-4)return false;var kk=I(x,y);if(st[kk]!==0||bid[kk]>=0||fl[kk]===WATER||fl[kk]===BRIDGE)return false;for(var d=0;d<4;d++){var n=I(x+D8[d][0],y+D8[d][1]);if(isDoorish(st[n]))return false}return true}
+  function okOut(x,y){if(houseWalk(x,y)||cottageLane(x,y))return false;if(openStreets&&(riverWalk(x,y)||x>TX0&&x<TX1&&y>TY0&&y<TY1))return false;if(!inb(x,y)||x<4||y<4||x>=MW-4||y>=MH-4)return false;var kk=I(x,y);if(st[kk]!==0||bid[kk]>=0||fl[kk]===WATER||fl[kk]===BRIDGE)return false;for(var d=0;d<4;d++){var n=I(x+D8[d][0],y+D8[d][1]);if(isDoorish(st[n]))return false}return true}
   /* 길가의 버려진 수레 · 쓰러진 낙타 */
   var roadSpots=[];for(i=6;i<94;i++){if(i>=TX0-1&&i<=TX1+1)continue;roadSpots.push([i,45],[i,50],[45,i],[50,i])}
   for(i=0;i<9;i++){var rs=pick(roadSpots);if(okOut(rs[0],rs[1]))mkObj(i<6?"cart":"camel",rs[0],rs[1],{lt:i<6?"cart":"camel"})}
@@ -519,7 +761,7 @@ function genMap(seed,resume){
   var hs=BL.filter(function(b){return b.type==="house"&&b.id!==(special.home?special.home.id:-1)});for(i=0;i<2&&hs.length;i++){var sb=hs.splice(Math.floor(rnd()*hs.length),1)[0];sb.safe=1;var wins=[];
     for(y=sb.y0;y<=sb.y1;y++)for(x=sb.x0;x<=sb.x1;x++){var kk3=I(x,y);if(!(x===sb.x0||x===sb.x1||y===sb.y0||y===sb.y1))continue;if(st[kk3]===WIN){bhp[kk3]=110;wins.push(kk3)}if(st[kk3]===DOOR){bhp[kk3]=110;lck[kk3]=0}}
     if(wins.length){var ew=pick(wins);st[ew]=WINB;bhp[ew]=0}OB.forEach(function(o){if(o.b===sb.id&&o.inv&&o.t!=="holy")o.lt="safe"})}
-  if(openCountry()){makeCountry(seed);markStations()}
+  if(openCountry()){makeCountry(seed,halls);markStations()}
   /* 가장자리 가시덤불 */
   for(y=0;y<MH;y++)for(x=0;x<MW;x++)if(x<3||y<3||x>=MW-3||y>=MH-3){k=I(x,y);st[k]=THICK;if(fl[k]===WATER)fl[k]=WATER}
   /* 전리품 */
@@ -612,7 +854,7 @@ function saveGame(){if(lesson||!G||G.over&&!G.ev.fallen)return;try{
   var stc=new Array(NT);for(var k=0;k<NT;k++)stc[k]=String.fromCharCode(65+st[k]);
   var sh=[],bh=[],lk=[];for(k=0;k<NT;k++){if(shp[k])sh.push(k,shp[k]);if(bhp[k])bh.push(k,bhp[k]);if(lck[k])lk.push(k,lck[k])}
   var eqi={};for(var s in P.eq)if(P.eq[s])eqi[s]=P.inv.indexOf(P.eq[s]);
-  var p={};["x","y","fa","hp","hun","thi","ene","fear","sta","bleed","xp","lampOn","buf","harpT","prayT","prayN","sneak","hot","haven"].forEach(function(q){p[q]=P[q]});p.inv=packI(P.inv);p.eq=eqi;
+  var p={};["x","y","fa","hp","hun","thi","ene","fear","sta","bleed","xp","lampOn","buf","harpT","prayT","prayN","sneak","hot","haven","grassStill","grassLeft"].forEach(function(q){p[q]=P[q]});p.inv=packI(P.inv);p.eq=eqi;
   if(inCave()){var entry=caveMouth();p.x=entry.x;p.y=entry.y}
   var o={v:1,seed:G.seed,mode:G.mode,T:G.T,g:{recK:G.recK||0,stats:G.stats,ev:world.ev,eid:G.eid,lh:G.lh,home:G.home,wx:G.wx,fires:G.fires||[],wplan:G.wplan||null,alarm:G.alarm||null},bu:BL.filter(function(b){return b.burnt}).map(function(b){return b.id}),p:p,st:stc.join(""),sh:sh,bh:bh,lk:lk,seen:packBits(seen),
     ob:OB.map(function(o){var q={};for(var f in o){if(f==="inv")q.inv=packI(o.inv);else q[f]=o[f]}return q}),
@@ -863,6 +1105,9 @@ function sightR(e){
   if(G.flashT>0&&nk>.4)r=Math.max(r,8);
   var w=wxK();if(w==="fog")r*=.65;else if(w==="rain")r*=.85;
   r*=skyEnemySight();
+  // The same radius feeds the patrol overlays and the simulation.
+  if(P.grassLeft>0&&P.sneak&&!lit&&!hordeGlow)
+    r=Math.min(r,grassAt(I(P.x|0,P.y|0))?1.35:2.05);
   return Math.min(12,r);
 }
 /* 플레이어 쪽 길 (흐름장) */
@@ -1057,6 +1302,7 @@ function hunterTick(e,dt,pd,spd,nk){
 }
 
 function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.woundT-=dt;e.ph+=dt*(1.8+Math.min(10,(e.vel||0)*3.9));if(e.fl>0)e.fl-=dt;if(e.at>0)e.at-=dt;if(e.al<1)e.al=Math.min(1,e.al+dt*1.5);
+  if(G.ev.wayposts)waypostTrap(e);
   if(e.shot&&e.at<=0)e.shot=false;
   if(e.nocking&&(!e.wind||!e.quarry&&e.s!=="chase"||e.scare>0||e.stun>0||e.fall>0||G.over))romanInterrupt(e);
   if(e.kx||e.ky){moveC(e,e.kx*dt,e.ky*dt,d.r);e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);if(Math.abs(e.kx)+Math.abs(e.ky)<.05)e.kx=e.ky=0}
@@ -1187,7 +1433,7 @@ function separate(){var H={},i,e,k;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead)co
   /* 플레이어와 겹치지 않게 */
   for(i=0;i<EN.length;i++){e=EN[i];if(e.dead)continue;var ddx=e.x-P.x,ddy=e.y-P.y,d2=hyp(ddx,ddy),mm=ET[e.t].r+.26;if(d2<mm&&d2>.001){moveC(e,ddx/d2*(mm-d2),ddy/d2*(mm-d2),ET[e.t].r)}}}
 function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
-  listenTick(dt);
+  grassTick(dt);listenTick(dt);
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead){
       e.dt=(e.dt||0)+dt;
       var pose=gaitBook.get(e);if(pose)pose.down=Math.min(1,pose.down+dt*4.1);
@@ -1655,6 +1901,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
           else if(chronicleIs("search"))sc-=1.6
         }
       }
+      if(od.inv){waypostOffer(o,A);if(A.length&&A[0].ic==="⌂"&&chosen!==k)sc+=.6}
       if(o.t==="oven"||o.t==="campfire")A.unshift({lb:"요리하기",ic:"🍳",fn:function(){openCraft("cook")}});
       if(o.t==="campfire")A.push({lb:"장작 넣기 (통나무·막대기)",ic:"🪵",fn:fuelF(o)});
       if(o.t==="mill")A.push({lb:"맷돌 갈기",ic:"⚙️",fn:function(){openCraft("mill")}});
@@ -1679,6 +1926,15 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
   nearActions=[];C.forEach(function(group){group.a.forEach(function(a){nearActions.push(a)})});
   if(fpActive())C=C.filter(fpInFront);
   var c0=C[0],c1=C[1];CTX[0]=c0?c0.a[0]:null;CTX[1]=c0&&c0.a[1]?c0.a[1]:(c1?c1.a[0]:null);
+  // A field can contain several identical harvest prompts. Keep every
+  // cell in the full list but offer a different action on the second key.
+  if(CTX[0]&&CTX[1]&&CTX[0].lb===CTX[1].lb&&CTX[0].lb==="보리 거두기"){
+    CTX[1]=null;
+    for(var fieldChoice of C){
+      var other=fieldChoice.a.find(function(a){return a.lb!==CTX[0].lb});
+      if(other){CTX[1]=other;break}
+    }
+  }
   // A focused window may offer two actions. Always keep the hatch
   // underfoot available without hiding the first interaction.
   if(c0&&!CTX[0].hatch&&C.length>1){
@@ -1891,6 +2147,145 @@ var EMC={};function emo(ic,sz){var key=ic+"|"+Math.round(sz*DPR);var c=EMC[key];
 function drawEmo(ic,x,y,sz,a){var c=emo(ic,sz),S=c.width/DPR;if(a!==undefined)cx.globalAlpha=a;cx.drawImage(c,x-S/2,y-S/2,S,S);cx.globalAlpha=1}
 /* 바닥 */
 // 지형은 작은 색 지도와 타일 무늬로 나눈다. 광원 변화만 별도로 갱신한다.
+// One floor design per room, shared by the diamond view and the raycaster.
+// Material swatches are shared across plans. Decorations never enter saves,
+// visibility, collision or the world's random stream.
+var houseFloors=(function(){
+  var world,byHouse,cells,swatches=Object.create(null);
+  var colors={
+    bed:    ["#542e2c","#a04d36","#e2ab63","#603c36"],
+    study:  ["#263d4a","#416674","#deb471","#962f26"],
+    hall:   ["#472933","#773440","#d59f55","#2e5352"],
+    chapel: ["#493f36","#a16c49","#dfc68f","#476a62"],
+    court:  ["#51463b","#74877a","#d9bc84","#9c5d43"],
+    kitchen:["#664432","#b37550","#dbb882","#765240"],
+    store:  ["#6c4e36","#ad8252","#d2a564","#775037"],
+    porch:  ["#524333","#ad895c","#d5ae71","#36584b"],
+    work:   ["#4f3c2d","#876247","#be9162","#604533"]
+  };
+  function swatch(kind){
+    if(swatches[kind])return swatches[kind];
+    var cv=document.createElement("canvas");cv.width=cv.height=256;
+    var q=cv.getContext("2d"),c=colors[kind],rand=mulberry(kind.charCodeAt(1)*307);
+    var round=kind==="chapel"||kind==="court",stone=round||kind==="kitchen";
+    var reed=kind==="work"||kind==="store"||kind==="porch";
+    function rect(x,y,w,h,color){q.fillStyle=color;q.fillRect(x,y,w,h)}
+    function disk(r,color){
+      q.beginPath();q.arc(128,128,r,0,Math.PI*2);q.fillStyle=color;q.fill()
+    }
+    function diamond(x,y,w,h,color){
+      q.beginPath();q.moveTo(x,y-h);q.lineTo(x+w,y);q.lineTo(x,y+h);
+      q.lineTo(x-w,y);q.closePath();q.fillStyle=color;q.fill()
+    }
+    function frame(d,color){rect(d,d,256-2*d,256-2*d,color)}
+    if(round){
+      // Inlaid wheel of compass points with an outer band of small lozenges.
+      disk(126,c[0]);disk(121,c[2]);disk(117,c[3]);disk(101,c[2]);
+      disk(97,c[0]);disk(93,c[1]);disk(52,c[0]);disk(47,c[2]);
+      var rays=kind==="court"?8:12;
+      for(var t=0;t<rays*3;t++){
+        q.save();q.translate(128,128);q.rotate(t*Math.PI*2/(rays*3));
+        diamond(0,-109,7,6,c[2]);
+        if(!(t%3)){
+          diamond(0,-49,14,41,c[0]);diamond(0,-49,11,36,c[2]);
+          diamond(0,-45,6,24,c[3])
+        }
+        q.restore()
+      }
+      disk(24,c[0]);disk(19,c[3]);disk(10,c[2])
+    }else if(stone){
+      // Kiln-fired tiles with painted corners.
+      frame(2,c[0]);frame(6,c[2]);frame(10,c[0]);
+      for(var y=11;y<245;y+=39)for(var x=11;x<245;x+=39){
+        rect(x,y,37,37,c[1]);rect(x,y,37,2,"#ffe4b746");
+        rect(x+1,y+1,35,35,rand()>.5?"#58251714":"#ffe5be16");
+        diamond(x-1,y-1,8,8,c[0]);diamond(x-1,y-1,6,6,c[2])
+      }
+      for(var i=10;i<=244;i+=39){
+        diamond(244,i,6,6,c[2]);diamond(i,244,6,6,c[2])
+      }
+    }else{
+      // Fringe and warp. Storage and workshops use undyed reed mats.
+      for(var i=12;i<246;i+=4){
+        var len=6+rand()*6|0;
+        rect(i,12-len,3,len,i%8?c[2]:c[0]);rect(i,244,3,len,i%8?c[2]:c[0])
+      }
+      frame(11,c[0]);frame(15,c[2]);frame(18,c[3]);frame(21,c[1]);
+      if(reed){
+        for(i=23;i<235;i+=6)rect(21,i,214,2,"#48260e42");
+        for(i=25;i<235;i+=14)rect(i,21,2,214,"#ffe0a336");
+        for(i of [28,37,214,223])rect(21,i,214,5,c[3])
+      }else{
+        frame(34,c[2]);frame(37,c[0]);frame(41,c[1]);
+        for(i=32;i<235;i+=16){
+          diamond(i,27,6,5,c[2]);diamond(i,229,6,5,c[2]);
+          diamond(27,i,5,6,c[2]);diamond(229,i,5,6,c[2])
+        }
+        for(var x of [59,197])for(var y of [59,197]){
+          diamond(x,y,13,13,c[3]);diamond(x,y,7,7,c[2])
+        }
+        if(kind==="study"){frame(79,c[0]);frame(83,c[2]);frame(89,c[3])}
+        diamond(128,128,82,82,c[0]);diamond(128,128,76,76,c[2]);
+        diamond(128,128,69,69,c[3]);diamond(128,128,54,54,c[1]);
+        for(i=0;i<4;i++){
+          q.save();q.translate(128,128);q.rotate(i*Math.PI*.5);
+          diamond(0,-30,10,20,c[2]);diamond(0,-30,4,10,c[0]);q.restore()
+        }
+        diamond(128,128,18,18,c[0]);diamond(128,128,12,12,c[2])
+      }
+    }
+    // Grout, threads and sun wear are baked once. Alpha zero is bare floor.
+    var image=q.getImageData(0,0,256,256),d=image.data;
+    for(var j=0;j<65536;j++){
+      var p=4*j,x=j&255,y=j>>8;
+      if(d[p+3]<128){d[p]=d[p+1]=d[p+2]=d[p+3]=0;continue}
+      var wear=(rand()-.5)*21;
+      if(round&&(!(x%6)||!(y%6)))wear-=26;
+      if(!stone)wear+=(y%3?3:-9)+(x%5?0:6);
+      d[p]+=wear;d[p+1]+=wear;d[p+2]+=wear;d[p+3]=255
+    }
+    q.putImageData(image,0,0);
+    return swatches[kind]={canvas:cv,pixels:new Uint32Array(d.buffer)}
+  }
+  function build(){
+    if(world===BL)return cells;
+    world=BL;byHouse=[];cells=null;
+    for(var b of BL){
+      if(!b.plan)continue;
+      var list=byHouse[b.id]=[];
+      if(!cells)cells=new Array(NT);
+      for(var r of b.plan.rooms){
+        var kind=r.kind,w=r.x1-r.x0+1,h=r.y1-r.y0+1;
+        if(!colors[kind]||w<1||h<1)continue;
+        var round=kind==="chapel"||kind==="court",long=kind==="hall";
+        var small=kind==="work"||kind==="store"||kind==="porch";
+        var rw=Math.min(w-.24,small?1.8:long?4.8:3.4),rh=Math.min(h-.24,small?1.35:long?4.8:2.7);
+        if(round)rw=rh=Math.min(w-.25,h-.25,kind==="chapel"?4.5:3.3);
+        var x=r.x0+(w-rw)*.5,y=r.y0+(h-rh)*.5;
+        var keys=[];
+        for(var v=Math.floor(y);keys&&v<y+rh;v++)for(var u=Math.floor(x);u<x+rw;u++){
+          var k=I(u,v);
+          if(bid[k]!==b.id||fl[k]!==STONEF&&fl[k]!==WOODF||st[k]&&st[k]!==FURN||cells[k]){
+            keys=null;break
+          }
+          keys.push(k)
+        }
+        if(!keys)continue;
+        var a={x:x,y:y,w:rw,h:rh,sx:256/rw,sy:256/rh,sw:swatch(kind)};
+        list.push(a);
+        for(var k of keys)cells[k]=a
+      }
+    }
+    return cells
+  }
+  function draw(b){
+    build();
+    cx.save();cx.transform(HW,HH,-HW,HH,OX,OY);
+    for(var a of byHouse[b.id])cx.drawImage(a.sw.canvas,a.x,a.y,a.w,a.h);
+    cx.restore()
+  }
+  return {build:build,draw:draw}
+})();
 var drawFloor=(function(){
   var atlas,base,fog,mask,maskFrame,world,shade;
   var chunks=new Map(),chunkWidth=12,chunkHeight=8,U=48,cacheLimit=22;
@@ -2222,6 +2617,7 @@ var drawFloor=(function(){
     for(j=0;j<BL.length;j++){
       var b=BL[j];
       if(b.x1<x0||b.y1<y0||b.x0>x1||b.y0>y1)continue;
+      if(b.plan&&!b.burnt){houseFloors.draw(b);continue}
       var home=b.type==="home";
       if(!b.burnt&&!home&&b.type!=="synagogue"&&b.type!=="inn"&&(b.id%4!==2||b.type!=="house"))continue;
       var w=b.x1-b.x0-1,d=b.y1-b.y0-1;
@@ -2973,8 +3369,8 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   viewEdges(nk);
   if(nk>.3||wxK()==="fog")drawSenses(true);
   if(hiding())nookFrame(hideObject());
-  drawStepWaves(false);civilianSpeech(false);
-  drawMarkers();drawHorde();lureFeedback(false);guideBeacon();drawCombatHud();
+  grassDraw(false);drawStepWaves(false);civilianSpeech(false);
+  waypostBadge(false);drawMarkers();drawHorde();lureFeedback(false);guideBeacon();drawCombatHud();
   handDraw();
   drawOverlays();if(lesson)lessonMarker();
 }
@@ -3290,6 +3686,7 @@ function drawPlayer(){
     frame=60+actorCycle(lateral*P.walkPh,10);
   }else if(guard&&!P.sneak)frame=70+actorCycle(P.walkPh,10);
   else if(P.mv>.07)frame=P.sneak?25+actorCycle(P.walkPh,8):(P.running?13:1)+actorCycle(P.walkPh,12);
+  else if(P.sneak&&(P.grassStill>0||P.grassLeft>0))frame=25;
 
   // 화면과 같은 30° 정사영을 써서 무기와 장구가 매 프레임 손을 따라간다.
   function project(r,f,u){var depth=f*c-r*s;return [-r*c-f*s,depth*.5-u*.8660254,depth]}
@@ -3880,6 +4277,9 @@ function openInv(o){
     var batch=panPlan();
     apply='<button class="bt p" data-a="panGo"'+(!batch.length?' disabled':'')+'>'+panCaption(batch)+' <kbd>E</kbd></button>';
   }
+  if(!panMarks.length&&LOOT&&!locked&&waypostNear(I(LOOT.x,LOOT.y))){
+    apply='<button class="bt" data-a="wayposts" data-i="'+I(LOOT.x,LOOT.y)+'">쉼터</button>'+apply
+  }
   var foot=panMarks.length?'작업 도중 움직이면 끝낸 물건까지만 옮겨요.':
     ROOT.classList.contains('touch')?'물건을 눌러 사용하거나 옮기세요. 왼쪽 칸을 체크하면 여러 개를 고를 수 있어요.':
     '끌기　옮기기　　　 · 　　　우클릭　물건 관리　　　 · 　　　Shift + 클릭　한 개　　　 · 　　　체크　여러 개 선택';
@@ -4462,6 +4862,11 @@ function openMap(){
       return
     }
     if(mark)return inkRoute(mark);
+    if(!inCave()&&!hiding()&&waypostAll().some(function(p){
+      var o=OB[oid[p.k]];
+      if(hyp(X(o.x+.5,o.y+.5)-u,Y(o.x+.5,o.y+.5)-v)>9)return false;
+      waypostOpen(p.k);return true
+    }))return;
     if(passageSites().some(function(s){
       if(hyp(X(s.x,s.y)-u,Y(s.x,s.y)-v)>8)return false;
       passagePin(s);return true
@@ -4493,6 +4898,10 @@ function openMap(){
   keepsakeMarker(q,X,Y);
   newsMarkers(X,Y,note,diamond);roadMarker(X,Y,note);courierMap(q,X,Y,note,diamond);passageMarkers(q,X,Y,note);
   countryNotes(X,Y,note);
+  if(!inCave())waypostAll().forEach(function(p){
+    var o=OB[oid[p.k]];
+    if(!G.ev.pin||countryCell(G.ev.pin)!==p.k)waypostMark(q,X(o.x+.5,o.y+.5),Y(o.x+.5,o.y+.5),8,p)
+  });
   note(stairs.x,stairs.y,inCave()?"지상 계단":"지하 동굴","#ffe2b0",0,13);
   if(goal.x!=null){var u=X(goal.x,goal.y),v=Y(goal.x,goal.y);diamond(u,v,10,"#523920");diamond(u,v,7,"#ffd779");note(goal.x,goal.y,G.ev.pin?"표식":"목표","#ffe4a7",0,-17)}
   inkDraw(q,X,Y,z);
@@ -4530,6 +4939,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p>문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 살금살금 이동 중에는 일반 문을 천천히 엽니다. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문은 다가간 뒤 한 번 더 누르거나 E로 여세요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 조준 중 <b>4초 뒤</b>를 누르면 돌 2개와 베 조각 1개로 돌주머니를 만들어요. 착지하고 4초 뒤에 돌이 쏟아지니 그사이 몸을 숨기세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
 '<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 숨어 있을 때는 아래쪽 귀 버튼을 눌러도 됩니다. 원 안의 빛은 방금 들은 발소리의 방향을 가리킵니다.</p>'+
+'<h3>풀숲에 숨기</h3><p>들판에서 <b>주변 살피기</b>를 누르면 시야 안의 덤불과 다 자란 보리에 잎사귀가 떠요. 그 자리에 들어가 <b>살금(C)</b>을 켜고 1초 멈추세요. 초록 고리가 차면 적이 가까이 와야 나를 볼 수 있어요.</p><p>몸을 낮춘 채 풀숲을 벗어나면 <b>2초</b> 동안 덜 들켜요. 다음 풀숲에서 다시 멈추면 시간이 차요. 거둔 보리는 몸을 가려 주지 않아요. 일어서거나 공격하거나 작업을 하면 은신이 풀리고 밤에는 불빛도 조심해야 해요. 풀숲은 소리와 화살을 막아 주지 않아요.</p>'+
 '<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 열기, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 누르면 바로 먹고·마시고·무기를 바꿔요</p>'+
 '<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
 '<h3>식수와 불씨</h3><p>새 여정에서는 우물이 오염되기 하루 전에 경고가 와요. 미리 길어 둔 물은 안전해요. 독이 든 우물물은 빈 가죽부대에 받고 정화석을 쓰거나 화덕에서 끓이세요. 집 밖의 빗물 바구니가 차면 탁한 물을 얻어요. 막대기 두 개와 베 조각으로 더 만들 수 있어요. 탁한 물은 농사와 가열 요리에 먼저 써요. 건강에서 물통과 자동 음수를 관리하세요. 배탈은 쉬거나 우슬초 꿀차로 회복합니다. 화덕은 장작을 넣어 보충하세요.</p>'+
@@ -5381,6 +5791,8 @@ function journeyInfo(){
   var m=selectGoal(),d=m.x!=null?Math.round(hyp(m.x-P.x,m.y-P.y)):0;
   setTxt('svmission',m.title);setTxt('svdesc',m.detail);setTxt('svdistance',d>1?d+' m':'');
   var loc=bid[I(P.x|0,P.y|0)],b=BL[loc],place=b?BNAME[b.type]:(P.x>TX0&&P.x<TX1&&P.y>TY0&&P.y<TY1?'성읍 골목':countryPlace(P.x,P.y));
+  var inside=houseRoomAt(b,P.x,P.y);
+  if(inside)place+=" · "+inside.n;
   setTxt("svplace",lesson?(loc===G.home?"나의 집":"작은 항구"):inCave()?"지하 동굴":place||"성읍");
   setTxt('svvital',Math.round(P.hp));setTxt('svwater',Math.ceil(P.thi));setTxt('svfood',Math.ceil(P.hun));
   var v=$s('svstats');v.classList.toggle('low',Math.min(P.thi,P.hun)<26);
@@ -5768,7 +6180,7 @@ function revv(c,v){try{var R=window.REVV||[];for(var i=0;i<R.length;i++)if(R[i][
 function newGame(mode,seed){
   if(seed==null)seed=freshSeed();
   if(!keepJourney())return;
-  var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;P=newPlayer(st0.sx,st0.sy);
+  var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;G.ev.halls=1;P=newPlayer(st0.sx,st0.sy);
   var sk=give("skin",1);sk.c=3;give("bread",1);P.hot=[null,"skin","bread",null,null,null];
   startKit();seedStart();if(fpActive())fpStartBearing();
   var kit=lesson?[]:relicKit();if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
@@ -6440,7 +6852,7 @@ function worldTap(px,py,walk){
     var order=chronicleIs("search")||P.sneak?"hide":"menu";
     goObject(q,order);return
   }
-  if(q&&q.obj&&goodsEmpty(q))return;
+  if(q&&q.obj&&goodsEmpty(q)&&!waypostNear(q.k))return;
   if(q&&q.obj&&!OPT.oldKeys){
     if(!q.near){goObject(q,goodsTarget(q)?"goods":"approach");return}
   }
@@ -6496,6 +6908,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="chronicle")return openChronicle();
   if(a==="newsLog")return openChronicle(true);
   if(a==="findCover")return markCover();
+  if(a&&a.startsWith("waypost"))return waypostAct(a,i,k);
   if(a==="newsPin")return newsPin(k);
   if(a==="hideout"){if(inCave()&&chronicleIs("search")){closePanel();waitToggle()}return}
   if(a==="outside")return goOutside();
@@ -6829,10 +7242,11 @@ function visitPin(){
 function mapTools(){
   var pin=G.ev.pin;
   var extra=(G.ev.packs||[]).map(function(p,i){return '<button data-a="mapPack" data-i="'+i+'">유품 '+p.n+'</button>'}).join('');
-  extra=passageCrewTabs()+passageTab()+extra;
+  extra=waypostTab()+passageCrewTabs()+passageTab()+extra;
   if(inCave())return caveMapTools(extra);
   return '<div class="map-side svscroll"><h3 class="map-start">길 안내'+(countryActive()?'<button data-a="outside">성 밖 ↓</button>':'')+'</h3>'+
     '<div class="map-tabs">'+
+    dwellingLink()+
     (pin?'<button data-a="mapClear">표식 지우기</button>':'')+'<button data-a="mapHome">나의 집</button>'+(hiding()?'':'<button data-a="findCover">가까운 은신처</button>')+'<button data-a="caveStairs">지하 동굴</button>'+extra+'</div>'+
     (pin?'<button class="map-pin" data-ink="goal" aria-label="표식 확대"><span>◆ '+escH(pin.label)+'　'+Math.ceil(hyp(pin.x-P.x,pin.y-P.y))+' m</span><b>확대</b></button>':'')+(G.ev.trip?routeButton("map","›"):"")+newsMap()+courierNews()+fieldReport()+codexMap()+trailMap()+discoveryMap()+settlersButton()+districtJournalHTML()+atlasList()+'</div>'
 }
@@ -6920,6 +7334,9 @@ function expeditionAct(a,i,k,el){
     case "mapHome":var p=journeyRoom(BL[G.home]);if(p)pinTo(p.x,p.y,"나의 집");break;
     case "mapPack":var pack=G.ev.packs[+i];if(pack)pinTo(pack.x,pack.y,"유품 "+pack.n);break;
     case "plotPin":plotPin(+i);break;
+    case "dwPlan":dwellingPlan(+i);break;
+    case "dwPick":dwellingPick(+i);break;
+    case "dwPin":dwellingPin();break;
     case "roomPin":atlasPin(+i);break;
     case "mapClear":delete G.ev.pin;journeyNav=null;openMap();break;
     case "district":districtAction(el);break;
@@ -6947,6 +7364,155 @@ function atlasRooms(){
   });
   return places.sort(function(a,b){return a.dist-b.dist})
 }
+/* A building plan is a view of the current tiles, never a second copy of the
+   world. Keep selections local to the panel so a save needs no UI migration. */
+function dwellingKnown(b){
+  if(!b||lesson||inCave()||(!b.plan&&b.id!==G.home&&!BNAME[b.type]))return false;
+  if(b.id===G.home)return true;
+  for(var y=b.y0+1;y<b.y1;y++)for(var x=b.x0+1;x<b.x1;x++){
+    var k=I(x,y);
+    if(k===countryCell(P)||seen[k]&&!solid(k))return true
+  }
+  return false
+}
+function dwellingLink(){
+  var b=BL[bid[countryCell(P)]];
+  if(!dwellingKnown(b))b=BL[G.home];
+  if(!dwellingKnown(b))return "";
+  return '<button data-a="dwPlan" data-i="'+b.id+'">'+sigil("build")+(b.id===G.home?"내 집":"이곳")+" 평면도</button>"
+}
+var dwellingMarks={
+  door:"M5 20V4H19V20M9 20V7L19 4M13 13h1",
+  open:"M4 20V5H18M4 5l10 5v10L4 17M19 12v8",
+  lock:"M8 10V8a4 4 0 0 1 8 0v2M5 10H19V20H5ZM12 14v2",
+  bar:"M5 20V4H19V20M3 13l18-6M3 19l18-6",
+  pane:"M4 5H20V18H4ZM12 5V18M4 11H20M2 20H22",
+  broken:"M4 12V5h8L8 14l8-4-4 9h8v-7",
+  bed:"M5 20V5H19V20M5 11H19M5 18H19M9 11V8H15V11",
+  closet:"M5 20V4H19V20ZM12 4V20M9 12v1M15 12v1",
+  jar:"M8 4H16L15 8Q23 15 15 20H9Q1 15 9 8ZM9 8H15M7 14H17",
+  oven:"M4 20V12A8 8 0 0 1 20 12V20ZM9 20V15A3 3 0 0 1 15 15V20",
+  table:"M3 8H21V12H3ZM6 12V19M18 12V19",
+  chest:"M4 19V9Q4 5 8 5H16Q20 5 20 9V19ZM4 11H20M12 11V14",
+  shelf:"M5 20V4H19V20ZM5 10H19M5 15H19",
+  other:"M4 8L12 4L20 8V16L12 20L4 16ZM4 8L12 12L20 8M12 12V20"
+};
+function dwellingGlyph(kind){
+  return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(dwellingMarks[kind]||dwellingMarks.other)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+}
+function dwellingTile(b,x,y){
+  var k=I(x,y),here=k===countryCell(P);
+  if(!here&&!seen[k]&&b.id!==G.home)return null;
+  var t=st[k],edge=x===b.x0||x===b.x1||y===b.y0||y===b.y1;
+  var room=b.plan&&houseRoomAt(b,x,y),name=room?room.n:"바닥",detail="",mark="",cls="floor",exit=false,hide=false;
+  if(t===WALL||t===TWALL){name=edge?"외벽":"칸막이벽";cls="wall"}
+  else if(isDoorish(t)){
+    var windowTile=t===WIN||t===WINB,broken=t===DOORB||t===WINB||t===GATEB,open=t===DOORO||t===GATEO;
+    name=(edge?(y===b.y0?"북쪽 ":y===b.y1?"남쪽 ":x===b.x0?"서쪽 ":"동쪽 "):"")+(windowTile?"창문":edge?"출입문":"방문");
+    exit=edge&&!windowTile;
+    mark=bhp[k]?"bar":broken?"broken":open?"open":lck[k]?"lock":windowTile?"pane":"door";
+    cls=bhp[k]?"bar":broken?"broken":windowTile?"pane":open?"open":"door";
+    detail=bhp[k]?"바리케이드 "+bhp[k]:broken?"파손":open?"열림":lck[k]?"잠김":"닫힘";
+    if(shp[k]>0&&!broken)detail+=" · 내구도 "+shp[k]
+  }else if(t===FURN){
+    var o=OB[oid[k]];
+    if(o&&o.t!=="stash"&&OT[o.t]){
+      name=furnishingName(o);mark=closet(o)?"closet":o.t;hide=hidePlace(o);cls=hide?"hide":"furn";
+      detail=(hide?"숨을 수 있음":"")+(o.inv?(hide?" · ":"")+(o.srch?"수색함":"미수색"):"")
+    }
+  }else if(solid(k)){name="장애물";cls="wall"}
+  if(here)detail="내 위치"+(detail?" · "+detail:"");
+  if(room&&cls!=="floor"&&cls!=="wall")name=room.n+" · "+name;
+  return {k:k,name:name,detail:detail,cls:cls,mark:mark,room:room,here:here,exit:exit,hide:hide,x:x,y:y}
+}
+function dwellingPlan(id){
+  var b=BL[id];if(!dwellingKnown(b))return;
+  var width=b.x1-b.x0+1,height=b.y1-b.y0+1,home=b.id===G.home,known=new Map(),rooms=[],exits=[],hides=[],fog=0,first=null;
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    var t=dwellingTile(b,x,y);
+    if(!t){fog++;continue}
+    known.set(t.k,t);
+    if(t.exit)exits.push(t);
+    if(t.hide)hides.push(t);
+    if(!first&&t.cls==="floor")first=t
+  }
+  // Pick a known floor near the centre of each *seen* room. Number only
+  // visible rooms so the count cannot reveal hidden ones behind the fog.
+  if(b.plan)b.plan.rooms.forEach(function(r){
+    var best=null,score=Infinity;
+    known.forEach(function(t){
+      if(t.room!==r||t.cls!=="floor")return;
+      var d=Math.abs(2*t.x-r.x0-r.x1)+Math.abs(2*t.y-r.y0-r.y1);
+      if(d<score){best=t;score=d}
+    });
+    if(best){rooms.push(best);best.number=rooms.length}
+  });
+  var board="";
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    var t=known.get(I(x,y));
+    if(!t){board+='<span class="dw-fog" aria-hidden="true"></span>';continue}
+    var label=t.name+(t.detail?" · "+t.detail:"")+" ("+(x-b.x0+1)+", "+(y-b.y0+1)+")";
+    var texture=t.cls!=="floor"?"":t.room&&t.room.kind==="court"?" dw-court":fl[t.k]===WOODF?" dw-wood":" dw-stone";
+    board+='<button class="dw-tile dw-'+t.cls+texture+(t.here?' dw-here':'')+'" aria-label="'+escH(label)+'" title="'+escH(label)+'" data-a="dwPick" data-i="'+t.k+'" aria-pressed="false">'+
+      (t.mark?dwellingGlyph(t.mark):t.number&&!t.here?'<b>'+t.number+'</b>':'')+'</button>'
+  }
+  function group(name,items){
+    if(!items.length)return "";
+    return '<h4>'+name+' <span>'+items.length+'</span></h4>'+items.map(function(t){
+      return '<button data-a="dwPick" aria-pressed="false" data-i="'+t.k+'"><i class="dw-'+t.cls+'">'+(t.number||dwellingGlyph(t.mark))+'</i><span>'+escH(t.name)+'</span>'+
+        (t.here?'<small>내 위치</small>':t.exit?'<small>'+escH(t.detail.split(" · ")[0])+'</small>':'')+'</button>'
+    }).join("")
+  }
+  var title=(home?"나의 집":BNAME[b.type]||"건물")+(b.plan&&!fog?" · "+b.plan.name:"");
+  var list=group("공간",rooms)+group("출입문",exits)+group("숨을 곳",hides);
+  var start=known.get(countryCell(P))||rooms[0]||first||exits[0]||known.values().next().value;
+  if(!start)return;
+  layer("dwPlan",'<div id="svdw" class="win dw-plan"><div class="wh"><b>평면도　'+escH(title)+'</b>'+
+    (!home&&dwellingKnown(BL[G.home])?'<button data-a="dwPlan" data-i="'+G.home+'">내 집</button>':'')+
+    '<button data-a="map">성읍 지도</button><button data-a="close" class="x" aria-label="닫기">'+ico("close")+'</button></div>'+
+    '<div class="dw-grid"><section class="dw-chart"><div class="dw-frame"><div class="dw-board" role="group" aria-label="평면도, 위쪽이 북쪽" style="--dw-x:'+width+';--dw-y:'+height+'">'+board+'</div></div>'+
+    '<div class="dw-legend"><span>↑ 북</span><span><i class="dw-door"></i>문</span><span><i class="dw-pane"></i>창문</span><span><i class="dw-hide"></i>은신처</span>'+
+    (fog?'<span><i class="dw-fog"></i>미확인</span>':'')+'</div></section>'+
+    '<aside><div class="dw-detail"><div aria-live="polite"><b id="svdwname"></b><small id="svdwnote"></small></div>'+
+    '<button data-a="dwPin">여기로 길 안내</button></div><div class="dw-list svscroll">'+(list||'<p>도면에서 원하는 칸을 누르세요.</p>')+'</div></aside></div></div>');
+  var panel=$s("svdw");panel.dw={known:known,b:b};
+  dwellingPick(start.k)
+}
+function dwellingPick(k){
+  var panel=$s("svdw"),data=panel&&panel.dw,t=data&&data.known.get(k);
+  if(!t||PANEL!=="dwPlan")return;
+  data.choice=t;
+  panel.querySelectorAll('[data-a="dwPick"]').forEach(function(el){
+    var v=data.known.get(+el.dataset.i);
+    el.setAttribute("aria-pressed",v===t?"true":"false");
+    el.classList.toggle("dw-active",!!t.room&&t.room===v.room)
+  });
+  $s("svdwname").textContent=t.name;
+  $s("svdwnote").textContent=t.here?"도면에서 목적지를 고르세요":t.detail||(t.cls==="wall"?"통과할 수 없어요":"이 칸에 표식을 남겨요");
+  var pin=panel.querySelector('[data-a="dwPin"]');
+  pin.disabled=t.cls==="wall"||t.here;
+  pin.textContent=t.here?"현재 위치":t.cls==="wall"?"이동 불가":"여기로 길 안내"
+}
+function dwellingPin(){
+  var panel=$s("svdw"),data=panel&&panel.dw,t=data&&data.choice;
+  if(PANEL!=="dwPlan"||!t||t.here||t.cls==="wall"||!dwellingKnown(data.b))return;
+  var target=t.k,landings=null,from=countryCell(P);
+  if(!journeyPass(target,true)){
+    // Furniture and intact windows are inspected from the inside of the
+    // house. A path ending just outside the wall would be of no use.
+    landings=new Set();
+    [target-1,target+1,target-MW,target+MW].forEach(function(k){
+      var tile=data.known.get(k);
+      if(tile&&tile.cls==="floor"&&journeyPass(k,true))landings.add(k)
+    })
+  }
+  var path=journeyRoute(from,target,true,landings);
+  if(!path){$s("svdwnote").textContent="길이 막혔어요. 다른 칸을 고르세요.";return}
+  if(landings)target=path.length?countryCell(path[path.length-1]):from;
+  if(target===from){$s("svdwnote").textContent="이미 바로 앞에 있어요.";return}
+  pinTo(target%MW+.5,(target/MW|0)+.5,t.name+(landings?" 앞":""))
+}
+
 function atlasList(){
   var entries=atlasRooms(),beds=G.ev.grow||{};
   var fields=Object.keys(beds).map(function(k){return {k:+k,x:k%MW+.5,y:(k/MW|0)+.5,c:beds[k]}});
@@ -6955,7 +7521,10 @@ function atlasList(){
     return '<button data-a="plotPin" data-i="'+p.k+'">'+IT[p.c.id].n+'<small>'+growState(p.c)+'　'+Math.ceil(hyp(p.x-P.x,p.y-P.y))+' m</small></button>'
   }).join('');
   h+=entries.map(function(q){
-    return '<button data-a="roomPin" data-i="'+q.b+'">'+q.n+'<small>'+q.dist+' m'+(q.total?(q.searched===q.total?(q.left?'　수색 완료':'　모두 비움'):'　수색 '+q.searched+'/'+q.total)+(q.left?' · '+q.left+'곳 남김':''):'')+'</small></button>'
+    var link='<button data-a="roomPin" data-i="'+q.b+'">'+q.n+'<small>'+q.dist+' m'+(q.total?(q.searched===q.total?(q.left?'　수색 완료':'　모두 비움'):'　수색 '+q.searched+'/'+q.total)+(q.left?' · '+q.left+'곳 남김':''):'')+'</small></button>'
+    var b=BL[q.b];
+    if(!dwellingKnown(b))return link;
+    return '<div class="dw-row">'+link+'<button data-a="dwPlan" data-i="'+q.b+'" aria-label="'+escH(q.n)+' '+q.dist+' m 평면도">평면도</button></div>'
   }).join('');
   return h?'<div class="atlas"><h4>발견한 곳</h4>'+h+'</div>':''
 }
@@ -7791,6 +8360,134 @@ function hordeFollow(e){
     var n=hyp(e.wx,e.wy)||1;e.wx/=n;e.wy/=n;
   }
 }
+// Crouch in a bush or standing grain, then cross a short gap between
+// patches. Only visual contact changes. A guard can still walk onto the
+// last known position, investigate a sound or hit the survivor at range.
+var GRASS_SPAN=2;
+function grassAt(k){
+  if(bid[k]>=0||solid(k))return 0;
+  if(st[k]===BUSH)return 1;
+  if(growReserved(k)){
+    var plant=G.ev.grow[k];
+    return plant.id==="barley"&&plant.ripe&&!plant.dead?2:0
+  }
+  return fl[k]===FIELD&&!(FG[k+"b"]>G.T)?2:0
+}
+function grassLit(){
+  return hordeGlow||nightK()>.32&&(pLit()||G.flashT>0)
+}
+function grassBusy(){
+  return P.act||P.sleep||P.grabT>0||P.hurtT>0||P.swing>0||P.shoveT>0||
+         P.strike||P.stumbleT>0||P.running
+}
+function grassTick(dt){
+  var k=I(P.x|0,P.y|0);
+  if(!P.sneak||lesson||G.over||inCave()||hiding()||bid[k]>=0||grassBusy()||grassLit()){
+    P.grassStill=P.grassLeft=0;
+    return
+  }
+  var patch=grassAt(k);
+  P.grassStill=patch&&P.mv<.08?Math.min(1,(P.grassStill||0)+dt):0;
+  if(P.grassStill>=1-1e-6)P.grassLeft=GRASS_SPAN;
+  else if(!patch)P.grassLeft=P.grassLeft>dt+1e-6?Math.min(GRASS_SPAN,P.grassLeft-dt):0;
+  else if(P.grassStill>0&&P.grassLeft>0)P.grassLeft=Math.min(GRASS_SPAN,P.grassLeft+GRASS_SPAN*dt)
+}
+function grassSeconds(){
+  return (Math.ceil(P.grassLeft*10)/10).toFixed(1)+"초"
+}
+// Leaf markers are opt-in through "survey". Sample only visible tiles,
+// and show one marker per nearby patch instead of one per stalk.
+function grassLeaf(x,y,size,progress,warm){
+  var ink=warm?"#ffcd7d":"#acffbf";
+  cx.save();cx.translate(x,y);cx.scale(size,size);
+  cx.fillStyle="#0b221cde";cx.beginPath();cx.arc(0,0,11,0,Math.PI*2);cx.fill();
+  cx.strokeStyle="#8cbd916e";cx.lineWidth=1;cx.stroke();
+  if(progress>0){
+    cx.beginPath();cx.arc(0,0,10,-Math.PI*.5,Math.PI*(2*progress-.5));
+    cx.lineWidth=2;cx.lineCap="round";cx.strokeStyle=ink;cx.stroke()
+  }
+  cx.beginPath();cx.moveTo(-4,4);cx.quadraticCurveTo(-7,-4,5.7,-5.4);
+  cx.quadraticCurveTo(6.4,6.3,-4,4);cx.fillStyle=ink;cx.fill();
+  cx.strokeStyle="#246044";cx.lineWidth=1.25;
+  cx.beginPath();cx.moveTo(-4,4);cx.lineTo(3,-3);cx.stroke();
+  cx.strokeStyle=ink;cx.beginPath();cx.moveTo(-4,4);cx.lineTo(-6,6);cx.stroke();
+  cx.restore()
+}
+function grassSurvey(fp,u){
+  var spots=[],patches=new Map(),px=P.x|0,py=P.y|0;
+  var centerX=fp?CW*.5:sx(P.x,P.y),centerY=fp?CH*.63:sy(P.x,P.y)+Math.max(23,13*Z);
+  for(var y=Math.max(0,py-7);y<=Math.min(py+7,MH-1);y++){
+    for(var x=Math.max(0,px-7);x<=Math.min(px+7,MW-1);x++){
+      var k=I(x,y);
+      if(VIS[k]!==VST)continue;
+      var kind=grassAt(k);if(!kind)continue;
+      var a=x+.5,b=y+.5,d=hyp(a-P.x,b-P.y);
+      if(d>7||!visionClear(P.x,P.y,x,y))continue;
+      patches.set(k,kind);
+      if(d<1.2)continue;
+      var X,Y;
+      if(fp){
+        var p=fpProject(a,b,.76);
+        if(!p||p.d<.65||p.x<14||p.x>CW-14)continue;
+        var i=p.x*fpRoom.w/CW|0,j=p.y*fpRoom.h/CH|0;
+        if(j<0||j>=fpRoom.h||fpRoom.wallQ[i]*p.d>1.01||
+           fpRoom.fDepth[j*fpRoom.w+i]*(p.d-.48)>1)continue;
+        X=p.x;Y=p.y
+      }else{X=sx(a,b);Y=sy(a,b)-14*Z}
+      if(X<15||X>CW-15||Y<42||Y>CH-34)continue;
+      if(Math.abs(X-centerX)<59*u&&Math.abs(Y-15*u-centerY)<24*u)continue;
+      if(Math.abs(X-centerX)<25*u&&Math.abs(Y-15*u-CH*.49)<34*u)continue;
+      spots.push({x:X,y:Y,d:d,k:k})
+    }
+  }
+  var drawn=[];
+  spots.sort(function(a,b){return a.d-b.d});
+  cx.save();
+  cx.globalAlpha=clamp(listenState.left*3,0,1);
+  for(var j=0;j<spots.length&&drawn.length<4;j++){
+    var v=spots[j];
+    if(!patches.has(v.k)||drawn.some(function(q){return hyp(q.x-v.x,q.y-v.y)<45*u}))continue;
+    // A whole field gets a single marker. Only walk cells found in this
+    // survey, so unseen crops cannot connect two patches across a wall.
+    var queue=[v.k],type=patches.get(v.k);
+    patches.delete(v.k);
+    while(queue.length){
+      var t=queue.pop();
+      for(var n of [t-1,t+1,t-MW,t+MW]){
+        if(patches.get(n)===type){patches.delete(n);queue.push(n)}
+      }
+    }
+    drawn.push(v);
+    var size=clamp(1.08-.044*v.d,.74,1)*u;
+    cx.fillStyle="#143529ec";cx.beginPath();cx.moveTo(v.x-6*size,v.y-8*size);
+    cx.lineTo(v.x,v.y);cx.lineTo(v.x+6*size,v.y-8*size);cx.fill();
+    grassLeaf(v.x,v.y-15*size,size,1,false)
+  }
+  cx.restore()
+}
+function grassDraw(fp){
+  if(lesson||inCave()||G.over||P.sleep||hiding()||doorPeeking())return;
+  var u=clamp(CH/470,.92,1.32),survey=listenState.left>0;
+  if(survey)grassSurvey(fp,u);
+  if(grassBusy()||hordeAiming()||fightFocused())return;
+  var here=grassAt(I(P.x|0,P.y|0)),active=P.grassLeft>0;
+  if(!active&&(!here||!P.sneak&&P.mv>.08))return;
+  var lit=grassLit();
+  var label=lit?"불빛에 보여요":!P.sneak?"살금으로 숨기":
+    active?(here?(here===1?"덤불 은신":"보리밭 은신"):"은신 "+grassSeconds()):
+    P.grassStill>0?"숨죽이는 중":"1초 멈춰요";
+  var q=active?P.grassLeft/GRASS_SPAN:P.grassStill||0;
+  var X=fp?CW*.5:sx(P.x,P.y),Y=fp?CH*.63:sy(P.x,P.y)+Math.max(23,13*Z);
+  cx.save();cx.translate(X,Y);cx.scale(u,u);
+  cx.font="bold 12px system-ui,sans-serif";cx.textBaseline="middle";cx.textAlign="left";
+  var w=cx.measureText(label).width+12;
+  cx.fillStyle="#0b211ce0";cx.beginPath();cx.arc(-w*.5,0,11,Math.PI*.5,Math.PI*1.5);
+  cx.arc(w*.5,0,11,-Math.PI*.5,Math.PI*.5);cx.closePath();cx.fill();
+  grassLeaf(-w*.5,0,1,q,lit||active&&q<.3);
+  cx.fillStyle=lit?"#ffdb9f":"#edfff0";cx.fillText(label,-w*.5+16,0);
+  cx.restore()
+}
+
 function hordeCover(){
   var x=P.x|0,y=P.y|0,k=I(x,y),c=1;
   if(st[k]===BUSH||fl[k]===FIELD)c=.67;
@@ -10178,6 +10875,7 @@ function footwork(dt,handful){
   if(profession("scout"))nr*=.77;if(trait("brave"))nr*=1.28;
   if(rain)nr*=.65;
   if(P.sneak&&talent("quiet",0))nr*=.7;nr*=climateStep()*(1+excess*.26)*skyStepNoise();
+  if(waypostMat(bid[I(P.x|0,P.y|0)]))nr*=.45;
   P.nzR=nr;
   P.noiseT-=moved;
   if(P.noiseT<=0){
@@ -11922,7 +12620,7 @@ function settlersOpen(index){
   }
   if(c.log.length)info+='<div class="camp-log">'+c.log.slice(0,3).map(function(s){return '<p>'+escH(s)+'</p>'}).join("")+'</div>';
   layer("settlers",'<div class="win camp-panel"><div class="wh"><b>공동체</b><small>정착 '+total+'명　·　'+(home?"나의 집":"외출 중")+'</small><button class="x" data-a="close">'+ico("close")+'</button></div>'+
-    '<div class="camp-grid"><div class="camp-names svscroll">'+names+'<button class="camp-map" data-a="map">성읍 지도</button></div><div class="camp-copy svscroll"><h3>'+t.name+'<small>'+t.trade+'</small></h3>'+info+'</div></div></div>')
+    '<div class="camp-grid"><div class="camp-names svscroll">'+names+'<button class="camp-map" data-a="map">성읍 지도</button>'+waypostTab()+'</div><div class="camp-copy svscroll"><h3>'+t.name+'<small>'+t.trade+'</small></h3>'+info+'</div></div></div>')
 }
 function settlersAct(a,i,key){
   if(a==="settlers"){settlersOpen();return true}
@@ -11969,6 +12667,369 @@ function settlersAct(a,i,key){
   sfx("tap");saveGame();
   var y=ROOT&&ROOT.querySelector(".camp-copy"),top=y?y.scrollTop:0;settlersOpen(+i);
   y=ROOT&&ROOT.querySelector(".camp-copy");if(y)y.scrollTop=top;return true
+}
+
+/* 골목 쉼터. Salvage stays on the actual piece of furniture. A waypost
+   uses its surface building id and cell, never a mutable OB array index. */
+var WAYPOST_LIMIT=3;
+var waypostPlans={
+  mat:{n:"겹돗자리",icon:"cloth",cost:{cloth:2,nails:2},secs:3.8,nz:1.4,desc:"발소리가 퍼지는 범위가 55% 줄고 두 배 빨리 숨어요."},
+  dew:{n:"이슬받이",icon:"skin",cost:{plank:1,cloth:1},secs:4,nz:5,desc:"아침 6시마다 식수 한 모금, 최대 두 모금을 모아요."},
+  snare:{n:"경계끈",icon:"nails",cost:{plank:1,nails:2},secs:3,nz:6,desc:"첫 적을 3초 잡아요. 거인은 1초. 베 조각으로 다시 매요."}
+};
+var waypostTasks={
+  soft:{n:"안감 풀기",secs:3.5,nz:1.4,parts:{cloth:2,nails:2}},
+  hard:{n:"덧판 떼기",secs:1.6,nz:11,parts:{plank:1,cloth:1,nails:3}},
+  drink:{n:"식수 마시기",secs:1,nz:.7},fill:{n:"식수 담기",secs:1.2,nz:1},
+  reset:{n:"경계끈 다시 매기",cost:{cloth:1},secs:2,nz:1.4},
+  remove:{n:"쉼터 접기",secs:2.6,nz:4}
+};
+function waypostSource(k){
+  if(lesson||!G||!P||inCave()||!Number.isInteger(k)||k<0||k>=NT||st[k]!==FURN)return null;
+  var o=OB[oid[k]],b=BL[bid[k]];
+  if(!o||o.fort||!o.inv||!b||b.burnt||!(o.t==="chest"||o.t==="shelf"||o.t==="wchest"||o.t==="carp"||o.t==="smith"))return null;
+  return o
+}
+function waypostAt(room){
+  if(room<0||!G.ev.wayposts)return null;
+  var p=G.ev.wayposts[room];
+  return p&&bid[p.k]===room&&waypostSource(p.k)&&waypostPlans[p.kind]?p:null
+}
+function waypostAll(){
+  return Object.keys(G.ev.wayposts||{}).map(function(room){return waypostAt(+room)}).filter(Boolean)
+}
+function waypostNear(k){
+  var o=waypostSource(k);
+  return !!(o&&waypostInside(P,bid[k])&&lootReach(o.x+.5,o.y+.5,1.75))
+}
+function waypostName(k){
+  var room=bid[k];
+  return room===G.home?"나의 집":(BNAME[BL[room].type]||"성읍")+" "+(room+1)
+}
+function waypostMat(room){
+  var p=waypostAt(room);
+  return !!(p&&p.kind==="mat")
+}
+function waypostTrap(e){
+  if(e.dead||e.stun>0||e.fall>0||e.drill||G.over)return;
+  var room=bid[countryCell(e)],p=waypostAt(room);
+  if(!p||p.kind!=="snare"||!p.armed||!waypostInside(e,room))return;
+  p.armed=false;
+  e.stun=e.t==="brute"?1:3;e.wind=e.lunge=e.grab=0;
+  if(visE(e))FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.55,c:"158,246,198",r:1.2});
+  var msg=waypostName(p.k)+" 경계끈에 적이 걸렸어요.";
+  chronicleNote(msg);
+  if(hyp(P.x-e.x,P.y-e.y)<12){
+    waitSpeed=1;if(P.sleep)wake(msg);else toast(msg+" "+e.stun+"초 동안 움직일 수 없어요.","good")
+  }
+}
+function waypostInside(e,room){
+  var b=BL[room];
+  return !!(b&&e.x>=b.x0+1&&e.x<b.x1&&e.y>=b.y0+1&&e.y<b.y1&&bid[countryCell(e)]===room)
+}
+// Count dawns, not frames. Sleep, long waits and cave visits need no special timer.
+function waypostMorning(){return Math.floor((G.T-360)/DAYMIN)}
+function waypostWater(p){
+  return p&&p.kind==="dew"?clamp((p.sips||0)+waypostMorning()-p.morning,0,2):0
+}
+function waypostBottle(){
+  return waterCont().find(function(it){return (!it.bad||!it.c)&&(it.c||0)<IT[it.id].cap})
+}
+function waypostIssue(k,cmd){
+  var o=waypostSource(k),room=bid[k],p=waypostAt(room),plan=waypostPlans[cmd],task=plan||waypostTasks[cmd];
+  if(!o||!o.srch||!task||!waypostNear(k))return "수색한 가구 앞에 서세요.";
+  if(hiding()||G.over||P.sleep||P.grabT>0)return "지금은 작업할 수 없어요.";
+  if((G.fires||[]).some(function(f){return f.b===room}))return "불이 난 곳에서는 작업할 수 없어요.";
+  if(task.parts)return o.salvaged?"이미 자투리 재료를 거뒀어요.":"";
+  if(plan){
+    if(p)return "한 건물에는 쉼터를 한 곳만 둘 수 있어요.";
+    if(waypostAll().length>=WAYPOST_LIMIT)return "다른 쉼터를 먼저 접어 주세요."
+  }else if(!p||k!==p.k)return "쉼터가 있는 가구로 가세요.";
+  if(cmd==="reset"&&(p.kind!=="snare"||p.armed))return "다시 맬 끈이 없어요.";
+  if((cmd==="snare"||cmd==="reset")&&EN.some(function(e){return !e.dead&&waypostInside(e,room)}))return "실내에 적이 있어요.";
+  if(cmd==="drink"||cmd==="fill"){
+    if(!waypostWater(p))return "아침 6시에 이슬이 맺혀요.";
+    if(cmd==="drink"&&P.thi>=100)return "수분이 가득 찼어요.";
+    if(cmd==="fill"&&!waypostBottle())return "빈 물통이나 여유 있는 식수통이 필요해요.";
+    if(cmd==="fill"&&P.inv.reduce(function(n,it){return n+itW(it)},0)+.2>capW()*1.3+.001)return "짐을 조금 내려놓으세요."
+  }
+  return task.cost&&!fortEnough(task.cost)?"가방에 재료가 부족해요.":""
+}
+function waypostTime(cmd){
+  var plan=waypostPlans[cmd];
+  return plan?fortTime(plan.secs):waypostTasks[cmd].secs
+}
+function waypostParts(parts){
+  return Object.keys(parts).map(function(id){return IT[id].n+" "+parts[id]}).join(" · ")
+}
+function waypostJob(k,cmd){
+  if(!G||!P||P.act||lesson||inCave()||!(Object.prototype.hasOwnProperty.call(waypostPlans,cmd)||Object.prototype.hasOwnProperty.call(waypostTasks,cmd)))return;
+  var problem=waypostIssue(k,cmd);
+  if(problem)return toast(problem,"bad");
+  var actor=P,o=waypostSource(k),room=bid[k],p=waypostAt(room),plan=waypostPlans[cmd],task=plan||waypostTasks[cmd];
+  goodsClear();closePanel();standForSearch();waitSpeed=1;
+  startAct(task.n+" · 작업 중",waypostTime(cmd),function(){
+    if(actor!==P||waypostSource(k)!==o||waypostAt(room)!==p)return;
+    var issue=waypostIssue(k,cmd);
+    if(issue)return toast(issue,"bad");
+    if(task.cost)fortPay(task.cost);
+    var msg;
+    if(task.parts){
+      o.salvaged=1;
+      trailGift(Object.entries(task.parts));
+      msg=waypostParts(task.parts)+" 획득";
+      addXP("carp",1)
+    }else if(plan){
+      if(!G.ev.wayposts)G.ev.wayposts={};
+      G.ev.wayposts[room]={k:k,kind:cmd,armed:cmd==="snare",morning:waypostMorning(),sips:0};
+      msg=waypostName(k)+"에 "+plan.n+" 설치 완료";
+      chronicleNote(msg);addXP("carp",4)
+    }else if(cmd==="remove"){
+      delete G.ev.wayposts[room];
+      msg=waypostName(k)+" 쉼터를 접었어요. 보관한 짐은 그대로예요."
+    }else if(cmd==="reset"){
+      p.armed=true;msg="경계끈을 다시 맸어요."
+    }else{
+      p.sips=waypostWater(p)-1;p.morning=waypostMorning();
+      if(cmd==="fill"){
+        var bottle=waypostBottle();bottle.c=(bottle.c||0)+1;delete bottle.bad;
+        msg=IT[bottle.id].n+"에 식수 한 모금을 담았어요."
+      }else{
+        var gain=Math.min(28,100-P.thi);
+        P.thi+=gain;msg="수분 +"+Math.round(gain)
+      }
+      msg+=" · 남은 물 "+p.sips
+    }
+    WCT=CTT=HUDT=0;saveGame();toast(msg,"good")
+  },{nz:task.nz})
+}
+function waypostLabel(p){
+  return p.kind==="dew"?"식수 "+waypostWater(p)+"/2":p.kind==="snare"?p.armed?"경계 중":"끈 교체 필요":"발소리 −55%"
+}
+function waypostOffer(o,A){
+  if(!o.srch||lesson)return;
+  var k=I(o.x,o.y);
+  if(!waypostNear(k))return;
+  var p=waypostAt(bid[k]),active=p&&p.k===k;
+  if(!active&&o.salvaged&&p)return;
+  // Opening drawers or ducking into a wardrobe must stay ahead of management.
+  A.push({lb:active?"쉼터 · "+waypostLabel(p):o.salvaged?"쉼터 꾸미기":"재료 회수 · 쉼터",ic:"⌂",fn:function(){waypostOpen(k)}})
+}
+
+// The workbench and the route book share one list. Off-site cards only
+// give directions. All transactions still need a reachable, searched box.
+function waypostTab(){
+  return lesson||inCave()||hiding()?"":'<button class="camp-map wp-tab" data-a="wayposts">'+sigil("build")+'골목 쉼터 '+waypostAll().length+'/3</button>'
+}
+function waypostTargets(focus,posts){
+  var near=[],known=[],live=[],rooms=new Set();
+  function distance(k){var o=OB[oid[k]];return hyp(o.x+.5-P.x,o.y+.5-P.y)}
+  OB.forEach(function(o){
+    var k=I(o.x,o.y);
+    if(!waypostSource(k))return;
+    if(waypostNear(k))near.push(k);
+    else if((seen[k]||bid[k]===G.home||o.srch)&&!waypostAt(bid[k]))known.push(k)
+  });
+  function rank(k){return distance(k)+(OB[oid[k]].srch?0:10)}
+  near.sort(function(a,b){return rank(a)-rank(b)});
+  known.sort(function(a,b){return rank(a)-rank(b)});
+  posts.forEach(function(p){live.push(p.k)});
+  var options=Array.from(new Set(near.concat(live)));
+  if(options.indexOf(focus)<0&&known.includes(focus))options.push(focus);
+  options.forEach(function(k){rooms.add(bid[k])});
+  var count=0;
+  known.forEach(function(k){
+    if(count<4&&!rooms.has(bid[k])){options.push(k);rooms.add(bid[k]);count++}
+  });
+  return options
+}
+function waypostCard(k,cmd){
+  var plan=waypostPlans[cmd],t=plan||waypostTasks[cmd],issue=waypostIssue(k,cmd);
+  var parts=t.parts?waypostParts(t.parts):Object.keys(t.cost||{}).map(function(id){
+    return '<em'+(cnt(id)<t.cost[id]?' class="wp-low"':'')+'>'+IT[id].n+' '+cnt(id)+'/'+t.cost[id]+'</em>'
+  }).join(" · ");
+  var volume=t.nz>7?"큰 소음":t.nz<2?"조용함":"작업 소음";
+  return '<button data-a="waypostJob" data-i="'+k+'" data-k="'+cmd+'" class="wp-choice"'+(issue?' disabled':'')+'>'+
+    '<b>'+itemArt(t.icon||(cmd==="soft"?"cloth":"plank"))+t.n+'</b>'+
+    '<small'+(t.nz>7?' class="wp-low"':'')+'>'+volume+' · '+Math.round(waypostTime(cmd)*10)/10+'초</small>'+
+    (t.desc?'<span>'+t.desc+'</span>':'')+'<strong>'+parts+'</strong>'+
+    (issue&&issue!=="가방에 재료가 부족해요."&&issue!=="수색한 가구 앞에 서세요."?'<small class="wp-low">'+issue+'</small>':'')+'</button>'
+}
+// Only previously searched contents are reported. One emergency withdrawal
+// uses the ordinary timed transfer, weight limit and stack splitting.
+function waypostKit(o){
+  var meal,water,care,food=0,sips=0,wraps=0;
+  o.inv.forEach(function(it){
+    var d=IT[it.id];
+    if(d.c==="f"&&!d.raw&&d.h>=15&&!spoiled(it)){
+      food+=it.n||1;
+      if(!meal||(it.sp||Infinity)<(meal.sp||Infinity))meal=it
+    }else if(d.c==="d"&&!it.bad&&it.c>0){
+      sips+=it.c;if(!water||water.c<it.c)water=it
+    }else if(d.c==="h"&&d.stop){
+      wraps+=it.n||1;if(!care||d.heal>IT[care.id].heal)care=it
+    }
+  });
+  return {food:food,sips:sips,wraps:wraps,items:[care,water,meal].filter(Boolean)}
+}
+function waypostStore(o,k,here){
+  var kit=waypostKit(o);
+  var h='<div class="wp-stock"><b>비상 물자</b><span>'+itemArt("bread")+'식사 '+kit.food+'끼'+'</span><span>'+itemArt("skin")+'식수 '+kit.sips+'</span><span>'+itemArt("bandage")+'지혈제 '+kit.wraps+'</span></div>';
+  if(here){
+    var plan=lootPlan(kit.items,true);
+    h+='<div class="wp-actions"><button data-a="waypostBox" class="wp-link" data-i="'+k+'">짐 넣기 · 꺼내기</button>';
+    if(kit.items.length)h+='<button data-a="waypostKit" class="wp-action" data-i="'+k+'"'+(plan.left?' disabled':'')+'>'+
+      (plan.left?"짐을 덜어 주세요":kit.items.map(function(it){return IT[it.id].n}).join(" · ")+" 하나씩 챙기기")+'</button>';
+    h+='</div>'
+  }
+  return h
+}
+// Floor sketch drawn from the known tiles of the selected building.
+// Never reveal unsearched contents or the location of an unseen enemy.
+function waypostSketch(k){
+  var b=BL[bid[k]],cv=$s("wpPlan"),q=cv.getContext("2d"),w=cv.width,h=cv.height;
+  var cols=b.x1-b.x0+1,rows=b.y1-b.y0+1,z=Math.min((w-20)/cols,(h-16)/rows);
+  q.translate((w-cols*z)/2,(h-rows*z)/2);q.scale(z,z);
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    var i=I(x,y),t=st[i],o=OB[oid[i]],known=!!seen[i]||i===k||bid[k]===G.home;
+    q.save();q.translate(x-b.x0+.5,y-b.y0+.5);
+    q.fillStyle=!known?"#172522":t===WALL||t===TWALL?"#796c52":isDoorish(t)?"#99794b":"#36453e";
+    q.fillRect(-.47,-.47,.94,.94);
+    if(known){
+      if(isDoorish(t)){
+        q.fillStyle=t===WIN||t===WINB?"#afddf6":"#f7cc74";
+        if(x===b.x0||x===b.x1)q.fillRect(-.1,-.5,.2,1);else q.fillRect(-.5,-.1,1,.2)
+      }else if(t===FURN){
+        q.fillStyle=hidePlace(o)?"#a8d4bf":"#7b887c";q.fillRect(-.32,-.32,.64,.64)
+      }
+      if(i===k){
+        q.strokeStyle="#ffdd96";q.lineWidth=.1;
+        q.strokeRect(-.39,-.39,.78,.78);q.fillStyle="#ffdd96";q.fillRect(-.17,-.17,.34,.34)
+      }else if(i===countryCell(P)){q.fillStyle="#70ffff";q.beginPath();q.arc(0,0,.3,0,2*Math.PI);q.fill()}
+    }
+    q.restore()
+  }
+}
+function waypostPanel(k,posts,confirm){
+  var o=waypostSource(k),p=waypostAt(bid[k]),here=waypostNear(k),active=p&&p.k===k;
+  var h='<h3>'+waypostName(k)+' · '+furnishingName(o)+'</h3>';
+  function cmd(id,label){
+    var issue=waypostIssue(k,id);
+    return '<button class="wp-action" data-a="waypostJob" data-k="'+id+'" data-i="'+k+'"'+(issue?' disabled':'')+'>'+label+'</button>'
+  }
+  if(active){
+    var info=waypostPlans[p.kind];
+    h+='<div class="wp-current"><b>'+itemArt(info.icon)+info.n+'</b><strong>'+waypostLabel(p)+'</strong></div><p>'+info.desc+'</p>'
+  }
+  if(!here){
+    h+='<button class="wp-action" data-a="waypostPin" data-i="'+k+'">'+sigil("map")+'이곳으로 길 안내</button>';
+    if(active)return h+waypostStore(o,k,false)
+  }
+  if(!o.srch){
+    h+='<p>실내의 궤나 찬장을 수색하면 자투리 재료를 얻고 쉼터를 꾸밀 수 있어요.</p>';
+    if(here)h+='<button class="wp-action" data-a="waypostSearch" data-i="'+k+'">'+(o.inv.length?"조용히 수색하기":"빈 가구 확인하기")+'</button>'
+  }
+  if(here&&active){
+    if(p.kind==="dew"){
+      var bottle=waypostBottle();
+      h+='<div class="wp-actions">'+cmd("drink","한 모금 · 수분 +28")+cmd("fill",bottle?IT[bottle.id].n+"에 담기":"빈 물통 필요")+'</div>';
+      if(waypostWater(p)&&bottle&&waypostIssue(k,"fill"))h+='<p>'+waypostIssue(k,"fill")+'</p>'
+    }
+    if(p.kind==="snare"&&!p.armed){
+      h+=cmd("reset","다시 매기 · 베 조각 "+cnt("cloth")+"/1");
+      if(waypostIssue(k,"reset"))h+='<p>'+waypostIssue(k,"reset")+'</p>'
+    }
+    if(confirm){
+      return h+'<p class="wp-low">설치 재료와 남은 식수는 사라져요. 가구와 안에 넣어 둔 물건은 남아요.</p>'+
+        '<div class="wp-actions">'+cmd("remove","쉼터 접기 · 2.6초")+'<button class="wp-link" data-a="wayposts" data-i="'+k+'">취소</button></div>'
+    }
+    h+=waypostStore(o,k,true);
+    h+='<button class="wp-link" data-a="waypostFold" data-i="'+k+'">쉼터 접기 ›</button>'
+  }
+  if(here&&o.srch&&!o.salvaged){
+    h+='<h4>재료 회수 <small>한 번만 선택 · 가구와 짐은 그대로</small></h4><div class="wp-options wp-two">'+
+      waypostCard(k,"soft")+waypostCard(k,"hard")+'</div>'
+  }
+  if(p&&!active)h+='<button class="wp-link" data-a="wayposts" data-i="'+p.k+'">이 건물의 '+waypostPlans[p.kind].n+' 관리 ›</button>';
+  if(!p){
+    if(posts.length>=WAYPOST_LIMIT)h+='<p>쉼터가 세 곳이에요. 다른 곳을 먼저 접어 주세요.</p>';
+    else{
+      h+='<h4>쉼터 꾸미기 <small>'+(here&&o.srch?"건물당 한 곳 · 보유 / 필요":"가구 앞에서 수색 후 설치")+'</small></h4>'+
+        '<div class="wp-options">'+Object.keys(waypostPlans).map(function(id){return waypostCard(k,id)}).join("")+'</div>'
+    }
+  }
+  return h
+}
+function waypostOpen(focus,confirm){
+  if(lesson||!P||!G||G.over||P.sleep||inCave()||hiding())return;
+  if(P.act)return toast("지금 하는 일을 먼저 마치세요.");
+  var posts=waypostAll(),options=waypostTargets(focus,posts);
+  if(!options.includes(focus))focus=options[0];
+  var list=options.map(function(k){
+    var o=waypostSource(k),p=waypostAt(bid[k]),installed=p&&p.k===k;
+    var detail=installed?waypostPlans[p.kind].n+" · "+waypostLabel(p):furnishingName(o)+" · "+(!o.srch?"미수색":o.salvaged?"재료 회수함":"재료 있음");
+    return '<button class="wp-row" data-a="wayposts" data-i="'+k+'" aria-pressed="'+(k===focus)+'"><b>'+(installed?'◆ ':'')+waypostName(k)+'</b><em>'+
+      (waypostNear(k)?"바로 앞":Math.ceil(hyp(o.x+.5-P.x,o.y+.5-P.y))+" m")+'</em><small>'+detail+'</small></button>'
+  }).join("");
+  var sketch=focus==null?"":'<figure><canvas id="wpPlan" width="306" height="176" aria-label="살펴본 실내 배치"></canvas>'+
+      '<figcaption><span>▣ 선택한 가구</span><span>■ 숨는 곳</span></figcaption></figure>';
+  var panel=focus==null?'<p>집 안에서 궤나 찬장을 찾아 수색하세요.</p>':waypostPanel(focus,posts,confirm);
+  goodsClear();
+  layer("wayposts",'<div class="win wp-win"><div class="wh"><b>'+sigil("build")+'골목 쉼터　'+posts.length+' / '+WAYPOST_LIMIT+'</b>'+
+    '<button data-a="map" class="wp-map">'+sigil("map")+'성읍 지도</button><button data-a="close" class="x" aria-label="닫기">'+ico("close")+'</button></div>'+
+    '<div class="wp-grid"><nav class="svscroll">'+list+sketch+'</nav><section class="svscroll">'+panel+'</section></div></div>');
+  if(focus!=null)waypostSketch(focus);
+  var current=$s("svpan").querySelector('.wp-row[aria-pressed="true"]');
+  if(current)current.parentNode.scrollTop=Math.max(0,current.offsetTop-current.parentNode.clientHeight+current.offsetHeight)
+}
+function waypostAct(a,i,cmd){
+  if(a==="wayposts")return waypostOpen(i==null?null:+i);
+  var k=+i,o=waypostSource(k);
+  if(PANEL!=="wayposts"||!o)return;
+  if((a==="waypostKit"||a==="waypostBox")&&waypostNear(k)&&o.srch){
+    if(a==="waypostBox")return openInv(o);
+    var kit=waypostKit(o);
+    if(!kit.items.length||lootPlan(kit.items,true).left)return;
+    closePanel();return lootMove(o,kit.items,true,false)
+  }
+  if(a==="waypostFold")return waypostOpen(k,true);
+  if(a==="waypostJob")return waypostJob(k,cmd);
+  if(a==="waypostSearch"&&waypostNear(k)){
+    if(!o.inv.length){o.srch=1;waypostOpen(k);return}
+    closePanel();return lootSearch(o,true)
+  }
+  if(a==="waypostPin"){
+    var p=waypostAt(bid[k]);
+    openMap();pinTo(o.x+.5,o.y+.5,waypostName(k)+" · "+(p&&p.k===k?waypostPlans[p.kind].n:furnishingName(o)))
+  }
+}
+function waypostMark(q,x,y,r,p){
+  var c=p.kind==="dew"?"#96dcff":p.kind==="snare"?p.armed?"#ffd398":"#fb9e89":"#94eaca";
+  q.save();q.translate(x,y);q.scale(r/10,r/10);q.strokeStyle=c;q.lineWidth=1.6;q.lineJoin="round";q.lineCap="round";
+  q.beginPath();q.moveTo(0,-10);q.lineTo(9,-3);q.lineTo(9,8);q.lineTo(-9,8);q.lineTo(-9,-3);q.closePath();
+  q.fillStyle="#0f2021";q.fill();q.stroke();
+  q.beginPath();
+  if(p.kind==="dew"){
+    q.moveTo(0,-5);q.bezierCurveTo(-11,8,11,8,0,-5);
+    if(waypostWater(p)){q.fillStyle=c;q.fill()}
+  }else if(p.kind==="snare"){
+    q.moveTo(-4,-3);q.lineTo(4,5);
+    if(p.armed){q.moveTo(4,-3);q.lineTo(-4,5)}
+  }else{
+    for(var y0=-2;y0<=4;y0+=3){q.moveTo(-4,y0);q.lineTo(4,y0)}
+  }
+  q.stroke();q.restore()
+}
+function waypostBadge(first){
+  if(!G.ev.wayposts||PANEL||P.sleep||G.over||hiding()||goods||P.act||fightFocused()||hordeAiming())return;
+  var p=waypostAt(bid[countryCell(P)]);
+  if(!p||VIS[p.k]!==VST)return;
+  var o=OB[oid[p.k]],x=o.x+.5,y=o.y+.5,r=clamp(CH*.025,9,15);
+  if(first){
+    var loc=fpProject(x,y,closet(o)?1.86:1.16);
+    if(!loc||loc.x<r||loc.x>CW-r||loc.y<r||loc.y>CH-r||loc.d>fpDepth[loc.x|0]+.2)return;
+    waypostMark(cx,loc.x,loc.y,r,p)
+  }else waypostMark(cx,sx(x,y),sy(x,y)-(closet(o)?40:20)*Z-r,r,p)
 }
 
 /* Rain behind wood with a slow string vigil. Gusts and a loose shutter
@@ -12194,7 +13255,7 @@ function bindPull(){
 }
 /* The field HUD uses the same simple line icons at every zoom level. */
 function fieldCue(c){
-  var text=c.lb, icon=c.ic==="eye"?"peek":c.hide?"ear":/포도/.test(text)?"bread":/어린양/.test(text)?"heart":/봉화/.test(text)?"sun":/증언|필사/.test(text)?"book":/귀 기울이기|듣기/.test(text)?"ear":/물고기 표식|뒤지기|줍기|유품|열기 ·|수색/.test(text)?"pack":
+  var text=c.lb, icon=c.ic==="⌂"?"build":c.ic==="eye"?"peek":c.hide?"ear":/포도/.test(text)?"bread":/어린양/.test(text)?"heart":/봉화/.test(text)?"sun":/증언|필사/.test(text)?"book":/귀 기울이기|듣기/.test(text)?"ear":/물고기 표식|뒤지기|줍기|유품|열기 ·|수색/.test(text)?"pack":
     /대화|탈리아|돌보기|치료/.test(text)?"heart":/움막|집|바리케이드|건축|창문/.test(text)?"build":
     /물|빗물/.test(text)?"drop":/요리|보리|따기/.test(text)?"bread":/잠자기/.test(text)?"moon":
     /넘기|이동/.test(text)?"foot":/만들|부수|깨기|나무 베기|수리/.test(text)?"hammer":"hand";
@@ -14564,7 +15625,7 @@ function countryPlan(seed){
 
 /* The two old avenues continue beyond the walls. The country roads, shorelines
    and groves have their own seed stream, independent of chest contents. */
-function makeCountry(seed){
+function makeCountry(seed,halls){
   var rnd=mulberry(seed^0x5bd1e995),reserve=new Uint8Array(NT),shoot=rnd()*6.28;
   var plan=countryPlan(seed),pathR=mulberry(seed^0x373ddd19),supply=mulberry(seed^0x56ff8409);
   function shift(n){return Math.floor(pathR()*(n*2+1))-n}
@@ -14615,6 +15676,8 @@ function makeCountry(seed){
       }
     }
   }
+  // Keep the east path past the shepherd's house connected to the vineyard.
+  if(halls)road([[101,17],[97,17],[97,13],[97,26],[100,26]],1.12);
   var drift=shift(3),by=plan.bridgeY;
   road([[96,47.5],[103,47.5],[110,48.5+drift],[120,47],[132,47],[139,43],[138,33],[131,24+shift(4)],[128,15],[120,11],[107,10],[101,17],[100,28],[106,38],[110,48+drift]],1.52);
   // In a flooded marsh the old direct trail is cut. One of the two banks
@@ -15991,6 +17054,7 @@ function raidHeard(e,w,target,strength){
 function raidAisle(w,t,spot,ev){
   var near=spot.cell,echo=t.echo&&t.echo.until>G.T?t.echo.k:null;
   var open=[near],depth=[0],best=-Infinity,choice=null;
+  var building=w.BL[spot.building],firstRoom=houseRoomAt(building,near%MW,(near/MW)|0);
   var offset=(ev.seed^near)&3;
   for(var j=0;j<open.length;j++){
     var u=open[j],d=depth[j];
@@ -16001,6 +17065,12 @@ function raidAisle(w,t,spot,ev){
       if(w.st[k]===DOORO||w.st[k]===DOORB)continue;
       open.push(k);depth.push(d+1);
       var score=echo==null?-Math.abs(d-2):-hyp(k%MW-echo%MW,(k/MW|0)-(echo/MW|0));
+      // Check an adjoining room through an open arch, but never ignore
+      // a sound or see through a partition.
+      if(firstRoom&&echo==null){
+        var next=houseRoomAt(building,k%MW,(k/MW)|0);
+        if(next&&next!==firstRoom)score+=1.5
+      }
       if(score>best){choice=k;best=score}
     }
   }
@@ -17060,7 +18130,8 @@ function goodsHud(){
   }
   bar.hidden=false;bar.parentNode.classList.add("browsing");
   bar.innerHTML='<div class="haul-title"><i aria-hidden="true"></i><b>수색 결과</b><span class="haul-hint">'+escH(hint)+'</span>'+
-    '<small>실시간</small><button data-a="goodsHide" aria-label="수색 창 닫기">'+ico("close")+'</button></div>'+
+    '<small>실시간</small>'+(floor||!waypostNear(I(o.x,o.y))?'':'<button class="wp-loot" data-a="wayposts" data-i="'+I(o.x,o.y)+'"'+(busy?' disabled':'')+'>'+(o.salvaged?'쉼터':'재료 회수 · 쉼터')+'</button>')+
+    '<button data-a="goodsHide" aria-label="수색 창 닫기">'+ico("close")+'</button></div>'+
     '<div class="haul-panes"><section><div class="haul-head">'+sigil("pack")+'<b>내 가방</b><span'+(weight>limit?' class="unsafe"':'')+'>무게 '+weight+' / '+limit+'</span>'+
     '<i style="width:'+clamp(weight/limit*100,0,100)+'%"></i></div>'+list(P.inv,true)+
     '<button class="haul-foot" data-a="bag"'+(busy?' disabled':'')+'>가방 정리 <kbd>I</kbd></button></section>'+
@@ -18013,7 +19084,13 @@ function pursuitHud(){
   else if(tracking){c="cool";title="따돌리는 중";sub="남은 시간 "+(Math.ceil(time*10)/10).toFixed(1)+"초"}
   else if(notice>.06){c="y";title="눈치채는 중";sub="의심 "+Math.floor(notice*100)+"%"}
   else if(TM<pursuitUntil){c="cool";title="따돌렸어요";sub=probe?"근처 수색 중":"추격 종료"}
-  else if(probe){c="y";title="주변 수색 중";sub="조용히 이동"}
+  else if(probe){c="y";title="주변 수색 중";sub=P.grassLeft>0?"살금 이동 중":"조용히 이동"}
+  else if(P.grassLeft>0){
+    var patch=grassAt(I(P.x|0,P.y|0));
+    c="cool";title=patch?"풀숲 은신":"살금 이동";
+    sub=patch?(P.grassLeft>=GRASS_SPAN?"가까이선 보여요":"멈추면 충전"):"은신 "+grassSeconds()
+  }
+  else if(P.grassStill>0){c="cool";title="숨죽이기";sub="잠깐 멈춰요"}
   else{c="g";title="숨어 있음";sub=P.sneak?"살금살금":P.running?"달리면 들려요":"걷는 중";priority=false}
   var el=$s("svstl");if(!el)return;
   el.dataset.tracking=priority?"1":"";
@@ -18520,7 +19597,7 @@ function enterHide(o){
   if(hideWitness())return toast("적이 보고 있어요. 시야를 먼저 끊으세요.","bad");
   var actor=P,k=I(o.x,o.y),bed=o.t==="bed";
   resetControls();P.fa=Math.atan2(o.y+.5-P.y,o.x+.5-P.x);
-  startAct(bed?"침대 밑으로 들어가는 중":"옷장 문을 닫는 중",bed?.52:.42,function(){
+  startAct(bed?"침대 밑으로 들어가는 중":"옷장 문을 닫는 중",(bed?.52:.42)*(waypostMat(bid[k])?.5:1),function(){
     if(actor!==P||!hideReach(o)||P.grabT>0||G.over)return;
     if(hideWitness())return toast("눈이 마주쳤어요. 먼저 몸을 가리세요.","bad");
     resetControls();P.bub=null;P.run=P.lampOn=false;P.sneak=true;
@@ -19763,9 +20840,9 @@ function fpDraw(){
     cx.save();
     try{
       fpKick();fpWorld();strikeInWorld();fpCues();civilianSpeech(true);fpFrames();
-      if(!hiding())drawStepWaves(true)
+      if(!hiding()){grassDraw(true);drawStepWaves(true)}
     }finally{cx.restore()}
-    fpHands();
+    waypostBadge(true);fpHands();
     if(hiding())drawStepWaves(true);
     if(!hiding()){fpCombat();fpField();lureView();lureFeedback(true)}
     fpEdges()
@@ -26087,6 +27164,7 @@ function fpSunlight(r,co,si,f,hz){
 function fpPlanes(r,co,si,f,hz){
   var w=r.w,h=r.h,data=r.main.data,cave=fpAir.cave,daylight=fpAir.day;
   var left=r.top,right=r.bottom,atlas=fpAtlas;
+  var inlays=cave?null:houseFloors.build(),inlay;
   var under=P.haven&&P.haven.kind==="bed";
   // A scanline usually crosses dozens of pixels of the same floor tile.
   // Cache only data constant for that tile. Texture, light interpolation,
@@ -26114,6 +27192,7 @@ function fpPlanes(r,co,si,f,hz){
       var tx=px|0,ty=py|0,k=ty*MW+tx;
       if(k!==tile){
         tile=k;building=bid[k];interior=building>=0;
+        inlay=!ceil&&inlays&&interior&&!BL[building].burnt&&inlays[k];
         if(!sky||interior){
           light=visionLight[k];lightX=0;s=st[k];floor=fl[k];crop=null;
           shadow=!ceil&&ground[k];
@@ -26192,6 +27271,10 @@ function fpPlanes(r,co,si,f,hz){
       }
       if(shadow)intensity*=fpFurniture.shadow(shadow,px,py);
       var p=tex[v*320+u];
+      if(inlay&&tex===base){
+        var ix=(px-inlay.x)*inlay.sx,iy=(py-inlay.y)*inlay.sy;
+        if(ix>=0&&iy>=0&&ix<256&&iy<256)p=inlay.sw.pixels[((iy|0)<<8)+(ix|0)]||p
+      }
       if(plant)intensity*=(plant.water&&!plant.dead?.53:.76)*(Math.abs(fy*3%1-.5)>.42?.82:1);
       if(sparkle>0)p=fpRGB((p&255)+220*sparkle,(p>>8&255)+164*sparkle,(p>>16&255)+126*sparkle);
       data[j]=fpSurface(p,Math.min(1.22,intensity+fireGain*warm),warm,fog,exposure)
