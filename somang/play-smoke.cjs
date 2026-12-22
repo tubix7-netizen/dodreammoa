@@ -61,6 +61,13 @@ function guard(level,seed,steer=Guard.pilot,pace=.35,dt=1/30){
   // The same deal is the same battle; another deal is another one.
   assert.deepEqual(guard(9,3).waves,guard(9,3).waves);assert.notDeepEqual(guard(9,3).waves,guard(9,4).waves);
 }
+// Every toy of the gate game lies inside its sheet, and every attack has its box and its badge.
+{
+  const size=n=>{const b=fs.readFileSync(path.join(__dirname,'art','gate-'+n+'.webp'));assert.equal(b.toString('latin1',8,12),'WEBP');const k=b.toString('latin1',12,16);assert.equal(k,'VP8X');return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)]},seen={};
+  for(const [n,[s,x,y,w,h,f]] of Object.entries(Guard.ART)){const [W,H]=seen[s]??=size(s);assert(f>=1&&x>=0&&y>=0&&x+w*f<=W&&y+h<=H,'toy '+n)}
+  for(const a of Object.keys(Guard.ARMS))assert(Guard.ART['box-'+a]&&Guard.ART['icon-'+a],'box and badge of '+a);
+  for(let k=0;k<8;k++)assert.equal(Guard.ART['pal'+k][5],4);for(const k of ['foe0','foe1','foe2','foe3','foe4','run','bomb','gold','shield','giant','king'])assert.equal(Guard.ART[k][5],4,k)
+}
 assert.equal(Guard.after(7,'×',99),693);assert.equal(Guard.after(3,'+',-9),1);assert.equal(Guard.after(9,'÷',2),5);
 // A wheel door slows down on its way and shows one of its own faces.
 {const o={list:[{v:1},{v:2},{v:3}],ph:1.4,z:9};let last=null,near=0,far=0;for(;o.z>0;o.z-=.02){const f=Guard.face(o);assert(o.list.includes(f));if(last&&f!==last)o.z>5?far++:near++;last=f}assert(far>near*1.5);assert.equal(Guard.face({...o,z:0}).v,2)}

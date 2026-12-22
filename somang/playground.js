@@ -178,10 +178,10 @@ globalThis.HavenPlay=(()=>{
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),c=view.getContext('2d');
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair};
-   let game=null,kind='',level=1,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0;
+   let game=null,kind='',level=1,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=2,pace=[0,0,0];
    const open=()=>!root.hidden;
    function fit(){
-     const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(2,devicePixelRatio||1);
+     const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(fine,devicePixelRatio||1);
      view.width=Math.round(w*dpr);view.height=Math.round(h*dpr)
    }
    const host={
@@ -200,6 +200,15 @@ globalThis.HavenPlay=(()=>{
      let dt=Math.min(.05,(t-last)/1000||0);last=t;
      if(!game||document.hidden||$('sheet').open)return;
      if(hold>0){hold-=dt;dt*=.12}
+     // A phone that cannot keep up gets a slightly coarser picture, never a slower game.
+     if(pace&&dt<.05){
+       pace[0]+=dt;if(++pace[1]>=60){
+         const now=pace[0]/pace[1],was=pace[2];pace=[0,0,now];
+         // It did not help: the phone holds its own pace (saving power), so be sharp again.
+         if(was&&fine<2&&now>was*.9){if(now>.024){fine=2;fit()}pace=null}
+         else if(now>.024&&dpr>1){fine=Math.max(1,dpr-.35);fit()}else pace[2]=0
+       }
+     }
      game.tick(dt,stick,w,h);
      shake=Math.max(0,shake-dt*26);flash=Math.max(0,flash-dt*2.4);
      c.setTransform(dpr,0,0,dpr,0,0);
@@ -301,6 +310,8 @@ globalThis.HavenPlay=(()=>{
 
    // The hall: one big ticket per game, stars, and the chest they fill.
    function hub(note=''){
+     // The toys of the gate game are fetched while the player looks around here.
+     globalThis.PlayGuard?.warm?.();
      const b=box(S),sum=total(S),wait=chests(S),part=wait?STEP:sum%STEP;
      const cards=KINDS.filter(k=>k!=='fair'||shops().length).map(k=>{
        const g=GAMES[k],lv=next(S,k),got=b.stars[k].reduce((a,n)=>a+n,0);

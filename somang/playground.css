@@ -21,10 +21,10 @@
 .plNeed i{flex:1;height:.6em;border-radius:.4em;background:#ead7b1}.plNeed i.on{background:linear-gradient(#ffcf6a,#ff9130)}
 /* The gate game keeps to one row: the attack in hand and how far the battle is. */
 #play[data-game=road] #playHud{grid-template-columns:auto auto 1fr}[data-game=road] .plName b{display:none}[data-game=road] .plName{padding:.4em .8em}[data-game=road] .plInfo{grid-column:3;flex-wrap:nowrap}
-[data-game=road] .plFire{flex:1 1 7em;max-width:13em;min-width:0;padding:0 .5em 0 2.3em;overflow:visible}[data-game=road] .plFire>i{background:linear-gradient(#7fd2ff,#2f8ff0)}
+[data-game=road] .plFire{flex:1 1 7em;max-width:13em;min-width:0;padding:0 .5em 0 2.55em;margin-left:.2em;overflow:visible}[data-game=road] .plFire>i{background:linear-gradient(#7fd2ff,#2f8ff0)}
 [data-game=road] .plFire img{position:absolute;left:-.2em;top:50%;width:2.6em;height:2.6em;translate:0 -50%}[data-game=road] .plFire>b{white-space:nowrap;font-size:.92em;text-shadow:0 0 .2em #1d2350,0 .06em .1em #1d2350}
 .plFire>u{position:relative;margin-left:auto;text-decoration:none;color:#ffe14a;text-shadow:0 0 .2em #1d2350,0 .06em .1em #1d2350}
-[data-game=road] .plNeed{flex:0 1 5.4em;height:1.5em!important;padding:0 .5em!important}.plNeed i.now{background:#ff9130;animation:plLow .5s ease-in-out infinite alternate}
+[data-game=road] .plNeed{flex:0 1 4.6em;height:1.5em!important;padding:0 .5em!important}.plNeed i.now{background:#ff9130;animation:plLow .5s ease-in-out infinite alternate}
 .plHearts i{font-style:normal;font-size:1.25em;color:#e4d3bb;transition:color .2s,scale .2s}.plHearts i.on{color:#ff5f86;scale:1.08}
 .plUndo{margin-left:auto;background:linear-gradient(#8fd3ff,#3f97df)!important;color:#fff!important}.plUndo:disabled{opacity:.5}
 .plUndo.ping{animation:plPing .7s ease-in-out infinite}
