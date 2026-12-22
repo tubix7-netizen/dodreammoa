@@ -41,6 +41,23 @@
  // The village keeps one story button and one current job. Side trips
  // are reached through the satchel, which grows as the player explores.
  const can=key=>SomangPace.can(S,key);
+ // Small daily jobs (ledger.js). A finished one is worth a cheer.
+ let wild=null;
+ function count(key,n){
+   if(!HavenLedger.count(S,can,key,n))return;
+   setTimeout(()=>{if(!$('village').hidden)toast('일거리를 마쳤어요 · '+HavenLedger.JOBS[key].text+' · 장부에서 금화를 받아요!',3000)},900);
+   paintChip()
+ }
+ function paintChip(){
+   const b=$('greenChip'),open=can('work')||can('build');b.hidden=!open;if(!open)return;
+   const pct=HavenWild.percent(S),n=HavenLedger.ready(S,can).length;
+   b.innerHTML='<i style="--p:'+pct+'%"></i><span>마을 초록 <b>'+pct+'%</b></span>'+(n?'<em>'+n+'</em>':'');
+   b.setAttribute('aria-label','마을 장부 열기 · 초록 '+pct+'퍼센트'+(n?' · 받을 금화 '+n+'개':''))
+ }
+ function ledgerSheet(note=''){
+   const rate={};S.places.forEach(p=>{for(const [k,v] of Object.entries(rateOf(p)))rate[k]=(rate[k]||0)+v});
+   sheet(HavenLedger.sheet(S,{can,img,gem:resGem,rate,life:life(),levels:LEVELS,till:market.inTills()},note))
+ }
  const gates={fair:'fair',friends:'friends',concert:'concert',blueprints:'plans',
    garden:'garden',market:'market',journey:'classic',postbook:'album',folk:'folk',drum:'drum'};
  function openSatchel(){
@@ -54,9 +71,10 @@
      ['classic','deco11','도전 퍼즐','세 갈래의 별길','journey'],
      ['fair','festival1','소망별 축제','단짝과 놀러 가기'],
      ['plans','landmark1','건물 뽑기','하늘 마을 도면','blueprints'],
+     ['ledger','guide1','마을 장부','초록 '+HavenWild.percent(S)+'% · 오늘의 일거리'],
      ['grow','deco4','마을 키우기','가게와 퍼즐 도우미 · 금화 '+(S.market?.coins||0)]
    ];
-   const buttons=entries.filter(entry=>entry[0]==='journal'||can(entry[0]==='grow'?'work':entry[0])).map(([key,pic,title,sub,a])=>
+   const buttons=entries.filter(entry=>entry[0]==='journal'||can(['grow','ledger'].includes(entry[0])?'work':entry[0])).map(([key,pic,title,sub,a])=>
      '<button data-act="'+(a||key)+'"'+(key==='album'?' data-i="0"':'')+'>'+img(pic)+
      '<span><b>'+title+'</b><small>'+sub+'</small></span></button>');
    if(!buttons.length)return;
@@ -321,7 +339,8 @@
    const at=chosen&&chosen.big!==isDecor(id)&&chosen.lv<=S.level&&!S.places[lot]?lot:freePlace(!isDecor(id));
    if(at<0){toast(isDecor(id)?'장식 자리가 다 찼어요 · 마을이 자라면 자리가 늘어요':'빈 땅이 없어요 · 마을이 자라면 땅이 넓어져요');return false}
    if(!canPay(b.cost[0])){toast(subject(resName(lacking(b.cost[0])))+' 모자라요');return false}
-   pay(b.cost[0]);S.places[at]={b:id,lv:1,t:Date.now()};
+   pay(b.cost[0]);S.places[at]={b:id,lv:1,t:Date.now()};count('raise');
+   VillageFX.grow?.(PLACES[at].x,PLACES[at].y,1.5);
    if(forTask){sound('build');return true}
    save();sound('build');closeSheet();
    render();pop(at);
@@ -336,7 +355,7 @@
    const cost=b.cost[lv];
    if(!canPay(cost)){toast(subject(resName(lacking(cost)))+' 모자라요');return}
    harvestOne(i);
-   pay(cost);p.lv=lv+1;save();sound('build');closeSheet();render();pop(i);
+   pay(cost);p.lv=lv+1;count('raise');VillageFX.grow?.(PLACES[i].x,PLACES[i].y,1.3);save();sound('build');closeSheet();render();pop(i);
    toast(subject(b.name)+' '+p.lv+'단계로 자랐어요!');
    advance();render();
  }
@@ -366,7 +385,8 @@
    hero?.cheer();hero?.say('아멘!',2200);sound('win');celebrate(innerWidth/2,innerHeight*.35,180);
    const opened=Object.keys(BUILD).filter(id=>BUILD[id].level===to&&!BUILD[id].guide).map(id=>BUILD[id].name);
    const land=PLACES.filter(p=>p.lv===to).length;
-   const extra=(opened.length?'<p class="opened">새로 지을 수 있어요: <b>'+opened.join(', ')+'</b></p>':'')+(land?'<p class="opened">땅이 넓어졌어요: 빈터 '+land+'곳</p>':'');
+   const back=HavenWild.returning(to);
+   const extra=(back?'<p class="opened">초록이 번져서 떠났던 이웃집 <b>'+back+'채</b>에 다시 불이 켜졌어요!</p>':'')+(opened.length?'<p class="opened">새로 지을 수 있어요: <b>'+opened.join(', ')+'</b></p>':'')+(land?'<p class="opened">땅이 넓어졌어요: 빈터 '+land+'곳</p>':'');
    sheet('<div class="levelUp"><small>마을 단계 '+to+'</small><h2 id="sheetTitle">'+LEVELS[to-1].name+'</h2>'+
      '<div class="say">'+img('guide0','face')+'<p>'+(STORY.levels[to-1]||'')+'</p></div>'+extra+
      '<button class="big green" data-act="closeLevel">좋아요!</button></div>');
@@ -456,6 +476,7 @@
    scenery.paint(can('fair')?fair.view():null);
    TownLife.paint(S);
    TownCrowd.paint(S);
+   wild?.paint();paintChip();
    villageFocus();
    // harvest button
    const all={};S.places.forEach(p=>{if(p)for(const [k,v] of Object.entries(ready(p)))all[k]=(all[k]||0)+v});
@@ -707,6 +728,8 @@
      '<p>'+img('festival1')+'<b>별똥별 소풍</b> · 열기구로 별을 모아 별자리를 이어요. 소풍 선물은 마을로 배달돼요.</p>'+
      '<p>'+img('drum')+'<b>불꽃북</b> · 조각을 맞추면 한 칸, 연쇄나 특수 조각까지 터지면 최대 세 칸씩 차요. 8칸을 채운 뒤 북을 누르고 세 곳을 찍으면 손길을 쓰지 않고 십자 모양으로 터져요.</p>'+
      '<p>'+img('goods0')+'<b>장터</b> · 가게에서 만든 상품을 진열하면 이웃이 사 가요. 주문에 쓸 상품은 보관하세요. 가게 옆에 주인집이나 장식을 놓으면 판매 금액이 올라요.</p>'+
+     '<p>'+img(resGem('water'))+'<b>황무지 가꾸기</b> · 돌무더기, 그루터기, 가시덤불, 갈라진 밭, 부서진 수레를 누르면 드림이가 걸어가 물 2개로 가꿔요. 재료를 얻고 그 자리는 꽃밭이나 쉼터로 바뀌어요. 마을 단계가 오르거나 가까이에 초록이 생기면 무너진 이웃집도 되살아나요.</p>'+
+     '<p>'+img('guide1')+'<b>마을 장부</b> · 마을이 얼마나 초록이 됐는지, 한 시간에 얼마나 버는지 볼 수 있어요. 날마다 일거리 세 가지를 마치면 금화를 받아요.</p>'+
      '<p>'+img('grove1')+'<b>짓기</b> · 재료로 우물, 나무, 가게, 장식을 지어요. 지은 건물은 매시간 재료를 모아 줘요. 건물을 누르면 거두거나 키울 수 있어요.</p>'+
      '<p>'+img('buddy0')+'<b>나그네</b> · 마을 어귀에 지친 동물이 찾아와요. 먹을 것과 집을 마련해 주면 이웃이 되고, 새 가게를 열 수 있어요.</p>'+
      '<p>'+img('tile2')+'<b>생기</b> · 건물과 이웃이 늘면 생기가 올라 땅이 푸르러지고 새 땅이 열려요. 열 번째 단계는 천국 같은 마을이에요.</p>'+
@@ -795,6 +818,7 @@
      }
      if(earned>=24||result?.won)market.newDay();
      if(n>0){S.stats.works++;S.stats.gathered+=n}
+     if(earned>=12||result?.won)count('puzzle');
      const encore=can("concert")&&concert.encore(result);
      const message=can("thread")&&StarThread.collect(S,result,site.res,resName);
      save();
@@ -896,6 +920,12 @@
      case 'help':helpSheet();break;
      case 'story':talk(STORY.opening,()=>render(),'시작하기');break;
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
+     case 'wild':wild?.work(i);break;
+     case 'ledger':ledgerSheet();break;
+     case 'jobClaim':{
+       const n=HavenLedger.claim(S,can,b.dataset.key);if(!n)break;
+       save();sound('win');celebrate(innerWidth/2,innerHeight*.35,90);render();ledgerSheet('금화 +'+n+'! 모두 '+S.market.coins);break
+     }
      case 'grow':upgradesSheet();break;
      case 'growBuy':{
        const key=b.dataset.key,u=HavenUpgrades.LIST.find(x=>x.key===key);
@@ -942,13 +972,14 @@
    if(can('fair'))scenery.tick(x,y);
    // Walking past a shop empties its till.
    if(can('market')&&market.near(x,y))return;
+   wild?.tick(x,y);
    // Walking up to a building gathers what it has made.
    for(let i=0;i<PLACES.length;i++){
      const p=S.places[i];if(!p)continue;
      const pl=PLACES[i];
      if(Math.hypot((pl.x-x)*2,pl.y+2-y)>(pl.big?7:5))continue;
      const r=ready(p);if(!Object.keys(r).length)continue;
-     const got=harvestOne(i);save();sound('sale');
+     const got=harvestOne(i);count('harvest');save();sound('sale');
      flyGains(got,document.querySelector('.lot[data-i="'+i+'"]'));hero.heart('+'+Object.values(got).reduce((a,b)=>a+b,0));
      render();return;
    }
@@ -959,7 +990,7 @@
      const k=w.dataset.i;if(greeted[k]>now)return;
      const r=w.getBoundingClientRect();
      if(Math.hypot(r.left+r.width/2-me.left-me.width/2,r.bottom-me.bottom)>me.width*.8)return;
-     greeted[k]=now+9000;sound('chirp');
+     greeted[k]=now+9000;sound('chirp');count('hello');
      const h=document.createElement('b');h.className='heroHeart';h.textContent='♥';w.append(h);setTimeout(()=>h.remove(),1100);
    });
  }
@@ -1064,7 +1095,9 @@
    market=HavenMarket.create({S,PLACES,garden,img,art,save,sheet,render,closeSheet,toast,celebrate,stars,
      pay,canPay,costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival:()=>fair?.paint(),
      visitShop:(i,then)=>!!hero?.visit(PLACES[i].x,PLACES[i].y,then,false),
+     made:()=>count('cook'),
      collected:(id,i,n)=>{
+       count('till');
        sound('sale');hero?.heart('+'+n);
        const lot=document.querySelector('.lot[data-i="'+i+'"]');
        if(lot)celebrate(lot.getBoundingClientRect().left+lot.offsetWidth/2,lot.getBoundingClientRect().top,40);
@@ -1073,6 +1106,7 @@
      }});
    const tools={S,walkTo:(x,y)=>hero?.walkTo(x,y),flyGains,img,art,save,sheet,render,toast,celebrate,goWork,costChips,canPay,pay,placeOf,closeSheet,
      back:()=>fair.hub(),notify:(key,n)=>fair.notify(key,n)};
+   wild=HavenWild.create({...tools,count,sound:n=>sound(n),hero:()=>hero,calm:()=>calm.matches,ready:()=>can('build')||can('work')});
    friends=HavenFriends.create(tools);
    moon=HavenMoon.create(tools);
    flight=HavenFlight.create(tools);

@@ -28,7 +28,7 @@
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const $=id=>document.getElementById(id);
  function create({S,PLACES,garden,img,art,save,sheet,render,toast,stars,pay,canPay,
-   costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival,visitShop,collected}){
+   costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival,visitShop,made,collected}){
    const {BUILD,RES,FOLK}=HavenData;
    const m=S.market={coins:0,day:0,orders:0,sales:0,stock:{},keep:{},bulk:{},bought:0,plans:[],order:null,...S.market};
    // The first village retains its original fields and old saves. Each other
@@ -174,7 +174,7 @@
      }
      if(mk==='make'){
        const c=cost(focus);if(!canPay(c))return;
-       pay(c);shelf().stock[focus]=count(focus)+batch(focus);
+       pay(c);shelf().stock[focus]=count(focus)+batch(focus);made?.();
        return commit(GOODS[focus].n+' '+batch(focus)+'개 완성! '+(ready(shelf().order)?'주문을 배달할 수 있어요.':shelf().keep[focus]?'창고에 넣었어요.':'가게에 진열했어요.'));
      }
    });
@@ -358,7 +358,8 @@
      for(const v of [...visits])step(v,dt);
    }
    setInterval(tick,150);
-   return {open,openShop,tag,button,newDay,render:paint,isShop,beforeTravel,near,collect};
+   const inTills=()=>Object.values(till()).reduce((a,b)=>a+(b||0),0);
+   return {open,openShop,tag,button,newDay,render:paint,isShop,beforeTravel,near,collect,inTills};
  }
  globalThis.HavenMarket={create};
 })();

@@ -12,7 +12,7 @@ globalThis.TownTerrain=(()=>{
  // their old size on screen, trees TREE times; their pictures and the ground
  // (PW x PH) get more pixels so a close camera keeps them crisp. ROOM is how
  // much a building has grown against the painted ground.
- const ZD=TownPlan.zoom||1,Z=TownPlan.paint||ZD,BIG=TownPlan.big||1,TREE=TownPlan.tree||BIG,ROOM=BIG*Z/ZD,RW=Math.sqrt(Z)*.98,PW=4096,PH=2048;
+ const ZD=TownPlan.zoom||1,Z=TownPlan.paint||ZD,BIG=TownPlan.big||1,TREE=TownPlan.tree||BIG,ROOM=BIG*Z/ZD,RW=Math.sqrt(Z)*.98,PW=(globalThis.devicePixelRatio||1)>=1.8?4096:3072,PH=PW/2;
  const W=3000*Z,H=1500*Z,X=30*Z,Y=15*Z,TAU=2*Math.PI,{bank,places,bridges,props,roads}=TownPlan;
  const many=n=>Math.round(n*Z*Z);
  const motifs=[
@@ -44,6 +44,10 @@ globalThis.TownTerrain=(()=>{
  // In flat mode (the 3D village) only the ground is painted: grass, lanes,
  // water, the square. Everything that stands up is listed in `standing`
  // in village units instead, for the 3D scene to build as models.
+ // `greens` says how far the land has woken (wild.js); null once it all has.
+ let greens=null,alive=new Set(),lastPage=-1;
+ const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)');
+ const wakes=(x,y)=>greens?greens.at(x,y):1;
  let flat=false,standing=null,figuresNow=[],version=0;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rand()*a.length)];
@@ -91,7 +95,33 @@ globalThis.TownTerrain=(()=>{
      for(let k=0;k<5;k++){const a=k*TAU/5;oval(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.54,r*.48,r*.43,color)}
      oval(x,y,r*.4,r*.4,'#ffb13b');oval(x,y-r*.18,r*.23,r*.2,'#fff7bb')
    }
-   const dry=stage===1,fall=season===2;
+   // Bare ground laid over the grass: cracked earth, pebbles and straw, with
+   // soft holes wherever the land has woken up. The random stream is put
+   // back afterwards, so the grass beneath never shifts between visits.
+   function wasteland(){
+     const kept=seed,field=c,cover=make(PW*.75,PH*.75);seed=60893;
+     c=cover.getContext('2d');c.setTransform(cover.width/W,0,0,cover.height/H,0,0);c.lineCap=c.lineJoin='round';
+     const night=starlit;
+     c.fillStyle=tint(0,H,...(night?['#8b7fb6','#a596c4','#9488bd','#7f74ab']:['#c99c66','#dcb67e','#d2a970','#bd8f5d']));c.fillRect(0,0,W,H);
+     for(let i=0;i<many(210);i++)soft(rand()*W,rand()*H,70+rand()*190,pick(night?['#6d609c5c','#c5b6e05c']:['#a872425c','#f0d3a067','#b9855152','#e6be8566']),.5+rand()*.3);
+     // Dried mud breaks into plates.
+     const crack=(x,y,a,len,w,depth)=>{
+       const pts=[x,y];
+       for(let i=0;i<3;i++){a+=(rand()-.5)*.95;x+=Math.cos(a)*len;y+=Math.sin(a)*len*.62;pts.push(x,y);if(depth&&rand()<.72)crack(x,y,a+(rand()<.5?-1:1)*(.8+rand()*.6),len*.68,w*.68,depth-1)}
+       const draw=(dx,dy,col,k)=>{c.beginPath();c.moveTo(pts[0]+dx,pts[1]+dy);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i]+dx,pts[i+1]+dy);c.strokeStyle=col;c.lineWidth=k;c.stroke()};
+       draw(1.2,2,night?'#d6caee8a':'#f7ddb09c',w);draw(0,0,night?'#4f4478a6':'#80502cb0',w)
+     };
+     for(let i=0;i<many(250);i++)crack(rand()*W,rand()*H,rand()*TAU,17+rand()*20,2.8,2);
+     for(let i=0;i<many(620);i++){const x=rand()*W,y=rand()*H,r=1.6+rand()*3.6;oval(x+1,y+1.4,r,r*.6,'#6d452833');oval(x,y,r,r*.62,pick(['#a87c50','#e9cb9a','#93704e','#c8a273']))}
+     for(let i=0;i<many(240);i++){const x=rand()*W,y=rand()*H,k=.8+rand()*.7;for(let j=-1;j<=1;j++)line(x+j*2,y,x+j*6*k,y-(11-Math.abs(j)*3)*k,pick(['#b89a4c','#957a3a','#cdb165']),2)}
+     c.globalCompositeOperation='destination-out';
+     for(const b of greens.list){
+       const r=b.r*Y,g=c.createRadialGradient(b.x*X,b.y*Y,r*.52,b.x*X,b.y*Y,r);
+       g.addColorStop(0,'#000');g.addColorStop(.55,'#000000a8');g.addColorStop(1,'#0000');c.fillStyle=g;c.beginPath();c.arc(b.x*X,b.y*Y,r,0,TAU);c.fill()
+     }
+     c=field;c.drawImage(cover,0,0,W,H);cover.width=0;seed=kept
+   }
+   const dry=stage===1&&!globalThis.HavenWild,fall=season===2;
    const pal=starlit?['#594d98','#648cbd','#6da5b5','#48578e','#7966a3','#f5c3ac','#5949915c']:landPalette[theme],grass=chapter&&theme?pal.slice(0,4):dry?['#c3ad65','#dfc57a','#f1d791','#cbb875']:fall?['#b4be55','#d6d059','#ecd076','#c1a74e']:
     season===1?['#76bd57','#a5da64','#a1df6d','#77ba56']:['#8bbc59','#b7d966','#c5df70','#93ce63'];
    c.fillStyle=tint(0,H,...grass);c.fillRect(0,0,W,H);
@@ -117,6 +147,7 @@ globalThis.TownTerrain=(()=>{
      const x=rand()*W,y=rand()*H;
      for(let j=0;j<5;j++)bloom(x+rand()*44,y+rand()*25,2+rand()*4,pick(['#ffffea','#fff4ae','#ff9e6b',colors[0]]))
    }
+   if(greens)wasteland();
    const tracks=roads.map((a,i)=>({path:curve(a.map(([x,y])=>[x*X,y*Y])),w:RW*(i===1?74:i===0?63:i<7?55:i>=20?29:42)}));
    // Shop and home thresholds are spurs of the nearest street.
    const open=p=>build&&p.lv<=stage;
@@ -249,6 +280,7 @@ globalThis.TownTerrain=(()=>{
          const kx=x+u*70,ky=y-6+Math.sin(t)*29;
          oval(kx,ky+1.6,6.4,4.4,'#a8743f');oval(kx,ky,6,4,i%2?'#fff0d2':'#f4d9ae')
        }
+       if(p.kind&&greens&&!flat&&HavenWild.arrivals()[props.indexOf(p)]>stage&&wakes(p.x,p.y)<.8){c.restore();return}
        for(const side of [-1,1]){
          const bx=x+side*63,by=y+5;
          oval(bx,by+2,17,8,'#4f8f3a');oval(bx,by,16,7.4,'#7fbf4e');
@@ -409,8 +441,8 @@ globalThis.TownTerrain=(()=>{
      fence(...pt(x,y),len*X,s*Y);
    for(const [x,y,w] of [[47.4,52.7,51],[52.5,52.7,52],[45.4,65.4,42],[52.6,69,48],[42.3,56.9,44],[58.4,57,33],
        [48.1,37.7,48],[52,37.8,49],[35.3,66.6,46],[13.3,26.5,68],[91,24,64],[84.5,62.2,54],[41.2,80.8,66]])
-     flowerbed(...pt(x,y),w,pick(colors));
-   pennants(...pt(46.3,42.4),7.4*X,22);
+     {const col=pick(colors);if(wakes(pt(x,y)[0]/X,pt(x,y)[1]/Y)>=.34)flowerbed(...pt(x,y),w,col)}
+   if(stage>=2||!greens)pennants(...pt(46.3,42.4),7.4*X,22);
    if(stage>=3||chapter>0)pennants(...pt(45.2,76.8),6*X,16);
    if(stage>=4)pennants(...pt(12,35),4.6*X,19);
    if(stage>=6)pennants(...pt(86.8,62),5.1*X,14);
@@ -429,7 +461,8 @@ globalThis.TownTerrain=(()=>{
    function sprite(kind,num){
      const id=kind+num;if(cache.has(id))return cache.get(id);
      const el=make(174,248),z=el.getContext('2d');
-     TownGroves.draw(z,kind,87,246,170,stage,season,num*714+43);
+     if(kind==='dead'||kind==='bramble')HavenWild.draw(z,kind,87,246,170,num*714+43);
+     else TownGroves.draw(z,kind,87,246,170,greens?Math.max(2,stage):stage,season,num*714+43);
      cache.set(id,el);return el
    }
    const meadow=[];
@@ -439,7 +472,9 @@ globalThis.TownTerrain=(()=>{
      if(i>a[0]&&i<a[1]||i>b[0]&&i<b[1])continue;
      groundPlant(pick(['oak','oak','pine','pine','blossom']),i,y,3.1+rand()*2.8)
    }
+   const spots=globalThis.HavenWild?HavenWild.spots():[],tended=new Set(globalThis.HavenWild?HavenWild.cleared(state):[]);
    function away(x,y,r){
+     if(spots.some(q=>Math.hypot((x-q.x)*2,y-q.y)<3.4/Z+r))return false;
      if([...places,...props].some(q=>Math.hypot((x-q.x)*2,y-q.y)<(q.big===false?2.6:4.4)*ROOM/Z+r))return false;
      if(Math.hypot((x-cx/X)*2,y-cy/Y)<14+r)return false;
      const {w,e}=bank(y);
@@ -482,6 +517,24 @@ globalThis.TownTerrain=(()=>{
      if(theme===3||theme===4)for(let i=0;i<3;i++)gardenPlant(theme===4?'wheat':'vine',50+d*(2.1+.97*i),72.4+i*.78,2.3);
      if(theme===5)for(let i=0;i<3;i++)flowerbed(...pt(50+d*(53+37*i)/X,72-i*7/Y),47,colors[i]);
      if(theme===1)gardenPlant('rock',50+d*2.96,72.5,2.62)
+   }
+   // A tended spot keeps its garden for good.
+   for(const p of spots)if(tended.has(p.i)){
+     const a=p.x*X,b=p.y*Y,tall=p.kind==='stump';
+     soft(a,b,92,'#5da83a5e',.6);
+     if(p.kind==='dust')for(let i=0;i<2;i++)for(let j=0;j<3;j++)groundPlant('wheat',p.x+(j-1)*1.15,p.y+i*1.7-1,2.5);
+     else if(tall)groundPlant('blossom',p.x,p.y,4.6);
+     else if(p.kind==='cart')groundPlant('oak',p.x,p.y-.4,4.4);
+     else for(const s of [-1,1])groundPlant('shrub',p.x+s*.95,p.y-.5,2.7);
+     for(let i=0;i<15;i++){const t=i*2.4,k=Math.sqrt((i+1)/15);bloom(a+Math.cos(t)*k*66,b+10+Math.sin(t)*k*27,3.4+(i%3)*1.2,pick([colors[0],colors[1],'#fff7ee','#ffd64f']))}
+   }
+   // Where the land still sleeps, trees are bare, bushes are brambles and
+   // most of the growth is missing altogether.
+   if(greens)for(let i=meadow.length-1;i>=0;i--){
+     const p=meadow[i];if(p.kind==='rock'||wakes(p.x/X,p.y/Y)>=.34)continue;
+     const luck=(Math.abs(Math.sin(p.x*12.9898+p.y*78.233))*43758.5453)%1,tree=['oak','pine','blossom'].includes(p.kind);
+     if(flat||luck>(tree?.5:.36)){if(luck>.9&&!flat){p.kind='rock';p.w*=tree?.5:.9}else meadow.splice(i,1)}
+     else p.kind=tree?'dead':'bramble'
    }
    if(flat)for(const p of meadow){
      standing.meadow.push({kind:p.kind,x:p.x/X,y:p.y/Y,w:p.w/X,seed:p.seed});
@@ -547,26 +600,35 @@ globalThis.TownTerrain=(()=>{
    }));
    figuresNow=figures.map(({kind,x,y,w,tree,gate,patch})=>({kind,x,y,w,tree:!!tree,gate:!!gate,patch:!!patch}));
    const root=document.getElementById('streets');
+   // Until the village reaches them, houses are ruins and stalls are crates.
+   // Greening the land beside one brings its people home early.
+   const due=globalThis.HavenWild?HavenWild.arrivals():[],living=new Set(),first=lastPage!==chapter;
+   const asleep=(f,i)=>greens&&!flat&&(f.tree?wakes(f.x,f.y)<.34:i<props.length&&due[i]>stage&&wakes(f.x,f.y)<.8);
    for(const previous of scene)previous.art.width=0;
    root.replaceChildren();scene=[];camProps=[];
    figures.forEach(({kind,x,y,w,tree,gate,patch},i)=>{
      const crafts=JourneyCrafts.heights[kind]?JourneyCrafts:TownCrafts;
-     const height=patch?.66:tree?1.42:crafts.heights[kind]/100||1;
+     const bare=asleep(figures[i],i),wild=bare&&(tree?'dead':['bakeryCart','gazebo'].includes(props[i]?.kind)?'crates':'ruin');
+     if(!bare)living.add(i);
+     const height=bare?HavenWild.HEIGHT[wild]/100:patch?.66:tree?1.42:crafts.heights[kind]/100||1;
      const px=tree?1.4:2,size=(tree?TREE:BIG)/ZD*w;
      // Drawn in a 238-wide space (`tall` high) whatever the pixel count is.
      const tall=Math.ceil(229*height+9);
      const art=make(Math.round(238*px),Math.ceil(tall*px));
      const c=art.getContext('2d');c.scale(px,px);
-     if(tree){
+     if(bare){
+       HavenWild.draw(c,wild,119,tall-4,229,i*31+5);
+       if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#1b24699c';c.fillRect(0,0,art.width,art.height)}
+     }else if(tree){
        if(patch)JourneyLand.draw(c,starlit?6:theme,119,tall-4,229,i+chapter*83,night);
        else TownGroves.draw(c,kind,119,tall-4,229,stage,season,i);
        if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#1b24699c';c.fillRect(0,0,art.width,art.height)}
      }else crafts.draw(c,kind,119,tall-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
      const prop=document.createElement('div');
-     prop.className='streetProp '+kind+(tree&&!patch?' tree':'');
+     prop.className='streetProp '+kind+(tree&&!patch?' tree':'')+(bare?' bare':!first&&!alive.has(i)?' sprout':'');
      prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+size+'%;z-index:'+Math.round(y*10-1)+';--sway:'+(-(i*.77)%4).toFixed(2)+'s';
      prop.append(shadeOf(art),art);
-     if(['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
+     if(!bare&&['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
        const trail=document.createElement('i');trail.className='townPuff';trail.style.animationDelay=-i*.85+'s';prop.append(trail)
      }
      if(gate){
@@ -598,7 +660,8 @@ globalThis.TownTerrain=(()=>{
      for(let i=0;i<7;i++)award.append(document.createElement('i'));
      tag.append(award)
    }
-   root.append(tag);camProps.push({el:tag,...pos,w:7/ZD,h:5/ZD})
+   root.append(tag);camProps.push({el:tag,...pos,w:7/ZD,h:5/ZD});
+   alive=living;lastPage=chapter
  }
  function preview(canvas){
    if(!ground||!canvas)return;
@@ -620,13 +683,20 @@ globalThis.TownTerrain=(()=>{
    state=S;
    const page=TownPlan.page,lv=S.level,sn=atFestival?S.festival.season:0;
    const finished=page<7&&typeof Seven!=='undefined'&&Seven?.progress?.(S,page)?.done===8;
-   const next=[page,lv,sn,canBuild,finished,S.places.map((p,i)=>p&&places[i].big?1:0).join('')].join(':');
+   const next=[page,lv,sn,canBuild,finished,globalThis.HavenWild&&lv<9?HavenWild.sign(S):S.places.map((p,i)=>p&&places[i].big?1:0).join('')+(globalThis.HavenWild?HavenWild.cleared(S).length:'')].join(':');
    if(key===next)return;
    key=next;stage=lv;season=sn;night=sn===3;chapter=page;
    build=canBuild;letter=TownJourney.summary(page);starlit=page===6;honored=finished;
    theme=letter.theme;colors=starlit?['#e5789c','#ffe28b','#79f2ed','#8273db']:motifs[theme];
    seed=247128+page*113;
    const land=document.getElementById('land');
+   greens=globalThis.HavenWild?HavenWild.land(S):null;
+   // The old ground lingers on top and fades, so new green seeps in.
+   if(ground&&lastPage===page&&!flat&&!calm?.matches){
+     const old=make(PW/2,PH/2);old.className='landFade';old.getContext('2d')?.drawImage(ground,0,0,old.width,old.height);
+     land.querySelector('.landFade')?.remove();land.append(old);
+     setTimeout(()=>{old.remove();old.width=0},1700)
+   }
    if(!ground){ground=make(PW,PH);land.replaceChildren(ground)}
    const ctx=ground.getContext('2d');if(!ctx)return;
    paint(ctx);scenery(artUrl);version++;
@@ -638,6 +708,6 @@ globalThis.TownTerrain=(()=>{
      water:bridges.map(b=>({...b,bank:bank(b.y)[b.side]}))}
  }
  // For the effects layer: is it night, or the starlit last page?
- function mood(){return {night:!!night,starlit:!!starlit}}
+ function mood(){return {night:!!night,starlit:!!starlit,green:greens?.35*greens.list.length/170+.65*Math.min(1,(stage-1)/7):1}}
  return {render,preview,tick,setFlat,layout,mood}
 })();

@@ -126,8 +126,9 @@ globalThis.VillageFX=(()=>{
 
  // ------------------------------------------------------------------ air
  function stepAir(dt,t,dark){
-   const u=unit();
-   const wantPetals=dark?0:Math.round(Math.min(9,w/60)),wantFlies=dark?0:Math.min(3,Math.round(w/220)+1),wantFire=dark?Math.round(Math.min(16,w/30)):0;
+   // Petals and butterflies come back with the green.
+   const u=unit(),green=globalThis.TownTerrain?.mood?.().green??1;
+   const wantPetals=dark?0:Math.round(Math.min(9,w/60)*Math.min(1,green*1.6)),wantFlies=dark||green<.12?0:Math.round(Math.min(3,Math.round(w/220)+1)*Math.min(1,.34+green)),wantFire=dark?Math.round(Math.min(16,w/30)):0;
    while(petals.length<wantPetals)petals.push({x:rand(-.1,1)*w,y:rand(-.3,.9)*h,vy:rand(16,26),vx:rand(10,20),r:rand(0,TAU),vr:rand(-1.4,1.4),sway:rand(0,TAU),size:rand(.75,1),art:pick(petalArt)});
    petals.length=Math.min(petals.length,wantPetals);
    for(const p of petals){
@@ -194,14 +195,15 @@ globalThis.VillageFX=(()=>{
      }
      hx=x;hy=y
    }
-   if(dust.length>24)dust.splice(0,dust.length-24);
-   if(blooms.length>12)blooms.splice(0,blooms.length-12);
+   if(dust.length>40)dust.splice(0,dust.length-40);
+   if(blooms.length>40)blooms.splice(0,blooms.length-40);
    for(let i=dust.length-1;i>=0;i--){const p=dust[i];p.t+=dt;p.dx+=p.vx*dt;p.dy+=p.vy*dt;p.vy*=.96;if(p.t>p.life)dust.splice(i,1)}
    for(let i=blooms.length-1;i>=0;i--){const b=blooms[i];b.t+=dt;if(b.t>b.life)blooms.splice(i,1)}
  }
  function drawBlooms(){
    const u=unit();
    for(const b of blooms){
+     if(b.t<0)continue;
      const k=b.t/b.life,pop=k>.75?1-(k-.75)/.25:ease(k),z=u*b.size*Math.max(0,pop);
      if(z<=.5)continue;
      g.save();g.translate(MX(b.x),MY(b.y));g.rotate(b.rot);g.scale(1,.8);
@@ -339,5 +341,16 @@ globalThis.VillageFX=(()=>{
    for(const list of [glints,petals,flies,fireflies,dust,blooms,hearts,bubbles,shines])list.length=0;
    hx=hy=null
  }
- return {attach,detach}
+ // Something just grew: flowers open in rings around the place and stars
+ // of every colour fly up.
+ function grow(x,y,size=1){
+   if(!on||calm.matches)return;
+   const u=unit(),px=100/map.clientWidth,py=100/map.clientHeight;
+   for(let i=0;i<16;i++){
+     const a=i*2.4,r=u*(1+Math.sqrt(i)*1.05)*size;
+     blooms.push({x:x+Math.cos(a)*r*px,y:y+Math.sin(a)*r*.6*py,t:-i*.045,life:2.6,size:rand(.55,.8),art:pick(flowerArt),rot:rand(-.4,.4)})
+   }
+   for(let i=0;i<14;i++)dust.push({x,y,dx:rand(-1.4,1.4)*u*size,dy:-u*rand(.2,1.4),vx:rand(-2.4,2.4)*u,vy:-rand(2,4.4)*u,t:0,life:rand(1,1.5),size:rand(.36,.55),col:CANDY[i%CANDY.length],spin:rand(-3,3)})
+ }
+ return {attach,detach,grow}
 })();

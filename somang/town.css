@@ -156,3 +156,41 @@ i.bldShade{background:#3a2208;-webkit-mask:var(--pic) center/100% 100% no-repeat
 #map .lot.built .bld,.streetProp canvas:not(.bldShade){position:relative}
 .streetProp.jetty .bldShade,.v3d .bldShade{display:none}
 #mapArea.fxNight .bldShade{opacity:.1}
+/* 황무지 (wild.js): spots waiting for water, ruins, and land waking up. */
+#wilds{position:absolute;inset:0;pointer-events:none}
+#map .wild{position:absolute;width:calc(3.3%*1.45/var(--zoom,1));transform:translate(-50%,-88%);padding:0;background:none;border:0;box-shadow:none;pointer-events:auto;filter:drop-shadow(0 .2em .16em #3a220840)}
+#map .wild img{display:block;width:100%;transform-origin:50% 92%;pointer-events:none}
+#map .wild:active img{scale:.94}
+#map .wild::after{content:"";position:absolute;right:-4%;top:-6%;width:1.5em;height:1.5em;border-radius:50%;border:.14em solid #fff;box-shadow:0 .1em .2em #3a220855;
+  background:#6fc8ff url(art/gem-tile3.webp) center/74% no-repeat}
+#map .wild.hit img{animation:wildHit .28s ease-out}
+@keyframes wildHit{25%{transform:rotate(-6deg) scale(1.08,.9)}60%{transform:rotate(5deg) scale(.95,1.06)}100%{transform:none}}
+.landFade{position:absolute;inset:0;width:100%;height:100%;animation:landFade 1.6s ease-in-out forwards}
+@keyframes landFade{to{opacity:0}}
+.streetProp.sprout canvas:not(.bldShade){transform-origin:50% 96%;animation:sprout .9s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes sprout{from{transform:scale(.2,.05)}60%{transform:scale(1.06,1.1)}to{transform:none}}
+.streetProp.bare canvas:not(.bldShade){animation:none}
+.v3d .wild::after{display:none}
+@media(prefers-reduced-motion:reduce){.landFade,.streetProp.sprout canvas:not(.bldShade),#map .wild.hit img{animation:none}.landFade{display:none}}
+#greenChip{position:absolute;right:.6em;top:3.9em;z-index:4;display:flex;align-items:center;gap:.4em;padding:.34em .8em .34em .4em;border-radius:1.4em;background:#fffaf0;color:#3f5a1e;font-weight:900;font-size:clamp(12px,1.75vh,16px);
+  box-shadow:0 .16em 0 #a9c878,0 .28em .5em #0002}
+#greenChip[hidden]{display:none}
+#greenChip>i{width:1.7em;height:1.7em;border-radius:50%;background:radial-gradient(#fffaf0 52%,#0000 54%),conic-gradient(#6fbf3f var(--p),#e6d3ae 0)}
+#greenChip>i::after{content:"";display:block;width:62%;height:62%;margin:19%;border-radius:0 80% 0 80%;background:linear-gradient(135deg,#a5e06a,#4f9d34)}
+#greenChip b{color:#2f7a1e}
+#greenChip em{position:absolute;right:-.4em;top:-.5em;min-width:1.6em;padding:.12em .3em;border-radius:1em;background:#ff5a3c;color:#fff;font-style:normal;text-align:center;box-shadow:0 .1em 0 #a8260f}
+.ledger h3{margin:.9em 0 .4em}.ledger h3 small{font-weight:700;opacity:.75}
+.ledger .ldGreen{padding:.7em .9em;border-radius:1em;background:linear-gradient(#f3ffd9,#dff3b4);text-align:left}
+.ledger .ldGreen b{color:#2f7a1e;font-size:1.15em}.ledger .ldGreen small{display:block;margin-top:.3em}
+.ledger .ldGreen>i,.ldJob i{display:block;height:.7em;margin-top:.35em;border-radius:1em;background:#0000001c;overflow:hidden}
+.ledger u{display:block;height:100%;border-radius:1em;background:linear-gradient(#a5e06a,#5fae3c);text-decoration:none}
+.ldStats{display:grid;grid-template-columns:1fr 1fr;gap:.45em;margin-top:.55em}
+.ldStats span{padding:.45em .6em;border-radius:.8em;background:#fff6df;display:flex;justify-content:space-between;align-items:center;gap:.4em}
+.ldStats small{font-weight:800;opacity:.8}
+.ldJob{display:flex;align-items:center;gap:.6em;padding:.5em .6em;margin-top:.35em;border-radius:.9em;background:#fff6df;text-align:left}
+.ldJob>img{width:2.1em;height:2.1em;object-fit:contain}.ldJob>div{flex:1;min-width:0}.ldJob>small,.ldJob>strong{white-space:nowrap;font-weight:900}
+.ldJob.got{opacity:.6}.ldJob strong{color:#2f7a1e}.ldJob button img{height:1.1em;vertical-align:-.15em}
+.ldMake{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center}.ldMake span{display:flex;align-items:center;gap:.25em;padding:.2em .7em .2em .3em;border-radius:1em;background:#fff6df}.ldMake img{height:1.6em}
+.ldQuarters{display:grid;gap:.3em}.ldQuarters span{display:flex;justify-content:space-between;padding:.4em .8em;border-radius:.8em;background:#fff6df}
+.ldQuarters em{font-style:normal;color:#f0a01c}.ldQuarters s{text-decoration:none;color:#d9c9a8}.ldQuarters .quiet em{color:#9a8a6c;font-weight:700}
+.ldNav{display:flex;gap:.5em;margin-top:.9em}.ldNav button{flex:1}
