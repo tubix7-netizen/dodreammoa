@@ -3680,8 +3680,8 @@ var houseFloors=(function(){
   return {build:build,draw:draw}
 })();
 var drawFloor=(function(){
-  var atlas,base,fog,mask,maskFrame,world,shade;
-  var chunks=new Map(),chunkWidth=12,chunkHeight=8,U=48,cacheLimit=22;
+  var atlas,base,fog,mask,maskFrame,maskBox=[0,0,-1,-1],world;
+  var chunks=new Map(),chunkWidth=12,chunkHeight=8,U=48,cacheLimit=22,chunkMade=0,aheadX=0,aheadY=0,coming=null;
   var SIZE=144, W=64, H=32, N=12, CROP=9, SHALLOWS=10;
   function canvas(w,h){
     var c=document.createElement("canvas");c.width=w;c.height=h;return c
@@ -3689,13 +3689,13 @@ var drawFloor=(function(){
 
   function reset(){
     // Safari에서 맵을 다시 열 때 이전 구역의 픽셀 버퍼를 해제한다.
-    chunks.forEach(function(c){c.width=c.height=1});
+    coming=null;chunks.forEach(function(c){c.width=c.height=1});
     chunks.clear()
   }
   // 좌표 하나당 1픽셀. 보간되는 바탕색 덕분에 풀과 흙의 경계가 자연스럽게 섞인다.
   function prepare(){
     world=BL;maskFrame=-1;reset();
-    base=canvas(MW,MH);fog=canvas(MW,MH);shade=canvas((MW+MH)*3,(MW+MH)*1.5);
+    base=canvas(MW,MH);fog=canvas(MW,MH);
     var q=base.getContext("2d"),img=q.createImageData(MW,MH);
     mask=q.createImageData(MW,MH);
     var pal=[[84,95,65],[142,126,101],[87,80,70],[130,114,97],[87,64,48],
@@ -3929,18 +3929,17 @@ var drawFloor=(function(){
     }
     q.restore()
   }
-  function chunk(a,b){
-    var id=b*512+a,c=chunks.get(id);
-    if(c){chunks.delete(id);chunks.set(id,c);return c}
-    if(chunks.size>=cacheLimit){
-      var oldest=chunks.keys().next().value;
-      c=chunks.get(oldest);chunks.delete(oldest)
-    }else c=canvas(U*chunkWidth+4,U*chunkHeight+4);
-    var q=c.getContext("2d"),ox=2-a*chunkWidth*U,oy=2-b*chunkHeight*U;
-    q.clearRect(0,0,c.width,c.height);
-    q.save();q.transform(U,U*.5,-U,U*.5,ox,oy);q.drawImage(base,0,0);q.restore();
+  // 땅 한 조각을 몇 줄씩 나누어 그린다. 다 그린 조각만 chunks에 들어간다.
+  function lay(p,rows){
+    var c=p.c,a=p.a,b=p.b,q=c.getContext("2d"),ox=2-a*chunkWidth*U,oy=2-b*chunkHeight*U;
     var left=a*chunkWidth*.5,top=b*chunkHeight,midX=left+top,midY=top-left;
-    for(var y=Math.max(0,midY-chunkWidth*.5-3);y<=Math.min(MH-1,midY+chunkHeight+3);y++)
+    var end=Math.min(MH-1,midY+chunkHeight+3);
+    if(p.y==null){
+      p.y=Math.max(0,midY-chunkWidth*.5-3);
+      q.clearRect(0,0,c.width,c.height);
+      q.save();q.transform(U,U*.5,-U,U*.5,ox,oy);q.drawImage(base,0,0);q.restore()
+    }
+    for(var y=p.y,stop=Math.min(end,y+rows-1);y<=stop;y++)
       for(var x=Math.max(0,midX-3);x<=Math.min(MW-1,midX+chunkWidth*.5+chunkHeight+3);x++){
         var px=(x-y)*U+ox,py=(x+y+1)*U*.5+oy;
         if(px<-U*1.2||py<-U*1.2||px>c.width+U*1.2||py>c.height+U*1.2)continue;
@@ -3951,7 +3950,23 @@ var drawFloor=(function(){
         if(f===BRIDGE)bridge(q,px,py,k);
         if(!OPT.low)streetPatina(q,U,px,py,k,f,x,y)
       }
-    chunks.set(id,c);return c;
+    p.y=y;return y>end
+  }
+  function blank(a,b){
+    var c;
+    if(chunks.size>=cacheLimit){
+      var oldest=chunks.keys().next().value;
+      c=chunks.get(oldest);chunks.delete(oldest)
+    }else c=canvas(U*chunkWidth+4,U*chunkHeight+4);
+    return {a:a,b:b,c:c,y:null}
+  }
+  function chunk(a,b){
+    var id=b*512+a,c=chunks.get(id);
+    if(c){chunks.delete(id);chunks.set(id,c);return c}
+    chunkMade++;
+    var p=coming&&coming.a===a&&coming.b===b?coming:blank(a,b);
+    if(p===coming)coming=null;
+    lay(p,1e4);chunks.set(id,p.c);return p.c
   }
   function terrain(){
     // 한 화면의 타일이 캐시 용량을 초과하지 않도록 넓은 화면에선 구역을 더 크게 묶는다.
@@ -3961,25 +3976,48 @@ var drawFloor=(function(){
       reset();chunkWidth=next;chunkHeight=8*ratio;U=unit
     }
     var stepX=chunkWidth*HW,stepY=chunkHeight*HW;
-    cacheLimit=Math.min(26,(Math.ceil(CW/stepX)+1)*(Math.ceil(CH/stepY)+1)+4);
-    for(var b=Math.floor(-OY/stepY);b*stepY+OY<CH;b++){
-      for(var a=Math.floor(-OX/stepX);a*stepX+OX<CW;a++){
+    var a0=Math.floor(-OX/stepX),b0=Math.floor(-OY/stepY),fresh=chunkMade;
+    var a1=Math.ceil((CW-OX)/stepX)-1,b1=Math.ceil((CH-OY)/stepY)-1;
+    cacheLimit=Math.min(34,(Math.ceil(CW/stepX)+1)*(Math.ceil(CH/stepY)+1)+8);
+    for(var b=b0;b<=b1;b++){
+      for(var a=a0;a<=a1;a++){
         var c=chunk(a,b),x=OX+a*stepX,y=OY+b*stepY;
         cx.drawImage(c,1,1,c.width-2,c.height-2,x-HW/U,y-HW/U,stepX+2*HW/U,stepY+2*HW/U)
       }
     }
+    // 곧 화면에 들어올 땅만 미리, 한 번에 몇 줄씩. 들어올 때 한꺼번에 그리지 않는다.
+    if(fresh!==chunkMade||OPT.low)return;
+    if(coming&&(coming.a<a0-1||coming.a>a1+1||coming.b<b0-1||coming.b>b1+1))coming=null;
+    if(!coming){
+      // The side being walked towards; standing still, the nearer one.
+      var side=function(go,before,after){
+        var near=HW*3.2;
+        if(Math.abs(go)<.05)go=before-after;
+        return go<0?after<near?1:0:before<near?-1:0
+      };
+      // go > 0 means the ground slides right or down, towards its left or upper side.
+      var dx=side(aheadX===OX?0:OX-aheadX,-OX-a0*stepX,(a1+1)*stepX+OX-CW);
+      var dy=side(aheadY===OY?0:OY-aheadY,-OY-b0*stepY,(b1+1)*stepY+OY-CH);
+      aheadX=OX;aheadY=OY;
+      // The column, the row and, on a slant, the corner between them.
+      if(dx)for(a=dx>0?a1+1:a0-1,b=b0-(dy<0);b<=b1+(dy>0)&&!coming;b++)if(!chunks.has(b*512+a))coming=blank(a,b);
+      if(dy&&!coming)for(b=dy>0?b1+1:b0-1,a=a0;a<=a1&&!coming;a++)if(!chunks.has(b*512+a))coming=blank(a,b)
+    }
+    if(coming&&lay(coming,4)){chunks.set(coming.b*512+coming.a,coming.c);coming=null}
   }
   function drawFloor(x0,y0,x1,y1){
     if(inCave())return grottoFloor(x0,y0,x1,y1);
     if(!atlas)bake();
     if(world!==BL)prepare();
     // 투명도 안개는 캐릭터 시야 계산과 같은 주기로만 갱신한다.
-    if(maskFrame!==VST){
+    // 지도 전체가 아니라 화면 둘레만 새로 쓴다.
+    var k,u0=Math.max(0,x0-2),v0=Math.max(0,y0-2),u1=Math.min(MW-1,x1+2),v1=Math.min(MH-1,y1+2);
+    if(maskFrame!==VST||u0<maskBox[0]||v0<maskBox[1]||u1>maskBox[2]||v1>maskBox[3]){
       maskFrame=VST;
-      for(var k=0;k<NT;k++)mask.data[4*k+3]=Math.round(255*(1-tf(k)));
-      fog.getContext("2d").putImageData(mask,0,0);
-      var q=shade.getContext("2d");q.clearRect(0,0,shade.width,shade.height);
-      q.save();q.transform(3,1.5,-3,1.5,MH*3,0);q.drawImage(fog,0,0);q.restore()
+      maskBox=[Math.max(0,u0-3),Math.max(0,v0-3),Math.min(MW-1,u1+3),Math.min(MH-1,v1+3)];
+      for(var row=maskBox[1];row<=maskBox[3];row++)for(k=row*MW+maskBox[0];k<=row*MW+maskBox[2];k++)
+        mask.data[4*k+3]=Math.round(255*(1-tf(k)));
+      fog.getContext("2d").putImageData(mask,0,0,maskBox[0],maskBox[1],maskBox[2]-maskBox[0]+1,maskBox[3]-maskBox[1]+1)
     }
     terrain();
     var extent=HW*SIZE/(2*W),scale=HW/W;
@@ -4023,8 +4061,18 @@ var drawFloor=(function(){
       }
       cx.restore()
     }
-    cx.drawImage(shade,OX-MH*HW,OY,(MW+MH)*HW,(MW+MH)*HH)
+    // The veil over unseen ground. In full quality it is laid down together
+    // with the shadows, by quarterLight.cast.
+    if(OPT.low)veil(cx,1,0)
   }
+  function veil(q,scale,pad){
+    if(!fog)return;
+    var x0=Math.max(0,maskBox[0]),y0=Math.max(0,maskBox[1]),w=maskBox[2]-x0+1,h=maskBox[3]-y0+1;
+    if(w<1||h<1)return;
+    q.save();q.imageSmoothingEnabled=true;q.scale(scale,scale);q.translate(pad,pad);q.transform(HW,HH,-HW,HH,OX,OY);
+    q.drawImage(fog,x0,y0,w,h,x0,y0,w,h);q.restore()
+  }
+  drawFloor.veil=veil;
   return drawFloor;
 })();
 /* Sun-baked limestone. Rasterize each masonry variant once at a fixed
@@ -4041,7 +4089,10 @@ var stonePalette=[
 function stoneTile(style,side,opening,cut,tall,seed) {
   // A bounded resolution avoids re-baking every wall during a wheel zoom.
   var pxScale=Z*DPR;
-  var w=stones.pixelWidth&&viewZoom!==viewTarget?stones.pixelWidth:Math.ceil(40*pxScale)+1,H=Math.ceil(w*78/40);
+  // 화질이 낮아질 때는 가진 그림을 그대로 줄여 쓴다. 벽 백 장을 한꺼번에 다시 만들지 않는다.
+  var w=stones.pixelWidth,ideal=Math.ceil(40*pxScale)+1;
+  if(!w||viewZoom===viewTarget&&(ideal>w||ideal<w*.52))w=ideal;
+  var H=Math.ceil(w*78/40);
   if(stones.pixelWidth!==w){stones.clear();stones.pixelWidth=w}
   var key=[style,side,opening,cut,tall,seed].join('.'),pic=stones.get(key);
   if(pic)return pic;
@@ -4144,6 +4195,13 @@ function stoneTile(style,side,opening,cut,tall,seed) {
   q.restore();
   stones.set(key,pic);return pic
 }
+// Only the rows that hold stone: the clear space above a low wall costs as
+// much to lay down as the wall itself.
+function stoneDraw(pic,px,py,high){
+  var w=pic.width,h=pic.height,top=Math.max(0,Math.floor((55-high)/78*h)),tall=Math.min(h,Math.ceil(75/78*h))-top;
+  if(viewZoom!==viewTarget||w!==Math.ceil(40*Z*DPR)+1)cx.drawImage(pic,0,top,w,tall,px-20.18*Z,py-65.5*Z+top*78.6*Z/h,40.36*Z,tall*78.6*Z/h);
+  else cx.drawImage(pic,0,top,w,tall,Math.round(px*DPR-w/2)/DPR,(Math.round(py*DPR-h*65/78)+top)/DPR,w/DPR,tall/DPR)
+}
 function isCut(k,x,y,pb){
   var d=x+y+1-P.x-P.y,u=x-y-P.x+P.y;
   if(d>.09&&d<(st[k]===TWALL?7.5:6.1)&&Math.abs(u)<2.18)return true;
@@ -4152,11 +4210,6 @@ function isCut(k,x,y,pb){
 }
 function buildingPass(x0,y0,x1,y1){
   var pb=bid[I(P.x|0,P.y|0)],i,k;
-  if(!shadowTile){
-    shadowTile=document.createElement('canvas');shadowTile.width=144;shadowTile.height=72;
-    var q=shadowTile.getContext('2d');q.scale(1,.5);
-    var g=q.createRadialGradient(72,72,0,72,72,72);g.addColorStop(0,'#100e0ef2');g.addColorStop(.5,'#17171bb0');g.addColorStop(1,'#14171800');q.fillStyle=g;q.fillRect(0,0,144,144)
-  }
   for(i=0;i<BL.length;i++){
     var b=BL[i],dx=Math.max(0,b.x0-P.x,P.x-b.x1-1),dy=Math.max(0,b.y0-P.y,P.y-b.y1-1);
     var target=pb===i||b.burnt||dx*dx+dy*dy<4.55?0:1;
@@ -4164,16 +4217,45 @@ function buildingPass(x0,y0,x1,y1){
     else roofOpacity[i]+=clamp(target-roofOpacity[i],-7.9*frameTime,5.2*frameTime);
     if(roofOpacity[i]<.01)roofOpacity[i]=0;
   }
-  cx.save();cx.beginPath();
-  for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){
-    k=I(x,y);var s=st[k];if(!wallish(s))continue;
-    var px=sx(x+.5,y+.5),py=sy(x+.5,y+.5);
-    if(px<-4*HW||px>CW+2*HW||py<-2*HW||py>CH+2*HW)continue;
-    if(s!==DOORO&&s!==GATEO&&s!==DOORB&&s!==GATEB&&s!==DOOR)
-      cx.drawImage(shadowTile,px-1.53*HW,py-.765*HW,3.06*HW,1.53*HW);
-  }
-  cx.restore();
+  if(OPT.low)wallFeet(cx,0,x0,y0,x1,y1);
   visionSun(hourF())
+}
+function softTile(){
+  shadowTile=document.createElement('canvas');shadowTile.width=144;shadowTile.height=72;
+  var q=shadowTile.getContext('2d');q.scale(1,.5);
+  var g=q.createRadialGradient(72,72,0,72,72,72);g.addColorStop(0,'#100e0ef2');g.addColorStop(.5,'#17171bb0');g.addColorStop(1,'#14171800');q.fillStyle=g;q.fillRect(0,0,144,144)
+}
+// 벽마다 따로 깔던 부드러운 그림자 백 장을, 화면보다 조금 큰 낮은 해상도 한 장에 모은다.
+// 조금 움직이는 동안은 그 한 장이 땅과 함께 밀리고, 벽이 바뀌면 금세 새로 그린다.
+var feetSheet=null,feetAt={};
+function wallFeet(to,need,x0,y0,x1,y1){
+  var pad=need+1.6*HW,far=1.6*HW,a=feetAt,mark=0;
+  if(!shadowTile)softTile();
+  if(!feetSheet)feetSheet=document.createElement('canvas');
+  if(a.world===BL&&a.HW===HW&&a.pad===pad&&a.CW===CW&&a.CH===CH&&Math.abs(OX-a.x)<far&&Math.abs(OY-a.y)<far&&TM-a.time<.4){
+    if(a.any)to.drawImage(feetSheet,OX-a.x-pad,OY-a.y-pad,CW+2*pad,CH+2*pad);
+    return
+  }
+  var list=[];
+  // 화면 가장자리 너머까지: 밀리는 동안 빈 곳이 드러나지 않게.
+  for(var y=Math.max(0,y0-4);y<=Math.min(MH-1,y1+4);y++)for(var x=Math.max(0,x0-4);x<=Math.min(MW-1,x1+4);x++){
+    var s=st[I(x,y)];
+    if(!wallish(s)||s===DOORO||s===GATEO||s===DOORB||s===GATEB||s===DOOR)continue;
+    var px=sx(x+.5,y+.5),py=sy(x+.5,y+.5);
+    if(px<-pad-2*HW||px>CW+pad+2*HW||py<-pad-HW||py>CH+pad+HW)continue;
+    list.push(px,py);mark=(mark*31+I(x,y))|0
+  }
+  // 움직이지 않았고 벽도 그대로면 있던 장을 계속 쓴다.
+  var same=a.world===BL&&a.HW===HW&&a.pad===pad&&a.CW===CW&&a.CH===CH&&a.x===OX&&a.y===OY&&a.mark===mark;
+  a.time=TM;a.any=list.length;
+  if(!same){
+    a.world=BL;a.HW=HW;a.pad=pad;a.CW=CW;a.CH=CH;a.x=OX;a.y=OY;a.mark=mark;
+    var k=.5,w=Math.ceil((CW+2*pad)*k),h=Math.ceil((CH+2*pad)*k),q=feetSheet.getContext('2d');
+    if(feetSheet.width!==w||feetSheet.height!==h){feetSheet.width=w;feetSheet.height=h}
+    q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w,h);q.setTransform(w/(CW+2*pad),0,0,h/(CH+2*pad),0,0);
+    for(var i=0;i<list.length;i+=2)q.drawImage(shadowTile,list[i]+pad-1.53*HW,list[i+1]+pad-.765*HW,3.06*HW,1.53*HW)
+  }
+  if(a.any)to.drawImage(feetSheet,-pad,-pad,CW+2*pad,CH+2*pad)
 }
 function roofTile(x,y,b,opacity){terraceTile(x,y,b,opacity)}
 // Walls in front of the player are cut down to a kerb. Ease between the
@@ -4207,43 +4289,52 @@ function timberDoor(k,x,y,cut,fort){
     if(side)box(x+.38,y+a,x+.62,y+a+.129,0,frame*Z,'#dbab75','#86613f','#523523');
     else box(x+a,y+.38,x+a+.129,y+.62,0,frame*Z,'#dbab75','#86613f','#523523')
   }
+  function leaf(){
+    post(0);
+    if(turn>0)post(1);
+    cx.fillStyle='#1f171365';
+    quad(px+2*ex,py+2*ey,px-2*ex,py-2*ey,px+dx-2*ex,py+dy-2*ey,px+dx+2*ex,py+dy+2*ey);
+    var a=dy>0?px+dx:px,b=dy>0?py+dy:py;
+    cx.fillStyle='#51321e';
+    quad(a-ex,b-ey,a+ex,b+ey,a+ex,b+ey-h,a-ex,b-ey-h);
+    if(Math.abs(dx)>.02){
+      cx.save();cx.translate(px+ex,py+ey);cx.transform(dx/14,dy/14,0,Z,0,0);
+      var ht=h/Z;
+      cx.fillStyle='#452b21';cx.fillRect(0,-ht,14,ht);
+      for(var i=0;i<5;i++){
+        cx.fillStyle=i%2?'#754127':'#975933';cx.fillRect(2.8*i,-ht,2.57,ht);
+        cx.fillStyle='#ce975d';cx.fillRect(2.8*i,-ht,.27,ht)
+      }
+      for(i=0;i<2;i++){
+        var bar=-ht*(i?.17:.82);
+        cx.fillStyle='#40302c';cx.fillRect(0,bar,14,1.35);
+        circ(1.2,bar+.65,.33,'#b68c63');circ(12.8,bar+.65,.33,'#b68c63')
+      }
+      circ(11.6,-ht*.46,1.6,'#51392d');circ(11.6,-ht*.46,1,'#f0bc6d');
+      if(bolt){cx.fillStyle='#deb258';cx.fillRect(5,-ht*.52,3.4,3.2)}
+      cx.restore()
+    }
+    cx.fillStyle='#dca66e';
+    quad(px-ex,py-ey-h,px+ex,py+ey-h,px+dx+ex,py+dy+ey-h,px+dx-ex,py+dy-ey-h);
+    if(turn<=0)post(1);
+    if(!fort){
+      if(side)box(x+.37,y,x+.63,y+1,h,frame*Z,'#ecc28e','#825539','#52301e');
+      else box(x,y+.37,x+1,y+.63,h,frame*Z,'#ecc28e','#825539','#52301e');
+      if(seal){
+        cx.save();cx.globalAlpha*=1-smoothUnit(f/.35);
+        paintedSeal(seal,side,sx(x+.5,y+.5),sy(x+.5,y+.5),frame*Z);cx.restore()
+      }
+    }
+  }
+  var B=BL[bid[k]],bolt=lck[k]&&lck[k]!==HOST_BOLT;
+  var seal=!fort&&B&&f<.35&&(x===B.x0||x===B.x1||y===B.y0||y===B.y1)?B.type:"";
+  // A door at rest is one picture. A swinging one is painted anew, but still
+  // laid down in one piece, so its boards never show through each other.
+  var gx=sx(x+.5,y+.5),gy=sy(x+.5,y+.5),wide=(f?1.95:1.3)*HW;
   cx.save();cx.globalAlpha*=1-glass;
-  post(0);
-  if(turn>0)post(1);
-  cx.fillStyle='#1f171365';
-  quad(px+2*ex,py+2*ey,px-2*ex,py-2*ey,px+dx-2*ex,py+dy-2*ey,px+dx+2*ex,py+dy+2*ey);
-  var a=dy>0?px+dx:px,b=dy>0?py+dy:py;
-  cx.fillStyle='#51321e';
-  quad(a-ex,b-ey,a+ex,b+ey,a+ex,b+ey-h,a-ex,b-ey-h);
-  if(Math.abs(dx)>.02){
-    cx.save();cx.translate(px+ex,py+ey);cx.transform(dx/14,dy/14,0,Z,0,0);
-    var ht=h/Z;
-    cx.fillStyle='#452b21';cx.fillRect(0,-ht,14,ht);
-    for(var i=0;i<5;i++){
-      cx.fillStyle=i%2?'#754127':'#975933';cx.fillRect(2.8*i,-ht,2.57,ht);
-      cx.fillStyle='#ce975d';cx.fillRect(2.8*i,-ht,.27,ht)
-    }
-    for(i=0;i<2;i++){
-      var bar=-ht*(i?.17:.82);
-      cx.fillStyle='#40302c';cx.fillRect(0,bar,14,1.35);
-      circ(1.2,bar+.65,.33,'#b68c63');circ(12.8,bar+.65,.33,'#b68c63')
-    }
-    circ(11.6,-ht*.46,1.6,'#51392d');circ(11.6,-ht*.46,1,'#f0bc6d');
-    if(lck[k]&&lck[k]!==HOST_BOLT){cx.fillStyle='#deb258';cx.fillRect(5,-ht*.52,3.4,3.2)}
-    cx.restore()
-  }
-  cx.fillStyle='#dca66e';
-  quad(px-ex,py-ey-h,px+ex,py+ey-h,px+dx+ex,py+dy+ey-h,px+dx-ex,py+dy-ey-h);
-  if(turn<=0)post(1);
-  if(!fort){
-    if(side)box(x+.37,y,x+.63,y+1,h,frame*Z,'#ecc28e','#825539','#52301e');
-    else box(x,y+.37,x+1,y+.63,h,frame*Z,'#ecc28e','#825539','#52301e');
-    var B=BL[bid[k]];
-    if(B&&f<.35&&(x===B.x0||x===B.x1||y===B.y0||y===B.y1)){
-      cx.save();cx.globalAlpha*=1-smoothUnit(f/.35);
-      paintedSeal(B.type,side,sx(x+.5,y+.5),sy(x+.5,y+.5),frame*Z);cx.restore()
-    }
-  }
+  if(f>0&&f<1&&glass<.02)leaf();
+  else plate(f>0&&f<1?0:"door"+side+(f?turn>0?"+":"-":"0")+(fort?"f":"")+(bolt?"b":"")+seal,
+    gx,gy,wide,frame*Z+HH*1.3,wide,HH*(f?2.4:1.4)+2*Z,leaf);
   cx.restore();
   if(lck[k]&&cut&&lck[k]!==HOST_BOLT){
     cx.save();cx.translate(sx(x+.5,y+.5),sy(x+.5,y+.5)-h*.52);cx.scale(Z,Z);
@@ -4320,9 +4411,8 @@ function wallStanding(k,x,y,pb,s,b,B,cut){
   }else{
     var op=s===DOOR||s===GATE?(lck[k]?'lock':'door'):s===WIN?'window':'';
     var pic=stoneTile(style,op?side:0,op,cut,tall,cut?0:Math.floor(hash2(x+3,y+17)*5));
-    if(viewZoom!==viewTarget)cx.drawImage(pic,px-20.18*Z,py-65.5*Z,40.36*Z,78.6*Z);
-    else cx.drawImage(pic,Math.round(px*DPR-pic.width/2)/DPR,Math.round(py*DPR-pic.height*65/78)/DPR,pic.width/DPR,pic.height/DPR);
-    if(!OPT.low&&!cut&&dayCast.power>.02)quarterLight.wall(px,py,h,k);
+    if(!OPT.low&&!cut&&dayCast.power>.02)pic=quarterLight.wall(pic,h/Z,k);
+    stoneDraw(pic,px,py,h/Z);
     if(B&&!cut&&op&&op!=="window"&&(x===B.x0||x===B.x1||y===B.y0||y===B.y1))paintedSeal(B.type,side,px,py,h);
     if(!cut&&op==='window'&&!lv&&!opaque(k)){
       windowGlass(k,px,py,side,h);
@@ -4331,7 +4421,9 @@ function wallStanding(k,x,y,pb,s,b,B,cut){
         if(moonCast.power>.02)windowAir(x,y,side,px,py,B,moonCast)
       }
     }
-    if(tall&&!cut&&(x+y)%2===1)box(x+.13,y+.13,x+.87,y+.87,h,h+7*Z,'#bba88b','#907e6d','#6f5c4d');
+    if(tall&&!cut&&(x+y)%2===1)plate("merlon"+(h/Z|0),px,py,15*Z,h+16*Z,15*Z,1,function(){
+      box(x+.13,y+.13,x+.87,y+.87,h,h+7*Z,'#bba88b','#907e6d','#6f5c4d')
+    });
     if(s===TWALL&&!cut&&gateFlag(x,y))cityStandard(px,py-h,gateFlag(x,y)===2);
     if(cut&&op==='door'||cut&&op==='lock'){
       cx.save();cx.translate(px,py-h);cx.scale(Z*.69,Z*.69);cx.strokeStyle='#ffda8a';cx.lineWidth=1.7;
@@ -4347,6 +4439,58 @@ function wallStanding(k,x,y,pb,s,b,B,cut){
 }
 // Cycles renders, 30° orthographic, 100 px / world unit. The feet of each
 // miniature are at (160,256) within a 320 px square in blender/props.py.
+/* 큰 그림판(3천 점 높이)에서 매 프레임 한 칸씩 줄여 그리면 폰은 그 큰 판을 늘 쥐고
+   있어야 한다. 쓰는 칸만 화면 크기로 한 번 잘라 두고, 오래 안 쓴 것부터 버린다. */
+var cellStore=new Map(),cellBytes=0,cellSerial=0;
+function drawCell(q,im,x,y,w,h,dx,dy,dw,dh){
+  var t=q.getTransform&&q.getTransform(),need=t?dw*Math.hypot(t.a,t.b):0;
+  if(!(need>2)||need>w)return q.drawImage(im,x,y,w,h,dx,dy,dw,dh);
+  // 크기는 몇 단계로만 나눠, 확대 중에 같은 그림을 자꾸 새로 만들지 않는다.
+  var v=w;while(v*.86>=need)v*=.86;
+  v=Math.ceil(v);
+  var id=(im.cellId||(im.cellId=++cellSerial))+","+x+","+y+","+v,cut=cellStore.get(id);
+  if(cut)cellStore.delete(id);
+  else{
+    cut=document.createElement("canvas");cut.width=v;cut.height=Math.max(1,Math.round(v*h/w));
+    var c=cut.getContext("2d");c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
+    c.drawImage(im,x,y,w,h,0,0,v,cut.height);
+    cellBytes+=v*cut.height*4;
+    while(cellBytes>18e6&&cellStore.size){
+      var old=cellStore.entries().next().value;cellStore.delete(old[0]);
+      cellBytes-=old[1].width*old[1].height*4;old[1].width=0
+    }
+  }
+  cellStore.set(id,cut);
+  q.drawImage(cut,dx,dy,dw,dh)
+}
+
+/* 도형 여러 개로 매번 새로 그리던 것(문, 창살)을 화면 해상도의 그림 한 장으로 둔다.
+   (x,y)는 붙는 자리, l·t·r·b는 그 둘레의 크기. id가 없으면 이번 프레임만 쓰는 한 장. */
+var plates=new Map(),plateScale=0,plateScratch=null;
+function plate(id,x,y,l,t,r,b,paint){
+  if(viewZoom!==viewTarget||OPT.low){paint();return}
+  var scale=Math.round(Z*DPR*1e4);
+  if(scale!==plateScale){plates.forEach(function(c){c.width=0});plates.clear();plateScale=scale}
+  var c=id?plates.get(id):plateScratch||(plateScratch=document.createElement("canvas"));
+  var ax=Math.ceil(l*DPR)+1,ay=Math.ceil(t*DPR)+1;
+  if(!c||!id){
+    var w=ax+Math.ceil(r*DPR)+1,h=ay+Math.ceil(b*DPR)+1;
+    if(!c)c=document.createElement("canvas");
+    var fresh=c.width!==w||c.height!==h;
+    if(fresh){c.width=w;c.height=h}
+    var page=cx;cx=c.getContext("2d");
+    try{
+      if(!fresh){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,w,h)}
+      cx.save();cx.setTransform(DPR,0,0,DPR,ax-x*DPR,ay-y*DPR);paint();cx.restore()
+    }finally{cx=page}
+    if(id){
+      if(plates.size>=120){var old=plates.keys().next().value;plates.get(old).width=0;plates.delete(old)}
+      plates.set(id,c)
+    }
+  }
+  cx.drawImage(c,(Math.round(x*DPR)-ax)/DPR,(Math.round(y*DPR)-ay)/DPR,c.width/DPR,c.height/DPR)
+}
+
 var propAtlas;
 function preloadProps(){
   if(propAtlas)return;
@@ -4407,6 +4551,15 @@ var propSprite = (function(){
     }
     return dim
   }
+  // Where each 320-unit cell really holds a picture: left, top, width, height.
+  // A bush fills a twelfth of its cell; the clear rest was painted every frame.
+  var filled=[96,168,128,116,96,128,136,156,96,168,128,116,96,168,128,116,96,168,128,116,116,164,88,108,108,176,112,96,76,152,168,148,
+    92,100,136,188,92,100,136,188,92,100,136,188,92,100,136,188,92,148,136,144,100,188,116,96,112,160,108,120,88,160,144,128,
+    92,152,128,136,104,184,112,104,92,156,136,144,100,208,120,80,84,124,152,152,84,60,152,236,116,164,88,116,116,164,88,116,
+    56,28,212,272,56,28,212,272,56,28,212,272,112,168,96,104,76,120,200,184,84,132,144,172,112,220,96,64,104,192,120,96,
+    116,204,84,72,104,180,120,112,112,180,100,100,108,180,100,100,112,184,100,96,92,0,136,268,72,4,192,272,56,68,204,204,
+    64,16,200,260,64,16,200,260,44,12,236,264,44,12,236,264,52,12,224,264,52,12,224,264,96,128,128,156,96,128,128,156,
+    44,8,236,264,44,8,236,264,52,4,208,272,60,12,204,264,56,16,204,260,64,36,200,240,100,20,124,252,52,12,212,264];
   return function(id,x,y,scale,f,alpha,width,height,icon){
     if(!propAtlas)preloadProps();
     var extra=id==="ajar"||id==="shut"||id==="under";
@@ -4418,13 +4571,12 @@ var propSprite = (function(){
     if(extra||propAtlas.naturalWidth&&propAtlas.complete&&index!==undefined){
       var atlas=extra?nookImage(f<.86):f<.86?memory():patina(),mul=atlas.width/(extra?960:2560);
       if(f<.4)cx.globalAlpha*=.62;
-      // Crop the larger transparent margins around low furniture.
-      var low=height<36, pad=low?47:3, top=low?72:3;
-      var m=.24*z, sw=320-2*pad, sh=317-top;
+      var at=4*index,m=.24*z,left=extra?3:filled[at],top=extra?3:filled[at+1];
+      var sw=extra?314:filled[at+2],sh=extra?314:filled[at+3];
       var sway=(!extra&&index>=34&&quarterLight.wind)?quarterLight.bend(x,y):0;
       if(sway){cx.save();cx.transform(1,0,-sway,1,y*sway,0)}
-      cx.drawImage(atlas,(index%8*320+pad)*mul,((index>>3)*320+top)*mul,sw*mul,sh*mul,
-        x-(160-pad)*m,y-(256-top)*m,sw*m,sh*m);
+      drawCell(cx,atlas,(index%8*320+left)*mul,((index>>3)*320+top)*mul,sw*mul,sh*mul,
+        x-(160-left)*m,y-(256-top)*m,sw*m,sh*m);
       if(sway)cx.restore()
     }else{
       // Network/offline fallback keeps obstacles and interactables legible.
@@ -5137,7 +5289,7 @@ function actorSprite(name,face,row,tint){
     f.clearRect(0,0,w,h); f.drawImage(im,w*face,h*row,w,h,0,0,w,h);
     f.globalCompositeOperation="source-atop"; f.fillStyle=tint;f.fillRect(0,0,w,h);f.globalCompositeOperation="source-over";
     cx.drawImage(actorFlash,0,0,w,h,dx,dy,dw,dh);
-  }else cx.drawImage(im,w*face,h*row,w,h,dx,dy,dw,dh);
+  }else drawCell(cx,im,w*face,h*row,w,h,dx,dy,dw,dh);
 }
 function actorShadow(fallen,enemy){
   var c=enemy?"12,13,14":"24,19,13",w=fallen?.747:.309;
@@ -9097,12 +9249,41 @@ function sleepCheck(){
   if(P.hun<6||P.thi<6)return wake("배고픔과 목마름에 잠에서 깼어요");if(P.bleed>0)return wake("상처가 아파서 깼어요");
   for(var i=0;i<EN.length;i++){var e=EN[i];if(!e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<5.5)return wake("검은 무리가 가까이 왔어요! 일어나세요!")}}
 var FEMA=.016,FSLOW=0,frameTime=1/60,heartAt=-9;
+/* 이 기기에 맞는 선명도. 느리면 걸린 시간에 맞춰 한 번에 내리고 기억해 두어, 다음에는
+   처음부터 그 선명도로 시작한다. 내려도 빨라지지 않으면(그림 탓이 아니면) 되돌린다. */
+var sharp={test:0,before:0,from:0,hold:0,wait:45,fast:0,climbed:false};
+function sharpSet(v){DPRC=v;OPT.res=Math.round(v*100)/100;saveOpt();FEMA=.0185;FSLOW=0;resize()}
+function sharpTick(raw){
+  var s=sharp;
+  FEMA=FEMA*.95+raw*.05;
+  if(s.hold>0)s.hold-=raw;
+  if(s.test>0){
+    s.test-=raw;
+    // 30장으로 묶인 절전 모드처럼 그림 탓이 아니면, 다음 시도는 점점 더 뜸하게.
+    if(s.test<=0&&FEMA>s.before*.94){sharpSet(s.from);s.hold=s.wait;s.wait*=4}
+    return
+  }
+  if(FEMA>.0245&&DPR>.8&&s.hold<=0){
+    FSLOW+=raw;s.fast=0;
+    if(FSLOW>1.6){
+      s.before=FEMA;s.from=DPR;s.test=2.4;
+      sharpSet(Math.max(.79,DPR*clamp(Math.sqrt(.018/FEMA),.6,.87)))
+    }
+    return
+  }
+  FSLOW=0;
+  // 오래 매끄러웠으면 한 번만 조금 선명하게 해 본다.
+  s.fast=FEMA<.0178?s.fast+raw:0;
+  if(s.fast>25&&!s.climbed&&OPT.res&&DPR<(window.devicePixelRatio||1)-.05&&DPRC<2){
+    s.climbed=true;s.fast=0;sharpSet(Math.min(2,DPR*1.16))
+  }
+}
 function loop(ts){RAF=requestAnimationFrame(loop);var raw=(ts-LAST)/1000||.016,dt=Math.min(.0667,Math.max(.001,raw));LAST=ts;frameTime=dt;foleyMix();
   if(STATE==="play"&&P&&G){stillFrame(ts);calmFrame(ts);placeFrame(ts);vigilFrame(performance.now())}
   if(STATE==="play"&&!PANEL&&fpActive())fpBudgetTick(raw);
   if(PANEL==="catch"){catchFrame(dt);return}
   if(PANEL==="press"){paintPress(performance.now());return}
-  if(STATE==="play"&&!PANEL&&raw<.25){FEMA=FEMA*.95+raw*.05;if(FEMA>.031&&DPR>.8){FSLOW+=raw;if(FSLOW>2.5){FSLOW=0;FEMA=.016;DPRC=Math.max(.79,DPR-.26);resize()}}else FSLOW=0}
+  if(STATE==="play"&&!PANEL&&raw<.25)sharpTick(raw);
   if(STATE==="play"&&G&&P){if(PANEL&&!(PANEL==="bag"&&challenge()!=="story"&&!document.hidden)||$s("svscr").classList.contains("on"))return;if(!G.over)tickWorld(dt*vigilPace(performance.now()));else{updFX(dt);EN.forEach(function(e){if(e.dead)e.dt+=dt})}
     if(SHK>0)SHK=Math.max(0,SHK-dt*2.5);try{draw()}catch(er){window.__svDrawErr=String(er&&er.stack||er)}HUDT-=dt;if(HUDT<=0){HUDT=.2;hud()}}}
 /* 입력 · 가로 화면 */
@@ -9411,7 +9592,7 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
 }
 function onVis(){foleyMaster();foleyMix();if(STATE==="title")titleSoundState();if(document.hidden){resetControls();if(STATE==="play"&&G&&!G.over){saveGame();if(!PANEL||PANEL==="bag")openMenu()}}}
 function kd(e){stillWake();if(!/^(Key[WASD]|Arrow|Shift|Control)/.test(e.code||''))calmWake();onKey(e,true)}function ku(e){onKey(e,false)}
-var DPRC=2;
+var DPRC=OPT.res>=.79?Math.min(2,OPT.res):2;
 /* While the game is open the page around it must not show. Safari paints its
    bars and the landscape notch margins with theme-color, and it may zoom or
    pan the page on rotation, which pushes the fixed game off one edge. */
@@ -12273,7 +12454,7 @@ function fortDraw(k,x,y,pb){
   var side=wallFace(k),B=BL[bid[k]],h=cut?5:40;
   if(s===WIN){
     var pic=stoneTile(B?B.sty:3,side,"window",cut,false,cut?0:Math.floor(hash2(x+3,y+17)*5));
-    cx.drawImage(pic,Math.round(px*DPR-pic.width/2)/DPR,Math.round(py*DPR-pic.height*65/78)/DPR,pic.width/DPR,pic.height/DPR)
+    stoneDraw(pic,px,py,h)
   }else if(!side){
     box(x,y+.4,x+.14,y+.6,0,5*Z,"#fac585","#a06237","#613623");box(x+.86,y+.4,x+1,y+.6,0,5*Z,"#fac585","#a06237","#613623")
   }else{
@@ -12719,7 +12900,7 @@ function districtDraw(i){
   }
   cx.save();cx.globalAlpha=a*(lit?1:.65);
   if(districtAtlas&&districtAtlas.complete&&districtAtlas.naturalWidth){
-    cx.drawImage(districtAtlas,(t%4)*400,(t>>2)*400,400,400,x-60*z,y-96*z,120*z,120*z)
+    drawCell(cx,districtAtlas,(t%4)*400,(t>>2)*400,400,400,x-60*z,y-96*z,120*z,120*z)
   }else if(site)drawEmo(districtBooks[t].icon,x,y-22*z,30*z,a);
   if(lit&&(t===2||t===7)&&!OPT.low){
     var ax=x+(t===2?17:0)*z,ay=y-(t===2?37:42)*z;
@@ -13912,21 +14093,23 @@ function eveningRim(e,face,row){
   if(!eveningTrack||!im||!im.naturalWidth||!im.complete||n<.15)return;
   var k=I(e.x|0,e.y|0),power=visionLight[k];
   if(VIS[k]!==VST||!(power>.09||bid[k]<0))return;
-  if(!eveningMask){
-    var mask=document.createElement("canvas");mask.width=84;mask.height=100;
-    eveningMask=mask.getContext("2d")
+  var dx=power>.09?Math.round(clamp((eveningPoint[2*k]-e.x-eveningPoint[2*k+1]+e.y)*1.6,-4,4)):-2;
+  // 같은 자세와 같은 빛 방향의 테두리는 한 번만 만든다.
+  if(!eveningMask)eveningMask=new Map();
+  var id=((row*8+face)*9+dx+4)*2+(power>.09?1:0),pic=eveningMask.get(id);
+  if(!pic){
+    pic=document.createElement("canvas");pic.width=84;pic.height=100;
+    var m=pic.getContext("2d"),w=im.naturalWidth/8,h=Math.round(w*200/168);
+    m.drawImage(im,w*face,h*row,w,h,0,0,84,100);
+    m.globalCompositeOperation="source-in";
+    m.fillStyle=power>.09?"#ffca6a":"#b5dbff";m.fillRect(0,0,84,100);
+    m.globalCompositeOperation="destination-out";
+    m.drawImage(im,w*face,h*row,w,h,-dx,3,84,100);
+    if(eveningMask.size>160){var old=eveningMask.keys().next().value;eveningMask.get(old).width=0;eveningMask.delete(old)}
+    eveningMask.set(id,pic)
   }
-  var m=eveningMask,w=im.naturalWidth/8,h=Math.round(w*200/168);
-  var dx=power>.09?clamp((eveningPoint[2*k]-e.x-eveningPoint[2*k+1]+e.y)*1.6,-4,4):-2;
-  m.clearRect(0,0,84,100);
-  m.drawImage(im,w*face,h*row,w,h,0,0,84,100);
-  m.globalCompositeOperation="source-in";
-  m.fillStyle=power>.09?"#ffca6a":"#b5dbff";m.fillRect(0,0,84,100);
-  m.globalCompositeOperation="destination-out";
-  m.drawImage(im,w*face,h*row,w,h,-dx,3,84,100);
-  m.globalCompositeOperation="source-over";
   cx.save();cx.globalAlpha*=n*(.48+.46*power);
-  cx.drawImage(m.canvas,-84/74,-158/74,168/74,200/74);cx.restore()
+  cx.drawImage(pic,-84/74,-158/74,168/74,200/74);cx.restore()
 }
 
 // A patrol carries a hooded oil lamp. The same passing light picks out the
@@ -14538,7 +14721,9 @@ function terraceTile(x,y,b,opacity){
     terraceTiles.set(id,can)
   }
   var px=sx(x+.5,y+.5),py=sy(x+.5,y+.5)-40*Z;
-  cx.globalAlpha=opacity;cx.drawImage(can,px-20*Z,py-74/2.8*Z,40*Z,144/2.8*Z);
+  // The clear margin round the tile stays out: a vent or a hut reaches higher.
+  var rise=deco===2?5:deco===1?19:46,u=Z/2.8;
+  cx.globalAlpha=opacity;cx.drawImage(can,5,rise,102,101-rise,px-51*u,py-(74-rise)*u,102*u,(101-rise)*u);
   cx.globalAlpha=1;
   if(!OPT.low&&x===b.x0+3&&y===b.y0+3&&b.x1-x>=2&&b.y1-y>=2&&
      (t==="inn"||t==="synagogue"||t==="home"||variant===1)){
@@ -17451,7 +17636,7 @@ function roofWear(q,r,red){
 // softens penumbrae on upsampling and leaves the full-size art untouched.
 var quarterLight=(function(){
   var sheet,q,scale,ux,uy,vx,vy,air=0,grade=0,sunward=0,profiles;
-  var mask,cache={},actors={},pad=0;
+  var mask,cache={},actors={},pad=0,under=null;
   var api={cast:cast,bend:bend,wall:wall,wind:0};
   function bend(x,y){
     var a=(x-OX)/HW,b=(y-OY)/HH;
@@ -17533,19 +17718,28 @@ var quarterLight=(function(){
       }
     }
   }
-  function wall(x,y,h,k){
+  function wall(pic,h,k){
     // The visible west/east planes have opposite orientations. Leave the
     // interiors and cutaway walls to the shafts from the actual windows.
-    if(bid[k]>=0&&bid[k]===bid[I(P.x|0,P.y|0)])return;
-    cx.save();
+    if(bid[k]>=0&&bid[k]===bid[I(P.x|0,P.y|0)])return pic;
+    // One lit copy of each stone, repainted when the light moves a step.
+    var warm=grade>.3,a=face(dayCast.y),b=face(dayCast.x),id=a+","+b+","+warm+","+h,lit=pic.lit;
+    if(lit&&lit.light===id)return lit;
+    if(!lit){lit=pic.lit=document.createElement("canvas");lit.width=pic.width;lit.height=pic.height}
+    lit.light=id;
+    var c=lit.getContext("2d"),u=pic.width/40.36;
+    c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,lit.width,lit.height);c.drawImage(pic,0,0);
+    c.setTransform(u,0,0,u,pic.width/2,pic.height*65/78);
     for(var i=0;i<2;i++){
-      var s=i?1:-1,p=(i?dayCast.x:dayCast.y);
-      cx.fillStyle=p>0?"#102540":grade>.3?"#ffad60":"#fff0bd";
-      cx.globalAlpha=dayCast.power*Math.min(1,Math.abs(p))*(p>0?.31:.27+grade*.32);
-      cx.beginPath();cx.moveTo(x+s*HW,y-h);cx.lineTo(x,y-h+HH);
-      cx.lineTo(x,y+HH);cx.lineTo(x+s*HW,y);cx.closePath();cx.fill()
+      var s=i?17:-17,p=i?b:a;
+      c.fillStyle=p>0?"#102540":warm?"#ffad60":"#fff0bd";c.globalAlpha=Math.abs(p)/64;
+      c.beginPath();c.moveTo(s,-h);c.lineTo(0,8.5-h);c.lineTo(0,8.5);c.lineTo(s,0);c.closePath();c.fill()
     }
-    cx.restore()
+    return lit
+  }
+  // The strength of the light on one side, in 64ths; its sign tells shade from sun.
+  function face(p){
+    return Math.sign(p)*Math.round(64*dayCast.power*Math.min(1,Math.abs(p))*(p>0?.31:.27+grade*.32))
   }
   function cast(x0,y0,x1,y1){
     var h=hourF(),sky=skyId(),gale=sky==="sWind"||sky==="sDust",weather=weatherAir();
@@ -17555,35 +17749,48 @@ var quarterLight=(function(){
     if(sky==="sDust")dayCast.power*=1-.72*weather.dust;
     moonPath(h);
     var sun=dayCast.power,power=sun+.37*moonCast.power;
-    if(power<.015)return;
     var dx=dayCast.x,dy=dayCast.y;
     if(moonCast.power*.37>sun){dx=moonCast.x;dy=moonCast.y}
-    var length=Math.hypot(dx,dy);
+    var length=Math.hypot(dx,dy)||1;
     sunward=Math.atan2(dy,dx);
     // Tangent across the light and projection of one vertical screen pixel.
     ux=(dx+dy)*Math.SQRT1_2/length;uy=(dy-dx)*.5*Math.SQRT1_2/length;
     vx=-(dx-dy)*17/40;vy=-(dx+dy)*8.5/40;
-    if(!sheet){sheet=document.createElement("canvas");mask=sheet.getContext("2d")}
+    if(!sheet){sheet=document.createElement("canvas");mask=sheet.getContext("2d");under=document.createElement("canvas")}
     q=mask;pad=28;
     scale=Math.min(.59,740/CW,480/CH);
     var w=Math.ceil((CW+2*pad)*scale),hgt=Math.ceil((CH+2*pad)*scale);
     grade=clamp(Math.max(1-Math.abs(h-6.2)/3,1-Math.abs(h-18.85)/3.2),0,1);
-    if(sun>.04){
-      cx.save();cx.fillStyle=grade>.36?"#ffbd65":"#ffe9ae";
-      cx.globalAlpha=sun*(.105+.24*grade);cx.fillRect(0,0,CW,CH);cx.restore()
+    // The veil of unseen ground, the wash of daylight, the shadows and the
+    // gloom at the foot of the walls lie on top of each other. They are put
+    // together on one small sheet, so the screen is covered once, not four
+    // times. The sheet follows the world between updates; its overscan never
+    // shows an edge during look-ahead or a footstep.
+    function compose(){
+      if(under.width!==w||under.height!==hgt){under.width=w;under.height=hgt}
+      var c=under.getContext("2d");
+      c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,w,hgt);
+      drawFloor.veil(c,scale,pad);
+      if(sun>.04){
+        c.fillStyle=grade>.36?"#ffbd65":"#ffe9ae";
+        c.globalAlpha=sun*(.105+.24*grade);c.fillRect(0,0,w,hgt)
+      }
+      if(power>=.015){c.globalAlpha=Math.min(1,power);c.drawImage(sheet,0,0)}
+      c.globalAlpha=1;c.setTransform(scale,0,0,scale,pad*scale,pad*scale);
+      wallFeet(c,pad,x0,y0,x1,y1)
     }
-    // The static mask follows the world between updates. Overscan avoids
-    // exposing its edge during look-ahead or a footstep.
     function paint(){
-      cx.save();cx.imageSmoothingEnabled=true;cx.globalAlpha=power;
-      cx.drawImage(sheet,OX-cache.x-pad,OY-cache.y-pad,w/scale,hgt/scale);
-      q=cx;scale=DPR;pad=0;figures();cx.restore()
+      cx.save();cx.imageSmoothingEnabled=true;
+      cx.drawImage(under,OX-cache.x-pad,OY-cache.y-pad,w/scale,hgt/scale);
+      if(power>=.015){cx.globalAlpha=power;q=cx;scale=DPR;pad=0;figures()}
+      cx.restore()
     }
     if(cache.world===BL&&cache.zoom===Z&&sheet.width===w&&sheet.height===hgt&&
        Math.abs(OX-cache.x)<pad&&Math.abs(OY-cache.y)<pad&&TM-cache.time<.122&&
        Math.abs(dx-cache.dx)+Math.abs(dy-cache.dy)<.025)return paint();
     cache={world:BL,zoom:Z,x:OX,y:OY,dx:dx,dy:dy,time:TM};
     if(sheet.width!==w||sheet.height!==hgt){sheet.width=w;sheet.height=hgt}
+    if(power<.015){compose();return paint()}
     q.setTransform(1,0,0,1,0,0);
     q.clearRect(0,0,w,hgt);
     // Architecture is one winding fill. Each sprite uses the same vector
@@ -17637,7 +17844,7 @@ var quarterLight=(function(){
     q.globalCompositeOperation="source-in";
     q.fillStyle=sun>.02?"#10243a":"#030b1a";q.fillRect(0,0,w,hgt);
     q.globalCompositeOperation="source-over";
-    paint()
+    compose();paint()
   }
   return api
 })();
@@ -17694,21 +17901,24 @@ function windowGlass(k,x,y,side,h){
   var moon=clear&&!bloodNight()?n*(.56-.30*weatherAir().shade):0;
   sky+=moon;
   if(lamp+sky<.06)return;
-  cx.save();cx.translate(x,y);cx.scale(Z,Z);
-  cx.transform(side?-1:1,.5,0,1,side?17:-17,0);
-  var hi=-h*.75/Z;
-  cx.globalAlpha=.63*lamp+.34*sky;
-  cx.fillStyle=lamp>.13?'#ffbf61':moon>.18?'#95c7ee':'#e8dfbf';
-  if(clear&&!OPT.low&&n>.3){
-    var glint=cx.createLinearGradient(0,hi,0,-11);
-    glint.addColorStop(0,lamp>.13?"#ffe9a5":"#bce2ff");
-    glint.addColorStop(1,lamp>.13?"#ff7720":"#4679b2");
-    cx.globalAlpha=Math.min(.96,cx.globalAlpha*1.72);cx.fillStyle=glint
-  }
-  for(var i=0;i<3;i++){
-    var a=i===0?3.52:i===1?6.55:11.17,w=i===1?3.74:2.2;
-    cx.fillRect(a,hi+1,w,3.84);cx.fillRect(a,hi+6.1,w,-18.2-hi)
-  }
+  var hi=-h*.75/Z,glow=clear&&!OPT.low&&n>.3,warm=lamp>.13,alpha=.63*lamp+.34*sky;
+  cx.save();cx.globalAlpha*=glow?Math.min(.96,alpha*1.72):alpha;
+  plate("glass"+side+(glow?"g":"")+(warm?"w":moon>.18?"m":"")+(h/Z|0),x,y,17*Z,h,17*Z,HH,function(){
+    cx.save();cx.translate(x,y);cx.scale(Z,Z);
+    cx.transform(side?-1:1,.5,0,1,side?17:-17,0);
+    cx.fillStyle=warm?'#ffbf61':moon>.18?'#95c7ee':'#e8dfbf';
+    if(glow){
+      var glint=cx.createLinearGradient(0,hi,0,-11);
+      glint.addColorStop(0,warm?"#ffe9a5":"#bce2ff");
+      glint.addColorStop(1,warm?"#ff7720":"#4679b2");
+      cx.fillStyle=glint
+    }
+    for(var i=0;i<3;i++){
+      var a=i===0?3.52:i===1?6.55:11.17,w=i===1?3.74:2.2;
+      cx.fillRect(a,hi+1,w,3.84);cx.fillRect(a,hi+6.1,w,-18.2-hi)
+    }
+    cx.restore()
+  });
   cx.restore()
 }
 function visionSun(h){

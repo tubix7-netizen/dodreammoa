@@ -15,8 +15,14 @@ function tests(){
   cx=new Proxy({},{get:(t,k)=>k==='globalAlpha'?alpha:k==='save'?()=>stack.push(alpha):k==='restore'?()=>{alpha=stack.pop()}:()=>{},
     set:(t,k,v)=>{if(k==='globalAlpha')alpha=v;return true}});
   // Record how high each piece of timber is drawn.
-  quad=(...p)=>{for(let i=1;i<8;i+=2)top=Math.min(top,p[i]);alphas.push(alpha)};
-  const boxHeight=[];box=(x0,y0,x1,y1,z0,z1)=>{boxHeight.push(z1);alphas.push(alpha)};
+  const boxHeight=[];
+  // A door at rest is kept as a picture. Paint it afresh each time here, and
+  // hold every piece of it against the edges of that picture.
+  let frame=null,plates=0;
+  const inside=(x,y)=>{if(frame)assert(x>=frame[0]&&x<=frame[1]&&y>=frame[2]&&y<=frame[3],'the picture of the door is wide and tall enough')};
+  plate=(id,x,y,l,t,r,b,paint)=>{plates++;frame=[x-l,x+r,y-t,y+b];paint();frame=null};
+  quad=(...p)=>{for(let i=0;i<8;i+=2){top=Math.min(top,p[i+1]);inside(p[i],p[i+1])}alphas.push(alpha)};
+  box=(x0,y0,x1,y1,z0,z1)=>{boxHeight.push(z1);alphas.push(alpha);for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]])for(const z of [z0,z1])inside(sx(x,y),sy(x,y)-z)};
   circ=paintedSeal=()=>{};
   const walls=[];wallStanding=(...a)=>walls.push(a[7]);
   frameTime=1/60;
@@ -35,6 +41,7 @@ function tests(){
     assert(Math.min(...alphas)>=.35,'and can still be seen');
     glass.add(cut);assert.equal(alpha,1);
   }
+  assert(plates>100);
   assert.deepEqual([...heights],[40]);assert.equal(glass.size,2,'both sides of the wall were tried');
   // Gates never fall either; plain walls ease through both heights.
   st[k]=GATE;P.y=y-1.5;P.x=x+.5;FRM+=100;walls.length=0;drawStruct(k,x,y,-1);assert.deepEqual(walls,[false]);
