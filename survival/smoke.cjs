@@ -84,17 +84,18 @@ function ticks(t,dt=1/60){
   let n=Math.round(t/dt);for(let i=0;i<n;i++)update(dt);
 }
 function duel(dist=1.3,dt=1/60){
-  reset();let e=spawnE("shade",P.x+dist,P.y,"chase");e.fa=Math.PI;computeVis();
+  // The last of their strength: a full chain ends it for good.
+  reset();let e=spawnE("shade",P.x+dist,P.y,"chase");e.fa=Math.PI;e.hp=30;e.up=1;computeVis();
   ATKH=true;attack();ticks(1.25,dt);ATKH=false;ticks(.67,dt);
   if(e.hp>0)console.log(e,P,G.stats);
   assert(e.dead);assert.equal(G.stats.kills,1);assert.equal(P.hp,100);assert.equal(P.combo,3);assert.equal(FX.length,0)
 }
 for(let dt of [.05,1/60,1/120])for(let d of [.8,1.3,1.6,1.83])duel(d,dt);
-reset();let enemy=spawnE('shade',P.x+1.3,P.y,'wander');enemy.fa=0;P.sneak=true;attack();ticks(.25);assert(enemy.dead);assert.equal(enemy.hitKind,"sneak");
+reset();let enemy=spawnE('shade',P.x+1.3,P.y,'wander');enemy.fa=0;enemy.hp=30;enemy.up=1;P.sneak=true;attack();ticks(.25);assert(enemy.dead);assert.equal(enemy.hitKind,"sneak");
 reset();enemy=spawnE("shade",P.x+.8,P.y,'chase');enemy.wind=.35;enemy.windMax=.4;enemy.aim=Math.PI;shove();ticks(.25);assert(enemy.fall>0);assert.equal(P.hp,100);
-reset('d7','bow');give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;attack();ticks(.7,.05);assert(enemy.hp<30);assert.equal(cnt('arrow'),2);ticks(.7);assert.equal(FX.length,0);
-reset("d7","bow");give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;st[I(52,50)]=WALL;attack();ticks(.7,.05);assert.equal(enemy.hp,30);assert.equal(cnt('arrow'),2);
-reset();st[I(51,50)]=WIN;enemy=spawnE('shade',52.3,50.5,'chase');P.x=50.7;attack();ticks(.22);assert.equal(enemy.hp,30);
+reset('d7','bow');give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;attack();ticks(.7,.05);assert(enemy.hp<ET.shade.hp);assert.equal(cnt('arrow'),2);ticks(.7);assert.equal(FX.length,0);
+reset("d7","bow");give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;st[I(52,50)]=WALL;attack();ticks(.7,.05);assert.equal(enemy.hp,ET.shade.hp);assert.equal(cnt('arrow'),2);
+reset();st[I(51,50)]=WIN;enemy=spawnE('shade',52.3,50.5,'chase');P.x=50.7;attack();ticks(.22);assert.equal(enemy.hp,ET.shade.hp);
 reset();IN.kx=1;ticks(1);assert(Math.abs(hyp(P.x-50.5,P.y-50.5)-3.12)<1e-3);P.run=true;ticks(1);assert(P.running);assert(P.sta<90);P.sneak=true;P.run=false;ticks(.5);assert(!P.running);
 reset();st[I(51,50)]=WALL;P.x=50.71;P.y=50.87;IN.kx=.8944;IN.ky=.4472;ticks(.65);assert(P.x>51.5);
 reset();P.sneak=true;enemy=spawnE('shade',P.x+4,P.y,'wander');enemy.fa=0;noise(P.x,P.y,5);hearNoise();assert.equal(enemy.s,'go');
@@ -188,11 +189,11 @@ console.log('all combat checks passed');
     attack(e.x,e.y);assert(P.shoveT>0&&e.fall>0);
     ATKH=true;ticks(1.1);ATKH=false;
     e.fall=1.3;P.shoveCd=0;shove();ticks(.32);attack(e.x,e.y,e);ticks(.27);
-    assert.equal(e.hp,30);assert.equal(G.stats.kills,0);assert(!P.strike);
+    assert.equal(e.hp,ET.shade.hp);assert.equal(G.stats.kills,0);assert(!P.strike);
     P.eq.main=stick;assert(armedForStrike());
   }
   reset();enemy=spawnE("shade",P.x+.85,P.y,"chase");computeVis();
-  attack();unEq(P.eq.main);ticks(.2);assert.equal(enemy.hp,30);
+  attack();unEq(P.eq.main);ticks(.2);assert.equal(enemy.hp,ET.shade.hp);
   // Each testimony must be reachable. The surface and cave are persistent
   // across a single save, even if that save was made deep underground.
   function moveToTile(p){
@@ -1047,7 +1048,8 @@ console.log('all combat checks passed');
     reset();const pursuer=spawnE("shade",P.x+.8,P.y,"chase");
     pursuer.fa=Math.PI;pursuer.cd=0;ticks(.06);shove();
     assert(pursuer.fall>2);
-    P.x-=9;ticks(1.8);assert(pursuer.s!=="chase"&&!pursuer.seen);
+    P.x-=9;ticks(1.8);assert(pursuer.s==="chase"&&!pursuer.seen); // Down, but not forgetful.
+    P.sneak=true;P.y=2.5;ticks(14);assert(pursuer.s!=="chase"&&!pursuer.seen);
     reset()
   }
 
@@ -1186,23 +1188,26 @@ console.log('all combat checks passed');
       while(e.s!=="chase"&&elapsed<2){advance(e,dt);elapsed+=dt}
       assert(e.seen&&elapsed>=1.2&&elapsed<1.4);
       const last=e.tx;
-      st[door-MW]=st[door+MW]=WALL;st[door]=DOOR;shp[door]=80;hordeInvalidate();P.x-=.35;
+      for(let y=20;y<=80;y++)st[I(52,y)]=WALL;st[door]=DOOR;shp[door]=80;hordeInvalidate();P.x-=.35;
       for(let i=0;i<Math.round(1.45/dt);i++)advance(e,dt);
       assert(e.s==="chase"&&!e.seen&&e.tx===last);
+      for(let i=0;i<Math.round((stealthMemory()-1.55)/dt);i++)advance(e,dt);
+      assert(e.s==="chase"&&!e.seen);
       for(let i=0;i<Math.round(.25/dt);i++)advance(e,dt);
-      assert(e.s==="go"&&!e.seen&&e.tx===last&&!e.probes);
+      assert(e.s==="go"&&!e.seen&&e.probes===2&&e.hunt>0);
       st[door]=0;advance(e,dt);assert(!e.seen&&e.aw<.3);
       e=watch(3);P.sneak=true;
       for(let i=0;i<Math.round(2/dt);i++)advance(e,dt);
       assert(e.peek&&e.aw>0&&e.aw<.8&&!e.seen)
     }
     // Running beyond sight works even in an open street. A search ends
-    // without another probing leg if no one actually sees the player.
+    // for good if no one sees or hears the player again.
     for(const risk of ["story","normal","hard"]){
       e=watch(2);G.ev.survivor={risk};e.s="chase";advance(e,.03);
-      const last=e.tx;P.x-=16;
-      for(let i=0;i<140;i++)advance(e,.05);
-      assert(e.s==="wander"&&!e.seen&&!e.aw&&e.tx===last)
+      P.x-=16;let left=0,calm=0;
+      for(let i=0;i<700;i++){advance(e,.05);if(e.s==="chase")left+=.05;if(e.s==="wander"&&!calm)calm=i*.05}
+      assert(Math.abs(left-{story:3.4,normal:6,hard:9}[risk])<.2,risk+" "+left);
+      assert(calm>left+3&&!e.seen&&!e.aw,risk+" "+calm)
     }
     reset();
     console.log("Consistent exposure, stealth, line-of-sight breaks and pursuit expiry passed")
@@ -1260,19 +1265,19 @@ console.log('all combat checks passed');
   function testHearing(){
     reset();
     const scout=spawnE("shade",53.5,50.5,"chase");
-    const far=spawnE("shade",55.5,50.5,"wander");
+    const far=spawnE("shade",59.5,50.5,"wander"),gone=spawnE("shade",66.5,50.5,"wander");
     const near=spawnE("shade",54.5,50.5,"wander");
     scout.tx=P.x;scout.ty=P.y;
     hordeAlert(scout);
     assert.equal(near.s,"go");assert(!near.seen);
-    assert.equal(far.s,"wander");
-    near.s="chase";hordeAlert(near);
-    assert.equal(far.s,"wander"); // no relay
+    assert.equal(far.s,"go");assert.equal(gone.s,"wander");
+    near.s="chase";near.tx=58;hordeAlert(near);
+    assert.equal(gone.s,"wander"); // no relay in the same breath
     reset();
     IN.kx=1;footwork(.05,0);
     const sound=NZ.find(z=>z.foot);
-    assert(sound&&sound[2]<2);
-    const walker=spawnE("shade",P.x+2.1,P.y,"wander");
+    assert(sound&&sound[2]<2.6);
+    const walker=spawnE("shade",P.x+2.8,P.y,"wander");
     hearNoise();assert.equal(walker.s,"wander");
     IN.kx=0;
     reset();
@@ -1280,11 +1285,12 @@ console.log('all combat checks passed');
     e.aw=1;e.seen=0;e.fa=0;
     const step=[50.5,50.5,5.5,1];step.foot=true;
     NZ.push(step);hearNoise();
-    assert(e.aw<=.22&&e.probes===0&&e.s==="go");
+    // Hunting by ear: every step moves the place they run to.
+    assert(e.s==="chase"&&!e.seen&&e.tx===50.5&&e.trail>0);
     const again=[51.5,50.5,5.5,1];again.foot=true;
-    NZ.push(again);hearNoise();assert.equal(e.tx,50.5);
+    NZ.push(again);hearNoise();assert.equal(e.tx,51.5);
     P.x=37.5;
-    for(let j=0;j<96;j++)updE(e,.05,hyp(e.x-P.x,e.y-P.y));
+    for(let j=0;j<440;j++)updE(e,.05,hyp(e.x-P.x,e.y-P.y));
     assert.equal(e.s,"wander");assert(!e.aw&&!e.hear&&!e.seen&&!e.soundMark);
     reset();
     const buddy=spawnE("archer",52.5,50.5,"wander");
@@ -1292,7 +1298,7 @@ console.log('all combat checks passed');
     noise(51.5,50.5,6,12);hearNoise();
     assert.equal(buddy.s,"wander");
     stealthStone(55.5,50.5);hearNoise();assert(buddy.lured&&buddy.tx===55.5);
-    console.log("Quieter steps, brief searches, limited allies and raid distractions passed");
+    console.log("Quiet steps, pursuit by ear, called allies and raid distractions passed");
   }
   testHearing();
 

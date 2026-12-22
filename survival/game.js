@@ -244,11 +244,11 @@ var VEF={lamp:"등불의 기름이 가득 찼어요",bread:"배고픔이 조금 
 
 /* ---------- 검은 무리 ---------- */
 var ET={
-shade:{n:"악귀",hp:30,spd:.85,nspd:1.2,dmg:8,bash:5,r:.3,sz:1,eye:"255,90,122"},
-runner:{n:"질주하는 악귀",hp:22,spd:1.25,nspd:2.6,dmg:6,bash:3,r:.27,sz:.9,eye:"255,176,0"},
-brute:{n:"거인 악귀",hp:130,spd:.6,nspd:.85,dmg:18,bash:16,r:.42,sz:1.45,eye:"255,59,59"},
-whisper:{n:"속삭이는 악령",hp:40,spd:.8,nspd:1.05,dmg:4,bash:2,r:.3,sz:1.05,eye:"178,140,255",fear:5},
-archer:{n:"로마 궁병",hp:29,spd:.93,nspd:.82,dmg:11,bash:3,r:.29,sz:1,eye:"237,158,92"}
+shade:{n:"악귀",hp:84,spd:.85,nspd:1.2,dmg:8,bash:5,r:.3,sz:1,eye:"255,90,122"},
+runner:{n:"질주하는 악귀",hp:62,spd:1.25,nspd:2.6,dmg:6,bash:3,r:.27,sz:.9,eye:"255,176,0"},
+brute:{n:"거인 악귀",hp:310,spd:.6,nspd:.85,dmg:18,bash:16,r:.42,sz:1.45,eye:"255,59,59"},
+whisper:{n:"속삭이는 악령",hp:104,spd:.8,nspd:1.05,dmg:4,bash:2,r:.3,sz:1.05,eye:"178,140,255",fear:5},
+archer:{n:"로마 궁병",hp:78,spd:.93,nspd:.82,dmg:11,bash:3,r:.29,sz:1,eye:"237,158,92"}
 };
 
 /* ---------- 가구 · 시설 ---------- */
@@ -1516,6 +1516,7 @@ function loadGame(o){
     delete G.ev.climate.robe;
   }
   EN=[];o.en.forEach(function(e){if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[11]&&n.t==="archer"&&BL[e[11].b]&&Array.isArray(e[11].points)){n.watch=e[11];n.s="go";n.fa=e[11].bearing||0}else if(e[7]&&n.t==="archer"){n.raid=e[7];n.s="go";n.hear=0}else if(e[8]){n.post=e[8];n.postX=e[9];n.postY=e[10]}}});
+  gritSave();
   var sd=[];for(var y=45;y<=50;y++)for(var x=45;x<=50;x++)if(ecost(I(x,y))===1)sd.push(I(x,y));dijk(TF,sd,0,0,MW-1,MH-1,1e8);
   caveLocate();
   if(G.ev.cave.relicUntil!=null){
@@ -1544,7 +1545,7 @@ function setRec(r){
     if(r.trip)try{var essential=Object.assign({},r);delete essential.trip;localStorage.setItem(RKEY,JSON.stringify(essential))}catch(_){}
   }
 }
-function newG(seed,mode){return{seed:seed,mode:mode,T:T0,stats:{kills:0,read:[],eat:0,loot:0,bar:0},ev:{lastRaven:-9,lastQuail:0,wideHarbour:1,openCountry:openCountry()},eid:0,lh:Math.floor(T0/60),home:-1,over:0}}
+function newG(seed,mode){return{seed:seed,mode:mode,T:T0,stats:{kills:0,read:[],eat:0,loot:0,bar:0},ev:{grit:1,lastRaven:-9,lastQuail:0,wideHarbour:1,openCountry:openCountry()},eid:0,lh:Math.floor(T0/60),home:-1,over:0}}
 
 /* ---------- 검은 무리 ---------- */
 var PFT=0,PFX=-1,PFY=-1,FX=[],NZ=[];
@@ -1552,7 +1553,7 @@ function spawnE(t,x,y,s,surface){
   if(!surface&&t==="archer"&&!romanSurface())t="shade";
   var d=ET[t];
   if(!surface&&hitsSolid(x,y,d.r)&&freeTile(x|0,y|0)){x=(x|0)+.5;y=(y|0)+.5}
-  var e={t:t,x:x,y:y,hp:d.hp,s:s||"wander",tx:x,ty:y,cd:Math.random(),bt:0,stun:0,fall:0,fl:0,ph:Math.random()*6.28,lk:Math.random()*.3,lost:0,wt:0,wx:0,wy:0,stk:0,al:0,kx:0,ky:0,at:0,gt:s==="go"?9:0,id:++G.eid,mvx:0,mvy:0};(surface||EN).push(e);return e}
+  var e={t:t,x:x,y:y,hp:d.hp,s:s||"wander",tx:x,ty:y,cd:Math.random(),bt:0,stun:0,fall:0,fl:0,ph:Math.random()*6.28,lk:Math.random()*.3,lost:0,wt:0,wx:0,wy:0,stk:0,al:0,kx:0,ky:0,at:0,gt:s==="go"?9:0,id:++G.eid,mvx:0,mvy:0};if(s==="horde")e.up=1;(surface||EN).push(e);return e}
 function randType(night,rng){
   rng=rng||Math.random;
   if(romanSurface()&&rng()<romanShare(night))return "archer";
@@ -1904,7 +1905,7 @@ function hunterTick(e,dt,pd,spd,nk){
   if(q.seen){q.x=n.x;q.y=n.y;q.lost=0}
   else q.lost+=dt;
   q.age+=dt;
-  if(q.lost>=stealthMemory()||q.stall>1.3||!e.wind&&q.age>(e.post?9:16)){
+  if(q.lost>=civilianMemory()||q.stall>1.3||!e.wind&&q.age>(e.post?9:16)){
     hunterRelease(e);return false
   }
   var dx=q.x-e.x,dy=q.y-e.y,len=hyp(dx,dy);
@@ -1937,6 +1938,7 @@ function hunterTick(e,dt,pd,spd,nk){
 function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.woundT-=dt;e.ph+=dt*(1.8+Math.min(10,(e.vel||0)*3.9));if(e.fl>0)e.fl-=dt;if(e.at>0)e.at-=dt;if(e.al<1)e.al=Math.min(1,e.al+dt*1.5);
   if(G.ev.wayposts)waypostTrap(e);
   if(e.shot&&e.at<=0)e.shot=false;
+  if(e.hunt>0)e.hunt-=dt;
   if(e.nocking&&(!e.wind||!e.quarry&&e.s!=="chase"||e.scare>0||e.stun>0||e.fall>0||G.over))romanInterrupt(e);
   if(e.kx||e.ky){moveC(e,e.kx*dt,e.ky*dt,d.r);e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);if(Math.abs(e.kx)+Math.abs(e.ky)<.05)e.kx=e.ky=0}
   if(lesson&&e.drill){drillMarch(e,dt);return}
@@ -1947,8 +1949,10 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   }
   if((e.quarry||e.watchWho)&&(e.s==="chase"||e.fall>0||e.stun>0||e.scare>0||G.over))hunterRelease(e);
   if(!e.quarry&&e.s!=="chase"||e.fall>0||e.stun>0||e.scare>0||G.over)e.lunge=e.grab=0;
-  if((e.fall>0||e.stun>0)&&e.s==="chase")loseSight(e,dt);
-  if(e.fall>0){e.fall-=dt;if(e.fall<=0)e.cd=Math.max(e.cd,.6);return}if(e.stun>0){e.stun-=dt;return}
+  if(e.poise>0)e.poise-=dt;
+  // Somebody who has been knocked over loses time, not the memory of a face.
+  if((e.fall>0||e.stun>0)&&e.s==="chase")loseSight(e,dt*(e.fall>0?.3:.6));
+  if(e.fall>0){e.fall-=dt;if(e.fall<=0)standUp(e);return}if(e.stun>0){e.stun-=dt;return}
   if(e.grab>0){contactHold(e,dt,pd);return}
   if(e.scare>0){e.scare-=dt;var ax=e.x-P.x,ay=e.y-P.y,al=hyp(ax,ay)||1;moveC(e,ax/al*d.nspd*dt,ay/al*d.nspd*dt,d.r);if(e.scare<=0&&e.s==="chase"){e.s="wander";e.lost=0}return}
   if(e.cd>0)e.cd-=dt;var nk=nightK(),spd=(d.spd+(d.nspd-d.spd)*nk)*(bloodNight()?1.15:1)*(e.t==="runner"?1.24:1.32),dx=P.x-e.x,dy=P.y-e.y;
@@ -1975,10 +1979,12 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
     if(e.t==="archer"&&romanTactics(e,dt,pd,dx,dy))return;
     var inReach=pd<=contactReach(e)&&meleeClear(e.x,e.y,P.x,P.y);
     if(contactMelee(e,dt,dx,dy,pd,inReach,spd))return;
-    // Pursuit stops at the last known position when sound and sight are cut off.
+    // Out of sight they run to the last known place or to the latest step
+    // they heard, and search around it for as long as they remember.
     var step=null;
+    if(e.trail>0)e.trail-=dt;
     if(!e.seen){
-      if(hyp(e.tx-e.x,e.ty-e.y)<.6){hordeLook(e);return}
+      if(hyp(e.tx-e.x,e.ty-e.y)<.6){trailSweep(e,dt);return}
       step=hordeRoute(e);
       mx=(step?step[0]+.5:e.tx)-e.x;my=(step?step[1]+.5:e.ty)-e.y;
       if(step&&solid(I(step[0],step[1])))bk=I(step[0],step[1]);
@@ -2039,15 +2045,17 @@ function hearNoise(){
     var winner=null,strength=0;
     for(var j=0;j<NZ.length;j++){
       var z=NZ[j],dd=hyp(e.x-z[0],e.y-z[1]);
-      if(dd>=z[2]||e.quarry&&!z.stone||(z[4]&&z[4]===e.id))continue;
+      // Whoever is already hunting listens much harder for a step.
+      var hunting=e.s==="chase",reach=z[2]*(z.foot&&(hunting||e.hunt>0)?huntEar:1);
+      if(dd>=reach||e.quarry&&!z.stone||(z[4]&&(z[4]===e.id||hunting)))continue;
       // Shelter dampens footsteps. Loud tools and alarms remain audible outside.
       if(e.lured&&e.hear>0&&!z.stone&&z[2]<=5)continue;
       if(e.peek&&!z.stone)continue;
-      if(z.foot&&e.soundMark>0&&hyp(e.tx-z[0],e.ty-z[1])<2.4)continue;
+      if(z.foot&&!hunting&&e.soundMark>0&&hyp(e.tx-z[0],e.ty-z[1])<1.6)continue;
       if(z[4]&&(!hordeIdle(e)||e.raid||e.reportUntil>G.T))continue;
       var transfer=stealthTrace(e.x,e.y,z[0],z[1],true);
-      if(z.foot&&transfer<.9&&z[2]<3)continue;
-      var loud=z[2]*transfer-dd;
+      if(z.foot&&transfer<.9&&z[2]<(hunting?1.5:3))continue;
+      var loud=reach*transfer-dd;
       if(loud>strength){strength=loud;winner=z}
     }
     if(!winner)continue;
@@ -2057,6 +2065,7 @@ function hearNoise(){
     var w=winner,target=w.anchor||(w.anchor=hordeAnchor(w[0],w[1]));
     if(!target)continue;
     if(e.quarry)hunterRelease(e);
+    if(e.s==="chase"&&w[3]&&!w.stone){trailHeard(e,target);continue}
     if(e.watch&&e.s!=="chase"){
       watchHeard(e,w,target,strength);
       if(w.stone&&lurePulse&&lurePulse.owner===G&&lurePulse.x===w[0]&&lurePulse.y===w[1]&&visE(e))lurePulse.responders.push(e);
@@ -2225,7 +2234,7 @@ function resolveStrike(s){
     var sneak=P.sneak&&foe.s!=="chase"&&!s.down&&
       (foe===t&&s.ambush||Math.abs(angD(foe.fa||0,Math.atan2(P.y-foe.y,P.x-foe.x)))>1.95);
     var mult=sneak?4.5:heavy?2.14:P.combo===2?1.26:1.1;
-    var damage=s.down?Math.max(s.tired?19:32,Math.round((w.rngd?0:base)*2.7)):
+    var damage=s.down?Math.max(s.tired?12:18,Math.round((w.rngd?0:base)*1.7)):
       Math.max(1,Math.round(base*mult*Math.pow(move[5],j)));
     var kb=s.down?.14:w.kb*(s.counter?1.32:s.braced?1.09:1)*(heavy?1.46:id==="staff"?.58:.32);
     // A planted blow catches an approaching foe on the outer third of
@@ -2238,7 +2247,7 @@ function resolveStrike(s){
     if(sweet){damage=Math.round(damage*1.13);kb*=1.4}
     var crush=(id==="hammer"||id==="axe"||s.counter||sweet)&&foe.t==="brute"&&foe.wind>0;
     hitE(foe,damage,kb,heavy||sneak||crush||s.counter,sneak?"sneak":s.down?"down":crush?"break":s.counter?"parry":heavy?"finish":id,s.aim,move[6],id);
-    if(sweet&&!foe.dead&&foe.t!=="brute")foe.stun=Math.max(foe.stun,.39);
+    if(sweet&&!foe.dead&&foe.t!=="brute")foe.stun=Math.max(foe.stun,.62);
     if(!sneak)quiet=false;
     hit++;
   }
@@ -2247,14 +2256,14 @@ function resolveStrike(s){
     P.impactT=heavy?.054:move[6]==="smash"?.04:.026;
     fpStrikeBeat(targets[0].e,s.down?"down":id,heavy?1.65:move[6]==="smash"?1.25:.79,false);
     P.chainT=s.down?0:P.atkT+.46;
-    addXP("fight",hit*1.2);
+    addXP("fight",hit*.7);
     if(s.it&&!s.down&&w.dur&&--s.it.c<=0){
       toast(w.n+"이(가) 부서졌어요!","bad");sfx("crack");rmInst(s.it);
     }
     if(s.down){part(t.x,t.y,"#edc89f",4,1.8);sfx("step",.8)}
   }
   if(!hit)handMiss(s.aim,half,reach,s.down);
-  var loud=quiet?1.6:id==="ehud"?3:heavy?8:5;
+  var loud=quiet?1.6:id==="ehud"?3.5:heavy?10:7;
   noise(P.x,P.y,hit?loud:P.sneak?1.2:2.4);
 }
 function angD(a,b){var d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d}
@@ -2262,6 +2271,7 @@ function hitE(e,dm,kb,crit,kind,angle,stroke,weapon,flight){
   if(e.dead)return;
   var d=ET[e.t],big=e.t==="brute",dx=e.x-P.x,dy=e.y-P.y,dd=hyp(dx,dy)||1;
   var force=kb*(big?.42:1)*3.45;
+  var down=e.fall>0,struck=e.s!=="chase";
   e.grab=0;e.lunge=0;e.hp-=dm;e.fl=.16;stealthForget(e);e.s="chase";e.lost=0;e.seen=1;e.tx=P.x;e.ty=P.y;
   // Direct thrust, short hammer impact, or a sweeping force to the weapon side.
   var off=stroke==="cut"?(P.combo===2?-.20:.20):0;
@@ -2269,17 +2279,21 @@ function hitE(e,dm,kb,crit,kind,angle,stroke,weapon,flight){
   e.kx=Math.cos(hitAngle)*force;e.ky=Math.sin(hitAngle)*force;
   if(!big||crit||kind==="stone"){
     e.wind=0;
-    if(e.fall>0)e.fall=Math.max(e.fall,.6);
-    else if(crit&&!big)e.fall=1.7;
-    else e.stun=Math.max(e.stun,big?.16:.22);
+    // A blow on the ground shakes them awake. Right after getting up they
+    // brace themselves and only reel, so nobody can be held down for good.
+    if(down)e.fall=e.faint?Math.max(.7,e.fall-3.2):Math.min(e.fall,.7);
+    else if(crit&&!big&&!(e.poise>0))e.fall=2.8;
+    else e.stun=Math.max(e.stun,big?crit?.55:.18:crit?.75:.26);
   }
   e.hitKind=kind||"light";e.woundT=2.3;
   sfx(crit?"crit":"hit");
   combatImpact(e,Math.round(dm),e.hitKind,crit);
   strikeBind(FX[FX.length-1],flight==null?hitAngle:flight,weapon||kind,stroke);
   SHK=Math.max(SHK,crit?.66:.24);
+  if(e.hp<=0&&faint(e))return;
+  if(struck&&e.hp>0){e.reportUntil=0;hordeAlert(e)}
   if(e.hp<=0){
-    e.dead=1;e.dt=0;e.wind=0;G.stats.kills++;addXP("fight",2);
+    e.faint=0;e.dead=1;e.dt=0;e.wind=0;G.stats.kills++;addXP("fight",3);
     sfx("poof");part(e.x,e.y,"#ffe9ae",8,2);
     if(e.t==="archer")romanDrops(e);
     if(big)toast("거인 악귀를 물리쳤어요!","good");
@@ -2335,12 +2349,12 @@ function shove(tx,ty,press,queued){
   foes.sort(function(a,b){return a.score-b.score});
   var max=(shield?3:2)+(challenge()==="story"?1:0),parry=false;
   for(var i=0;i<Math.min(max,foes.length);i++){
-    var e=foes[i].e,big=e.t==="brute",timed=e.wind>0||e.grab>0,topple=!big&&(timed||e===near);
+    var e=foes[i].e,big=e.t==="brute",timed=e.wind>0||e.grab>0,topple=!big&&!(e.poise>0)&&(timed||e===near);
     e.grab=e.wind=e.lunge=0;e.cd=Math.max(e.cd,.85);
     var k=(big?1.6:topple?1.42:4.35)/foes[i].d;
     e.kx=(e.x-P.x)*k;e.ky=(e.y-P.y)*k;
-    if(topple)e.fall=timed?2.55:1.9;
-    else e.stun=Math.max(e.stun,timed?.95:big?.31:.62);
+    if(topple)e.fall=(timed?4.2:2.9)*(challenge()==="story"?1.25:1);
+    else e.stun=Math.max(e.stun,timed?1.6:big?.4:.75);
     if(timed){parry=true;P.riposteT=.85;sfx("block");combatImpact(e,0,"parry",true)}
     else{
       sfxAt("hit",e.x,e.y,.56);
@@ -2477,7 +2491,7 @@ function updPlayer(dt,gm){
   for(var gi=0;gi<EN.length;gi++){
     var ge=EN[gi];
     if(!ge.dead&&ge.fall>0&&ge.fall<.18&&ge.t!=="brute"&&!P.sleep&&!hiding()&&
-      hyp(ge.x-P.x,ge.y-P.y)<.79&&meleeClear(P.x,P.y,ge.x,ge.y))ge.fall=.18;
+      hyp(ge.x-P.x,ge.y-P.y)<.79&&meleeClear(P.x,P.y,ge.x,ge.y)&&(ge.hold=(ge.hold||0)+dt)<.6)ge.fall=.18;
     if(!ge.dead&&ge.grab>0){gb=Math.max(gb,ge.grab);gn++}
   }
   P.grabT=gb;
@@ -4713,6 +4727,7 @@ function drawCombatHud(){
       cx.ellipse(x,y,15*z,7.5*z,0,-Math.PI*.5,(2*p-.5)*Math.PI);
       cx.strokeStyle=e.lineX!=null?"#ff7150":"#ffcd79";cx.lineWidth=1.7*z;cx.stroke();
     }
+    if(e.fall>0&&(e.faint||e.fall>.5))dazeMark(x,y,z,e);
     if(e.woundT>0&&e.hp>0&&e.hp<d.hp){
       var length=(e.t==="brute"?25:17)*z,top=y+5*z;
       cx.globalAlpha=clamp(e.woundT*2,0,1);cx.fillStyle="rgba(30,15,19,.84)";
@@ -4856,6 +4871,22 @@ function drawOverlays(){var px=sx(P.x,P.y),py=sy(P.x,P.y);
 
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+// How long somebody stays down: stars turning above and a ring that closes.
+function dazeMark(x,y,z,e){
+  var most=e.faint||4.2,left=clamp(e.fall/most,0,1),u=clamp(z,.8,1.9),top=y-13*u;
+  cx.save();cx.lineCap="round";
+  cx.strokeStyle="#18141cb8";cx.lineWidth=3.4*u;cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,0,6.284);cx.stroke();
+  cx.strokeStyle=e.fall<2?"#ff8767":e.faint?"#ffe08a":"#f3d9a4";cx.lineWidth=1.9*u;
+  cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,-1.571,-1.571+6.283*left);cx.stroke();
+  cx.fillStyle="#fff1a5";cx.strokeStyle="#4a3417";cx.lineWidth=.8*u;
+  for(var j=0;j<(e.faint?4:2);j++){
+    var a=TM*3.4+j*6.283/(e.faint?4:2),r=(e.faint?2.9:2.2)*u*(1+.22*Math.sin(a)),sx0=x+Math.cos(a)*9*u,sy0=top+Math.sin(a)*3*u;
+    cx.beginPath();
+    for(var i=0;i<10;i++){var g=-1.571+i*.6283+a*.4,q=i%2?r*.45:r;cx[i?"lineTo":"moveTo"](sx0+Math.cos(g)*q,sy0+Math.sin(g)*q)}
+    cx.closePath();cx.stroke();cx.fill()
+  }
+  cx.restore()
+}
 function halo(t,x,y,c,sz){cx.font="700 "+Math.round(sz*Math.max(1,Z*.9))+"px "+UIF;cx.textAlign="center";cx.textBaseline="alphabetic";cx.lineJoin="round";cx.lineWidth=3.2;cx.strokeStyle="rgba(0,0,0,.85)";cx.strokeText(t,x,y);cx.fillStyle=c;cx.fillText(t,x,y)}
 var UIF="Pretendard,'Noto Sans KR','Apple SD Gothic Neo',sans-serif",GRN=null,RAINP=[];
 function drawFires(){if(!G.fires||!G.fires.length)return;cx.globalCompositeOperation="lighter";for(var i=0;i<G.fires.length;i++){var b=BL[G.fires[i].b];if(!b)continue;if(Math.abs((b.x0+b.x1)/2-P.x)>22||Math.abs((b.y0+b.y1)/2-P.y)>22)continue;
@@ -6717,8 +6748,8 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
 '<h3>1인칭으로 걷기</h3><p>여정 준비 또는 일시 정지에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 화면 왼쪽을 끌어 걷고 오른쪽을 끌어 둘러보세요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활은 공격 버튼을 끌어 겨누고 놓아 쏩니다.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
-'<h3>로마 궁병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• 궁병의 조준선이 붉게 고정되면 옆으로 피하거나 벽 뒤에 숨으세요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 밀쳐서 쓰러진 무리를 치면 큰 피해를 줘요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
-'<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 몸을 낮추면 더 늦게 들켜요. 모퉁이를 돌거나 문을 잠그고 시야를 2초쯤 벗어나 보세요. 적의 눈 표시가 옅어지면 마지막으로 보였던 곳에서 조용히 멀어지세요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
+'<h3>로마 궁병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• 궁병의 조준선이 붉게 고정되면 옆으로 피하거나 벽 뒤에 숨으세요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
+'<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 지도에서 <b>가까운 은신처</b>를 누르면 집이나 이미 발견한 가구까지 갈 수 있는 길을 표시합니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지고 <b>지금이 기회예요</b>가 뜨면 문 쪽을 확인한 뒤 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
@@ -10851,23 +10882,30 @@ function hordeIdle(e){
 function hordeAlert(e){
   if(e.reportUntil>G.T)return;
   var mode=challenge(),late=G.ev.openCountry&&!inCave()&&chronicleRank(day())>=3;
-  var radius=(mode==="story"?2.2:mode==="hard"?4.1:3)+nightK()*.45+(late?.4:0);
-  var left=mode==="story"?1:mode==="hard"?3:late?2:1;
+  // A cry carries: everybody within earshot comes along, walls muffle it.
+  var close=(mode==="story"?2.2:mode==="hard"?4.1:3)+nightK()*.45+(late?.4:0);
+  var radius=(mode==="story"?6:mode==="hard"?14:10.5)*(1-.3*weatherAir().rain)+(late?1.5:0);
+  var left=mode==="story"?2:mode==="hard"?6:4;
   var near=[];
   for(var i=0;i<EN.length;i++){
     var o=EN[i];
     if(o===e||o.peek||!hordeIdle(o)||o.raid||o.reportUntil>G.T)continue;
     var d=hyp(o.x-e.x,o.y-e.y);
-    if(d<=radius&&stealthTrace(o.x,o.y,e.x,e.y,false))near.push({other:o,d:d})
+    // Soldiers on a beat answer only a comrade beside them.
+    if(d<=(o.watch?close:radius)&&d<=radius*stealthTrace(o.x,o.y,e.x,e.y,!o.watch))near.push({other:o,d:d})
   }
   near.sort(function(a,b){return a.d-b.d});
   for(i=0;i<near.length&&i<left;i++){
     o=near[i].other;
-    hordeGo(o,e.tx,e.ty,3.2,0);
-    o.reportUntil=G.T+GMS*6;o.hear=1.6;o.listen=.31;
+    hordeGo(o,e.tx,e.ty,3.2+near[i].d*.75,1);
+    o.hunt=huntTime();o.reportUntil=G.T+GMS*3;o.hear=1.6;o.listen=.2+near[i].d*.04;
     o.soundMark=o.soundSpan=1.9
   }
   if(e.t==="whisper")hordeShriek(e);
+  else if(near.length){
+    FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.7,c:e.t==="archer"?"255,196,120":"255,120,104",r:Math.min(5,radius*.4)});
+    sfxAt("moan",e.x,e.y,1.15)
+  }
   e.reportUntil=G.T+GMS*4
 }
 function hordeLook(e){
@@ -13465,7 +13503,7 @@ function footwork(dt,handful){
   var step=P.sneak?.70:P.sprinting?1.18:P.running?1.055:focused?(P.backpedal?.63:.76-.085*Math.abs(P.strafe)):.89;
   var phase=moved*Math.PI/step*(P.backpedal?-1:1);
   P.walkPh=(P.walkPh+phase+Math.PI*2)%(Math.PI*2);
-  var nr=P.sneak?.42:P.sprinting?8.8:P.running?5.5:1.85;
+  var nr=P.sneak?.42:P.sprinting?10.5:P.running?7:2.5;
   nr*=1-scriptureBonus("quiet")/100;
   nr*=glass?1.65:brush?1.33:wood?1.19:stone?1.05:sand?.76:1;
   if(P.eq.feet)nr*=1-IT.shoes.qt;
@@ -22581,9 +22619,66 @@ function stealthTrace(x,y,toX,toY,sound){
   }
   return strength
 }
+// How long someone who has lost sight of the player keeps on their heels.
 function stealthMemory(){
   var mode=challenge();
+  return mode==="hard"?9:mode==="story"?3.4:6
+}
+// A passer-by is given up much sooner.
+function civilianMemory(){
+  var mode=challenge();
   return mode==="hard"?2.1:mode==="story"?1.25:1.6
+}
+var huntEar=1.45,oldGrit={shade:30,runner:22,brute:130,whisper:40,archer:29};
+function huntTime(){return challenge()==="hard"?18:challenge()==="story"?7:12}
+// Saves from before the pursuers grew tougher keep the same share of strength.
+function gritSave(){
+  if(G.ev.grit)return;
+  G.ev.grit=1;
+  function up(t,hp){return Math.max(1,Math.round(hp*ET[t].hp/oldGrit[t]))}
+  EN.forEach(function(e){e.hp=up(e.t,e.hp)});
+  var d=G.ev.cave;
+  if(d&&d.foes)d.foes.forEach(function(q){if(ET[q[0]])q[3]=up(q[0],q[3])})
+}
+// Beaten once, they only pass out. That is the moment to run: a while later
+// they stand up again with half of their strength. A mob does not get up.
+function faint(e){
+  var mode=challenge(),most=mode==="hard"?2:1;
+  if(lesson||(e.up||0)>=most)return false;
+  e.up=(e.up||0)+1;e.hp=Math.round(ET[e.t].hp*(mode==="story"?.35:.5));
+  e.fall=e.faint=mode==="story"?16:mode==="hard"?9:12;
+  e.wind=e.grab=e.lunge=e.stun=0;e.nocking=false;e.contact=null;
+  addXP("fight",2);sfx("poof");part(e.x,e.y,"#ffe9ae",6,1.6);
+  FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.5,c:"255,226,150",r:1.2});
+  if(!G.ev.faintTold){G.ev.faintTold=1;toast("기절했어요! 다시 일어나기 전에 달아나세요","good")}
+  return true
+}
+function standUp(e){
+  var woke=e.faint;
+  e.faint=e.fall=e.hold=0;e.cd=Math.max(e.cd,.6);
+  e.poise=challenge()==="story"?1.6:challenge()==="hard"?3.4:2.6;
+  if(woke){
+    // They no longer know where the player went, only where it happened.
+    hordeGo(e,e.tx,e.ty,3,2);e.hunt=huntTime();
+    if(hyp(e.x-P.x,e.y-P.y)<14)sfxAt("moan",e.x,e.y,.9)
+  }
+}
+function trailHeard(e,at){
+  e.tx=at[0];e.ty=at[1];e.trail=1.2;e.sweep=0;
+  // Every step that is heard gives back part of the memory.
+  e.lost=Math.min(e.lost||0,stealthMemory()*.35)
+}
+// Nobody here: turn round, then try the next spot nearby.
+function trailSweep(e,dt){
+  e.fa=(e.fa||0)+dt*(e.id%2?1:-1)*2.7;
+  e.sweep=(e.sweep>0?e.sweep:.55+Math.random()*.5)-dt;
+  if(e.sweep>0)return;
+  e.sweep=0;
+  var a=(e.fa||0)+(Math.random()-.5)*1.6;
+  for(var i=0;i<6;i++,a+=1.05){
+    var d=2.2+Math.random()*2.6,x=e.x+Math.cos(a)*d,y=e.y+Math.sin(a)*d;
+    if(inb(x|0,y|0)&&ecost(I(x|0,y|0))===1&&clearStrike(e.x,e.y,x,y)){e.tx=x;e.ty=y;return}
+  }
 }
 // Tiles a second while an enemy has the player in sight. A shade keeps pace
 // with a walk (3.1) and its short charges close the gap, so walking away is
@@ -22638,8 +22733,10 @@ function stealthListen(e,w,target,strength){
   var decoy=!!w.stone,loud=w[2]>=9&&!w.foot&&!w[4];
   // A footstep marks one patch of ground. Keep the much longer pull of a
   // deliberate lure or alarm, including the short search on arrival.
-  var duration=decoy||loud?Math.min(17,6+w[2]*.6):w.foot?2.35:w[4]?2.65:3.55;
-  hordeGo(e,target[0],target[1],duration,decoy||loud?1:0);
+  // Steps are followed to the spot, and whoever finds nobody looks round there.
+  var steps=w.foot&&challenge()!=="story";
+  var duration=decoy||loud?Math.min(17,6+w[2]*.6):w.foot?4.6:w[4]?3.4:4.2;
+  hordeGo(e,target[0],target[1],duration,decoy||loud||steps?1:0);
   e.salience=Math.min(9,strength);
   e.soundSpan=e.soundMark=e.hear=decoy?4:loud?2.5:1.9;
   e.lured=decoy;
@@ -23517,13 +23614,15 @@ function contactFans(){
 // The last pursuer determines when the player has actually escaped.
 var pursuitOwner=null,pursuitWasHot=false,pursuitUntil=0;
 function pursuitHud(){
-  var hot=0,tracking=0,time=0,probe=false,notice=0;
+  var hot=0,tracking=0,time=0,probe=false,notice=0,heard=false,down=0,rise=99;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
     if(e.dead)continue;
     var d=hyp(e.x-P.x,e.y-P.y);
     if(e.s==="chase"&&d<24){
-      if(e.seen)hot++;
+      if(e.fall>0){down++;rise=Math.min(rise,e.fall)}
+      else if(e.seen)hot++;
+      else if(e.trail>0)heard=true;
       tracking++;time=Math.max(time,stealthMemory()-(e.lost||0))
     }else if(d<15){
       if(e.peek)notice=Math.max(notice,e.aw||0);
@@ -23535,7 +23634,8 @@ function pursuitHud(){
   pursuitWasHot=!!tracking;
   var title,sub,c,priority=true,night=watchNearby();
   if(hot){c="r";title="추격 중";sub=hot+"명에게 발각"}
-  else if(tracking){c="cool";title="따돌리는 중";sub="남은 시간 "+(Math.ceil(time*10)/10).toFixed(1)+"초"}
+  else if(tracking&&down===tracking){c="cool";title="쓰러졌어요";sub="달아나세요 · "+Math.ceil(rise)+"초"}
+  else if(tracking){c="cool";title="따돌리는 중";sub=heard?"발소리를 따라와요!":"남은 시간 "+(Math.ceil(time*10)/10).toFixed(1)+"초"}
   else if(notice>.06){c="y";title="눈치채는 중";sub="의심 "+Math.floor(notice*100)+"%"}
   else if(TM<pursuitUntil){c="cool";title="따돌렸어요";sub=probe?"근처 수색 중":"추격 종료"}
   else if(night){c="y";title="군화 소리";sub=night[0]}
@@ -23725,7 +23825,10 @@ function volleyStep(f,dt){
       var e=first.foe,crit=f.precision||Math.random()<.06+.1*(f.steady||0)+.02*skill("fight");
       hitE(e,Math.round(f.dmg*(crit?1.62:1)),1.08,crit,f.precision?"precision":f.am,null,null,f.am,Math.atan2(f.vy,f.vx));
       if(!e.dead){
-        e.stun=Math.max(e.stun,f.stun||.5);
+        // A stone between the eyes drops the light in them for a moment.
+        var daze=(f.stun||.5)*(e.poise>0?.25:e.t==="brute"?.8:1.7);
+        if(!e.faint)e.stun=Math.max(e.stun,daze);
+        if(daze>1)e.poise=daze+2.4;
         if(f.originX!=null){e.seen=0;e.tx=f.originX;e.ty=f.originY;e.lk=0}
       }
       dropAmmo(f,f.x,f.y,.6);noise(f.x,f.y,3.8);addXP("fight",1)
@@ -23906,9 +24009,11 @@ function windowAir(x,y,side,px,py,b,cast){
 function loseSight(e,dt){
   e.seen=e.probes=0;
   e.lost=(e.lost||0)+dt;
-  if(e.lost<stealthMemory())return;
-  hordeGo(e,e.tx,e.ty,.75,0);
-  e.aw=.12;e.hear=0
+  if(e.lost<stealthMemory()||e.faint)return;
+  // Giving up is not going home. They comb the place and are quick to notice.
+  var mode=challenge();
+  hordeGo(e,e.tx,e.ty,2.5,mode==="hard"?3:mode==="story"?1:2);
+  e.aw=.12;e.hear=0;e.hunt=huntTime()
 }
 // Accumulate time the player was actually exposed. Previously the first
 // glance credited an entire future sampling interval, even behind cover.
@@ -23918,7 +24023,10 @@ function noticePlayer(e,pd,dt){
   var range=sightR(e)*(tracking?1.3:1),visible=canSee(e,pd,range);
   if(tracking){
     if(visible){
-      e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=0;e.lvx=P.kvx||0;e.lvy=P.kvy||0
+      e.lost=e.trail=e.sweep=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=0;e.lvx=P.kvx||0;e.lvy=P.kvy||0;
+      // While the chase is on, more and more of them are called in.
+      e.callT=(e.callT==null?3.5:e.callT)-dt;
+      if(e.callT<=0&&pd<13){e.callT=5+Math.random()*3;e.reportUntil=0;hordeAlert(e)}
     }else{
       // Out of sight: follow the way the player was heading, not just the
       // corner where they vanished.
@@ -23945,6 +24053,7 @@ function noticePlayer(e,pd,dt){
   else if(P.running)rate*=1.36;
   if(P.mv<.1)rate*=.86;
   if(e.s==="go"||e.s==="look")rate*=1.09;
+  if(e.hunt>0)rate*=1.35;
   if(pd<1.8)rate=Math.max(rate,(P.sneak?.65:1.1)+(1.8-pd)*1.45);
   rate*=mode==="story"?.8:mode==="hard"?1.14:1;
   e.aw=Math.min(1,(e.aw||0)+Math.min(dt,.067)*rate);
@@ -33404,6 +33513,11 @@ var fpCombat=(function(){
     try{
       var cue=null;
       for(var i=0;i<EN.length;i++){
+        var low=EN[i];
+        if(!low.dead&&low.fall>0&&(low.faint||low.fall>.5)&&visE(low)){
+          var spot=fpProject(low.x,low.y,.34);
+          if(open(spot)&&spot.d<9)dazeMark(spot.x,spot.y,clamp(spot.scale/62,.8,1.9),low)
+        }
         if(!(EN[i].wind>0))continue;
         var p=warning(EN[i]);if(p&&(!cue||p.time<cue.time))cue=p
       }
