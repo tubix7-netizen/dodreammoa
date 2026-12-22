@@ -55,7 +55,7 @@ img{-webkit-user-drag:none}
 .levelBadge u{display:block;height:100%;background:linear-gradient(90deg,#9be05f,#4aa52b);border-radius:1em;transition:width .6s}
 
 #mapArea{position:relative;flex:1;min-height:0;display:flex}
-#mapWrap{position:relative;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:none;overscroll-behavior:contain}
+#mapWrap{position:relative;flex:1;min-width:0;overflow:hidden;overflow:clip;touch-action:none;overscroll-behavior:contain}
 #mapWrap::-webkit-scrollbar{display:none}
 #map{position:relative;z-index:0;height:100%;aspect-ratio:2/1;min-width:100%;touch-action:none;-webkit-user-select:none;user-select:none}
 /* Dream, walked by the player. One cell of the trot sheet; the feet sit at 92.8% of it. */

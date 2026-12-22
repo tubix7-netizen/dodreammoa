@@ -335,7 +335,7 @@
      node.innerHTML=(sheep?img('npc0','frFace'):walker(i))+'<b>♥</b>';
      node.dataset.look=seen(i);
      map.append(node);companion=node;
-     const position=()=>({x:parseFloat(hero.style.left),y:parseFloat(hero.style.top)});
+     const position=()=>({x:hero.at?.x??parseFloat(hero.style.left),y:hero.at?.y??parseFloat(hero.style.top)});
      const now=position(),initial=beside(now);
      const path=[initial,now];
      let d=span(initial,now),previous=initial,approaching=sheep;
@@ -381,14 +381,14 @@
        node.remove()
      }
      map.classList.remove('frSheepAway');
-     map.querySelectorAll('.walker.frAway').forEach(el=>el.classList.remove('frAway'));
+     map.querySelectorAll('.walker.frAway').forEach(el=>el.classList.remove('frAway'));globalThis.HavenSight?.errand();
    }
    function render(){
      const map=document.getElementById('map'),hero=document.getElementById('hero');
      if(!map)return;
      const i=ready(state.with)?state.with:null;
      if(companion&&+companion.dataset.pal!==i)detach(map);
-     map.querySelectorAll('.walker').forEach(w=>w.classList.toggle('frAway',+w.dataset.i===i));
+     map.querySelectorAll('.walker').forEach(w=>w.classList.toggle('frAway',+w.dataset.i===i));globalThis.HavenSight?.errand();
      // A travelling friend may also be next in line for a house here.
      // Leave their request on the board without showing a second copy.
      const guest=map.querySelector('.traveller');

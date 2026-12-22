@@ -1,6 +1,6 @@
 /* The terrain paints its own seasonal light. Keep all overlays transparent
    so the same colors reach the houses and the water beneath the bridges. */
-#seasonTrim,#seasonSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#seasonSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #map[data-season="3"] .lot.empty{background:radial-gradient(ellipse,#615788 0 50%,#423467 62%,transparent 72%)}
 #map[data-season="3"] .lot.built:before{
  content:"";position:absolute;inset:12% -16% -22%;pointer-events:none;
@@ -53,7 +53,8 @@
 #seasonWish b:after{content:"";position:absolute;bottom:99%;left:45%;border:.38em solid transparent;border-bottom-color:#fffaea}
 @keyframes scHover{0%,100%{transform:translateY(6%) rotate(4deg)}50%{transform:translateY(-9%) rotate(-5deg)}}
 @keyframes scWink{0%{transform:scale(.4)}100%{transform:scale(1.2)}}
-#game:has(#sheet[open]) :is(#seasonSky i,#seasonWish i){animation-play-state:paused}
+/* Under an open sheet the village holds still. */
+#game.sheetOpen #map *,#game.sheetOpen #map ::before,#game.sheetOpen #map ::after,#game.sheetOpen #mapArea>:is(#seasonSky i,.fxRays){animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){
  #seasonSky{display:none}
  #map[data-season] #land{transition:none}
@@ -76,7 +77,6 @@
 }
 @keyframes meadowFlap{from{transform:scaleX(var(--flip,1)) rotate(-11deg)}to{transform:scaleX(calc(var(--flip,1) * .36)) rotate(13deg)}}
 @keyframes meadowGlow{0%,16%{opacity:.08}70%,100%{opacity:1}}
-#game:has(#sheet[open]) #meadow i,#game:has(#sheet[open]) .meadowWing:before,#game:has(#sheet[open]) .meadowWing:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){
  #meadow i,.meadowWing:before,.meadowWing:after{animation:none}
  .meadowWing:after{transform:scaleX(-1)}

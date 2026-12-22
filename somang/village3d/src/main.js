@@ -446,8 +446,8 @@ export function attach(o) {
     for (const f of flappers) f.rotation.z = Math.sin(t * 5) * .25;
     for (const c of cabins) c.rotation.z = -c.parent.rotation.z;
 
-    // Camera window = the scrolled part of the map, in village units.
-    const s = map.clientHeight / 100, x0 = wrap.scrollLeft / s, y0 = wrap.scrollTop / s;
+    // Camera window = the part of the map in sight, in village units.
+    const s = map.clientHeight / 100, x0 = HavenSight.size.sx / s, y0 = HavenSight.size.sy / s;
     camera.left = x0; camera.right = x0 + width / s;
     camera.top = -y0; camera.bottom = -(y0 + height / s);
     camera.updateProjectionMatrix();

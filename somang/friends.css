@@ -81,7 +81,7 @@
 .frChoices button+button{background:linear-gradient(#8264cd,#6041ae);box-shadow:inset 0 .13em .05em #fff6,0 .15em #492487}
 .frChoices button span{font-size:.89em;padding:.12em .5em;border-radius:.64em;background:#5225524f}
 .frLink{font-weight:900;color:#af3559;padding:.63em .8em}
-#map.frSheepAway .shepherd,#map .walker.frAway,#map:has(.walker.frAway.shopping) .frPal:not([data-pal="8"]){visibility:hidden}
+#map.frSheepAway .shepherd,#map .walker.frAway,#map.frShopping .frPal:not([data-pal="8"]){visibility:hidden}
 .who.traveller.frInvite .sprite{animation:none;background:url(art/goods2.webp) center/90% auto no-repeat;filter:drop-shadow(0 .2em .16em #65391866)}
 .frPal{position:absolute;transform:translate(-50%,-96%);width:2.9%;aspect-ratio:1;padding:0}
 .frPal.frReturn{opacity:1;pointer-events:none}

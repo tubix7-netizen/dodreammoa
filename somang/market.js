@@ -271,7 +271,7 @@
        const a=path[path.length-1],step=Math.hypot((x-a.x)*2,y-a.y);
        if(step>.02)path.push({x,y,at:a.at+step});
      }
-     walker?.classList.add('shopping');
+     walker?.classList.add('shopping');globalThis.HavenSight?.errand();
      const length=path[path.length-1].at;
      return u=>{
        const d=u*length;
@@ -294,9 +294,9 @@
    function finish(v){
      if(!v)return;
      v.node.remove();visits=visits.filter(x=>x!==v);
-     if(!visits.some(x=>x.k===v.k))document.querySelector('.walker[data-i="'+v.k+'"]')?.classList.remove('shopping');
+     if(!visits.some(x=>x.k===v.k))document.querySelector('.walker[data-i="'+v.k+'"]')?.classList.remove('shopping');globalThis.HavenSight?.errand();
    }
-   function finishAll(){for(const v of [...visits])finish(v);document.querySelectorAll('.walker.shopping').forEach(w=>w.classList.remove('shopping'))}
+   function finishAll(){for(const v of [...visits])finish(v);document.querySelectorAll('.walker.shopping').forEach(w=>w.classList.remove('shopping'));globalThis.HavenSight?.errand()}
    function beforeTravel(){
      // No stock is reserved before service. A paid sale has already been
      // persisted. Dismissing the visitor must never debit or refund twice.
@@ -324,7 +324,7 @@
    function step(v,dt){
      const {id,i,node,k}=v;
      if(v.where!==page()||S.places[i]!==v.lot||placeOf(id)!==i||(!v.paid&&(shelf().keep[id]||!count(id))))return finish(v);
-     document.querySelector('.walker[data-i="'+k+'"]')?.classList.add('shopping');
+     document.querySelector('.walker[data-i="'+k+'"]')?.classList.add('shopping');globalThis.HavenSight?.errand();
      v.t+=dt;
      const u=calm.matches?1:Math.max(0,Math.min(1,v.t/3100,(8000-v.t)/2900));
      const {x,y}=v.route(u);

@@ -281,7 +281,7 @@
    let busy=0,putAway=0;
 
    // ------------------------------------------------------------ drawing
-   let drawnX,drawnY,drawnFace,drawnCell,drawnSheet,facades=[];
+   let drawnX,drawnY,drawnZ,drawnFace,drawnCell,drawnSheet,facades=[];
    function frame(r,f,still){
      const sheet=still&&skin.still||skin.sheet;
      if(sheet!==drawnSheet){spr.style.backgroundImage='url('+sheet+')';drawnSheet=sheet}
@@ -311,16 +311,25 @@
        }
      }
    }
+   // Between two set places the picture is only slid: that costs the page no
+   // layout. The place itself is set anew when standing still or far away.
+   let baseX=null,baseY=null,slid=false;
    function draw(){
-     if(x!==drawnX||y!==drawnY){
-       el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y*10)+5;
-       drawnX=x;drawnY=y;revealDream();
-     }
+     if(x!==drawnX||y!==drawnY||slid&&!width){
+       const dx=(x-baseX)*width/100,dy=(y-baseY)*height/100,z=Math.round(y*10)+5;
+       if(baseX===null||!width||Math.abs(dx)+Math.abs(dy)>420)settleAt();
+       else{el.style.translate=dx.toFixed(2)+'px '+dy.toFixed(2)+'px';slid=true}
+       if(z!==drawnZ)el.style.zIndex=drawnZ=z;
+       el.at={x,y};drawnX=x;drawnY=y;revealDream();
+     }else if(slid)settleAt();
      if(face!==drawnFace){spr.style.setProperty('--face',face);drawnFace=face}
    }
+   function settleAt(){el.style.left=x+'%';el.style.top=y+'%';el.style.translate='';baseX=x;baseY=y;slid=false}
    // Measure the trail on the ground. Sliding the camera, holding the stick
    // against a bank and standing still should never grow flowers.
-   const buds=[];
+   // They have a holder of their own: a new child straight under the map
+   // would make the page look over all of the map's children again.
+   const buds=[],trail=document.createElement('div');map.append(trail);
    let foot=0,travel=0;
    function footprints(px,py){
      const dx=(x-px)*2,dy=y-py,step=Math.hypot(dx,dy);
@@ -334,7 +343,7 @@
      let bud=buds[index];
      if(!bud){
        bud=document.createElement('i');bud.setAttribute('aria-hidden','true');
-       map.append(bud);buds[index]=bud;
+       trail.append(bud);buds[index]=bud;
      }
      const bridge=water(px,py);
      const sparkle=bridge||map.dataset.season==='3';
@@ -428,7 +437,7 @@
      if(drumming){
        const f=half+Math.min(5,Math.floor((now-strokeT)/38));
        drm.style.backgroundPosition=((f%4)*100/3)+'% '+(Math.floor(f/4)*50)+'%';
-       draw();follow(dt,false);return;
+       follow(dt,false);return;
      }
      if(trick){
        const u=(now-trick.t)/skin.act.ms;
@@ -436,7 +445,7 @@
        else{
          if(ROW.act!=null){const q=skin.act.seq,n=q?q.length:COLS;frame(ROW.act,q?q[Math.floor(u*n)]:Math.floor(u*n))}
          else frame(ROW.rest,Math.floor((skin.act.still?u*3:u*4)*COLS)%COLS,true);
-         draw();follow(dt,false);return;
+         follow(dt,false);return;
        }
      }
      if(pose&&(moving||now>poseT))pose=null;
@@ -451,10 +460,11 @@
        // Turn to face the camera after a moment's rest, then breathe and blink.
        frame(ROW.rest,Math.floor(idleT*(COLS===10?7:4))%COLS,true);
      }
-     draw();follow(dt,moving);
+     follow(dt,moving);
    }
+   // The window moves first, while the page is still settled; the pictures after.
    function follow(dt,moving){
-     camera(dt);
+     camera(dt);draw();
      tickT+=dt;
      if(tickT>.18){tickT=0;o.tick?.(x,y,moving)}
      wake();   // something in this frame may have asked for the next one already
@@ -479,7 +489,7 @@
    // Dream, never the map independently.
    let width=0,height=0,viewW=0,viewH=0,camX=null,camY=null;
    function centre(){
-     width=map.clientWidth;height=map.clientHeight;
+     width=map.clientWidth;height=map.clientHeight;if(slid)settleAt();
      viewW=wrap.clientWidth;viewH=wrap.clientHeight;
      camX=camY=null;camera(0);
    }
@@ -490,8 +500,12 @@
      const ease=calm.matches||camX===null?1:1-Math.exp(-dt*8);
      const nx=clamp(gx-viewW*.18,camX===null?gx:camX+(gx-camX)*ease,gx+viewW*.18);
      const ny=clamp(gy-viewH*.18,camY===null?gy:camY+(gy-camY)*ease,gy+viewH*.18);
-     if(camX===null||Math.round(nx)!==Math.round(camX))wrap.scrollLeft=Math.round(nx);
-     if(camY===null||Math.round(ny)!==Math.round(camY))wrap.scrollTop=Math.round(ny);
+     // The map is slid, not scrolled: a scroll makes the page work out every
+     // style twice in one frame.
+     const sx=Math.round(nx),sy=Math.round(ny);
+     if(camX===null||sx!==Math.round(camX)||sy!==Math.round(camY)){
+       map.style.translate=-sx+'px '+-sy+'px';globalThis.HavenSight?.moved(sx,sy)
+     }
      camX=nx;camY=ny;
    }
    if(typeof ResizeObserver==='function'){

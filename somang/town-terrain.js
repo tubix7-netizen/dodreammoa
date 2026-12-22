@@ -581,11 +581,38 @@ globalThis.TownTerrain=(()=>{
  // The shadow a standing picture throws on the ground (.bldShade slants it).
  function shadeOf(art){
    const k=96/art.width,shade=make(96,Math.max(1,Math.round(art.height*k))),c=shade.getContext('2d');
-   shade.className='bldShade';
+   shade.className='bldShade';art.className='propPic';
    c.drawImage(art,0,0,shade.width,shade.height);
    c.globalCompositeOperation='source-in';c.fillStyle='#3a2208';c.fillRect(0,0,shade.width,shade.height);
    return shade
  }
+ // A hundred canvases in the page are handed over one by one on every step of
+ // the way. Once painted, each picture is turned into a plain image, one at a
+ // time in quiet moments, those in the window first.
+ const rest=f=>globalThis.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,40);
+ function plain(c){
+   return new Promise((done,no)=>c.toBlob(b=>{
+     if(!b)return no();
+     const i=new Image(),src=URL.createObjectURL(b);i.className=c.className;i.alt='';i.draggable=false;
+     i.width=c.width;i.height=c.height;i.src=src;
+     (i.decode?i.decode():new Promise(r=>i.onload=r)).then(()=>done(i),no)
+   }))
+ }
+ async function hang(list){
+   if(!list.length||!list[0].art.toBlob)return;
+   await new Promise(r=>setTimeout(r,1300));
+   list=[...list].sort((a,b)=>a.prop.classList.contains('away')-b.prop.classList.contains('away'));
+   for(const f of list)for(const k of ['shade','art']){
+     await new Promise(rest);
+     const old=f[k];if(!scene.includes(f))return;
+     let img;try{img=await plain(old)}catch{continue}
+     if(!scene.includes(f)){URL.revokeObjectURL(img.src);return}
+     const beat=old.getAnimations?.()[0]?.startTime;
+     f.prop.classList.remove('sprout');old.replaceWith(img);f[k]=img;old.width=0;
+     const sway=beat!=null&&img.getAnimations?.()[0];if(sway)sway.startTime=beat
+   }
+ }
+ function take(f){for(const el of [f.art,f.shade])if(el.src)URL.revokeObjectURL(el.src);else el.width=0}
  function scenery(artUrl){
    const [left,right,south,back,west,east,awning]=markets[theme];
    const stalls=new Map([[43.2,left],[57.6,right],[47.3,south],[54.5,back]]);
@@ -604,7 +631,7 @@ globalThis.TownTerrain=(()=>{
    // Greening the land beside one brings its people home early.
    const due=globalThis.HavenWild?HavenWild.arrivals():[],living=new Set(),first=lastPage!==chapter;
    const asleep=(f,i)=>greens&&!flat&&(f.tree?wakes(f.x,f.y)<.34:i<props.length&&due[i]>stage&&wakes(f.x,f.y)<.8);
-   for(const previous of scene)previous.art.width=0;
+   for(const previous of scene)take(previous);
    root.replaceChildren();scene=[];camProps=[];
    figures.forEach(({kind,x,y,w,tree,gate,patch},i)=>{
      const crafts=JourneyCrafts.heights[kind]?JourneyCrafts:TownCrafts;
@@ -627,7 +654,7 @@ globalThis.TownTerrain=(()=>{
      const prop=document.createElement('div');
      prop.className='streetProp '+kind+(tree&&!patch?' tree':'')+(bare?' bare':!first&&!alive.has(i)?' sprout':'');
      prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+size+'%;z-index:'+Math.round(y*10-1)+';--sway:'+(-(i*.77)%4).toFixed(2)+'s';
-     prop.append(shadeOf(art),art);
+     const shade=shadeOf(art);prop.append(shade,art);
      if(!bare&&['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
        const trail=document.createElement('i');trail.className='townPuff';trail.style.animationDelay=-i*.85+'s';prop.append(trail)
      }
@@ -638,7 +665,7 @@ globalThis.TownTerrain=(()=>{
        sign.setAttribute('aria-label','광장 · '+letter.name+' 편지');
        prop.append(sign)
      }
-     root.append(prop);scene.push({art,x,y,w:size});camProps.push({el:prop,x,y,w:size,h:size*height*2})
+     root.append(prop);scene.push({art,shade,prop,x,y,w:size,tall:art.height/art.width});camProps.push({el:prop,x,y,w:size,h:size*height*2})
    });
    const tag=document.createElement('button'),seal=document.createElement('img');
    tag.className=honored?'letterGate honored':'letterGate';tag.type='button';tag.dataset.act='townSpring';
@@ -660,6 +687,7 @@ globalThis.TownTerrain=(()=>{
      for(let i=0;i<7;i++)award.append(document.createElement('i'));
      tag.append(award)
    }
+   hang(scene);
    root.append(tag);camProps.push({el:tag,...pos,w:7/ZD,h:5/ZD});
    alive=living;lastPage=chapter
  }
@@ -668,7 +696,7 @@ globalThis.TownTerrain=(()=>{
    const c=canvas.getContext('2d');if(!c)return;
    c.save();c.scale(canvas.width/W,canvas.height/H);c.drawImage(ground,0,0,W,H);
    for(const p of scene.slice().sort((a,b)=>a.y-b.y)){
-     const w=p.w*X,h=w*p.art.height/p.art.width;
+     const w=p.w*X,h=w*p.tall;
      c.drawImage(p.art,p.x*X-w/2,p.y*Y-h,w,h)
    }
    c.restore()
@@ -689,17 +717,12 @@ globalThis.TownTerrain=(()=>{
    build=canBuild;letter=TownJourney.summary(page);starlit=page===6;honored=finished;
    theme=letter.theme;colors=starlit?['#e5789c','#ffe28b','#79f2ed','#8273db']:motifs[theme];
    seed=247128+page*113;
-   const land=document.getElementById('land');
    greens=globalThis.HavenWild?HavenWild.land(S):null;
    // The old ground lingers on top and fades, so new green seeps in.
-   if(ground&&lastPage===page&&!flat&&!calm?.matches){
-     const old=make(PW/2,PH/2);old.className='landFade';old.getContext('2d')?.drawImage(ground,0,0,old.width,old.height);
-     land.querySelector('.landFade')?.remove();land.append(old);
-     setTimeout(()=>{old.remove();old.width=0},1700)
-   }
-   if(!ground){ground=make(PW,PH);land.replaceChildren(ground)}
+   if(ground&&lastPage===page&&!flat&&!calm?.matches)HavenGround.fade();
+   if(!ground)ground=make(PW,PH);
    const ctx=ground.getContext('2d');if(!ctx)return;
-   paint(ctx);scenery(artUrl);version++;
+   paint(ctx);HavenGround.paint(ground);scenery(artUrl);version++;
  }
  // The 3D village asks for flat ground and reads what stands on it.
  function setFlat(on){on=!!on;if(on===flat)return;flat=on;key=''}

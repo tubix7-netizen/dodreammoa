@@ -16,9 +16,9 @@ globalThis.VillageFX=(()=>{
  let MW=1,MH=1,SX=0,SY=0;
  // How fine the picture is: 1.5 dots a pixel at most (it is all soft stickers),
  // fewer on a phone that cannot keep up. Standing still, every other frame does.
- let fine=1.5,late=0,seen=0,skip=0,still=0;
+ let inked=true,fine=1.5,late=0,seen=0,skip=0,still=0;
  const glints=[],petals=[],flies=[],fireflies=[],dust=[],blooms=[],hearts=[],bubbles=[],shines=[];
- let village=null,resize=null,hx=null,hy=null,walked=0,step=0,nextHeart=2,nextShine=1,rainbow=null,rainbowT=-8;
+ let village=null,game=null,resize=null,hx=null,hy=null,walked=0,step=0,nextHeart=2,nextShine=1,rainbow=null,rainbowT=-8;
 
  // ------------------------------------------------------------------ shapes
  function sprite(size,draw){
@@ -62,6 +62,22 @@ globalThis.VillageFX=(()=>{
    x.fillStyle='rgba(255,255,255,.65)';x.beginPath();x.arc(-14,-10,3.2,0,TAU);x.fill()
  }));
 
+ // The sunbeams: painted small and once, then only faded and slid.
+ let beams='';
+ function rays(){
+   if(beams)return beams;
+   const W=90,H=160,c=document.createElement('canvas');c.width=W;c.height=H;
+   const x=c.getContext('2d'),dx=Math.sin(112*Math.PI/180),dy=-Math.cos(112*Math.PI/180),L=Math.abs(W*dx)+Math.abs(H*dy);
+   const line=(ux,uy,len)=>x.createLinearGradient(W/2-ux*len/2,H/2-uy*len/2,W/2+ux*len/2,H/2+uy*len/2);
+   const g=line(dx,dy,L);
+   for(let k=0;k<4;k++)for(const [at,a] of [[0,0],[.07,0],[.1,.67],[.15,0],[.24,0],[.27,.4],[.31,0]])if(k*.31+at<=1)g.addColorStop(k*.31+at,'rgba(255,247,214,'+a+')');
+   x.fillStyle=g;x.fillRect(0,0,W,H);
+   const mx=Math.sin(160*Math.PI/180),my=-Math.cos(160*Math.PI/180),m=line(mx,my,Math.abs(W*mx)+Math.abs(H*my));
+   m.addColorStop(0,'#000');m.addColorStop(.45,'#0009');m.addColorStop(.85,'#0000');
+   x.globalCompositeOperation='destination-in';x.fillStyle=m;x.fillRect(0,0,W,H);
+   return beams='url('+c.toDataURL()+')'
+ }
+
  // ------------------------------------------------------------------ layout
  function fit(){
    const r=Math.min(fine,devicePixelRatio||1);
@@ -70,7 +86,7 @@ globalThis.VillageFX=(()=>{
      for(const c of [ground,sky]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
      sky.style.left=wrap.offsetLeft+'px';sky.style.top=wrap.offsetTop+'px';SX=-1
    }
-   const x=wrap.scrollLeft,y=wrap.scrollTop;
+   const {sx:x,sy:y}=HavenSight.size;
    still=x===SX&&y===SY?still+1:0;
    if(!still){SX=x;SY=y;ground.style.transform='translate('+x+'px,'+y+'px)'}
  }
@@ -153,6 +169,35 @@ globalThis.VillageFX=(()=>{
    fireflies.length=Math.min(fireflies.length,wantFire);
    for(const m of fireflies){m.y-=m.v*dt;m.x+=Math.sin(t*.8+m.ph)*8*dt;if(m.y<-20){m.y=h+20;m.x=rand(0,1)*w}}
  }
+ // What the season lets fall: a dozen small pieces, each swinging down a
+ // little way and fading (festival petals, bubbles, leaves, snow lights).
+ const FALL=[[0,-10,-13,-20,0],[.18,3,-8,24,.92],[.4,19,-2,76,.89],[.69,4,5,120,.85],[1,36,17,222,0]];
+ const pieces=Array.from({length:12},(_,i)=>({x:((i*41+7)%104-3)/100,y:(i*23+4)%96/100,fall:7+i%7,delay:i*3.77,size:5+i%6})),looks=[];
+ function look(k){
+   return looks[k]??=sprite(48,c=>{
+     const line=(a,b)=>{const g=c.createLinearGradient(6,2,42,46);g.addColorStop(0,a);g.addColorStop(.85,b);return g};
+     if(k===1){
+       c.beginPath();c.arc(24,24,21,0,TAU);const g=c.createLinearGradient(6,6,42,42);g.addColorStop(0,'#f9ffff25');g.addColorStop(.6,'#30c4ff35');g.addColorStop(1,'#fffafa7a');
+       c.fillStyle=g;c.fill();c.lineWidth=2.5;c.strokeStyle='#e4fcffa1';c.stroke();c.beginPath();c.arc(17,15,4,0,TAU);c.fillStyle='#fff';c.fill()
+     }else if(k===3){
+       const g=c.createRadialGradient(24,24,0,24,24,22);g.addColorStop(0,'#fff');g.addColorStop(.25,'#fff');g.addColorStop(.6,'#f2fcffae');g.addColorStop(1,'#b9f4ff00');c.fillStyle=g;c.fillRect(0,0,48,48)
+     }else{
+       c.beginPath();c.moveTo(6,46);c.bezierCurveTo(4,20,14,2,40,2);c.bezierCurveTo(44,26,34,44,6,46);
+       c.fillStyle=k===2?line('#ffef60','#f26220'):line('#fff8df','#ff769a');c.fill()
+     }
+   })
+ }
+ function drawSeason(t){
+   const k=+map.dataset.season;if(!(k>=0))return;
+   const art=look(k),view=innerHeight/100;
+   for(const p of pieces){
+     let u=((t+p.delay)/p.fall)%1;if(k===1)u=1-u;
+     let i=1;while(i<4&&u>FALL[i][0])i++;
+     const a=FALL[i-1],b=FALL[i],v=(u-a[0])/(b[0]-a[0]),q=v*v*(3-2*v),m=j=>a[j]+(b[j]-a[j])*q,z=p.size*(k===1?1.3:k===3?1.5:1.35);
+     s.save();s.globalAlpha=m(4);s.translate(p.x*w+m(1)+p.size/2,p.y*h+m(2)*view+z/2);if(k!==1&&k!==3)s.rotate(m(3)*Math.PI/180);
+     s.drawImage(art,-z/2,-z/2,z,z);s.restore()
+   }
+ }
  function butterfly(f,t){
    const u=unit()*f.size,flap=.3+.7*Math.abs(Math.sin(t*12+f.ph)),rim=u*.12;
    s.save();s.translate(f.x,f.y);s.scale(f.face||1,1);
@@ -188,7 +233,7 @@ globalThis.VillageFX=(()=>{
  // out of the ground and closes again.
  function stepTrail(dt){
    const hero=document.getElementById('hero');
-   const x=parseFloat(hero?.style.left),y=parseFloat(hero?.style.top),u=unit();
+   const x=hero?.at?.x??parseFloat(hero?.style.left),y=hero?.at?.y??parseFloat(hero?.style.top),u=unit();
    if(Number.isFinite(x)&&Number.isFinite(y)){
      if(hx!=null){
        const d=Math.hypot((x-hx)*MW/100,(y-hy)*MH/100);
@@ -322,7 +367,7 @@ globalThis.VillageFX=(()=>{
    raf=0;
    if(!on)return;
    raf=requestAnimationFrame(frame);
-   if(document.hidden||village.hidden)return;
+   if(document.hidden||village.hidden||game?.classList.contains('sheetOpen'))return;
    const gap=now-(seen||now);seen=now;pace(gap);
    fit();
    if(!w||!h){MW=0;return}
@@ -330,13 +375,15 @@ globalThis.VillageFX=(()=>{
    skip=still>3&&!dust.length&&!skip&&gap<24;if(skip)return;
    const dt=Math.min(.1,(now-(last||now))/1000),t=now/1000;last=now;
    const dark=night();if(dark!==wasDark){wasDark=dark;area.classList.toggle('fxNight',dark)}
-   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+   // The canvas under the houses is touched only while something is on it.
+   const busy=glints.length||blooms.length||calm.matches;
+   if(busy||inked){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);if(inked!==!!busy)ground.style.visibility=busy?'':'hidden';inked=!!busy}
    s.setTransform(dpr,0,0,dpr,0,0);s.clearRect(0,0,w,h);
    if(calm.matches)return;
    stepWater(dt);stepAir(dt,t,dark);stepTrail(dt);stepHearts(dt);stepShines(dt);
    drawGlints();drawBlooms();
    if(!dark)drawRainbow(dt);
-   drawAir(t,dark);drawShines();drawBubbles(t);drawDust(dark);drawHearts()
+   drawSeason(t);drawAir(t,dark);drawShines();drawBubbles(t);drawDust(dark);drawHearts()
  }
  function attach(o){
    if(on)return;
@@ -344,11 +391,11 @@ globalThis.VillageFX=(()=>{
    ground??=document.createElement('canvas');ground.className='fxGround';ground.setAttribute('aria-hidden','true');
    sky??=document.createElement('canvas');sky.className='fxSky';sky.setAttribute('aria-hidden','true');
    map.querySelector('#land').after(ground);area.append(sky);
-   if(!area.querySelector('.fxRays')){const r=document.createElement('i');r.className='fxRays';r.setAttribute('aria-hidden','true');area.append(r)}
+   if(!area.querySelector('.fxRays')){const r=document.createElement('i');r.className='fxRays';r.setAttribute('aria-hidden','true');r.style.backgroundImage=rays();area.append(r)}
    g=ground.getContext('2d');s=sky.getContext('2d');
    area.classList.add('fxOn');
-   village=area.closest('#village')||area;resize??=typeof ResizeObserver==='function'?new ResizeObserver(()=>{MW=0}):null;resize?.observe(map);resize?.observe(wrap);
-   MW=0;on=true;last=seen=0;wasDark=null;if(!raf)raf=requestAnimationFrame(frame)
+   village=area.closest('#village')||area;game=document.getElementById('game');resize??=typeof ResizeObserver==='function'?new ResizeObserver(()=>{MW=0}):null;resize?.observe(map);resize?.observe(wrap);
+   MW=0;on=inked=true;ground.style.visibility='';last=seen=0;wasDark=null;if(!raf)raf=requestAnimationFrame(frame)
  }
  function detach(){
    on=false;if(raf)cancelAnimationFrame(raf);raf=0;resize?.disconnect();

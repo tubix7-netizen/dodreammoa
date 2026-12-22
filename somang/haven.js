@@ -655,6 +655,9 @@
 
  // ---------------------------------------------------------------- sheets
  const dlg=$('sheet');
+ // Told by a class on the game itself: a rule that watched for the open sheet
+ // from outside made every small change in the village restyle all of it.
+ if(typeof MutationObserver==='function')new MutationObserver(()=>$('game').classList.toggle('sheetOpen',dlg.open)).observe(dlg,{attributes:true,attributeFilter:['open']});
  function sheet(html){
    hero?.cancelInput();
    dlg.innerHTML='<div class="sheetBody"><button class="x" data-act="close" aria-label="닫기">×</button>'+html+'</div>';
@@ -1099,12 +1102,10 @@
      render();return;
    }
    // Neighbours out for a walk light up when Dream passes.
-   const me=document.getElementById('hero')?.getBoundingClientRect();if(!me)return;
-   const now=Date.now();
+   const near=4.4*.8*2*(TownPlan.tiny||1)/(TownPlan.zoom||1),now=Date.now();
    document.querySelectorAll('#walkers .walker:not(.shopping):not(.frAway)').forEach(w=>{
      const k=w.dataset.i;if(greeted[k]>now)return;
-     const r=w.getBoundingClientRect();
-     if(Math.hypot(r.left+r.width/2-me.left-me.width/2,r.bottom-me.bottom)>me.width*.8)return;
+     const at=w.sight;if(!at||Math.hypot((at.x-x)*2,at.y-y)>near)return;
      greeted[k]=now+9000;sound('chirp');count('hello');
      const h=document.createElement('b');h.className='heroHeart';h.textContent='♥';w.append(h);setTimeout(()=>h.remove(),1100);
    });

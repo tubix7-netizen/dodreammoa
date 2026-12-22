@@ -160,7 +160,7 @@ details.more[open]>summary::after{display:inline-block;transform:rotate(180deg)}
 .pips8 u{height:.5em;border-radius:1em;background:#f0e2c3}
 .pips8 .on{background:linear-gradient(#a5e06a,#5fb43c)}
 .pips8 .now{background:#ffc94b;animation:pipNow 1.5s ease-in-out infinite alternate}
-@keyframes pipNow{to{background:#ff9a3c}}
+@keyframes pipNow{to{opacity:.55}}
 #dock .firstWish{justify-content:flex-start}
 /* The puzzle's top bar: name and wish sit in its middle, the number box is no taller than it. */
 #work .workTop{padding:.3em .1em}

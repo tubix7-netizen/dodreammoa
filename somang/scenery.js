@@ -260,13 +260,13 @@
    sky.id='seasonSky';trim.id='seasonTrim';wish.id='seasonWish';
    trim.width=2000;trim.height=1000;
    for(const el of [sky,trim,wish])el.setAttribute('aria-hidden','true');
-   map.querySelector('#land').after(trim);map.append(wish);area.append(sky);
+   map.append(wish);area.append(sky);
    sky.innerHTML=Array.from({length:12},(_,i)=>
      '<i style="left:'+((i*41+7)%104-3)+'%;top:'+((i*23+4)%96)+'%;--fall:'+(7+i%7)+'s;--delay:-'+(i*3.77).toFixed(2)+'s;--size:'+(5+i%6)+'px"></i>').join('');
    // Wings are CSS layers on the map, behind the walkers. No work is
    // scheduled in the movement loop and no animation changes hit testing.
    const meadow=document.createElement('div');
-   meadow.id='meadow';meadow.setAttribute('aria-hidden','true');trim.after(meadow);
+   meadow.id='meadow';meadow.setAttribute('aria-hidden','true');map.querySelector('#land').after(meadow);
    function flight(night){
      const perches=night?[[9,19],[18,57],[30,24],[35,73],[40,53],[42,22],[46,78],[48,33],[52,16],[54,43],[58,68],[62,25],[66,49],[69,81],[81,31],[92,79]]:
        [[11,31],[34,71],[44,30],[51,57],[58,48],[63,79],[85,44]];
@@ -279,7 +279,7 @@
      clearTimeout(partyTimer);clearTimeout(hintTimer);
      for(const a of sky.getAnimations?.()||[])a.cancel();
      scene=chapter=stamp=-1;target=null;
-     sky.hidden=trim.hidden=wish.hidden=true;
+     sky.hidden=trim.hidden=wish.hidden=true;HavenGround.dress(null);
      delete map.dataset.season;
    }
    function paint(view){
@@ -293,7 +293,7 @@
      if(scene!==season||level!==tier||changed){
        map.dataset.season=sky.dataset.season=String(season);
        scene=season;level=tier;
-       decorate(trim,scene,level,chapter);
+       decorate(trim,scene,level,chapter);HavenGround.dress(trim);
      }
      if(stamp===turn)return;
      clearTimeout(hintTimer);stamp=turn;

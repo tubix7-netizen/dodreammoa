@@ -66,12 +66,12 @@ for(const occupied of [false,true]){
     for(const stop of T.stops)if(stop.lv<=lv)near(trace(T.start,stop,lv),stop)
   }
 }
-const map=node(),stick=node(),wrap={clientWidth:360,clientHeight:590,scrollLeft:0,scrollTop:0};
+const map=node(),stick=node(),wrap={clientWidth:360,clientHeight:590},slid=()=>(map.style.translate||'0px 0px').split(' ').map(v=>-parseFloat(v));
 stick.getBoundingClientRect=()=>({left:20,top:440,width:100,height:100});
 const mapLots=[];
 map.querySelectorAll=()=>mapLots;
 map.clientWidth=2000;map.clientHeight=1000;map.contains=()=>true;
-map.getBoundingClientRect=()=>({width:map.clientWidth,height:map.clientHeight,left:-wrap.scrollLeft,top:-wrap.scrollTop});
+map.getBoundingClientRect=()=>({width:map.clientWidth,height:map.clientHeight,left:-slid()[0],top:-slid()[1]});
 T.occupy(full.map(()=>null));
 let skin=null,strokes=[],tricks=[];
 const hero=H.create({map,stick,wrap,level:()=>level,blocked:k=>{blocked=k},visible:()=>true,frozen:()=>false,
@@ -82,7 +82,7 @@ function step(n,ms=1000/60){
 function checkCamera(){
   const left=Math.max(0,Math.min(map.clientWidth-wrap.clientWidth,hero.x*map.clientWidth/100-wrap.clientWidth*.5));
   const top=Math.max(0,Math.min(map.clientHeight-wrap.clientHeight,hero.y*map.clientHeight/100-wrap.clientHeight*.56));
-  assert(Math.abs(wrap.scrollLeft-left)<1.2&&Math.abs(wrap.scrollTop-top)<1.2,'camera lost Dream')
+  const [sx,sy]=slid();assert(Math.abs(sx-left)<1.2&&Math.abs(sy-top)<1.2,'camera lost Dream')
 }
 const still=(n=20)=>{const a={x:hero.x,y:hero.y};step(n);near(hero,a)};
 step(1);near(hero,T.start);checkCamera();

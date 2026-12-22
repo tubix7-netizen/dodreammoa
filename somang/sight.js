@@ -11,7 +11,7 @@ globalThis.HavenSight=(()=>{
  const SIDE=.55,ABOVE=.16,BELOW=.62,STEP=210;
  const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)');
  let map,wrap,village,still=[],W=1,H=1,vw=1,vh=1,sx=0,sy=0,box=[-1,-1,101,101],at=null;
- const measure=()=>{W=map.clientWidth||1;H=map.clientHeight||1;vw=wrap.clientWidth;vh=wrap.clientHeight;sx=wrap.scrollLeft;sy=wrap.scrollTop};
+ const measure=()=>{W=map.clientWidth||1;H=map.clientHeight||1;vw=wrap.clientWidth;vh=wrap.clientHeight};
  const all=()=>!map||!vw||village.classList.contains('v3d');
  const out=(x,y)=>x<box[0]||x>box[2]||y<box[1]||y>box[3];
  function put(o,off){if(o.off!==off){o.off=off;o.el.classList.toggle('away',off)}}
@@ -30,10 +30,13 @@ globalThis.HavenSight=(()=>{
      const x=parseFloat(el.style.left),y=parseFloat(el.style.top);
      if(Number.isFinite(x)&&Number.isFinite(y))still.push({el,x,y,off:el.classList.contains('away')})
    }
-   measure();look()
+   measure();look();
+   HavenGround.look(sx,sy,vw,vh,W,H);HavenShade.dress(map)
  }
- function scrolled(){
-   sx=wrap.scrollLeft;sy=wrap.scrollTop;
+ // The camera says where it put the window; the map itself never scrolls.
+ function moved(x,y){
+   sx=x;sy=y;if(!map)return;
+   HavenGround.look(sx,sy,vw,vh,W,H);
    if(!at||Math.abs(sx-at[0])>vw*.2||Math.abs(sy-at[1])>vh*.08)look()
  }
  // One step of somebody walking: the place is set at once, the picture follows.
@@ -51,10 +54,12 @@ globalThis.HavenSight=(()=>{
    return true
  }
  function attach(o){
-   ({map,wrap,village}=o);measure();
-   wrap.addEventListener('scroll',scrolled,{passive:true});
-   if(typeof ResizeObserver==='function'){const r=new ResizeObserver(()=>{measure();look()});r.observe(map);r.observe(wrap)}
+   ({map,wrap,village}=o);measure();HavenGround.attach(o);
+   wrap.addEventListener('scroll',()=>{wrap.scrollLeft=wrap.scrollTop=0},{passive:true});
+   if(typeof ResizeObserver==='function'){const r=new ResizeObserver(()=>{measure();look();HavenGround.look(sx,sy,vw,vh,W,H)});r.observe(map);r.observe(wrap)}
    refresh()
  }
- return {attach,refresh,look,glide,get size(){return {W,H,vw,vh,sx,sy}}}
+ // While the neighbour who walks along is in a shop, nobody trots at Dream's side.
+ function errand(){const m=document.getElementById('map');m?.classList.toggle('frShopping',!!m.querySelector('.walker.frAway.shopping'))}
+ return {attach,errand,refresh,look,glide,moved,get size(){return {W,H,vw,vh,sx,sy}}}
 })();
