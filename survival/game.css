@@ -3292,3 +3292,13 @@ body.svon nav{display:none}
 #sv .camp-host .host-hearts{margin:2px 0 8px}
 #sv .camp-host .host-hearts i{width:21px;height:21px}
 @media(max-height:430px){#sv #svpan .host-choices{gap:5px}#sv #svpan .host-choices button{padding:6px 11px;min-height:35px}}
+
+/* 숨 참기: 누르고 있는 동안 남은 숨이 줄어들어요 */
+#sv #svhush #svbreathHold{position:relative;overflow:hidden;min-width:104px;font-weight:800;color:#0f2620;background:linear-gradient(90deg,#a9ead2 var(--air,100%),#7db3a2 var(--air,100%));border-color:#c9f6e6;touch-action:none;user-select:none;-webkit-user-select:none}
+#sv #svhush #svbreathHold[hidden]{display:none}
+#sv #svhush #svbreathHold.on{box-shadow:0 0 0 3px #bff3e155,0 0 18px #8be9cb88;transform:scale(1.05)}
+#sv #svhush #svbreathHold.choke{color:#ffe3d6;background:#7c3b2f;border-color:#ffab91}
+#sv #svhush[data-cue=danger] #svbreathHold:not(.on):not(.choke){animation:breathCall .5s ease-in-out infinite alternate}
+@keyframes breathCall{to{box-shadow:0 0 0 4px #ffb39a66,0 0 20px #ff9d8599}}
+@media(max-width:700px),(max-height:430px){#sv #svhush #svbreathHold{min-width:88px;padding:0 10px}}
+@media(prefers-reduced-motion:reduce){#sv #svhush #svbreathHold{animation:none!important}}
