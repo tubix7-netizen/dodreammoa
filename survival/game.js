@@ -4140,6 +4140,16 @@ function buildingPass(x0,y0,x1,y1){
   visionSun(hourF())
 }
 function roofTile(x,y,b,opacity){terraceTile(x,y,b,opacity)}
+// Walls in front of the player are cut down to a kerb. Ease between the
+// two instead of popping, and never do it to a door: a door keeps its full
+// height always and only turns glassy while it hides someone.
+var cutEase=Object.create(null),doorGlass=Object.create(null);
+function easeTo(store,k,want,rate){
+  var e=store[k];
+  if(!e||FRM-e.f>12)e=store[k]={v:want,f:FRM};
+  else if(e.f!==FRM){e.v+=clamp(want-e.v,-rate*frameTime,rate*frameTime);e.f=FRM}
+  return e.v
+}
 // Project the two board edges and the thickness of the leaf around one
 // fixed hinge. Edge-on leaves need a visible end grain even at 45 degrees.
 function timberDoor(k,x,y,cut,fort){
@@ -4150,23 +4160,20 @@ function timberDoor(k,x,y,cut,fort){
   var px=sx(x0,y0),py=sy(x0,y0),dx=(ux-uy)*HW*.84,dy=(ux+uy)*HH*.84;
   var ex=(-uy-ux)*HW*.045,ey=(ux-uy)*HH*.045;
   if(ey<0){ex=-ex;ey=-ey}
-  // The frame and leaf keep their height while the door turns. A leaf
-  // standing between the camera and the player fades a little instead of
-  // sinking into the floor and rising again when the swing ends.
-  var low=cut?1:0,veil=0;
-  if(d&&!cut){
-    var near=x+y+1-P.x-P.y;
-    if(Math.abs(x-y-P.x+P.y)<1.65)veil=smoothUnit((near+.46)/.67)
-  }
-  var frame=(fort?29:40)*(1-low)+7*low,h=(frame-(fort?1.5:4)*(1-low))*Z;
+  // The frame and leaf stand at their full height whether the walls beside
+  // them are cut away or not, so a door never sinks into the floor. One that
+  // hides the player turns glassy; beside a cut wall it stays half clear.
+  var near=x+y+1-P.x-P.y,over=Math.abs(x-y-P.x+P.y)<1.65&&near<3.4?smoothUnit((near+.46)/.67):0;
+  var glass=easeTo(doorGlass,k,cut?.3+.32*over:d?.55*over:0,3.6);
+  var frame=fort?29:40,h=(frame-(fort?1.5:4))*Z;
   function post(i){
     var a=.871*i;
     if(side)box(x+.38,y+a,x+.62,y+a+.129,0,frame*Z,'#dbab75','#86613f','#523523');
     else box(x+a,y+.38,x+a+.129,y+.62,0,frame*Z,'#dbab75','#86613f','#523523')
   }
+  cx.save();cx.globalAlpha*=1-glass;
   post(0);
   if(turn>0)post(1);
-  cx.save();if(veil)cx.globalAlpha*=1-.55*veil;
   cx.fillStyle='#1f171365';
   quad(px+2*ex,py+2*ey,px-2*ex,py-2*ey,px+dx-2*ex,py+dy-2*ey,px+dx+2*ex,py+dy+2*ey);
   var a=dy>0?px+dx:px,b=dy>0?py+dy:py;
@@ -4191,9 +4198,8 @@ function timberDoor(k,x,y,cut,fort){
   }
   cx.fillStyle='#dca66e';
   quad(px-ex,py-ey-h,px+ex,py+ey-h,px+dx+ex,py+dy+ey-h,px+dx-ex,py+dy-ey-h);
-  cx.restore();
   if(turn<=0)post(1);
-  if(low<.72&&!fort){
+  if(!fort){
     if(side)box(x+.37,y,x+.63,y+1,h,frame*Z,'#ecc28e','#825539','#52301e');
     else box(x,y+.37,x+1,y+.63,h,frame*Z,'#ecc28e','#825539','#52301e');
     var B=BL[bid[k]];
@@ -4202,8 +4208,9 @@ function timberDoor(k,x,y,cut,fort){
       paintedSeal(B.type,side,sx(x+.5,y+.5),sy(x+.5,y+.5),frame*Z);cx.restore()
     }
   }
+  cx.restore();
   if(lck[k]&&cut){
-    cx.save();cx.translate(sx(x+.5,y+.5),sy(x+.5,y+.5)-h);cx.scale(Z,Z);
+    cx.save();cx.translate(sx(x+.5,y+.5),sy(x+.5,y+.5)-h*.52);cx.scale(Z,Z);
     cx.strokeStyle='#ffda8a';cx.lineWidth=1.25;cx.beginPath();cx.arc(0,-4,1.9,Math.PI,2*Math.PI);cx.stroke();
     cx.fillStyle='#ffc86b';cx.fillRect(-2.8,-4.2,5.6,4.4);circ(0,-2,.7,'#5e3721');cx.restore()
   }
@@ -4222,9 +4229,36 @@ function drawStruct(k,x,y,pb){if(fortDraw(k,x,y,pb))return;
     }
     return
   }
-  var side=wallFace(k),cut=isCut(k,x,y,pb),tall=s===TWALL||s===GATE,lv=barLv(k),style=B?B.sty:3,
+  var cut=isCut(k,x,y,pb);
+  if(s===DOOR||s===DOORO){
+    timberDoor(k,x,y,cut,false);
+    if(barLv(k))doorBars(k,x,y,barLv(k),cut);
+    return
+  }
+  var gate=s===GATE||s===GATEO,fade=easeTo(cutEase,k,cut?1:0,gate?3.6:6.5);
+  // City gates stand like doors do; walls cross-fade between their heights.
+  if(gate){
+    cx.save();cx.globalAlpha*=1-.5*fade;wallStanding(k,x,y,pb,s,b,B,false);cx.restore();return
+  }
+  if(fade>.02&&fade<.98){
+    wallStanding(k,x,y,pb,s,b,B,true);
+    cx.save();cx.globalAlpha*=1-fade;wallStanding(k,x,y,pb,s,b,B,false);cx.restore();return
+  }
+  wallStanding(k,x,y,pb,s,b,B,cut)
+}
+// Boards nailed across a door, at the height of a door.
+function doorBars(k,x,y,lv,cut){
+  var side=wallFace(k),h=40*Z;
+  cx.save();cx.globalAlpha*=1-(doorGlass[k]?doorGlass[k].v*.7:0);
+  for(var i=0;i<lv;i++){
+    var z=h*(.18+i*.24);
+    fq(x,y,side,-.04,1.04,z,z+5*Z,'#6e3d23');fq(x,y,side,-.04,1.04,z+.75*Z,z+5*Z,'#bf824b')
+  }
+  cx.restore()
+}
+function wallStanding(k,x,y,pb,s,b,B,cut){
+  var side=wallFace(k),tall=s===TWALL||s===GATE,lv=barLv(k),style=B?B.sty:3,
       h=cut?5*Z:tall?51*Z:40*Z,px=sx(x+.5,y+.5),py=sy(x+.5,y+.5);
-  if((s===DOOR||s===DOORO)&&!lv)return timberDoor(k,x,y,cut,false);
   if(s===DOORO||s===DOORB||s===GATEO||s===GATEB||s===WINB){
     var postH=s===DOORO||s===GATEO?h:5*Z;
     for(var m=0;m<2;m++){
@@ -7783,7 +7817,7 @@ function guideBeacon(){
     if(solid(k)&&isDoorish(st[k])){p=point;door=true;break}
   }
   var x=sx(p.x,p.y),y=sy(p.x,p.y),z=clamp(Z,1.4,2.7);
-  var d=hyp(p.x-P.x,p.y-P.y),h=(door&&!isCut(k,p.x|0,p.y|0,bid[I(P.x|0,P.y|0)])?43:door?11:42)*Z;
+  var d=hyp(p.x-P.x,p.y-P.y),h=(door?43:42)*Z;
   var minY=CH<500?69:94,marginX=Math.min(CW*.22,125),marginY=Math.min(CH*.23,124);
   if(navPin(t)&&CH<520&&(x<315||x>CW-247))minY=Math.max(minY,137);
   var out=x<marginX||x>CW-marginX||y-h<minY||y-h>CH-marginY;
@@ -11867,6 +11901,7 @@ function fortDraw(k,x,y,pb){
   var px=sx(x+.5,y+.5),py=sy(x+.5,y+.5),cut=isCut(k,x,y,pb),lv=barLv(k);
   if(p){
     if(p.i===1&&(s===DOOR||s===DOORO)&&!lv){timberDoor(k,x,y,cut,true);return true}
+    if(p.i===1)cut=false;
     fortTimber(cx,px,py,Z,p.face,p.i===1,s===DOORO,s===DOORB||s===WINB,cut&&Math.abs(x-y-P.x+P.y)<.82,shp[k]/fortPlans[p.i].hp,lv);
     return true
   }
@@ -12671,7 +12706,7 @@ function targetAt(px,py){
     if(!inb(x,y))continue;var k=I(x,y),s=st[k],door=isDoorish(s);
     if(!seen[k]||(!door&&s!==FURN&&s!==TREE&&s!==BUSH&&s!==ROCK))continue;
     if(bid[k]>=0&&bid[k]!==bid[I(P.x|0,P.y|0)]&&s===FURN&&roofOpacity[bid[k]]>.5)continue;
-    var height=door?(isCut(k,x,y,bid[I(P.x|0,P.y|0)])?6:18):s===TREE?20:9;
+    var height=door?18:s===TREE?20:9;
     var dx=(sx(x+.5,y+.5)-px)/HW,dy=(sy(x+.5,y+.5)-height*Z-py)/HW;
     if(s===FURN&&closet(OB[oid[k]])){
       // Both the upper doors and the base are interactive.
