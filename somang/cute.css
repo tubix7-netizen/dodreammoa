@@ -145,6 +145,7 @@ details.more[open]>summary::after{display:inline-block;transform:rotate(180deg)}
 .townHello{display:grid;place-items:center;width:1.7em;height:1.7em;padding:0;border-radius:50%;font:400 clamp(12px,1.7vh,17px)/1 inherit;font-family:inherit;box-shadow:0 0 0 .13em #efc98a}
 #quarterSign{padding:.5em 1.2em .55em;gap:.15em}
 #toast{max-width:min(88vw,25em);padding:.55em 1.1em .58em;border-radius:1.4em;font-size:clamp(14px,3.6vw,16px);line-height:1.4;text-wrap:balance}
+@media(orientation:portrait) and (max-width:600px){#game:not(.sheetOpen)>#village:not([hidden])~#toast{left:calc((100vw - 118px)/2);max-width:calc(100vw - 142px)}}
 .postMessage p,.stScene p,.storyRecall,.sub,.help p{text-wrap:pretty}
 /* Head and dock */
 #village #levelBadge{flex:1;max-width:none;padding:.32em .7em .36em .4em;column-gap:.5em;row-gap:.2em}

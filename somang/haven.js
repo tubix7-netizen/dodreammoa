@@ -804,7 +804,15 @@
  // ---------------------------------------------------------------- toast
  let toastTimer=0;
  function toast(text,ms=2600){
-   const t=$('toast');t.textContent=text;t.classList.add('show');
+   const t=$('toast');t.style.width='';
+   // A number stays on the line of its thing, and the box hugs two lines too.
+   t.textContent=String(text).replace(/ ([+×]\d)/g,'\u00a0$1');
+   if(document.createRange){
+     const r=document.createRange();r.selectNodeContents(t);
+     const c=getComputedStyle(t),w=r.getBoundingClientRect().width;
+     if(w>0&&t.clientHeight>2.6*parseFloat(c.fontSize)+parseFloat(c.paddingTop)*2)t.style.width=Math.ceil(w+parseFloat(c.paddingLeft)*2+1)+'px';
+   }
+   t.classList.add('show');
    clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),ms);
  }
 

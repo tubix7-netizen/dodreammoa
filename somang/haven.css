@@ -171,9 +171,9 @@ button.who{pointer-events:auto;padding:0}
 .walker .sprite{animation:frames .9s steps(8) infinite,face var(--dur) linear var(--delay) infinite alternate}
 @keyframes stroll{to{left:var(--to)}}
 @keyframes face{0%,49.9%{transform:scaleX(1)}50%,100%{transform:scaleX(-1)}}
-/* Always the playground, then the ledger; the harvest comes and goes last, so
-   nothing leaves a gap behind. Notices have the strip above to themselves. */
-#sideBar{position:absolute;right:calc(10px + var(--safeR));top:60px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+/* From the very top: the playground, then the ledger; the harvest comes and
+   goes last, so nothing leaves a gap. Notices appear to the left of them. */
+#sideBar{position:absolute;right:calc(10px + var(--safeR));top:12px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 #sideBar>button{pointer-events:auto}
 @media(orientation:landscape){#sideBar{top:10px}}
 #harvestAll{padding:.5em .9em;border-radius:1.2em;background:linear-gradient(#ffe16b,#f2a91f);font-weight:1000;color:#6a3500;box-shadow:0 .15em 0 #a8650c,0 .3em .5em #0003;animation:glow 1.4s infinite}
