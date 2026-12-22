@@ -424,7 +424,9 @@
      const bubble=n?'<span class="ripe">'+img(resGem(Object.keys(r)[0]))+'+'+n+'</span>':'';
      const counter=market.tag(p);
      const lvTag=p.lv>1?'<small class="lvTag">'+p.lv+'</small>':'';
-     h.push('<button class="lot built'+cls+'" style="'+style+'" data-act="place" data-i="'+i+'" data-x="'+pl.x+'" data-y="'+pl.y+'" aria-label="'+name+'">'+img(pic,'bld')+bubble+counter+lvTag+'</button>');
+     // Each level makes the building a little larger.
+     const grow=1+.06*Math.min(2,(p.lv||1)-1);
+     h.push('<button class="lot built'+cls+'" style="'+style+';--grow:'+grow+'" data-act="place" data-i="'+i+'" data-x="'+pl.x+'" data-y="'+pl.y+'" aria-label="'+name+'"><i class="bldShade" style="--pic:url('+art(pic)+')"></i>'+img(pic,'bld')+bubble+counter+lvTag+'</button>');
    });
    // The shepherd and whoever is waiting or visiting. Dream is walked by the player.
    const atPerson=(x,y)=>{

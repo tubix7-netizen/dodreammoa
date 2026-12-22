@@ -121,7 +121,7 @@ export function attach(o) {
     for (const b of L.water) bake(buildBridge(world, b, ctx));
     for (const f of L.figures) {
       const m = bake(prop(f.patch ? 'oak' : f.kind)), nominal = PROP_WIDTH[f.kind] || 4.6;
-      const k = 2 * f.w * (o.plan.big || 1) / (o.plan.zoom || 1) / nominal * (f.tree ? 1 : .92);
+      const k = 2 * f.w * ((f.tree ? o.plan.tree : 0) || o.plan.big || 1) / (o.plan.zoom || 1) / nominal * (f.tree ? 1 : .92);
       m.scale.setScalar(k);
       m.position.set(W(f.x), 0, D(f.y));
       if (!f.tree) m.add(contactShadow(f.kind === 'jetty' ? 0 : (PROP_WIDTH[f.kind] || 4.6) * 1.15, (PROP_WIDTH[f.kind] || 4.6) * .8, .3));

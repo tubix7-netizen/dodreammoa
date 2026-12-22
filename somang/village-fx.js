@@ -12,8 +12,8 @@ globalThis.VillageFX=(()=>{
  // One small pastel palette for everything.
  const CANDY=['#ff8fc1','#ffc94d','#6fd3ff','#b49cff','#7fe3a0'];
  let map,wrap,area,ground,sky,g,s,raf=0,last=0,w=0,h=0,dpr=1,on=false,wasDark=null;
- const glints=[],petals=[],flies=[],fireflies=[],dust=[],blooms=[],hearts=[],bubbles=[];
- let hx=null,hy=null,walked=0,step=0,nextHeart=2,rainbow=null,rainbowT=-8;
+ const glints=[],petals=[],flies=[],fireflies=[],dust=[],blooms=[],hearts=[],bubbles=[],shines=[];
+ let hx=null,hy=null,walked=0,step=0,nextHeart=2,nextShine=1,rainbow=null,rainbowT=-8;
 
  // ------------------------------------------------------------------ shapes
  function sprite(size,draw){
@@ -247,6 +247,32 @@ globalThis.VillageFX=(()=>{
    s.globalAlpha=1
  }
 
+ // A building that has been raised shows it: a star winks on its roof.
+ function stepShines(dt){
+   nextShine-=dt;
+   if(nextShine<=0){
+     nextShine=rand(.7,1.5);
+     const proud=[...map.querySelectorAll('.lot.built')].filter(el=>{
+       if(!el.querySelector('.lvTag')&&!el.classList.contains('landmark'))return false;
+       const x=MX(parseFloat(el.style.left)),y=MY(parseFloat(el.style.top));return x>0&&x<w&&y>40&&y<h+60
+     });
+     if(proud.length&&shines.length<3){
+       const el=pick(proud);
+       shines.push({x:parseFloat(el.style.left),y:parseFloat(el.style.top),dx:rand(-.34,.34)*el.offsetWidth,dy:-rand(.5,.92)*el.offsetHeight,t:0,life:1,size:rand(.55,.8)})
+     }
+   }
+   for(let i=shines.length-1;i>=0;i--){const p=shines[i];p.t+=dt;if(p.t>p.life)shines.splice(i,1)}
+ }
+ function drawShines(){
+   const u=unit();
+   for(const p of shines){
+     const a=Math.sin(Math.PI*p.t/p.life),z=u*p.size*a;if(z<1)continue;
+     s.globalAlpha=Math.min(1,a*1.4);
+     sticker(s,()=>starPath(s,MX(p.x)+p.dx,MY(p.y)+p.dy,z,4,.36),'#ffd84d',z*.3)
+   }
+   s.globalAlpha=1
+ }
+
  // ------------------------------------------------------------------ rainbow
  // On fine days a small sticker rainbow with two puffy clouds peeks out of
  // the top left corner for a while, then tucks away again.
@@ -290,10 +316,10 @@ globalThis.VillageFX=(()=>{
    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
    s.setTransform(dpr,0,0,dpr,0,0);s.clearRect(0,0,w,h);
    if(calm.matches)return;
-   stepWater(dt);stepAir(dt,t,dark);stepTrail(dt);stepHearts(dt);
+   stepWater(dt);stepAir(dt,t,dark);stepTrail(dt);stepHearts(dt);stepShines(dt);
    drawGlints();drawBlooms();
    if(!dark)drawRainbow(dt);
-   drawAir(t,dark);drawBubbles(t);drawDust(dark);drawHearts()
+   drawAir(t,dark);drawShines();drawBubbles(t);drawDust(dark);drawHearts()
  }
  function attach(o){
    if(on)return;
@@ -310,7 +336,7 @@ globalThis.VillageFX=(()=>{
    on=false;if(raf)cancelAnimationFrame(raf);raf=0;
    ground?.remove();sky?.remove();area?.querySelectorAll('.fxRays').forEach(f=>f.remove());
    area?.classList.remove('fxOn','fxNight');
-   for(const list of [glints,petals,flies,fireflies,dust,blooms,hearts,bubbles])list.length=0;
+   for(const list of [glints,petals,flies,fireflies,dust,blooms,hearts,bubbles,shines])list.length=0;
    hx=hy=null
  }
  return {attach,detach}

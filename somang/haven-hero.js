@@ -338,7 +338,7 @@
      facades=Array.from(map.querySelectorAll('.lot.built'),node=>{
        const cls=node.classList,p=TownPlan.places[+node.dataset.i];
        const w=cls.contains('tree')?8.1:cls.contains('landmark')?6.9:cls.contains('small')?3.1:5.5;
-       const k=BIG/ZOOM;
+       const k=BIG/ZOOM*(parseFloat(node.style?.getPropertyValue?.('--grow'))||1);
        return {node,x:p.x,y:p.y,r:w*k*.47+.4,h:w*k*1.7,shaded:cls.contains('behindDream')};
      });
      revealDream();refreshNavigation();

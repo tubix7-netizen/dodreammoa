@@ -8,10 +8,11 @@ globalThis.TownTerrain=(()=>{
  // Places that frame the old spring (the square, the mosaic) grow with the
  // world, streets a little, so the stalls and the well stay on them.
  // Z is the painted world, ZD the zoom the map is shown at (the camera):
- // sizes on the map element divide by ZD. Props are drawn BIG times their
- // old size on screen; their pictures get a little more resolution (ART),
- // and so does the ground (PW x PH), so a close camera keeps them crisp.
- const ZD=TownPlan.zoom||1,Z=TownPlan.paint||ZD,BIG=TownPlan.big||1,ART=1.4,ROOM=BIG*Z/ZD,RW=Math.sqrt(Z)*.98,PW=4096,PH=2048;
+ // sizes on the map element divide by ZD. Structures are drawn BIG times
+ // their old size on screen, trees TREE times; their pictures and the ground
+ // (PW x PH) get more pixels so a close camera keeps them crisp. ROOM is how
+ // much a building has grown against the painted ground.
+ const ZD=TownPlan.zoom||1,Z=TownPlan.paint||ZD,BIG=TownPlan.big||1,TREE=TownPlan.tree||BIG,ROOM=BIG*Z/ZD,RW=Math.sqrt(Z)*.98,PW=4096,PH=2048;
  const W=3000*Z,H=1500*Z,X=30*Z,Y=15*Z,TAU=2*Math.PI,{bank,places,bridges,props,roads}=TownPlan;
  const many=n=>Math.round(n*Z*Z);
  const motifs=[
@@ -230,17 +231,36 @@ globalThis.TownTerrain=(()=>{
      fill(new Path2D('M-5 -36V-9H-22ZM1 -33V-9H16Z'),'#fffcd9');
      fill(new Path2D('M0 -41V-34L12 -38Z'),'#f55c4a');c.restore()
    }
-   for(const p of frontages){
+   frontages.forEach((p,n)=>{
+     // Every building stands on its own paved plot, as large as the building.
      const x=p.x*X,y=p.y*Y;
+     c.save();c.translate(x,y);c.scale(ROOM,ROOM);c.translate(-x,-y);
      soft(x,y,106,'#75501d61',.57);
      if(!p.kind&&vacant(p)){
        oval(x,y-9,61,29,'#81542431');oval(x,y-12,59,29,dry?'#ddba76':'#b2c766');
        for(let j=0;j<9;j++)oval(x-52+rand()*104,y-21+rand()*21,2+rand()*2,2,'#ffefac85');
      }else{
        oval(x,y-3,69,28,'#ad763e68');oval(x,y-7,68,28,'#ffe0a6');
-       for(let i=-2;i<=2;i++)box(x-10+i*22,y+5-Math.abs(i)*2,20,11,5,i%2?'#eabc82':'#efc991')
+       for(let i=-2;i<=2;i++)box(x-10+i*22,y+5-Math.abs(i)*2,20,11,5,i%2?'#eabc82':'#efc991');
+       // A stone kerb round the front, open at the door, and a flower bed
+       // at each corner.
+       for(let i=0;i<=16;i++){
+         const t=Math.PI*i/16,u=Math.cos(t);if(Math.abs(u)<.34)continue;
+         const kx=x+u*70,ky=y-6+Math.sin(t)*29;
+         oval(kx,ky+1.6,6.4,4.4,'#a8743f');oval(kx,ky,6,4,i%2?'#fff0d2':'#f4d9ae')
+       }
+       for(const side of [-1,1]){
+         const bx=x+side*63,by=y+5;
+         oval(bx,by+2,17,8,'#4f8f3a');oval(bx,by,16,7.4,'#7fbf4e');
+         for(let j=0;j<4;j++){
+           const fx=bx+(j-1.5)*8,fy=by-2+(j%2)*4,col=colors[(n+j)%colors.length];
+           for(let q=0;q<5;q++)oval(fx+Math.cos(q*TAU/5)*3,fy+Math.sin(q*TAU/5)*2.6,2.5,2.3,col);
+           oval(fx,fy,1.9,1.7,'#fff4b8')
+         }
+       }
      }
-   }
+     c.restore()
+   });
    // A new shop should not move lily pads or trees elsewhere in the village.
    seed=741262;
    // A little cliff at the delta. Only its lower lip lies past the footpaths.
@@ -505,6 +525,14 @@ globalThis.TownTerrain=(()=>{
   [8,83,4.25,'oak'],[13,81,4.3,'oak'],[10.5,92,4,'oak'],[85.4,87,4.6,'blossom'],
   [90.1,54.4,4.2,'oak'],[80.8,34,3.4,'pine'],[92.5,38.2,3.2,'blossom']
  ];
+ // The shadow a standing picture throws on the ground (.bldShade slants it).
+ function shadeOf(art){
+   const k=96/art.width,shade=make(96,Math.max(1,Math.round(art.height*k))),c=shade.getContext('2d');
+   shade.className='bldShade';
+   c.drawImage(art,0,0,shade.width,shade.height);
+   c.globalCompositeOperation='source-in';c.fillStyle='#3a2208';c.fillRect(0,0,shade.width,shade.height);
+   return shade
+ }
  function scenery(artUrl){
    const [left,right,south,back,west,east,awning]=markets[theme];
    const stalls=new Map([[43.2,left],[57.6,right],[47.3,south],[54.5,back]]);
@@ -524,17 +552,20 @@ globalThis.TownTerrain=(()=>{
    figures.forEach(({kind,x,y,w,tree,gate,patch},i)=>{
      const crafts=JourneyCrafts.heights[kind]?JourneyCrafts:TownCrafts;
      const height=patch?.66:tree?1.42:crafts.heights[kind]/100||1;
-     const art=make(Math.round(238*ART),Math.ceil((229*height+9)*ART));
-     const c=art.getContext('2d');c.scale(ART,ART);
+     const px=tree?1.4:2,size=(tree?TREE:BIG)/ZD*w;
+     // Drawn in a 238-wide space (`tall` high) whatever the pixel count is.
+     const tall=Math.ceil(229*height+9);
+     const art=make(Math.round(238*px),Math.ceil(tall*px));
+     const c=art.getContext('2d');c.scale(px,px);
      if(tree){
-       if(patch)JourneyLand.draw(c,starlit?6:theme,119,art.height-4,229,i+chapter*83,night);
-       else TownGroves.draw(c,kind,119,art.height-4,229,stage,season,i);
+       if(patch)JourneyLand.draw(c,starlit?6:theme,119,tall-4,229,i+chapter*83,night);
+       else TownGroves.draw(c,kind,119,tall-4,229,stage,season,i);
        if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#1b24699c';c.fillRect(0,0,art.width,art.height)}
-     }else crafts.draw(c,kind,119,art.height-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
+     }else crafts.draw(c,kind,119,tall-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
      const prop=document.createElement('div');
      prop.className='streetProp '+kind+(tree&&!patch?' tree':'');
-     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w*BIG/ZD+'%;z-index:'+Math.round(y*10-1)+';--sway:'+(-(i*.77)%4).toFixed(2)+'s';
-     prop.append(art);
+     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+size+'%;z-index:'+Math.round(y*10-1)+';--sway:'+(-(i*.77)%4).toFixed(2)+'s';
+     prop.append(shadeOf(art),art);
      if(['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
        const trail=document.createElement('i');trail.className='townPuff';trail.style.animationDelay=-i*.85+'s';prop.append(trail)
      }
@@ -545,7 +576,7 @@ globalThis.TownTerrain=(()=>{
        sign.setAttribute('aria-label','광장 · '+letter.name+' 편지');
        prop.append(sign)
      }
-     root.append(prop);scene.push({art,x,y,w});camProps.push({el:prop,x,y,w:w*BIG/ZD,h:w*BIG/ZD*height*2})
+     root.append(prop);scene.push({art,x,y,w:size});camProps.push({el:prop,x,y,w:size,h:size*height*2})
    });
    const tag=document.createElement('button'),seal=document.createElement('img');
    tag.className=honored?'letterGate honored':'letterGate';tag.type='button';tag.dataset.act='townSpring';
@@ -574,7 +605,7 @@ globalThis.TownTerrain=(()=>{
    const c=canvas.getContext('2d');if(!c)return;
    c.save();c.scale(canvas.width/W,canvas.height/H);c.drawImage(ground,0,0,W,H);
    for(const p of scene.slice().sort((a,b)=>a.y-b.y)){
-     const w=p.w*BIG*X/ZD,h=w*p.art.height/p.art.width;
+     const w=p.w*X,h=w*p.art.height/p.art.width;
      c.drawImage(p.art,p.x*X-w/2,p.y*Y-h,w,h)
    }
    c.restore()

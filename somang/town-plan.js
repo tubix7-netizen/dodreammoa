@@ -8,10 +8,12 @@ globalThis.TownPlan=(()=>{
  // the walk from one quarter to the next takes a little journey.
  // The ground is painted as the 1.5x world (`paint`) and shown `zoom` times
  // larger, so the camera sits closer and lanes, hedges and flowers grow with
- // it. On screen, buildings and props are drawn `big` times their old size
- // and Dream and the neighbours `tiny` times theirs, so the houses tower
- // over the little ones like a real village.
- const zoom=2,paint=1.5,big=1.45,tiny=.85;
+ // it. On screen, buildings and structures are drawn `big` times their old
+ // size, trees `tree` times (they already crowd the houses) and Dream and
+ // the neighbours `tiny` times theirs, so the houses tower over the little
+ // ones. `girth` is the part of a building that stands in the way of a walk:
+ // roofs and awnings reach further than the walls.
+ const zoom=2,paint=1.5,big=1.9,tree=1.45,girth=1.6,tiny=.85;
  const start={x:50,y:62};
  const addresses=[
    [43.3,46.4,1],[56.9,47.7,1],[39,56,1],[62.6,53,1],[47.3,81,1],
@@ -186,7 +188,7 @@ globalThis.TownPlan=(()=>{
  let fixed=[],obstacles=[];
  function occupy(state){
    occupied=state;
-   obstacles=fixed.concat(places.flatMap((p,i)=>p.big&&state[i]?[{x:p.x,y:p.y-1.3*big/zoom,rx:2.02*big/zoom,ry:1.85*big/zoom}]:[]))
+   obstacles=fixed.concat(places.flatMap((p,i)=>p.big&&state[i]?[{x:p.x,y:p.y-1.3*girth/zoom,rx:2.02*girth/zoom,ry:1.85*girth/zoom}]:[]))
  }
  function select(n){
    n=Number.isSafeInteger(n)&&n>=0?n:0;
@@ -236,10 +238,10 @@ globalThis.TownPlan=(()=>{
      first.splice(7,0,...transform([[66.1,51]]))
    }
    fixed=props.filter(p=>p.kind!=='jetty').map(({kind,x,y,w})=>({
-     x,y:y-1.3*big/zoom,rx:Math.min(2.35,w*.38)*big/zoom,ry:(kind==='fountain'?2.05:Math.min(2.15,w*.38))*big/zoom
+     x,y:y-1.3*girth/zoom,rx:Math.min(2.35,w*.38)*girth/zoom,ry:(kind==='fountain'?2.05:Math.min(2.15,w*.38))*girth/zoom
    }));
    occupy(occupied)
  }
  select(0);
- return {zoom,paint,big,tiny,start,places,roads,walks,props,stops,bank,bridges,blocks:()=>obstacles,occupy,select,area,at,get page(){return page}}
+ return {zoom,paint,big,tree,tiny,start,places,roads,walks,props,stops,bank,bridges,blocks:()=>obstacles,occupy,select,area,at,get page(){return page}}
 })();

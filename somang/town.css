@@ -7,10 +7,10 @@
 @media(orientation:portrait){#map{height:calc(max(141cqh,77cqw,600px)*var(--zoom,1))}}
 #land>canvas,#streets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #map #hero{width:calc(4.4%*var(--tiny,1)/var(--zoom,1))}
-#map .lot{width:calc(5.5%*var(--big,1)/var(--zoom,1))}
-#map .lot.landmark{width:calc(6.8%*var(--big,1)/var(--zoom,1))}
-#map .lot.tree{width:calc(8%*var(--big,1)/var(--zoom,1))}
-#map .lot.small{width:calc(3.1%*var(--big,1)/var(--zoom,1))}
+#map .lot{width:calc(5.5%*var(--big,1)*var(--grow,1)/var(--zoom,1))}
+#map .lot.landmark{width:calc(6.8%*var(--big,1)*var(--grow,1)/var(--zoom,1))}
+#map .lot.tree{width:calc(8%*var(--big,1)*var(--grow,1)/var(--zoom,1))}
+#map .lot.small{width:calc(3.1%*var(--big,1)*var(--grow,1)/var(--zoom,1))}
 #map .lot.built .bld{transition:opacity .22s,scale .12s ease-out}
 #map .lot.built.behindDream .bld{opacity:.52}
 #map .lot.empty{
@@ -28,7 +28,7 @@
 #map .who.shepherd{width:calc(3.55%*var(--tiny,1)/var(--zoom,1))}
 #map .who.traveller{width:calc(3.9%*var(--tiny,1)/var(--zoom,1))}
 #map .who.visitor{width:calc(3.2%*var(--tiny,1)/var(--zoom,1))}
-#map #skyLots button{width:calc(4.75%*var(--big,1)/var(--zoom,1))}
+#map #skyLots button{width:calc(4.75%*1.45/var(--zoom,1))}
 .streetProp{position:absolute;transform:translate(-50%,-100%);pointer-events:none;transition:opacity .2s}
 .streetProp canvas{display:block;width:100%;height:auto}
 .streetProp.nearDream{opacity:.5}
@@ -134,7 +134,7 @@
 #mapArea.fxOn.fxNight::before{background:radial-gradient(ellipse 80% 75% at 50% 48%,#0000 55%,#120c3a40 100%)}
 @media(prefers-reduced-motion:reduce){#mapArea.fxOn .fxRays{animation:none}}
 /* Cute life: trees sway in the breeze and houses breathe a little. */
-.streetProp.tree canvas{transform-origin:50% 100%;animation:treeSway 3.8s ease-in-out var(--sway,0s) infinite alternate}
+.streetProp.tree canvas:not(.bldShade){transform-origin:50% 100%;animation:treeSway 3.8s ease-in-out var(--sway,0s) infinite alternate}
 @keyframes treeSway{from{rotate:-1.8deg}to{rotate:1.8deg}}
 #map .lot.built .bld{transform-origin:50% 100%;animation:bldBreath 3.4s ease-in-out infinite}
 #map .lot.home .bld{animation-name:homeBreath}
@@ -142,5 +142,17 @@
 #map .lot:nth-child(3n) .bld{animation-delay:-2.3s}
 @keyframes bldBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(.982,1.028)}}
 @keyframes homeBreath{0%,100%{transform:scale(.92)}50%{transform:scale(.903,.946)}}
-.v3d #map .lot.built .bld,.v3d .streetProp.tree canvas{animation:none}
-@media(prefers-reduced-motion:reduce){.streetProp.tree canvas,#map .lot.built .bld{animation:none}}
+.v3d #map .lot.built .bld,.v3d .streetProp.tree canvas:not(.bldShade){animation:none}
+@media(prefers-reduced-motion:reduce){.streetProp.tree canvas:not(.bldShade),#map .lot.built .bld{animation:none}}
+/* Buildings stand in the middle of their plot, not on its back edge. */
+#map .lot.built,.streetProp:not(.tree):not(.jetty){transform:translate(-50%,-92%)}
+/* The sun stands at the top left: houses and trees throw their own outline
+   on the ground, down and to the right. The fold is a little above the foot
+   of the picture, so the shadow always starts under the walls. */
+.bldShade{position:absolute;left:0;bottom:0;width:100%;height:100%;pointer-events:none;opacity:.17;
+  transform-origin:50% 89%;transform:skewX(40deg) scaleY(-.28)}
+i.bldShade{background:#3a2208;-webkit-mask:var(--pic) center/100% 100% no-repeat;mask:var(--pic) center/100% 100% no-repeat}
+#map .lot.home .bldShade{transform:scale(.92) skewX(40deg) scaleY(-.28)}
+#map .lot.built .bld,.streetProp canvas:not(.bldShade){position:relative}
+.streetProp.jetty .bldShade,.v3d .bldShade{display:none}
+#mapArea.fxNight .bldShade{opacity:.1}
