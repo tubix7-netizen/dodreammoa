@@ -2632,7 +2632,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
     provisionContext(k,A);fortContext(k,A);thresholdContext(k,A);if(A.length){A.forEach(function(a){a.cell=k});C.push({sc:k===chosen?-4:sc,a:A})}}
   caveContext(C);passageContext(C,chosen);
-  journeyContext(C);districtContext(C);settlersContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);
+  journeyContext(C);districtContext(C);settlersContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);taleContext(C);
   mountContext(C);
   needsContext(C);
   if(lesson)lessonRank(C);
@@ -4832,10 +4832,10 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   for(i=0;i<FX.length;i++)if(FX[i].k!=="flash")DL.push(FX[i].x+FX[i].y+.01,5,i);
   /* 깊이 정렬 */
   var n=DL.length/3,ord=new Array(n);for(i=0;i<n;i++)ord[i]=i;ord.sort(function(a,b){return DL[a*3]-DL[b*3]});
-  for(i=0;i<n;i++){var j=ord[i]*3,ty=DL[j+1],v=DL[j+2];try{if(ty===1)drawStruct(v,v%MW,(v/MW)|0,pb);else if(ty===2)drawPlayer();else if(ty===21)fpFurniture.isoMount(donkey);else if(ty===3)drawEnemy(EN[v]);else if(ty===6)drawEnemy(EN[v],true);else if(ty===7)drawObj(OB[oid[v]],v%MW,(v/MW)|0,tf(v));else if(ty===4)drawGround(GI[v]);else if(ty===8)journeyDraw();else if(ty===9)roofTile(v%MW,(v/MW)|0,BL[bid[v]],roofOpacity[bid[v]]);else if(ty===10)districtDraw(v);else if(ty===11)settlersDraw(v);else if(ty===14)errandDraw();else if(ty===16)roadDraw();else if(ty===15)keepsakeDraw(v);else if(ty===18)streetDraw();else if(ty===19)courierDraw(v);else if(ty===12)trailDraw(v);else drawFX(FX[v])}catch(er){cx.globalAlpha=1;window.__svDrawErr=String(er&&er.stack||er)}}
+  for(i=0;i<n;i++){var j=ord[i]*3,ty=DL[j+1],v=DL[j+2];try{if(ty===1)drawStruct(v,v%MW,(v/MW)|0,pb);else if(ty===2)drawPlayer();else if(ty===21)fpFurniture.isoMount(donkey);else if(ty===22)taleDraw(v);else if(ty===3)drawEnemy(EN[v]);else if(ty===6)drawEnemy(EN[v],true);else if(ty===7)drawObj(OB[oid[v]],v%MW,(v/MW)|0,tf(v));else if(ty===4)drawGround(GI[v]);else if(ty===8)journeyDraw();else if(ty===9)roofTile(v%MW,(v/MW)|0,BL[bid[v]],roofOpacity[bid[v]]);else if(ty===10)districtDraw(v);else if(ty===11)settlersDraw(v);else if(ty===14)errandDraw();else if(ty===16)roadDraw();else if(ty===15)keepsakeDraw(v);else if(ty===18)streetDraw();else if(ty===19)courierDraw(v);else if(ty===12)trailDraw(v);else drawFX(FX[v])}catch(er){cx.globalAlpha=1;window.__svDrawErr=String(er&&er.stack||er)}}
   for(i=0;i<FX.length;i++)if(FX[i].k==="flash")drawFX(FX[i]);
   packDraw();
-  drawLight(nk);
+  drawLight(nk);taleColumn();
   drawWeather(nk);skyDraw();
   viewEdges(nk);
   if(nk>.3||wxK()==="fog")drawSenses(true);
@@ -5555,7 +5555,7 @@ function toast(m,kind){if(!ROOT)return;var box=$s("svtoast");if(!box)return;var 
   while(box.children.length>2)(Array.from(box.children).find(function(n){return n!==d&&!n.classList.contains("bad")})||box.firstChild).remove();
   setTimeout(function(){d.classList.add("out");setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},500)},kind?3800:3000)}
 function closePanel(){catchGame=catchChoice=null;benchMenu=null;PANEL=null;LOOT=null;var p=$s("svpan");if(p){p.innerHTML="";p.className="wl"}}
-function layer(kind,html){resetControls();PANEL=kind;var p=$s("svpan");p.className="wl on";p.innerHTML=html}
+function layer(kind,html){resetControls();PANEL=kind;var line=$s("svTale");if(line)line.className="";var p=$s("svpan");p.className="wl on";p.innerHTML=html}
 function win(cls,title,sub,body,foot,bid2){return '<div class="win '+cls+'"><div class="wh"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'<button class="x" data-a="close">'+ico("close")+'</button></div><div class="wb svscroll"'+(bid2?' id="'+bid2+'"':'')+'>'+body+'</div>'+(foot?'<div class="wf">'+foot+'</div>':'')+'</div>'}
 function bar(v,c){return '<i><u style="width:'+clamp(v,0,100)+'%;background:'+c+'"></u></i>'}
 /* ----- 가방 · 주변 ----- */
@@ -6760,7 +6760,7 @@ function hud(){if(!G||!P||STATE!=="play")return;var a=amb(),wk=wxK();
   journeyInfo();expeditionHud();hudDetail();newsHud();goodsHud();fieldState();renderSleep();
   if(lesson)lessonHud()
 }
-function renderSleep(){var s=$s("svsleep");if(!s)return;if(P&&P.sleep&&STATE==="play"){if(!s.classList.contains("on")){s.classList.add("on");s.innerHTML='<b>잠드는 중</b><span id="svslt"></span><button class="bt" data-a="wake">깨어나기</button>'}var t=$s("svslt");if(t)t.textContent=day()+"일째 "+clock24()+" · 기력 "+Math.round(P.ene)+(P.awake>0?" · 피로 해소까지 "+restMinutes()+"분":"")}else if(s.classList.contains("on")){s.classList.remove("on");s.innerHTML=""}}
+function renderSleep(){var s=$s("svsleep");if(!s)return;if(P&&P.sleep&&STATE==="play"){if(!s.classList.contains("on")){s.classList.add("on");s.innerHTML='<b>잠드는 중</b><span id="svslt"></span>'+taleDream()+'<button class="bt" data-a="wake">깨어나기</button>'}var t=$s("svslt");if(t)t.textContent=day()+"일째 "+clock24()+" · 기력 "+Math.round(P.ene)+(P.awake>0?" · 피로 해소까지 "+restMinutes()+"분":"")}else if(s.classList.contains("on")){s.classList.remove("on");s.innerHTML=""}}
 /* ----- 처음 · 끝 화면 ----- */
 /* Title and expedition selection */
 /* The original two covers remain selectable in pause settings. */
@@ -7704,7 +7704,7 @@ function sessionStart(fresh){
   if(ROOT){roomQuiet();if(OPT.snd)windOn()}
   resetControls();resetView();roofOpacity=[];HUDT=VT=CTT=WCT=0;SHK=0;SAVT=20;
   if(!lesson&&!inCave()){hearthInit();journeyStart(fresh);districtStart(fresh);settlersStart(fresh);caveLocate();codexStart();setupTrails();passageStart();voyageStart()}
-  streetSetup();
+  streetSetup();taleStart();
   mountStart();
   if(P.haven){
     var cover=hideObject();
@@ -8436,7 +8436,7 @@ function onHour(h,d){
   if(G.ev.ecl&&G.T>G.ev.ecl.e&&!G.ev.eclEnd){G.ev.eclEnd=1;toast("해가 다시 빛나요")}
   if(h===19&&d%4===2){var q=scarcity()?(scarcity()===2?1:2):6+Math.floor(Math.random()*5),m=0;for(var j=0;j<q;j++){var pp=outdoorSpot(9,P.x,P.y);if(pp){GI.push({x:pp[0],y:pp[1],it:{id:"quail",n:1,sp:G.T+DAYMIN}});m++}}if(m)toast("🐦 저녁이 되자 메추라기가 날아와 덮었어요 (출 16:13)","good")}
   if(h===10&&P.hun<30&&d-G.ev.lastRaven>=2+scarcity()*2&&!G.over){G.ev.lastRaven=d;GI.push({x:P.x+.6,y:P.y+.3,it:{id:"bread",n:1,sp:G.T+leanShelfLife("bread")}});GI.push({x:P.x-.4,y:P.y+.6,it:{id:"quailc",n:1,sp:G.T+2880}});toast("🐦‍⬛ 까마귀들이 떡과 고기를 물어 왔어요! (왕상 17:6)","good");say("주님이 먹이시는구나!")}
-  if(h===23&&d===1&&!G.ev.night1){G.ev.night1=1;toast("💡 무서우면 🙏 기도하세요. 침상에서 자면 시간이 빨리 흘러요")}}
+  if(h===23&&d===1&&!G.ev.night1){G.ev.night1=1;toast("💡 무서우면 기도하세요. 침상에서 자면 시간이 빨리 흘러요")}}
 /* ---------- 여러 사건 ---------- */
 function freeOutSpot(r,cx0,cy0,inside){
   // The expanded map has villages and fishing camps beyond the old 100×100 town.
@@ -8945,7 +8945,7 @@ function update(dt){
   var mul=P.sleep?28:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   nightWatchTick();
   if(P.sleep){var n=Math.max(1,Math.ceil(dt*mul/.12)),sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
-  streetPass(dt);
+  streetPass(dt);taleTick(dt);
   if(!ignitionLean())for(i=OB.length-1;i>=0;i--){var o=OB[i];if(o.t==="campfire"&&o.fuel>0){o.fuel-=gm;if(o.fuel<=0){o.fuel=0}}}
   VT-=dt;if(VT<=0){VT=.07;computeVis()}CTT-=dt;if(CTT<=0){CTT=.07;findCtx()}
   var md=MODES[G.mode];if(md.days&&G.T>=md.days*DAYMIN+T0&&!G.over)return ending();
@@ -9140,6 +9140,10 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="hearthWork")return hearthChoose(+i,k);
   if(a==="mountPin"&&PANEL==="nightBook")return mountPin();
   if(a==="nightBook")return nightBook();
+  if(a==="tales")return taleBook();
+  if(a==="taleRead")return taleOpen(k,true);
+  if(a==="taleNext"||a==="taleBack")return PANEL==="tale"&&taleTurn(a==="taleNext"?1:-1);
+  if(a==="potEat"||a==="potGive")return potEat(a==="potGive");
   if(a==="bundle")return bundleAction(k,i);
   if(a==="notePin")return nightPin(+i);
   if(a==="finales")return finaleOpen();
@@ -9235,7 +9239,7 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
   '<div id="svMood" aria-hidden="true"><i class="m-dread"></i><i class="m-red"></i><i class="m-rise"></i><i class="m-bars"></i></div><div id="svFar" aria-live="polite"></div><div id="svChapter" aria-live="polite"></div>'+
   '<div class="sh" id="svhud">'+
   '<div id="svRock" hidden><div><b id="svRockLabel"></b><span id="svRockHint"></span></div><button id="svRockDelay" data-a="rockDelay" aria-pressed="false" aria-label="돌주머니로 4초 뒤 유인하기 · 돌 2개, 베 조각 1개" title="돌주머니 · 착지 4초 뒤에 소리가 나요 (0)"><strong><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="11" r="7.2"/><path d="M8 1.4h4M10 7v4l3 1.8M16.2 3.2l1 1"/></svg><i id="svDelayTime">4초 뒤</i><kbd>0</kbd></strong><small><i>돌 2</i> · <i>베 1</i></small></button><button data-a="rockCancel">취소</button><button id="svRockGo" data-a="rockThrow" disabled>던지기</button></div>'+
-  '<div id="svStill"></div><div id="svArrive" aria-hidden="true"></div>'+hudLayout()+
+  '<div id="svStill"></div><div id="svTale" aria-live="polite"></div><div id="svArrive" aria-hidden="true"></div>'+hudLayout()+
   '<div id="svpeek"><div id="svpeekView"></div><div id="svpeekBar">'+sigil("peek")+'<span>문틈 엿보기<small>좌우로 드래그 <kbd>← →</kbd></small></span><button data-a="stopPeek">돌아가기 <kbd>Esc</kbd></button><i id="svpeekTime"></i></div></div>'+
   '<div class="slp" id="svsleep"></div><div class="wl" id="svpan"></div><div class="scr" id="svscr"></div>';
   peekBind();cv=$s("svc");LC=document.createElement("canvas");lx=LC.getContext("2d");
@@ -9595,7 +9599,7 @@ function mapTools(){
   if(inCave())return caveMapTools(extra);
   return '<div class="map-side svscroll"><h3 class="map-start">길 안내'+(countryActive()?'<button data-a="outside">성 밖 ↓</button>':'')+'</h3>'+
     '<div class="map-tabs">'+
-    finaleTab()+nightTab()+(ruinActive()?'<button data-a="ruinBook">'+ruinInk("book")+'빈 거리 수첩</button>':'')+
+    finaleTab()+nightTab()+taleLink()+(ruinActive()?'<button data-a="ruinBook">'+ruinInk("book")+'빈 거리 수첩</button>':'')+
     dwellingLink()+
     (pin?'<button data-a="mapClear">표식 지우기</button>':'')+'<button data-a="mapHome">나의 집</button>'+(hiding()?'':'<button data-a="findCover">가까운 은신처</button>')+'<button data-a="caveStairs">지하 동굴</button>'+extra+'</div>'+
     (pin?'<button class="map-pin" data-ink="goal" aria-label="표식 확대"><span>◆ '+escH(pin.label)+'　'+Math.ceil(hyp(pin.x-P.x,pin.y-P.y))+' m</span><b>확대</b></button>':'')+(G.ev.trip?routeButton("map","›"):"")+newsMap()+courierNews()+fieldReport()+codexMap()+trailMap()+discoveryMap()+settlersButton()+districtJournalHTML()+atlasList()+'</div>'
@@ -12342,7 +12346,7 @@ function districtVisible(p){
   return seen[p.k]&&(p.t<6||!st[p.k])&&Math.abs(sx(p.x,p.y)-CW*.5)<CW*.5+48*Z&&sy(p.x,p.y)>-33*Z&&sy(p.x,p.y)<CH+90*Z
 }
 function districtCollect(dl){
-  errandCollect(dl);keepsakeCollect(dl);roadCollect(dl);
+  errandCollect(dl);keepsakeCollect(dl);roadCollect(dl);taleCollect(dl);
   var mail=courierBag();
   if(mail&&VIS[countryCell(mail)]===VST)dl.push(mail.x+mail.y-.09,19,mail)
   for(var i=0;i<districtSprites.length;i++){
@@ -12450,6 +12454,9 @@ function handKey(e,down){
     return
   }
   if(PANEL==="dawn"){e.preventDefault();if(down&&!e.repeat)dawnKey(k);return}
+  if(PANEL==="tale"&&["arrowright","arrowleft","e","enter"," ","d","a"].includes(k)){
+    e.preventDefault();if(down&&!e.repeat)taleTurn(k==="arrowleft"||k==="a"?-1:1);return
+  }
   if(P&&!PANEL&&!P.sleep&&k==="y"&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
     if(down&&!e.repeat){au();startListening()}
     e.preventDefault();return
@@ -18715,7 +18722,7 @@ function showEnding(){
     k==="escape"?day()+"일째, 로마 땅을 떠났습니다.":k==="gospel"?c.placed+"일째에 남긴 필사본이 다음 모임에 전해졌습니다.":pages===4?"증언을 모두 모았지만 필사본을 남기지는 못했습니다.":"아직 찾지 못한 증언이 "+(4-pages)+"장 남았습니다.";
   scrHtml("conclusion",'<canvas id="svfarewell" aria-hidden="true"></canvas><div class="final-text '+k+'"><div class="final-body svscroll">'+endIcon(k)+
     '<small>'+v[0]+'　·　'+MODES[G.mode].n+'</small><h2>'+v[1]+'</h2><p>'+v[2]+'</p>'+
-    nightEcho()+'<div class="witness-tail">'+line+'<br>생존 '+survStr()+'　·　이겨낸 밤 '+(G.ev.dawn&&G.ev.dawn.n||0)+'　·　증언 '+pages+' / 4<br><span class="endless-info">'+endlessStatus()+'</span></div><div class="bts">'+
+    nightEcho()+taleEcho()+'<div class="witness-tail">'+line+'<br>생존 '+survStr()+'　·　이겨낸 밤 '+(G.ev.dawn&&G.ev.dawn.n||0)+'　·　증언 '+pages+' / 4<br><span class="endless-info">'+endlessStatus()+'</span></div><div class="bts">'+
     (G.ev.trip?routeButton("result",""):"")+
     (["gospel","survive"].includes(k)&&endlessOpen()?'<button class="bt" data-a="endless">무한 모드로 계속</button>':'')+
     '<button class="bt p" data-a="title">처음 화면으로</button></div></div></div>');
@@ -19545,7 +19552,7 @@ function trailContext(C){
   })
 }
 function trailTap(x,y,walk){
-  if(errandTap(x,y,walk)||keepsakeTap(x,y,walk)||roadTap(x,y,walk)||courierTap(x,y,walk))return true;
+  if(errandTap(x,y,walk)||keepsakeTap(x,y,walk)||roadTap(x,y,walk)||courierTap(x,y,walk)||taleTap(x,y,walk))return true;
   if(!countryActive()||P.act)return false;
   var t=G.ev.trails;
   for(var i=0;i<4;i++){
@@ -21989,6 +21996,7 @@ function nightBook(){
   var h='<div class="night-page"><p class="night-quote">'+nightThought()+'</p><div class="night-stock">'+
     '<span>가방 속 식사 <b>'+meals+'개</b></span><span>깨끗한 물 <b>'+water+'모금</b></span><span>필요한 수면 <b>'+sleep+'</b></span></div>'+
     '<small>지금 먹어도 되는 포만감 15 이상의 음식만 셉니다.'+(rate===2?" 마음에 걸리는 일이 있어 잠을 자도 피로가 더디게 풀립니다.":"")+'</small>';
+  h+='<p>'+taleLink()+'</p>';
   h+=hearthJournal();
   if(typeof mountNote==="function")h+=mountNote();
   if(!q)h+=G.ev.portage?'<section>빈집에 들어가면 남겨진 물건도 살펴보자. 아직 이곳으로 돌아올 사람이 있을지 모른다.</section>':'<section>오래된 지도에서는 새 꾸러미가 나타나지 않습니다.</section>';
@@ -22862,7 +22870,7 @@ function foleyAround(){
 }
 // A quiet pause is presentation only. Neither its clock nor its sounds
 // enter simulation time, loot rolls, hearing, or the save file.
-var stillView={owner:null,at:null,visible:false,said:false,next:0};
+var quietView={owner:null,at:null,visible:false,said:false,next:0};
 var stillScenes={
   cave:["drip","물 한 방울이 떨어질 때마다 천장이 조금 더 높아진다.","여기서는 두 손을 모으면 숨소리가 더 또렷해진다."],
   roof:["drip","예전엔 이 빗소리에 맞춰 누군가 낮게 찬송을 불렀다.","비가 오면 우리는 그릇부터 꺼냈다. 지붕 아래로, 하나씩."],
@@ -22937,7 +22945,7 @@ function placeFrame(now){
   el.textContent=name;el.classList.remove("on");void el.offsetWidth;el.classList.add("on")
 }
 function stillWake(){
-  var q=stillView;
+  var q=quietView;
   if(q.visible&&ROOT){
     ROOT.classList.remove("still-field");ROOT.classList.remove("still-note");
     var el=$s("svStill");if(el)el.textContent=""
@@ -22949,11 +22957,11 @@ function stillSafe(){
      P.mv>.01||IN.jx||IN.jy||IN.kx||IN.ky||walkTarget||JS.on||fpDrag||fpTurn||hand.touch||
      P.swing>0||P.shoveT>0||ATKH||hordeAiming()||fightFocused()||listenState.left>0)return false;
   if(P.bleed||P.grabT>0||P.hurtT>0||P.hp<40||P.fear>65||Math.min(P.hun,P.thi,P.ene)<22||
-     G.alarm&&G.alarm.t>0||G.fires&&G.fires.some(function(f){return f.b===bid[countryCell(P)]}))return false;
+     performance.now()<taleEye.line+1500||G.alarm&&G.alarm.t>0||G.fires&&G.fires.some(function(f){return f.b===bid[countryCell(P)]}))return false;
   return true
 }
 function stillFrame(now){
-  var q=stillView;
+  var q=quietView;
   if(q.owner!==P){
     stillWake();q.owner=P;q.next=0;q.counts=Object.create(null)
   }
@@ -25402,7 +25410,7 @@ function fpDraw(){
   try{
     cx.save();
     try{
-      fpKick();fpWorld();strikeInWorld();fpCues();civilianSpeech(true);fpFrames();
+      fpKick();fpWorld();strikeInWorld();fpCues();taleCues();civilianSpeech(true);fpFrames();
       if(!hiding()){grassDraw(true);drawStepWaves(true)}
     }finally{cx.restore()}
     waypostBadge(true);fpHands();
@@ -28266,7 +28274,8 @@ function wildStone(id,m){
     if(mail)add(mail,"dispatch",.46,"#ffdc81",false,mail.angle==null?2.46:mail.angle);
     keepsakeRows().forEach(function(p){
       if(!p.done)add(p,"keepsake"+keepsakeStories[p.id].kind,.53,"#f7cc91")
-    })
+    });
+    taleProps(add)
   }
 
 
@@ -30009,7 +30018,7 @@ function findMesh(id,m){
       else if(ET[kind])fiendModel(kind,api);
       else neighborModel(kind,api)
     }else chestMesh(id,api)||carpentry(id,api)||pottery(id,api)||marketModel(id,api)||
-      trailMesh(id,api)||harbourMesh(id,api)||districtMesh(id,api)||lambMesh(id,api)||strayMesh(id,api)||packBeast(id,api)||findMesh(id,api);
+      trailMesh(id,api)||harbourMesh(id,api)||districtMesh(id,api)||lambMesh(id,api)||strayMesh(id,api)||packBeast(id,api)||taleMesh(id,api)||findMesh(id,api);
     if(!verts.length)return library[key]=null;
     if(detail&&!nature)curvedSurfaces(faces);
     var back=0,front=0,half=0,top=0,hinged=false;
@@ -30022,6 +30031,313 @@ function findMesh(id,m){
 // Only the sign-bearing worktable in each abandoned shop gets this still
 // life. These are the same rigid meshes in both views. No extra pickups,
 // collision or sound sources are created by the artwork.
+/* ===== 세 번의 종 : 남겨진 물건 =====
+   What the people of the town left behind. Rigid meshes in tile units like
+   the rest of the furniture, shared by both views. "tale:…" stands alone;
+   "bench/~…" is the same handful of things laid out on a real table. */
+function taleKit(m){
+  var fine=m.detail,n=fine?10:6,c4=fine?6:4;
+  var K={
+    clay:"#b9673c",slip:"#e09562",soot:"#2b2420",oak:"#8a5330",pale:"#c99763",deep:"#4a2c1c",wax:"#2f2a25",
+    linen:"#ead9b3",flax:"#cfac74",page:"#efdcae",rope:"#b98c54",iron:"#6f7478",steel:"#a8b0b3",brass:"#d8a94c",blood:"#7a2a22",
+    box:function(x,y,z,w,d,h,c,t){m.box(x,y,z+h/2,w,d,h,c,t||"wood")},
+    rod:function(x,y,z,X,Y,Z,r,c,t,r2){m.beam(x,y,z,X,Y,Z,r,c,t||"wood",c4,r2)},
+    lump:function(x,y,z,w,d,h,c,t){m.ball(x,y,z,w,d,h,c,t||"cloth",fine?9:6,fine?4:3)},
+    disc:function(x,y,z,r,h,c,t){m.lathe(x,y,[[z,r,c,t||""],[z+h,r,c,t||""],[z+h,0]],n)},
+    // Turned pots, seen into from above. `fill` is what still stands in them.
+    bowl:function(x,y,z,r,h,c,rim,fill,at){
+      m.lathe(x,y,[[z,r*.5,c,"clay"],[z+h*.55,r*.93,c,"clay"],[z+h,r,rim,"clay"],[z+h,r*.86,c,"clay"],
+        [z+h*(at||.3),r*.74,fill||c,fill?"":"clay"],[z+h*(at||.3),0]],n)
+    },
+    // A row of scratched or inked lines on something flat.
+    lines:function(x,y,z,w,d,rows,c,cut){
+      for(var i=0;i<rows;i++){
+        var short=(i%3===2?.62:.9)*(cut&&i===rows-1?.38:1),W=w*short;
+        m.box(x-(w-W)/2,y-d/2+d*(i+.5)/rows,z,W,.009,.004,c,"")
+      }
+    },
+    tablet:function(x,y,z,s){
+      s=s||1;
+      K.box(x,y,z,.31*s,.23*s,.024,K.oak);K.box(x,y,z+.024,.262*s,.182*s,.004,K.wax,"");
+      if(fine)K.lines(x,y,z+.031,.22*s,.15*s,5,"#d9c9a0",true);
+      K.rod(x+.08*s,y+.15*s,z+.012,x+.2*s,y+.13*s,z+.014,.008,K.brass,"metal",.003)
+    },
+    sheet:function(x,y,z,s,burnt){
+      s=s||1;
+      K.box(x,y,z+.004,.3*s,.2*s,.006,burnt?"#b98f5c":K.page,"cloth");
+      for(var i=-1;i<=1;i+=2)K.rod(x+i*.155*s,y-.115*s,z+.022,x+i*.155*s,y+.115*s,z+.022,.021,burnt?"#3a2a20":K.flax,"cloth");
+      if(fine)K.lines(x,y,z+.013,.24*s,.16*s,5,"#5b3a22",true);
+      if(burnt){K.box(x+.05*s,y+.085*s,z+.006,.2*s,.05*s,.008,K.soot,"");K.lump(x+.13*s,y+.1*s,z+.012,.07,.04,.014,"#1d1816","")}
+    },
+    sherds:function(x,y,z){
+      [[-.1,-.03,.2,.15],[.09,.04,.17,.13],[-.02,.12,.12,.09]].forEach(function(q,i){
+        K.box(x+q[0],y+q[1],z+i*.004,q[2],q[3],.02,i===1?K.slip:K.clay,"clay");
+        if(fine)K.lines(x+q[0],y+q[1],z+.023+i*.004,q[2]*.78,q[3]*.72,3,"#33211a",i===2)
+      })
+    },
+    lamp:function(x,y,z){
+      m.lathe(x,y,[[z,.045,K.clay,"clay"],[z+.022,.068,K.slip,"clay"],[z+.044,.05,K.clay,"clay"],[z+.044,.02,K.soot],[z+.03,0]],n);
+      K.rod(x+.045,y,z+.022,x+.108,y,z+.032,.022,K.clay,"clay",.015);K.lump(x+.108,y,z+.04,.018,.016,.011,K.soot,"")
+    },
+    stool:function(x,y,z){
+      m.lathe(x,y,[[z+.3,.12,K.oak,"wood"],[z+.315,.162,K.pale,"wood"],[z+.35,.162,K.pale,"wood"],[z+.35,0]],n);
+      for(var i=0;i<3;i++){var a=i*2.094+.5;K.rod(x+.15*Math.cos(a),y+.15*Math.sin(a),z,x+.08*Math.cos(a),y+.08*Math.sin(a),z+.31,.02,K.oak,"post")}
+    },
+    lamb:function(x,y,z,s){
+      s=s||1;
+      K.lump(x,y,z+.072*s,.078*s,.048*s,.05*s,"#d9b98a","wood");K.lump(x+.083*s,y,z+.115*s,.036*s,.03*s,.032*s,"#e4c89c","wood");
+      for(var i=0;i<4;i++)K.rod(x+(i&1?.045:-.045)*s,y+(i&2?.026:-.026)*s,z,x+(i&1?.04:-.04)*s,y+(i&2?.022:-.022)*s,z+.05*s,.012*s,"#a97c4c");
+      if(fine){K.lump(x+.085*s,y-.03*s,z+.125*s,.02*s,.012*s,.01*s,"#a97c4c","");K.lump(x+.085*s,y+.03*s,z+.125*s,.02*s,.012*s,.01*s,"#a97c4c","")}
+    },
+    bell:function(x,y,z,s){
+      m.lathe(x,y,[[z,.05*s,K.brass,"metal"],[z+.02*s,.045*s,"#b98434","metal"],[z+.066*s,.028*s,K.brass,"metal"],[z+.08*s,0]],n);
+      K.rod(x-.014*s,y,z+.078*s,x+.014*s,y,z+.098*s,.006*s,"#7a5526","metal")
+    },
+    sole:function(x,y,z,s,side){
+      K.box(x,y,z,.075*s,.2*s,.016,"#8b5a34","cloth");K.box(x,y+.05*s,z+.016,.066*s,.09*s,.006,"#6d4327","cloth");
+      K.rod(x-.036*s,y+.03*s,z+.016,x,y+.07*s,z+.05*s,.007,"#5a3520","cloth");K.rod(x+.036*s,y+.03*s,z+.016,x,y+.07*s,z+.05*s,.007,"#5a3520","cloth");
+      if(fine)K.rod(x,y-.075*s,z+.02,x+.1*s*(side||1),y-.13*s,z+.008,.006,"#5a3520","cloth")
+    },
+    comb:function(x,y,z){
+      K.box(x,y,z,.13,.022,.014,"#efe3c8","");
+      for(var i=0;i<(fine?9:5);i++){var u=x-.056+.112*i/(fine?8:4);K.box(u,y+.03,z,.006,.045,.01,"#e2d3b2","");K.box(u,y-.026,z,.004,.034,.01,"#e2d3b2","")}
+    },
+    spoon:function(x,y,z){K.rod(x-.1,y,z+.012,x+.05,y+.02,z+.012,.009,K.pale);K.lump(x+.08,y+.025,z+.013,.036,.026,.012,K.pale,"wood")},
+    coin:function(x,y,z,i){m.cyl(x,y,z,.021,.007,i%3?"#cfc6ae":"#e2dac4","metal",fine?8:5)},
+    grain:function(x,y,z,r,s){
+      K.lump(x,y,z+.004,r,r*.8,s,"#d8b264","cloth");
+      if(fine)for(var i=0;i<14;i++){var a=i*2.4,q=r*(1.05+.5*hash2(i,7));K.box(x+q*Math.cos(a),y+q*.8*Math.sin(a),z+.001,.014,.008,.006,i%2?"#e2c27c":"#c09a4e","")}
+    },
+    curl:function(x,y,z,r,a){
+      var last=null;
+      for(var i=0;i<=(fine?6:3);i++){
+        var t=i/(fine?6:3)*4.6,p=[x+Math.cos(a)*t*.012+Math.cos(t)*r*.3,y+Math.sin(a)*t*.012,z+r+Math.sin(t)*r];
+        if(last)m.box((p[0]+last[0])/2,(p[1]+last[1])/2,(p[2]+last[2])/2,Math.abs(p[0]-last[0])+.012,.034,Math.abs(p[2]-last[2])+.006,i%2?"#e8c58e":"#d3a86b","wood");
+        last=p
+      }
+    },
+    pot:function(x,y,z,s){
+      m.lathe(x,y,[[z,.07*s,K.soot,"clay"],[z+.05*s,.14*s,"#3b2f29","clay"],[z+.13*s,.155*s,"#5a4032","clay"],[z+.19*s,.125*s,"#4b362b","clay"],
+        [z+.215*s,.14*s,"#7a553e","clay"],[z+.215*s,.115*s,"#3b2f29","clay"],[z+.18*s,.112*s,"#a2502c",""],[z+.18*s,0]],n);
+      for(var i=-1;i<=1;i+=2)K.rod(x+i*.145*s,y,z+.12*s,x+i*.175*s,y,z+.175*s,.014*s,"#5a4032","clay");
+      if(fine)for(i=0;i<6;i++)K.lump(x+.06*s*Math.cos(i*2.3),y+.06*s*Math.sin(i*2.3),z+.182*s,.016*s,.014*s,.007*s,i%2?"#c9713c":"#8f4224","");
+      K.rod(x+.04*s,y-.03*s,z+.17*s,x+.15*s,y-.13*s,z+.36*s,.011*s,K.pale)
+    }
+  };
+  return K
+}
+function taleKeepsake(id,K,x,y,z){
+  if(id==="cradle")K.lamb(x-.02,y,z,.95);
+  else if(id==="list")K.comb(x,y,z);
+  else if(id==="shep")K.bell(x,y,z,1.35);
+  else if(id==="soup")K.spoon(x,y,z);
+  else if(id==="dema"){K.coin(x-.02,y,z,1);K.coin(x+.02,y+.02,z,3);K.coin(x,y+.01,z+.007,2)}
+  else if(id==="fever")K.sole(x,y-.01,z,.62);
+  else if(id==="smithy"){K.box(x,y,z,.13,.05,.012,K.steel,"metal");K.box(x+.05,y+.02,z,.05,.05,.014,K.iron,"metal")}
+  else if(id==="granary"){K.box(x,y,z,.11,.1,.075,K.oak);K.box(x,y,z+.076,.084,.074,.002,"#2d1c12","")}
+}
+// The record each household left, laid down at height z.
+function taleRecord(kind,K,x,y,z){
+  if(kind==="roll")K.sheet(x,y,z);
+  else if(kind==="burnt")K.sheet(x,y,z,1,true);
+  else if(kind==="sherd")K.sherds(x,y,z);
+  else K.tablet(x,y,z)
+}
+// The top of an ordinary table: the record at the front, a life around it.
+function taleTable(id,m){
+  var K=taleKit(m),f=.663,i,def=TALES[id],fine=m.detail;
+  if(!def)return;
+  if(id==="soup"){
+    K.bowl(-.27,-.14,f,.105,.085,K.clay,K.slip);K.bowl(.02,-.2,f,.105,.085,K.clay,K.slip);
+    K.bowl(.27,-.07,f,.082,.07,K.slip,K.clay,"#8a3f22",.62);
+    K.spoon(.05,-.03,f);
+    if(fine){K.lump(-.1,-.02,f+.012,.05,.035,.018,"#c98a45","");for(i=0;i<5;i++)K.box(-.2+.05*i,.0+.02*(i%2),f,.012,.01,.006,"#c98a45","")}
+    K.lump(.16,-.22,f+.002,.075,.05,.003,"#7c3a22","");
+    taleRecord(def.kind,K,-.08,.16,f)
+  }else if(id==="inn"){
+    taleRecord(def.kind,K,-.03,.1,f);K.lamp(-.3,-.12,f);
+    for(i=0;i<3;i++)K.bowl(.12+.13*i,-.2+.03*(i%2),f,.052,.09,K.clay,K.slip);
+    K.rod(.24,.12,f+.01,.33,.0,f+.012,.007,K.pale);K.box(.29,.17,f,.09,.05,.012,K.steel,"metal")
+  }else if(id==="carpenter"){
+    taleRecord(def.kind,K,.12,.12,f);K.lamb(-.22,-.08,f,1.15);
+    for(i=0;i<5;i++)K.curl(-.32+.09*i,.17-.06*(i%2),f,.03,i);
+    K.rod(-.05,-.2,f+.012,.24,-.17,f+.012,.014,K.steel,"metal",.006);K.rod(.24,-.17,f+.012,.36,-.155,f+.012,.02,K.oak)
+  }else if(id==="farm"){
+    taleRecord(def.kind,K,0,.1,f);K.bowl(-.27,-.12,f,.09,.07,K.clay,K.slip,"#d8b264",.7);
+    K.grain(.24,-.12,f,.075,.02);if(fine)for(i=0;i<3;i++)K.rod(.12+.03*i,-.22,f+.01,.2+.03*i,-.02,f+.012,.005,"#cfa64f","")
+  }else if(id==="list"){
+    taleRecord(def.kind,K,-.1,.12,f);
+    K.box(.22,-.12,f,.22,.2,.012,"#7f3b32","cloth");K.lump(.22,-.12,f+.045,.08,.07,.04,"#4d6f6c");
+    K.comb(.22,.12,f);K.bowl(-.28,-.15,f,.06,.05,K.clay,K.slip,"#f0eee6",.6)
+  }else if(id==="cradle"){
+    taleRecord(def.kind,K,-.02,.1,f);K.lamp(.28,-.14,f);
+    K.box(-.26,-.13,f,.16,.13,.02,"#c5d2c4","cloth");K.box(-.26,-.13,f+.02,.15,.12,.018,"#e7dfc6","cloth")
+  }else if(id==="fever"){
+    taleRecord(def.kind,K,-.06,.12,f);K.bowl(.24,-.1,f,.12,.075,K.clay,K.slip,"#6d8f93",.7);
+    K.box(.27,.06,f,.12,.09,.014,"#e9e2cf","cloth");K.lamp(-.29,-.15,f);
+    if(fine)for(i=0;i<3;i++)K.rod(-.12+.05*i,-.21,f+.008,-.08+.05*i,-.12,f+.01,.006,"#7f9150","leaf")
+  }else if(id==="dema"){
+    taleRecord(def.kind,K,-.04,.1,f);
+    for(i=0;i<9;i++)K.coin(.17+.05*(i%3)+.013*i,-.18+.055*(i/3|0),f+(i===4?.007:0),i);
+    K.bowl(-.29,-.14,f,.035,.05,K.soot,K.iron,"#0e0c0c",.8);K.rod(-.24,-.05,f+.006,-.1,-.12,f+.008,.006,K.pale)
+  }else if(id==="hadad"){
+    taleRecord(def.kind,K,-.04,.1,f);K.bowl(.26,-.12,f,.075,.06,K.clay,K.slip);K.lamp(-.28,-.14,f)
+  }else{taleRecord(def.kind,K,0,.1,f);K.lamp(-.28,-.12,f)}
+}
+function taleMesh(id,m){
+  if(id.slice(0,5)!=="tale:")return false;
+  var K=taleKit(m),part=id.slice(5).split("/"),k=part[0],fine=m.detail,i,j,a,s,x;
+  function wind(cx0,cy0,z,rx,ry,turns,r,c){
+    var last=null,steps=turns*(fine?10:6);
+    for(var q=0;q<=steps;q++){
+      var t=q/steps*turns*6.283,R=1-.13*(q/steps*turns),p=[cx0+rx*R*Math.cos(t),cy0+ry*R*Math.sin(t),z+.016*(q%7===0?1:0)];
+      if(last)m.beam(last[0],last[1],last[2],p[0],p[1],p[2],r,c,"cloth",4);
+      last=p
+    }
+    return last
+  }
+  switch(k){
+    case "stand":
+      // A low crate with the record on it, where there is no table to use.
+      K.box(0,0,0,.5,.38,.04,K.deep);
+      for(s=-1;s<=1;s+=2){K.box(s*.215,0,.02,.05,.36,.34,K.oak,"post");for(i=0;i<3;i++)K.box(0,s*.17,.05+i*.105,.47,.028,.09,i%2?K.oak:"#99623a")}
+      for(i=0;i<4;i++)K.box(0,-.144+i*.096,.36,.54,.088,.024,i%2?K.pale:"#b8854f");
+      taleRecord(part[1],K,-.03,.03,.386);K.lamp(.2,-.11,.386);
+      break;
+    case "record":taleRecord(part[1],K,0,0,.004);break;
+    case "fallen":
+      m.beam(0,-.02,.165,0,.028,.165,.165,K.pale,"wood",fine?12:7);
+      for(i=0;i<3;i++){a=i*2.094+.35;K.rod(.09*Math.cos(a),.02,.165+.09*Math.sin(a),.14*Math.cos(a),.34,.165+.14*Math.sin(a),.02,K.oak,"post")}
+      break;
+    case "stool":K.stool(0,0,0);if(part[1]){K.lump(.02,.01,.365,.13,.12,.022,"#6c5a7d");K.lump(-.05,.02,.372,.06,.07,.02,"#5d4c6d")}break;
+    case "sandals":K.sole(-.1,.02,.002,1.15,-1);K.sole(.11,-.09,.002,1.15,1);break;
+    case "shoe":K.sole(0,0,.002,.78,1);break;
+    case "clothes":
+      K.lump(0,0,.03,.26,.17,.035,"#7a4636");K.lump(-.14,.09,.045,.13,.1,.035,"#8f5442");K.lump(.18,-.07,.04,.13,.09,.03,"#c7a878");
+      K.box(.06,.13,.002,.2,.12,.018,"#4c6b6a","cloth");K.rod(-.2,-.08,.03,-.34,-.17,.02,.035,"#7a4636","cloth",.022);
+      break;
+    case "pack":
+      K.lump(0,-.02,.12,.17,.14,.13,"#8a6238");K.lump(.02,.05,.2,.11,.09,.06,"#a87b48");
+      K.rod(-.17,-.02,.15,.17,-.02,.15,.012,K.rope,"cloth");K.rod(0,-.16,.15,.03,.14,.17,.012,K.rope,"cloth");
+      K.rod(.02,.1,.2,.2,.24,.012,.011,K.rope,"cloth");K.box(-.2,.17,.004,.15,.1,.02,K.linen,"cloth");
+      K.lump(.18,.18,.03,.05,.045,.032,"#c98a45","");K.lump(.1,.22,.024,.032,.03,.026,"#b3502f","");
+      break;
+    case "cradle":
+      for(s=-1;s<=1;s+=2){
+        // Two curved runners, and sides that lean out a little.
+        var last=null;for(i=-3;i<=3;i++){var p=[i*.075,s*.2,.012+.0035*i*i];if(last)m.beam(last[0],last[1],last[2],p[0],p[1],p[2],.02,K.oak,"wood",5);last=p}
+        m.face([[-.17,s*.24,.09],[.17,s*.24,.09],[.21,s*.265,.3],[-.21,s*.265,.3]],K.pale,"wood");
+        m.face([[s*.17,-.24,.09],[s*.17,.24,.09],[s*.21,.265,s>0?.34:.3],[s*.21,-.265,s>0?.34:.3]],"#b8854f","wood");
+        K.rod(-.21,s*.265,.3,.21,s*.265,.3,.014,K.oak)
+      }
+      K.box(0,0,.075,.34,.48,.02,K.oak);K.lump(0,0,.15,.15,.21,.055,K.linen);K.lump(0,-.15,.19,.1,.07,.045,"#f3e8cd");
+      K.box(.01,.08,.17,.3,.28,.03,"#6f8f7f","cloth");K.box(.01,-.05,.176,.3,.03,.03,"#e7dfc6","cloth");
+      break;
+    case "lamb":K.lamb(0,0,.002,1.25);break;
+    case "blanket":K.box(0,0,.002,.32,.24,.03,"#6f8f7f","cloth");K.box(.02,-.01,.032,.28,.21,.03,"#88a894","cloth");K.box(.02,-.01,.034,.285,.03,.03,"#e7dfc6","cloth");K.lump(-.15,.1,.03,.07,.06,.02,"#6f8f7f");break;
+    case "prints":
+      // Two grown people side by side, and small feet that stop halfway.
+      for(i=0;i<6;i++){s=i%2?1:-1;K.lump(-.2+s*.045,.42-i*.165,.002,.034,.062,.003,"#57412f","");if(i<5)K.lump(.17+s*.045,.36-i*.165,.002,.034,.062,.003,"#57412f","")}
+      for(i=0;i<3;i++)K.lump((i%2?1:-1)*.028,.42-i*.11,.002,.019,.034,.003,"#6b513b","");
+      break;
+    case "planks":
+      for(s=-1;s<=1;s+=2)K.rod(s*.3,.02,0,s*.27,-.17,.98,.03,K.oak,"post");
+      for(i=0;i<4;i++)K.box(.015*(i%2?1:-1),.0-.045*i,.12+i*.215,.74,.034,.17,i%2?K.pale:"#a8754a");
+      for(i=0;i<9;i++)K.box(-.25+.05*i,-.072,.62,.009,.008,.09,"#3a2416","");
+      m.beam(.22,-.066,.6,.31,-.066,.75,.006,"#3a2416","",4);
+      break;
+    case "jar":
+      m.beam(-.26,0,.13,-.12,0,.15,.07,K.clay,"clay",fine?10:6,.15);m.beam(-.12,0,.15,.06,0,.15,.15,K.slip,"clay",fine?10:6,.14);
+      m.beam(.06,0,.15,.17,0,.13,.14,K.clay,"clay",fine?10:6,.065);m.beam(.17,0,.13,.21,0,.13,.08,K.slip,"clay",fine?10:6,.08);m.beam(.211,0,.13,.216,0,.13,.055,"#1d1410","",fine?10:6);
+      K.lump(.33,.03,.003,.15,.1,.003,"#4b3a2c","");
+      break;
+    case "shards":for(i=0;i<8;i++){a=i*2.4;s=.07+.024*i;K.box(s*Math.cos(a),s*Math.sin(a),.002,.05+.03*hash2(i,3),.04+.03*hash2(i,5),.014,i%2?K.clay:K.slip,"clay")}break;
+    case "hammer":K.rod(-.17,-.04,.03,.12,.04,.03,.016,K.pale);K.box(.15,.05,.0,.075,.15,.07,K.iron,"metal");break;
+    case "lamp":K.lamp(0,0,.002);K.lump(.13,.02,.003,.07,.05,.003,K.soot,"");break;
+    case "basin":K.bowl(0,0,.0,.19,.13,K.clay,K.slip,"#6d8f93",.72);K.box(.17,.03,.125,.1,.16,.012,"#e9e2cf","cloth");K.box(.215,.03,.02,.014,.15,.11,"#ded4bd","cloth");if(part[1])K.lump(.2,.05,.09,.02,.03,.025,K.blood,"");break;
+    case "bucket":m.lathe(0,0,[[0,.12,K.oak,"wood"],[.26,.15,K.pale,"wood"],[.26,.13,K.oak,"wood"],[.21,.128,"#4d6a70",""],[.21,0]],fine?10:6);K.rod(-.145,0,.26,0,0,.38,.01,K.rope,"cloth");K.rod(.145,0,.26,0,0,.38,.01,K.rope,"cloth");break;
+    case "grain":
+      K.grain(-.06,.02,0,.17,.05);K.grain(.17,-.1,0,.09,.02);
+      // Small fingers have been through it.
+      for(i=0;i<4;i++)K.rod(.0+.03*i,.13,.03,.05+.03*i,.23,.006,.012,"#a8843e","");
+      break;
+    case "measure":K.box(0,0,0,.2,.2,.15,K.oak);K.box(0,0,.151,.164,.164,.002,"#2d1c12","");K.box(0,.104,.05,.12,.006,.05,"#e0b878","");K.grain(.19,.1,0,.06,.012);break;
+    case "sack":
+      m.lathe(0,0,[[0,.1,K.flax,"cloth"],[.07,.14,K.flax,"cloth"],[.16,.12,"#dcc08e","cloth"],[.21,.05,K.flax,"cloth"],[.25,.075,"#dcc08e","cloth"],[.25,0]],fine?10:6);
+      K.rod(-.055,0,.21,.055,0,.215,.02,"#7a4636","cloth");
+      break;
+    case "scroll":
+      K.box(0,0,.0,.74,.36,.03,K.deep);K.box(0,0,.03,.6,.27,.008,K.page,"cloth");
+      for(s=-1;s<=1;s+=2){K.rod(s*.32,-.2,.075,s*.32,.2,.075,.018,K.oak);K.rod(s*.32,-.145,.075,s*.32,.145,.075,s>0?.058:.036,"#e2cb95","cloth")}
+      if(fine)for(i=0;i<3;i++)K.lines(-.18+.18*i,0,.041,.13,.22,7,"#4a2f1c",false);
+      K.rod(-.05,.1,.046,.16,-.06,.05,.006,"#cfa64f","");K.lump(.17,-.07,.052,.035,.014,.012,"#d8b264","");
+      break;
+    case "cloak":K.box(0,0,.0,.34,.28,.045,"#5d5a6b","cloth");K.box(.01,.005,.045,.31,.25,.03,"#716d82","cloth");K.lump(-.1,.05,.07,.09,.07,.02,"#5d5a6b");break;
+    case "net":
+      K.lump(0,0,.03,.3,.21,.05,"#5f6b63");K.lump(.13,.06,.05,.15,.11,.045,"#6f7c72");
+      for(i=0;i<(fine?9:5);i++){a=i*.7;m.beam(.3*Math.cos(a),.2*Math.sin(a),.02,-.24*Math.cos(a+.8),-.17*Math.sin(a+.8),.075,.007,i%2?"#93a094":"#4a554e","cloth",4)}
+      for(i=0;i<5;i++)K.lump(.29*Math.cos(i*1.3+.3),.21*Math.sin(i*1.3+.3),.02,.03,.03,.02,"#b9834c","wood");
+      K.lump(-.2,-.17,.002,.2,.13,.002,"#3d4a4b","");
+      break;
+    case "oar":K.rod(-.42,-.05,.025,.16,.05,.03,.02,K.pale);K.box(.3,.075,.012,.26,.11,.022,K.oak);K.rod(-.42,-.05,.025,-.48,-.03,.045,.02,"#e8c58e","wood",.004);break;
+    case "basket":
+      m.lathe(0,0,[[0,.12,"#a5763f","wood"],[.1,.17,"#c1914f","wood"],[.17,.18,"#8d6233","wood"],[.17,.155,"#a5763f","wood"],[.08,.13,"#6b4a28",""],[.08,0]],fine?10:6);
+      for(i=0;i<3;i++){K.lump(-.05+.05*i,-.03+.03*i,.12+.012*i,.1,.032,.026,i%2?"#9fb0ae":"#7f9597","");if(fine)K.box(.055+.05*i,-.03+.03*i,.115+.012*i,.04,.05,.012,"#6f8385","")}
+      break;
+    case "bells":
+      wind(0,0,.02,.26,.16,1,.009,K.rope);
+      for(i=0;i<8;i++)K.bell(.25*Math.cos(i*.8),.155*Math.sin(i*.8),.004,.85+.25*(i%3===0));
+      break;
+    case "tally":K.rod(-.3,-.06,.022,.3,.06,.022,.022,K.pale,"wood");for(i=0;i<(fine?22:10);i++){x=-.27+.54*i/(fine?22:10);K.box(x,x*.2,.036,.007,.034,.01,"#4a2c1c","")}K.box(.285,.057,.036,.014,.046,.012,"#7a2a22","");break;
+    case "wool":K.lump(0,0,.05,.13,.1,.05,"#e9e1cd");K.lump(.12,.05,.035,.08,.07,.035,"#dfd5bd");K.lump(-.1,.08,.03,.06,.05,.03,"#f1ead9");K.lump(.05,-.09,.028,.045,.035,.024,"#37302c");break;
+    case "halter":wind(0,0,.012,.2,.15,2,.013,K.rope);K.rod(.17,.05,.014,.36,.16,.014,.013,K.rope,"cloth");m.cyl(-.18,.03,.004,.035,.014,K.iron,"metal",fine?9:6);break;
+    case "sickle":
+      var from=null;for(i=0;i<=7;i++){a=-.7+i*.42;var q=[.17*Math.cos(a),.17*Math.sin(a),.02];if(from)m.beam(from[0],from[1],from[2],q[0],q[1],q[2],.017-.0017*i,K.steel,"metal",4);from=q}
+      K.rod(.13,-.11,.02,.07,-.3,.022,.02,K.oak);
+      break;
+    case "rope":
+      wind(0,0,.018,.17,.15,3,.018,K.rope);K.rod(.12,.08,.02,.3,.24,.02,.018,K.rope,"cloth",.012);
+      for(i=0;i<4;i++)K.rod(.3,.24,.02,.35+.02*i,.29-.025*i,.006,.005,"#8d3b30","cloth");
+      break;
+    case "crutch":K.rod(-.42,.02,.03,.36,-.03,.03,.02,K.pale,"wood",.024);K.box(.38,-.032,.012,.045,.24,.04,K.oak);K.rod(.12,-.015,.03,.12,.09,.03,.016,K.oak);K.box(.02,.2,.0,.5,.07,.055,"#b8854f");break;
+    case "shavings":for(i=0;i<(fine?13:7);i++){a=i*2.4;s=.05+.02*i;K.curl(s*Math.cos(a),s*.8*Math.sin(a),0,.026+.012*hash2(i,9),a)}K.lump(0,0,.003,.24,.19,.004,"#d3a86b","");break;
+    case "coins":for(i=0;i<11;i++){a=i*2.4;s=.03+.021*i;K.coin(s*Math.cos(a),s*.8*Math.sin(a),.002,i)}K.lump(-.17,.1,.025,.06,.05,.028,"#5a3520");break;
+    case "ashes":K.lump(0,0,.006,.18,.13,.012,"#3a3330","");for(i=0;i<5;i++){a=i*2.2;K.box(.1*Math.cos(a),.08*Math.sin(a),.012+.004*i,.09,.06,.005,i%2?"#c49a62":"#8a6238","cloth");K.box(.1*Math.cos(a)+.035,.08*Math.sin(a)+.02,.013+.004*i,.05,.03,.006,K.soot,"")}break;
+    case "pen":K.rod(-.1,-.03,.01,.0,.01,.01,.008,K.pale);K.rod(.03,.05,.01,.12,.07,.01,.008,K.pale,"wood",.003);K.bowl(.02,-.1,0,.04,.055,K.soot,K.iron,"#0e0c0c",.8);K.lump(.12,-.09,.002,.07,.05,.002,"#15110f","");break;
+    case "blade":K.box(-.04,0,.008,.44,.055,.016,K.steel,"metal");m.face([[.18,-.0275,.008],[.18,.0275,.008],[.3,0,.012]],K.steel,"metal");K.box(-.27,.02,.006,.13,.12,.02,K.iron,"metal");if(fine)for(i=0;i<6;i++)K.box(-.2+.06*i,.01*(i%2?1:-1),.025,.02,.03,.002,"#7d868a","metal");break;
+    case "comb":K.comb(0,0,.002);break;
+    case "spoon":K.spoon(0,0,.002);break;
+    case "pot":K.pot(0,0,0,1);break;
+    case "fire":
+      // Three stones, a few embers and the pot over them.
+      for(i=0;i<5;i++){a=i*1.257;K.lump(.22*Math.cos(a),.22*Math.sin(a),.05,.075,.065,.055,i%2?"#6b6459":"#837b6e","stone")}
+      for(i=0;i<4;i++){a=i*1.6+.4;K.rod(.17*Math.cos(a),.17*Math.sin(a),.03,-.05*Math.cos(a),-.05*Math.sin(a),.06,.024,"#3a241a")}
+      K.lump(0,0,.045,.11,.11,.035,m.lit?"#ff8a2a":"#4a2a1e",m.lit?"glow":"");K.pot(0,0,.115,1.05);
+      break;
+    case "plate":K.bowl(0,0,0,.09,.06,K.clay,K.slip);K.spoon(.12,.05,.002);break;
+    case "nook":
+      // Two boards on the wall at home. Each keepsake has its own place.
+      var mask=+part[1]||0,days=Math.min(40,+part[2]||0);
+      for(j=0;j<2;j++){
+        var z=1.0+j*.3;
+        K.box(0,0,z,.94,.2,.026,j?K.pale:"#b8854f");
+        for(s=-1;s<=1;s+=2){K.box(s*.36,-.03,z-.1,.03,.12,.1,K.oak);K.box(s*.36,-.085,z-.13,.034,.024,.13,K.oak)}
+        for(i=0;i<4;i++)if(mask&(1<<(j*4+i)))taleKeepsake(TALE_KEEPS[j*4+i],K,-.33+.22*i,.015,z+.026)
+      }
+      // Nights that have been lived through, cut in fives.
+      if(days){
+        K.box(0,-.085,.72,.94,.022,.15,"#a8754a");
+        for(i=0;i<days;i++){
+          var g=i/5|0,u=i%5,X=-.43+g*.112;
+          if(u<4)K.box(X+.018*u,-.072,.75,.007,.006,.09,"#3a2416","");
+          else m.beam(X-.012,-.069,.762,X+.066,-.069,.828,.005,"#3a2416","",4)
+        }
+      }
+      break;
+    default:return false
+  }
+  return true
+}
 function abandonedBench(site,m){
   var near=m.detail,n=near?10:6,N=near?7:4,f=.663;
   var ochre="#d3914f",flax="#d6b37e",linen="#f5dfb3",ink="#272228",oil="#635629",
@@ -30415,7 +30731,7 @@ function carpentry(id,m){
     }
     var count=table?4:2;
     for(i=0;i<count;i++)plank(0,((i+.5)/count-.5)*length,high-.038,.94,length/count-.004,.076,[oak,honey,"#af6235","#c37a45"][i]);
-    if(remnant)abandonedBench(remnant,m);
+    if(remnant)remnant.charAt(0)==="~"?taleTable(remnant.slice(1),m):abandonedBench(remnant,m);
     else if(table){
       cloth(-.19,0,high+.007,.235,.708,.014,red);
       for(s=-1;s<=1;s+=2){
@@ -30911,6 +31227,7 @@ function marketModel(id,m){
     if(t===FENCE)return "fence"+((st[k+1]===FENCE?1:0)|(st[k+MW]===FENCE?2:0)|(st[k-1]===FENCE?4:0)|(st[k-MW]===FENCE?8:0));
     if(!o||t==="ftree"||t==="npcW"||t==="npcT")return "";
     if(t==="table"&&o.remnant)return "bench/"+o.remnant;
+    if(t==="table"&&taleEye.top&&taleEye.top[k]&&!inCave())return "bench/~"+taleEye.top[k];
     if(t==="shelf"&&closet(o))return "wardrobe";
     if(t==="jar"&&hash2(o.x,o.y)<.34)return "jug";
     if(t==="barrel")return o.basket?"basket":o.w>=1?"barrel":"dry";
@@ -31306,11 +31623,12 @@ function marketModel(id,m){
     q.putImageData(img,0,0);
     q.globalCompositeOperation="destination-over";
     q.translate(w*.5,origin);q.scale(1,.49);
-    var shadow=q.createRadialGradient(0,0,0,0,0,67);
+    var soft=key.slice(0,5)==="tale:"?clamp(mesh.half*88,10,67):67;
+    var shadow=q.createRadialGradient(0,0,0,0,0,soft);
     shadow.addColorStop(0,"#160f14ca");shadow.addColorStop(.56,"#190f1280");shadow.addColorStop(1,"#190f1200");
     q.fillStyle=shadow;q.fillRect(-70,-70,140,140);
     // Bound memory while travelling through different districts.
-    if(roomImages.size>=88)roomImages.delete(roomImages.keys().next().value);
+    if(roomImages.size>=150)roomImages.delete(roomImages.keys().next().value);
     roomImages.set(key,canvas);
     return canvas
   }
@@ -31350,6 +31668,21 @@ function marketModel(id,m){
     }
     cx.restore();
     return true
+  }
+  // A thing that stands free in a room, turned in steps of fifteen degrees.
+  function isoThing(id,x,y,angle,alpha,lit,size){
+    var mesh=model(id,true,!!lit);if(!mesh)return;
+    var turn=Math.round((angle||0)*24/6.2832),a=turn*6.2832/24;
+    var img=roomSprite(mesh,{fx:Math.cos(a),fy:Math.sin(a)},id+":"+((turn%24+24)%24)+(lit?":fire":""),null);
+    cx.save();cx.globalAlpha=alpha;
+    var z=Z*(size||1)/4;
+    cx.drawImage(img,x-img.width*z/2,y-(img.height-40)*z,img.width*z,img.height*z);
+    if(lit){
+      var glow=cx.createRadialGradient(x,y-2*Z,0,x,y-2*Z,17*Z);
+      glow.addColorStop(0,"#ffac476b");glow.addColorStop(1,"#ff932000");
+      cx.fillStyle=glow;cx.fillRect(x-17*Z,y-19*Z,34*Z,34*Z)
+    }
+    cx.restore()
   }
   // Reuse one little z-buffer, sampling the moving rig at sprite cadence.
   var strayFrame=null,packFrame=null;
@@ -31486,7 +31819,7 @@ function marketModel(id,m){
       glint(.036,.025,"#ff130b");glint(.018,.012,"#ff8970")
     }
   }
-  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoProp:isoProp,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
+  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoProp:isoProp,isoThing:isoThing,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
 })();
 
 /* First person. All heights and distances are world tiles. The depth buffer is
@@ -33190,7 +33523,7 @@ function farShow(d){
   if(place)place.classList.remove("on");placeCard.since=performance.now()+8000;
   var n=farLamps(d),was=d>1?farLamps(d-1):FAR_LAMPS;
   e.innerHTML='<div><svg viewBox="0 0 700 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60Q60 34 130 48T270 40T400 50T530 34T700 52V90H0z"/><path d="M0 74Q90 58 190 70T390 66T560 72T700 64V90H0z"/></svg><p>'+
-    farLampRow(n,n<was,n>was)+'</p></div><span>'+escH(farLine(d))+'</span>';
+    farLampRow(n,n<was,n>was)+'</p></div><span>'+escH(farLine(d)+taleFar(d,n))+'</span>';
   e.className="";void e.offsetWidth;e.className="on";
   if(n<was)sfx("gust",.45);else if(n>was)sfx("bell",.35);
   if(!n)sfx("howl",.18)
@@ -33436,6 +33769,711 @@ function vigilFrame(now){
     if(!dread.sun)dawnRise(now);
     else if(now-dread.sun>3600){dread.sun=0;dawnCard()}
   }else if(dread.sun&&now-dread.sun>20000)dread.sun=0
+}
+
+/* ===== 세 번의 종 : 사연 =====
+   Ten nights before the first morning of the game the watchtower bell rang
+   three times: 보았다, 문을 걸라, 강으로. Fifteen buildings still show what
+   their people were doing. `bell` is the peal they answered, `fact` the one
+   line kept on the page about that night, `cross` whose lamp now burns on the
+   far bank (seven of them: the seven lamps of the evening scene).
+   A trace is [mesh, where, name, what one sees, sound, keepsake?, flat?]. */
+var TALES={
+tower:{at:"tower",kind:"tablet",title:"등불을 세는 사람",book:"망대 근무 일지",bell:0,fact:"엘론이 강 건너에서 검은 것을 보고 종을 쳤다.",
+  enter:"꼭대기까지 그을음 냄새가 난다.",
+  pages:["강 건너 마을의 불을 센다.\n스물셋. 어제도 스물셋.\n아무 일 없음.",
+    "스물셋이 아니다. 열하나.\n눈을 비비고 다시 세었다.\n열하나. 그리고 넷.",
+    "강 건너가 다 캄캄하다.\n검은 것이 다리를 건넌다. 셋. 일곱.\n첫째 종을 쳤다. ‘보았다.’",
+    "둘째 종. ‘문을 걸라.’\n문 거는 소리가 골목을 따라 멀어진다.\n그런데 걸 문이 없는 집들은.",
+    "셋째 종은 정해 둔 적이 없다. 그래도 쳤다.\n강 쪽으로 등을 흔든다.\n마지막 사람이 내려갈 때까지는 여기서 불을 들고"],
+  end:"등잔은 바닥까지 말라 있었다. 끝까지 들고 있었던 것이다.",dream:"누가 어둠 속에서 불빛을 세고 있다. 하나, 둘… 그리고 너까지.",
+  traces:[["rope","door","닳은 종 줄","손이 닿던 자리만 반질반질하다. 끝은 핏빛이다.","cloth"],["stool","mid","강 쪽을 보는 의자","의자가 강 쪽 창을 보고 놓여 있다.","wood"],["lamp","corner","다 탄 등잔","기름 한 방울 남지 않을 때까지 켜 둔 등이다.","glass"]],
+  gift:[["oil",1],["torch",1]]},
+inn:{at:"inn",kind:"roll",title:"마지막 숙박부",book:"여관 숙박부",bell:1,fact:"미갈은 외상 장부를 태우고 손님들을 강으로 내보냈다.",cross:"여관의 미갈",
+  enter:"식은 빵 냄새. 의자가 넘어져 있다.",
+  pages:["빵 장수 부부, 이틀치 선불.\n다리 저는 노인, 값은 받지 않음.\n이름 대신 물고기를 그린 손님, 여섯 명.",
+    "데마가 숙박부를 보자고 했다.\n물고기 그린 줄을 칼로 긁어냈다.\n“쥐가 먹었어요.” 그는 웃지 않았다.",
+    "둘째 종. 손님들이 계단에 서서 나를 본다.\n외상 장부를 아궁이에 넣었다.\n이제 아무도 나한테 빚이 없다.",
+    "셋째 종.\n빈방 여섯, 식은 빵 둘, 두고 간 신 한 켤레.\n마지막 손님, 미갈. 떠남."],
+  end:"맨 아랫줄의 글씨만 가지런했다.",dream:"여관 주인이 열쇠를 건넨다. “값은 됐어요. 푹 자요.”",
+  traces:[["fallen","table","넘어진 의자","급히 일어선 사람은 의자를 세우지 않는다.","wood"],["sandals","door","두고 간 신","벗어 둔 채로 맨발로 나갔다.","leaves",0,1],["pack","bed","묶다 만 짐","끈을 한 번만 감았다. 두 번째 감을 시간이 없었다.","cloth"]],
+  gift:[["matzo",2],["raisins",2]]},
+smithy:{at:"smithy",kind:"sherd",title:"보습을 두드린 칼",book:"주문 받은 조각",bell:1,fact:"두발이 벼리다 만 칼을 들고 골목을 막아섰다.",
+  enter:"화로는 식었는데 망치가 아직 바닥에 있다.",
+  pages:["아모스네 보습 하나, 모레까지.\n회당 문고리 둘.\n못 서른. 마티아.",
+    "군인들이 칼 스무 자루를 주문했다.\n나는 보습만 만든다고 했다.\n값을 두 배로 부르기에 문을 닫았다.",
+    "둘째 종.\n골목 끝에 아이들이 있다. 강까지는 백 걸음.\n아모스의 보습을 다시 불에 넣었다.",
+    "칼을 두드려 보습을 만들라고 배웠는데\n오늘 밤은 거꾸로다. 용서하시기를.\n날이 덜 섰지만 백 걸음이면"],
+  end:"거리로 난 문은 바깥에서 닫혀 있었다.",dream:"망치 소리가 들린다. 누가 칼을 다시 보습으로 펴고 있다.",
+  traces:[["blade","anvil","벼리다 만 칼","자루도 없다. 한쪽 면은 아직 보습의 곡선이다.","blade",1],["hammer","mid","내던진 망치","자루에 손때가 까맣다. 던지고 뛰어나간 자리다.","stone"],["bucket","oven","담금질 물통","쇠를 담근 적 없는 맑은 물이다. 식힐 틈이 없었다.","water"]],
+  gift:[["nails",6],["flint",1]]},
+carpenter:{at:"carpenter",kind:"tablet",title:"목발 한 짝",book:"치수를 적던 널빤지",bell:2,fact:"마티아가 나훔 영감을 업고 강까지 걸었다.",cross:"목수 마티아와 나훔 영감",
+  enter:"아직 나무 냄새가 난다.",
+  pages:["단의 요람. 길이 두 뼘 반.\n흔들려도 소리가 나지 않게\n굽을 둥글릴 것.",
+    "남은 나무로 양을 깎았다. 단이 울지 않는다.\n리브가가 값을 묻기에\n웃는 얼굴을 보았으니 되었다고 했다.",
+    "나훔 영감의 목발.\n왼쪽은 끝냈다.\n오른쪽은 내일.",
+    "셋째 종. 내일은 없을 것 같다.\n목발이 한 짝뿐이니\n내가 업고 가면 된다."],
+  end:"마지막 줄 밑에 치수 대신 동그라미 하나가 그려져 있었다.",dream:"누군가의 넓은 등에 업혀 강을 건넌다. 물소리가 가깝다.",
+  traces:[["crutch","mid","목발 한 짝","한 짝뿐이다. 다른 한 짝은 아직 나무토막이다.","wood"],["shavings","table","대팻밥","밟으면 바스락 소리가 난다. 발자국은 문 쪽으로만 났다.","leaves",0,1],["stool","corner","다리를 고친 의자","모자란 다리에 새 나무를 대어 두었다.","wood"]],
+  gift:[["plank",2],["nails",4]]},
+granary:{at:"granary",kind:"tablet",title:"모자란 되",book:"곡식 장부",bell:0,fact:"스바는 창고 문을 잠그지 않았다.",
+  enter:"문이 처음부터 열려 있었다.",
+  pages:["들어온 보리 마흔 되.\n나간 보리 서른여덟 되.\n두 되가 모자라다.",
+    "또 모자라다. 쥐인가 하여 재를 뿌렸다.\n아침에 보니 발자국이 찍혔다.\n발가락이 다섯. 아주 작다.",
+    "쥐 세 마리를 보았다. 맨 작은 놈은 이가 빠졌다.\n모른 체했다.\n장부에는 ‘쥐, 세 되’라고 적는다.",
+    "이제는 자루를 문턱 가까이에 둔다.\n쥐는 무거운 것을 못 드니까.",
+    "첫째 종이 울린다. 쥐들이 아직 안 왔다.\n문을 잠그지 않겠다.\n잠그지 않겠다고 적어"],
+  end:"그 밤, 이 거리에서 열려 있던 문은 하나뿐이었다.",dream:"작은 손들이 보리를 담는다. 어른 하나가 돌아서서 휘파람을 분다.",
+  traces:[["grain","mill","흩어진 보리","작은 손으로 쓸어 담다 만 자국이 있다.","sand",0,1],["measure","mid","나무 되","바닥에 ‘쥐 몫’이라고 새겨져 있다.","wood",1],["sack","door","문턱의 자루","아이도 들 만큼만 담아 묶어 두었다.","cloth"]],
+  gift:[["barley",3],["flour",1]]},
+synagogue:{at:"synagogue",kind:"roll",title:"펼쳐 둔 자리",book:"회당 출석부",bell:0,fact:"나훔은 두루마리를 감지 않고 펼쳐 두었다.",calm:20,
+  enter:"누가 방금 읽다가 나간 것 같다.",
+  pages:["안식일. 마흔둘.\n앉을 자리가 모자라\n아이들은 창턱에 앉혔다.",
+    "열아홉. 서로 빈자리를 보지 않으려 한다.\n빈자리마다 이름을 불렀다.\n한 사람이 ‘여기’라고 대신 답했다.",
+    "일곱. 목소리를 낮추어 읽었다.\n“내가 사망의 음침한 골짜기로 다닐지라도”\n거기까지 읽었을 때 종이 울렸다.",
+    "두루마리는 감지 않고 두겠다.\n다음에 오는 이가 이어서 읽도록.\n마티아가 등을 내민다. 이 늙은이를 업겠단다."],
+  end:"“해를 두려워하지 않을 것은 주께서 나와 함께 하심이라.” 이어서 읽었다.",dream:"마흔두 사람이 한목소리로 읽는다. 끝줄에 네 자리도 있다.",
+  traces:[["scroll","mid","펼쳐진 두루마리","읽던 자리에 보리 이삭이 끼워져 있다.","paper"],["cloak","bench","접어 둔 겉옷","가장 낡은 자리에 놓여 있다. 다음 사람을 위한 방석이다.","cloth"],["lamp","corner","꺼진 등잔","심지를 새로 갈아 두었다. 불만 붙이면 된다.","glass"]],
+  gift:[["oil",1],["cloth",2]]},
+farm:{at:"farm",kind:"tablet",title:"반만 간 밭",book:"밭 일지",bell:1,fact:"아모스는 소를 풀어 주고 씨앗을 남겼다.",
+  enter:"흙 묻은 발자국이 아궁이 앞에서 멈춘다.",
+  pages:["이른 비가 늦다. 그래도 밭을 간다.\n보습 날이 무뎌\n두발에게 맡겼다.",
+    "소가 강 쪽을 보고 움직이지 않는다.\n짐승이 먼저 안다고\n아버지가 그랬다.",
+    "둘째 종. 소를 풀어 주었다.\n가라고 엉덩이를 때렸는데\n담 밖에서 나를 기다린다. 바보 같은 녀석.",
+    "이삭은 먹지 않고 두고 간다.\n누가 돌아오든 봄에는 뿌려야 하니까.\n당신이 읽고 있다면, 당신이 뿌려 주시오."],
+  end:"밭은 정확히 반만 갈려 있을 것이다.",dream:"반만 간 밭에 비가 온다. 소 한 마리가 나머지 반에 서 있다.",
+  traces:[["halter","door","벗긴 고삐","끊은 게 아니라 풀었다. 매듭이 곱게 남아 있다.","cloth",0,1],["sickle","corner","날 선 낫","추수 때까지 쓸 일이 없는데 새로 갈아 두었다.","blade"],["sack","oven","씨앗 자루","‘먹지 말 것. 봄.’ 이라고 적혀 있다.","cloth"]],
+  gift:[["barley",5]]},
+fisher:{at:"fisher",kind:"sherd",title:"젖은 그물",book:"물때를 적은 조각",bell:2,fact:"글로바가 배 세 척에 일곱 집을 태웠다.",cross:"어부 글로바",
+  enter:"물비린내가 아직 가시지 않았다.",
+  pages:["엘론과 약속했다.\n셋째 종은 우리 둘만 아는 종이다.\n그 종이 울리면 나는 배를 푼다.",
+    "배 셋. 한 척에 두 집, 잘하면 세 집.\n놈들은 지나온 곳으로 돌아가지 않는다.\n그러니 이제 강 건너가 낫다.",
+    "셋째 종.\n그물을 버렸다. 그물 자리에 아이 넷이 앉는다.\n일곱 집. 물이 뱃전까지 찬다.",
+    "등불은 집마다 하나씩, 일곱.\n숨어야 할 때는 덮고, 괜찮으면 든다.\n이쪽에서 누가 불을 들면 대답하기로 했다."],
+  end:"강 건너 불빛이 왜 일곱인지 이제 안다.",dream:"배가 천천히 멀어진다. 뱃전에서 누가 등불을 흔든다.",
+  traces:[["net","mid","젖은 그물","배에서 급히 던져 낸 모양이다. 아이 넷의 자리만큼.","water"],["oar","door","부러진 노","끝이 갈라지도록 저었다. 새것으로 바꿔 갔다.","wood"],["basket","corner","고기 바구니","절여 둔 고기는 그대로다. 사람부터 실었다.","leaves"]],
+  gift:[["fishs",2],["salt",1]]},
+shep:{at:"shep",kind:"sherd",title:"아흔아홉",book:"양을 센 조각",bell:0,fact:"에셀은 양 떼를 산에 올리고, 한 마리를 찾아 내려왔다.",
+  enter:"방울이 잔뜩 놓여 있는데 아무 소리가 없다.",
+  pages:["아흔아홉.\n다시 세어도 아흔아홉.\n귀 끝이 까만 녀석이 없다.",
+    "사람들은 하나쯤 잊으라고 한다.\n그 녀석은 천둥이 치면\n내 겉옷 속으로 들어왔다. 오늘 밤 천둥이 친다.",
+    "첫째 종. 양 떼를 산으로 올려 보냈다.\n방울은 모두 떼었다.\n소리가 없어야 산다.",
+    "아흔아홉은 산에 있다.\n나는 한 마리를 찾으러 내려간다.\n찾으면 막대기에 금을 하나 더 긋겠다."],
+  end:"막대기 끝에는 새로 그은 금이 하나 있었다.",dream:"귀 끝이 까만 양이 겉옷 속에서 고개를 내민다.",
+  traces:[["bells","mid","떼어 낸 방울들","세어 보니 백 개다. 아흔아홉이 아니라.","glass",1,1],["tally","door","금 그은 막대기","맨 끝에 서툰 금 하나가 새로 그어져 있다.","wood",0,1],["wool","bed","양털 뭉치","까만 털이 한 줌 섞여 있다. 아직 부드럽다.","cloth"]],
+  gift:[["cloth",2],["cheese",1]]},
+soup:{at:"house",want:"oven",kind:"tablet",title:"국이 식기 전에",book:"글씨 연습판",bell:2,fact:"미리암네는 국을 먹다 말고 달려 나갔다.",cross:"미리암네 세 식구",
+  enter:"세 사람이 밥을 먹던 집이다.",
+  pages:["알레프 알레프 알레프\n베트 베트\n내 이름은 미리암. 미리암 미리암.",
+    "오늘 이가 빠졌다. 지붕에 던졌다.\n창고 아저씨는 오늘도 우리를 못 봤다.\n보리는 엄마 모르게 솥에 넣었다.",
+    "종이 울렸다. 아빠가 국을 먹으라고 했다.\n종이 또 울렸다. 아빠가 먹으라고 했다.\n국이 뜨겁다.",
+    "종이 또 울"],
+  end:"작은 그릇에는 국이 반쯤 남아 말라붙어 있었다.",dream:"누가 국을 떠 준다. 천천히 먹어도 된다고 한다.",
+  traces:[["fallen","table","넘어진 의자","셋 가운데 하나만 넘어졌다. 제일 작은 의자다.","wood"],["prints","door","젖은 발자국","작은 발자국은 중간에서 사라진다. 누가 안아 올린 것이다.","",0,1],["spoon","mid","나무 숟가락","아이 손에 맞게 자루를 줄였다.","wood",1,1]],
+  gift:[["lentil",1],["dates",3]]},
+cradle:{at:"house",want:"bed",kind:"roll",title:"양을 쥔 아기",book:"아기에게 쓰는 편지",bell:1,fact:"리브가는 요람을 두고 단을 안았다.",cross:"리브가와 아기 단",
+  enter:"요람이 하나 있다. 비어 있다.",
+  pages:["단아,\n네가 처음 웃은 날을 적어 둔다.\n목수 아저씨가 깎아 준 양을 쥐고서였다.",
+    "검은 것들은 소리를 듣는다고 한다.\n그래서 요즘은 노래하는 대신\n네 등에 손가락으로 노래를 쓴다.",
+    "둘째 종에 네가 깼다. 울지 않았다.\n내 손가락을 꼭 쥐고 양을 찾았다.\n양이 없다. 양이 어디 갔을까.",
+    "요람은 두고 간다. 너만 안고 간다.\n양은 끝내 못 찾았다. 미안하다.\n누가 찾거든 버리지 말아 주세요."],
+  end:"양은 침상 밑, 손이 닿지 않는 곳에 있었을 것이다.",dream:"등에 닿는 손가락 하나. 글자가 아니라 노래다.",
+  traces:[["cradle","mid","아기 요람","건드리자 소리 없이 흔들린다. 굽이 둥글다.","creak"],["lamb","under","침상 밑의 나무 양","이가 난 자리로 귀를 물어 둔 자국이 있다.","wood",1],["blanket","bed","작은 담요","아직도 네모반듯하게 개어 있다.","cloth"]],
+  gift:[["cloth",2],["honey",1]]},
+dema:{at:"house",kind:"burnt",title:"이름을 적던 사람",book:"타다 만 명단",bell:1,fact:"데마가 문마다 이름을 부르며 사람들을 깨웠다.",far:1,
+  enter:"은전이 바닥에 흩어져 있다. 아무도 줍지 않았다.",
+  pages:["한 이름에 한 드라크마.\n첫 줄은 손이 떨렸다.\n열째 줄부터는 떨리지 않았다.",
+    "물고기 그린 줄을 여관 주인이 긁어냈다.\n나는 알고도 적지 않았다.\n은전을 덜 받은 그날, 처음으로 잠을 잤다.",
+    "첫째 종. 내가 적은 이름들이 저기 산다.\n명단을 아궁이에 넣었다.\n그런데 이름은 다 외우고 있다.",
+    "둘째 종. 외운 이름을 문마다 불렀다.\n“일어나요. 강으로 가요.”\n어떻게 이름을 아느냐고 아무도 묻지 않았다.",
+    "배에 자리가 하나 남았다. 타지 않았다.\n아직 불러야 할 이름이 남아 있다.\n솥 하나와 콩을 지고, 빈집부터"],
+  end:"솥 하나와 콩. 어디선가 맡은 냄새가 떠올랐다.",dream:"누가 문밖에서 네 이름을 부른다. 이번에는 무섭지 않다.",
+  traces:[["coins","mid","흩어진 은전","서른 닢 남짓. 주인조차 줍지 않았다.","glass",1,1],["ashes","oven","타다 만 종이","남은 귀퉁이마다 이름이 한 자씩 있다.","paper",0,1],["pen","table","부러진 갈대 붓","부러뜨린 자리가 깨끗하다. 일부러 꺾었다.","wood",0,1]],
+  gift:[["oil",1],["note",1]]},
+fever:{at:"house",want:"bed",kind:"roll",title:"열이 내리지 않는 밤",book:"간호하며 적은 글",bell:1,fact:"미갈이 유니게의 아이 이마에 손을 얹어 주었다.",cross:"유니게와 아들",
+  enter:"침상 곁에 의자가 바짝 붙어 있다.",
+  pages:["초저녁. 아이 이마가 불덩이다.\n물수건을 갈고 시편을 외웠다.\n아이가 따라 하다 잠들었다.",
+    "한밤. 첫째 종. 아직 뜨겁다.\n움직이면 안 된다고 의원이 그랬다.\n의원은 낮에 떠났다.",
+    "둘째 종. 문을 걸지 않았다.\n누가 도우러 올지도 모르니까.\n정말로 왔다. 여관의 미갈이 찬 손을 이마에 얹었다.",
+    "셋째 종. 열이 내렸다.\n“엄마, 물.” 세상에서 제일 좋은 말이다.\n신 한 짝을 못 찾아 맨발로 업었다."],
+  end:"물대야 옆에 빈 잔이 놓여 있었다. 다 마신 잔이다.",dream:"찬 손이 이마에 닿는다. 열이 천천히 내린다.",
+  traces:[["stool/pad","bed","침상 곁 의자","밤새 앉아 있던 자리다. 방석이 한쪽으로 닳았다.","cloth"],["basin/1","table","물대야와 수건","수건을 몇 번이나 짰는지 끝이 다 해졌다.","water"],["shoe","door","작은 신 한 짝","문 바로 뒤에 있었다. 이렇게 가까이에.","leaves",1,1]],
+  gift:[["bandage",2],["hyssop",1]]},
+list:{at:"house",kind:"tablet",title:"가져갈 것, 두고 갈 것",book:"짐 목록",bell:2,fact:"라헬은 짐을 모두 두고 아이 둘만 데려갔다.",cross:"라헬과 두 아이",
+  enter:"짐을 쌌다가 다시 푼 흔적이다.",
+  pages:["가져갈 것\n물 두 부대, 소금, 담요 셋, 은전,\n어머니의 빗, 등잔, 보리 한 말.",
+    "둘째 종. 다시 적는다.\n물 한 부대, 담요 하나,\n어머니의 빗.",
+    "셋째 종. 다시 적는다.\n아이 둘.",
+    "두고 갈 것\n나머지 모두. 필요한 분이 쓰세요.\n빗은 조금 아깝습니다."],
+  end:"목록은 점점 짧아지고, 글씨는 점점 커졌다.",dream:"양손에 작은 손이 하나씩. 다른 것은 아무것도 들고 있지 않다.",
+  traces:[["pack","mid","풀어 놓은 짐","세 번 풀고 세 번 덜어 냈다.","cloth"],["clothes","bed","흩어진 옷가지","아이 옷만 없다.","cloth",0,1],["comb","corner","어머니의 빗","이 사이에 흰 머리카락 한 올이 끼어 있다.","glass",1,1]],
+  gift:[["salt",1],["cloth",1],["bottle",1]]},
+hadad:{at:"house",kind:"tablet",title:"열째 금",book:"널빤지에 새긴 글",bell:2,fact:"하닷은 셋째 종을 잠결에 놓치고 열흘을 버텼다.",
+  enter:"안쪽에서 막았던 집이다. 판자가 뜯겨 있다.",
+  pages:["하나.\n셋째 종을 자다가 놓쳤다. 모두 떠난 뒤였다.\n문을 판자로 막았다.",
+    "셋. 밤마다 문밖을 걷는 소리.\n넷. 물이 항아리로 반.\n여섯. 벽에 말을 걸었다. 벽이 더 점잖다.",
+    "여덟. 누가 내 이름을 불렀다.\n“하닷, 거기 있지요.”\n대답하지 않았다.",
+    "아홉. 또 불렀다. 이번에는 솥을 두고 갔다.\n검은 것들은 이름을 모른다.\n열. 판자를 뜯는다."],
+  end:"막은 것도, 뜯은 것도 같은 손이었다.",dream:"문 두드리는 소리. 이번에는 네가 먼저 문을 연다.",
+  traces:[["planks","wall","금 그은 판자","아홉까지는 고르고, 열째 금은 길게 삐쳐 있다.","wood"],["jar","corner","빈 항아리","바닥까지 핥은 듯 말라 있다.","jar"],["hammer","door","장도리","못을 박는 쪽보다 뽑는 쪽이 더 닳았다.","stone"]],
+  gift:[["plank",2],["nails",3]]}
+};
+var TALE_IDS=Object.keys(TALES),TALE_HOUSES=["soup","cradle","dema","fever","list","hadad"];
+var TALE_KEEPS=["cradle","list","shep","soup","dema","fever","smithy","granary"];
+var TALE_BELLS=[["첫째 종","보았다"],["둘째 종","문을 걸라"],["셋째 종","강으로"]];
+/* 한 발 앞선 사람 : a pot left warm for whoever comes next. [note, note if the
+   last bowl was eaten, note if something was put back into the last pot] */
+var TALE_POTS=[
+  ["누구든 먼저 온 사람이 드세요.\n저는 다음 집으로 갑니다."],
+  ["식기 전에 오셨기를.\n솥은 닦지 않아도 됩니다.","한 그릇이 비어 있더군요.\n잘하셨습니다. 그러라고 끓였습니다.","솥에 넣어 두신 것을 보았습니다.\n덕분에 오늘 국은 조금 더 걸쭉합니다."],
+  ["판자 뒤에서 열흘을 지낸 사람을 만났습니다.\n이름을 부르니 나왔습니다.\n숨은 사람은 모르는 이에게 문을 열지 않습니다.",0,"판자 뒤에서 열흘을 지낸 사람에게\n당신이 넣어 둔 것을 나누었습니다.\n누가 준 거냐고 묻기에, 이웃이라고 했습니다."],
+  ["강 건너 불이 꺼져도 놀라지 마세요.\n숨을 때는 등을 덮기로 했답니다.\n다시 켜지면, 돌아온다는 뜻입니다."],
+  ["숨은 사람을 찾으려고 이름을 적던 명단에\n당신 이름은 없더군요. 다행입니다.\n저는 그 명단을 적던 사람입니다.\n\n이제 저도 강을 건넙니다. 밤에 등불을 들어 주세요.\n제가 대답하겠습니다. 데마."]
+];
+/* Small signs of a hurried night in every other house. Each line is thought
+   once in a journey; the objects themselves need no words. */
+var TALE_SIGNS=[
+  [["sandals","door",1],["fallen","table"]],[["prints","door",1],["clothes","bed",1]],[["shards","mid",1],["jar","corner"]],
+  [["basket","corner"],["shoe","mid",1]],[["pack","door"],["clothes","mid",1]],[["stool","oven"],["bucket","corner"]],
+  [["blanket","bed"],["lamp","corner"]],[["fallen","mid"],["shards","oven",1]],[["cloak","door",1],["stool","bed"]],[["sack","corner"],["grain","door",1]]
+];
+var TALE_SIGN_LINES={
+  sandals:["짝을 맞춰 둔 신발이 그대로다.","문 앞에 신발이 있다. 신을 틈도 없었나 보다."],fallen:["의자가 넘어져 있다. 아무도 다시 앉지 않았다."],
+  prints:["발자국이 문 쪽으로만 나 있다."],clothes:["옷가지가 흩어져 있다. 고를 시간이 없었던 모양이다.","개다 만 옷이 있다."],
+  shards:["깨진 그릇을 아무도 치우지 않았다."],shoe:["신발 한 짝. 다른 한 짝은 누가 신고 갔을까."],pack:["짐을 묶다 말고 두고 갔다."],
+  stool:["누가 여기 앉아 오래 기다렸다."],blanket:["담요가 가지런히 개어져 있다. 돌아올 사람처럼."],cloak:["겉옷이 떨어져 있다. 추운 밤이었을 텐데."],
+  lamp:["등잔의 기름이 바닥까지 말랐다."],grain:["흘린 곡식이 문밖까지 이어진다."]
+};
+var taleEye={owner:null,t:0,b:-1,inside:0,line:-1e4,near:"",since:0,top:null,rows:null,signs:null,end:null,tolls:[],steam:0};
+var TALE_FOLEY={cloth:["leaves",.42,.78],leaves:["leaves",.5,1],wood:["wood",.55,.92],glass:["shards",.24,1.65],blade:["shards",.28,1.95],
+  stone:["stone",.5,.9],water:["drip",.62,.95],paper:["leaves",.34,1.55],sand:["sand",.5,1],creak:["creak",.5,1.1],jar:["shards",.3,.82]};
+
+function taleOn(){return !!(G&&P&&G.ev&&G.ev.tales&&!lesson&&!inCave())}
+function taleSound(name,x,y){
+  var f=TALE_FOLEY[name];
+  if(f)foleyPlay(f[0],x,y,f[1],f[2],"tale",.12)
+}
+/* A thought, written once at the foot of the picture. */
+function taleSay(text,long){
+  var e=$s("svTale");if(!e)return;
+  var still=$s("svStill");if(still&&quietView.visible)stillWake();P.bub=null;
+  e.textContent=text;e.className="";void e.offsetWidth;e.className="on"+(long?" long":"");
+  taleEye.line=performance.now()+(long?6200:4300)
+}
+
+// ---- where things lie
+function taleCells(b){
+  var out=[];
+  for(var y=b.y0+1;y<b.y1;y++)for(var x=b.x0+1;x<b.x1;x++){
+    var k=I(x,y);if(bid[k]!==b.id||st[k]||fl[k]===WATER||oid[k]>=0)continue;
+    var c={k:k,x:x,y:y,wall:[],free:0,door:null,next:{}};
+    for(var i=0;i<4;i++){
+      var t=I(x+D8[i][0],y+D8[i][1]),s=st[t];
+      if(s===DOOR||s===DOORO||s===DOORB)c.door=i;
+      else if(wallish(s)||s===THICK)c.wall.push(i);
+      else if(s===FURN&&oid[t]>=0&&OB[oid[t]])c.next[OB[oid[t]].t]=i;
+      else if(!s)c.free++
+    }
+    out.push(c)
+  }
+  // Which room each cell belongs to; furniture does not divide a room.
+  var room=Object.create(null),n=0;
+  out.forEach(function(c){
+    if(room[c.k])return;
+    var queue=[c.k];room[c.k]=++n;
+    while(queue.length){
+      var k=queue.pop();
+      [1,-1,MW,-MW].forEach(function(d){
+        var t=k+d;if(!room[t]&&bid[t]===b.id&&(!st[t]||st[t]===FURN)){room[t]=n;queue.push(t)}
+      })
+    }
+  });
+  out.forEach(function(c){c.room=room[c.k]});out.room=room;
+  return out
+}
+// The scene belongs together: the room of the record comes first, then the
+// rest of the house, always the few nearest places.
+function taleNearest(cells,list){
+  if(!cells.home||!list.length)return list;
+  var own=list.filter(function(c){return c.room===cells.home[2]});if(own.length)list=own;
+  function far(c){return hyp(c.x+.5-cells.home[0],c.y+.5-cells.home[1])}
+  return list.slice().sort(function(a,b){return far(a)-far(b)||a.k-b.k}).slice(0,3)
+}
+// One place for one thing: [x,y,angle]. Nothing is put in the way of a door.
+function taleSpot(b,cells,where,used,roll,flat){
+  function take(c,dx,dy,a){used[c.k]=1;return [Math.round((c.x+.5+dx)*100)/100,Math.round((c.y+.5+dy)*100)/100,Math.round(a*100)/100]}
+  function open(c){return !used[c.k]}
+  function by(name){return cells.filter(function(c){return open(c)&&c.next[name]!==undefined&&(c.door===null||flat)})}
+  var c,list,i,cx0=(b.x0+b.x1)/2,cy0=(b.y0+b.y1)/2;
+  if(where==="under"){
+    // Just past the edge of the bed, where a hand would have to reach.
+    list=cells.filter(function(q){return q.next.bed!==undefined});
+    if(list.length){list=taleNearest(cells,list);c=list[roll()*list.length|0];i=D8[c.next.bed];return take(c,i[0]*.42,i[1]*.42,roll()*6)}
+    where="bed"
+  }
+  if(where==="door"){
+    list=cells.filter(function(q){return open(q)&&q.door!==null});
+    if(!flat){
+      // Something solid goes beside the way in, not on it.
+      var gate=list.length?list:cells.filter(function(q){return q.door!==null});
+      list=[];gate.forEach(function(g){cells.forEach(function(q){if(open(q)&&q.door===null&&q.wall.length&&hyp(q.x-g.x,q.y-g.y)<1.6)list.push(q)})})
+    }
+    if(list.length){
+      list=taleNearest(cells,list);c=list[roll()*list.length|0];
+      if(c.door!==null){i=D8[c.door];return take(c,-i[0]*.12+(i[0]?0:(roll()-.5)*.36),-i[1]*.12+(i[1]?0:(roll()-.5)*.36),Math.atan2(i[1],i[0]))}
+      i=D8[c.wall[0]];return take(c,i[0]*.2,i[1]*.2,Math.atan2(-i[1],-i[0]))
+    }
+    where="corner"
+  }
+  if(where!=="mid"&&where!=="corner"&&where!=="wall"){
+    list=by(where);
+    if(list.length){list=taleNearest(cells,list);c=list[roll()*list.length|0];i=D8[c.next[where]];return take(c,i[0]*.16+(roll()-.5)*.12,i[1]*.16+(roll()-.5)*.12,Math.atan2(-i[1],-i[0])+(roll()-.5)*.5)}
+    where=roll()<.5?"mid":"corner"
+  }
+  if(where==="corner"||where==="wall"){
+    var need=where==="corner"?2:1;
+    list=cells.filter(function(q){return open(q)&&q.door===null&&q.wall.length>=need&&(need>1||q.wall.some(function(w){return w===1||w===3}))});
+    if(!list.length)list=cells.filter(function(q){return open(q)&&q.door===null&&q.wall.length});
+    if(list.length){
+      list=taleNearest(cells,list);c=list[roll()*list.length|0];var x=0,y=0;
+      if(where==="wall"){i=D8[c.wall.find(function(w){return w===1||w===3})||c.wall[0]];x=i[0]*.3;y=i[1]*.3}
+      else c.wall.forEach(function(w){x+=D8[w][0]*.22;y+=D8[w][1]*.22});
+      return take(c,x,y,Math.atan2(-y,-x)+(where==="wall"?0:(roll()-.5)*.6))
+    }
+  }
+  list=cells.filter(function(q){return open(q)&&(q.door===null||flat)});
+  if(!list.length)return null;
+  if(cells.home)list=taleNearest(cells,list);
+  else list.sort(function(p,q){return hyp(p.x-cx0,p.y-cy0)-hyp(q.x-cx0,q.y-cy0)||p.k-q.k});
+  c=list[Math.min(list.length-1,roll()*Math.min(3,list.length)|0)];
+  return take(c,(roll()-.5)*.3,(roll()-.5)*.3,roll()*6.28)
+}
+function taleHomes(){return BL.filter(function(b){return !b.ruin&&!b.burnt&&b.id!==G.home&&BNAME[b.type]})}
+function talePlace(id,b,roll){
+  var cells=taleCells(b),used=Object.create(null),table=OB.find(function(o){return o.b===b.id&&o.t==="table"&&!o.remnant}),def=TALES[id];
+  if(cells.length<4)return null;
+  var row={b:b.id,t:id,k:table?I(table.x,table.y):-1,q:null,p:[],s:0,r:0,in:0};
+  if(!table){
+    // Without a table the record stands in the largest room.
+    var size={},big=0;cells.forEach(function(c){size[c.room]=(size[c.room]||0)+1});
+    for(var n in size)if(!big||size[n]>size[big])big=+n;
+    cells.home=[(b.x0+b.x1+1)/2,(b.y0+b.y1+1)/2,big];
+    row.q=taleSpot(b,cells,"wall",used,roll,false);
+    if(!row.q)return null
+  }
+  var o=table?[table.x+.5,table.y+.5]:row.q,k=I(o[0]|0,o[1]|0);
+  cells.home=[o[0],o[1],cells.room[k]||0];
+  def.traces.forEach(function(t){row.p.push(taleSpot(b,cells,t[1],used,roll,!!t[6]))});
+  return row
+}
+function taleStart(){
+  taleEye.owner=null;
+  if(lesson||!G||inCave()||!BL.length||G.home==null||!BL[G.home])return;
+  var ev=G.ev,T=ev.tales,roll=mulberry((G.seed^0x3be115)>>>0);
+  if(!T){
+    T=ev.tales={v:1,b:[],pot:{n:0,b:-1,x:0,y:0,a:0,at:G.T,seen:0,ate:0,gave:0,was:null},keep:{},nook:null,dream:[],said:[]};
+    var pool=taleHomes(),taken=Object.create(null);
+    TALE_IDS.forEach(function(id){
+      var def=TALES[id],list=pool.filter(function(b){
+        return !taken[b.id]&&b.type===def.at&&(!def.want||OB.some(function(o){return o.b===b.id&&o.t===def.want}))
+      });
+      for(var i=list.length-1;i>0;i--){var j=roll()*(i+1)|0,z=list[i];list[i]=list[j];list[j]=z}
+      for(i=0;i<list.length;i++){
+        var row=talePlace(id,list[i],roll);
+        if(row){taken[list[i].id]=1;T.b.push(row);break}
+      }
+    });
+    potPlace(T,0)
+  }
+  taleEye.owner=G;taleEye.top=Object.create(null);taleEye.rows=Object.create(null);taleEye.b=-1;taleEye.end=null;taleEye.tolls=[];
+  T.b.forEach(function(row){
+    taleEye.rows[row.b]=row;
+    // Closed in the middle of the last page: what was left beside it still waits.
+    if(row.gift===1)taleEye.end=row;
+    if(row.k>=0&&oid[row.k]>=0&&OB[oid[row.k]].t==="table")taleEye.top[row.k]=row.t;
+    else if(row.k>=0){row.q=[row.k%MW+.5,(row.k/MW|0)+.5,1.57];row.k=-1}
+  });
+  // Every other house keeps two small signs, laid out anew from the seed.
+  taleEye.signs=Object.create(null);
+  var hush=mulberry((G.seed^0x51c0de)>>>0);
+  BL.forEach(function(b){
+    if(b.ruin||b.burnt||b.id===G.home||b.type!=="house"||taleEye.rows[b.id])return;
+    var set=TALE_SIGNS[hush()*TALE_SIGNS.length|0],cells=taleCells(b),used=Object.create(null);
+    if(cells.length<4)return;
+    taleEye.signs[b.id]=set.map(function(s){return {m:s[0],p:taleSpot(b,cells,s[1],used,hush,!!s[2])}}).filter(function(s){return s.p})
+  });
+  nookPlace(T)
+}
+
+// ---- the pot of the one who goes ahead
+function potGap(){var d=MODES[G.mode]&&MODES[G.mode].days||40;return clamp(Math.round(d/9),1,4)}
+function potPlace(T,n){
+  var home=BL[G.home],hx=(home.x0+home.x1+1)/2,hy=(home.y0+home.y1+1)/2,roll=mulberry((G.seed^0x707+n*7919)>>>0);
+  var best=null,score=1e9,old=T.pot.old||(T.pot.old=[]);
+  taleHomes().forEach(function(b){
+    if(old.indexOf(b.id)>=0)return;
+    var o=OB.find(function(q){return q.b===b.id&&q.t==="oven"});
+    var row=T.b.find(function(r){return r.b===b.id}),d=hyp((b.x0+b.x1+1)/2-hx,(b.y0+b.y1+1)/2-hy);
+    // The last one is left in the house of the man who wrote down the names.
+    if(n<4&&row&&row.t==="dema")return;
+    var s=n===4?(row&&row.t==="dema"?-100:d):n?Math.abs(d-24-n*5)*.6+roll()*9+(o?0:7):d+(o?0:9);
+    if(s<score){score=s;best=[b,o]}
+  });
+  if(!best){T.pot.b=-1;return}
+  var cells=taleCells(best[0]),used=Object.create(null),b=best[0];old.push(b.id);
+  T.b.forEach(function(r){if(r.b===b.id)r.p.concat([r.q]).forEach(function(q){if(q)used[I(q[0]|0,q[1]|0)]=1})});
+  var p=taleSpot(b,cells,best[1]?"oven":"mid",used,roll,false);
+  if(!p){T.pot.b=-1;return}
+  T.pot.b=b.id;T.pot.x=p[0];T.pot.y=p[1];T.pot.a=p[2];T.pot.k=best[1]?I(best[1].x,best[1].y):-1;T.pot.seen=0
+}
+function potHot(){
+  var T=G&&G.ev.tales,p=T&&T.pot;
+  return p&&p.n<5&&p.b>=0&&G.T>=p.at&&!(BL[p.b]&&BL[p.b].burnt)?p:null
+}
+function taleWay(x0,y0,x,y){
+  return ["동","남동","남","남서","서","북서","북","북동"][Math.round((Math.atan2(y-y0,x-x0)+6.2832)/.7854)%8]+"쪽"
+}
+function potNote(){
+  var T=G.ev.tales,p=T.pot,v=TALE_POTS[Math.min(4,p.n)];
+  return p.gave&&v[2]||p.ate&&v[1]||v[0]
+}
+function potNear(){var p=potHot();return !!(p&&taleOn()&&bid[I(P.x|0,P.y|0)]===p.b&&lootReach(p.x,p.y,1.75))}
+function potOpen(){
+  if(!potNear()||P.act||P.sleep||G.over||P.grabT>0)return;
+  walkTarget=null;P.fa=Math.atan2(G.ev.tales.pot.y-P.y,G.ev.tales.pot.x-P.x);
+  var p=G.ev.tales.pot,food=potFood();
+  p.seen=2;foleyPlay("embers",p.x,p.y,.7,.95,"air",1);
+  layer("talePot",'<div class="tale-win pot"><button class="x" data-a="close" aria-label="닫기">'+ico("close")+'</button><div class="tale-page sheet">'+taleLines(potNote())+'</div>'+
+    '<div class="tale-foot"><button class="bt p" data-a="potEat">한 그릇 먹기</button>'+
+    (food?'<button class="bt" data-a="potGive">'+IT[food.id].n+' 넣어 두고 먹기</button>':'')+'<button class="bt" data-a="close">그대로 두기</button></div></div>')
+}
+// What one would put into a shared pot: plain, whole and not the last of it.
+function potFood(){
+  var order=["barley","lentil","flour","olives","dates","raisins","fishs","fish","figs","matzo","bread","cheese"],best=null;
+  order.some(function(id){best=P.inv.find(function(it){return it.id===id&&!spoiled(it)&&it.n!==0});return !!best});
+  return best
+}
+function potEat(give){
+  var T=G.ev.tales,p=T.pot,food=give&&potFood();
+  if(PANEL!=="talePot"||!potNear())return closePanel();
+  if(give&&!food)return;
+  closePanel();
+  startAct("국을 뜨는 중",2.2,function(){
+    if(G.over||!potNear())return;
+    if(give){food=potFood();if(!food)return;take1(food)}
+    var here=[p.x,p.y,p.a,p.b],n=p.n,x=p.x,y=p.y;
+    P.hun=Math.min(100,P.hun+46);P.thi=Math.min(100,P.thi+18);P.ene=Math.min(100,P.ene+10);P.fear=Math.max(0,P.fear-24);G.stats.eat++;
+    sfx("eat");p.ate++;if(give)p.gave++;
+    p.was=here;p.n=n+1;
+    journalLine(give?"아직 따뜻한 솥을 만났다. 한 그릇 먹고, 다음 사람 몫을 넣어 두었다.":"아직 따뜻한 솥을 만났다. 한 그릇을 비웠다.");
+    if(p.n<5){
+      potPlace(T,p.n);p.at=G.T+potGap()*DAYMIN;
+      taleSay(p.b<0?"배 속이 따뜻하다.":"솥 밑의 재에 화살표가 그려져 있다. "+taleWay(x,y,p.x,p.y)+"이다.",true)
+    }else{
+      p.b=-1;T.far=1;
+      trailGift(p.gave>=3?[["oil",3],["honey",1],["lentil",3]]:p.gave?[["oil",2],["lentil",2]]:[["oil",1]]);
+      journalLine("데마는 강을 건넜다. 밤에 등불을 들면 대답하겠다고 했다.");
+      taleSay(p.gave>=3?"솥 옆에 기름과 꿀이 놓여 있다. ‘이웃에게’라고 적혀 있다.":"솥 옆에 등잔 기름이 놓여 있다. 밤에 불을 들어 달라는 뜻이다.",true)
+    }
+    CTT=HUDT=0;saveGame()
+  },{snd:"rustle",si:.8,nz:1})
+}
+
+// ---- the shelf at home
+function nookPlace(T){
+  if(T.nook&&T.nook[3]===G.home)return;
+  var b=BL[G.home],best=null,score=-1;T.nook=null;
+  if(!b)return;
+  for(var y=b.y0+1;y<b.y1;y++)for(var x=b.x0+1;x<b.x1;x++)for(var i=1;i<4;i+=2){
+    var k=I(x,y),dx=i===1?-1:0,dy=i===3?-1:0,o=oid[k]>=0&&OB[oid[k]];
+    if(st[I(x+dx,y+dy)]!==WALL||st[k]&&st[k]!==FURN||o&&!["table","bed","jar","chest"].includes(o.t))continue;
+    var s=(o?o.t==="table"?4:1:3)+(isDoorish(st[I(x+dy,y+dx)])||isDoorish(st[I(x-dy,y-dx)])?-2:0)+hash2(x,y);
+    if(s>score){score=s;best=[Math.round((x+.5+dx*.39)*100)/100,Math.round((y+.5+dy*.39)*100)/100,Math.atan2(-dy,-dx),G.home]}
+  }
+  T.nook=best
+}
+function nookMesh(){
+  var T=G.ev.tales,mask=0;
+  TALE_KEEPS.forEach(function(id,i){if(T.keep[id]===2)mask|=1<<i});
+  return "tale:nook/"+mask+"/"+Math.min(40,G.ev.dawn&&G.ev.dawn.n||0)
+}
+function nookFill(){
+  var T=G.ev.tales,got=TALE_KEEPS.filter(function(id){return T.keep[id]===1});
+  if(!T.nook||!got.length)return false;
+  got.forEach(function(id){T.keep[id]=2});
+  var t=TALES[got[0]].traces.find(function(q){return q[5]});
+  taleSound("wood",T.nook[0],T.nook[1]);
+  taleSay(got.length>1?"가져온 것들을 선반에 나란히 올려 두었다.":t[2]+particle(t[2])+" 선반에 올려 두었다.",true);
+  if(TALE_KEEPS.every(function(id){return T.keep[id]===2}))journalLine("여덟 집의 물건이 선반에 모였다. 이 집은 이제 빈집이 아니다.");
+  P.fear=Math.max(0,P.fear-6*got.length);saveGame();return true
+}
+function particle(word){var c=word.charCodeAt(word.length-1)-0xac00;return c>=0&&c<11172&&c%28?"을":"를"}
+
+// ---- reading
+var taleView=null;
+function taleLines(text){
+  return text.split("\n").map(function(s,i){return s?'<p style="--i:'+i+'">'+escH(s)+'</p>':'<p class="gap"></p>'}).join("")
+}
+function taleRow(id){return G&&G.ev.tales&&G.ev.tales.b.find(function(r){return r.t===id})}
+function taleRecordAt(row){return row.k>=0?[row.k%MW+.5,(row.k/MW|0)+.5]:row.q}
+function taleReadNear(row){
+  var q=taleRecordAt(row);
+  return !!(q&&taleOn()&&bid[I(P.x|0,P.y|0)]===row.b&&lootReach(q[0],q[1],1.8))
+}
+function taleOpen(id,again){
+  var row=taleRow(id),def=TALES[id];if(!row||!def)return;
+  if(again?!row.r:!taleReadNear(row)||P.act||P.sleep||G.over||P.grabT>0)return;
+  if(!again){walkTarget=null;var q=taleRecordAt(row);P.fa=Math.atan2(q[1]-P.y,q[0]-P.x)}
+  taleView={id:id,i:0,again:!!again};taleTurn(0)
+}
+function taleTurn(step){
+  var v=taleView,def=v&&TALES[v.id];if(!def)return;
+  var n=def.pages.length,i=v.i+step;
+  if(i>=n){closePanel();if(v.again)taleBook();return}
+  v.i=Math.max(0,i);
+  var row=taleRow(v.id),last=v.i===n-1,gift="",text=def.pages[v.i];
+  taleSound(def.kind==="tablet"?"wood":def.kind==="sherd"?"stone":"paper",P.x,P.y);
+  taleBells(text);
+  if(last&&!row.r&&!v.again)taleDone(row,def);
+  if(last&&row.gift===1)gift='<small class="tale-gift">곁에 남겨 둔 것　'+districtGoods(def.gift)+'</small>';
+  layer("tale",'<div class="tale-win '+def.kind+'"><button class="x" data-a="close" aria-label="닫기">'+ico("close")+'</button>'+
+    '<button class="tale-page" data-a="taleNext" aria-label="다음 장"><small>'+def.book+'</small>'+taleLines(text)+'</button>'+gift+
+    '<div class="tale-foot"><button data-a="taleBack" aria-label="앞 장"'+(v.i?'':' disabled')+'>‹</button><i>'+def.pages.map(function(_,j){return '<u'+(j===v.i?' class="on"':'')+'></u>'}).join("")+'</i>'+
+    '<button data-a="taleNext" aria-label="'+(last?'덮기':'다음 장')+'">'+(last?'덮기':'›')+'</button></div></div>')
+}
+function taleDone(row,def){
+  row.r=day();row.gift=1;
+  journalLine(def.title+" · "+def.fact);
+  P.fear=Math.max(0,P.fear-(def.calm||8));addXP("faith",4);
+  G.ev.tales.dream.push(row.t);
+  taleEye.end=row;CTT=HUDT=0;saveGame()
+}
+// The page speaks of the bell, and for a moment it is heard again.
+function taleBells(text){
+  var n=/셋째 종/.test(text)?3:/둘째 종/.test(text)?2:/첫째 종|종이 울/.test(text)?1:0;
+  taleEye.tolls=[];
+  for(var i=0;i<n;i++)taleEye.tolls.push(performance.now()+500+i*1150)
+}
+/* What is known of that night, bell by bell. */
+function taleBook(){
+  if(!G||lesson||!G.ev.tales)return;
+  var T=G.ev.tales,read=T.b.filter(function(r){return r.r}),h='<div class="tale-book">';
+  TALE_BELLS.forEach(function(bell,i){
+    var rows=T.b.filter(function(r){return TALES[r.t].bell===i});
+    h+='<section><h4><b>'+bell[0]+'</b>'+bell[1]+'</h4>'+rows.map(function(r){
+      var d=TALES[r.t];
+      return r.r?'<button data-a="taleRead" data-k="'+r.t+'">'+d.fact+'</button>':r.in?'<span>'+(d.at==="house"?"어느 집":BNAME[d.at])+'에 읽지 않은 기록이 있다.</span>':'<i></i>'
+    }).join("")+'</section>'
+  });
+  var names=read.filter(function(r){return TALES[r.t].cross}).map(function(r){return TALES[r.t].cross});
+  if(names.length||T.far)h+='<section class="lamps"><h4>강 건너 등불</h4><p>'+T.b.filter(function(r){return TALES[r.t].cross}).map(function(r){return '<u class="'+(r.r?"on":"")+'">'+(r.r?TALES[r.t].cross:"")+'</u>'}).join("")+(T.far?'<u class="on">데마</u>':'')+'</p></section>';
+  var p=T.pot;
+  if(p.n&&p.n<5&&p.b>=0){
+    var left=Math.ceil((p.at-G.T)/DAYMIN),home=BL[G.home];
+    h+='<section><h4>따뜻한 솥</h4><span>'+(left>0?left+"일 뒤쯤 ":"지금 ")+"집 "+taleWay((home.x0+home.x1)/2,(home.y0+home.y1)/2,p.x,p.y)+'에서 연기가 '+(left>0?"오를 것이다.":"오른다.")+'</span></section>'
+  }
+  layer("tales",win("C","세 번의 종",read.length+" / "+T.b.length,h+'</div>','<button class="bt p" data-a="close">덮기</button>'))
+}
+function taleLink(){return !lesson&&G.ev.tales?'<button data-a="tales">세 번의 종</button>':""}
+
+// ---- hands and eyes
+function taleKeepTake(row,j){
+  var t=TALES[row.t].traces[j],p=row.p[j];
+  if(!p||row.s&(1<<j)||P.act||P.sleep||G.over||P.grabT>0||!lootReach(p[0],p[1],1.6))return;
+  walkTarget=null;P.fa=Math.atan2(p[1]-P.y,p[0]-P.x);
+  startAct(t[2]+particle(t[2])+" 집어 드는 중",1.1,function(){
+    if(G.over||!lootReach(p[0],p[1],1.7)||row.s&(1<<j))return;
+    row.s|=1<<j;G.ev.tales.keep[row.t]=1;taleSound(t[4],p[0],p[1]);taleSay(t[3],true);journalLine(t[2]+particle(t[2])+" 챙겼다. "+t[3]);CTT=0;saveGame()
+  },{snd:"rustle",si:.6,nz:1})
+}
+function taleContext(C){
+  if(!taleOn()||P.sleep||P.act||G.over)return;
+  var b=bid[I(P.x|0,P.y|0)];if(b<0)return;
+  if(potNear())C.push({sc:-1.75,a:[{cell:I(G.ev.tales.pot.x|0,G.ev.tales.pot.y|0),lb:"따뜻한 솥",ic:"♨",fn:potOpen}]});
+  var row=taleEye.rows&&taleEye.rows[b];if(!row)return;
+  if(taleReadNear(row)){
+    var q=taleRecordAt(row);
+    C.push({sc:row.r?1.4:-1.72,a:[{cell:I(q[0]|0,q[1]|0),lb:TALES[row.t].book+(row.r?" 다시 읽기":" 읽기"),ic:"✎",fn:function(){taleOpen(row.t)}}]})
+  }
+  TALES[row.t].traces.forEach(function(t,j){
+    var p=row.p[j];
+    if(t[5]&&p&&!(row.s&(1<<j))&&lootReach(p[0],p[1],1.5))C.push({sc:-1.68,a:[{cell:I(p[0]|0,p[1]|0),lb:t[2]+" 챙기기",ic:"✧",fn:function(){taleKeepTake(row,j)}}]})
+  })
+}
+function taleTap(x,y,walk){
+  if(!taleOn()||P.act||P.sleep||G.over)return false;
+  function hit(q,up,r){return q&&VIS[I(q[0]|0,q[1]|0)]===VST&&hyp(sx(q[0],q[1])-x,sy(q[0],q[1])-up*Z-y)<=Math.max(13,r*Z)}
+  var p=potHot();
+  if(p&&hit([p.x,p.y],5,10)){if(potNear())potOpen();else if(walk)walk(p.x,p.y);return true}
+  var row=taleEye.rows&&taleEye.rows[bid[I(P.x|0,P.y|0)]];if(!row)return false;
+  var q=taleRecordAt(row);
+  if(hit(q,14,10)){if(taleReadNear(row))taleOpen(row.t);else if(walk)walk(q[0],q[1]);return true}
+  return TALES[row.t].traces.some(function(t,j){
+    var s=row.p[j];
+    if(!t[5]||row.s&(1<<j)||!hit(s,3,8))return false;
+    if(lootReach(s[0],s[1],1.5))taleKeepTake(row,j);else if(walk)walk(s[0],s[1]);return true
+  })
+}
+function taleTick(dt){
+  if(!taleOn())return;
+  if(taleEye.owner!==G)taleStart();
+  var now=performance.now(),e=taleEye,T=G.ev.tales;
+  while(e.tolls.length&&now>e.tolls[0]){e.tolls.shift();sfx("bell",.22)}
+  if((e.t-=dt)>0)return;e.t=.2;
+  if(P.sleep||G.over)return;
+  var b=bid[I(P.x|0,P.y|0)],busy=now<e.line||P.act||PANEL;
+  if(b!==e.b){e.b=b;e.inside=now;e.near=""}
+  // The last words of a record come after it is laid down.
+  if(e.end&&!PANEL){var end=e.end;e.end=null;taleSay(TALES[end.t].end,true);if(end.gift===1){end.gift=2;trailGift(TALES[end.t].gift)}return}
+  var p=potHot();
+  if(p){
+    var d=hyp(p.x-P.x,p.y-P.y),o=p.k>=0&&oid[p.k]>=0&&OB[oid[p.k]];
+    if(d<13&&o&&o.t==="oven"&&provisionFuel(o)<30)ignitionSet(o,90);
+    if(b===p.b&&d<7)foleyPlay("embers",p.x,p.y,.34,.9,"pot",2.6);
+    if(!busy&&!dangerNear()){
+      if(b===p.b&&p.seen<2){p.seen=2;taleSay(p.n?"또 그 냄새다. 솥이 아직 끓고 있다.":"솥이 끓고 있다. 방금까지 누가 있었다.",true);return}
+      if(b<0&&!p.seen&&d<15&&d>4&&(BL[p.b]&&smokeSeen(p))){p.seen=1;taleSay(taleWay(P.x,P.y,p.x,p.y)+" 지붕에서 연기가 오른다. 빈집일 텐데.",true);return}
+    }
+  }
+  if(b<0||busy||dangerNear()||now-e.inside<900)return;
+  if(b===G.home){nookFill();return}
+  var row=e.rows[b];
+  if(row&&!row.in){row.in=1;taleSay(TALES[row.t].enter);taleSound(TALES[row.t].traces[0][4],P.x+.6,P.y-.6);return}
+  // Stand by a thing for a moment and it tells its part.
+  var found=null;
+  if(row)TALES[row.t].traces.some(function(t,j){
+    var q=row.p[j];if(t[5]||!q||row.s&(1<<j)||hyp(q[0]-P.x,q[1]-P.y)>1.15||!lootReach(q[0],q[1],1.3))return false;
+    found={key:row.t+j,go:function(){row.s|=1<<j;taleSay(t[3]);taleSound(t[4],q[0],q[1])}};return true
+  });
+  else(e.signs[b]||[]).some(function(s){
+    if(hyp(s.p[0]-P.x,s.p[1]-P.y)>1.1)return false;
+    var lines=(TALE_SIGN_LINES[s.m]||[]).filter(function(l){return T.said.indexOf(l)<0});
+    if(!lines.length)return false;
+    found={key:b+s.m,go:function(){T.said.push(lines[0]);taleSay(lines[0])}};return true
+  });
+  if(!found){e.near="";return}
+  if(e.near!==found.key){e.near=found.key;e.since=now;return}
+  if(now-e.since>420){e.near="";found.go()}
+}
+function smokeSeen(p){
+  if(fpActive()){var q=fpProject(p.x,p.y,3);return !!q&&q.x>0&&q.x<CW&&q.d<22}
+  var x=sx(p.x,p.y),y=sy(p.x,p.y)-40*Z;return x>0&&x<CW&&y>0&&y<CH
+}
+
+// ---- drawing
+function taleParts(fn,far){
+  if(!taleOn()||!taleEye.rows)return;
+  var T=G.ev.tales,b,i;
+  function near(x,y){return Math.abs(x-P.x)<far&&Math.abs(y-P.y)<far}
+  for(b in taleEye.rows){
+    var row=taleEye.rows[b],def=TALES[row.t],B=BL[b];
+    if(B.burnt||!near((B.x0+B.x1)/2,(B.y0+B.y1)/2))continue;
+    if(row.q)fn(def.at==="tower"||row.k<0&&!st[I(row.q[0]|0,row.q[1]|0)]?"tale:stand/"+def.kind:"tale:record/"+def.kind,row.q[0],row.q[1],row.q[2],row.r?0:1,+b,0);
+    for(i=0;i<def.traces.length;i++){
+      var t=def.traces[i],p=row.p[i];
+      if(p&&!(t[5]&&row.s&(1<<i)))fn("tale:"+t[0],p[0],p[1],p[2],t[5]?2:0,+b,t[6])
+    }
+  }
+  for(b in taleEye.signs){
+    B=BL[b];if(B.burnt||!near((B.x0+B.x1)/2,(B.y0+B.y1)/2))continue;
+    taleEye.signs[b].forEach(function(s){fn("tale:"+s.m,s.p[0],s.p[1],s.p[2],0,+b,1)})
+  }
+  var pot=potHot(),was=T.pot.was;
+  if(pot&&near(pot.x,pot.y))fn("tale:fire",pot.x,pot.y,pot.a,3,pot.b,0);
+  if(was&&near(was[0],was[1]))fn("tale:fire",was[0],was[1],was[2],0,was[3],0);
+  if(T.nook&&T.nook[3]===G.home&&near(T.nook[0],T.nook[1]))fn(nookMesh(),T.nook[0],T.nook[1],T.nook[2],0,G.home,0)
+}
+var TALE_CUES=["","#ffe39a","#ffe39a","#ffc27a"];
+function taleCollect(dl){
+  taleParts(function(id,x,y,a,cue,b,flat){
+    var k=I(x|0,y|0);
+    if(!seen[k]||roofOpacity[b]>.45)return;
+    dl.push(x+y-(flat?.42:id.slice(5,9)==="nook"?.3:.06),22,{id:id,x:x,y:y,a:a,cue:cue,k:k})
+  },26);
+  var p=potHot();
+  if(p&&!lesson&&bid[I(P.x|0,P.y|0)]===p.b)dl.push(p.x+p.y+.2,22,{smoke:p})
+}
+// From outside, a tall column over the roof, above the dark so that it can be
+// noticed from the street. Smoke is a sign to look for, not a hidden thing.
+function taleColumn(){
+  if(!taleOn())return;
+  var p=potHot(),b=bid[I(P.x|0,P.y|0)];
+  if(!p||b>=0||Math.abs(p.x-P.x)>34||Math.abs(p.y-P.y)>34)return;
+  taleSmoke(sx(p.x,p.y),sy(p.x,p.y)-(roofOpacity[p.b]>.45?46:30)*Z,Z,true)
+}
+function taleDraw(p){
+  if(p.smoke)return taleSmoke(sx(p.smoke.x,p.smoke.y),sy(p.smoke.x,p.smoke.y)-13*Z,Z,false);
+  var x=sx(p.x,p.y),y=sy(p.x,p.y);
+  if(x<-40*Z||x>CW+40*Z||y<-10*Z||y>CH+50*Z)return;
+  fpFurniture.isoThing(p.id,x,y,p.a,VIS[p.k]===VST?1:.42,p.cue===3,/^tale:(nook|stand|record)/.test(p.id)?1:1.28);
+  if(p.cue&&VIS[p.k]===VST&&p.cue<3)propGlint(x,y-(p.cue===1?p.id.slice(5,10)==="stand"?30:8:9)*Z,TM*3+p.k,p.cue===1)
+}
+// Soft smoke: a low curl over the pot, a tall leaning column over the roof.
+var talePuff=null;
+function taleSmoke(x,y,z,high){
+  if(x<-90*z||x>CW+90*z||y<-30*z||y>CH+130*z)return;
+  if(!talePuff){
+    talePuff=[["#fbf5ea","#d9cfc0"],["#b4bccf","#7f88a4"]].map(function(c){
+      var q=document.createElement("canvas");q.width=q.height=64;var g=q.getContext("2d"),r=g.createRadialGradient(28,24,2,32,32,31);
+      r.addColorStop(0,c[0]);r.addColorStop(.5,c[1]+"b8");r.addColorStop(1,c[1]+"00");g.fillStyle=r;g.fillRect(0,0,64,64);return q
+    })
+  }
+  var still=!!(stillView&&stillView.matches),n=high?11:4,rise=high?104:24,img=talePuff[nightK()>.5?1:0];
+  cx.save();
+  for(var i=0;i<n;i++){
+    var u=still?(i+.5)/n:(TM*(high?.075:.24)+i/n)%1,r=(high?6+u*19:2.4+u*5)*z;
+    var sway=(Math.sin(u*5.2+i*2.1+TM*.3)*(1.5+u*6)+(high?u*u*30:0))*z;
+    cx.globalAlpha=(high?.7:.42)*Math.min(1,u*7)*Math.pow(1-u,.7);
+    cx.drawImage(img,x+sway-r,y-u*rise*z-r*.8,r*2,r*1.6)
+  }
+  cx.restore()
+}
+function taleProps(add){
+  taleParts(function(id,x,y,a,cue,b,flat){
+    if((x-fpX)**2+(y-fpY)**2<.05)return;
+    var o=add({x:x,y:y},id,id.slice(5,9)==="nook"?.62:.5,cue===3?"":TALE_CUES[cue],cue===3,a,id.slice(5,9)==="nook"||cue===3?null:1.12);
+    if(o&&cue===3)o.glow=[0,0,.16]
+  },13)
+}
+// First person: a glint over the record on a table, and the smoke outside.
+function taleCues(){
+  if(!taleOn()||!taleEye.rows)return;
+  var row=taleEye.rows[bid[I(P.x|0,P.y|0)]];
+  if(row&&!row.r&&row.k>=0){
+    var q=fpProject(row.k%MW+.5,(row.k/MW|0)+.5,.98);
+    if(q&&q.x>0&&q.x<CW&&q.y>0&&q.y<CH&&fpDepth[q.x|0]>q.d){
+      var r=clamp(q.scale*.05,2.6,6);
+      cx.save();cx.beginPath();cx.moveTo(q.x,q.y-r*1.5);cx.lineTo(q.x+r*.43,q.y);cx.lineTo(q.x,q.y+r*1.5);cx.lineTo(q.x-r*.43,q.y);cx.closePath();
+      cx.lineWidth=1.6;cx.strokeStyle="#372f24";cx.stroke();cx.fillStyle="#ffe39a";cx.fill();cx.restore()
+    }
+  }
+  var p=potHot();if(!p)return;
+  var inside=bid[I(P.x|0,P.y|0)]===p.b,d=hyp(p.x-P.x,p.y-P.y);
+  if(d>30)return;
+  var s=fpProject(p.x,p.y,inside?.5:2.9);
+  if(!s||s.x<-80||s.x>CW+80)return;
+  if(inside&&(s.x<0||s.x>=CW||fpDepth[s.x|0]<s.d-.2))return;
+  if(!inside&&bid[I(P.x|0,P.y|0)]>=0)return;
+  taleSmoke(s.x,s.y,s.scale/(inside?40:25),!inside)
+}
+
+// ---- the night: a dream, and the lamps that have names now
+function taleDream(){
+  var T=G&&G.ev.tales;if(!T||!T.dream.length)return "";
+  var id=T.dream.shift();return '<p class="tale-dream">'+escH(TALES[id].dream)+'</p>'
+}
+function taleFar(d,n){
+  var T=G&&G.ev.tales;if(!T||lesson)return "";
+  var own=T.far&&d%2===0?" 그 곁의 작은 불 하나는 데마의 것이다.":"";
+  if(own||!n)return own;
+  var names=T.b.filter(function(r){return r.r&&TALES[r.t].cross}).slice(0,n);
+  return names.length?" 하나는 "+TALES[names[d%names.length].t].cross+".":""
+}
+function taleEcho(){
+  var T=G&&G.ev.tales;if(!T)return "";
+  var read=T.b.filter(function(r){return r.r});if(!read.length)return "";
+  return '<p class="night-echo">'+(read.length===T.b.length?"세 번의 종이 울린 밤, 이 성읍에 살던 사람들의 이름을 이제 모두 안다.":
+    T.far?"강 건너에서 누군가 등불을 들었다. 솥을 두고 간 사람이었다.":"‘"+TALES[read[read.length-1].t].title+"’. 빈집에서 읽은 글이 아직 마음에 남아 있다.")+'</p>'
 }
 
 window.__sv={get G(){return G},get P(){return P},get EN(){return EN},get OB(){return OB},get BL(){return BL},get st(){return st},get fl(){return fl},I:I,newGame:beginJourney,attack:attack,give:give,findCtx:findCtx,get CTX(){return CTX},saveGame:saveGame,IN:IN,update:update,get STATE(){return STATE},onHour:onHour,spawnE:spawnE,openBag:openBag,openCraft:openCraft,openPray:openPray,openMap:openMap,openMenu:openMenu,openLoot:openLoot,computeVis:computeVis,get GI(){return GI},draw:draw,closePanel:closePanel,readVerse:readVerse,equipIt:equipIt,die:die,ending:ending,trySleep:trySleep,hud:hud,get FX(){return FX},get lck(){return lck},spawnForage:spawnForage,igniteNear:igniteNear,quake:quake,rollEvents:rollEvents,PF:PF,ecost:ecost,stepField:stepField,updPF:updPF,get bid(){return bid},get shp(){return shp},get bhp(){return bhp},RC:RC,craft:craft,canCraft:canCraft,useIt:itAct,journeyPath:journeyPath,journeyHUD:journeyHUD,findCtxAll:function(){findCtx();return CTX},get TICK(){return 0},doAct:function(){if(P.act){P.act.t=P.act.d}},VS:VS,IT:IT,harpAct:harpAct,prayAct:prayAct,onHourAll:onHour,mkObj:mkObj,showModes:showModes};

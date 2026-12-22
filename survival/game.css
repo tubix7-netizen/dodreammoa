@@ -3143,3 +3143,60 @@ body.svon nav{display:none}
   #sv #svMood.rise .m-rise,#sv #svMood.relief .m-rise{animation-name:sv-relief}
   #sv #svMood.blow::after{display:none}
 }
+
+/* 세 번의 종: a thought at the foot of the picture, and the pages people left. */
+#sv #svTale{
+  position:absolute;z-index:5;pointer-events:none;left:50%;bottom:calc(var(--sb) + 25%);transform:translateX(-50%);
+  width:max-content;max-width:min(86%,640px);padding:.2em 2.2em;box-sizing:border-box;opacity:0;text-align:center;text-wrap:balance;
+  color:#ffedc9;font:500 clamp(15px,1.9cqw,20px)/1.6 "Noto Serif KR","Batang",serif;word-break:keep-all;
+  background:radial-gradient(closest-side,#080c0eb0,#080c0e00);text-shadow:0 1px 2px #000,0 0 5px #000,0 0 9px #000
+}
+#sv #svTale.on{animation:sv-tale 4.4s ease both}#sv #svTale.on.long{animation-duration:6.4s}
+@keyframes sv-tale{0%,100%{opacity:0}10%,80%{opacity:1}}
+#sv #svpan .tale-win{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;min-width:min(82%,390px);max-width:min(90%,640px);max-height:96%;display:flex;flex-direction:column;align-items:center;gap:12px;
+  font-family:"Noto Serif KR","Batang",serif;word-break:keep-all
+}
+#sv .tale-win .x{position:absolute;right:-4px;top:-4px;z-index:2;width:40px;height:40px;border-radius:50%;background:#14191cf0;border:1px solid #a8977566;color:#f2e4c6;display:grid;place-items:center}
+#sv .tale-win .x svg{width:18px;height:18px}
+#sv:has(#svpan.on .tale-win) .cxb{visibility:hidden}
+#sv .tale-page{
+  display:block;width:100%;min-height:min(270px,50cqh);box-sizing:border-box;padding:32px 44px 30px;margin:0;border:0;text-align:left;overflow:auto;cursor:pointer;
+  font:500 clamp(18px,2.7cqw,24px)/1.85 "Noto Serif KR","Batang",serif;word-break:keep-all;color:#3c2716
+}
+#sv .tale-page small{display:block;margin-bottom:12px;font:500 13px/1.4 "Noto Serif KR","Batang",serif;opacity:.62;letter-spacing:.06em}
+#sv .tale-page p{margin:0;animation:sv-ink .7s ease both;animation-delay:calc(var(--i)*.34s + .1s)}#sv .tale-page p.gap{height:.8em}
+@keyframes sv-ink{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+/* 밀랍 판 */
+#sv .tablet .tale-page{color:#e9d8ae;border:15px solid #7a4a2b;border-radius:9px;background:radial-gradient(120% 90% at 30% 15%,#463c35,#2b2420);
+  border-image:linear-gradient(135deg,#9a6238,#6a3f24 45%,#8a5531 60%,#573019) 15;box-shadow:inset 0 3px 16px #000b,0 14px 40px #000a;text-shadow:0 1px 0 #0009}
+/* 두루마리 */
+#sv .roll .tale-page,#sv .tale-page.sheet{background:repeating-linear-gradient(0deg,#0000 0 5px,#9c74381a 5px 6px),repeating-linear-gradient(90deg,#0000 0 7px,#9c743812 7px 8px),linear-gradient(100deg,#e2cb95,#f0dfb3 30%,#ecd8a8 70%,#d6bb82);
+  border-radius:3px;box-shadow:inset 0 13px 14px -11px #6b451d99,inset 0 -13px 14px -11px #6b451d99,0 14px 40px #000a}
+/* 질그릇 조각 */
+#sv .sherd .tale-page{padding:46px 48px 44px;color:#2c1a10;background:radial-gradient(130% 120% at 25% 10%,#dc9a68,#c17a4a 60%,#a4603a);clip-path:polygon(4% 9%,21% 2%,47% 5%,72% 0,95% 8%,100% 35%,96% 63%,99% 88%,78% 97%,52% 94%,29% 100%,6% 93%,0 66%,3% 38%)}
+/* 타다 만 종이 */
+#sv .burnt .tale-page{padding:44px 44px 46px;background:radial-gradient(70% 62% at 47% 46%,#e6cd97 62%,#a77a42 82%,#3b2412 96%,#120b07);clip-path:polygon(3% 5%,14% 1%,31% 5%,46% 0,63% 4%,82% 1%,97% 7%,94% 24%,100% 41%,95% 58%,99% 77%,91% 95%,74% 91%,58% 99%,41% 93%,22% 100%,8% 94%,4% 78%,0 60%,5% 42%,1% 23%)}
+#sv .tale-gift{color:#ffe3a6;font:500 14px/1.5 "Noto Serif KR","Batang",serif;text-align:center;text-shadow:0 1px 3px #000}
+#sv .tale-foot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#sv .tale-foot>button:not(.bt){min-width:58px;height:42px;padding:0 14px;border-radius:21px;border:1px solid #c9b48766;background:#171d20ee;color:#f6e6c2;font:600 16px/1 "Noto Serif KR","Batang",serif}
+#sv .tale-foot>button:disabled{opacity:.28}
+#sv .tale-foot i{display:flex;gap:7px;padding:0 6px}#sv .tale-foot u{width:6px;height:6px;border-radius:50%;background:#e6d5ab55}#sv .tale-foot u.on{background:#ffe0a0}
+#sv .tale-win.pot .tale-page{cursor:default;min-height:0}
+#sv .tale-book{max-width:620px;margin:auto;padding:4px 16px 14px;color:#dcd6c4;font:14px/1.6 system-ui;word-break:keep-all}
+#sv .tale-book section{padding:12px 0 14px;border-top:1px solid #cdbb942e}#sv .tale-book section:first-child{border-top:0}
+#sv .tale-book h4{margin:0 0 8px;color:#bfae88;font:500 14px/1.4 var(--serif)}#sv .tale-book h4 b{margin-right:.7em;color:#f0d8a4;font-weight:600;font-size:17px}
+#sv .tale-book section>button{display:block;width:100%;margin:0 0 5px;padding:8px 12px;text-align:left;border:0;border-left:2px solid #d8b56c;background:#ab915d17;color:#f1e4c6;font:500 14px/1.5 var(--serif);word-break:keep-all}
+#sv .tale-book section>button:hover{background:#ab915d30}
+#sv .tale-book section>span{display:block;margin:0 0 5px;padding:6px 12px;border-left:2px dashed #cdbb9455;color:#b9bdb2;font-size:13px}
+#sv .tale-book section>i{display:inline-block;width:26px;height:2px;margin:9px 8px 4px 12px;background:#cdbb9433}
+#sv .tale-book .lamps p{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:2px 12px}
+#sv .tale-book .lamps u{display:flex;align-items:center;gap:8px;text-decoration:none;font:500 13px/1.4 var(--serif);color:#f3dfb4}
+#sv .tale-book .lamps u::before{content:"";width:7px;height:7px;border-radius:50%;background:#4b5668}#sv .tale-book .lamps u.on::before{background:#ffd98c;box-shadow:0 0 5px 2px #ffbf5e,0 0 14px 5px #ff9d3a70}
+#sv #svsleep .tale-dream{max-width:min(86%,560px);margin:1.6em auto;color:#d9cfe8;font:500 clamp(16px,2.2cqw,22px)/1.8 "Noto Serif KR","Batang",serif;word-break:keep-all;text-align:center;text-wrap:balance;animation:sv-ink 3.2s 1.2s ease both}
+@media(max-height:460px){
+  #sv #svpan .tale-win{gap:7px}#sv .tale-page{min-height:0;padding:20px 40px 18px;line-height:1.7;font-size:clamp(17px,2.45cqw,21px)}
+  #sv .sherd .tale-page,#sv .burnt .tale-page{padding:30px 56px 30px}#sv .tablet .tale-page{border-width:9px}#sv .tale-page small{margin-bottom:5px}
+  #sv #svTale{bottom:calc(var(--sb) + 25%);font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){#sv .tale-page p,#sv #svsleep .tale-dream{animation:none}#sv #svTale.on{animation-timing-function:steps(1,end)}}
