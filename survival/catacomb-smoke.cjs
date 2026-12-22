@@ -107,6 +107,10 @@ function tests(){
   saveGame();const enough=hasSave();
   while(catacombState().water>0)done('fill');
   assert(!catacombReady(catacombState()));reload(enough);
+  // Even a full cellar has to last until seven tenths of the journey.
+  visit(1);press('stay');assert.equal(PANEL,'catacomb');assert.match(catacombStatus(),/29일째 아침 8시부터/);
+  survivalFinal('catacomb','');assert(!G.over);
+  G.T=28*DAYMIN+T0;saveGame();reload();
   visit(1);press('stay');assert.equal(PANEL,'catacombEnd');assert.match(html,/결말/);
   closePanel();assert(!G.over);saveGame();reload();
   press('stay');press('confirm');

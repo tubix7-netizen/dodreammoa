@@ -248,10 +248,10 @@ console.log('all combat checks passed');
   goEndless();assert.equal(G.mode,"inf");assert(!G.over);
   assert(watch.length&&watch.every(e=>EN.includes(e)));
   beginJourney("inf",123);assert.equal(G.mode,"inf");moveToTile(harbourSpot());
-  // The wharf is empty until the ship comes in half way through the journey.
-  assert(!shipIn()&&sailDay()===14);codexBoard();assert.notEqual(PANEL,"embark");
+  // The wharf is empty until seven tenths of the journey have been lived through.
+  assert(!shipIn()&&sailDay()===29);codexBoard();assert.notEqual(PANEL,"embark");
   PANEL="embark";codexCastOff();assert(!P.act&&!codexState().result&&!G.over);
-  G.T=(sailDay()-1)*DAYMIN+8*60;assert(shipIn()&&day()===14);
+  G.T=(sailDay()-1)*DAYMIN+8*60;assert(shipIn()&&day()===29);
   PANEL="embark";codexCastOff();assert(!P.act&&!G.over);
   G.ev.voyage.sites.forEach((p,i)=>{moveToTile(p);voyageFind(i);finishTask()});
   give("matzo",2);give("bottle",1,{c:2});moveToTile(harbourSpot());
@@ -2020,7 +2020,7 @@ console.log('all combat checks passed');
     assert.equal(h.rows.length,pre);assert.equal(snap.rows.at(-1)[2],25);
     for(let j=0;j<2000;j++){G.T++;routeRemember(7)}
     assert(h.trimmed&&h.rows.length<=1800);
-    G.T=Math.max(G.T,(sailDay()-1)*DAYMIN+360);
+    G.T=Math.max(G.T,(sailDay()-1)*DAYMIN+T0);
     moveToTile(harbourSpot());G.ev.voyage.found=3;give("ration",2);give("skin",1,{c:3});
     setRec({});ending("escape");ending("escape");
     let r=getRec();assert(routeValid(r.trip));assert.equal(r.trip.end,"escape");

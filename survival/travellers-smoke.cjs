@@ -57,7 +57,10 @@ function tests(){
     G.T=DAYMIN+361;settlersTick(.05,DAYMIN);
     assert(m.ate);assert.equal(m.trust,67);
     m=resume();assert.equal(m.trust,67);assert.equal(G.ev.camp.meals,0);
-    move(m);missionOpen();assert.match(html,/둘이 떠나기/);
+    // A ready pair still waits for the last third of the journey.
+    move(m);missionOpen();assert.match(missionStatus(),/아침 8시부터/);
+    press('pilgrim','leave');assert(!G.over);G.T=(sailDay()-1)*DAYMIN+T0;
+    missionOpen();assert.match(html,/둘이 떠나기/);
     // A delayed tap after combat or after leaving the house cannot end a run.
     P.bleed=1;press('pilgrim','leave');P.bleed=0;assert(!G.over);
     move({x:48.5,y:48.5});press('pilgrim','leave');assert(!G.over);

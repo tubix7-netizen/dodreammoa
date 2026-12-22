@@ -46,7 +46,7 @@ function browser(){
     save:saveGame,die,slotRead,
     equip(){P.eq.main=give('staff');P.awake=147;P.hun=54;G.ev.camp.crew[0].trust=68;G.T+=45},
     descend(){caveEnter(false);assert(inCave());saveGame()},
-    finish(){survivalFinal('mission','아비야')}
+    finish(){survivalFinal('mission','아비야');assert(!codexState().result);G.T=(sailDay()-1)*DAYMIN+T0;survivalFinal('mission','아비야')}
   }
 }
 const script=new vm.Script(source.replace(/\}\)\(\);\s*$/,'window.tab=('+browser.toString()+')();\n})();'));

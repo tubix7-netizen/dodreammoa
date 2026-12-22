@@ -78,9 +78,9 @@ function tests(){
   assert(inCave());assert.deepEqual(G.ev.voyage,original);
   assert(!codexDestination('seal0'));voyageFind(0);assert(!P.act);caveLeave();
 
-  for(const [mode,arrival] of [['d7',4],['inf',14],['d40',20]]){
+  for(const [mode,arrival] of [['d7',6],['inf',29],['d40',29]]){
     fresh(511,mode);assert.equal(sailDay(),arrival);
-    at(harbourSpot());G.T=(arrival-1)*DAYMIN+359;
+    at(harbourSpot());G.T=(arrival-1)*DAYMIN+T0-1;
     assert(!shipIn());codexBoard();assert(!PANEL);
     PANEL='embark';codexCastOff();assert(!P.act&&!PANEL);
     G.T++;assert(shipIn());codexBoard();assert.equal(PANEL,'embark');
