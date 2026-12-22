@@ -259,9 +259,9 @@
  function create(o){
    const map=o.map,wrap=o.wrap;
    const el=document.createElement('div');el.id='hero';el.setAttribute('aria-hidden','true');
-   el.innerHTML='<i class="shadow"></i><i class="spr"></i><i class="drm" hidden></i>';
+   el.innerHTML='<i class="shadow"></i><i class="spr"></i><i class="drm" hidden></i><i class="mal" hidden><b></b></i>';
    map.append(el);
-   const spr=el.querySelector('.spr'),drm=el.querySelector('.drm');
+   const spr=el.querySelector('.spr'),drm=el.querySelector('.drm'),mal=el.querySelector('.mal');
    const mark=document.createElement('i');mark.className='heroMark';map.append(mark);
    const arrow=document.createElement('i');arrow.className='heroArrow';arrow.hidden=true;el.append(arrow);
    const wave=document.createElement('i');wave.className='heroWave';wave.setAttribute('aria-hidden','true');wave.style.width=REACH+'%';map.append(wave);
@@ -277,6 +277,8 @@
    let drumming=false,strokeT=0,half=0,strokes=0,lastStroke=0,lastOwn=-LOST,solo=null;
    // Another character's trick while it lasts: {t, move, timers}.
    let trick=null;
+   // The mallet of a building site: nobody walks in the middle of a stroke.
+   let busy=0,putAway=0;
 
    // ------------------------------------------------------------ drawing
    let drawnX,drawnY,drawnFace,drawnCell,drawnSheet,facades=[];
@@ -403,7 +405,7 @@
      // Nobody walks while doing their own thing. Between two strokes, and out
      // of Dream's own happy tune, the stick puts the drum away first.
      if(drumming&&pad&&Math.hypot(pad.vx,pad.vy)>.12&&(solo||now-lastStroke>HOLD))drum(false);
-     if(!o.frozen()&&!drumming&&!trick){
+     if(!o.frozen()&&!drumming&&!trick&&now>busy){
        if(escape){
          const f=Math.min(1,dt*SPEED/Math.max(1e-8,dist({x,y},escape)));
          x+=(escape.x-x)*f;y+=(escape.y-y)*f;
@@ -542,6 +544,19 @@
      el.append(n);setTimeout(()=>n.remove(),1000);
      ring();o.beat?.(own?strokes:0,own);wake();
    }
+   // One stroke of the mallet towards the wall: raised, brought down, a nod.
+   function hammer(dir){
+     if(!o.visible()||o.frozen())return;
+     drum(false);endTrick();pose=null;
+     face=dir;busy=performance.now()+215;idleT=0;row=ROW.e;frame(row,0);draw();
+     mal.style.setProperty('--mside',dir);mal.hidden=false;clearTimeout(putAway);putAway=setTimeout(()=>mal.hidden=true,620);
+     if(!calm.matches&&mal.animate){
+       const opt={duration:235,easing:'cubic-bezier(.4,0,.3,1)'};
+       mal.firstChild.animate([{rotate:'-12deg'},{rotate:'-62deg',offset:.28},{rotate:'46deg',offset:.5},{rotate:'30deg',offset:.7},{rotate:'-12deg'}],opt);
+       spr.animate([{rotate:'0deg',translate:'0 0'},{rotate:-7*dir+'deg',translate:'0 -3%',offset:.28},{rotate:9*dir+'deg',translate:2*dir+'% 2%',offset:.5},{rotate:'0deg',translate:'0 0'}],opt);
+     }
+     wake();
+   }
    // What the others do instead of drumming (cast.js has the list). It can be
    // started again once it is nearly over. The walk waits until it is done.
    function act(own=true){
@@ -677,7 +692,7 @@
 
    placeAt(x,y);wear(o.skin?.());
    return {wear,act,get who(){return skin.id},get acting(){return trick?(performance.now()-trick.t)/skin.act.ms:0},get skin(){return skin},
-     centre,refresh,settle,cancelInput,guide,hello,cheer,hop,heart,placeAt,drum,stroke,rejoice,say,reach:REACH,get aim(){return aim&&{x:aim.x,y:aim.y,turn:parseFloat(arrow.style.getPropertyValue('--turn'))||0}},get drumming(){return drumming},get x(){return x},get y(){return y}};
+     centre,refresh,settle,cancelInput,guide,hello,cheer,hop,heart,placeAt,drum,stroke,hammer,rejoice,say,reach:REACH,get aim(){return aim&&{x:aim.x,y:aim.y,turn:parseFloat(arrow.style.getPropertyValue('--turn'))||0}},get drumming(){return drumming},get x(){return x},get y(){return y}};
  }
  globalThis.HavenHero={
    create,

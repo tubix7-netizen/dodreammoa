@@ -11,7 +11,8 @@
 // bridge with the army at 0 and the gate just behind it.
 // Five lands of ten battles, each with its own weather and its own chief. The
 // chief stands on the bridge and fights: what he is about to hit glows red
-// first. Between the waves Dream picks one of three lucky cards.
+// first. Halfway through Dream picks one of three lucky cards, and once more
+// before a chief comes.
 // The record is kept under the key "road" (the first name of this game).
 globalThis.PlayGuard=(()=>{
  'use strict';
@@ -68,7 +69,7 @@ globalThis.PlayGuard=(()=>{
  // `par` follows it slowly, so a lucky door is felt for a while, and so is a
  // bad one.
  function dealer(m,level,dice){
-   const hard=Math.min(1,(level-1)/44),f=(level<4?2.3:3)+hard*2.5,late=(level<4?3.8:4.7)+hard*3.3,waves=m.waves,P=m.plan;let gifts=0,odd=2;
+   const hard=Math.min(1,(level-1)/44),f=(level<4?2.3:3)+hard*2.1,late=(level<4?3.8:4.6)+hard*2.6,waves=m.waves,P=m.plan,mid=Math.ceil(waves/2);let gifts=0,odd=2;
    const bag=['stream','doors','boxes','twin','hide',...(level>1?['arch','snake']:[]),...(level>2?['wheel','runners','three']:[]),...(level>3?['hoops','bombs','giant']:[]),...(level>4?['gold','heart']:[]),...(level>6?['squeeze','wall']:[])];
    let par=Math.log(m.n),wave=0,next=.3,deck=[],last='',phase='waves',dry=0,turn=dice()<.5?-1:1;
    const side=()=>turn=dice()<.72?-turn:turn;
@@ -148,12 +149,12 @@ globalThis.PlayGuard=(()=>{
          if(!deck.length)deck=dice.mix(bag);
          let k=deck.pop();if(k===last&&deck.length){deck.unshift(k);k=deck.pop()}
          if(!wave&&level<3)k=level<2?'stream':'boxes';
-         if(wave&&wave%2===0&&gifts<wave/2){gifts++;m.deal();next=m.t+.1;deck.push(k);return}
+         if(wave===mid&&!gifts){gifts=1;m.deal();next=m.t+.1;deck.push(k);return}
          m.wave=++wave;if(level>2&&--odd<=0){odd=dice()<.5?2:3;twist[P.land]()}if(m.has('star'))add('meteor',1.6,{n:3+2*m.has('star')});const long=kinds[k]();next=m.t+long*(1-hard*.12);last=k;m.events.push({k:'wave',n:wave,kind:k});
          if(wave>1&&dice()<.16)chance();return
        }
        // The last breath before the storm: once in a while the great door.
-       if(gifts*2<wave){gifts=wave;m.deal();next=m.t+.1;return}
+       if(P.boss&&gifts<2){gifts=2;m.deal();next=m.t+.1;return}
        m.wave=waves+1;const s=side(),rare=dice()<(m.n<Math.exp(par)*.8?.3:.2);
        if(rare){
          const v=draw(dice,[[45,99],[30,50],[25,30]])[1];m.great=v;add('sign',.1,{m:v});

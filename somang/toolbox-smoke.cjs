@@ -5,7 +5,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const env=vm.createContext({HavenWork:{toolInfo:{names:{},tips:{},prices:{hammer:1,pin:1,cross:2,magnet:2,bomb:2,shuffle:1,brush:2,clock:3,wand:3}}}});
-for(const f of ['pace.js','upgrades.js','toolbox.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),env,{filename:f});
+for(const f of ['pace.js','upgrades.js','luck.js','toolbox.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),env,{filename:f});
 const {HavenToolbox:T}=env,list=a=>Array.from(a);
 const S={post:{cleared:0},market:{coins:0},trail:[]};T.init(S);
 const stage=n=>({post:{n}});
@@ -22,14 +22,19 @@ S.post.cleared=9;assert.equal(T.slots(S),2);
 assert(T.toggle(S,'hammer'));assert(T.toggle(S,'magnet'));assert.deepEqual(list(T.packed(S)).sort(),['hammer','magnet']);
 assert(T.toggle(S,'pin'));assert.deepEqual(list(T.packed(S)).sort(),['magnet','pin'],'the oldest pick gives way');
 assert(!T.toggle(S,'wand'),'cannot pack what is not owned');
-// Draws: paid, never repeated, never too big for the bag.
-assert.equal(T.draw(S,.5),null,'no coins, no draw');assert.equal(S.market.coins,0);
-S.market.coins=120;const first=T.draw(S,.99);assert(['bomb','shuffle','brush'].includes(first));assert.equal(S.market.coins,0);
-assert.equal(T.ticket(S,1),1);T.draw(S,0);assert.equal(T.box(S).tickets,0,'a ticket pays');
-S.market.coins=5000;T.draw(S,.3);
-assert.equal(T.ready(S).length,0);assert.equal(T.draw(S,.3),null,'three-charge tools wait for the bag');assert.equal(S.market.coins,5000-400);
+// Draws: paid, sometimes empty, never repeated, never too big for the bag.
+assert.equal(T.draw(S,.5,0),null,'no coins, no draw');assert.equal(S.market.coins,0);
+S.res={wood:0};S.market.coins=120;assert.equal(T.chance(S),T.BASE);const dud=T.draw(S,0,.999);
+assert.equal(dud.miss.res,'wood');assert.equal(S.res.wood,dud.miss.n);assert.equal(S.market.coins,0,'an empty capsule costs as much');assert.equal(T.box(S).own.length,0);assert(T.chance(S)>T.BASE,'the next one is likelier');
+{let n=0;const s2=JSON.parse(JSON.stringify(S));s2.market.coins=9e5;s2.toolbox.miss=0;while(T.draw(s2,0,.9999).miss)n++;assert(n>=2&&n<=5,'an end to bad luck '+n);assert.equal(T.chance(s2),T.BASE,'and it starts over')}
+S.market.coins=120;const first=T.draw(S,.99,0);assert(['bomb','shuffle','brush'].includes(first));assert.equal(S.market.coins,0);
+assert.equal(T.ticket(S,1),1);T.draw(S,0,0);assert.equal(T.box(S).tickets,0,'a ticket pays');
+S.market.coins=5000;T.draw(S,.3,0);
+assert.equal(T.ready(S).length,0);assert.equal(T.draw(S,.3,0),null,'three-charge tools wait for the bag');assert.equal(S.market.coins,5000-400);
+// Past the magnet nothing comes from the story, however many letters are read.
+{const far={post:{cleared:500},market:{coins:0},trail:[]};T.init(far);assert.deepEqual(list(T.owned(far)),['hammer','pin','cross','magnet'])}
 S.upgrades={tools:1};assert.equal(T.slots(S),3);
-T.draw(S,.9);T.draw(S,.1);assert.equal(T.left(S).length,0);assert.equal(new Set(T.owned(S)).size,9);
+T.draw(S,.9,0);T.draw(S,.1,0);assert.equal(T.left(S).length,0);assert.equal(new Set(T.owned(S)).size,9);
 assert.equal(T.ticket(S,1),0,'no tickets once everything is found');assert.equal(T.draw(S),null);
 S.upgrades={tools:6};assert.equal(T.slots(S),3,'never more than three');assert.equal(T.packed(S).length,3);
 // Saved nonsense is cleaned up; an old village is not greeted with old tools.

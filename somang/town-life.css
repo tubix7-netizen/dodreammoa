@@ -1,7 +1,7 @@
 /* Residents share Dream's depth order and pause on their own errands. */
 #walkers,#map .townBird{pointer-events:none}
 #walkers .walker,#visits .mkVisitor{width:2.9%}
-#walkers .walker{animation:none;transition:left .2s linear,top .2s linear}
+#walkers .walker{animation:none}
 #walkers .walker>.sprite{animation:frames .88s steps(8) infinite;transform:scaleX(var(--heading,1))}
 #walkers .walker:before,#visits .mkVisitor:before,#map .townBird:before{
   content:"";position:absolute;inset:84% 21% 1%;border-radius:50%;background:radial-gradient(#6f3c206b,#59331600 73%)
@@ -21,7 +21,7 @@
 @keyframes townFlight{50%{translate:0 -120%}}
 @keyframes townFlap{to{transform:rotate(58deg)}}
 @media(prefers-reduced-motion:reduce){
-  #walkers .walker,#visits .mkVisitor,#map .townBird{transition:none}
+  #map .townBird{transition:none}
   #map .townBird svg,#map .townBird .townWing,#walkers .walker>.sprite,#visits .mkVisitor>.sprite{animation:none!important}
 }
 /* One street conversation, anchored to the pair rather than the HUD. */

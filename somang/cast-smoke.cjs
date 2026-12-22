@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const at=(...p)=>path.join(__dirname,...p);
 const ctx=vm.createContext({console,matchMedia:()=>({matches:false})});
-vm.runInContext(fs.readFileSync(at('cast.js'),'utf8'),ctx);
+for(const f of ['luck.js','cast.js'])vm.runInContext(fs.readFileSync(at(f),'utf8'),ctx);
 const C=ctx.HavenCast,plain=v=>JSON.parse(JSON.stringify(v));
 const save=(o={})=>({level:1,folk:Array.from({length:8},()=>({st:'home'})),friends:{entries:Array.from({length:9},()=>({hearts:0}))},market:{coins:0},...o});
 assert.equal(C.LIST.length,17);assert.equal(new Set(C.LIST.map(c=>c.id)).size,17);
@@ -26,15 +26,20 @@ const S=save();C.init(S);
 assert.equal(C.who(S).id,'dream');assert.equal(C.waiting(S),1);
 const big=save({level:9});C.init(big);assert.equal(C.waiting(big),4);C.init(big);assert.equal(C.waiting(big),4,'tickets twice');
 // a ticket first, then coins at the shown price; never the same friend twice
-assert(C.draw(S,.99));assert.equal(C.waiting(S),0);assert(!C.canDraw(S));assert.equal(C.draw(S,0),null);
-S.market.coins=C.price(S);assert(C.canDraw(S));C.draw(S,.99);assert.equal(S.market.coins,0);
+assert(C.draw(S,.99,0));assert.equal(C.waiting(S),0);assert(!C.canDraw(S));assert.equal(C.draw(S,0,0),null);
+S.market.coins=C.price(S);assert(C.canDraw(S));C.draw(S,.99,0);assert.equal(S.market.coins,0);
 S.market.coins=1e5;let paid=0;
-while(C.left(S).length){const p=C.price(S),was=S.market.coins;assert(C.draw(S,Math.random()));paid+=p;assert.equal(was-S.market.coins,p)}
+while(C.left(S).length){const p=C.price(S),was=S.market.coins;assert(C.draw(S,Math.random(),0));paid+=p;assert.equal(was-S.market.coins,p)}
 assert.equal(new Set(S.cast.own).size,8);assert.equal(C.draw(S),null);assert.equal(C.price(S),null);assert(!C.canDraw(S));
 assert.equal(C.ticket(S),0,'a ticket with nobody left to meet');
-// 이룸이 is met by the fourth draw, however the luck falls
+// an empty capsule: paid for, something silly inside, better luck next time, and never for ever
+{const q=save({market:{coins:1e6},res:{}});C.init(q);const base=C.chance(q),had=q.cast.tickets,o=C.draw(q,.5,.999);
+ assert(o.miss&&q.res[o.miss.res]===o.miss.n&&q.cast.own.length===0&&q.cast.tickets===had-1);assert(C.chance(q)>base);
+ let n=1;while(C.draw(q,0,.9999).miss)n++;assert(n>=2&&n<=5,'an end to bad luck '+n);assert.equal(C.chance(q),base);
+ for(const t of ctx.HavenLuck.TOYS)assert(fs.existsSync(at('art','miss-'+t.id+'.svg')),t.id)}
+// 이룸이 is met by the fourth friend, however the luck falls
 for(const luck of [0,.13,.5,.999]){
-  const q=save({level:9});C.init(q);for(let i=0;i<C.SURE;i++)C.draw(q,luck);
+  const q=save({level:9});C.init(q);for(let i=0;i<C.SURE;i++)C.draw(q,luck,0);
   assert(q.cast.own.includes('irum'),'이룸이 missing at luck '+luck)
 }
 // a neighbour walks for the player from five hearts on
@@ -56,7 +61,7 @@ assert(C.roamers(N).some(c=>c.id==='dream'));
 // what is saved comes back the same; nonsense does not
 const again=save({friends:N.friends,cast:plain(N.cast)});C.init(again);assert.deepEqual(plain(again.cast),plain(N.cast));
 const odd=save({cast:{now:'lion',own:['irum','irum','dream','x'],tickets:-3,swap:{2:'irum',3:'irum',99:'irum',4:'pig'}}});C.init(odd);
-assert.deepEqual(plain(odd.cast),{now:'dream',own:['irum'],tickets:0,swap:{2:'irum'}});
+assert.deepEqual(plain(odd.cast),{now:'dream',own:['irum'],tickets:0,miss:0,swap:{2:'irum'}});
 for(const cast of [null,7,[],{own:'irum',swap:'x'}]){const q=save({cast});C.init(q);assert.equal(C.who(q).id,'dream')}
 // the sheet
 const tools={img:k=>'<img src="'+k+'">',ui:k=>'<i>'+k+'</i>'};

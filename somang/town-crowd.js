@@ -70,7 +70,7 @@ globalThis.TownCrowd=(()=>{
    for(const p of people)show(p);
  }
  function show(p){
-   p.el.style.left=p.x.toFixed(3)+'%';p.el.style.top=p.y.toFixed(3)+'%';
+   if(!globalThis.HavenSight?.glide(p.el,p.x,p.y)){p.el.style.left=p.x.toFixed(3)+'%';p.el.style.top=p.y.toFixed(3)+'%'}
    p.el.style.zIndex=Math.round(p.y*10)+1;p.el.style.setProperty('--heading',p.face);
    p.el.classList.toggle('townRest',p.rest>0);
  }

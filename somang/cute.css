@@ -1,8 +1,8 @@
 /* 귀엽고 읽기 쉽게: the game's own letters, symbols and small icons. Loaded
    last. The fonts are built by fonts/build.py: jua.woff2 for words and
    somang-icons.woff2 for every star, heart, note, arrow and tick. */
-@font-face{font-family:"Somang Icons";src:url(fonts/somang-icons.woff2?v=4) format("woff2");font-weight:100 1000;font-display:block}
-@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=4) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Somang Icons";src:url(fonts/somang-icons.woff2?v=5) format("woff2");font-weight:100 1000;font-display:block}
+@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=5) format("woff2");font-weight:100 1000;font-display:swap}
 :root{font-family:"Somang Icons",Jua,ui-rounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:.005em}
 input,select,textarea{font-family:inherit}
 
@@ -64,7 +64,6 @@ input,select,textarea{font-family:inherit}
 .tbTip .gearIcon{width:1.9em;height:1.7em}
 .tbSlot{border-radius:1.4em}.tbSlot .ui-lock{width:2.4em;height:2.4em}
 .tbDraw{border-radius:1.4em}.tbDraw b{font-size:1.1em}
-.tbWon b{font-size:1.5em}.tbWon small{font-size:1.02em}
 
 /* Building, neighbours, work */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}

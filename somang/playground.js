@@ -216,18 +216,28 @@ globalThis.HavenPlay=(()=>{
  }
  function light(c,x,y,r,color='255,190,80',a=1,ry=r){if(r<=0||a<=0)return;const w=c.globalAlpha;c.globalAlpha=w*Math.min(1,a);c.drawImage(lamp(color),x-r,y-ry,r*2,ry*2);c.globalAlpha=w}
  function lit(c,f){const w=c.globalCompositeOperation;c.globalCompositeOperation='lighter';f();c.globalCompositeOperation=w}
- // A living toy flame: soft tongues inside one another, and the light they give.
- function tongue(c,x,y,w,h,t,k){
-   const s=Math.sin(t*7+k)*w*.26,q=Math.sin(t*11+k*2)*w*.12;
-   c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x-w*1.12,y,x-w*1.02+q,y-h*.42,x-w*.34+s*.5,y-h*.62);c.quadraticCurveTo(x+s*.6-w*.06,y-h*.80,x+s,y-h);
-   c.quadraticCurveTo(x+w*.34+s*.6,y-h*.80,x+w*.42+s*.4,y-h*.60);c.bezierCurveTo(x+w*1.06+q,y-h*.40,x+w*1.10,y,x,y);c.closePath()
+ // A living toy flame: slim tongues that whip to a sharp tip, one colour inside
+ // the other, small ones tearing off the top, and the light they give.
+ function tongue(c,x,y,w,h,t,k,lean=0){
+   const a=Math.sin(t*8.5+k*1.7),b=Math.sin(t*13+k*2.9),tip=x+lean*h+(a*.30+b*.14)*w*1.5,mid=x+lean*h*.45-a*w*.26,up=y-h;
+   c.moveTo(x,y);
+   c.bezierCurveTo(x-w*.62,y+w*.02,x-w*1.24,y-h*.16,mid-w*.60,y-h*.44);
+   c.bezierCurveTo(mid-w*.24,y-h*.62,tip-w*.30,up+h*.20,tip,up);
+   c.bezierCurveTo(tip+w*.04,up+h*.22,mid+w*.46,y-h*.60,mid+w*.66,y-h*.40);
+   c.bezierCurveTo(x+w*1.22,y-h*.15,x+w*.62,y+w*.02,x,y);
  }
+ // [how far aside, half width, height, its own beat, leaning]
+ const TONGUES=[[0,.52,1,0,0],[-.36,.36,.74,1.3,-.07],[.38,.35,.68,2.7,.08],[-.64,.24,.46,4.1,-.17],[.66,.23,.42,5.2,.18]];
+ const HEAT=[[1,1,'#ff4d1f'],[.76,.80,'#ff8a1e'],[.52,.58,'#ffc52e'],[.27,.34,'#fff3b4']];
  function fire(c,x,y,r,t,k=1){
-   lit(c,()=>light(c,x,y-r*.7,r*3.1,'255,140,40',.42*k,r*2.7));
-   const h=r*2.5*(1+Math.sin(t*9)*.05);
-   for(const [dx,w,q,f,col] of[[-.52,.50,.62,1,'#ff6a2e'],[.54,.48,.56,3,'#ff6a2e'],[0,.98,1,0,'#ff5a26'],[0,.76,.80,1.3,'#ff9a2a'],[.02,.52,.57,2.2,'#ffd23c'],[0,.27,.33,3.1,'#fff6c8']]){tongue(c,x+dx*r,y,w*r,h*q,t,f);c.fillStyle=col;c.fill()}
-   for(let i=0;i<3;i++){const p=(t*.9+i/3)%1,z=r*.13*(1-p);if(z>.4){c.fillStyle=p<.5?'#ffd23c':'#ff8f3a';c.beginPath();c.arc(x+Math.sin(t*4+i*2)*r*.5,y-h*(.7+p*.7),z,0,TAU);c.fill()}}
-   lit(c,()=>light(c,x,y-r*.7,r*.9,'255,220,120',.35*k))
+   lit(c,()=>light(c,x,y-r*1.1,r*3,'255,130,36',.40*k,r*3.4));
+   const h=r*3.35*(1+Math.sin(t*9)*.05+Math.sin(t*15.7)*.03);
+   for(const [fat,tall,col] of HEAT){
+     c.beginPath();for(const [dx,w,q,f,lean] of TONGUES)if(tall>.7||!f||tall>.5&&q>.6)tongue(c,x+dx*r*(.28+fat*.62),y-r*.10*(1-fat),w*r*fat,h*q*tall*(1+Math.sin(t*11+f*2.1)*.09),t,f,lean);
+     c.fillStyle=col;c.fill()
+   }
+   for(let i=0;i<3;i++){const p=(t*1.25+i/3)%1,z=r*.30*(1-p),X=x+Math.sin(t*3+i*2.3)*r*.42,Y=y-h*(.72+p*.62);if(z>.6){c.beginPath();tongue(c,X,Y,z*.5,z*2.1,t*1.4,i*3);c.fillStyle=p<.45?'#ffc52e':'#ff7a22';c.fill()}}
+   lit(c,()=>light(c,x,y-r*.8,r*.95,'255,220,120',.32*k,r*1.3))
  }
  const ease=(a,b,k)=>a+(b-a)*k,pop=k=>k>=1?1:1+Math.sin(k*Math.PI)*.32*(1-k)-(1-k)**3;
  // The same toys on the page: a cut-out that may run through its frames.

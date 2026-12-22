@@ -45,6 +45,8 @@ export function attach(o) {
   const phone = Math.min(screen.width, screen.height) < 700;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.6 : 2));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  let odd = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Neutral tone mapping keeps the toy colours true while bright edges roll off.
@@ -272,6 +274,12 @@ export function attach(o) {
     return building(['balloons', null, 'fountain', 'starhouse'][i], 1);
   }
   const pct = v => parseFloat(v) || 0;
+  // The page moves folk in steps of a fifth of a second: walk them evenly.
+  function walk(a, x, y, dt) {
+    if (a.x == null || Math.hypot(x - a.x, y - a.y) > 6) return place(a, x, y, dt);
+    const k = Math.min(1, dt * 9);
+    place(a, a.x + (x - a.x) * k, a.y + (y - a.y) * k, dt);
+  }
   function place(a, x, y, dt) {
     if (a.x != null) {
       const dx = W(x - a.x), dz = D(y - a.y), d = Math.hypot(dx, dz);
@@ -290,23 +298,28 @@ export function attach(o) {
   }
   function syncActors(dt, t) {
     for (const a of actors.values()) a.seen = false;
-    const visible = el => el.isConnected && getComputedStyle(el).visibility !== 'hidden' && !el.hidden;
+    // Asking the page for styles is slow: ask about each one three times a second.
+    const visible = el => {
+      if (el.hidden) return false;
+      if (!(el.seenAt > t - .33)) { el.seenAt = t + Math.random() * .1; el.shows = getComputedStyle(el).visibility !== 'hidden'; }
+      return el.shows;
+    };
     for (const el of map.querySelectorAll('#walkers .walker')) {
       if (!visible(el)) continue;
       const a = actor(el, FOLK_KINDS[+el.dataset.i % 8]);
-      place(a, pct(el.style.left), pct(el.style.top), dt);
+      walk(a, pct(el.style.left), pct(el.style.top), dt);
       if (el.classList.contains('townRest')) a.speed *= .5;
     }
     for (const el of map.querySelectorAll('#crowd .walker')) {
       const a = actor(el, el.dataset.kind || 'bear');
-      place(a, pct(el.style.left), pct(el.style.top), dt);
+      walk(a, pct(el.style.left), pct(el.style.top), dt);
       if (el.classList.contains('townRest')) a.speed *= .3;
     }
     for (const el of map.querySelectorAll('#visits .mkVisitor')) {
       const sp = el.querySelector('.sprite'), kind = kindFromArt(sp?.getAttribute('style'));
       const k = Array.isArray(kind) ? kind[+(/--row:\s*(\d)/.exec(sp.getAttribute('style'))?.[1] || 0)] : kind;
       if (!k && !cardOf(el) || !visible(el)) continue;
-      place(actor(el, k), pct(el.style.left), pct(el.style.top), dt);
+      walk(actor(el, k), pct(el.style.left), pct(el.style.top), dt);
     }
     for (const el of map.querySelectorAll('.who, .frPal')) {
       if (!visible(el)) continue;
@@ -332,20 +345,22 @@ export function attach(o) {
         const still = el.classList.contains('townRest') || el.classList.contains('atCounter') || a.speed < .04, side = Math.sin(a.heading);
         if (Math.abs(side) > .1) a.face = side < 0 ? -1 : 1;
         paintCard(a.model, {src: still ? a.pic.rest : a.pic.src, cols: 8, rows: 4, col: Math.floor((t + a.phase) / (still ? 2.4 : .88) * 8) % 8, row: a.pic.row, face: a.face || 1,
-          size: (el.offsetWidth || a.width) / map.clientHeight * 100, foot: .909, lift: el.classList.contains('groove') ? Math.abs(Math.sin(t * 8 + a.phase * .15)) * .8 : 0});
+          size: (el.offsetWidth || a.width) / map.clientHeight * 100, foot: .909, lift: el.classList.contains('groove') ? Math.sin(t * 2.6 + a.phase * .15) ** 2 * .6 : 0});
         continue;
       }
       animate(a.model, t, a.speed, a.phase);
-      if (el.classList.contains('groove')) dance(a.model, t, a.phase);
+      dance(a, t, dt, el.classList.contains('groove'));
     }
   }
-  // Those close enough to Dream's drum hop from foot to foot.
-  function dance(model, t, phase) {
-    const u = model.userData, beat = t * 8 + phase * .15;
-    if (!u.rig) return;
-    u.rig.position.y = Math.abs(Math.sin(beat)) * 1.05;
-    u.rig.rotation.z = Math.sin(beat) * .16;
-    u.arms?.forEach((a, i) => { a.rotation.x = -1.5 - Math.sin(beat * 2 + i * Math.PI) * .5; });
+  // Those close enough to Dream's drum sway from foot to foot at an easy pace,
+  // however fast the drum goes, and ease into it and out of it again.
+  function dance(a, t, dt, on) {
+    a.sway = (a.sway || 0) + ((on ? 1 : 0) - (a.sway || 0)) * Math.min(1, dt * 5);
+    const u = a.model.userData, k = a.sway, beat = t * 5.2 + a.phase * .15, side = Math.sin(beat);
+    if (k < .01 || !u.rig) return;
+    u.rig.position.y += side * side * .55 * k;
+    u.rig.rotation.z += (side * .12 - u.rig.rotation.z) * k;
+    u.arms?.forEach((arm, i) => { arm.rotation.x += (-1.35 - Math.sin(beat + i * Math.PI) * .4 - arm.rotation.x) * k; });
   }
   const me = {x: null, y: null, speed: 0, heading: 0, model: hero};
   const stand = card(); stand.visible = false; scene.add(stand);
@@ -418,7 +433,9 @@ export function attach(o) {
     if (L.ground && L.version !== layoutVersion) { layoutVersion = L.version; rebuildWorld(L); }
     const S = o.state();
     if (S) {
-      const key = o.plan.page + ':' + JSON.stringify(S.places) + ':' + map.clientHeight;
+      // Only what stands where, and how high: a gather must not build the town anew.
+      let key = o.plan.page + ':' + map.clientHeight;
+      for (const p of S.places) key += p ? '|' + (p.home ?? '') + p.b + (p.lv || 1) : '|';
       if (key !== lotKey) { lotKey = key; rebuildLots(S); }
     }
     syncHero(dt, t);
@@ -443,6 +460,8 @@ export function attach(o) {
     clouds.userData.drift.offset.set(t * .006, t * .0025);
     Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 420});
     sun.shadow.camera.updateProjectionMatrix();
+    // The shadows follow at half the pace; nobody can tell.
+    odd = !odd; if (odd) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);

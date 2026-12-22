@@ -114,10 +114,16 @@ button.who.shepherd{pointer-events:auto}
 @keyframes tuneSway{from{rotate:-14deg}to{rotate:14deg;translate:0 -.25em}}
 /* the village bounces to the beat */
 #map.dancing .walker{animation-play-state:paused}
-.walker>.sprite,.who.traveller .sprite,.who.shepherd img{transition:translate .12s ease-out}
-.lot.built .bld{transition:scale .12s ease-out}
-#map.beat .groove>.sprite,#map.beat .groove>img{translate:0 -16%}
-#map.beat .lot.built .bld{scale:1.04 .95}
+/* Folk in hearing sway from foot to foot at their own easy pace, however fast
+   the drum goes. Their feet are at the corner the box hangs from. */
+#map .groove{transform-origin:0 0;animation:groove 1.2s ease-in-out infinite}
+@keyframes groove{0%,50%,100%{rotate:0deg;translate:0 0}25%{rotate:5deg;translate:0 -.16em}75%{rotate:-5deg;translate:0 -.16em}}
+.lot.built .bld{transition:scale .2s ease-out}
+#map.beat .lot.built:not(.away) .bld{scale:1.03 .965}
+/* beyond the window: not drawn, not moving (sight.js) */
+.away>*{visibility:hidden!important}
+.away,.away *,.away::before,.away::after,.away ::before,.away ::after{animation:none!important;transition:none!important}
+.away::before,.away::after{visibility:hidden!important}
 /* puzzle: Dream drums on the hint button while the board is on fire */
 .hintBtn .drumSpr{display:none;width:3.4em;height:3.4em;background:url(art/drumbeats.webp?v=2) 0 0/400% 300% no-repeat;animation:drumCycle .6s steps(1) infinite}
 #work.fever .hintBtn img{display:none}
@@ -126,9 +132,9 @@ button.who.shepherd{pointer-events:auto}
   33.33%{background-position:0 50%}41.67%{background-position:33.33% 50%}50%{background-position:66.67% 50%}58.33%{background-position:100% 50%}
   66.67%{background-position:0 100%}75%{background-position:33.33% 100%}83.33%{background-position:66.67% 100%}91.67%{background-position:100% 100%}}
 #land{position:absolute;inset:0;background:#d7bd75;pointer-events:none}
-#glory{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2.4s;
+#glory{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 2.4s,visibility 2.4s;
   background:radial-gradient(ellipse at 50% 45%,#fff7c8cc,#ffe48a55 35%,#ffffff00 70%),repeating-conic-gradient(from 0deg at 50% 40%,#fff6c444 0 4deg,#fff6c400 4deg 14deg);mix-blend-mode:screen}
-#map.heaven #glory{opacity:1;animation:rays 40s linear infinite}
+#map.heaven #glory{opacity:1;visibility:visible;animation:rays 40s linear infinite}
 @keyframes rays{to{background-position:0 0,0 0}}
 #lots,#walkers{position:absolute;inset:0}
 .lot{position:absolute;transform:translate(-50%,-100%);width:8.6%;padding:0;display:block}

@@ -1,13 +1,13 @@
 // 캐릭터 — who walks the village. Dream is there from the start. A neighbour
 // who has grown fond of Dream will swap places for a while, and eight more
-// friends come out of the capsule draw (coins or tickets, never the same one
-// twice; 이룸이 within the first four). A drawn friend may also move into
+// friends come out of the capsule draw (coins or tickets, sometimes nobody at
+// all, never the same one twice; 이룸이 within the first four). A drawn friend may also move into
 // a neighbour's place. Everyone has one thing only they can do: the round
 // button at the lower right. Only Dream drums.
-// Saved in S.cast = {now, own:[drawn], tickets, swap:{neighbour: id}}.
+// Saved in S.cast = {now, own:[drawn], tickets, miss, swap:{neighbour: id}}.
 globalThis.HavenCast=(()=>{
  'use strict';
- const LIKE=5,PRICE=[150,250,400,650,1000,1500,2200,3000],SURE=4;
+ const LIKE=5,PRICE=[150,250,400,650,1000,1500,2200,3000],SURE=4,BASE=.4,TICKETS=9;
  const folk=(i,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,i,sheet:i<4?'pals':'guests',row:i%4});
  const drawn=(j,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,j,drawn:true,sheet:j<4?'cast0':'cast1',row:j%4});
  const LIST=[
@@ -35,7 +35,8 @@ globalThis.HavenCast=(()=>{
  function box(S){
    const b=S.cast&&typeof S.cast==='object'?S.cast:S.cast={};
    b.own=Array.isArray(b.own)?[...new Set(b.own)].filter(id=>get(id)?.drawn):[];
-   b.tickets=Number.isSafeInteger(b.tickets)&&b.tickets>0?Math.min(POOL.length,b.tickets):0;
+   b.tickets=Number.isSafeInteger(b.tickets)&&b.tickets>0?Math.min(TICKETS,b.tickets):0;
+   b.miss=Number.isSafeInteger(b.miss)&&b.miss>0?Math.min(9,b.miss):0;
    const swap={},used=new Set();
    for(const [i,id] of Object.entries(b.swap&&typeof b.swap==='object'?b.swap:{}))
      if(FOLKS[i]&&b.own.includes(id)&&!used.has(id)){swap[i]=id;used.add(id)}
@@ -64,18 +65,21 @@ globalThis.HavenCast=(()=>{
  const price=S=>left(S).length?PRICE[box(S).own.length]:null;
  const waiting=S=>left(S).length?box(S).tickets:0;
  const canDraw=S=>!!left(S).length&&(box(S).tickets>0||(S.market?.coins||0)>=price(S));
- function draw(S,luck=Math.random()){
+ const chance=S=>HavenLuck.chance(BASE,box(S).miss);
+ // A friend's id, or {miss: what was in the capsule instead}, or null unpaid.
+ function draw(S,luck=Math.random(),fate=Math.random()){
    const from=left(S),b=box(S),cost=price(S);
    if(!from.length)return null;
    if(b.tickets>0)b.tickets--;
    else if((S.market?.coins||0)>=cost)S.market.coins-=cost;
    else return null;
-   const star=from.find(c=>c.id==='irum');
+   if(fate>=chance(S)){b.miss++;return {miss:HavenLuck.empty(S,8,luck)}}
+   b.miss=0;const star=from.find(c=>c.id==='irum');
    const c=star&&b.own.length>=SURE-1?star:from[Math.min(from.length-1,Math.floor(luck*from.length))];
    b.own.push(c.id);return c.id;
  }
  function ticket(S,n=1){
-   const b=box(S),got=Math.max(0,Math.min(n,left(S).length-b.tickets));
+   const b=box(S),got=left(S).length?Math.max(0,Math.min(n,TICKETS-b.tickets)):0;
    b.tickets+=got;return got;
  }
  // A drawn friend moves into the place of a neighbour, or gives it back.
@@ -134,10 +138,16 @@ globalThis.HavenCast=(()=>{
      return '<button class="ctCell'+(k?'':' far')+(c.id===(get(focus)||get(b.now)).id?' on':'')+'" data-act="cast" data-key="'+c.id+'" style="--hue:'+c.hue+'" aria-label="'+(k?c.name:'아직 만나지 못한 친구')+(on?' · 함께 걷는 중':'')+'">'+
        '<span>'+face(c)+(on?'<em class="ctFlag">'+img0('ui-star.svg')+'</em>':k&&!ok?'<em>'+img0('ui-heart-full.svg')+Math.min(h,LIKE)+'/'+LIKE+'</em>':'')+'</span><b>'+(k?c.name:'?')+'</b></button>';
    };
-   const machine=left(S).length?'<button class="ctDraw'+(rich?' ready':'')+'" data-act="castDraw"'+(rich?'':' disabled')+'>'+img0('capsule.svg')+'<span><b>친구 뽑기</b><small>'+b.own.length+' / '+POOL.length+'</small></span><strong>'+
+   const machine=left(S).length?'<button class="ctDraw'+(rich?' ready':'')+'" data-act="castDraw"'+(rich?'':' disabled')+'>'+img0('capsule.svg')+'<span><b>친구 뽑기</b><small>'+b.own.length+' / '+POOL.length+HavenLuck.odds(chance(S))+'</small></span><strong>'+
        (b.tickets?ui('ticket')+b.tickets:img('coin')+cost.toLocaleString('en-US'))+'</strong></button>':
      '<div class="ctDraw all">'+img0('capsule.svg')+'<span><b>모두 모였어요!</b><small>'+POOL.length+' / '+POOL.length+'</small></span></div>';
    return '<section class="cast">'+card+'<div class="ctGrid">'+cell(DREAM)+machine+FOLKS.map(cell).join('')+POOL.map(cell).join('')+'</div></section>';
+ }
+ // An empty capsule. A friend who comes out has the card above.
+ function missed(S,got,{img,ui,gem}){
+   const b=box(S),rich=canDraw(S);
+   return HavenLuck.sheet({toy:got.miss,gem:gem(got.miss.res),next:chance(S),
+     again:'<button class="big amber" data-act="castDraw"'+(rich?'':' disabled')+'>'+(b.tickets?ui('ticket')+'한 번 더':img('coin')+price(S).toLocaleString('en-US'))+'</button>',back:'<button class="mini" data-act="cast">친구들</button>'})
  }
  const img0=f=>'<img src="art/'+f.replace(/^art\//,'')+'" alt="">';
  // Whose place should the drawn friend take?
@@ -214,5 +224,5 @@ globalThis.HavenCast=(()=>{
      el.animate(f,{duration:ms,easing:'cubic-bezier(.25,.7,.4,1)',fill:'both'}).onfinish=()=>el.remove();
    }
  }
- return Object.freeze({LIST,POOL,FOLKS,DREAM,LIKE,PRICE,SURE,ACTS,get,box,init,who,playable,choose,left,price,waiting,canDraw,draw,ticket,lives,settle,look,roamers,css,sprite,face,button,sheet,places,skin,toss});
+ return Object.freeze({BASE,chance,missed,LIST,POOL,FOLKS,DREAM,LIKE,PRICE,SURE,ACTS,get,box,init,who,playable,choose,left,price,waiting,canDraw,draw,ticket,lives,settle,look,roamers,css,sprite,face,button,sheet,places,skin,toss});
 })();

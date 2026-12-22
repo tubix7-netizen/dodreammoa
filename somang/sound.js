@@ -28,7 +28,7 @@
   const CLIPS = ['pop1','pop2','pop3','pop4','sparkle','paper','page','swish','cards','tap','swap','invalid','sale',
     'chirp','hello','stepl','stepr','jump','land','glide','settle','splash','ignite','beat1','beat2','beat3',
     'roll','curtain','duethit','duetbig','power','buddy','title','finish','win','lose','build',
-    'gift','draw','twinkle','sprout','water','brush','mallet','clock',
+    'gift','draw','twinkle','sprout','water','brush','mallet','clock','hammer',
     'knock1','knock2','knock3','stone1','stone2','dig1','dig2','sweep1','sweep2','snip1','snip2',
     'grass1','grass2','grass3','grass4',
     'roar','trumpet','croak','oink','neigh','meow','woof','squeak','snore','boing','whistle',
@@ -335,6 +335,8 @@
       // Chores around the village: one stroke each, a little uneven.
       case 'knock': case 'stone': case 'dig': case 'sweep': case 'snip':
         clip(take(name), 0, .8, .95 + Math.random() * .1); break;
+      // A nail going in: a little higher with every stroke (depth 0 to 1).
+      case 'hammer': clip('hammer', 0, .85, .92 + .26 * (depth || 0) + Math.random() * .04); clip('knock' + (1 + Math.floor(Math.random() * 3)), .01, .3, 1.1); break;
       case 'water': clip('water', 0, .7); break;
       case 'sprout': clip('sprout', 0, .8); break;
       // The puzzle's tools and presents.

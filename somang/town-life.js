@@ -63,8 +63,7 @@
   }
   function show(person){
     const {el,x,y,face,rest}=person;
-    el.style.left=x.toFixed(3)+'%';
-    el.style.top=y.toFixed(3)+'%';
+    if(!globalThis.HavenSight?.glide(el,x,y)){el.style.left=x.toFixed(3)+'%';el.style.top=y.toFixed(3)+'%'}
     el.style.zIndex=Math.round(y*10)+1;
     el.style.setProperty('--heading',face);
     el.classList.toggle('townRest',rest>0||quiet.matches);
@@ -192,9 +191,7 @@
       locals.push(person);
       show(person);
       // A resident may be present in both villages and reuse its element.
-      if(arrived)for(const a of el.getAnimations?.()||[]){
-        if(a.transitionProperty==='left'||a.transitionProperty==='top')a.cancel()
-      }
+      if(arrived)for(const a of el.getAnimations?.()||[])if(!a.animationName)a.cancel()
     }
   }
   function tick(x,y){

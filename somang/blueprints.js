@@ -32,10 +32,11 @@
    }
    return S.skyTown={levels,plots,ordinary:Math.min(9,num(data.ordinary)),rare:Math.min(7,num(data.rare)),ultimate:Math.min(39,num(data.ultimate))};
  }
+ // Six grades, and last how often there is nothing on the plan at all.
  function odds(q,k){
-   if(!k)return q.ordinary===9?[0,0,0,100,0,0]:[50,30,15,5,0,0];
-   if(q.ultimate===39)return [0,0,0,0,0,100];
-   return q.rare===7?[0,0,0,0,98,2]:[0,0,48,37,13,2];
+   if(!k)return q.ordinary===9?[0,0,0,100,0,0,0]:[36,22,12,5,0,0,25];
+   if(q.ultimate===39)return [0,0,0,0,0,100,0];
+   return q.rare===7?[0,0,0,0,98,2,0]:[0,0,36,29,13,2,20];
  }
  const allowed=(s,k)=>k===0||k===1&&Campaign.endless(s.post);
  const enough=(s,k)=>allowed(s,k)&&s.market.coins>=price[k]&&s.post.dust>=dust[k];
@@ -44,9 +45,10 @@
    const q=S.skyTown,weights=odds(q,k);
    let r=random()*100;
    const t=weights.findIndex(w=>(r-=w)<0);
-   if(t<0||t>3&&!Campaign.endless(S.post))return null;
-   const id=t*2+Math.floor(random()*2);
+   if(t<0||t>3&&t<6&&!Campaign.endless(S.post))return null;
    S.market.coins-=price[k];S.post.dust-=dust[k];
+   if(t===6){if(k){q.rare++;q.ultimate++}else q.ordinary++;return {miss:HavenLuck.empty(S,k?90:30,random())}}
+   const id=t*2+Math.floor(random()*2);
    if(!k)q.ordinary=t===3?0:q.ordinary+1;
    else{q.rare=t>=4?0:q.rare+1;q.ultimate=t===5?0:q.ultimate+1}
    q.levels[id]++;
@@ -75,7 +77,7 @@
    const msg=[goods&&'재료 +'+goods,coins&&'금화 +'+coins,stars&&'별가루 +'+stars].filter(Boolean);
    return msg.length?'하늘 마을 · '+msg.join(' / '):'';
  }
- function create({S,img,sheet,save,render,celebrate,resName}){
+ function create({S,img,sheet,save,render,celebrate,resName,resGem=()=>'',sound=()=>{}}){
    const q=init(S),sky=()=>Campaign.endless(S.post);
    let mode=0;
    function perk(v){
@@ -85,7 +87,7 @@
    const cover=v=>'<span class="bpIcon tier'+v.tier+'">'+(v.tier>=4?SkyArt(v.id):img(v.pic))+'</span>';
    const wallet=()=>'<div class="bpMoney">'+img('coin')+fmt(S.market.coins)+(sky()?'<b>✦ 별가루 '+fmt(S.post.dust)+'</b>':'')+'</div>';
    const cost=()=>'금화 '+fmt(price[mode])+(mode?' + 별가루 80':'');
-   const rates=()=>'<div class="bpRates">'+odds(q,mode).map((w,i)=>w?'<span>'+tag(i)+w+'%</span>':'').join('')+'</div>';
+   const rates=()=>'<div class="bpRates">'+odds(q,mode).map((w,i)=>w?'<span>'+(i<6?tag(i):'<em class="bpTag none">꽝</em>')+w+'%</span>':'').join('')+'</div>';
    function link(){return '<button class="trailLink bpLink" data-act="blueprints">'+img('landmark3')+'<span>건물 뽑기<small>하늘 마을 꾸미기</small></span> ›</button>'}
    function paint(){
      document.getElementById('skyLots').innerHTML=q.plots.map((id,i)=>id==null?'':'<button data-act="blueprints" style="left:'+[37,50,63][i]+'%" aria-label="'+items[id].name+'">'+cover(items[id])+'</button>').join('');
@@ -140,6 +142,10 @@
    function reveal(){
      const v=draw(S,mode);if(!v)return open(mode);
      save();render();
+     if(v.miss){
+       sound('draw');setTimeout(()=>sound('lose'),850);
+       return sheet(HavenLuck.sheet({toy:v.miss,gem:img(resGem(v.miss.res)),again:'<button class="big amber" data-bp="ask"'+(enough(S,mode)?'':' disabled')+'>한 번 더</button>',back:nav}))
+     }
      const level=q.levels[v.id];
      sheet('<section class="bpClub bpReveal tier'+v.tier+'"><h2 id="sheetTitle">'+(level>1?'건물 강화!':'새 건물 발견!')+'</h2>'+
        cover(v)+'<div>'+tag(v.tier)+' <b>'+v.name+' · '+level+'단계</b></div><p>'+perk(v)+'</p>'+

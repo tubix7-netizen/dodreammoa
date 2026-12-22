@@ -11,9 +11,14 @@ globalThis.VillageFX=(()=>{
  const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
  // One small pastel palette for everything.
  const CANDY=['#ff8fc1','#ffc94d','#6fd3ff','#b49cff','#7fe3a0'];
- let map,wrap,area,ground,sky,g,s,raf=0,last=0,w=0,h=0,dpr=1,on=false,wasDark=null;
+ let map,wrap,area,ground,sky,g,s,raf=0,last=0,w=0,h=0,dpr=1,on=false,wasDark=null,watch=null;
+ // The size of the map and where the window stands on it, read once a frame.
+ let MW=1,MH=1,SX=0,SY=0;
+ // How fine the picture is: 1.5 dots a pixel at most (it is all soft stickers),
+ // fewer on a phone that cannot keep up. Standing still, every other frame does.
+ let fine=1.5,late=0,seen=0,skip=0,still=0;
  const glints=[],petals=[],flies=[],fireflies=[],dust=[],blooms=[],hearts=[],bubbles=[],shines=[];
- let hx=null,hy=null,walked=0,step=0,nextHeart=2,nextShine=1,rainbow=null,rainbowT=-8;
+ let village=null,resize=null,hx=null,hy=null,walked=0,step=0,nextHeart=2,nextShine=1,rainbow=null,rainbowT=-8;
 
  // ------------------------------------------------------------------ shapes
  function sprite(size,draw){
@@ -59,16 +64,18 @@ globalThis.VillageFX=(()=>{
 
  // ------------------------------------------------------------------ layout
  function fit(){
-   const W=wrap.clientWidth,H=wrap.clientHeight,r=Math.min(2,devicePixelRatio||1);
-   if(W!==w||H!==h||r!==dpr){
-     w=W;h=H;dpr=r;
+   const r=Math.min(fine,devicePixelRatio||1);
+   if(!MW||r!==dpr||watch!==map){
+     watch=map;MW=map.clientWidth;MH=map.clientHeight;w=wrap.clientWidth;h=wrap.clientHeight;dpr=r;
      for(const c of [ground,sky]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
+     sky.style.left=wrap.offsetLeft+'px';sky.style.top=wrap.offsetTop+'px';SX=-1
    }
-   ground.style.left=wrap.scrollLeft+'px';ground.style.top=wrap.scrollTop+'px';
-   sky.style.left=wrap.offsetLeft+'px';sky.style.top=wrap.offsetTop+'px';
+   const x=wrap.scrollLeft,y=wrap.scrollTop;
+   still=x===SX&&y===SY?still+1:0;
+   if(!still){SX=x;SY=y;ground.style.transform='translate('+x+'px,'+y+'px)'}
  }
  // Map percent to screen pixels inside the scrolled window.
- const MX=x=>x*map.clientWidth/100-wrap.scrollLeft,MY=y=>y*map.clientHeight/100-wrap.scrollTop;
+ const MX=x=>x*MW/100-SX,MY=y=>y*MH/100-SY;
  const unit=()=>Math.max(14,Math.min(w,h)/34);
  const night=()=>{const m=globalThis.TownTerrain?.mood?.();return !!(m&&(m.night||m.starlit))};
  const ease=k=>k<.2?Math.sin(k/.2*Math.PI/2)*1.15:k<.35?1.15-.15*(k-.2)/.15:1; // pop in with a little overshoot
@@ -76,8 +83,7 @@ globalThis.VillageFX=(()=>{
  // ------------------------------------------------------------------ water
  function onBridge(side,y){return TownPlan.bridges.some(b=>b.side===side&&Math.abs(b.y-y)<b.h+.6)}
  function waterPoint(){
-   const top=wrap.scrollTop/map.clientHeight*100,bottom=(wrap.scrollTop+h)/map.clientHeight*100;
-   const left=wrap.scrollLeft/map.clientWidth*100,right=(wrap.scrollLeft+w)/map.clientWidth*100;
+   const top=SY/MH*100,bottom=(SY+h)/MH*100,left=SX/MW*100,right=(SX+w)/MW*100;
    for(let k=0;k<6;k++){
      const y=rand(Math.max(0,top-2),Math.min(100,bottom+2)),side=Math.random()<.5?'w':'e',[a,b]=TownPlan.bank(y)[side];
      if(b<left||a>right||onBridge(side,y))continue;
@@ -185,12 +191,12 @@ globalThis.VillageFX=(()=>{
    const x=parseFloat(hero?.style.left),y=parseFloat(hero?.style.top),u=unit();
    if(Number.isFinite(x)&&Number.isFinite(y)){
      if(hx!=null){
-       const d=Math.hypot((x-hx)*map.clientWidth/100,(y-hy)*map.clientHeight/100);
+       const d=Math.hypot((x-hx)*MW/100,(y-hy)*MH/100);
        if(d<u*4)walked+=d;
        while(walked>u*.8){
          walked-=u*.8;step++;
          dust.push({x,y,dx:rand(-.4,.4)*u,dy:-u*.3,vx:rand(-.6,.6)*u,vy:-rand(1.4,2)*u,t:0,life:1,size:rand(.32,.42),col:CANDY[step%CANDY.length],spin:rand(-2.5,2.5)});
-         if(step%2===0){const side=step%4?1:-1;blooms.push({x:x+side*u*.45*100/map.clientWidth,y:y+.15,t:0,life:2,size:rand(.5,.62),art:flowerArt[(step>>1)%flowerArt.length],rot:rand(-.4,.4)})}
+         if(step%2===0){const side=step%4?1:-1;blooms.push({x:x+side*u*.45*100/MW,y:y+.15,t:0,life:2,size:rand(.5,.62),art:flowerArt[(step>>1)%flowerArt.length],rot:rand(-.4,.4)})}
        }
      }
      hx=x;hy=y
@@ -307,13 +313,22 @@ globalThis.VillageFX=(()=>{
  }
 
  // ------------------------------------------------------------------ loop
+ function pace(gap){
+   if(gap<=0||gap>250)return;
+   late+=gap>25?1:-.35;if(late<0)late=0;
+   if(late>50){late=0;if(fine>1)fine=1}
+ }
  function frame(now){
    raf=0;
    if(!on)return;
    raf=requestAnimationFrame(frame);
-   if(document.hidden||area.closest('[hidden]')||!map.clientHeight)return;
-   const dt=Math.min(.1,(now-(last||now))/1000),t=now/1000;last=now;
+   if(document.hidden||village.hidden)return;
+   const gap=now-(seen||now);seen=now;pace(gap);
    fit();
+   if(!w||!h){MW=0;return}
+   // Nothing under the window moves: petals drift just as well at half the rate.
+   skip=still>3&&!dust.length&&!skip&&gap<24;if(skip)return;
+   const dt=Math.min(.1,(now-(last||now))/1000),t=now/1000;last=now;
    const dark=night();if(dark!==wasDark){wasDark=dark;area.classList.toggle('fxNight',dark)}
    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
    s.setTransform(dpr,0,0,dpr,0,0);s.clearRect(0,0,w,h);
@@ -332,10 +347,11 @@ globalThis.VillageFX=(()=>{
    if(!area.querySelector('.fxRays')){const r=document.createElement('i');r.className='fxRays';r.setAttribute('aria-hidden','true');area.append(r)}
    g=ground.getContext('2d');s=sky.getContext('2d');
    area.classList.add('fxOn');
-   on=true;last=0;wasDark=null;if(!raf)raf=requestAnimationFrame(frame)
+   village=area.closest('#village')||area;resize??=typeof ResizeObserver==='function'?new ResizeObserver(()=>{MW=0}):null;resize?.observe(map);resize?.observe(wrap);
+   MW=0;on=true;last=seen=0;wasDark=null;if(!raf)raf=requestAnimationFrame(frame)
  }
  function detach(){
-   on=false;if(raf)cancelAnimationFrame(raf);raf=0;
+   on=false;if(raf)cancelAnimationFrame(raf);raf=0;resize?.disconnect();
    ground?.remove();sky?.remove();area?.querySelectorAll('.fxRays').forEach(f=>f.remove());
    area?.classList.remove('fxOn','fxNight');
    for(const list of [glints,petals,flies,fireflies,dust,blooms,hearts,bubbles,shines])list.length=0;
@@ -345,7 +361,7 @@ globalThis.VillageFX=(()=>{
  // of every colour fly up.
  function grow(x,y,size=1){
    if(!on||calm.matches)return;
-   const u=unit(),px=100/map.clientWidth,py=100/map.clientHeight;
+   const u=unit(),px=100/MW,py=100/MH;
    for(let i=0;i<16;i++){
      const a=i*2.4,r=u*(1+Math.sqrt(i)*1.05)*size;
      blooms.push({x:x+Math.cos(a)*r*px,y:y+Math.sin(a)*r*.6*py,t:-i*.045,life:2.6,size:rand(.55,.8),art:pick(flowerArt),rot:rand(-.4,.4)})

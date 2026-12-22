@@ -54,5 +54,7 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   up.wav" by v0idation (497092); "Elephant Trumpets Growls.flac" by D.jones
   (527845); "Frog.ogg" by egomassive (536759); "Puppy Bark" by AntumDeluge
   (583142); "Penguin Squeak" by Breviceps (705839).
+- The mallet at a building site: "nailing.wav" by Mihacappy (850175), CC0 1.0
+  (public domain), from Freesound.
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

@@ -330,7 +330,8 @@
      const {x,y}=v.route(u);
      if(v.x!=null&&Math.abs(v.x-x)>.01)v.face=v.x>x?-1:1;
      v.x=x;
-     node.style.cssText='left:'+x+'%;top:'+y+'%;z-index:'+Math.round(y*10+3)+';--dir:'+v.face;
+     if(!globalThis.HavenSight?.glide(node,x,y)){node.style.left=x+'%';node.style.top=y+'%'}
+     node.style.zIndex=Math.round(y*10+3);node.style.setProperty('--dir',v.face);
      if(v.t>=5100&&v.paid&&!v.returning){
        v.returning=true;
        node.classList.remove('atCounter');

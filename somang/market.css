@@ -17,7 +17,7 @@
 #mkArt1{animation:marketDrift 22s ease-in-out alternate infinite}
 #mkArt3{animation:marketDrift 24s ease-in-out alternate-reverse infinite}
 @keyframes marketDrift{to{translate:160% -30%}}
-.mkVisitor{position:absolute;width:4.2%;transform:translate(-50%,-100%);transition:top .16s linear,left .16s linear}
+.mkVisitor{position:absolute;width:4.2%;transform:translate(-50%,-100%)}
 .mkVisitor .sprite{transform:scaleX(var(--dir,1))}
 .mkVisitor>span{position:absolute;display:flex;align-items:center;justify-content:center;left:50%;bottom:93%;transform:translateX(-50%);border-radius:2em;background:white;padding:.12em .3em;font-size:clamp(12px,1.9vh,16px);box-shadow:0 .14em .22em #76430e66;font-weight:900;font-style:normal}
 .mkVisitor.served>span{background:#ffe889;animation:mkPop .35s ease-out}

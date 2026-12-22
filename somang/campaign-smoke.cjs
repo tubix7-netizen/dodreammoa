@@ -11,7 +11,7 @@ globalThis.document={
   addEventListener(type,fn){if(type==='click')click=fn}
 };
 globalThis.matchMedia=()=>({matches:true});
-for(const script of ['haven-data','engine','fire-path','cloud-sea','campaign',
+for(const script of ['haven-data','luck','engine','fire-path','cloud-sea','campaign',
   ...Array.from({length:6},(_,i)=>'volume-'+(i+1)),
   'island-letters','island-levels','star-thread','keepsakes-1','keepsakes-2','keepsakes-3','story-moments','island-post','sky-art','blueprints','haven-work']){
   require('./'+script+'.js');
@@ -172,23 +172,25 @@ reject(state(1081,true,24999),1);
 reject(state(1081,true,25000,79),1);
 reject(state(),2);
 for(const [k,pity,weights] of [
-  [0,{},[50,30,15,5,0,0]],
-  [0,{ordinary:9},[0,0,0,100,0,0]],
-  [1,{},[0,0,48,37,13,2]],
-  [1,{rare:7},[0,0,0,0,98,2]],
-  [1,{rare:7,ultimate:39},[0,0,0,0,0,100]]
+  [0,{},[36,22,12,5,0,0,25]],
+  [0,{ordinary:9},[0,0,0,100,0,0,0]],
+  [1,{},[0,0,36,29,13,2,20]],
+  [1,{rare:7},[0,0,0,0,98,2,0]],
+  [1,{rare:7,ultimate:39},[0,0,0,0,0,100,0]]
 ]){
-  const counts=Array(12).fill(0);
+  const counts=Array(12).fill(0);let none=0;
   for(let i=0;i<100;i++)for(const alt of [0,1]){
     const s=state(1081,true,k?25000:6000,k?80:0);
     Object.assign(s.skyTown,pity);
     assert.deepEqual(B.odds(s.skyTown,k),weights);
-    const item=draw(s,k,i+.5,alt);
-    counts[item.id]++;
-    assert.equal(item.id,2*item.tier+alt);
+    const was=copy(s.skyTown),item=draw(s,k,i+.5,alt);
+    if(item.miss){
+      // Nothing on the plan: paid for, no building, one step nearer to the sure one.
+      none++;assert.deepEqual(s.skyTown.levels,was.levels);assert.equal(s.skyTown[k?'ultimate':'ordinary'],was[k?'ultimate':'ordinary']+1);
+    }else{counts[item.id]++;assert.equal(item.id,2*item.tier+alt)}
     assert.equal(s.market.coins,0);assert.equal(s.post.dust,0);
   }
-  assert.deepEqual(counts,weights.flatMap(w=>[w,w]));
+  assert.deepEqual(counts,weights.slice(0,6).flatMap(w=>[w,w]));assert.equal(none,weights[6]*2);
 }
 const s=state();
 for(let i=1;i<=10;i++)assert.equal(draw(s,0,0).tier,i===10?3:0);
@@ -211,7 +213,7 @@ town.market.coins=300000;town.post.dust=800;
 B.create(params(town));
 const pick=(id,slot)=>click({target:{closest:()=>({isConnected:true,dataset:{bp:'pick',i:id,slot}})}});
 for(const id of [0,0,1,6,8,10,11]){
-  const rolled=draw(town,id>=8?1:0,({0:2,1:2,6:97,8:94,10:99,11:99})[id],id%2);
+  const rolled=draw(town,id>=8?1:0,({0:2,1:2,6:72,8:70,10:79,11:79})[id],id%2);
   assert.equal(rolled.id,id);
 }
 assert.deepEqual(town.skyTown.plots,[0,1,6]);
