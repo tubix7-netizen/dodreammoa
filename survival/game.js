@@ -248,7 +248,9 @@ shade:{n:"악귀",hp:84,spd:.85,nspd:1.2,dmg:8,bash:5,r:.3,sz:1,eye:"255,90,122"
 runner:{n:"질주하는 악귀",hp:62,spd:1.25,nspd:2.6,dmg:6,bash:3,r:.27,sz:.9,eye:"255,176,0"},
 brute:{n:"거인 악귀",hp:310,spd:.6,nspd:.85,dmg:18,bash:16,r:.42,sz:1.45,eye:"255,59,59"},
 whisper:{n:"속삭이는 악령",hp:104,spd:.8,nspd:1.05,dmg:4,bash:2,r:.3,sz:1.05,eye:"178,140,255",fear:5},
-archer:{n:"로마 궁병",hp:78,spd:.93,nspd:.82,dmg:11,bash:3,r:.29,sz:1,eye:"237,158,92"}
+legion:{n:"로마 병사",hp:92,spd:.95,nspd:.88,dmg:13,bash:4,r:.29,sz:1,eye:"237,158,92"},
+rider:{n:"로마 기병",hp:120,spd:1.35,nspd:1.2,dmg:16,bash:0,r:.42,sz:1.3,eye:"237,158,92"},
+informer:{n:"앞잡이",hp:46,spd:1.05,nspd:.95,dmg:0,bash:0,r:.28,sz:1,eye:"190,150,220"}
 };
 
 /* ---------- 가구 · 시설 ---------- */
@@ -257,7 +259,7 @@ jar:{n:"항아리",ic:"🏺",inv:1},chest:{n:"궤",ic:"🧰",inv:1},shelf:{n:"�
 oven:{n:"화덕",ic:"🔥",inv:1,cook:1},mill:{n:"맷돌",ic:"⚙️",mill:1},stall:{n:"시장 가판대",ic:"🧺",inv:1},table:{n:"탁자",ic:"🪑"},
 bench:{n:"긴 의자",ic:"🪑"},anvil:{n:"모루",ic:"⚒️"},scrollbox:{n:"두루마리 함",ic:"📜",inv:1},holy:{n:"성물함",ic:"✨",inv:1},
 well:{n:"우물",ic:"🪣"},menorah:{n:"등잔대",ic:"🕎"},logs:{n:"통나무 더미",ic:"🪵",inv:1},campfire:{n:"모닥불",ic:"🔥",cook:1},
-ftree:{n:"과일나무",ic:"🌳"},cart:{n:"버려진 수레",ic:"🛒",inv:1},camel:{n:"쓰러진 낙타의 짐",ic:"🐪",inv:1},bundle:{n:"주인 잃은 짐보따리",ic:"🎒",inv:1},silo:{n:"곡식 곳간",ic:"🌾",inv:1},coop:{n:"닭장",ic:"🥚"},site:{n:"건물 터",ic:"🔨"},press:{n:"기름틀",ic:"🫒",inv:1},cavebox:{n:"굴 속 궤",ic:"🧰",inv:1},stash:{n:"감추인 보화",ic:"💰",inv:1},barrel:{n:"빗물통",ic:"🛢️"},npcT:{n:"강도 만난 사람",ic:"🤕"},npcW:{n:"사르밧 과부",ic:"🙍"},smith:{n:"대장간 선반",ic:"🗄️",inv:1},carp:{n:"목공 선반",ic:"🗄️",inv:1},wchest:{n:"무기 궤",ic:"🧰",inv:1}
+ftree:{n:"과일나무",ic:"🌳"},cart:{n:"버려진 수레",ic:"🛒",inv:1},camel:{n:"쓰러진 낙타의 짐",ic:"🐪",inv:1},bundle:{n:"주인 잃은 짐보따리",ic:"🎒",inv:1},silo:{n:"곡식 곳간",ic:"🌾",inv:1},coop:{n:"닭장",ic:"🥚"},gaol:{n:"옥",ic:"⛓️"},site:{n:"건물 터",ic:"🔨"},press:{n:"기름틀",ic:"🫒",inv:1},cavebox:{n:"굴 속 궤",ic:"🧰",inv:1},stash:{n:"감추인 보화",ic:"💰",inv:1},barrel:{n:"빗물통",ic:"🛢️"},npcT:{n:"강도 만난 사람",ic:"🤕"},npcW:{n:"사르밧 과부",ic:"🙍"},smith:{n:"대장간 선반",ic:"🗄️",inv:1},carp:{n:"목공 선반",ic:"🗄️",inv:1},wchest:{n:"무기 궤",ic:"🧰",inv:1}
 };
 var FT={fig:{n:"무화과나무",it:"fig",a:1,b:3,rg:2},olive:{n:"감람나무",it:"olive",a:2,b:4,rg:3},pomeg:{n:"석류나무",it:"pomeg",a:1,b:2,rg:3},date:{n:"대추야자나무",it:"dates",a:2,b:4,rg:3},vine:{n:"포도나무",it:"grapes",a:1,b:3,rg:2}};
 /* 전리품 표 [아이템, 무게, 최소, 최대] */
@@ -1482,13 +1484,25 @@ function saveGame(){if(lesson||!G||G.over&&!G.ev.fallen)return;try{
   var o={v:1,seed:G.seed,mode:G.mode,T:G.T,g:{recK:G.recK||0,stats:G.stats,ev:world.ev,eid:G.eid,lh:G.lh,home:G.home,wx:G.wx,fires:G.fires||[],wplan:G.wplan||null,alarm:G.alarm||null},bu:BL.filter(function(b){return b.burnt}).map(function(b){return b.id}),p:p,st:stc.join(""),sh:sh,bh:bh,lk:lk,seen:packBits(seen),
     ob:OB.map(function(o){var q={};for(var f in o){if(f==="inv")q.inv=packI(o.inv);else q[f]=o[f]}return q}),
     gi:GI.map(function(g){return[Math.round(g.x*100)/100,Math.round(g.y*100)/100,packI([g.it])[0],g.fg||0]}),
-    en:EN.filter(function(e){return e.hp>0&&!e.dead}).map(function(e){return[e.t,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.hp),e.s==="chase"?"go":e.s,Math.round(e.tx),Math.round(e.ty)].concat(e.watch?[0,0,0,0,Object.assign({},e.watch,{bearing:e.fa})]:e.raid?[e.raid]:e.post?[0,e.post,e.postX,e.postY]:[])}),
+    en:EN.filter(function(e){return e.hp>0&&!e.dead}).map(function(e){return foeNote(e,[e.t,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.hp),e.s==="chase"?"go":e.s,Math.round(e.tx),Math.round(e.ty)].concat(e.watch?[0,0,0,0,Object.assign({},e.watch,{bearing:e.fa})]:e.raid?[e.raid]:e.post?[0,e.post,e.postX,e.postY]:[]))}),
     fg:FG,pr:BL.filter(function(b){return b.prot}).map(function(b){return b.id})};
   slotWrite(JSON.stringify(o));window.__svSaveErr=undefined
   }catch(e){
     if(!window.__svSaveErr&&ROOT)toast(e.message==="slot-changed"?"다른 탭에서 이 칸이 바뀌어 저장을 멈췄어요.":"저장 실패 · 브라우저 저장 공간을 확인하세요.","bad");
     window.__svSaveErr=String(e)
   }}
+// What a search party, an informer or somebody out cold needs beyond the row.
+function foeNote(e,row){
+  if(!spared(e)||!(e.party||e.hired||e.job||e.saw||e.friend||e.faint>0||e.looted))return row;
+  while(row.length<12)row.push(0);
+  row[12]={p:e.party,h:e.hired,j:e.job==="point"?"run":e.job,s:e.saw,f:e.friend,z:e.faint>0?Math.ceil(e.fall*10)/10:0,l:e.looted};return row
+}
+function foeRecall(n,q){
+  if(!q||!spared(n))return;
+  if(q.p)n.party=q.p;if(q.h)n.hired=1;if(q.s)n.saw=q.s;if(q.f)n.friend=1;if(q.l)n.looted=1;
+  if(q.j){n.job=q.j;n.jt=0;n.aimless=true}
+  if(q.z>0)n.fall=n.faint=q.z
+}
 function hasSave(){return slotRead(activeSlot)}
 function loadGame(o){
   genMap(o.seed,o);
@@ -1515,7 +1529,7 @@ function loadGame(o){
     if(G.ev.climate.robe&&!P.eq.body)P.eq.body=P.inv.find(function(it){return it.id==="robe"})||null;
     delete G.ev.climate.robe;
   }
-  EN=[];o.en.forEach(function(e){if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[11]&&n.t==="archer"&&BL[e[11].b]&&Array.isArray(e[11].points)){n.watch=e[11];n.s="go";n.fa=e[11].bearing||0}else if(e[7]&&n.t==="archer"){n.raid=e[7];n.s="go";n.hear=0}else if(e[8]){n.post=e[8];n.postX=e[9];n.postY=e[10]}}});
+  EN=[];o.en.forEach(function(e){if(e[0]==="archer")e[0]="legion";if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[11]&&n.t==="legion"&&BL[e[11].b]&&Array.isArray(e[11].points)){n.watch=e[11];n.s="go";n.fa=e[11].bearing||0}else if(e[7]&&n.t==="legion"){n.raid=e[7];n.s="go";n.hear=0}else if(e[8]){n.post=e[8];n.postX=e[9];n.postY=e[10]}foeRecall(n,e[12])}});
   gritSave();
   var sd=[];for(var y=45;y<=50;y++)for(var x=45;x<=50;x++)if(ecost(I(x,y))===1)sd.push(I(x,y));dijk(TF,sd,0,0,MW-1,MH-1,1e8);
   caveLocate();
@@ -1550,13 +1564,14 @@ function newG(seed,mode){return{seed:seed,mode:mode,T:T0,stats:{kills:0,read:[],
 /* ---------- 검은 무리 ---------- */
 var PFT=0,PFX=-1,PFY=-1,FX=[],NZ=[];
 function spawnE(t,x,y,s,surface){
-  if(!surface&&t==="archer"&&!romanSurface())t="shade";
+  if(!surface&&(t==="legion"||t==="rider"||t==="informer")&&!romanSurface())t="shade";
+  if(t==="rider"&&!surface&&inb(x|0,y|0)&&bid[I(x|0,y|0)]>=0)t="legion";
   var d=ET[t];
   if(!surface&&hitsSolid(x,y,d.r)&&freeTile(x|0,y|0)){x=(x|0)+.5;y=(y|0)+.5}
   var e={t:t,x:x,y:y,hp:d.hp,s:s||"wander",tx:x,ty:y,cd:Math.random(),bt:0,stun:0,fall:0,fl:0,ph:Math.random()*6.28,lk:Math.random()*.3,lost:0,wt:0,wx:0,wy:0,stk:0,al:0,kx:0,ky:0,at:0,gt:s==="go"?9:0,id:++G.eid,mvx:0,mvy:0};if(s==="horde")e.up=1;(surface||EN).push(e);return e}
 function randType(night,rng){
   rng=rng||Math.random;
-  if(romanSurface()&&rng()<romanShare(night))return "archer";
+  if(romanSurface()&&rng()<romanShare(night))return !lesson&&riderDay()&&rng()<.24?"rider":"legion";
   var d=day(),r=rng();if(d>=4&&r<.06+.008*Math.min(d,15))return"brute";r=rng();if(night&&d>=2&&r<.12+.012*Math.min(d,20))return"runner";r=rng();if(d>=3&&r<.1)return"whisper";return"shade"}
 function freeTile(x,y){var k=I(x,y);return inb(x,y)&&!solid(k)&&fl[k]!==WATER&&st[k]!==DOORB&&st[k]!==WINB}
 function cottageGate(b){return b.x1<TX0?3:b.y1<TY0?0:2}
@@ -1605,7 +1620,7 @@ function initialEnemies(n){
       var p=station.seats.find(function(s){return clear(s.x,s.y,2.8)})||
         station.seats.find(function(s){return clear(s.x,s.y,1.55)});
       if(!p)continue;
-      var type=pass===0||tier===2&&pass===3?"archer":"shade";
+      var type=pass===0||tier===2&&pass===3?"legion":"shade";
       var e=spawnE(type,p.x,p.y,"wander");
       e.post=station.id;e.postX=p.x;e.postY=p.y;
       e.fa=Math.atan2(p.y-station.y,p.x-station.x)+(roll()-.5)*1.9;
@@ -1630,7 +1645,9 @@ function spawnWave(n,msg){if(EN.length>=MAXE)return 0;n=Math.min(n,MAXE-EN.lengt
   return made}
 function dawnFade(){var n=0;EN.forEach(function(e){if(e.raid||e.post<0||e.dead||e.s==="chase")return;var k=I(e.x|0,e.y|0);if(bid[k]>=0)return;if(hyp(e.x-P.x,e.y-P.y)<9)return;if(Math.random()<.45){e.dead=1;e.dt=0;e.fade=1;n++}});return n}
 function noise(x,y,r,source){r*=source?.55:townVolume(x,y,source);r*=1-.35*weatherAir().rain;var me=!source&&P&&hyp(x-P.x,y-P.y)<.8;if(me&&r>=(P.nzB||0)*Math.max(0,P.nzBT||0)/.9){P.nzB=r;P.nzBT=.9}NZ.push([x,y,r,me?1:0,source])}
-var FOVA={shade:.94,runner:.91,brute:.82,whisper:1.22,archer:1.05};
+var FOVA={shade:1.1,runner:1.06,brute:.97,whisper:1.38,legion:1.2,rider:1.15,informer:1.3};
+// How far the watchers of this journey see. The story keeps the older range.
+function keenEye(){var mode=lesson?"story":challenge();return mode==="story"?1:mode==="hard"?1.3:1.22}
 function watchesPosition(e,pd,R){
   if(pd>R)return false;
   if(pd>ET[e.t].r+(e.s==="chase"?.54:.26)&&
@@ -1649,88 +1666,24 @@ function romanShare(night){
   var risk=challenge();
   return (risk==="story"?.11:risk==="hard"?.29:.21)*(night?.7:1);
 }
-// Numbers here are world tile distances and real seconds. Both shots in a
-// volley have their own wind-up, fixed bearing and opportunity to interrupt.
-var bowDrill={
-  story: {range:7.6,draw:1.53,lock:.76,speed:8.8,pause:3.8,limit:1},
-  normal:{range:8.8,draw:1.22,lock:.59,speed:10.8,pause:3.4,limit:2},
-  hard:  {range:9.5,draw:1.04,lock:.47,speed:12.5,pause:2.8,limit:3}
-};
-function romanInterrupt(e){
-  e.nocking=e.second=false;e.lineX=e.lineY=null;e.wind=0;e.cd=Math.max(.68,e.cd);
+// Soldiers fight with the short sword. The first cut is followed by a quick
+// second one unless it was parried; the story leaves it at a single blow.
+function roman(e){return e.t==="legion"||e.t==="rider"}
+function romanFollow(e){
+  if(e.second||challenge()==="story"||challenge()==="normal"&&day()<2){e.second=false;return 1.13}
+  e.second=true;return .16
 }
-function romanTactics(e,dt,pd,dx,dy,q){
-  var risk=challenge(),drill=bowDrill[risk]||bowDrill.normal;
-  var target=q||P,visible=q?q.seen:e.seen;
-  dx=target.x-e.x;dy=target.y-e.y;pd=hyp(dx,dy);
-  var bearing=Math.atan2(dy,dx);
-  if(e.nocking){
-    // Once committed, an arrow flies in a straight line. Closing a door
-    // during the final half second leaves it in the wood.
-    if(e.lineX!=null&&hyp(e.lineX-e.x,e.lineY-e.y)>.12){romanInterrupt(e);return true}
-    if(e.wind>e.lock){
-      if(!visible||pd<1.75||pd>drill.range||volleyLength(e.x,e.y,dx/pd,dy/pd,pd)<pd){
-        romanInterrupt(e);return true;
-      }
-      e.aim=e.fa=bearing;e.mark=pd;
-    }
-    e.wind=Math.max(0,e.wind-dt);
-    if(e.wind<=e.lock&&e.lineX==null){
-      e.lineX=e.x;e.lineY=e.y;
-      if(!q)contactAlert(e);
-      else if(!hiding()){
-        var ux=Math.cos(e.aim),uy=Math.sin(e.aim);
-        var lane=volleyLength(e.x,e.y,ux,uy,e.reach);
-        if(volleyContact(e.x,e.y,ux,uy,lane,P,volleyRadius)!==Infinity)contactAlert(e)
-      }
-      sfxAt("bowlock",e.x,e.y,.84)
-    }
-    if(e.wind>0)return true;
-    e.nocking=false;e.shot=true;e.at=.42;
-    e.second=!e.second&&(risk==="hard"||risk==="normal"&&day()>=2);
-    e.cd=e.second?.61:drill.pause+Math.random()*.55;
-    var speed=drill.speed;
-    FX.push({k:"pj",roman:e,x:e.lineX,y:e.lineY,t:0,max:e.reach/speed,am:"arrow",
-      vx:Math.cos(e.aim)*speed,vy:Math.sin(e.aim)*speed});
-    sfxAt("bow",e.x,e.y,1.22);noise(e.x,e.y,4.5,e.id);
-    return true;
-  }
-  if(e.wind>0)return false; // Finishing a close-range strike.
-  if(!visible||pd>drill.range||pd<.01||volleyLength(e.x,e.y,dx/pd,dy/pd,pd)<pd){
-    e.second=false;return false;
-  }
-  if(e.at>0)return true;
-  // Preserve a firing lane. If backed against a wall, switch to melee.
-  if(pd<3.65&&pd>1.03){
-    var pace=dt*(pd<2.35?1.35:.81);
-    if(moveC(e,-dx/pd*pace,-dy/pd*pace,ET.archer.r)>pace*.35){
-      e.fa=bearing;return true;
-    }
-  }
-  if(pd<2.35){e.second=false;return false}
-  faceTo(e,bearing,dt*1.8);
-  if(e.cd>0||G.over)return true;
-  var count=0;
-  for(var i=0;i<EN.length;i++){
-    var other=EN[i];
-    if(!other.dead&&other.nocking&&other.wind>0&&(q||!other.quarry)&&++count>=drill.limit){
-      e.cd=.23+Math.random()*.19;return true;
-    }
-  }
-  if(!q&&P.sleep)wake("활시위 당기는 소리에 잠에서 깼어요!");
-  e.nocking=true;e.lineX=e.lineY=null;e.fa=e.aim=bearing;e.reach=drill.range;e.mark=pd;e.lock=drill.lock;
-  e.windMax=e.wind=drill.draw;
-  sfxAt("drawbow",e.x,e.y,1.25);
-  return true;
-}
+// What somebody drops on the ground when they pass out for the first time.
 function romanDrops(e){
-  GI.push({x:e.x,y:e.y,it:{id:"arrow",n:2+Math.floor(Math.random()*3)}});
-  if(Math.random()<.23)GI.push({x:e.x+.13,y:e.y-.08,it:{id:"bow",n:1}});
+  if(e.looted||lesson)return;
+  e.looted=1;
+  var pick=Math.random(),it=pick<.34?["bandage",1]:pick<.62?["nails",2+Math.floor(Math.random()*3)]:pick<.84?["bread",1]:["cloth",1];
+  GI.push({x:e.x+.2,y:e.y-.1,it:{id:it[0],n:it[1]}})
 }
 function sightR(e){
-  var nk=nightK(),r=8.4-nk*3.1,lit=nk>.32&&pLit();
-  if(lit)r=10.6;
-  else if(nk>.32&&hordeGlow)r=Math.max(r,9);
+  var nk=nightK(),eye=keenEye(),r=(8.4-nk*3.1)*eye,lit=nk>.32&&pLit();
+  if(lit)r=10.6*eye;
+  else if(nk>.32&&hordeGlow)r=Math.max(r,9*eye);
   if(P.sneak){
     r*=lit?.7:.46;
     if(!lit&&!hordeGlow)r*=hordeCover();
@@ -1759,7 +1712,7 @@ function bash(e,k){if(e.raid&&e.s!=="chase")return;if(bid[k]>=0&&BL[bid[k]].prot
 function blockAhead(e,dx,dy){var x=(e.x+dx*.6)|0,y=(e.y+dy*.6)|0;if(!inb(x,y))return -1;var k=I(x,y);if(solid(k)&&isDoorish(st[k])){var b=bid[k];if(b>=0&&BL[b].prot)return -1;return k}return -1}
 /* 움직임 · 충돌 */
 function hitsSolid(x,y,r){var x0=Math.floor(x-r),x1=Math.floor(x+r),y0=Math.floor(y-r),y1=Math.floor(y+r);for(var ty=y0;ty<=y1;ty++)for(var tx=x0;tx<=x1;tx++){if(!solidXY(tx,ty))continue;var cx=clamp(x,tx,tx+1),cy=clamp(y,ty,ty+1),ddx=x-cx,ddy=y-cy;if(ddx*ddx+ddy*ddy<r*r)return true}return false}
-function moveC(o,dx,dy,r){if(!dx&&!dy)return 0;var n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.2),mv=0;dx/=n;dy/=n;
+function moveC(o,dx,dy,r){if(!dx&&!dy||o.t==="rider"&&riderBarred(o,dx,dy))return 0;var n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.2),mv=0;dx/=n;dy/=n;
   for(var i=0;i<n;i++){if(!hitsSolid(o.x+dx,o.y+dy,r)){o.x+=dx;o.y+=dy;mv+=Math.abs(dx)+Math.abs(dy);continue}
     if(dx&&!hitsSolid(o.x+dx,o.y,r)){o.x+=dx;mv+=Math.abs(dx)}else if(dy&&!hitsSolid(o.x,o.y+dy,r)){o.y+=dy;mv+=Math.abs(dy)}}return mv}
 /* 한 마리 갱신 */
@@ -1821,12 +1774,11 @@ function hunterSpace(grid){
 function hunterRelease(e){
   e.watchWho=null;e.watchTime=0;
   if(!e.quarry)return;
-  if(e.nocking)romanInterrupt(e);
   if(e.contact){e.contact=null;e.wind=0;e.cd=Math.max(.42,e.cd)}
   e.lunge=0;e.second=false;e.quarry=null;e.watchDelay=1.1
 }
 function hunterSight(e,n,d,tracking,nk){
-  var r=e.t==="archer"?8.45-3.5*nk:7.25-1.35*nk;
+  var r=(roman(e)?8.45-3.5*nk:7.25-1.35*nk)*keenEye();
   var w=weatherAir();
   r*=(1-.35*w.fog-.15*w.rain)*(1-.32*w.dust);
   r*=1-.68*civilianCover(n);
@@ -1835,8 +1787,18 @@ function hunterSight(e,n,d,tracking,nk){
      FOVA[e.t]+(tracking?.46:0))return false;
   return sightOpen(e,d,n)
 }
-// Stagger idle scans. A footfall can turn a head but cannot target anyone
-// until the observer has a clear view for several consecutive samples.
+// How far the steps of a neighbour carry. Somebody who creeps along with the
+// player is as good as silent, somebody who runs along is not.
+function hunterFoot(n){
+  if(!n.walk&&!(n.mv>.3))return 0;
+  var b=civilianPose(n),copy=b&&b.copy,along=n.state==="follow"||copy!=null;
+  var r=copy===1?1.25:copy===2||b&&b.mode==="flee"?8.2:along?5:3.8;
+  if(!along&&bid[countryCell(n)]>=0)r*=.45;
+  return r*(1-.4*weatherAir().rain)*(challenge()==="story"?.65:1)
+}
+// Stagger idle scans. A footfall turns a head first. Heard again it is worth
+// a walk to that spot, but nobody is hunted before there is a clear view of
+// them for several consecutive samples.
 function hunterScan(e,dt,nk){
   if(e.watchDelay==null)e.watchDelay=(e.id%9)*.023;
   e.watchDelay-=dt;
@@ -1849,17 +1811,23 @@ function hunterScan(e,dt,nk){
     if(hunterSight(e,n,d,false,nk)){
       var weight=d+(n.walk?0:.7)+(e.watchWho===n?-1:0);
       if(weight<score){best=n;score=weight}
-    }else if(n.walk&&d<4){
-      var strength=(civilianAware(n,e)?1.65:3.85)*(1-civilianCover(n))-d;
-      if(strength>loud&&stealthTrace(e.x,e.y,n.x,n.y,true)>.9){ear=n;loud=strength}
+    }else{
+      var foot=hunterFoot(n);
+      if(d>=foot)continue;
+      var strength=foot*stealthTrace(e.x,e.y,n.x,n.y,true)-d;
+      if(strength>loud){ear=n;loud=strength}
     }
   }
   if(!best){
     e.watchWho=null;e.watchTime=0;
     if(ear&&hordeIdle(e)){
       faceTo(e,Math.atan2(ear.y-e.y,ear.x-e.x),.09);
-      e.wt=.32;e.wx=e.wy=0
-    }
+      e.wt=.32;e.wx=e.wy=0;e.earT=(e.earT||0)+.21;
+      if(e.earT>.5){
+        e.earT=0;hordeGo(e,ear.x,ear.y,5,1);
+        e.listen=.2;e.hear=1.6;e.soundMark=e.soundSpan=1.9
+      }
+    }else if(e.earT)e.earT=Math.max(0,e.earT-.1);
     return
   }
   e.watchTime=best===e.watchWho?e.watchTime+.21:0;
@@ -1870,11 +1838,11 @@ function hunterScan(e,dt,nk){
   }
   var dist=hyp(best.x-e.x,best.y-e.y);
   if(e.watchTime<.17+dist*.067+civilianCover(best)*.58+(best.walk?0:.13))return;
-  // A pair can pursue together. Remaining sentries stay on their beat.
-  var count=0;
+  // A few can pursue together. Remaining sentries stay on their beat.
+  var count=0,pack=challenge()==="story"?2:challenge()==="hard"?4:3;
   for(i=0;i<EN.length;i++){
     var o=EN[i];
-    if(!o.dead&&o.quarry&&o.quarry.who===best&&++count>=2){
+    if(!o.dead&&o.quarry&&o.quarry.who===best&&++count>=pack){
       e.watchDelay=1;return
     }
   }
@@ -1883,6 +1851,9 @@ function hunterScan(e,dt,nk){
   if(e.t==="whisper"&&!(e.cryUntil>G.T)){
     e.cryUntil=G.T+GMS*14;
     sfxAt("scream",e.x,e.y,.75);hordeShriek(e)
+  }else if(challenge()!=="story"&&bid[countryCell(best)]<0){
+    // Out in the open the others are called, just as for the player.
+    e.tx=best.x;e.ty=best.y;hordeAlert(e)
   }
 }
 function hunterTick(e,dt,pd,spd,nk){
@@ -1905,11 +1876,12 @@ function hunterTick(e,dt,pd,spd,nk){
   if(q.seen){q.x=n.x;q.y=n.y;q.lost=0}
   else q.lost+=dt;
   q.age+=dt;
-  if(q.lost>=civilianMemory()||q.stall>1.3||!e.wind&&q.age>(e.post?9:16)){
-    hunterRelease(e);return false
+  if(q.lost>=civilianMemory()||q.stall>1.3||!e.wind&&q.age>(e.post?12:24)){
+    var gone=!q.seen&&q.lost>=civilianMemory()&&challenge()!=="story",atX=q.x,atY=q.y;
+    hunterRelease(e);if(gone)hordeGo(e,atX,atY,3,1);
+    return false
   }
   var dx=q.x-e.x,dy=q.y-e.y,len=hyp(dx,dy);
-  if(e.t==="archer"&&romanTactics(e,dt,len,dx,dy,q))return true;
   var reach=q.seen&&len<=contactReach(e)&&meleeClear(e.x,e.y,q.x,q.y);
   if(contactMelee(e,dt,dx,dy,len,reach,spd,q))return true;
   if(!q.seen&&len<.43){
@@ -1937,11 +1909,9 @@ function hunterTick(e,dt,pd,spd,nk){
 
 function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.woundT-=dt;e.ph+=dt*(1.8+Math.min(10,(e.vel||0)*3.9));if(e.fl>0)e.fl-=dt;if(e.at>0)e.at-=dt;if(e.al<1)e.al=Math.min(1,e.al+dt*1.5);
   if(G.ev.wayposts)waypostTrap(e);
-  if(e.shot&&e.at<=0)e.shot=false;
   if(e.hunt>0)e.hunt-=dt;
-  if(e.nocking&&(!e.wind||!e.quarry&&e.s!=="chase"||e.scare>0||e.stun>0||e.fall>0||G.over))romanInterrupt(e);
   if(e.kx||e.ky){moveC(e,e.kx*dt,e.ky*dt,d.r);e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);if(Math.abs(e.kx)+Math.abs(e.ky)<.05)e.kx=e.ky=0}
-  if(lesson&&e.drill){drillMarch(e,dt);return}
+  if(lesson&&e.drill&&!(e.fall>0)){drillMarch(e,dt);return}
   pd=hyp(P.x-e.x,P.y-e.y);
   if(e.contact&&(!e.wind||!e.quarry&&e.s!=="chase"||e.stun>0||e.scare>0||e.fall>0||G.over||
       hyp(e.x-e.contact.x,e.y-e.contact.y)>.1)){
@@ -1949,6 +1919,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   }
   if((e.quarry||e.watchWho)&&(e.s==="chase"||e.fall>0||e.stun>0||e.scare>0||G.over))hunterRelease(e);
   if(!e.quarry&&e.s!=="chase"||e.fall>0||e.stun>0||e.scare>0||G.over)e.lunge=e.grab=0;
+  if(e.t==="rider"&&e.fall>0)unseat(e);
   if(e.poise>0)e.poise-=dt;
   // Somebody who has been knocked over loses time, not the memory of a face.
   if((e.fall>0||e.stun>0)&&e.s==="chase")loseSight(e,dt*(e.fall>0?.3:.6));
@@ -1958,11 +1929,14 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   if(e.cd>0)e.cd-=dt;var nk=nightK(),spd=(d.spd+(d.nspd-d.spd)*nk)*(bloodNight()?1.15:1)*(e.t==="runner"?1.24:1.32),dx=P.x-e.x,dy=P.y-e.y;
   /* 보기 */
   if(e.hear>0)e.hear-=dt;
+  if(e.t==="informer"){informerTick(e,dt,pd);return}
+  if(e.party)partyTick(e);
+  else if(e.hired&&e.s==="wander"&&pd>23&&!visE(e)){e.dead=1;e.fade=1;e.dt=0;return}
   if(noticePlayer(e,pd,dt)){
       stealthForget(e);e.aw=1;e.s="chase";e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=1;hordeAlert(e);if(e.t==="whisper"){
         sfxAt("scream",e.x,e.y,.8);
         FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.75,c:"204,164,255",r:4.5});
-      }else if(e.t!=="archer"&&pd<13&&Math.random()<.7)sfxAt("moan",e.x,e.y);
+      }else if(roman(e)){if(pd<15)sfxAt("horn",e.x,e.y,.34)}else if(pd<13&&Math.random()<.7)sfxAt("moan",e.x,e.y);
       spotted(pd)
   }
   if(e.watch&&e.s!=="chase"){
@@ -1976,7 +1950,6 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   var mx=0,my=0,sp=0,bk=-1;
   if(e.surgeT>0)e.surgeT-=dt;if(e.surgeCd>0)e.surgeCd-=dt;
   if(e.s==="chase"){
-    if(e.t==="archer"&&romanTactics(e,dt,pd,dx,dy))return;
     var inReach=pd<=contactReach(e)&&meleeClear(e.x,e.y,P.x,P.y);
     if(contactMelee(e,dt,dx,dy,pd,inReach,spd))return;
     // Out of sight they run to the last known place or to the latest step
@@ -2020,7 +1993,9 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
     if(e.lt<=0&&!hordeProbe(e)){e.s="wander";e.wt=0}
   }
   else if(e.s==="horde"){var st2=stepField(TF,e.x,e.y,false);if(st2&&TF[I(e.x|0,e.y|0)]>10){mx=st2[0]+.5-e.x;my=st2[1]+.5-e.y;sp=spd*.7;var sk2=I(st2[0],st2[1]);if(solid(sk2)&&isDoorish(st[sk2]))bk=sk2}else{e.s="wander"}}
-  else{e.wt-=dt;if(e.wt<=0){e.wt=1.5+Math.random()*3.5;if(Math.random()<.45){e.wx=0;e.wy=0}else{var a=Math.random()*6.28;e.wx=Math.cos(a);e.wy=Math.sin(a);hordeFollow(e)}}mx=e.wx;my=e.wy;sp=spd*.35;if(!e.wx&&!e.wy)e.fa=(e.fa||0)+Math.sin(e.ph*.35+e.id)*dt*.6}
+  else{e.wt-=dt;if(e.wt<=0){e.wt=1.5+Math.random()*3.5;
+    if(e.t==="rider"&&Math.random()<.5){var lane=streetSpot(e.x,e.y,7,16,false);if(lane){hordeGo(e,lane[0],lane[1],24,1);e.hear=0;return}}
+    if(Math.random()<.45){e.wx=0;e.wy=0}else{var a=Math.random()*6.28;e.wx=Math.cos(a);e.wy=Math.sin(a);hordeFollow(e)}}mx=e.wx;my=e.wy;sp=spd*.35;if(!e.wx&&!e.wy)e.fa=(e.fa||0)+Math.sin(e.ph*.35+e.id)*dt*.6}
   // A sentry walks a small beat until distracted. After a search it
   // drifts back without bashing a door or gaining sight through walls.
   if(e.s==="wander"&&e.post<0){
@@ -2031,7 +2006,9 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
     }else e.returning=false
   }
   var ml=hyp(mx,my),ox0=e.x,oy0=e.y;if(e.s==="chase"&&e.seen&&pd<7)faceTo(e,Math.atan2(dy,dx),dt);else if(ml>.01&&sp>0)faceTo(e,Math.atan2(my,mx),dt);
-  if(ml>.01&&sp>0){mx/=ml;my/=ml;e.mvx=mx;e.mvy=my;
+  if(ml>.01&&sp>0){
+    if(riderDoor(e,mx,my,ml)){riderWait(e,dt);return}
+    mx/=ml;my/=ml;e.mvx=mx;e.mvy=my;
     if(bk>=0&&hyp(bk%MW+.5-e.x,((bk/MW)|0)+.5-e.y)<1.25){bash(e,bk);return}
     var mv=moveC(e,mx*sp*dt,my*sp*dt,d.r);
     if(mv<sp*dt*.3){e.stk+=dt;var ba=blockAhead(e,mx,my);if(ba>=0&&(e.s==="chase"||e.s==="horde"||e.s==="go")){bash(e,ba);return}if(e.stk>1.2){e.stk=0;if(e.s==="wander"){e.wt=0}else{var a2=Math.random()*6.28;moveC(e,Math.cos(a2)*.3,Math.sin(a2)*.3,d.r)}if(e.s==="go"&&Math.random()<.4)hordeLook(e)}}else e.stk=0}
@@ -2041,7 +2018,7 @@ function hearNoise(){
   if(!NZ.length)return;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
-    if(e.dead||e.drill||e.wind>0||e.stun>0||e.fall>0||e.scare>0||(e.s==="chase"&&e.seen))continue;
+    if(e.dead||e.drill||e.t==="informer"||e.wind>0||e.stun>0||e.fall>0||e.scare>0||(e.s==="chase"&&e.seen))continue;
     var winner=null,strength=0;
     for(var j=0;j<NZ.length;j++){
       var z=NZ[j],dd=hyp(e.x-z[0],e.y-z[1]);
@@ -2093,7 +2070,7 @@ function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
       continue
     }var pd=hyp(e.x-P.x,e.y-P.y);if(e.s==="chase"&&pd<34)chasing=true;
     if(pd>30&&e.s!=="horde"&&e.s!=="go"){e.acc=(e.acc||0)+dt;if(e.acc<.5)continue;var adt=e.acc;e.acc=0;if(e.s==="chase"){e.s="go";e.gt=6}updE(e,Math.min(adt,.5),pd)}else{updE(e,dt,pd);var mvd=hyp(e.x-e._x,e.y-e._y)/Math.max(.001,dt);e.vel=(e.vel||0)*.82+Math.min(6,mvd)*.18;
-      if(pd<24&&(e.t!=="archer"||fpActive()||listenState.left>0||hiding()&&pd<13)){
+      if(pd<24&&(e.t!=="legion"||fpActive()||listenState.left>0||hiding()&&pd<13)){
         walkCycle(e,gaitFor(e),e.t,e.x-e._x,e.y-e._y,dt,true)
       }
     }
@@ -2102,38 +2079,38 @@ function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
   if(chasing)updPF(false);hearNoise();separate();
   for(i=EN.length-1;i>=0;i--)if(EN[i].dead&&EN[i].dt>1.1)EN.splice(i,1)}
 /* 플레이어가 맞음 */
-function hurtP(e,hold,arrow,clasp){
+function hurtP(e,hold,clasp){
   if(G.over||P.guardT>0||hiding())return;
   var d=ET[e.t],dm=d.dmg*(1+.04*Math.min(day()-1,20))*(nightK()>.5?1.12:1)*(hold?1.25:1);if(G.mode==="d7")dm*=.85;
-  var from=arrow?Math.atan2(-arrow.vy,-arrow.vx):Math.atan2(e.y-P.y,e.x-P.x);
+  var from=Math.atan2(e.y-P.y,e.x-P.x);
   var front=!hold&&P.eq.off&&P.eq.off.id==="shield"&&Math.abs(angD(P.fa,from))<=1.12;
   if(front){
     var cost=e.t==="brute"?14:7;
     if(fightFocused()&&P.sta>=cost){
       P.sta-=cost;P.effortT=.46;
-      if(!arrow){e.kx=(e.x-P.x)*2;e.ky=(e.y-P.y)*2}
+      e.kx=(e.x-P.x)*2;e.ky=(e.y-P.y)*2;e.second=false;
       sfx("block");contactImpact(0,from,"방어",true);return
     }
     dm*=1-IT.shield.blk
   }
-  if(clasp&&!hold&&!arrow){
+  if(clasp&&!hold){
     if(P.grabT>0)return;
     e.grab=P.grabT=1.55;e.cd=1;goodsClear();
     if(P.act)cancelAct();
     sfx("grab");return
   }
   goodsClear();if(PANEL==="bag")closePanel();dm*=(1-scriptureBonus("guard")/100)*(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);P.hp-=dm;P.hurtT=.4;P.guardT=.36;
-  contactImpact(Math.round(dm),from,(front?"방패 ":hold?"붙잡힘 ":arrow?"화살 ":"")+"−");
+  contactImpact(Math.round(dm),from,(front?"방패 ":hold?"붙잡힘 ":roman(e)?"칼 ":"")+"−");
   P.fear=Math.min(100,P.fear+(hold?8:6));SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
   try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
-  mountStrike(dm);
+  mountStrike(dm);if(burden("me"))carryDrop(burden("me"));
   if(!lesson){medHurt(e,dm,hold);vigilHurt()}
   if(P.act)cancelAct("공격을 받아 멈췄어요");if(P.sleep)wake("검은 무리의 공격에 잠에서 깼어요!");
   if(P.hp<=0)die(d.n)}
 /* 플레이어 공격 */
 // A press during recovery can buffer one next swing. Holding the button uses the same chain.
 function attack(tx,ty,stomp,bufferedAngle){
-  if(hiding())return;
+  if(hiding()||burdened())return;
   if(G.over||P.sleep||PANEL)return;
   // A tap, held attack, directed click or queued input all use the same rule.
   if(!armedForStrike())return shove(tx,ty);
@@ -2295,14 +2272,13 @@ function hitE(e,dm,kb,crit,kind,angle,stroke,weapon,flight){
   if(e.hp<=0){
     e.faint=0;e.dead=1;e.dt=0;e.wind=0;G.stats.kills++;addXP("fight",3);
     sfx("poof");part(e.x,e.y,"#ffe9ae",8,2);
-    if(e.t==="archer")romanDrops(e);
     if(big)toast("거인 악귀를 물리쳤어요!","good");
   }
 }
 function toastQ(){}
 // A timed shove stops an incoming swing. Only threats in front are displaced.
 function shove(tx,ty,press,queued){
-  if(hiding())return;
+  if(hiding()||burdened())return;
   if(G.over||P.sleep||PANEL)return;
   var armed=armedForStrike();
   if(!armed&&P.shoveCd>0&&(!press||P.shoveCd>.11))return;
@@ -2349,12 +2325,14 @@ function shove(tx,ty,press,queued){
   foes.sort(function(a,b){return a.score-b.score});
   var max=(shield?3:2)+(challenge()==="story"?1:0),parry=false;
   for(var i=0;i<Math.min(max,foes.length);i++){
-    var e=foes[i].e,big=e.t==="brute",timed=e.wind>0||e.grab>0,topple=!big&&!(e.poise>0)&&(timed||e===near);
+    var e=foes[i].e,big=e.t==="brute",timed=e.wind>0||e.grab>0,topple=!big&&!(e.poise>0)&&(timed||e===near&&e.t!=="rider");
     e.grab=e.wind=e.lunge=0;e.cd=Math.max(e.cd,.85);
     var k=(big?1.6:topple?1.42:4.35)/foes[i].d;
     e.kx=(e.x-P.x)*k;e.ky=(e.y-P.y)*k;
     if(topple)e.fall=(timed?4.2:2.9)*(challenge()==="story"?1.25:1);
     else e.stun=Math.max(e.stun,timed?1.6:big?.4:.75);
+    // Bare hands are enough for somebody who does not fight back.
+    if(informer(e)&&(e.hp-=24)<=0)faint(e);
     if(timed){parry=true;P.riposteT=.85;sfx("block");combatImpact(e,0,"parry",true)}
     else{
       sfxAt("hit",e.x,e.y,.56);
@@ -2378,7 +2356,7 @@ function enemySounds(dt){ESNT-=dt;EMNT-=dt;if(ESNT>0&&EMNT>0)return;var best=nul
   var seat=hideObject(),earX=seat?seat.x+.5:P.x,earY=seat?seat.y+.5:P.y;
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var d=hyp(e.x-earX,e.y-earY);if(d<bd&&(e.vel||0)>.15){bd=d;best=e}}
   if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(best,bd);else if(best&&listenState.left<=0)foleyPursuer(best,bd)}
-  if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||e.t==="archer")continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
+  if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||spared(e))continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
 function visE(e){
   var k=I(e.x|0,e.y|0);
   if(VIS[k]===VST)return true;
@@ -2632,6 +2610,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       if(o.t==="mill")A.push({lb:"맷돌 갈기",ic:"⚙️",fn:function(){openCraft("mill")}});
       if(o.t==="well"){if(o.dry||wellClosed(o))A.push({lb:o.dry?"말라 버린 우물":"봉쇄된 우물 · 강물이나 빗물을 모으세요",ic:"🪣",fn:null});else A.push({lb:wellPoisoned()?wellLabel(o)+" · 물만 긷기":"물 마시기 · 긷기",ic:"🪣",fn:drinkF(true,o)})}
       if(o.t==="site")siteOffer(o,A);
+      if(o.t==="gaol")gaolOffer(o,A);
       if(o.t==="coop")A.push({lb:o.eggs?"알 꺼내기 · "+o.eggs+"개":"닭장 · 아침에 알을 낳아요",ic:sigil("bread"),fn:o.eggs?function(){homesteadEggs(o)}:null});
       if(o.t==="barrel")A.push({lb:rainLabel(o),ic:o.basket?"🧺":"🛢️",fn:o.w>=1?barrelF(o):needF(rainWait(o))});
       if(o.t==="npcT")A.push({lb:"강도 만난 사람 돌보기",ic:"🤕",fn:samarF(o)});if(o.t==="npcW")A.push({lb:"과부와 이야기하기",ic:"🙍",fn:widowF(o)});
@@ -2649,7 +2628,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
     provisionContext(k,A);fortContext(k,A);thresholdContext(k,A);if(A.length){A.forEach(function(a){a.cell=k});C.push({sc:k===chosen?-4:sc,a:A})}}
   caveContext(C);passageContext(C,chosen);
-  journeyContext(C);districtContext(C);settlersContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);taleContext(C);
+  journeyContext(C);districtContext(C);settlersContext(C);orderContext(C);carryContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);taleContext(C);
   mountContext(C);
   needsContext(C);
   if(lesson)lessonRank(C);
@@ -2872,7 +2851,7 @@ function mountContext(C){
   if(!mountNear(a))return;
   var k=countryCell(a);
   var list=[{lb:a.hp<55?"나귀 치료하기":a.food<12?"나귀 먹이 주기":"나귀 돌보기",ic:"heart",cell:k,fn:mountPanel}];
-  if(mountReady(a))list.unshift({lb:"나귀 타기",ic:"foot",cell:k,fn:function(){mountCare("ride")}});
+  if(mountReady(a))list.unshift({lb:"나귀 타기",ic:"foot",cell:k,fn:function(){if(!burdened())mountCare("ride")}});
   // Keep doors, wells and grounded loot usable after dismounting nearby.
   var score=mountReady(a)?hyp(a.x-P.x,a.y-P.y)-.55:-1.15;
   C.push({sc:score,a:list})
@@ -3195,7 +3174,7 @@ function fishF(k){return function(){
 function stoneF(k){return function(){var key=k+"t";if(!cdOk(key))return toast("이 근처 돌은 다 주웠어요");startAct("돌 고르는 중",1.2,function(){FG[key]=G.T+DAYMIN;var n=1+(Math.random()<.5?1:0);fieldGain("stone",n);sfx("pick");toast("🪨 매끄러운 돌 ×"+n);addXP("fora",1)})}}
 function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;restPatch(k,FIELD,"b",3*DAYMIN);var n=1+(Math.random()<gleanChance(.4+.08*skill("fora"))?1:0);if(skyId()==="sBloom")n++;fieldGain("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<gleanChance(.2)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
 /* 잠 */
-function trySleep(o){if(lesson)return;if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5)return toast("아직 졸리지 않아요");
+function trySleep(o){if(lesson||burdened())return;if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5)return toast("아직 졸리지 않아요");
   if(EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<16}))return toast("검은 무리가 쫓아오고 있어 잠들 수 없어요!","bad");
   if(P.fear>60&&!(P.buf.sleep>G.T))return toast("너무 무서워서 잠이 오지 않아요 · 🙏 기도하거나 말씀을 읽어 보세요","bad");
   mountStand(mountAnimal());cancelAct();waitSpeed=1;P.sleep=true;P.sleepStart=G.T;P.sleepO=o?{x:o.x,y:o.y}:null;toast("잠이 들었어요… zZ");sfx("sleep");closePanel()}
@@ -4487,7 +4466,7 @@ function drawObj(o,tx,ty,f){
   if(t==="stash"&&o.dug)t="holy";
   if(t==="jar"&&v<.34)t="jug";
   if(o.basket)return drawBasket(o,x,y,f);
-  if(o.cistern||t==="silo"||t==="coop"||t==="site")return homesteadDraw(o,x,y,f);
+  if(o.cistern||t==="silo"||t==="coop"||t==="gaol"||t==="site")return homesteadDraw(o,x,y,f);
   if(t==="barrel"&&!(o.w>=1))t="dry";
   if((t==="chest"||t==="wchest"||t==="cavebox"||t==="holy")&&o.inv&&!o.inv.length)t="open";
   var size=propSize[t]||[10,18], w=size[0],h=size[1],alpha=h>=16?propFade(tx,ty,w,h):1;
@@ -4548,7 +4527,7 @@ function combatArc(a,half,r,id,combo){
 // Reuse the impact clock; no extra physics, timers, save fields or random rolls.
 var strikeBook=new WeakMap();
 function strikeBind(f,angle,weapon,stroke){
-  var armor=f.target.t==="archer",shield=weapon==="shield",guard=f.target===P;
+  var armor=roman(f.target),shield=weapon==="shield",guard=f.target===P;
   var shove=shield||weapon==="push",floor=f.kind==="down";
   var edge=weapon==="sword"||weapon==="axe"||weapon==="ehud"||weapon==="goad";
   var style=guard?"guard":shove?weapon:floor?"floor":weapon==="arrow"?"arrow":
@@ -4657,7 +4636,7 @@ function updFX(dt){
     if(f.k==="p"){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=42*dt}
     else if(f.k==="pj"){
       if(volleyStep(f,Math.min(dt,timeLeft))){FX.splice(i,1);continue}
-      if(!f.roman&&f.t>=f.max)dropAmmo(f,f.x,f.y,.85)
+      if(f.t>=f.max)dropAmmo(f,f.x,f.y,.85)
     }
     else if(f.k==="jar"){
       var p=Math.min(1,f.t/f.max);
@@ -4721,16 +4700,9 @@ function drawCombatHud(){
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
     if(e.dead)continue;
-    if(e.nocking&&e.wind>0)romanWarning(e);
     if(!visE(e))continue;
     var d=ET[e.t],x=sx(e.x,e.y),y=sy(e.x,e.y),z=Z;
     if(e.contact&&e.wind>0&&e.contact.grab)halo("붙잡기",x,y-(e.t==="brute"?52:39)*z,"#ffd794",10);
-    if(e.nocking&&e.wind>0){
-      var p=1-e.wind/e.windMax;
-      cx.beginPath();
-      cx.ellipse(x,y,15*z,7.5*z,0,-Math.PI*.5,(2*p-.5)*Math.PI);
-      cx.strokeStyle=e.lineX!=null?"#ff7150":"#ffcd79";cx.lineWidth=1.7*z;cx.stroke();
-    }
     if(e.fall>0&&(e.faint||e.fall>.5))dazeMark(x,y,z,e);
     if(e.woundT>0&&e.hp>0&&e.hp<d.hp){
       var length=(e.t==="brute"?25:17)*z,top=y+5*z;
@@ -4799,7 +4771,7 @@ function drawCombatHud(){
   cx.restore();
 }
 function drawFX(f){
-  if(f.k==="wraith"){drawEnemy(f.e);return}
+  if(f.k==="wraith"||f.k==="bolt"){drawEnemy(f.e);return}
   var px=sx(f.x,f.y),py=sy(f.x,f.y);
   if(f.k==="p"){cx.globalAlpha=Math.max(0,1-f.t/f.max);circ(px,py-f.z*Z,1.45*Z,f.c);cx.globalAlpha=1}
   else if(f.k==="pj"){
@@ -4847,11 +4819,12 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
     var cot=P.sleep&&P.sleepO;
     DL.push(cot?cot.x+cot.y+1.05:P.x+P.y,2,0)
   }
+  if(!inCave())boundCollect(DL);
   if(!inCave()){journeyCollect(DL);districtCollect(DL);settlersCollect(DL);trailCollect(DL)}
   for(i=0;i<FX.length;i++)if(FX[i].k!=="flash")DL.push(FX[i].x+FX[i].y+.01,5,i);
   /* 깊이 정렬 */
   var n=DL.length/3,ord=new Array(n);for(i=0;i<n;i++)ord[i]=i;ord.sort(function(a,b){return DL[a*3]-DL[b*3]});
-  for(i=0;i<n;i++){var j=ord[i]*3,ty=DL[j+1],v=DL[j+2];try{if(ty===1)drawStruct(v,v%MW,(v/MW)|0,pb);else if(ty===2)drawPlayer();else if(ty===21)fpFurniture.isoMount(donkey);else if(ty===22)taleDraw(v);else if(ty===3)drawEnemy(EN[v]);else if(ty===6)drawEnemy(EN[v],true);else if(ty===7)drawObj(OB[oid[v]],v%MW,(v/MW)|0,tf(v));else if(ty===4)drawGround(GI[v]);else if(ty===8)journeyDraw();else if(ty===9)roofTile(v%MW,(v/MW)|0,BL[bid[v]],roofOpacity[bid[v]]);else if(ty===10)districtDraw(v);else if(ty===11)settlersDraw(v);else if(ty===14)errandDraw();else if(ty===16)roadDraw();else if(ty===15)keepsakeDraw(v);else if(ty===18)streetDraw();else if(ty===19)courierDraw(v);else if(ty===12)trailDraw(v);else drawFX(FX[v])}catch(er){cx.globalAlpha=1;window.__svDrawErr=String(er&&er.stack||er)}}
+  for(i=0;i<n;i++){var j=ord[i]*3,ty=DL[j+1],v=DL[j+2];try{if(ty===1)drawStruct(v,v%MW,(v/MW)|0,pb);else if(ty===2)drawPlayer();else if(ty===21)fpFurniture.isoMount(donkey);else if(ty===22)taleDraw(v);else if(ty===3)drawEnemy(EN[v]);else if(ty===6)drawEnemy(EN[v],true);else if(ty===7)drawObj(OB[oid[v]],v%MW,(v/MW)|0,tf(v));else if(ty===4)drawGround(GI[v]);else if(ty===8)journeyDraw();else if(ty===9)roofTile(v%MW,(v/MW)|0,BL[bid[v]],roofOpacity[bid[v]]);else if(ty===10)districtDraw(v);else if(ty===11)settlersDraw(v);else if(ty===14)errandDraw();else if(ty===16)roadDraw();else if(ty===15)keepsakeDraw(v);else if(ty===18)streetDraw();else if(ty===19)courierDraw(v);else if(ty===23)boundDraw(v);else if(ty===12)trailDraw(v);else drawFX(FX[v])}catch(er){cx.globalAlpha=1;window.__svDrawErr=String(er&&er.stack||er)}}
   for(i=0;i<FX.length;i++)if(FX[i].k==="flash")drawFX(FX[i]);
   packDraw();
   drawLight(nk);taleColumn();
@@ -4947,7 +4920,7 @@ function orderReach(x,y,u,v,radius){
   return radius
 }
 function orderFan(q,e){
-  var a=e.fa||0,half=FOVA.archer,r=sightR(e),count=OPT.low?42:78;
+  var a=e.fa||0,half=FOVA.legion,r=sightR(e),count=OPT.low?42:78;
   var prior=r,px,py,firstX,firstY,lastX,lastY;
   q.save();q.translate(e.x,e.y);q.rotate(a);
   q.beginPath();q.moveTo(0,0);
@@ -4984,7 +4957,7 @@ function orderVisible(fp){
   if(!(listenState.left>0)||!P||!G||P.sleep||G.over||inCave()||!courierIntel())return null;
   var list=[],co=Math.cos(fpAngle),si=Math.sin(fpAngle),px=fp?fpX:P.x,py=fp?fpY:P.y;
   for(var i=0;i<EN.length;i++){
-    var e=EN[i];if(e.t!=="archer"||e.dead||e.fall>0||e.stun>0||e.scare>0||e.al<.05)continue;
+    var e=EN[i];if(!roman(e)||e.dead||e.fall>0||e.stun>0||e.scare>0||e.al<.05)continue;
     var x=e.x-px,y=e.y-py,d=x*x+y*y;
     if(d>144)continue;
     // The first-person camera may sit inside the starting door tile.
@@ -5053,7 +5026,7 @@ function orderFloor(r,co,si,f,hz){
 
 function drawSenses(edge){if(!edge&&listenState.left>0)orderIso();if(!detailedCues()||!G||G.over||P.sleep)return;var i,e;
   for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||e.fall>0||e.stun>.4)continue;if(Math.abs(e.x-P.x)>16||Math.abs(e.y-P.y)>16||!visE(e))continue;
-    if(e.t==="archer"&&listenState.left>0&&courierIntel())continue;
+    if(roman(e)&&listenState.left>0&&courierIntel())continue;
     var pts=coneFor(e),ch=e.s==="chase"&&e.seen,sus=!ch&&((e.aw||0)>.04||e.s==="go"||e.s==="look"),c=ch?"255,70,60":sus?"255,170,50":"255,236,170";
     cx.beginPath();for(var j=0;j<pts.length;j++){var X=sx(pts[j][0],pts[j][1]),Y=sy(pts[j][0],pts[j][1]);if(j)cx.lineTo(X,Y);else cx.moveTo(X,Y)}cx.closePath();
     if(!edge){cx.fillStyle="rgba("+c+","+(ch?.093:sus?.08:.048)+")";cx.fill()}cx.strokeStyle="rgba("+c+","+(edge?.28:.24)+")";cx.lineWidth=1.2;cx.stroke()}
@@ -5067,17 +5040,17 @@ function drawMarkers(){visionHearing();stealthMarkers()}
 var VPM=20;
 var actorSockets=[[249,53,727,-249,53,727,0,65,1598,0,-182,1167,0,144,1129,0,142,973],[233,99,772,-242,99,790,26,126,1603,11,-156,1195,9,165,1129,3,149,975],[243,-3,749,-216,198,800,32,124,1586,-2,-157,1178,19,164,1112,13,149,958],[242,-77,728,-187,264,797,29,124,1552,-14,-156,1144,25,163,1078,20,148,924],[241,-103,721,-174,287,791,18,125,1536,-22,-155,1127,24,163,1061,21,148,907],[247,-77,737,-185,264,789,3,127,1552,-25,-154,1144,16,164,1078,17,148,924],[251,-3,765,-210,197,785,-14,128,1586,-21,-155,1178,4,165,1112,8,149,958],[242,99,790,-233,99,772,-26,126,1603,-11,-156,1195,-9,165,1129,-3,149,975],[216,198,800,-243,-3,749,-32,124,1586,2,-157,1178,-19,164,1112,-13,149,958],[187,264,797,-242,-77,728,-29,124,1552,14,-156,1144,-25,163,1078,-20,148,924],[174,287,791,-241,-103,721,-18,125,1536,22,-155,1127,-24,163,1061,-21,148,907],[185,264,789,-247,-77,737,-3,127,1552,25,-154,1144,-16,164,1078,-17,148,924],[210,197,785,-251,-3,765,14,128,1586,21,-155,1178,-4,165,1112,-8,149,958],[223,133,818,-233,133,848,45,171,1603,20,-137,1214,14,179,1128,4,154,975],[237,-32,783,-174,287,884,59,165,1575,0,-138,1186,34,176,1099,23,152,947],[223,-147,763,-110,379,904,58,162,1518,-19,-136,1129,45,174,1043,35,150,890],[213,-185,762,-87,407,905,42,165,1490,-34,-133,1101,44,174,1014,38,149,861],[226,-147,779,-115,380,892,14,172,1518,-39,-132,1129,31,177,1043,31,151,890],[246,-33,810,-173,287,860,-17,174,1575,-34,-134,1186,10,179,1099,15,153,947],[233,133,848,-223,133,818,-45,171,1603,-20,-137,1214,-14,179,1128,-4,154,975],[174,287,884,-237,-32,783,-59,165,1575,0,-138,1186,-34,176,1099,-23,152,947],[110,379,904,-223,-147,763,-58,162,1518,19,-136,1129,-45,174,1043,-35,150,890],[87,407,905,-213,-185,762,-42,165,1490,34,-133,1101,-44,174,1014,-38,149,861],[115,380,892,-226,-147,779,-14,172,1518,39,-132,1129,-31,177,1043,-31,151,890],[173,287,860,-246,-33,810,17,174,1575,34,-134,1186,-10,179,1099,-15,153,947],[240,34,573,-246,34,583,13,307,1381,7,-73,1060,4,220,912,1,164,768],[246,-46,576,-231,116,565,27,306,1367,1,-73,1046,15,220,898,10,164,754],[247,-78,576,-220,150,550,24,306,1353,-6,-72,1033,17,219,885,13,164,740],[250,-46,584,-226,116,558,8,307,1367,-9,-72,1046,10,220,898,9,164,754],[246,34,583,-240,34,573,-13,307,1381,-7,-73,1060,-4,220,912,-1,164,768],[231,116,565,-246,-46,576,-27,306,1367,-1,-73,1046,-15,220,898,-10,164,754],[220,150,550,-247,-78,576,-24,306,1353,6,-72,1033,-17,219,885,-13,164,740],[226,116,558,-250,-46,584,-8,307,1367,9,-72,1046,-10,220,898,-9,164,754],[508,136,1176,-99,418,821,31,34,1533,-129,-138,1096,94,101,1066,95,102,911],[451,357,1253,-206,363,766,84,140,1516,-72,-121,1123,91,152,1040,79,131,887],[319,526,1301,-295,276,733,79,233,1491,-33,-97,1138,65,192,1017,51,152,868],[144,603,1319,-354,173,720,32,274,1480,-10,-88,1142,24,210,1008,19,161,861],[-36,576,1309,-382,68,722,-24,245,1491,10,-102,1138,-20,202,1017,-15,160,868],[-180,458,1262,-384,-34,730,-49,155,1516,43,-134,1123,-54,169,1040,-46,146,887],[-255,299,1177,-360,-129,738,-23,40,1533,94,-164,1096,-68,120,1066,-69,121,911],[93,-112,1880,-137,47,1869,-22,-42,1533,-103,-198,1069,48,93,1082,58,112,928],[166,170,1815,-25,262,1793,16,45,1533,-64,-177,1096,47,130,1066,48,131,911],[162,416,1644,9,456,1625,30,138,1521,-32,-146,1119,36,166,1046,32,147,892],[102,574,1401,-24,583,1393,20,232,1496,-9,-109,1136,17,198,1021,13,159,871],[20,616,1130,-96,611,1137,-15,320,1460,3,-66,1147,-11,223,993,-8,165,850],[-39,549,879,-170,535,897,-72,395,1412,4,-22,1153,-44,241,962,-30,165,828],[167,412,1210,-167,412,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[161,540,1210,-161,540,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[156,599,1264,-156,599,1264,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[-3,479,1268,-108,204,1411,-10,64,1532,29,-179,1101,-23,142,1063,-23,140,907],[24,557,948,-47,421,727,0,319,1332,0,-67,1019,0,223,866,0,165,722],[24,560,955,-31,501,836,0,319,1332,0,-67,1019,0,223,866,0,165,722],[31,501,836,-24,560,955,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,421,727,-24,557,948,0,319,1332,0,-67,1019,0,223,866,0,165,722],[48,416,721,-33,493,824,0,319,1332,0,-67,1019,0,223,866,0,165,722],[33,493,824,-48,416,721,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,452,1112,-47,452,1112,0,319,1332,0,-67,1019,0,223,866,0,165,722],[282,228,791,-220,321,1073,132,-137,1575,42,-253,1101,52,70,1154,24,111,1007],[486,26,346,-486,26,346,0,-714,308,0,-286,56,0,-243,381,0,-88,376],[303,254,943,-111,370,937,23,131,1505,-27,-151,1099,29,165,1030,26,148,875],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884]];
 /* Blender/Cycles, 8방향. 첫 배열은 각 동작의 손 · 머리 · 등 · 흉부 · 허리 소켓 좌표(mm). */
-var ELK={shade:{sc:1,w:1},runner:{sc:.96,w:.94},brute:{sc:1.18,w:1.22},whisper:{sc:1.04,w:1},archer:{sc:1.01,w:1.02}};
+var ELK={shade:{sc:1,w:1},runner:{sc:.96,w:.94},brute:{sc:1.18,w:1.22},whisper:{sc:1.04,w:1},legion:{sc:1.01,w:1.02},rider:{sc:1,w:1},informer:{sc:.99,w:.98}};
 var actorImages=Object.create(null),actorFlash;
 function loadActorPage(key){
   if(actorImages[key])return actorImages[key];
   var im=actorImages[key]=new Image(),src="survival/art/actors-"+key+".webp";
-  im.decoding="async";im.src=src.startsWith("data:")?src:src+(key==="town"?"?v=6":"?v=5");
+  im.decoding="async";im.src=src.startsWith("data:")?src:src+(key==="town"?"?v=6":key==="legion"||key==="informer"?"?v=7":"?v=5");
   return im;
 }
 function preloadActors(){
   if(actorImages["pilgrim-0"])return;
-  ["pilgrim-0","tools","pilgrim-1","pilgrim-2","pilgrim-3","gear","town","archer"].forEach(loadActorPage);
+  ["pilgrim-0","tools","pilgrim-1","pilgrim-2","pilgrim-3","gear","town","legion","informer"].forEach(loadActorPage);
 }
 // The linen pages are always available while a different garment is loading.
 // Cache only the currently worn set of dyed clothing on memory-limited phones.
@@ -5273,17 +5246,27 @@ function drawEnemy(e,ghost){
   var face=actorFacing(e.fa),frame=0,prone=e.dead||e.fall>0;
   var gait=(e.ph||0)*(type==="runner"?1.44:1);
   var impact=strikeNow(e);
-  if(prone){
+  if(type==="rider"){
+    cx.save();cx.translate(sx(e.x,e.y),sy(e.x,e.y));cx.globalAlpha=ghost?Math.min(alpha,.22):alpha;
+    if(impact)impact.iso=[0,-38*Z],impact.frame=FRM;
+    fpFurniture.isoRider(e,ghost);
+    if(!ghost&&!e.free&&(e.raid||e.post||e.party)){cx.save();cx.translate(0,-20*Z);cx.scale(24.5*Z,22.4*Z);searchBadge(e);cx.restore()}
+    cx.restore();return
+  }
+  if(type==="informer"&&!prone&&!(e.stun>0||e.fl>0)){
+    // The outstretched arm, the hurried run home, the idle stroll.
+    frame=e.job==="point"?11:e.vel>2.5?17+actorCycle((e.ph||0)*1.25,8):e.vel>.09?1+actorCycle(gait,10):0
+  }else if(prone){
     var fall=e.dead?Math.max(0,time*4.6):Math.min(e.fall/.31,impact&&!impact.low?impact.t*5.7:1);
     frame=13+Math.round(3*clamp(fall,0,1));
   }else if(e.stun>0||e.fl>0)frame=13;
-  else if(type==="archer"&&e.wind>0&&e.nocking){
-    // The bow is rigged to the left palm. Hold at full draw before release.
+  else if(type==="legion"&&e.wind>0){
+    // The blade goes up behind the ear and comes down across the chest.
     face=actorFacing(Number.isFinite(e.aim)?e.aim:e.fa);
-    frame=17+Math.round(7*clamp((1-e.wind/(e.windMax||1))*1.22,0,1));
-  }else if(type==="archer"&&e.shot&&e.at>0){
+    frame=17+Math.round(7*clamp((1-e.wind/(e.windMax||1))*1.16,0,1));
+  }else if(type==="legion"&&e.at>0){
     face=actorFacing(Number.isFinite(e.aim)?e.aim:e.fa);
-    frame=25+Math.round(4*clamp(1-e.at/.42,0,1));
+    frame=25+Math.round(4*clamp(1-e.at/.30,0,1));
   }else if(e.wind>0)frame=11;
   else if(e.at>.08||e.grab>0||e.lunge>0)frame=12;
   else if(e.vel>.09||e.scare>0)frame=1+actorCycle(gait,10);
@@ -5291,27 +5274,28 @@ function drawEnemy(e,ghost){
   cx.scale(24.5*look.w*Z,22.4*Z*look.sc);
   cx.globalAlpha=ghost?Math.min(alpha,.22):alpha;
   if(!ghost)actorShadow(prone,true);
-  if(type==="archer"&&impact){
+  if(type==="legion"&&impact){
     var angle=impact.contact.angle,tilt=.19*strikeForce(impact)*(Math.cos(angle)-Math.sin(angle))*.707;
     if(prone)tilt*=1-clamp(fall,0,1);
     cx.rotate(tilt);
     impact.iso=[Math.sin(tilt)*22,prone?22-16*clamp(fall,0,1):22];impact.frame=FRM
   }
   if(!frame&&!prone)cx.rotate(Math.sin(TM*1.28+e.id)*.019);
-  if(!prone&&!ghost&&!e.nocking&&!e.shot&&(e.wind>0||e.at>0)){
+  if(!prone&&!ghost&&type!=="legion"&&type!=="informer"&&(e.wind>0||e.at>0)){
     var lean=e.wind>0?-.10*Math.sin((1-e.wind/e.windMax)*1.85):.17*clamp(e.at/.27,0,1);
     cx.rotate(lean*(Math.cos(e.fa)-Math.sin(e.fa))*.707)
   }
   if(type==="whisper"&&!prone)cx.rotate(.026*Math.sin(gait+e.id));
   var flash=e.fl>0?"rgba(246,185,139,"+Math.min(.74,e.fl*5.9)+")":"";
-  if(type==="archer"){
+  if(type==="informer")actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
+  else if(type==="legion"){
     if(!ghost&&e.watch)watchTorch.sprite(e,face,false);
     actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
     if(!ghost&&!flash&&!prone&&!OPT.low)eveningRim(e,face,frame);
     if(!ghost&&e.watch)watchTorch.sprite(e,face,true)
   }
   else{cx.save();fpFurniture.isometricEnemy(e,ghost);cx.restore()}
-  if(!ghost&&!prone&&(e.raid||e.post&&type==="archer"))searchBadge(e);
+  if(!ghost&&!prone&&(e.raid||e.party||e.post&&type==="legion"))searchBadge(e);
   if(!ghost&&!prone&&e.stun>0&&e.stun<5){
     for(var j=0;j<3;j++){
       var h=TM*7+j*2.0944;
@@ -5350,13 +5334,13 @@ function civilianQuietLabel(n){
 // visible. No screen-edge arrows that would reveal somebody behind cover.
 function civilianSpeech(first){
   if(inCave()||G.over||P.sleep||hiding())return;
-  var people=first?fpRoom.people:civilianList(),best=8,speaker,x,y;
+  var people=first?fpRoom.people:civilianList().concat(EN.filter(function(e){return informer(e)&&e.brain&&!e.dead})),best=8,speaker,x,y;
   var size=clamp(CH*.025,12,18);
   for(var i=0;i<people.length;i++){
     var obj=people[i],n=first?obj.actor:obj,b=civilianPose(n);
     if(!b||!b.line||!(b.lineUntil>G.T))continue;
     var k=countryCell(n),d=hyp(n.x-P.x,n.y-P.y);
-    if(d>=best||VIS[k]!==VST||!sightOpen(n,d))continue;
+    if(d>=(n.t==="informer"?15:best)||VIS[k]!==VST||!sightOpen(n,d))continue;
     if(first){
       var p=obj.mouth,r=fpRoom;
       if(!p||p.x<0||p.x>=CW||p.y<0||p.y>=CH||fpDepth[p.x|0]<p.d)continue;
@@ -6586,6 +6570,7 @@ function openMap(){
   if(mail)bounds(mail.x,mail.y);
   if(courierIntel())G.ev.orders.posts.forEach(function(p){bounds(p.x,p.y)});
   (G.ev.packs||[]).forEach(function(p){bounds(p.x,p.y)});
+  if(!inCave()&&G.ev.hunted&&G.ev.hunted.until>G.T)bounds(G.ev.hunted.x,G.ev.hunted.y);
   var z=Math.min(18,(w-80)/Math.max(18,r-l+5),(h-56)/Math.max(12,b-t+5)),ox=w/2-(l+r)*.5*z,oy=h/2-(t+b)*.5*z-9;
   var bz=z,bx=ox,by=oy;
   var aview={k:1,dx:0,dy:0,w:w,h:h,base:bz,max:clamp(46/bz,3,14),pin:G.ev.pin};
@@ -6691,7 +6676,7 @@ function openMap(){
   }
   keepsakeMarker(q,X,Y);
   newsMarkers(X,Y,note,diamond);roadMarker(X,Y,note);courierMap(q,X,Y,note,diamond);passageMarkers(q,X,Y,note);
-  countryNotes(X,Y,note);
+  huntMark(q,X,Y,note);countryNotes(X,Y,note);
   if(!inCave())waypostAll().forEach(function(p){
     var o=OB[oid[p.k]];
     if(!G.ev.pin||countryCell(G.ev.pin)!==p.k)waypostMark(q,X(o.x+.5,o.y+.5),Y(o.x+.5,o.y+.5),8,p)
@@ -6748,11 +6733,11 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · Shift+1~6 단축칸 변경 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
 '<h3>떡을 말려 두기</h3><p>새 생존·혹독함 여정에서 보리떡은 상하기 12시간 전부터 굳어 포만감을 덜 채워요. 상하기 전에 화덕이나 모닥불 곁에서 만들기 → 요리 → 보리떡 말리기를 고르세요. 무교병은 오래 두어도 상하지 않아요.</p><p>10일째와 14일째 아침 6시에 우물이 한 곳씩 봉쇄돼요. 미리 물을 받아 두고 강과 빗물을 이용하세요.</p>'+
 '<h3>식수와 불씨</h3><p>새 여정에서는 우물이 오염되기 하루 전에 경고가 와요. 미리 길어 둔 물은 안전해요. 독이 든 우물물은 빈 가죽부대에 받고 정화석을 쓰거나 화덕에서 끓이세요. 집 밖의 빗물 바구니가 차면 탁한 물을 얻어요. 막대기 두 개와 베 조각으로 더 만들 수 있어요. 탁한 물은 농사와 가열 요리에 먼저 써요. 건강에서 물통과 자동 음수를 관리하세요. 배탈은 쉬거나 우슬초 꿀차로 회복합니다. 새 생존·혹독함 여정은 집 화덕에만 불씨가 남아 있어요. 장작을 보태면 더 오래 가고, 다 꺼진 뒤에는 부싯돌 조각도 하나 필요해요. 카타콤 입구 피신함 곁에도 불자리가 있어요.</p>'+
-'<h3>함께 사는 사람들</h3><p>공동체에서 동료에게 길을 찾으세요. 음식을 나누고 집까지 안내한 뒤 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>궁병을 아는 사람은 활을 피하고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p>'+
+'<h3>함께 사는 사람들</h3><p>공동체에서 동료에게 길을 찾으세요. 음식을 나누고 집까지 안내한 뒤 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>로마병을 아는 사람은 멀리서도 병사를 알아보고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
 '<h3>1인칭으로 걷기</h3><p>여정 준비 또는 일시 정지에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 화면 왼쪽을 끌어 걷고 오른쪽을 끌어 둘러보세요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활은 공격 버튼을 끌어 겨누고 놓아 쏩니다.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
-'<h3>로마 궁병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• 궁병의 조준선이 붉게 고정되면 옆으로 피하거나 벽 뒤에 숨으세요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
+'<h3>로마병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• <b>로마병</b>은 칼을 두 번 이어서 휘둘러요. 한 발 물러서거나 첫 칼을 밀쳐서 막으세요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
 '<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
@@ -6953,7 +6938,7 @@ var lesson=null;
 // He waits outside for a first-time player, and a missed cue can be retried
 // without resetting the inventory, the house, or either campaign save.
 function drillStart(l){
-  var e=spawnE("archer",49.5,54.5,"go");
+  var e=spawnE("legion",49.5,54.5,"go");
   e.fa=Math.PI;e.drill=true;e.raid=-1;e.post=-1;
   l.sweep={man:e,phase:"approach",time:0,safe:false,knocks:0,tries:0};
   CTT=HUDT=0
@@ -6967,7 +6952,7 @@ function drillWalk(e,x,y,speed,dt){
   e.tx=x;e.ty=y;e.mvx=dx/d;e.mvy=dy/d;
   faceTo(e,Math.atan2(dy,dx),dt);
   var step=Math.min(d,speed*dt);
-  moveC(e,e.mvx*step,e.mvy*step,ET.archer.r);
+  moveC(e,e.mvx*step,e.mvy*step,ET.legion.r);
   return false
 }
 function drillDoor(open){
@@ -7187,7 +7172,7 @@ function lessonGuide(){
       }
     }else text="금빛 표식을 따라 쪽문으로 걸어가서 미세요."
   }else if(l.leg<2){
-    n=7;title="궁병 피하기";
+    n=7;title="로마병 피하기";
     if(!l.leg){
       t=m.cover;aim="돌담";
       text="밝은 돌길을 따라 돌담 뒤로 가세요."
@@ -7197,7 +7182,7 @@ function lessonGuide(){
     }
     if(!l.listened){
       title="발소리 듣기";key="#svListen";
-      text=touch?"귀 버튼을 눌러 궁병의 발소리를 찾아보세요.":"Y를 눌러 주변의 발소리를 살피세요."
+      text=touch?"귀 버튼을 눌러 로마병의 발소리를 찾아보세요.":"Y를 눌러 주변의 발소리를 살피세요."
     }else if(!P.sneak){
       key="#svsneak";title="발소리 줄이기";
       text=touch?"오른쪽 아래 웅크린 사람을 눌러 살금살금 걸어요.":"C를 눌러 몸을 낮추고 돌담 뒤로 가세요."
@@ -7205,7 +7190,7 @@ function lessonGuide(){
     var bag=courierBag();
     if(l.listened&&P.sneak&&bag&&!l.leg){
       if(action.fn===courierTake){
-        title="전령 가방 · 선택";text="교대표로 궁병의 시야를 읽거나 그냥 지나가세요.";
+        title="전령 가방 · 선택";text="교대표로 로마병의 시야를 읽거나 그냥 지나가세요.";
         key="#svctx1"
       }else if(!P.act){
         title="돌담 뒤로";text="돌담 쪽으로 가세요. 길에 가방이 떨어져 있어요."
@@ -7243,7 +7228,7 @@ function lessonTick(dt){
     P.hot[4]="stone";give("stone",3);give("cloth",1);
     G.ev.courier={x:46.5,y:56.5,angle:-Math.PI/2,kind:0,key:1,end:Infinity};
     CTT=HUDT=0;
-    if(!l.guard&&(!l.sweep||l.sweep.man.dead))drillPost(l,spawnE("archer",m.watch.x,m.watch.y))
+    if(!l.guard&&(!l.sweep||l.sweep.man.dead))drillPost(l,spawnE("legion",m.watch.x,m.watch.y))
   }
   if(!l.out&&!l.sweep&&(l.drank||hiding()&&cnt("skin"))&&bid[countryCell(P)]===G.home)drillStart(l);
   if(l.sweep&&l.sweep.man.dead&&!l.sweep.safe)l.sweep.skipped=true;
@@ -8504,7 +8489,7 @@ function meetingRisk(x,y){
     var dx=x-e.x,dy=y-e.y;
     if(room>=0&&bid[I(e.x|0,e.y|0)]===room)risk+=200;
     if(Math.abs(dx)>9||Math.abs(dy)>9)continue;
-    var r=e.t==="archer"?8.75:7.5,d=hyp(dx,dy);
+    if(e.t==="informer")continue;var r=roman(e)?8.75:7.5,d=hyp(dx,dy);
     if(d<r&&stealthTrace(e.x,e.y,x,y,false))risk+=20+(r-d)*6;
     if(d<1.3)risk+=500
   }
@@ -8759,10 +8744,11 @@ function journeyRescue(j,loud){
    follows even when the player immediately shuts a door behind them. */
 function journeyFollow(j,dt){
   if(passageWaiting(j.npc))return;
+  if(j.hold){j.npc.mv=0;j.trail=[];return}
   var n=j.npc,q=j.trail,end=q[q.length-1]||n;
   if(hyp(P.x-end.x,P.y-end.y)>.11)q.push({x:P.x,y:P.y});
   if(civilianBusy(n))return;
-  var budget=dt*clamp(2.8+q.length*.18,3.4,8),mx=n.x,my=n.y;
+  var budget=dt*orderPace(n)*(burden("t")?.8:1),mx=n.x,my=n.y;
   while(q.length&&budget>0&&(q.length>8||hyp(P.x-n.x,P.y-n.y)>.98)){
     var dx=q[0].x-n.x,dy=q[0].y-n.y,d=hyp(dx,dy);
     n.fa=Math.atan2(dy,dx);
@@ -8946,6 +8932,7 @@ function journeyHUD(){
     if(!j.heard&&challenge()!=="story")return {title:"낯선 목소리",detail:"멈춰서 주변 소리를 들어 보세요.",x:p.x,y:p.y};
     detail=journeyNear(p)?(journeyBread()?"떡을 나누거나 나팔을 부세요":"탈리아의 나팔로 무리를 쫓으세요"):"우물 곁의 탈리아를 구하세요";
   }else if(j.phase==="escort"){
+    if(j.hold)return {x:j.npc.x,y:j.npc.y,title:"탈리아가 기다려요",detail:"다가가서 다시 함께 가자고 부탁하세요."};
     if(j.npc.cellarStop)return {x:j.npc.x,y:j.npc.y,title:"탈리아와 합류",detail:"잠깐 헤어진 곳에서 다시 만나요."};
     title="두 사람의 피난처";detail="탈리아와 함께 집 안으로 들어가세요";
   }else if(journeyNight()>=0&&j.aid!==journeyNight()&&journeyHome(j)){
@@ -8981,7 +8968,7 @@ function update(dt){
   var mul=P.sleep?28:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   nightWatchTick();
   if(P.sleep){var n=Math.max(1,Math.ceil(dt*mul/.12)),sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
-  streetPass(dt);taleTick(dt);
+  streetPass(dt);taleTick(dt);informerClock();carryTick(dt);boltTick(dt);
   if(!ignitionLean())for(i=OB.length-1;i>=0;i--){var o=OB[i];if(o.t==="campfire"&&o.fuel>0){o.fuel-=gm;if(o.fuel<=0){o.fuel=0}}}
   VT-=dt;if(VT<=0){VT=.07;computeVis()}CTT-=dt;if(CTT<=0){CTT=.07;findCtx()}
   var md=MODES[G.mode];if(md.days&&G.T>=md.days*DAYMIN+T0&&!G.over)return ending();
@@ -10883,7 +10870,7 @@ function hordeGo(e,x,y,duration,probes){
   e.s="go";e.seen=0;e.aw=Math.min(.22,e.aw||0);e.tx=x;e.ty=y;e.gt=duration;e.hear=2.5;e.probes=probes;e.salience=0;e.lunge=0;
 }
 function hordeIdle(e){
-  return !e.dead&&!e.quarry&&(e.s==="wander"||e.s==="look")&&!(e.scare>0||e.fall>0||e.stun>0||e.grab>0);
+  return !e.dead&&!e.quarry&&e.t!=="informer"&&(e.s==="wander"||e.s==="look")&&!(e.scare>0||e.fall>0||e.stun>0||e.grab>0);
 }
 // A sighting can redirect a few nearby allies once. Those allies cannot
 // instantly relay it farther or inherit the scout's certainty.
@@ -10911,8 +10898,8 @@ function hordeAlert(e){
   }
   if(e.t==="whisper")hordeShriek(e);
   else if(near.length){
-    FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.7,c:e.t==="archer"?"255,196,120":"255,120,104",r:Math.min(5,radius*.4)});
-    sfxAt("moan",e.x,e.y,1.15)
+    FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.7,c:roman(e)?"255,196,120":"255,120,104",r:Math.min(5,radius*.4)});
+    sfxAt(roman(e)?"horn":"moan",e.x,e.y,roman(e)?.5:1.15)
   }
   e.reportUntil=G.T+GMS*4
 }
@@ -11744,7 +11731,8 @@ var fortPlans=[
   // hand, and what it has learned opens the next building in the row.
   {id:"coop",n:"닭장",yard:1,lv:0,xp:8,secs:4,steps:[["말뚝과 바닥",{stick:3}],["판자벽",{plank:2}],["짚지붕",{stick:3,cloth:1}]],desc:"아침마다 알을 하나씩, 세 개까지 낳아요."},
   {id:"cistern",n:"물 저장고",yard:1,lv:1,xp:14,secs:5,steps:[["돌 바닥",{stone:4}],["돌벽",{stone:4,ejar:1}],["덮개와 차양",{plank:1,cloth:1}]],desc:"빗물과 새벽이슬을 모래로 걸러 맑은 물을 모아요."},
-  {id:"silo",n:"곡식 곳간",yard:1,lv:2,xp:20,secs:6,steps:[["돌 받침",{stone:4}],["둥근 판자벽",{plank:4,nails:4}],["짚지붕",{stick:4,nails:2}]],desc:"양식을 보관하고, 거둘 때마다 한 줌씩 더 남아요."}
+  {id:"silo",n:"곡식 곳간",yard:1,lv:2,xp:20,secs:6,steps:[["돌 받침",{stone:4}],["둥근 판자벽",{plank:4,nails:4}],["짚지붕",{stick:4,nails:2}]],desc:"양식을 보관하고, 거둘 때마다 한 줌씩 더 남아요."},
+  {id:"gaol",n:"옥",yard:1,lv:1,xp:12,secs:5,steps:[["돌 바닥과 뒷벽",{stone:4}],["나무 창살",{stick:4,plank:1}],["지붕과 빗장",{plank:2,nails:3}]],desc:"기절한 앞잡이를 두 사람까지 가둬요. 하루 한 끼를 꼭 주세요."}
 ];
 fortPlans.forEach(function(plan){
   if(plan.steps)plan.req=plan.steps.reduce(function(sum,step){
@@ -11852,7 +11840,7 @@ function fortBuild(){
 }
 function fortFull(k){
   var o=OB[oid[k]];
-  return !!(o&&o.inv&&o.inv.length);
+  return !!(o&&(o.inv&&o.inv.length||o.men&&o.men.length));
 }
 function fortDrop(k){
   var idx=oid[k];OB.splice(idx,1);oid[k]=-1;
@@ -12132,9 +12120,9 @@ function fortRender(){
       if(!tool)s+=hint("보강과 수리에는 망치가 필요해요.");
     }
     if(p){
-      s+=hint(fortFull(k)?"짐을 비워야 철거할 수 있어요.":lv?"보강한 판자를 먼저 떼어내세요.":"망치나 도끼로 멀쩡한 구조물을 철거하면 판자 1장을 건져요.");
+      s+=hint(fortFull(k)?(spec.id==="gaol"?"갇힌 이를 먼저 풀어 주세요.":"짐을 비워야 철거할 수 있어요."):lv?"보강한 판자를 먼저 떼어내세요.":"망치나 도끼로 멀쩡한 구조물을 철거하면 판자 1장을 건져요.");
       button=btn("철거하기","remove",lv||fortFull(k));
-      if(p.i>=2)button+=btn({chest:"보관함 열기",bed:"잠자기",silo:"곳간 열기",cistern:"물 긷기",coop:"알 꺼내기"}[spec.id],"use",false,true);
+      if(p.i>=2&&spec.id!=="gaol")button+=btn({chest:"보관함 열기",bed:"잠자기",silo:"곳간 열기",cistern:"물 긷기",coop:"알 꺼내기"}[spec.id],"use",false,true);
     }else button=btn("돌아가기","close");
   }
   for(var j=0;j<8;j++){
@@ -13437,7 +13425,8 @@ function footwork(dt,handful){
   wx/=length;wy/=length;
   var focused=fightFocused(),eagle=P.buf.eagle>G.T;
   var load=WCACHE/Math.max(1,capW()),excess=clamp((load-1)/.32,0,1),legs=medMove();
-  var wantsFast=!dest&&sprintHeld(),canRun=!focused&&!P.sneak&&!handful&&
+  var laden=!!burden("me");
+  var wantsFast=!dest&&sprintHeld(),canRun=!laden&&!focused&&!P.sneak&&!handful&&
     !(P.swing>0||P.shoveT>0||P.stumbleT>0)&&((!P.winded&&P.ene>4)||eagle);
   var jogging=moving&&canRun&&(wantsFast||jogHeld()||P.run);
   var sprint=jogging&&wantsFast&&mag>.78&&legs>.85&&load<=1&&P.hp>=22&&
@@ -13455,6 +13444,7 @@ function footwork(dt,handful){
   P.plant=Math.max(push*.85,contact*(P.combo===3?1:.73));
   var speed=P.sneak?1.68:sprint?6.92:jogging?5.05:3.12;
   if(rider)speed=jogging?7.45:4.92;
+  if(laden)speed*=.76;
   speed*=clamp((mag-.07)*1.27,.12,1)*legs*skyStepWind(wx,wy);
   if(focused){
     // Share speed between the axes of a forward, lateral or reverse step.
@@ -13653,7 +13643,7 @@ function eveningGlow(r,it,p,radius){
 // soldier's cloak. Mask with exactly the same atlas frame as the actor.
 var eveningMask;
 function eveningRim(e,face,row){
-  var im=actorImages.archer,n=nightK();
+  var im=actorImages.legion,n=nightK();
   if(!eveningTrack||!im||!im.naturalWidth||!im.complete||n<.15)return;
   var k=I(e.x|0,e.y|0),power=visionLight[k];
   if(VIS[k]!==VST||!(power>.09||bid[k]<0))return;
@@ -13679,7 +13669,7 @@ function eveningRim(e,face,row){
 var watchTorch=(function(){
   var near=[],rays=[];
   function on(e){
-    return !!(e.watch&&!lesson&&!e.dead&&e.t==="archer"&&!(e.fall>0)&&nightK()>.42&&!inCave())
+    return !!(e.watch&&!lesson&&!e.dead&&e.t==="legion"&&!(e.fall>0)&&nightK()>.42&&!inCave())
   }
   function light(nk){
     near.length=rays.length=0;
@@ -13759,7 +13749,7 @@ var watchTorch=(function(){
     for(var i=0;i<rays.length;i++)if(rays[i].k===k)value=Math.max(value,rays[i].a);
     return value
   }
-  // Lantern suspended below the free hand; on the belt while using the bow.
+  // Lantern suspended below the free hand; on the belt while striking.
   function bronze(m){
     m.part("lantern");
     var n=m.detail?8:5;
@@ -13784,11 +13774,11 @@ var watchTorch=(function(){
   }
   function sprite(e,face,front){
     if(!on(e))return;
-    var a=face*Math.PI/4,side=e.nocking||e.shot?.115:.167;
+    var a=face*Math.PI/4,side=e.wind>0?.115:.167;
     var x=-.184*Math.cos(a)-side*Math.sin(a),y=-.184*Math.sin(a)+side*Math.cos(a);
     if(front!==(y>=-.04))return;
     var walk=e.vel>.09?.053*Math.sin((e.ph||0)*2):0;
-    cx.save();cx.translate(x,.5*y+walk-(e.nocking||e.shot?.68:.834));
+    cx.save();cx.translate(x,.5*y+walk-(e.wind>0?.68:.834));
     var g=cx.createRadialGradient(0,0,.015,0,0,.57);
     g.addColorStop(0,"#ffdb74fc");g.addColorStop(.34,"#ff932e91");g.addColorStop(1,"#ff561100");
     cx.fillStyle=g;cx.fillRect(-.57,-.57,1.14,1.14);
@@ -15044,7 +15034,7 @@ function settlersArrival(c){
   if(VIS[settlerCell(spot)]===VST||meetingRisk(spot.x,spot.y))return;
   m.x=spot.x;m.y=spot.y;m.room=b.id;
   // Villagers stay at the end of the list, behind the three companions.
-  c.crew.splice(c.crew.filter(function(n){return n.state!=="village"}).length,0,c.arrivals.shift());c.nextArrival=day()+15;
+  c.crew.splice(c.crew.filter(function(n){return n.house==null}).length,0,c.arrivals.shift());c.nextArrival=day()+15;
   saveGame()
 }
 function settlersReserved(k){
@@ -15091,7 +15081,8 @@ function settlersFeed(){
         }else hungry.push(t.name)
       }
     });
-  if(hungry.length)settlersLog(hungry.join(" · ")+" 식사 부족으로 일을 쉬어요.",true)
+  if(hungry.length)settlersLog(hungry.join(" · ")+" 식사 부족으로 일을 쉬어요.",true);
+  orderDawn(c)
 }
 function settlersFit(m){return m.ate&&m.hp>=30&&m.trust>=15}
 function settlersGoods(m){
@@ -15117,7 +15108,7 @@ function settlersMarch(m,dt){
   if(follow&&m.life!==(profile().deaths||0)){
     // Keep the survivor where the escort was interrupted, rather than letting
     // a new character's spawn pull them across the entire map.
-    m.state="wait";m.room=bid[settlerCell(m)];delete m.path;m.walk=false;return
+    m.state=m.first?"stay":"wait";delete m.order;m.room=bid[settlerCell(m)];delete m.path;m.walk=false;return
   }
   if(follow&&passageWaiting(m))return;
   var path=m.path;
@@ -15126,19 +15117,19 @@ function settlersMarch(m,dt){
     if(hyp(tail.x-P.x,tail.y-P.y)>.13)path.push({x:P.x,y:P.y})
   }
   if(civilianBusy(m))return;
-  var spend=dt*(P.sleep?16:1)*(follow?clamp(3.5+.18*path.length,3.5,9):2.35);
-  var moved=0;
+  var spend=dt*(P.sleep?16:1)*(follow?orderPace(m)*(burden(m.id)?.8:1):2.35);
+  var moved=0,rank=follow?orderRank(m):0;
   // The route is a trail of positions the player actually crossed, as for Talia.
-  while(path.length&&spend>0&&(!follow||path.length>9||hyp(P.x-m.x,P.y-m.y)>1.16)){
+  while(path.length&&spend>0&&(!follow||path.length>9+6*rank||hyp(P.x-m.x,P.y-m.y)>1.16+.7*rank)){
     var p=path[0],dx=p.x-m.x,dy=p.y-m.y,d=hyp(dx,dy);
     if(d<.001){path.shift();continue}
-    if(m.state==="village"&&villageDoor(m,p))break;
+    if((m.state==="village"||m.state==="free")&&villageDoor(m,p))break;
     var v=Math.min(spend,d);m.x+=dx*v/d;m.y+=dy*v/d;m.fa=Math.atan2(dy,dx);
     moved+=v;spend-=v;if(v===d)path.shift()
   }
   m.step=(m.step+moved*3.55)%(Math.PI*2);m.walk=moved>0;
-  if(follow&&settlersHome()&&hyp(m.x-P.x,m.y-P.y)<1.75){
-    m.state="home";m.arrived=day();m.since=G.T;m.room=G.home;routeRemember(6);m.ate=true;m.miss=0;
+  if(follow&&(!m.first||!m.order)&&settlersHome()&&hyp(m.x-P.x,m.y-P.y)<1.75){
+    m.state="home";delete m.order;m.arrived=day();m.since=G.T;m.room=G.home;routeRemember(6);m.ate=true;m.miss=0;
     var bed=settlersBed(m);m.path=bed?bed.path:[{x:P.x,y:P.y}];m.slot=bed?bed.k:settlerCell(P);
     sfx("lvl");settlersLog(t.name+" · 집에 도착했어요. 지도에서 공동체를 열어 식량을 나누세요.");
     if(!m.first){addXP("faith",8);m.first=true}
@@ -15168,7 +15159,7 @@ function civilianName(n){
   if(G.ev.journey&&G.ev.journey.npc===n)return "탈리아";
   return "이웃"
 }
-// Bit 1: recognizes the patrol's bow. Bit 2: knows the sounds of the shadows.
+// Bit 1: knows the soldiers by sight. Bit 2: knows the sounds of the shadows.
 function civilianBrain(n){
   if(n.brain)return n.brain;
   if(n.hp==null)n.hp=100;
@@ -15179,11 +15170,18 @@ function civilianBrain(n){
 }
 function civilianAware(n,e){
   var mask=n.job==="guard"?3:civilianBrain(n).skill;
-  return !!(mask&(e?e.t==="archer"?1:2:3))
+  return !!(mask&(e?roman(e)?1:2:3))
 }
 function civilianCover(n){
   var b=civilianPose(n);
-  return b?b.crouch*(b.mode==="hide"?.92:.45):0
+  return b?b.crouch*(b.mode==="hide"||b.copy===3?.92:b.copy===1?.62:.45):0
+}
+// Whoever has been asked to come along does as the player does: 1 creeps,
+// 2 runs, 3 keeps still beside a hiding place.
+function civilianCopy(n){
+  var j=G.ev.journey,along=n.state==="follow"&&!n.cellarStop||j&&n===j.npc&&j.phase==="escort"&&!j.hold&&!n.cellarStop;
+  if(!along)return null;
+  return hiding()?3:P.sneak?1:P.running&&P.mv>.1?2:0
 }
 function civilianBusy(n){
   var b=civilianPose(n);
@@ -15199,16 +15197,16 @@ function civilianRemember(b,e,seconds){
   b.danger={x:e.x,y:e.y,t:e.t};
   b.calm=G.T+seconds*GMS
 }
-function civilianHit(n,e,arrow){
+function civilianHit(n,e){
   if(!civilianTarget(n)||G.T<(n.hurt||0))return;
   var b=civilianBrain(n),learn=!civilianAware(n,e);
-  b.skill|=e.t==="archer"?1:2;
-  n.hp=Math.max(5,n.hp-(arrow?24:e.t==="brute"?28:e.t==="runner"?16:19));
+  b.skill|=roman(e)?1:2;
+  n.hp=Math.max(5,n.hp-(e.t==="brute"?28:roman(e)?22:e.t==="runner"?16:19));
   n.hurt=G.T+9;b.hurtUntil=G.T+3.4;b.next=b.plan=0;
   if(n.hp<=18)b.recover=G.T+50;
   b.react=0;b.mode="hurt";civilianRemember(b,e,4);
   if(P.act&&P.act.aid===n)cancelAct("먼저 안전한 곳으로 피하세요.");
-  civilianSay(n,n.hp<=18?"붕대가 필요해요…":learn?(arrow?"활이었어! 엄폐해요!":"이 소리였구나…!"):"으윽…!",true);
+  civilianSay(n,n.hp<=18?"붕대가 필요해요…":learn?(roman(e)?"칼을 든 병사예요!":"이 소리였구나…!"):"으윽…!",true);
   if(VIS[countryCell(n)]===VST){
     sfxAt("hurt",n.x,n.y,.68);
     FX.push({k:"ring",x:n.x,y:n.y,t:0,max:.32,c:"224,106,76",r:.56})
@@ -15236,10 +15234,10 @@ function civilianContext(C){
 }
 // A brief shout shares the last known position, never the enemy itself.
 function civilianWarn(n,e,people){
-  var b=n.brain,archer=e.t==="archer";
+  var b=n.brain;
   if(G.T<b.warned)return;
   b.warned=G.T+45;
-  civilianSay(n,archer?"활이에요! 벽 뒤로!":"쉿, 발소리가 나요.");
+  civilianSay(n,roman(e)?"병사예요! 이쪽으로!":"쉿, 발소리가 나요.");
   people.forEach(function(p){
     if(p===n||hyp(p.x-n.x,p.y-n.y)>5.2||stealthTrace(n.x,n.y,p.x,p.y,true)<.7)return;
     var other=civilianBrain(p);
@@ -15251,12 +15249,12 @@ function civilianSense(n,b,people){
   var threats=[],night=nightK(),fog=wxK()==="fog";
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
-    if(e.dead||e.fall>0||Math.abs(e.x-n.x)>11||Math.abs(e.y-n.y)>11)continue;
-    var d=hyp(e.x-n.x,e.y-n.y),archer=e.t==="archer",wise=civilianAware(n,e);
-    var locked=e.quarry&&e.quarry.who===n,draw=locked&&e.nocking;
-    var sight=wise?(archer?10.5:8.2):locked?3.35:2.5;
+    if(e.dead||e.t==="informer"||e.fall>0||Math.abs(e.x-n.x)>11||Math.abs(e.y-n.y)>11)continue;
+    var d=hyp(e.x-n.x,e.y-n.y),soldier=roman(e),wise=civilianAware(n,e);
+    var locked=e.quarry&&e.quarry.who===n,draw=locked&&e.wind>0;
+    var sight=wise?(soldier?10.5:8.2):locked?3.35:2.5;
     sight*=(fog?.67:1)*(1-night*.29);
-    var foot=wise?(e.t==="runner"?5.9:archer?4.25:3.7):1.35;
+    var foot=wise?(e.t==="runner"||e.t==="rider"?5.9:soldier?4.25:3.7):1.35;
     if((!e.vel||e.stun>0)&&!draw)foot*=.48;
     if(d>Math.max(sight,foot))continue;
     var seen=d<sight&&(d<1.7||n.fa==null||Math.abs(angD(Math.atan2(e.y-n.y,e.x-n.x),n.fa))<(wise?2.48:1.28))&&
@@ -15286,9 +15284,6 @@ function civilianRoute(n,b,threats,people,kind){
   var foes=threats.slice(0,3).map(function(t){return t.e});
   if(!foes.length&&b.danger&&!roam&&!back)foes.push(b.danger);
   var enemy=foes[0],careful=civilianAware(n,enemy);
-  var side=enemy&&enemy.t==="archer"&&careful;
-  var angle=side&&(enemy.nocking?enemy.aim:Math.atan2(n.y-enemy.y,n.x-enemy.x));
-  var sin=Math.sin(angle),cos=Math.cos(angle);
   var j=G.ev.journey,well=j&&n===j.npc&&j.phase==="call";
   var max=back?19:roam?2:careful?6:4,limit=well?4.2:n.state==="home"?5.8:8;
   // A cornered runner can peel off along the boundary instead of freezing.
@@ -15315,12 +15310,7 @@ function civilianRoute(n,b,threats,people,kind){
           if(d<1.6)relief-=18;
           score+=relief/(f+1);
           if(p.d&&d<1.5)p.cost+=14;
-          else if(!shield&&wise)p.cost+=e.t==="archer"?.64:.36
-        }
-        if(side){
-          var offset=(y-n.y)*cos-(x-n.x)*sin;
-          score+=Math.min(2.2,Math.abs(offset))*(enemy.nocking?4.2:1.4)+Math.sign(offset)*b.turn*.24;
-          if(enemy.nocking&&Math.abs(offset)<.72)p.cost+=3
+          else if(!shield&&wise)p.cost+=roman(e)?.5:.36
         }
         if(bid[k]!==goal.room&&goal.room>=0)score-=4;
         score-=homeDist*.17+Math.max(0,homeDist-limit)*(corner?.52:3.6);
@@ -15367,7 +15357,7 @@ function civilianThink(n,b,people){
   if(b.calm>G.T){
     civilianAnchor(n,b);
     b.rest=0;
-    var aimed=top&&top.e.nocking&&top.e.quarry&&top.e.quarry.who===n;
+    var aimed=top&&top.e.wind>0&&top.e.quarry&&top.e.quarry.who===n;
     if(aimed&&!b.aimed)b.plan=0;
     b.aimed=!!aimed;
     if(G.T<b.hurtUntil-1.8||G.T<b.react){
@@ -15391,9 +15381,9 @@ function civilianThink(n,b,people){
   if(b.anchor){
     if(helping||b.mode==="roam"&&b.rest>G.T)return;
     // Remember the exposed spot. A timid survivor who has just escaped
-    // won't step out into the same firing lane as soon as the bow goes quiet.
+    // won't step out into the same street as soon as the boots go quiet.
     if(nearby&&b.danger&&!escort&&civilianAware(n,b.danger)&&
-       G.T<b.calm+GMS*(b.danger.t==="archer"?7:3)&&
+       G.T<b.calm+GMS*(roman(b.danger)?7:3)&&
        !stealthTrace(n.x,n.y,b.danger.x,b.danger.y,false)&&
        stealthTrace(b.anchor.x,b.anchor.y,b.danger.x,b.danger.y,false)){
       b.mode="hide";b.route=[];return
@@ -15411,7 +15401,7 @@ function civilianThink(n,b,people){
     return
   }
   b.mode=escort?"escort":"idle";
-  if(escort||n.path||j&&n===j.npc||n===v||helping||P.sleep||hyp(P.x-n.x,P.y-n.y)<2.65)return;
+  if(escort||n.state==="stay"||n.path||j&&n===j.npc||n===v||helping||P.sleep||hyp(P.x-n.x,P.y-n.y)<2.65)return;
   if(G.T>=b.rest&&n.hp>18){
     civilianAnchor(n,b);
     b.mode="roam";b.turn*=-1;b.rest=G.T+14+hash2(G.T|0,countryCell(n))*11;
@@ -15460,7 +15450,8 @@ function civilianTick(dt,gm){
       b.next=G.T+(b.calm>G.T?.58:.96+.14*i);
       civilianThink(n,b,people)
     }
-    var crouch=b.mode==="hide"?1:b.mode==="alert"?.56:n.hp<=18?.65:0;
+    b.copy=civilianCopy(n);
+    var crouch=b.mode==="hide"||b.copy===1||b.copy===3?1:b.mode==="alert"?.56:n.hp<=18?.65:0;
     b.crouch+=(crouch-b.crouch)*Math.min(1,dt*8);
     if(b.anchor)civilianStep(n,b,Math.min(.16,gm/GMS))
   }
@@ -15512,8 +15503,113 @@ function settlersContext(C){
   c.crew.forEach(function(m,i){
     if(!settlersNear(m))return;
     var t=settlerTypes[m.id];
-    C.push({sc:m.state==="wait"?-.22:2.2,a:[{lb:t.name+(m.state==="wait"?" · 대화":m.state==="village"?" · 이야기":" · 공동체"),ic:itemArt(t.icon),cell:settlerCell(m),fn:function(){settlersOpen(i)}}]})
+    var ask=m.state==="follow"||m.state==="stay"||m.state==="free";
+    C.push({sc:m.state==="wait"?-.22:2.2,a:[{lb:t.name+(m.state==="wait"?" · 대화":ask?" · 부탁하기":m.state==="village"?" · 이야기":" · 공동체"),ic:itemArt(t.icon),cell:settlerCell(m),fn:function(){if(ask)orderOpen(i);else settlersOpen(i)}}]})
   })
+}
+/* 부탁. What a neighbour does until asked otherwise. "free" looks after itself
+   in a house of its own choosing, "stay" makes this very spot its home,
+   "follow" comes along and does as the player does. Talia, who is still on
+   her way home, knows only the last two. */
+var orderKinds=[
+  ["free","자유롭게 지내기","알아서 먹고 숨으며 살아요","M3 14c3-1 5-4 6-7 2 3 5 4 8 3l4-3-2 5c-1 4-5 7-9 7H4M10 19v2M13 19v2M17 9h.1"],
+  ["stay","이곳에 머물기","여기를 집 삼아 조용히 기다려요","M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"],
+  ["follow","따라오기","숨죽이기, 뛰기, 숨기를 나와 똑같이 해요","M8 3.5c2 0 3 2 2.8 4.4C10.6 10 9.8 11 8 11S5.2 10 5.200 7.900C5.100 5.500 6 3.500 8 3.500M5.800 13h4.200c0 2-.7 3-2 3s-2.200-1-2.200-3M16 8c2 0 3 2 2.800 4.400-.2 2.100-1 3.100-2.800 3.100s-2.800-1-2.800-3.100C13 10 14 8 16 8M13.900 17.500h4.200c0 2-.8 3-2.100 3s-2.100-1-2.100-3"]
+];
+var orderReply={free:"알겠어요. 제 몸은 제가 챙길게요.",stay:"여기 있을게요. 소리 내지 않고요.",follow:"발소리를 맞출게요."};
+function orderWho(i){
+  if(i==="t"){var j=G.ev.journey;return j&&j.phase==="escort"?j.npc:null}
+  return G.ev.camp&&G.ev.camp.crew[+i]||null
+}
+function orderNow(n){
+  var j=G.ev.journey;if(j&&n===j.npc)return j.hold?"stay":"follow";
+  return n.state==="follow"?"follow":n.state==="free"||n.state==="village"?"free":"stay"
+}
+function orderNear(n){return !inCave()&&hyp(n.x-P.x,n.y-P.y)<7.5&&(settlersNear(n)||los(P.x,P.y,n.x,n.y))}
+function orderPace(m){
+  // The pace of the player, a little more while a gap is being closed.
+  var own=hyp(P.kvx||0,P.kvy||0),gap=hyp(P.x-m.x,P.y-m.y)-1.16;
+  return clamp(own+Math.max(0,gap)*1.7,P.sneak?1.25:2.6,9)
+}
+function orderRank(m){return G.ev.camp.crew.filter(function(n){return n.state==="follow"}).indexOf(m)}
+function orderRow(i,n){
+  var now=orderNow(n),reach=orderNear(n)&&n.state!=="wait"&&!n.cellarStop;
+  return '<div class="order-row">'+orderKinds.filter(function(q){return i!=="t"||q[0]!=="free"}).map(function(q){
+    return '<button data-a="order" data-i="'+i+'" data-k="'+q[0]+'" class="'+(now===q[0]?'on':'')+'"'+(reach&&now!==q[0]?'':' disabled')+'>'+
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+q[3]+'"/></svg><b>'+q[1]+'</b><small>'+q[2]+'</small></button>'
+  }).join("")+'</div>'
+}
+function orderOpen(i){
+  var n=orderWho(i);if(!n||P.sleep||G.over||inCave())return;
+  layer("order",win("S order-card",civilianName(n)+"에게 부탁하기","",orderRow(i,n),i==="t"?"":'<button class="bt" data-a="camp" data-k="select" data-i="'+i+'">이야기 · 공동체</button>'))
+}
+function orderDen(m){
+  // The house they stand in, else the closest one that can be reached.
+  var here=bid[settlerCell(m)];
+  function fit(b){return b&&b.id!==G.home&&!b.burnt&&!b.ruin&&!!journeyRoom(b)}
+  if(fit(BL[here]))return here;
+  var list=BL.filter(fit).sort(function(a,b){return hyp(a.x0-m.x,a.y0-m.y)-hyp(b.x0-m.x,b.y0-m.y)}).slice(0,8);
+  for(var i=0;i<list.length;i++)if(journeyRoute(settlerCell(m),settlerCell(journeyRoom(list[i])),true))return list[i].id;
+  return -1
+}
+function orderGive(i,kind){
+  var n=orderWho(i),j=G.ev.journey;
+  if(!n||n.state==="wait"||n.cellarStop||P.act||!orderNear(n)||orderNow(n)===kind)return false;
+  if(kind!=="follow")carryRelease(n);
+  if(i==="t"){
+    if(kind==="free")return false;
+    j.hold=kind==="stay"?1:0;j.trail=[];n.mv=0
+  }else{
+    var guests=G.ev.camp.crew.filter(function(m){return m.state==="follow"});
+    if(kind==="follow"&&guests.length>2){toast("한 번에 세 사람까지 함께 다닐 수 있어요.","bad");return false}
+    var indoors=bid[settlerCell(n)]===G.home&&n.house==null;
+    delete n.path;delete n.slot;delete n.den;n.walk=false;n.order=kind;
+    if(kind==="follow"){
+      n.state="follow";n.life=profile().deaths||0;n.path=[{x:P.x,y:P.y}]
+    }else if(kind==="free"){
+      n.state=n.house==null?"free":"village";n.plan=G.T+4;n.out=null;
+      if(n.house==null){n.den=orderDen(n);if(n.den<0){n.state="stay";n.order="stay"}}
+    }else if(indoors){
+      n.state="home";n.since=G.T;n.room=G.home;
+      if(!n.first){n.first=true;n.arrived=day();addXP("faith",8);routeRemember(6)}
+      var bed=settlersBed(n);if(bed){n.path=bed.path;n.slot=bed.k}
+    }else{n.state="stay";n.room=bid[settlerCell(n)]}
+  }
+  var b=civilianBrain(n);if(b.anchor&&b.calm<=G.T)civilianRelease(n,b);
+  if(b.calm<=G.T)civilianSay(n,orderReply[kind],false);
+  if(b.lineUntil!==G.T+8.5){b.quiet=0;civilianSay(n,orderReply[kind],false)}
+  sfx("tap");CTT=0;closePanel();saveGame();return true
+}
+function orderDawn(c){
+  var gifts=[];
+  c.crew.forEach(function(m){
+    if(m.state!=="free"&&m.state!=="stay"&&!(m.state==="follow"&&m.first))return;
+    m.ate=true;m.miss=0;m.hp=Math.min(100,m.hp+6);
+    // Whoever is well disposed leaves something at the door now and then.
+    if(m.state!=="free"||m.trust<45||hash2(day(),m.id*7+3)>.42)return;
+    var id=settlerTypes[m.id].goods[0][0];c.stock[id]=(c.stock[id]||0)+1;gifts.push(settlerTypes[m.id].name)
+  });
+  if(gifts.length)settlersLog("집 앞에 두고 간 것 · "+gifts.join(", "))
+}
+function orderSpot(m){
+  // Around their own house, away from anything that prowls there.
+  var b=BL[m.den];if(!b)return null;
+  var cxb=(b.x0+b.x1)/2,cyb=(b.y0+b.y1)/2,size=Math.max(b.x1-b.x0,b.y1-b.y0)/2;
+  for(var i=0;i<16;i++){
+    var a=6.283*hash2(m.id*31+i,Math.floor(G.T/100)),d=size+1.4+hash2(i,m.id+day())*4;
+    var x=Math.round(cxb+Math.cos(a)*d),y=Math.round(cyb+Math.sin(a)*d);
+    if(!inb(x,y))continue;
+    var k=I(x,y);
+    if(solid(k)||bid[k]>=0||fl[k]===WATER||growReserved(k)||settlersReserved(k)||hyp(x+.5-P.x,y+.5-P.y)<1.2)continue;
+    if(EN.some(function(e){return !e.dead&&Math.abs(e.x-x)<6&&Math.abs(e.y-y)<6}))continue;
+    return k
+  }
+  return null
+}
+function orderContext(C){
+  var j=G.ev.journey;
+  if(inCave()||P.sleep||P.act||!j||j.phase!=="escort"||!j.npc||j.npc.cellarStop||!settlersNear(j.npc))return;
+  C.push({sc:2.3,a:[{lb:"탈리아 · 부탁하기",ic:sigil("foot"),cell:countryCell(j.npc),fn:function(){orderOpen("t")}}]})
 }
 function settlersCollect(dl){
   var c=G.ev.camp;if(!c)return;
@@ -15557,10 +15653,10 @@ function settlersOpen(index){
   if(!c.crew[index])index=0;
   var m=c.crew[index],t=settlerTypes[m.id],home=settlersHome(),near=settlersNear(m);
   var total=c.crew.filter(function(n){return n.state==="home"}).length;
-  var escort=c.crew.some(function(n){return n.state==="follow"}),meal=settlersMeal(),stock=settlersList(c.stock);
+  var escort=c.crew.some(function(n){return n.state==="follow"&&!n.first}),meal=settlersMeal(),stock=settlersList(c.stock);
   var supply=settlersMeal(!c.crew.some(function(n){return n.state==="home"&&!n.ate}));
   var names=c.crew.map(function(n,i){
-    var q=settlerTypes[n.id],status=n.state==="village"?(n.ate?q.work:"밭이 모자라요"):n.state==="wait"?(BNAME[(BL[n.room]||{}).type]||"성읍"):n.state==="follow"?(n.cellarStop?"합류 대기":"동행 중"):!n.ate?"식사 필요":n.hp<30?"치료 필요":n.trust<15?"격려 필요":settlerJobs[n.job];
+    var q=settlerTypes[n.id],status=n.state==="village"?(n.ate?q.work:"밭이 모자라요"):n.state==="wait"?(BNAME[(BL[n.room]||{}).type]||"성읍"):n.state==="follow"?(n.cellarStop?"합류 대기":"동행 중"):n.state==="stay"?"기다리는 중":n.state==="free"?"자유롭게 지냄":!n.ate?"식사 필요":n.hp<30?"치료 필요":n.trust<15?"격려 필요":settlerJobs[n.job];
     return '<button class="camp-name'+(index===i?' active':'')+'" data-a="camp" data-k="select" data-i="'+i+'">'+
       '<i>'+itemArt(q.icon)+'</i><span><strong>'+q.name+'</strong><small>'+q.trade+' · '+status+'</small></span></button>'
   }).join("");
@@ -15570,15 +15666,20 @@ function settlersOpen(index){
   function meter(label,v){return '<span>'+label+' <b>'+v+'</b><i><em style="width:'+v+'%"></em></i></span>'}
   var info='<div class="camp-meters">'+meter("건강",m.hp)+meter("신뢰",m.trust)+'</div>';
   var memory=civilianBrain(m);
-  var experience=["위험에 서툼","궁병의 활을 알아봄","마귀의 발소리를 알아봄","궁병과 마귀 모두 경계"][m.job==="guard"?3:memory.skill];
+  var experience=["위험에 서툼","로마병을 멀리서 알아봄","마귀의 발소리를 알아봄","로마병과 마귀 모두 경계"][m.job==="guard"?3:memory.skill];
   info+='<p>'+experience+(memory.mode==="hide"?" · 몸을 숨긴 중":memory.mode==="flee"?" · 대피 중":"")+'</p>';
+  if(m.state!=="wait"&&!m.cellarStop)info+=orderRow(index,m);
   var guide=button("pin","길 안내 · "+Math.round(hyp(P.x-m.x,P.y-m.y))+" m",false,true);
   if(m.state==="wait"){
     info+='<blockquote>“'+(m.first?"혼자서는 견디기 힘들어요. 밥을 함께 먹을 수 있다면 다시 도울게요.":t.line)+'”</blockquote><p>식사 한 끼를 나누고 집까지 안내하세요. 익힌 음식이나 떡 등 포만 15 이상인 음식을 나눌 수 있어요.</p>';
     info+='<div class="camp-controls">'+(near?button("join",escort?"다른 동료를 먼저 안내하세요":meal?IT[meal.id].n+" 나누고 동행":"나눌 음식이 없어요",escort||!meal,true):guide)+'</div>'
   }else if(m.state==="follow"){
     if(m.cellarStop)info+='<blockquote>“걱정 말아요. 마지막으로 만난 곳 근처에 있을게요.”</blockquote><div class="camp-controls">'+guide+'</div>';
+    else if(m.first)info+='<blockquote>“발소리를 맞춰 걸을게요.”</blockquote><div class="camp-controls">'+button("home","집으로 길 안내",false,true)+'</div>';
     else info+='<blockquote>“뒤따라갈게요. 어느 쪽으로 가야 하나요?”</blockquote><p>함께 집 안까지 들어가세요. 도착한 날의 식사는 이미 마쳤어요.</p><div class="camp-controls">'+button("home","집으로 길 안내",false,true)+'</div>'
+  }else if(m.state==="stay"||m.state==="free"){
+    info+='<blockquote>“'+(m.state==="stay"?"여기는 제가 지킬게요. 다녀오세요.":"걱정 마세요. 숨을 곳은 많이 알아요.")+'”</blockquote><p>'+(m.state==="stay"?"이 자리에서 기다려요. 위험하면 잠깐 피했다가 돌아옵니다.":"낮에는 "+(BNAME[(BL[m.den]||{}).type]||"빈집")+" 둘레에서 지내고 밤에는 안에 들어가요. 가끔 구한 것을 집에 두고 가요.")+'</p>'+
+      '<div class="camp-controls">'+(near?button("cheer","격려 · 신뢰 +10",m.talk===day()||m.trust>=100):guide)+'</div>'
   }else if(m.state==="village"){
     info+='<blockquote>“'+(m.arrived===day()?t.line:villageTalk[m.id][villageAwake()?0:1])+'”</blockquote><p>나의 집 곁에 살아요. 저녁 6시마다 일한 것을 공동 물자에 보태요.'+(t.water?" 아침마다 물 저장고도 채워요.":"")+'</p>'+
       '<div class="camp-controls">'+(near?button("cheer","격려 · 신뢰 +10",m.talk===day()||m.trust>=100):guide)+'</div>'
@@ -15607,7 +15708,7 @@ var missionWords=[
   ["대문을 고치고 나면 꼭 한 번 두드려 봅니다. 안에서 대답이 오나 하고요.","어제 고친 문에 누가 작은 물고기를 그려 뒀더군요. 다음 마을에도 문을 두드려 봅시다. 함께 복음을 전하고 싶어요."],
   ["멀리서 발소리가 들리면 저도 모르게 깨끗한 베부터 꺼내요.","어젯밤 다친 이를 찾아가는 꿈을 꿨어요. 저는 상처를 씻길게요. 그 옆에서 예수님 이야기를 들려주시겠어요?"]
 ];
-function missionCrew(){return G&&G.ev.camp?G.ev.camp.crew.filter(function(m){return m.state!=="village"}):[]}
+function missionCrew(){return G&&G.ev.camp?G.ev.camp.crew.filter(function(m){return m.house==null}):[]}
 function missionMember(index){
   var crew=missionCrew();
   if(index!=null&&crew[index])return crew[index];
@@ -15617,7 +15718,8 @@ function missionMember(index){
 function missionNeed(m){
   if(!m)return "성읍에 남은 이웃을 찾으세요";
   if(m.state==="wait")return "한 끼를 나눠 주세요";
-  if(m.state==="follow")return "함께 집까지 걸어가세요";
+  if(m.state==="follow")return m.first?"집에 머물러 달라고 부탁하세요":"함께 집까지 걸어가세요";
+  if(m.state!=="home")return "함께 집으로 돌아가세요";
   if(!m.ate)return "오늘 먹을 한 끼가 필요해요";
   if(m.hp<30)return "건강 "+m.hp+" / 30 · 붕대나 휴식";
   if(m.trust<65)return "신뢰 "+m.trust+" / 65 · 식사와 격려";
@@ -15671,8 +15773,9 @@ function missionAct(i,key){
 function settlersAct(a,i,key){
   if(a==="pilgrim"){missionAct(+i,key);return true}
   if(a==="settlers"){settlersOpen();return true}
+  if(a==="order"){if(PANEL==="order"||PANEL==="settlers")orderGive(i,key);return true}
   if(a!=="camp")return false;
-  var c=G.ev.camp,m=c&&c.crew[+i];if(!m||PANEL!=="settlers"||G.over)return true;
+  var c=G.ev.camp,m=c&&c.crew[+i];if(!m||PANEL!=="settlers"&&!(PANEL==="order"&&key==="select")||G.over)return true;
   var t=settlerTypes[m.id],inside=settlersHome(),meal=settlersMeal();
   if(key==="select"){settlersOpen(+i);return true}
   if(key==="pin"||key==="home"){
@@ -15681,13 +15784,13 @@ function settlersAct(a,i,key){
     return true
   }
   if(P.act){toast("지금 하는 일을 마쳐야 해요.");return true}
-  if(key==="join"&&m.state==="wait"&&meal&&settlersNear(m)&&!c.crew.some(function(n){return n.state==="follow"})){
-    take1(meal);m.state="follow";m.trust=Math.min(100,m.trust+18);m.hp=Math.min(100,m.hp+12);
+  if(key==="join"&&m.state==="wait"&&meal&&settlersNear(m)&&!c.crew.some(function(n){return n.state==="follow"&&!n.first})){
+    take1(meal);m.state="follow";delete m.order;m.trust=Math.min(100,m.trust+18);m.hp=Math.min(100,m.hp+12);
     m.life=profile().deaths||0;m.path=[{x:P.x,y:P.y}];closePanel();sfx("eat");
     var dest=journeyRoom(BL[G.home]);if(dest){G.ev.pin={x:dest.x,y:dest.y,label:"나의 집"};journeyNav=null}
     settlersLog(t.name+" · 함께 집으로 돌아가세요.");saveGame();return true
   }
-  if(key==="cheer"&&m.state==="village"&&settlersNear(m)&&m.talk!==day()&&m.trust<100){
+  if(key==="cheer"&&(m.house!=null||m.state==="stay"||m.state==="free")&&settlersNear(m)&&m.talk!==day()&&m.trust<100){
     m.trust=Math.min(100,m.trust+10);m.talk=day();sfx("tap");saveGame();settlersOpen(+i);return true
   }
   if(!inside)return true;
@@ -16438,7 +16541,7 @@ var quarterLight=(function(){
     for(var i=0;i<EN.length;i++){
       var e=EN[i];
       if(e.dead||e.fall>0||!visE(e)||e.al<=0)continue;
-      person(e,e.t==="archer"?"archer":"town",e.vel>.09?1+actorCycle(e.ph,8):0,ELK[e.t].sc)
+      person(e,roman(e)?"legion":"town",e.vel>.09?1+actorCycle(e.ph,8):0,ELK[e.t].sc)
     }
     var crew=G.ev.camp&&G.ev.camp.crew;
     if(crew)for(i=0;i<crew.length;i++){
@@ -17990,8 +18093,9 @@ function caveEnter(resume,exit){
   // The surface is parked while the survivor is underground. A shot or
   // grab aimed at them must not finish minutes later on a different visit.
   if(!resume)EN.forEach(function(e){
-    if(e.dead||e.quarry||e.s!=="chase"&&!e.nocking&&!e.contact&&!e.grab&&!e.lunge)return;
-    romanInterrupt(e);e.contact=null;e.grab=e.lunge=e.seen=e.lost=e.aw=0;
+    if(e.dead||e.quarry||e.s!=="chase"&&!e.contact&&!e.grab&&!e.lunge)return;
+    if(e.wind>0)e.cd=Math.max(.68,e.cd);
+    e.contact=null;e.second=false;e.wind=0;e.grab=e.lunge=e.seen=e.lost=e.aw=0;
     if(e.s==="chase")hordeGo(e,e.tx,e.ty,4,0)
   });
   caveTop=caveSurface();
@@ -18039,7 +18143,7 @@ function caveNear(){
   return hyp(P.x-p.x,P.y-p.y)<1.75&&los(P.x,P.y,p.x,p.y)
 }
 function caveUse(){
-  if(!caveNear()||P.act||G.over||P.sleep)return;
+  if(!caveNear()||P.act||G.over||P.sleep||burdened())return;
   if(P.grabT>0||P.swing>0||P.strike)return toast("먼저 공격을 피하고 계단을 이용하세요.");
   walkTarget=null;
   startAct(inCave()?"지상으로 올라가는 중":"지하 동굴로 내려가는 중",.85,function(){
@@ -18420,7 +18524,7 @@ function codexLeave(){
   },{snd:"rustle"})
 }
 function codexBoard(){
-  if(!codexAtDock()||P.sleep||P.act||G.over)return;
+  if(!codexAtDock()||P.sleep||P.act||G.over||burdened())return;
   if(!shipIn())return shipNotYet();
   walkTarget=null;
   var ready=lesson||voyageLoad().ready;
@@ -19986,7 +20090,7 @@ function gateWatch(n,rng){
     var u=47.5+d%2,a=17.5-d,b=79.5+d;
     var x=side===1?b:side===3?a:u,y=side===0?a:side===2?b:u;
     if(!freeTile(x|0,y|0)||hyp(P.x-x,P.y-y)<11)continue;
-    spawnE(made===2?"shade":"archer",x,y,"wander");made++
+    spawnE(made===2?"shade":"legion",x,y,"wander");made++
   }
   return made
 }
@@ -20003,7 +20107,7 @@ function seedStart(){
 function fieldReport(){
   if(!countryActive())return "";
   var e=G.ev,first=day()===1;
-  var line=first?"아침 "+sentryGates[e.watchGate]+"에 궁병 출몰 · "+e.rainHour+"시부터 비":"";
+  var line=first?"아침 "+sentryGates[e.watchGate]+"에 로마병 출몰 · "+e.rainHour+"시부터 비":"";
   if(wellPoisoned()||wellWarning())line=wellMessage();
   if(G.ev.outskirts)line+=(line?"<br>":"")+"망대 · 대장간 · 회당 · 다리 야영지에는 보급품과 경비병이 많아요.";
   return '<p class="seed-info">시드 <span>'+G.seed+'</span>'+(line?'<br>'+line:'')+'</p>'
@@ -20297,12 +20401,12 @@ function searchDay(d){
 var townList=[
   {id:"rest",name:"열린 가정교회",min:1,aid:1,hint:"집에 머물면 기력과 마음이 회복돼요. 첫날은 집 안을 살피고 물과 먹을 것을 챙기세요."},
   {id:"search",name:"로마군 가택 수색",min:4,danger:1,hint:"문을 두드린 뒤 방 안쪽까지 살핍니다. 던진 돌로 시선을 돌리거나 북문 동굴로 피하세요. 옷장이나 침대 밑에 숨었다면 군화 소리가 멀어질 때까지 기다리세요."},
-  {id:"toll",name:"성문 검문",min:3,danger:1,hint:"두 성문에 궁병이 교대로 섭니다. 다른 두 문으로 돌아가세요."},
+  {id:"toll",name:"성문 검문",min:3,danger:1,hint:"두 성문에 로마병이 교대로 섭니다. 다른 두 문으로 돌아가세요."},
   {id:"horn",name:"광장의 나팔",min:3,danger:1,hint:"나팔 소리가 무리를 중앙 광장으로 불러요. 성벽을 따라 돌아가거나 빈 골목을 수색하세요."},
   {id:"curfew",name:"야간 통행금지",min:9,late:1,danger:1,hint:"성 안 바깥길에서 뛰거나 불을 들면 순찰대가 그 자리를 살핍니다. 불을 끄고 조용히 움직이세요."},
   {id:"spoil",name:"쥐 떼의 습격",min:10,danger:1,hint:"지상에서 가방에 든 상하기 쉬운 음식의 보존 시간이 세 배 빨리 줄어요. 궤에 넣어 두거나 저장식을 준비하세요."},
   {id:"rush",name:"성벽을 넘은 무리",min:6,danger:1,hint:"한쪽 성문에서 달려드는 악귀들이 맞은편으로 이동해요. 큰길에서 벗어나세요."},
-  {id:"march",name:"포위된 나루",min:13,danger:1,hint:"궁병들이 상선을 지켜요. 무리하게 탑승하지 말고 강변을 벗어나거나 돌로 유인하세요."},
+  {id:"march",name:"포위된 나루",min:13,danger:1,hint:"병사들이 상선을 지켜요. 무리하게 탑승하지 말고 강변을 벗어나거나 돌로 유인하세요."},
   {id:"whisper",name:"골목의 속삭임",min:16,late:1,danger:1,hint:"해가 지면 실외에서 두려움이 커져요. 기도하면 두 시간 동안 속삭임을 잠재울 수 있어요."},
   {id:"watch",name:"깨어 있는 망대",min:8,danger:1,hint:"성 안에서 낸 큰 소리가 두 배 멀리까지 퍼져요. 몸을 낮추거나 돌을 멀리 던져 따돌리세요."},
   {id:"forge",name:"대장장이의 하루",min:2,aid:1,hint:"대장간 안에서 20분을 함께 일하면 들고 있는 무기와 도구의 내구도를 회복합니다. 장비를 들고 가세요."},
@@ -20359,7 +20463,7 @@ function townReinforce(e,from,to,count,kind){
       if(q<0)break;
       list.splice(q,1)
     }
-    var a=spawnE(kind,x+.5,y+.5,"go");
+    var a=spawnE(kind==="legion"&&!alive.length&&count>1&&riderDay()?"rider":kind,x+.5,y+.5,"go");
     a.post=e.start;a.postX=to.x;a.postY=to.y;
     hordeGo(a,to.x,to.y,35,1);alive.push(a)
   }
@@ -20441,17 +20545,17 @@ function townTick(e,dt,gm){
     if(hyp(P.x-47.5,P.y-47.5)<16)FX.push({k:"ring",x:47.5,y:47.5,t:0,max:1,c:"231,190,120",r:8})
   }else if(e.id==="toll"){
     var other=townGate(e.second);
-    townReinforce(e,e.point,e.point,Math.ceil(troops/2),"archer");
-    townReinforce(e,other,other,Math.ceil(troops/2),"archer")
+    townReinforce(e,e.point,e.point,Math.ceil(troops/2),"legion");
+    townReinforce(e,other,other,Math.ceil(troops/2),"legion")
   }else if(e.id==="rush"){
     townReinforce(e,e.point,townGate((e.side+2)%4),troops+2,"runner")
   }else if(e.id==="march"){
-    townReinforce(e,e.point,e.point, troops,"archer")
+    townReinforce(e,e.point,e.point, troops,"legion")
   }else if(e.id==="curfew"){
     e.next=G.T+5;
     if(townSector()&&bid[countryCell(P)]<0&&(P.running||P.sprinting||pLit())&&!(e.cool>G.T)){
       e.cool=G.T+48;noise(P.x,P.y,21);
-      townReinforce(e,P,P,troops,"archer");
+      townReinforce(e,P,P,troops,"legion");
       toast("순찰대가 이쪽으로 옵니다. 골목을 바꾸세요.","bad")
     }
   }
@@ -20571,7 +20675,7 @@ function watchOrder(b,state){
     if(swap<0)return;
     EN.splice(swap,1)
   }
-  var guard=spawnE("archer",ex,ey,"go");
+  var guard=spawnE("legion",ex,ey,"go");
   guard.watch={b:b.id,points:points,at:0,look:line.map(function(a){return a.k}),clue:null,stop:null,
     until:G.T+GMS*83,hold:0};
   guard.fa=Math.atan2(centre.y-ey,centre.x-ex);
@@ -20724,7 +20828,7 @@ function watchWalk(e,k,dt,gate){
     if((e.watch.blocks=(e.watch.blocks||0)+1)>2){e.watch.blocks=0;return -1}
     return 0
   }
-  var done=moveC(e,e.mvx*stride,e.mvy*stride,ET.archer.r);
+  var done=moveC(e,e.mvx*stride,e.mvy*stride,ET.legion.r);
   m.stuck=done<stride*.4?m.stuck+dt:0;
   if(m.stuck>.8){e.watchPath=null;return -1}
   return 0
@@ -20859,7 +20963,7 @@ function raidStart(ev,rank){
         if(spare===-1)break;
         w.EN.splice(spare,1)
       }
-      var e=spawnE("archer",x+.5,y+.5,"go",w.EN);
+      var e=spawnE("legion",x+.5,y+.5,"go",w.EN);
       if(!leader){e.raid=i+1;leader=e}
       else{
         // Start at the far end, so two soldiers never crowd a doorway.
@@ -21069,7 +21173,7 @@ function raidMarch(e,dt){
     // tile centres there without ever querying the underground collision map.
     e.x+=step*e.mvx;e.y+=step*e.mvy
   }else{
-    var moved=moveC(e,step*e.mvx,step*e.mvy,ET.archer.r);
+    var moved=moveC(e,step*e.mvx,step*e.mvy,ET.legion.r);
     m.stall=moved<step*.3?m.stall+dt:0;
     if(m.stall>.72)e.march=null
   }
@@ -21099,7 +21203,7 @@ function raidTick(ev,dt,gm){
     var steps=Math.max(1,Math.ceil(gm/GMS/.15));
     caveTop.EN.forEach(function(e){
       if(!e.raid||e.dead)return;
-      stealthForget(e);e.s="go";e.seen=e.aw=e.hear=e.wind=e.grab=0;e.nocking=false;
+      stealthForget(e);e.s="go";e.seen=e.aw=e.hear=e.wind=e.grab=0;e.contact=null;
       for(var i=0;i<steps;i++)raidMarch(e,gm/GMS/steps)
     })
   }
@@ -21108,7 +21212,6 @@ function raidEnd(ev){
   if(!ev.raid)return;
   var w=raidSurface(),list=w.EN;
   for(var i=list.length-1;i>=0;i--)if(list[i].raid)list.splice(i,1);
-  FX=FX.filter(function(f){return !(f.roman&&f.roman.raid)});
   // Leave previously open doors alone. Never close on an actor or rebuild
   // something the player broke while the patrol was in town.
   var evs=G.ev,visitors=evs.camp?evs.camp.crew.slice():[];
@@ -21699,10 +21802,10 @@ function newsMarkers(X,Y,note,diamond){
 }
 function searchBadge(e){
   // Draw only for visible, standing soldiers. The fluttering split pennant
-  // is deliberately above the archer's helmet and below the impact numbers.
+  // is deliberately above the soldier's helmet and below the impact numbers.
   var sway=.022*Math.sin(TM*4+e.id);
   cx.save();cx.translate(0,-2.05+sway);cx.lineWidth=.047;cx.strokeStyle="#2c1712";
-  cx.fillStyle=e.raid?"#b9412c":"#9b6b31";
+  cx.fillStyle=e.raid||e.party?"#b9412c":"#9b6b31";
   cx.beginPath();cx.moveTo(-.175,-.17);cx.lineTo(.175,-.17);cx.lineTo(.158,.09);cx.lineTo(0,.19);cx.lineTo(-.158,.09);cx.closePath();cx.fill();cx.stroke();
   cx.strokeStyle="#ffdb90";cx.lineWidth=.035;cx.beginPath();
   cx.moveTo(-.18,-.15);cx.lineTo(.18,-.15);cx.moveTo(-.08,-.03);cx.lineTo(0,.059);cx.lineTo(.08,-.03);cx.stroke();cx.restore()
@@ -22824,6 +22927,7 @@ function siteRaise(o){
       delete o.plan;delete o.stage;delete o.got;
       if(plan.id==="cistern"){o.t="barrel";o.cistern=1;o.w=1}
       else if(plan.id==="coop"){o.t="coop";o.eggs=1}
+      else if(plan.id==="gaol"){o.t="gaol";o.men=[]}
       else{o.t="silo";o.inv=[];o.srch=1}
       sfx("lvl");toast(plan.n+" 완성!","good");homesteadRaised(plan)
     }
@@ -22868,7 +22972,7 @@ function siteSteps(plan,o){
 function homesteadRaised(plan){
   var left=homesteadHouses.filter(function(id){return !homesteadBuilt(id)}).length;
   journalLine("마당에 새로 섰다 · "+plan.n);
-  if(!left&&homesteadState().since==null)setTimeout(function(){if(G&&!G.over&&G.ev.fort)toast("세 채가 모두 섰어요. 집 화덕 앞에서 땅 위의 살림을 시작하세요.","good")},1600)
+  if(!left&&homesteadHouses.includes(plan.id)&&homesteadState().since==null)setTimeout(function(){if(G&&!G.over&&G.ev.fort)toast("세 채가 모두 섰어요. 집 화덕 앞에서 땅 위의 살림을 시작하세요.","good")},1600)
 }
 function homesteadEggs(o){
   if(!o.eggs||P.act)return;
@@ -22918,7 +23022,8 @@ function homesteadDawn(){
   if(!G.ev.fort)return;
   homesteadThings().forEach(function(o){
     if(o.cistern)o.w=Math.min(rainCap(o),(o.w||0)+1);
-    else if(o.t==="coop")o.eggs=Math.min(3,(o.eggs||0)+1)
+    else if(o.t==="coop")o.eggs=Math.min(3,(o.eggs||0)+1);
+    else if(o.t==="gaol")gaolDawn(o)
   });
   if(homesteadState().open)villageDawn()
 }
@@ -23017,15 +23122,418 @@ function homesteadAct(k){
 }
 function homesteadMeshId(o){
   if(o.t==="site")return "hs:"+(o.plan||"coop")+"/"+(o.stage||0)+"/"+Object.keys(o.got||{}).filter(function(id){return o.got[id]>0}).map(function(id){return id+"."+Math.min(8,o.got[id])}).join("-");
-  return "hs:"+(o.cistern?"cistern/3/"+Math.ceil(clamp((o.w||0)/12,0,1)*4):o.t==="coop"?"coop/3/"+Math.min(3,o.eggs||0):"silo/3/0")
+  return "hs:"+(o.cistern?"cistern/3/"+Math.ceil(clamp((o.w||0)/12,0,1)*4):o.t==="coop"?"coop/3/"+Math.min(3,o.eggs||0):o.t==="gaol"?"gaol/3/"+(o.men||[]).length+"/"+(gaolHungry(o).length?0:1):"silo/3/0")
 }
 function homesteadDraw(o,x,y,f){
   var near=hyp(P.x-o.x-.5,P.y-o.y-.5)<2.35&&f>.85;
-  fpFurniture.isoThing(homesteadMeshId(o),x,y,Math.PI/2,propFade(o.x,o.y,17,o.t==="site"?6+10*o.stage:o.t==="silo"?44:30)*(f<.4?.38:f<.86?.62:1),false);
+  fpFurniture.isoThing(homesteadMeshId(o),x,y,Math.PI/2,propFade(o.x,o.y,17,o.t==="site"?6+10*o.stage:o.t==="silo"||o.t==="gaol"?44:30)*(f<.4?.38:f<.86?.62:1),false);
   if(!near||!o.cistern)return;
   cx.save();cx.translate(x,y);cx.scale(Z,Z);
   cx.fillStyle="#171917cd";cx.fillRect(-10,8,20,2.1);
   cx.fillStyle="#9ddbe2";cx.fillRect(-9.6,8.42,19.2*clamp((o.w||0)/rainCap(o),0,1),1.24);cx.restore()
+}
+/* 앞잡이. Somebody from the town who earns a coin by pointing. They never
+   strike. Once they recognise the survivor they shout, run to the nearest
+   soldier and tell where it was, and a search party combs that very spot.
+   Neither they nor the soldiers can be killed. Beaten, they pass out, and
+   while they are out cold an informer can be carried off to the own gaol. */
+function informer(e){return e.t==="informer"}
+function spared(e){return roman(e)||informer(e)}
+function huntMood(){var m=challenge();return m==="story"?0:m==="hard"?2:1}
+function informerHours(){var m=G.T%DAYMIN;return m>=400&&m<1140}
+function informerSay(e,line,color){e.brain={line:line,lineUntil:G.T+5,lineColor:color||"#ffd08f"}}
+function streetSpot(x,y,near,far,hidden){
+  for(var i=0;i<70;i++){
+    var a=Math.random()*6.283,d=near+Math.random()*(far-near),u=Math.floor(x+Math.cos(a)*d),v=Math.floor(y+Math.sin(a)*d);
+    if(!inb(u,v))continue;
+    var k=I(u,v);
+    if(bid[k]>=0||oid[k]>=0||!freeTile(u,v)||TF[k]>=1e8||hidden&&(VIS[k]===VST||hyp(u-P.x,v-P.y)<near))continue;
+    return [u+.5,v+.5]
+  }
+  return null
+}
+function informerClock(){
+  if(lesson||G.over||inCave()||P.sleep)return;
+  var s=G.ev.spies||(G.ev.spies={day:0,n:0,next:0});
+  if(G.T<s.next)return;
+  s.next=G.T+12;
+  if(s.day!==day()){s.day=day();s.n=0;s.next=G.T+30+hash2(day(),G.seed%997)*150;return}
+  var risk=huntMood();
+  if(day()<(risk?2:3)||!informerHours()||s.n>=[1,2,3][risk]||EN.length>=MAXE)return;
+  if(EN.filter(function(e){return informer(e)&&!e.dead}).length>=(risk===2?2:1))return;
+  var at=streetSpot(P.x,P.y,14,26,true);if(!at)return;
+  spawnE("informer",at[0],at[1],"wander");s.n++;s.next=G.T+[420,260,170][risk]
+}
+function informerStep(e,speed,dt){
+  var lead=hordeRoute(e),k=lead?I(lead[0],lead[1]):-1;
+  if(k>=0&&solid(k)){
+    // A plain door is opened, a bolted one is somebody else's business.
+    if(st[k]===DOOR&&!lck[k]&&!bhp[k]){(doorSwing(k)||hingeAt(k,1,"soft",false)).opening=true}
+    else if(e.job!=="run"||(e.stk+=dt)>1.4){e.stk=0;e.aimless=true}
+    return 0
+  }
+  var mx=(lead?lead[0]+.5:e.tx)-e.x,my=(lead?lead[1]+.5:e.ty)-e.y,l=hyp(mx,my);
+  if(l<.02)return 0;
+  faceTo(e,Math.atan2(my,mx),dt*1.6);e.mvx=mx/l;e.mvy=my/l;
+  var moved=moveC(e,mx/l*speed*dt,my/l*speed*dt,ET[e.t].r);
+  if(moved<speed*dt*.3){if((e.stk+=dt)>1.1){e.stk=0;e.aimless=true;var a=Math.random()*6.28;moveC(e,Math.cos(a)*.3,Math.sin(a)*.3,ET[e.t].r)}}
+  else e.stk=0;
+  return moved
+}
+function informerSees(e){
+  e.aw=0;e.peek=false;e.job="point";e.jt=.9;e.saw={x:P.x,y:P.y};e.mate=null;
+  e.fa=Math.atan2(P.y-e.y,P.x-e.x);
+  informerSay(e,["저기 있다!","여기예요, 여기!","찾았다!"][e.id%3]);
+  FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.7,c:"255,206,124",r:2.4});sfx("sting",.7);
+  P.fear=Math.min(100,P.fear+4);
+  if((G.ev.spies.told|0)<2){G.ev.spies.told=(G.ev.spies.told|0)+1;toast("앞잡이가 나를 봤어요! 알리러 가기 전에 붙잡으세요.","bad")}
+}
+// The closest soldier who can still listen. Nobody around: some corner well
+// out of sight, where somebody will be found.
+function informerAim(e){
+  var best=null,near=36;
+  EN.forEach(function(o){
+    if(!roman(o)||o.dead||o.fall>0||o.drill)return;
+    var d=hyp(o.x-e.x,o.y-e.y);if(d<near){near=d;best=o}
+  });
+  e.mate=best;e.gt=40;
+  if(best){e.tx=best.x;e.ty=best.y;return}
+  var at=streetSpot(e.x+(e.x-P.x)*1.2,e.y+(e.y-P.y)*1.2,10,22,false)||streetSpot(e.x,e.y,8,24,false);
+  if(at){e.tx=at[0];e.ty=at[1]}
+}
+function informerTell(e){
+  var at=e.saw||{x:e.x,y:e.y},s=G.ev.spies;
+  e.job="leave";e.away=0;e.saw=null;
+  if(s.friend>0){
+    // Somebody who was fed in the gaol sends them down another road.
+    s.friend--;var other=streetSpot(P.x,P.y,28,44,true);
+    if(other){searchParty(other[0],other[1],e.mate,true);toast("풀려난 이가 수색대를 다른 길로 보냈어요.","good");return}
+  }
+  searchParty(at.x,at.y,e.mate)
+}
+function informerTick(e,dt,pd){
+  e.s="wander";e.wind=e.grab=e.lunge=0;e.contact=null;
+  if(e.job!=="point"&&e.job!=="run"&&!e.friend&&!hiding()&&!P.sleep){
+    if(noticePlayer(e,pd,dt)){informerSees(e);return}
+    if(stealthTurn(e,dt))return
+  }
+  if(e.job==="point"){
+    faceTo(e,Math.atan2(P.y-e.y,P.x-e.x),dt*2);
+    if((e.jt-=dt)<=0){e.job="run";e.jt=0;informerAim(e)}
+    return
+  }
+  if(e.job==="run"){
+    e.jt+=dt;
+    if(e.mate&&(e.mate.dead||e.mate.fall>0||hyp(e.mate.x-e.tx,e.mate.y-e.ty)>3)||e.aimless||e.tx==null){e.aimless=false;informerAim(e)}
+    informerStep(e,[3.75,4.25,4.6][huntMood()],dt);
+    var left=hyp(e.tx-e.x,e.ty-e.y),told=e.mate?left<1.7:left<1||pd>21&&!visE(e);
+    if(told||e.jt>60)informerTell(e);
+    return
+  }
+  if(!informerHours()&&!e.job)e.job="leave";
+  if(e.job==="leave"){
+    if(pd>17&&!visE(e)){e.dead=1;e.fade=1;e.dt=0;return}
+    if(!e.away||e.aimless||hyp(e.tx-e.x,e.ty-e.y)<.8){
+      var out=streetSpot(e.x+(e.x-P.x),e.y+(e.y-P.y),8,20,false);
+      e.away=1;e.aimless=false;if(out){e.tx=out[0];e.ty=out[1];e.gt=40}
+    }
+    informerStep(e,1.9,dt);return
+  }
+  // Strolling: a few steps, a look round the corner, the next lane.
+  if(e.rest>0){e.rest-=dt;e.fa=(e.fa||0)+Math.sin(e.ph*.5+e.id)*dt*1.1;return}
+  if(!e.roam||e.aimless||hyp(e.tx-e.x,e.ty-e.y)<.7){
+    if(e.roam)e.rest=1.4+Math.random()*3;
+    var near=Math.random()<.45,at=near?streetSpot(P.x,P.y,7,15,false):streetSpot(e.x,e.y,6,16,false);
+    e.roam=1;e.aimless=false;if(at){e.tx=at[0];e.ty=at[1];e.gt=40}
+    return
+  }
+  informerStep(e,1.55,dt)
+}
+/* 수색대. Soldiers around the place plus a few more from out of sight. They
+   comb the spot in rings for a while. Whoever came for the search leaves the
+   map again when it is over. */
+function riderDay(){return day()>=[5,3,2][huntMood()]}
+function searchParty(x,y,mate,quiet){
+  var risk=huntMood(),want=[2,4,5][risk]+(day()>=8?1:0),at=hordeAnchor(x,y)||[x,y],until=G.T+[75,110,150][risk];
+  G.ev.hunted={x:at[0],y:at[1],until:until};
+  var men=EN.filter(function(o){
+    return roman(o)&&!o.dead&&!(o.fall>0)&&!o.raid&&!o.watch&&!o.drill&&o.s!=="chase"&&hyp(o.x-x,o.y-y)<34
+  }).sort(function(a,b){return (b===mate)-(a===mate)||hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y)}).slice(0,Math.ceil(want/2));
+  for(var i=men.length;i<want;i++){
+    var from=streetSpot(at[0],at[1],14,25,true);if(!from)break;
+    if(EN.length>=MAXE){
+      var q=EN.findIndex(function(a){return !a.raid&&!a.post&&!a.party&&a.s!=="chase"&&hyp(P.x-a.x,P.y-a.y)>42});
+      if(q<0)break;EN.splice(q,1)
+    }
+    var o=spawnE(i===want-1&&riderDay()?"rider":"legion",from[0],from[1],"go");o.hired=1;men.push(o)
+  }
+  men.forEach(function(o,i){
+    o.party={x:at[0],y:at[1],until:until};o.looks=i;
+    var a=i*6.283/men.length,go=hordeAnchor(at[0]+Math.cos(a)*1.8,at[1]+Math.sin(a)*1.8)||at;
+    hordeGo(o,go[0],go[1],44,2);o.hunt=huntTime()
+  });
+  if(quiet)return men.length;
+  sfxAt("horn",at[0],at[1],1);P.fear=Math.min(100,P.fear+5);
+  toast("앞잡이가 위치를 알렸어요. 수색대가 그곳으로 와요!","bad");return men.length
+}
+function huntMark(q,X,Y,note){
+  var h=G.ev.hunted;if(!h||h.until<G.T||inCave())return;
+  var u=X(h.x,h.y),v=Y(h.x,h.y),r=X(h.x+9,h.y)-u;
+  q.save();q.beginPath();q.ellipse(u,v,Math.abs(r),Math.abs(r)*.65,0,0,6.2832);
+  q.fillStyle="#d8432f2e";q.fill();q.lineWidth=2;q.strokeStyle="#ff8a6b";q.setLineDash([6,5]);q.stroke();q.restore();
+  note(h.x,h.y,"수색대","#ffb59d",0,0)
+}
+function partyTick(e){
+  var p=e.party;
+  if(p.until<G.T){delete e.party;return}
+  if(e.s!=="wander")return;
+  var n=e.looks=(e.looks||0)+1;
+  for(var i=0;i<9;i++){
+    var a=e.id*2.4+n*1.7+i*.7,d=2+(n*2.3+e.id*1.3+i)%8,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
+    if(!inb(x|0,y|0)||ecost(I(x|0,y|0))!==1||e.t==="rider"&&bid[I(x|0,y|0)]>=0)continue;
+    hordeGo(e,x,y,14,1);return
+  }
+}
+/* 로마 기병. Fast in the open, but a horse does not go through a house door. */
+function riderBarred(e,dx,dy){
+  var x=(e.x+dx)|0,y=(e.y+dy)|0;
+  return inb(x,y)&&bid[I(x,y)]>=0&&!(bid[I(e.x|0,e.y|0)]>=0)
+}
+function riderDoor(e,mx,my,l){
+  if(e.t!=="rider"||bid[I(e.x|0,e.y|0)]>=0)return false;
+  for(var d=.8;d<1.9;d+=.5){
+    var x=(e.x+mx/l*d)|0,y=(e.y+my/l*d)|0;
+    if(inb(x,y)&&bid[I(x,y)]>=0)return true
+  }
+  return false
+}
+function riderWait(e,dt){
+  if(e.s==="chase"){
+    faceTo(e,Math.atan2((e.seen?P.y:e.ty)-e.y,(e.seen?P.x:e.tx)-e.x),dt);
+    if(e.wait==null||(e.wait-=dt)<=0){e.wait=5+Math.random()*3;e.reportUntil=0;hordeAlert(e)}
+    return
+  }
+  if(e.s==="go"){hordeLook(e);return}
+  e.s="wander";e.wt=0
+}
+function unseat(e){
+  var a=Math.atan2(e.y-P.y,e.x-P.x)+(e.id%2?.7:-.7);
+  FX.push({k:"bolt",x:e.x,y:e.y,t:0,max:4.4,e:{t:"rider",free:true,x:e.x,y:e.y,fa:a,al:1,hp:1,s:"go",vel:5.6,ph:0,fl:0,fall:0,stun:0,wind:0,at:0,kx:0,ky:0,id:-9}});
+  e.t="legion";e.hp=Math.max(1,Math.min(e.hp,ET.legion.hp));e.fall=Math.max(e.fall||0,3.4);e.wind=0;e.contact=null;
+  gaitBook.delete(e);sfxAt("hit",e.x,e.y,.8);SHK=Math.max(SHK,.5);
+  if(!G.ev.unseatTold){G.ev.unseatTold=1;toast("말에서 떨어뜨렸어요!","good")}
+}
+function boltTick(dt){
+  for(var i=0;i<FX.length;i++){
+    var f=FX[i];if(f.k!=="bolt")continue;
+    var e=f.e,x=e.x,y=e.y,mv=moveC(e,Math.cos(e.fa)*5.6*dt,Math.sin(e.fa)*5.6*dt,.34);
+    if(mv<2.2*dt)e.fa+=dt*7;
+    e.al=clamp((f.max-f.t)*1.6,0,1);f.x=e.x;f.y=e.y;walkCycle(e,gaitFor(e),"rider",e.x-x,e.y-y,dt,true);
+    if((f.hoof=(f.hoof||0)-dt)<0){f.hoof=.17;foleyPlay("stone",e.x,e.y,.8*e.al,.86,"bolt",.05)}
+  }
+}
+/* 업기. Only somebody who has passed out can be picked up, and the wrists are
+   tied first. Carried by the player or by one neighbour who follows. Put down
+   outside the gaol they come round after a while and run off to tell. */
+function boundList(){return G&&G.ev.bound||(G?G.ev.bound=[]:[])}
+function burden(who){var list=G&&G.ev&&G.ev.bound;return list&&list.find(function(c){return c.by===who})||null}
+function burdened(){
+  if(!burden("me"))return false;
+  if(!(P.loadWarn>TM)){P.loadWarn=TM+1.6;toast("업고 있는 사람을 먼저 내려놓으세요.","bad");sfx("nope")}
+  return true
+}
+function carryBearer(c){
+  if(c.by==="me")return P;
+  if(c.by==="t"){var j=G.ev.journey;return j&&j.phase==="escort"&&j.npc||null}
+  var camp=G.ev.camp;return camp&&camp.crew.find(function(m){return m.id===c.by&&m.state==="follow"})||null
+}
+function carryKey(n){return n===P?"me":n.state?n.id:"t"}
+// The nearest companion with free arms.
+function carryFriend(x,y){
+  var list=(G.ev.camp?G.ev.camp.crew:[]).filter(function(m){return m.state==="follow"}),j=G.ev.journey,best=null,near=6.5;
+  if(j&&j.phase==="escort"&&j.npc&&!j.hold&&!j.npc.cellarStop)list.push(j.npc);
+  list.forEach(function(n){
+    var d=hyp(n.x-x,n.y-y),b=civilianPose(n);
+    if(d<near&&!(n.hp<=30)&&!burden(carryKey(n))&&!(b&&b.anchor)){near=d;best=n}
+  });
+  return best
+}
+function carryTake(t,n){
+  var who=carryKey(n),c=t;
+  if(burden(who))return false;
+  if(informer(t)){
+    var i=EN.indexOf(t);if(i<0||!(t.fall>0))return false;
+    EN.splice(i,1);c={x:t.x,y:t.y,fa:t.fa||0,saw:t.saw||null};boundList().push(c);
+    if(!G.ev.boundTold){G.ev.boundTold=1;toast("두 손을 묶고 업었어요. 마당에 옥을 지으면 가둘 수 있어요.","good")}
+  }
+  c.by=who;delete c.wake;
+  if(n!==P)civilianSay(n,"제가 업을게요.",true);
+  sfx("rustle");CTT=0;saveGame();return true
+}
+function carryDrop(c,x,y){
+  var n=carryBearer(c),at=null;
+  if(x==null&&n){
+    // Beside the bearer, never into a wall.
+    for(var i=0;i<8&&!at;i++){
+      var a=(n.fa||0)+Math.PI+i*.785,u=n.x+.62*Math.cos(a),v=n.y+.62*Math.sin(a);
+      if(inb(u|0,v|0)&&!hitsSolid(u,v,.2)&&clearStrike(n.x,n.y,u,v))at=[u,v]
+    }
+    at=at||[n.x,n.y]
+  }
+  c.by=null;if(x!=null)at=[x,y];if(at){c.x=at[0];c.y=at[1]}
+  c.wake=G.T+[110,75,50][huntMood()];sfxAt("rustle",c.x,c.y,.8);CTT=0
+}
+function carryRelease(n){var c=n&&burden(carryKey(n));if(c)carryDrop(c)}
+function carryTick(dt){
+  var list=G.ev.bound;if(!list||!list.length||inCave())return;
+  for(var i=list.length-1;i>=0;i--){
+    var c=list[i];
+    if(c.by!=null){
+      var n=carryBearer(c),b=n&&n!==P&&civilianPose(n);
+      if(!n){c.by=null;c.wake=G.T+[110,75,50][huntMood()];continue}
+      if(n===P?P.sleep||hiding()||mountAnimal()&&mountAnimal().riding:n.hp<=18||b&&(b.mode==="flee"||b.mode==="hurt")){carryDrop(c);continue}
+      c.x=n.x;c.y=n.y;c.fa=n===P?P.fa:gaitFor(n).angle;continue
+    }
+    if(G.T<c.wake)continue;
+    list.splice(i,1);
+    var e=spawnE("informer",c.x,c.y,"wander");e.saw=c.saw||{x:P.x,y:P.y};e.hp=Math.round(ET.informer.hp*.6);e.job="run";e.jt=0;informerAim(e);
+    if(hyp(e.x-P.x,e.y-P.y)<20)toast("묶어 둔 앞잡이가 깨어나 달아나요!","bad")
+  }
+}
+function carryAsk(t,n){
+  return {lb:civilianName(n)+"에게 업어 달라기",ic:sigil("hand"),cell:countryCell(t),fn:function(){carryTake(t,n)}}
+}
+function carryContext(C){
+  if(lesson||inCave()||P.sleep||P.act||G.over||hiding())return;
+  var mine=burden("me"),near=null,best=1.6,friend;
+  if(mine){
+    friend=carryFriend(P.x,P.y);
+    var A=[{lb:"앞잡이 내려놓기",ic:sigil("hand"),cell:countryCell(P),fn:function(){carryDrop(mine);saveGame()}}];
+    if(friend)A.push(carryAsk(mine,friend));
+    C.push({sc:3.1,a:A})
+  }
+  EN.filter(function(e){return informer(e)&&!e.dead&&e.faint>0&&e.fall>.3}).concat(boundList().filter(function(c){return c.by==null})).forEach(function(t){
+    var d=hyp(t.x-P.x,t.y-P.y);if(d<best&&clearStrike(P.x,P.y,t.x,t.y)){best=d;near=t}
+  });
+  if(near){
+    var B=[];friend=carryFriend(near.x,near.y);
+    if(!mine)B.push({lb:"앞잡이 업기",ic:sigil("hand"),cell:countryCell(near),fn:function(){
+      startAct("두 손을 묶고 업는 중",1.3,function(){if(hyp(near.x-P.x,near.y-P.y)<1.9)carryTake(near,P)},{snd:"rustle",si:.6,nz:1})
+    }});
+    if(friend)B.push(carryAsk(near,friend));
+    if(B.length)C.push({sc:best-1.6,a:B})
+  }
+  boundList().forEach(function(c){
+    var n=c.by!=null&&c.by!=="me"&&carryBearer(c);
+    if(!n||!settlersNear(n))return;
+    var A=[{lb:civilianName(n)+"에게 내려 달라기",ic:sigil("hand"),cell:countryCell(n),fn:function(){carryDrop(c);saveGame()}}];
+    if(!mine)A.unshift({lb:"내가 업기",ic:sigil("hand"),cell:countryCell(n),fn:function(){c.by="me";CTT=0;sfx("rustle");saveGame()}});
+    C.push({sc:2.2,a:A})
+  })
+}
+function boundCollect(dl){
+  boundList().forEach(function(c,i){
+    var n=c.by!=null&&carryBearer(c);
+    if(n===P){if(!hiding())dl.push(P.x+P.y-.03*Math.sign(Math.cos(P.fa)+Math.sin(P.fa)||1),23,i);return}
+    if(VIS[countryCell(c)]!==VST||hyp(c.x-P.x,c.y-P.y)>19)return;
+    var a=n?gaitFor(n).angle:0;
+    dl.push(c.x+c.y-(n?.03*Math.sign(Math.cos(a)+Math.sin(a)||1):.2),23,i)
+  })
+}
+function boundDraw(i){
+  var c=boundList()[i],n=c.by!=null&&carryBearer(c);
+  if(!n){
+    cx.save();cx.translate(sx(c.x,c.y),sy(c.x,c.y));cx.scale(24*Z,22.2*Z);actorShadow(true,true);
+    actorSprite("informer",actorFacing(c.fa),16);cx.restore();return
+  }
+  var g=n===P?{phase:P.walkPh/Math.PI,walk:P.mv>.07?1:0,angle:P.fa}:gaitFor(n);
+  cx.save();cx.translate(sx(n.x,n.y),sy(n.x,n.y));fpFurniture.isoBack(g);cx.restore()
+}
+/* 옥. A small gaol in the yard for two. One meal a day each. Nobody dies in
+   it: after three days without food they force the bolt and run to tell. After
+   three days with food the heart turns (롬 12:20). */
+function gaolDay(){return Math.floor((G.T-360)/DAYMIN)}
+function gaolRoom(o){return o.men&&o.men.length<2}
+function gaolHungry(o){return (o.men||[]).filter(function(m){return m.fed!==gaolDay()})}
+function gaolMeal(){
+  // The plainest food in the bag goes first, bread before dainties.
+  var list=P.inv.filter(function(it){var d=IT[it.id];return d.c==="f"&&d.h>=8&&!spoiled(it)&&!it.bad});
+  return list.sort(function(a,b){return IT[a.id].h-IT[b.id].h})[0]||null
+}
+function gaolOffer(o,A){
+  if(!o.men)o.men=[];
+  var c=boundList().filter(function(c){return c.by!=null&&hyp(c.x-o.x-.5,c.y-o.y-.5)<(c.by==="me"?2.2:4.5)})[0];
+  if(c)A.push({lb:gaolRoom(o)?"옥에 가두기":"옥이 가득 찼어요",ic:sigil("lock"),fn:gaolRoom(o)?function(){gaolLock(o,c)}:null});
+  if(!o.men.length){if(!c)A.push({lb:"옥 · 비어 있어요",ic:sigil("lock"),fn:null});return}
+  var hungry=gaolHungry(o),meal=gaolMeal();
+  if(hungry.length)A.push({lb:meal?"밥 주기 · "+IT[meal.id].n:"밥 주기 · 먹을 것이 없어요",ic:sigil("bread"),fn:meal?function(){gaolFeed(o)}:null});
+  var soft=o.men.find(function(m){return m.days>=3});
+  A.push({lb:soft?"풀어 주기 · 마음이 열렸어요":"풀어 주기 · 다시 알리러 갈 거예요",ic:sigil("heart"),fn:function(){gaolFree(o,soft||o.men[0])}});
+  if(!hungry.length)A.push({lb:"오늘 밥은 다 줬어요",ic:sigil("bread"),fn:null})
+}
+function gaolNear(o){return OB.includes(o)&&lootReach(o.x+.5,o.y+.5,2.1)}
+function gaolLock(o,c){
+  if(P.act||!gaolRoom(o))return;
+  startAct("옥에 눕히는 중",1.5,function(){
+    if(!gaolNear(o)||!gaolRoom(o)||!boundList().includes(c)||c.by==null)return;
+    G.ev.bound.splice(G.ev.bound.indexOf(c),1);
+    o.men.push({since:gaolDay(),fed:-1,days:0,miss:0});sfx("gate",.6);addXP("faith",2);
+    journalLine("앞잡이를 옥에 가두었다. 미워도 밥은 줘야 한다.");
+    toast("앞잡이를 가두었어요. 하루 한 끼를 꼭 주세요.","good");CTT=0;saveGame()
+  },{snd:"rustle",si:.7,nz:2})
+}
+function gaolFeed(o){
+  var meal=gaolMeal(),m=gaolHungry(o)[0];if(P.act||!meal||!m)return;
+  startAct("밥을 넣어 주는 중",1,function(){
+    if(!gaolNear(o)||!P.inv.includes(meal)||!o.men.includes(m))return;
+    take1(meal);
+    m.fed=gaolDay();WCACHE=invW();sfx("eat");CTT=0;
+    toast(["말없이 받아 먹었어요.","“…고맙소.”","“왜 저를 먹이십니까?”"][Math.min(2,m.days)],"good");
+    if(!(G.ev.gaolXP===gaolDay())){G.ev.gaolXP=gaolDay();addXP("faith",4)}
+    saveGame()
+  },{snd:"rustle",si:.5,nz:1})
+}
+function gaolOut(o){
+  for(var r=1;r<=2;r++)for(var i=0;i<8;i++){
+    var x=o.x+D8[i][0]*r,y=o.y+D8[i][1]*r;
+    if(inb(x,y)&&freeTile(x,y)&&oid[I(x,y)]<0&&bid[I(x,y)]<0)return [x+.5,y+.5]
+  }
+  return [o.x+.5,o.y+.5]
+}
+function gaolFree(o,m){
+  if(P.act||!o.men.includes(m))return;
+  startAct("빗장을 푸는 중",1.2,function(){
+    if(!gaolNear(o)||!o.men.includes(m))return;
+    o.men.splice(o.men.indexOf(m),1);
+    var at=gaolOut(o),e=spawnE("informer",at[0],at[1],"wander"),s=G.ev.spies||(G.ev.spies={day:0,n:0,next:0});
+    if(m.days>=3){
+      e.friend=1;e.job="leave";s.friend=(s.friend||0)+1;informerSay(e,"이 은혜, 잊지 않겠습니다.","#c9f0c4");
+      G.ev.orders={end:G.T+DAYMIN,posts:courierPosts()};startListening();addXP("faith",16);sfx("lvl");
+      journalLine("먹이던 이를 풀어 주었다. 원수가 주리거든 먹이고 목마르거든 마시게 하라. (롬 12:20)");
+      toast("병사들이 선 자리를 알려 주고 갔어요. 하루 동안 지도에서 보세요.","good")
+    }else{
+      e.saw={x:o.x+.5,y:o.y+.5};e.job="run";e.jt=0;informerAim(e);
+      toast("아직 마음이 굳어 있어요. 곧장 알리러 달려가요!","bad")
+    }
+    CTT=0;saveGame()
+  },{snd:"rustle",si:.5,nz:2})
+}
+function gaolDawn(o){
+  var now=gaolDay();
+  (o.men||[]).slice().forEach(function(m){
+    if(m.fed>=now-1){
+      m.miss=0;m.days++;
+      if(m.days===3){toast("옥에 갇힌 이가 마음을 열었어요. “왜 저를 먹이십니까?”","good");addXP("faith",6)}
+      return
+    }
+    if(m.since>=now)return;
+    m.miss++;m.days=Math.max(0,m.days-1);
+    if(m.miss<3)return toast(m.miss<2?"옥에 갇힌 이가 어제 굶었어요. 오늘은 꼭 밥을 주세요.":"옥에 갇힌 이가 이틀째 굶어 일어나지 못해요!","bad");
+    o.men.splice(o.men.indexOf(m),1);
+    if(inCave())return;
+    var at=gaolOut(o),e=spawnE("informer",at[0],at[1],"wander");e.saw={x:o.x+.5,y:o.y+.5};e.job="run";e.jt=0;informerAim(e);
+    toast("굶주린 앞잡이가 밤새 빗장을 풀고 달아났어요. 집이 알려질 거예요!","bad")
+  })
 }
 /* 마을. People who heard that somebody bakes bread again. Each moves into an
    empty house near the own one, works in the yard by day and sleeps at home.
@@ -23041,7 +23549,7 @@ var villageTalk=[null,null,null,
   ["양 한 마리에 이름을 붙였어요. 따라오라고 하면 와요.","별을 세다 잠드는 게 얼마 만인지 모르겠어요."],
   ["그물을 말리는 중이에요. 내일은 좀 더 멀리 가 볼게요.","파도 소리 대신 사람 소리를 들으며 자요. 이게 더 좋네요."]
 ];
-function villageFolk(){return G.ev.camp?G.ev.camp.crew.filter(function(m){return m.state==="village"}):[]}
+function villageFolk(){return G.ev.camp?G.ev.camp.crew.filter(function(m){return m.house!=null}):[]}
 function villageLeft(){
   var h=homesteadState(),here=villageFolk().map(function(m){return m.id}).concat((h.calls||[]).map(function(q){return q.id}));
   return settlerTypes.map(function(_,i){return i}).slice(villageFirst).filter(function(i){return !here.includes(i)})
@@ -23106,7 +23614,7 @@ function villageArrive(call){
   var start=null,i;
   for(i=Math.min(way.length-1,44);i>12;i--)if(VIS[settlerCell(way[i])]!==VST&&hyp(way[i].x-P.x,way[i].y-P.y)<46){start=i;break}
   var at=start==null?room:way[start];
-  var m={id:call.id,room:b.id,house:b.id,x:at.x,y:at.y,state:"village",job:"work",hp:90,trust:60,ate:true,miss:0,step:0,since:G.T,arrived:day(),plan:0};
+  var m={id:call.id,room:b.id,house:b.id,x:at.x,y:at.y,state:"village",job:"work",hp:90,trust:60,ate:true,miss:0,step:0,since:G.T,arrived:day(),plan:0,first:true};
   c.crew.push(m);
   var goal=villageSpot(m);
   if(start!=null&&goal!=null)m.path=journeyRoute(settlerCell(m),goal,false)||undefined;
@@ -23143,23 +23651,33 @@ function villagePlace(m,k){
 function villageDoor(m,p){
   var k=settlerCell(p);
   if(st[k]!==DOOR&&!(isDoorish(st[k])&&solid(k)))return false;
+  if(st[k]===DOOR&&lck[k]&&lck[k]!==HOOK_BOLT&&!bhp[k]&&bid[k]===G.home){
+    // A friend of the house knows the latch: through, and shut again behind.
+    var past=m.path.findIndex(function(q){return settlerCell(q)!==k});
+    if(past>=0){
+      m.x=m.path[past].x;m.y=m.path[past].y;m.path.splice(0,past+1);
+      if(VIS[settlerCell(m)]===VST)foleyLatch(k,false,true,true);
+      return true
+    }
+  }
   if(st[k]!==DOOR||lck[k]||bhp[k]){m.path=[];m.plan=G.T+20;return true}
   var d=doorSwing(k);
   if(!d){d=hingeAt(k,1,"soft",false);if(VIS[settlerCell(m)]===VST)foleyLatch(k,false,true,true)}
   d.opening=true;m.walk=false;return true
 }
 function villageTick(){
-  var h=homesteadState();if(!h.open)return;
-  while(h.calls&&h.calls.length&&h.calls[0].at<=G.T){
+  var h=homesteadState();
+  while(h.open&&h.calls&&h.calls.length&&h.calls[0].at<=G.T){
     if(villageArrive(h.calls[0]))h.calls.shift();
     else{h.calls[0].at=G.T+60;break}
   }
   var awake=villageAwake();
-  villageFolk().forEach(function(m){
+  G.ev.camp.crew.forEach(function(m){
+    if(m.state!=="village"&&m.state!=="free")return;
     if(m.out!==awake){m.out=awake;m.plan=G.T+(m.id*7)%23}
     if(m.path||civilianBusy(m)||G.T<m.plan)return;
     m.plan=G.T+110+m.id*9;
-    var room=!awake&&journeyRoom(BL[m.house]),k=awake?villageSpot(m):room?settlerCell(room):null;
+    var own=BL[m.state==="free"?m.den:m.house],room=!awake&&own&&journeyRoom(own),k=awake?m.state==="free"?orderSpot(m):villageSpot(m):room?settlerCell(room):null;
     if(k==null||settlerCell(m)===k)return;
     var seen=VIS[settlerCell(m)]===VST||VIS[k]===VST;
     if(!seen&&(P.sleep||hyp(m.x-P.x,m.y-P.y)>17))return villagePlace(m,k);
@@ -23319,9 +23837,9 @@ function stealthMemory(){
 // A passer-by is given up much sooner.
 function civilianMemory(){
   var mode=challenge();
-  return mode==="hard"?2.1:mode==="story"?1.25:1.6
+  return mode==="hard"?5:mode==="story"?1.25:3.6
 }
-var huntEar=1.45,oldGrit={shade:30,runner:22,brute:130,whisper:40,archer:29};
+var huntEar=1.7,oldGrit={shade:30,runner:22,brute:130,whisper:40,legion:29};
 function huntTime(){return challenge()==="hard"?18:challenge()==="story"?7:12}
 // Saves from before the pursuers grew tougher keep the same share of strength.
 function gritSave(){
@@ -23335,37 +23853,104 @@ function gritSave(){
 // Beaten once, they only pass out. That is the moment to run: a while later
 // they stand up again with half of their strength. A mob does not get up.
 function faint(e){
-  var mode=challenge(),most=mode==="hard"?2:1;
-  if(lesson||(e.up||0)>=most)return false;
+  var mode=challenge(),most=mode==="hard"?2:1,mild=spared(e);
+  if(!mild&&(lesson||(e.up||0)>=most))return false;
+  if(e.t==="rider")unseat(e);
   e.up=(e.up||0)+1;e.hp=Math.round(ET[e.t].hp*(mode==="story"?.35:.5));
-  e.fall=e.faint=mode==="story"?16:mode==="hard"?9:12;
-  e.wind=e.grab=e.lunge=e.stun=0;e.nocking=false;e.contact=null;
-  addXP("fight",2);sfx("poof");part(e.x,e.y,"#ffe9ae",6,1.6);
+  e.fall=e.faint=informer(e)?[48,36,27][huntMood()]:mode==="story"?16:mode==="hard"?9:12;
+  e.wind=e.grab=e.lunge=e.stun=0;e.second=false;e.contact=null;
+  if(e.up<=most)addXP("fight",mild?3:2);
+  sfx("poof");part(e.x,e.y,"#ffe9ae",6,1.6);if(e.t==="legion")romanDrops(e);
   FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.5,c:"255,226,150",r:1.2});
-  if(!G.ev.faintTold){G.ev.faintTold=1;toast("기절했어요! 다시 일어나기 전에 달아나세요","good")}
+  if(informer(e)&&!lesson&&!G.ev.informTold){G.ev.informTold=1;toast("앞잡이가 기절했어요. 업어서 옥에 가둘 수 있어요.","good")}
+  else if(!G.ev.faintTold){G.ev.faintTold=1;toast("기절했어요! 다시 일어나기 전에 달아나세요","good")}
   return true
 }
 function standUp(e){
   var woke=e.faint;
   e.faint=e.fall=e.hold=0;e.cd=Math.max(e.cd,.6);
   e.poise=challenge()==="story"?1.6:challenge()==="hard"?3.4:2.6;
+  if(informer(e)){if(woke||e.saw){e.saw=e.saw||{x:P.x,y:P.y};e.job="run";e.jt=0;informerAim(e)}return}
   if(woke){
     // They no longer know where the player went, only where it happened.
     hordeGo(e,e.tx,e.ty,3,2);e.hunt=huntTime();
-    if(hyp(e.x-P.x,e.y-P.y)<14)sfxAt("moan",e.x,e.y,.9)
+    if(!roman(e)&&hyp(e.x-P.x,e.y-P.y)<14)sfxAt("moan",e.x,e.y,.9)
   }
 }
 function trailHeard(e,at){
-  e.tx=at[0];e.ty=at[1];e.trail=1.2;e.sweep=0;
+  e.tx=at[0];e.ty=at[1];e.trail=1.2;e.sweep=e.guard=0;
   // Every step that is heard gives back part of the memory.
   e.lost=Math.min(e.lost||0,stealthMemory()*.35)
 }
+/* A pack that thinks. The nearest comes straight on, the second cuts off the
+   way ahead, the others swing round the sides. The order is worked out a few
+   times a second, never per enemy. */
+var huntOrder=[],huntAt=-1;
+function huntRole(e){
+  if(!(Math.abs(G.T-huntAt)<.4)){
+    huntAt=G.T;
+    huntOrder=EN.filter(function(o){return !o.dead&&o.s==="chase"&&!(o.fall>0)});
+    huntOrder.sort(function(a,b){return hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y)})
+  }
+  return Math.max(0,huntOrder.indexOf(e))
+}
+// Someone ran into a house. One follows through the door, the next goes round
+// to the other door and waits there.
+function huntSplit(e){
+  if(lesson||inCave()||challenge()==="story"||e.t==="rider"||e.t==="brute"||huntRole(e)%2!==1)return;
+  var b=BL[bid[I(P.x|0,P.y|0)]];
+  if(!b||bid[I(e.x|0,e.y|0)]===b.id)return;
+  var best=null,far=3;
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    if(x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1)continue;
+    var s=st[I(x,y)];if(!isDoorish(s)&&s!==DOORB)continue;
+    for(var a=0;a<4;a++){
+      var u=x+D8[a][0],v=y+D8[a][1];
+      if(!inb(u,v)||bid[I(u,v)]>=0||ecost(I(u,v))!==1)continue;
+      var d=hyp(u+.5-e.tx,v+.5-e.ty);
+      if(d>far&&hyp(u+.5-e.x,v+.5-e.y)<16){far=d;best={x:u+.5,y:v+.5,a:Math.atan2(y-v,x-u)}}
+    }
+  }
+  if(!best)return;
+  e.tx=best.x;e.ty=best.y;e.guard=5;e.guardA=best.a
+}
+// One bend away at most: a straight line there, or round a single corner.
+function huntBend(e,x,y){
+  if(clearStrike(e.x,e.y,x,y))return true;
+  for(var i=0;i<2;i++){
+    var u=i?e.x:x,v=i?y:e.y;
+    if(ecost(I(u|0,v|0))===1&&clearStrike(e.x,e.y,u,v)&&clearStrike(u,v,x,y))return true
+  }
+  return false
+}
+// Nobody at the last spot. Where would someone have gone from here? On in the
+// same direction, behind something, and not where a comrade already looks.
+function huntSpot(e){
+  var best=null,top=-Infinity,here=bid[I(e.x|0,e.y|0)];
+  for(var i=0;i<18;i++){
+    var a=i*.349+e.id*.7,d=2.2+(i*7%5)*1.05,x=e.x+Math.cos(a)*d,y=e.y+Math.sin(a)*d;
+    if(!inb(x|0,y|0))continue;
+    var k=I(x|0,y|0);if(ecost(k)!==1||bid[k]!==here||!huntBend(e,x,y))continue;
+    var s=Math.random()*.7-d*.12+(e.flee==null?0:1.5*Math.cos(a-e.flee));
+    if(!los(e.x,e.y,x,y))s+=1.7;
+    if(e.looked&&hyp(e.looked[0]-x,e.looked[1]-y)<2.4)s-=1.8;
+    for(var j=0;j<EN.length;j++){
+      var o=EN[j];
+      if(o!==e&&!o.dead&&(o.s==="chase"||o.s==="go")&&hyp(o.tx-x,o.ty-y)<2.7)s-=2.2
+    }
+    if(s>top){top=s;best=[x,y]}
+  }
+  if(!best)return false;
+  e.looked=[e.x,e.y];e.tx=best[0];e.ty=best[1];return true
+}
 // Nobody here: turn round, then try the next spot nearby.
 function trailSweep(e,dt){
+  if(e.guard>0){e.guard-=dt;faceTo(e,e.guardA,dt);return}
   e.fa=(e.fa||0)+dt*(e.id%2?1:-1)*2.7;
   e.sweep=(e.sweep>0?e.sweep:.55+Math.random()*.5)-dt;
   if(e.sweep>0)return;
   e.sweep=0;
+  if(!lesson&&challenge()!=="story"&&huntSpot(e))return;
   var a=(e.fa||0)+(Math.random()-.5)*1.6;
   for(var i=0;i<6;i++,a+=1.05){
     var d=2.2+Math.random()*2.6,x=e.x+Math.cos(a)*d,y=e.y+Math.sin(a)*d;
@@ -23376,7 +23961,7 @@ function trailSweep(e,dt){
 // with a walk (3.1) and its short charges close the gap, so walking away is
 // not safe; a jog (5) gets away at the cost of stamina and a sprint (7)
 // clearly. Brutes are outwalked. Out of sight they hurry to the last spot.
-var PURSUIT={shade:[2.9,3.3],runner:[3.5,4.3],brute:[2.1,2.45],whisper:[2.6,3]};
+var PURSUIT={shade:[2.9,3.3],runner:[3.5,4.3],brute:[2.1,2.45],whisper:[2.6,3],legion:[3.05,3.35],rider:[4.7,4.9]};
 function pursuitSpeed(e,spd,nk,pd){
   var row=PURSUIT[e.t];if(!row)return spd;
   if(!e.seen)return Math.max(spd,Math.min(row[0],spd*1.5));
@@ -23386,7 +23971,7 @@ function pursuitSpeed(e,spd,nk,pd){
   // A short charge from close range, then a breath.
   if(e.t!=="brute"&&pd>1.3&&pd<6.5&&!(e.surgeCd>0)){
     e.surgeT=.8;e.surgeCd=2.4+Math.random()*1.8;
-    if(pd<11&&Math.random()<.5)sfxAt("moan",e.x,e.y,.55);
+    if(pd<11&&!roman(e)&&Math.random()<.5)sfxAt("moan",e.x,e.y,.55);
   }
   if(e.surgeT>0)v*=1.35;
   return Math.max(spd,v);
@@ -23394,6 +23979,13 @@ function pursuitSpeed(e,spd,nk,pd){
 // Lead the player's motion, and let every other chaser swing wide so a group
 // closes in from several sides instead of queueing behind one another.
 function pursuitAim(e,pd,spd){
+  var role=lesson||challenge()==="story"?-1:huntRole(e);
+  if(role>0&&pd>2){
+    var vx=P.kvx||0,vy=P.kvy||0,going=hyp(vx,vy)>1.2,far=Math.min(1.6,pd*.3);
+    var turn=role%2?1:-1,wide=role===1&&going?0:Math.min(2.6,(pd-1.4)*.6)*turn;
+    var hx=P.x+vx*(role===1?far:far*.55)-(P.y-e.y)/pd*wide,hy=P.y+vy*(role===1?far:far*.55)+(P.x-e.x)/pd*wide;
+    if(freeTile(hx|0,hy|0))return [hx,hy]
+  }
   var lead=Math.min(.85,pd/Math.max(1,spd)*.42),tx=P.x+(P.kvx||0)*lead,ty=P.y+(P.kvy||0)*lead;
   if(pd>2.4){
     var side=(e.id%3)-1,w=Math.min(1.5,(pd-2.4)*.45)*side;
@@ -23420,9 +24012,18 @@ function stealthGlimpse(e){
 function stealthForget(e){
   e.peek=e.lured=false;e.listen=e.soundMark=0
 }
+// The third stone in a row fools nobody. It only tells where it came from.
+function stealthWise(e,target){
+  if(lesson||challenge()==="story")return null;
+  e.fooled=(e.fooledAt!=null&&G.T-e.fooledAt<120?e.fooled||0:0)+1;e.fooledAt=G.T;
+  if(e.fooled<3||hiding()||hyp(P.x-e.x,P.y-e.y)>15)return null;
+  if(!G.ev.wiseTold){G.ev.wiseTold=1;toast("같은 수에 자꾸 속지는 않아요. 돌이 날아온 쪽을 봅니다.","bad")}
+  return hordeAnchor(P.x+(Math.random()-.5)*4,P.y+(Math.random()-.5)*4)
+}
 function stealthListen(e,w,target,strength){
+  var wise=w.stone?stealthWise(e,target):null;if(wise)target=wise;
   var fresh=!(e.soundMark>0)||hyp(e.tx-target[0],e.ty-target[1])>1.8;
-  var decoy=!!w.stone,loud=w[2]>=9&&!w.foot&&!w[4];
+  var decoy=!!w.stone&&!wise,loud=w[2]>=9&&!w.foot&&!w[4];
   // A footstep marks one patch of ground. Keep the much longer pull of a
   // deliberate lure or alarm, including the short search on arrival.
   // Steps are followed to the spot, and whoever finds nobody looks round there.
@@ -23469,7 +24070,8 @@ function stealthMarkers(){
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
     if(e.dead||e.woundT>0||e.fall>0||e.stun>0||e.scare>0||e.contact&&e.contact.grab&&e.wind>0||!visE(e)||e.al<.22)continue;
-    var tracking=e.s==="chase",lock=tracking&&e.seen,alert=e.aw||0;
+    var runner=informer(e)&&(e.job==="run"||e.job==="point");
+    var tracking=e.s==="chase"||runner,lock=tracking&&(e.seen||runner),alert=e.aw||0;
     var heard=e.soundMark>0&&!tracking&&!e.peek;
     if(!tracking&&!heard&&!e.peek&&!(full&&(alert>.05||e.s==="look")))continue;
     if(!full&&heard&&e.soundMark<1.4)continue;
@@ -23492,7 +24094,7 @@ function stealthMarkers(){
       cx.moveTo(-6,0);cx.quadraticCurveTo(0,-7.2,6,0);cx.quadraticCurveTo(0,7.2,-6,0);cx.stroke();
       cx.beginPath();cx.arc(0,0,1.75,0,6.284);cx.fill()
     }
-    var f=tracking?1-e.lost/stealthMemory():heard?e.soundMark/(e.soundSpan||2.5):alert;
+    var f=runner?1:tracking?1-e.lost/stealthMemory():heard?e.soundMark/(e.soundSpan||2.5):alert;
     if(f>0){cx.lineWidth=1.65;cx.beginPath();cx.arc(0,0,9,-1.57,-1.57+6.28*Math.min(f,1));cx.stroke()}
     cx.restore()
   }
@@ -23612,10 +24214,15 @@ function foleyWalk(gain,wood,stone,sand,glass,brush,wet){
 }
 function foleyPursuer(e,d){
   if(!e||e.fall>0||e.stun>0||e.dead)return;
-  var boot=e.t==="archer",loud=e.raid||e.s==="chase";
+  var boot=roman(e),loud=e.raid||e.s==="chase";
   var pitch=boot?1:e.t==="brute"?.7:e.t==="runner"?1.19:.92;
   var gain=(.85-d*.044)*(loud?1.24:1)*(P.sneak?1.11:1);
-  foleyPlay(boot?"boot":"drag",e.x,e.y,gain,pitch,"enemy",.195)
+  if(e.t==="rider"){
+    // Two hooves close together, then the other pair.
+    foleyPlay("stone",e.x,e.y,gain*1.15,.86,"enemy",.04);
+    setTimeout(function(){if(G&&!foleyPaused()&&e.vel>.4)foleyPlay("stone",e.x,e.y,gain,.78,"enemy2",.04)},110);return
+  }
+  foleyPlay(boot?"boot":e.t==="informer"?"soil":"drag",e.x,e.y,gain,pitch,"enemy",.195)
 }
 function foleyLatch(k,gate,open,soft,fast){
   foleyPlay(open?gate?"gate":"open":"close",k%MW+.5,(k/MW|0)+.5,
@@ -24189,12 +24796,13 @@ var closeAttacks={
   runner: {wind:.43,half:.54},
   brute:  {wind:.76,half:.97},
   whisper:{wind:.55,half:.70},
-  archer: {wind:.50,half:.62}
+  legion: {wind:.56,half:.7},
+  rider:  {wind:.62,half:.86}
 };
-function contactReach(e){return ET[e.t].r+(e.t==="brute"?.87:.67)}
+function contactReach(e){return ET[e.t].r+(e.t==="brute"?.87:e.t==="rider"?1.12:roman(e)?.93:.67)}
 function contactAlert(e){
   waitSpeed=1;
-  if(P.sleep)wake(e.nocking?"활시위 소리에 잠이 깼어요!":"바로 옆에서 인기척이 나요!");
+  if(P.sleep)wake(roman(e)?"칼 뽑는 소리에 잠이 깼어요!":"바로 옆에서 인기척이 나요!");
   if(PANEL==="bag")closePanel()
 }
 function contactHits(c,e,target){
@@ -24215,11 +24823,11 @@ function contactMelee(e,dt,dx,dy,pd,inReach,spd,q){
   if(c){
     e.fa=c.a;e.wind=Math.max(0,e.wind-dt);
     if(e.wind<=1e-6){
-      e.wind=0;e.contact=null;e.cd=e.t==="brute"?1.55:1.13;e.at=.30;
+      e.wind=0;e.contact=null;e.cd=e.t==="brute"?1.55:roman(e)?romanFollow(e):1.13;e.at=.30;
       if(q){
-        if(civilianTarget(q.who)&&contactHits(c,e,q.who))civilianHit(q.who,e,false);
+        if(civilianTarget(q.who)&&contactHits(c,e,q.who))civilianHit(q.who,e);
         else sfxAt("swing",e.x,e.y,.63)
-      }else if(contactHits(c,e))hurtP(e,false,null,c.grab);
+      }else if(contactHits(c,e))hurtP(e,false,c.grab);
       else if(pd<5)sfxAt("swing",e.x,e.y,.63)
     }
     return true
@@ -24233,12 +24841,12 @@ function contactMelee(e,dt,dx,dy,pd,inReach,spd,q){
     }
     var spec=closeAttacks[e.t];
     if(!q)e.swipes=(e.swipes||0)+1;
-    var grab=!q&&e.t!=="archer"&&e.t!=="runner"&&e.swipes%2===0&&!(P.grabT>0);
+    var grab=!q&&!roman(e)&&e.t!=="runner"&&e.swipes%2===0&&!(P.grabT>0);
     e.aim=e.fa=a;
     e.contact={x:e.x,y:e.y,a:a,r:contactReach(e),half:grab?.50:spec.half,grab:grab};
-    e.windMax=e.wind=spec.wind+(grab?.18:0);
+    e.windMax=e.wind=e.second?spec.wind*.72:spec.wind+(grab?.18:0);
     if(!q)contactAlert(e);
-    foleyPlay(grab?"breath":e.t==="archer"?"boot":"drag",e.x,e.y,.94,
+    foleyPlay(grab?"breath":roman(e)?"boot":"drag",e.x,e.y,.94,
               e.t==="brute"?.68:grab?.91:1.18,"windup",.12);
     return true
   }
@@ -24252,8 +24860,8 @@ function contactMelee(e,dt,dx,dy,pd,inReach,spd,q){
     return true
   }
   if(e.restStep>0)e.restStep-=dt;
-  else if(e.t!=="archer"&&pd>1.35&&pd<2.6&&Math.abs(angD(a,e.fa))<.56&&
-          Math.random()<dt*(e.t==="runner"?1.55:e.t==="brute"?.23:.56)&&meleeClear(e.x,e.y,q?q.x:P.x,q?q.y:P.y)){
+  else if(e.t!=="rider"&&pd>1.35&&pd<2.6&&Math.abs(angD(a,e.fa))<.56&&
+          Math.random()<dt*(e.t==="runner"?1.55:e.t==="brute"?.23:roman(e)?.42:.56)&&meleeClear(e.x,e.y,q?q.x:P.x,q?q.y:P.y)){
     e.lunge=.28;e.fa=e.dashA=a;sfxAt("lunge",e.x,e.y);return true
   }
   return false
@@ -24381,7 +24989,8 @@ function meleeFraction(x0,y0,x1,y1){
 function meleeClear(x0,y0,x1,y1){return meleeFraction(x0,y0,x1,y1)===1}
 var finishReach=1.66,pushReach=1.4;
 function canFinish(e,aim,half){
-  if(!e||e.dead||!(e.fall>0))return false;
+  // Nobody strikes a person who has passed out.
+  if(!e||e.dead||!(e.fall>0)||e.faint&&spared(e))return false;
   var dx=e.x-P.x,dy=e.y-P.y;
   return hyp(dx,dy)<=finishReach&&Math.abs(angD(Math.atan2(dy,dx),aim))<=half&&
     meleeClear(P.x,P.y,e.x,e.y)
@@ -24446,9 +25055,7 @@ function handSweep(aim,arc,range,hue,steady){
 }
 
 
-/* A projectile and its warning use one ray. A survivor's .238 world radius
-   and .022 of shaft clearance determine the full width of a dangerous lane. */
-var volleyRadius=.26;
+/* A shot is one ray with .022 of shaft clearance on either side. */
 function volleyLength(x,y,dx,dy,len){
   var ox=-dy*.022,oy=dx*.022;
   var result=1;
@@ -24491,29 +25098,12 @@ function volleySpread(steady,trained){
   return (.008+.205*(1-steady)*(1-steady))*(challenge()==="story"?.62:trained?.82:1)
 }
 function volleyStep(f,dt){
-  if(f.roman&&(!romanSurface()||G.over))return true;
   var speed=hyp(f.vx,f.vy);if(!speed)return true;
   var dx=f.vx/speed,dy=f.vy/speed,step=speed*dt;
   var stop=volleyLength(f.x,f.y,dx,dy,step);
-  var first=f.roman?null:volleyFirst(f.x,f.y,dx,dy,stop,false);
-  var hit=f.roman?(hiding()?Infinity:volleyContact(f.x,f.y,dx,dy,stop,P,volleyRadius)):first?first.at:Infinity;
-  var bystander=null;
-  if(f.roman){
-    var people=hunterRoster();
-    for(var i=0;i<people.length;i++){
-      var n=people[i];
-      if(!civilianTarget(n))continue;
-      var at=volleyContact(f.x,f.y,dx,dy,stop,n,volleyRadius);
-      if(at<hit){hit=at;bystander=n}
-    }
-  }
+  var first=volleyFirst(f.x,f.y,dx,dy,stop,false),hit=first?first.at:Infinity;
   if(hit!==Infinity&&(stop===step||hit<stop)){
     f.x+=dx*hit;f.y+=dy*hit;
-    if(f.roman){
-      if(bystander)civilianHit(bystander,f.roman,true);
-      else hurtP(f.roman,false,f);
-      noise(f.x,f.y,3,f.roman.id);
-    }else{
       var e=first.foe,crit=f.precision||Math.random()<.06+.1*(f.steady||0)+.02*skill("fight");
       hitE(e,Math.round(f.dmg*(crit?1.62:1)),1.08,crit,f.precision?"precision":f.am,null,null,f.am,Math.atan2(f.vy,f.vx));
       if(!e.dead){
@@ -24524,22 +25114,13 @@ function volleyStep(f,dt){
         if(f.originX!=null){e.seen=0;e.tx=f.originX;e.ty=f.originY;e.lk=0}
       }
       dropAmmo(f,f.x,f.y,.6);noise(f.x,f.y,3.8);addXP("fight",1)
-    }
     return true
-  }
-  if(f.roman&&!f.passed){
-    var near=(P.x-f.x)*dx+(P.y-f.y)*dy;
-    if(near>=0&&near<=stop){
-      f.passed=true;
-      var u=f.x+dx*near,v=f.y+dy*near;
-      if(hyp(P.x-u,P.y-v)<1.3&&clearStrike(u,v,P.x,P.y))sfxAt("flyby",u,v,.89)
-    }
   }
   if(stop<step){
     var travel=Math.max(0,stop-.002);
     f.x+=travel*dx;f.y+=travel*dy;
-    if(!f.roman)dropAmmo(f,f.x,f.y,.85);
-    sfxAt(f.am==="stone"?"rock":"arrow",f.x,f.y,.8);noise(f.x,f.y,4,f.roman&&f.roman.id);
+    dropAmmo(f,f.x,f.y,.85);
+    sfxAt(f.am==="stone"?"rock":"arrow",f.x,f.y,.8);noise(f.x,f.y,4);
     if(VIS[I(f.x|0,f.y|0)]===VST||hyp(P.x-f.x,P.y-f.y)<2){
       FX.push({k:"shaft",x:f.x,y:f.y,t:0,max:f.am==="stone"?.21:.64,am:f.am,dx:dx,dy:dy})
     }
@@ -24548,48 +25129,6 @@ function volleyStep(f,dt){
   f.x+=step*dx;f.y+=step*dy;
   return false
 }
-// Place the corridor under the feet. Its endpoints respect solid cover.
-// Striping and arrowheads communicate lock without relying on color alone.
-function romanWarning(e){
-  if(P.sleep||G.over)return;
-  var dx=Math.cos(e.aim),dy=Math.sin(e.aim),locked=e.lineX!=null;
-  var x=locked?e.lineX:e.x,y=locked?e.lineY:e.y;
-  var dist=volleyLength(x,y,dx,dy,e.reach),start=0;
-  if(dist<=.15)return;
-  if(!visE(e)){
-    var along=(P.x-x)*dx+(P.y-y)*dy;
-    if(along<-.26||along>dist+.26||Math.abs((P.x-x)*dy-(P.y-y)*dx)>2.4)return;
-    start=Math.max(0,along-3.2)
-  }
-  var v=volleyContact(x,y,dx,dy,dist,P,volleyRadius)!==Infinity;
-  volleyLane(x+start*dx,y+start*dy,dx,dy,dist-start,locked,v,locked?1-e.wind/e.lock:0);
-}
-function volleyLane(x,y,dx,dy,length,locked,threat,phase){
-  if(length<=0)return;
-  var z=Z,ox=-dy*volleyRadius,oy=dx*volleyRadius;
-  var a=sx(x,y),b=sy(x,y),u=sx(x+dx*length,y+dy*length),v=sy(x+dx*length,y+dy*length);
-  var w=(ox-oy)*HW,h=(ox+oy)*HH;
-  var ink=locked?threat?"#ff7150":"#e7a47e":"#ffcd79";
-  cx.save();cx.globalAlpha=locked?(threat?.99:.61):.75;
-  if(locked){
-    cx.beginPath();cx.moveTo(a-w,b-h);cx.lineTo(u-w,v-h);cx.lineTo(u+w,v+h);cx.lineTo(a+w,b+h);cx.closePath();
-    cx.fillStyle=threat?"#ee532c3b":"#ec7e5121";cx.fill();
-    cx.strokeStyle=threat?"#ffaf8955":"#e59c7744";cx.lineWidth=.9;cx.stroke()
-  }else cx.setLineDash([3*z,3*z]);
-  cx.beginPath();cx.moveTo(a,b);cx.lineTo(u,v);
-  cx.strokeStyle="rgba(35,14,7,.82)";cx.lineWidth=3;cx.stroke();
-  cx.strokeStyle=ink;cx.lineWidth=1.45;cx.stroke();cx.setLineDash([]);
-  var len=hyp(u-a,v-b);
-  cx.translate(a,b);cx.rotate(Math.atan2(v-b,u-a));
-  for(var i=0;i<2;i++){
-    var at=(locked?.11+phase*.20:.16)*len+i*len*.37;
-    if(at<6*z||at>len-3*z)continue;
-    cx.beginPath();cx.moveTo(at-3.5*z,-2.2*z);cx.lineTo(at,0);cx.lineTo(at-3.5*z,2.2*z);
-    cx.strokeStyle="#351d16";cx.lineWidth=3.4;cx.stroke();
-    cx.strokeStyle=ink;cx.lineWidth=1.8;cx.stroke()
-  }
-  cx.restore()
-}
 function volleyDraw(f,x,y){
   var dx=f.vx-f.vy,dy=(f.vx+f.vy)*.5,z=Z;
   cx.save();
@@ -24597,15 +25136,15 @@ function volleyDraw(f,x,y){
   cx.translate(x,y);cx.rotate(Math.atan2(dy,dx));cx.scale(z,z);
   cx.fillStyle="#150e0b66";cx.fillRect(-9,-.65,10,1.3);cx.restore();
   cx.save();cx.translate(x,y-17*z);cx.rotate(Math.atan2(dy,dx));cx.scale(z,z);
-  cx.fillStyle=f.roman?"rgba(255,116,77,.81)":"rgba(255,247,195,.46)";
+  cx.fillStyle="rgba(255,247,195,.46)";
   cx.beginPath();cx.moveTo(-22,0);cx.lineTo(0,-1.65);cx.lineTo(0,1.65);cx.fill();
   if(f.am==="stone"){circ(0,0,2.3,"#43382f");circ(-.5,-.75,1.36,"#f1dcbd")}
-  else volleyShaft(f.roman);
+  else volleyShaft();
   cx.restore()
 }
-function volleyShaft(red){
+function volleyShaft(){
   cx.fillStyle="#422819";cx.fillRect(-14,-1.1,12,2.2);
-  cx.fillStyle=red?"#ff936e":"#ffdfa4";cx.fillRect(-14,-.58,12,1.16);
+  cx.fillStyle="#ffdfa4";cx.fillRect(-14,-.58,12,1.16);
   cx.beginPath();cx.moveTo(-10,0);cx.lineTo(-13,-1.85);cx.lineTo(-16,-1.85);cx.lineTo(-14,0);cx.lineTo(-16,1.85);cx.lineTo(-13,1.85);cx.fill();
   cx.fillStyle="#fff8e4";cx.beginPath();cx.moveTo(0,0);cx.lineTo(-4,-1.8);cx.lineTo(-4,1.8);cx.fill()
 }
@@ -24613,7 +25152,7 @@ function volleyImpact(f,x,y){
   cx.save();cx.translate(x,y-17*Z);cx.rotate(Math.atan2((f.dx+f.dy)*.5,f.dx-f.dy));cx.scale(Z,Z);
   cx.globalAlpha=clamp(3*(1-f.t/f.max),0,1);
   if(f.am!=="stone"){
-    cx.rotate(Math.sin(f.t*93)*.092*Math.exp(-f.t*14));volleyShaft(false)
+    cx.rotate(Math.sin(f.t*93)*.092*Math.exp(-f.t*14));volleyShaft()
   }
   if(f.t<.17){
     var t=f.t/.17;
@@ -24711,18 +25250,20 @@ function loseSight(e,dt){
 // glance credited an entire future sampling interval, even behind cover.
 function noticePlayer(e,pd,dt){
   var tracking=e.s==="chase";
-  if(!tracking&&pd>12&&!e.peek&&!e.aw)return false;
+  if(!tracking&&pd>14.5&&!e.peek&&!e.aw)return false;
   var range=sightR(e)*(tracking?1.3:1),visible=canSee(e,pd,range);
   if(tracking){
     if(visible){
-      e.lost=e.trail=e.sweep=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=0;e.lvx=P.kvx||0;e.lvy=P.kvy||0;
+      e.lost=e.trail=e.sweep=e.guard=0;e.looked=null;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=0;e.lvx=P.kvx||0;e.lvy=P.kvy||0;
       // While the chase is on, more and more of them are called in.
       e.callT=(e.callT==null?3.5:e.callT)-dt;
       if(e.callT<=0&&pd<13){e.callT=5+Math.random()*3;e.reportUntil=0;hordeAlert(e)}
     }else{
       // Out of sight: follow the way the player was heading, not just the
       // corner where they vanished.
-      if(e.seen&&(e.lvx||e.lvy)){
+      if(e.seen)huntSplit(e);
+      if(e.seen&&!(e.guard>0)&&(e.lvx||e.lvy)){
+        e.flee=Math.atan2(e.lvy,e.lvx);
         var px=e.tx+clamp(e.lvx,-4,4)*.8,py=e.ty+clamp(e.lvy,-4,4)*.8;
         if(freeTile(px|0,py|0)&&los(e.tx,e.ty,px,py)){e.tx=px;e.ty=py}
         e.lvx=e.lvy=0
@@ -24853,6 +25394,7 @@ function coverAngle(o){
 }
 function enterHide(o){
   if(!P||G.over||PANEL||P.sleep||P.act||hiding()||!hideReach(o))return;
+  if(burdened())return;
   if(P.grabT>0||P.hurtT>0||P.swing>0||P.shoveT>0)return toast("조금만 더 거리를 벌리세요.");
   if(hideWitness())return toast("적이 보고 있어요. 시야를 먼저 끊으세요.","bad");
   mountStand(mountAnimal());
@@ -24910,7 +25452,7 @@ function hideTick(){
       troops=true;ev.shelterRoom=room;ev.shelterAt=G.T
     }
     var n=same&&d<2.05?4:same?3:d<3.8?2:1;
-    if(n>level){h.boot=e.t==="archer";level=n}
+    if(n>level){h.boot=roman(e);level=n}
   }
   if(troops&&!h.inside)waitSpeed=1;
   if(h.inside&&!troops&&ev&&ev.raid&&ev.shelterRoom===room&&!ev.passedHide){
@@ -25598,8 +26140,16 @@ function courierTake(){
     '<button data-a="close" aria-label="닫기">'+ico("close")+'</button></header>'+
     '<p>길목을 지키던 병사가 놓고 갔어요. 순찰대가 돌아오기 전에 하나만 챙기세요.</p>'+
     '<section>'+offer("0",itemArt(kit.gift[0][0]),kit.title,"1초",districtGoods(kit.gift))+
-    offer("1",sigil("map"),"교대표 외우기","2초",lesson?"귀 버튼이나 Y로 궁병이 보는 범위를 확인해요.":"하루 동안 지도에 경비 초소가 표시돼요. 주변을 살피면 보이는 궁병의 시야가 드러나요.")+
+    offer("1",sigil("map"),"교대표 외우기","2초",lesson?"귀 버튼이나 Y로 로마병이 보는 범위를 확인해요.":"하루 동안 지도에 경비 초소가 표시돼요. 주변을 살피면 보이는 로마병의 시야가 드러나요.")+
     '</section><footer><span>'+(lesson?"선택하지 않고 배로 가도 돼요.":courierUntil(p.end)+"까지")+'</span><button data-a="close">그대로 두기</button></footer></div>')
+}
+function courierPosts(){
+  var posts=[],ids=new Set();
+  EN.forEach(function(e){
+    if(e.dead||!roman(e)||e.post>=0||!Number.isFinite(e.postX+e.postY)||ids.has(e.post))return;
+    ids.add(e.post);posts.push({x:e.postX,y:e.postY})
+  });
+  return posts
 }
 function courierPick(id,key){
   var p=courierBag();
@@ -25610,14 +26160,9 @@ function courierPick(id,key){
     if(!courierNear(p))return;
     p.taken=study?"orders":"supplies";routeRemember(study?15:23);courierClearPin();
     if(study){
-      var posts=[],ids=new Set();
-      EN.forEach(function(e){
-        if(e.dead||e.t!=="archer"||e.post>=0||!Number.isFinite(e.postX+e.postY)||ids.has(e.post))return;
-        ids.add(e.post);posts.push({x:e.postX,y:e.postY})
-      });
-      G.ev.orders={end:G.T+DAYMIN,posts:posts};
+      G.ev.orders={end:G.T+DAYMIN,posts:courierPosts()};
       startListening();
-      toast(lesson?"금빛 부채꼴은 궁병이 보는 방향이에요.":"교대표 · 하루 동안 주변을 살피면 궁병의 시야가 보여요.","good")
+      toast(lesson?"금빛 부채꼴은 로마병이 보는 방향이에요.":"교대표 · 하루 동안 주변을 살피면 로마병의 시야가 보여요.","good")
     }else{
       trailGift(kit.gift);WCACHE=invW();
       toast(kit.title+" · "+districtGoods(kit.gift),"good")
@@ -25726,7 +26271,7 @@ var streetScenes=[
     hint:"곡식 창고 앞에 보리가 쏟아졌어요. 뛰어가면 새들이 흩어져요. 조용히 다가가 자루를 묶으면 남은 보리를 챙길 수 있어요.",
     goods:[["barley",4]],after:"자루를 묶었다. 먼지 위에 작고 날카로운 발자국들이 남았다."},
   {id:"gear",min:11,name:"바퀴가 빠진 군수레",danger:1,at:"east",prop:"cart",verb:"화살통 풀기",
-    hint:"동문 밖 수레를 찾으러 궁병들이 옵니다. 수레에 묶인 화살통을 챙기려면 순찰대를 먼저 따돌리세요.",
+    hint:"동문 밖 수레를 찾으러 병사들이 옵니다. 수레에 묶인 화살통을 챙기려면 순찰대를 먼저 따돌리세요.",
     goods:[["arrow",6]],after:"가죽끈을 풀어 화살 여섯 발을 빼냈어요."},
   {id:"embers",min:12,name:"남겨 둔 잔불",late:1,at:"south",prop:"campfire",verb:"불 곁에서 쉬기",
     hint:"남문 밖 야영지에 불씨가 남았어요. 가까이에서 젖은 옷을 말리고 몸을 데우거나 불을 덮고 숯불에 구운 떡을 꺼내세요.",
@@ -25775,7 +26320,7 @@ function streetTick(e){
     noise(p.x,p.y,18);sfxAt("bang",p.x,p.y,.85);
     if(d<14&&VIS[countryCell(p)]===VST)FX.push({k:"ring",x:p.x,y:p.y,t:0,max:.93,c:"241,158,125",r:5})
   }else if(e.id==="gear"){
-    townReinforce(e,p,p,challenge()==="story"?1:2,"archer")
+    townReinforce(e,p,p,challenge()==="story"?1:2,"legion")
   }else if(e.id==="loom"&&d<12)sfxAt("bang",p.x,p.y,.32)
 }
 function streetAvailable(e){
@@ -26359,22 +26904,22 @@ function footSignal(e,g,side){
     if(waves.length>=14)waves.shift();
     waves.push({x:x,y:y,age:0,duration:e.t==="brute"?1.18:.98,kind:e.t,blocked:path.walls>.01,power:power})
   }else if(distance>=8)return;
-  var pitch=e.t==="brute"?.65:e.t==="runner"?1.26:e.t==="whisper"?1.09:e.t==="archer"?1:.9;
-  var sound=e.t==="archer"?"boot":e.t==="runner"?"stone":e.t==="brute"?"tread":"drag";
+  var pitch=e.t==="brute"?.65:e.t==="runner"?1.26:e.t==="whisper"?1.09:e.t==="rider"?.84:e.t==="legion"?1:.9;
+  var sound=e.t==="legion"?"boot":e.t==="runner"||e.t==="rider"?"stone":e.t==="brute"?"tread":"drag";
   // Dedicated voices keep left and right footsteps distinct. No AI noise.
-  if(hidden&&e.t==="archer")sound="patrol";
+  if(hidden&&e.t==="legion")sound="patrol";
   foleyPlay(sound,x,y,(ear?1.12:.8)+.35*power,pitch*(side===1?1.025:.975),"listen"+e.id,.085)
 }
 function walkCycle(e,g,kind,dx,dy,dt,enemy){
   var dist=hyp(dx,dy),speed=dist/Math.max(.001,dt),heroDist=hyp(P.x-e.x,P.y-e.y);
   var locked=enemy&&(e.dead||e.fall>0||e.stun>0||e.grab>0||e.lunge>0||e.wind>0||Math.abs(e.kx||0)+Math.abs(e.ky||0)>.4);
   var moving=!locked&&speed>.05&&speed<6.8&&dist<.49;
-  var aim=enemy&&e.nocking&&Number.isFinite(e.aim)?e.aim:enemy&&Number.isFinite(e.fa)?e.fa:
+  var aim=enemy&&e.wind>0&&Number.isFinite(e.aim)?e.aim:enemy&&Number.isFinite(e.fa)?e.fa:
     moving?Math.atan2(dy,dx):!g.reset?g.angle:Number.isFinite(e.fa)?e.fa:
     heroDist<4.5?Math.atan2(P.y-e.y,P.x-e.x):g.seed;
   var pose=!enemy&&civilianPose(e);
   if(pose&&!moving&&Number.isFinite(e.fa))aim=e.fa;
-  var blend=1-Math.exp(-dt*(enemy&&(e.contact||e.nocking)?24:12));
+  var blend=1-Math.exp(-dt*(enemy&&e.contact?24:12));
   g.angle=g.reset?aim:angD(g.angle+angD(aim,g.angle)*blend,0);
   // Residents turn their heads to greet a passerby, keeping their feet in place.
   if(!enemy){
@@ -26403,7 +26948,7 @@ function walkCycle(e,g,kind,dx,dy,dt,enemy){
     var travel=Math.atan2(dy,dx);
     g.travel=wasWalking?angD(g.travel+angD(travel,g.travel)*blend,0):travel;
     var old=g.phase;
-    g.stride+=(clamp(.35+speed*.15,.40,.674)-g.stride)*blend;
+    g.stride+=((kind==="rider"?clamp(.72+speed*.16,.8,1.55):clamp(.35+speed*.15,.40,.674))-g.stride)*blend;
     g.phase=(old+dist/(g.stride*actorScale(kind)))%2;
     if(enemy&&Math.floor(old)!==Math.floor(g.phase))footSignal(e,g,g.phase<1?1:-1)
   }
@@ -26506,7 +27051,7 @@ function drawStepWaves(first){
     }else{x=sx(beat.x,beat.y);y=sy(beat.x,beat.y);off=false}
     var blocked=beat.blocked||first&&!off&&hidden(x,y,d-.34);
     var power=clamp(beat.power,.35,1),heavy=beat.kind==="brute";
-    var color=blocked?"#e0dcc9":beat.kind==="archer"?"#ffdc87":beat.kind==="whisper"?"#d3bcff":heavy?"#ff9569":"#ffb097";
+    var color=blocked?"#e0dcc9":beat.kind==="legion"||beat.kind==="rider"?"#ffdc87":beat.kind==="whisper"?"#d3bcff":heavy?"#ff9569":"#ffb097";
     var alpha=(.65+.35*power)*(blocked?.81:1)*clamp(1.48-1.48*t,0,1);
     if(off||x<9||x>CW-9||y<10||y>CH-(covered?84:12)){
       if(first&&!off&&x>=9&&x<=CW-9)bearing((x-CW*.5)/CW,y>CH-(covered?84:12)?1:-1,t,color,alpha);
@@ -26555,33 +27100,27 @@ var fpFurniture=(function(){
     m[2]=x;m[6]=y;m[10]=z;
     return m
   }
-  function bowGear(m){
-    for(var n of ["upperString","lowerString","arrow"]){
-      m.part(n);
-      m.cyl(0,0,.5,n==="arrow"?.007:.004,1,n==="arrow"?"#cc9556":"#eee0be","",4)
-    }
-  }
   function rig(obj){
+    if(obj.kind==="rider")return riderRig(obj);
+    if(obj.back)return backRig(obj);
+    var load=!obj.enemy&&obj.kind!=="informer"&&!!burden(obj.crew);
     var e=obj.actor,kind=obj.kind,g=obj.gait,clock=g.clock,scale=actorScale(kind);
-    var archer=kind==="archer",fiend=obj.enemy&&!archer,brute=kind==="brute",runner=kind==="runner",wraith=kind==="whisper";
+    var sword=kind==="legion",fiend=obj.enemy&&!sword&&kind!=="informer",brute=kind==="brute",runner=kind==="runner",wraith=kind==="whisper";
     var still=fpAir.still,relax=still?0:Math.sin(clock*(fiend?3:2.25)+g.seed);
     var down=obj.lying?1:smoothUnit(g.down),walk=g.walk*(1-down),phase=Math.PI*g.phase;
     var stride=walk*Math.cos(phase),running=smoothUnit((g.stride-.54)/.139)*walk;
-    var recovery=obj.enemy&&e.at>0?clamp(e.at/(e.shot?.42:.30),0,1):0;
+    var recovery=obj.enemy&&e.at>0?clamp(e.at/.30,0,1):0;
     var winding=obj.enemy&&e.wind>0?clamp(1-e.wind/(e.windMax||1),0,1):0;
     var lift=smoothUnit(winding);
-    var draw=archer&&(e.nocking||e.shot);
-    var raise=draw?(e.shot?smoothUnit(recovery*1.28):smoothUnit(lift*2.15)):0;
-    var pull=draw?(e.shot?Math.pow(recovery,19):smoothUnit((lift-.21)*1.32)):0;
     // Move from the windup into contact before the hit frame, then relax.
     var extend=smoothUnit((winding-.72)/.28);
-    var ready=draw?0:smoothUnit(winding/.76)*(1-extend);
-    var swipe=draw?0:Math.max(extend,smoothUnit(recovery*1.24));
+    var ready=smoothUnit(winding/.76)*(1-extend);
+    var swipe=Math.max(extend,smoothUnit(recovery*1.24));
     var reach=Math.max(g.reach,swipe);
-    var hand=(e.swipes||0)%2?1:-1;
+    var hand=sword||(e.swipes||0)%2?1:-1;
     var rise=walk*(.022+.034*Math.cos(2*phase)),side=.027*walk*Math.sin(phase);
     var slump=fiend?(runner?.23:brute?.14:.09):0;
-    var bend=slump+.047*walk+.10*running+.26*reach-.13*ready-.23*g.hurt+.012*relax;
+    var bend=slump+(load?.2:0)+.047*walk+.10*running+.26*reach-.13*ready-.23*g.hurt+.012*relax;
     var a=clamp(1.72-obj.distance,0,1);
     if(fiend&&fpEye>.95)bend+=.16*a;
     var height=.709-rise-.046*running-.07*slump-.036*g.hurt-.04*reach-.028*ready;
@@ -26590,7 +27129,7 @@ var fpFurniture=(function(){
     var duck=g.duck||0,guard=g.wary||0;
     height-=.235*duck+.033*guard;
     bend+=.37*duck+.06*guard;
-    var twist=hand*(.51*ready-.50*reach)+.14*stride+.5*raise;
+    var twist=hand*(.51*ready-.50*reach)+.14*stride;
     var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down],1.565*down,0,0);
     var impact=obj.enemy&&strikeNow(e),force=impact?strikeForce(impact)*(1-down):0;
     var lean=side-.17*g.hurt;
@@ -26606,7 +27145,6 @@ var fpFurniture=(function(){
     b.body=pivot(0,0,.72,[side,0,height+.007*relax],-bend,lean,twist);
     b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.26*bend+.16*g.hurt+.026*relax,lean*.6,
         g.head-.04*stride+twist*.14+(still?0:.073*Math.sin(clock*1.4+g.seed)));
-    var strings;
     for(var s=-1;s<=1;s+=2){
       var x=s*.108,hip=point(b.hips,x,0,.72),toe=legTarget(g,s);
       var spread=fiend?.028:.008;
@@ -26641,21 +27179,23 @@ var fpFurniture=(function(){
         lower+=guard*(s>0?1.47:1.05)+.42*duck;
         palmTurn=s*guard*.49
       }
+      if(load){
+        // Both arms hook under the knees of whoever is on the back.
+        upper=-.42+.05*stride*s;lower=.95;spreadArm=.24;elbowTurn=s*.3
+      }
+      if(kind==="informer"&&obj.enemy){
+        if(e.job==="point"){if(s>0){upper=1.52;lower=1.6;spreadArm=.04}else{upper=1.1;lower=2.35;spreadArm=-.18}}
+      }else if(kind==="informer"){upper=.55;lower=1.25;spreadArm=-.2}
       if(wraith)upper+=.065;
       if(fiend&&down>0){upper*=1-.9*down;lower*=1-.9*down}
-      if(archer&&s>0){
-        upper+=.30*(1-walk);lower+=.46*(1-walk);
-        upper+=(1.78-upper)*raise;lower+=(1.52-lower)*raise;
-        spreadArm*=1-raise;elbowTurn=.18*raise;palmTurn=.22*raise
+      if(sword&&s>0){
+        // Low guard on the march, high over the shoulder, then right across.
+        upper+=.24*(1-walk)*(1-ready)*(1-reach)+1.2*ready-.62*reach;
+        lower+=.72*(1-ready)*(1-reach)+1.32*ready-.5*reach;
+        spreadArm+=.18*ready-.42*reach;elbowTurn=-.35*reach
       }
-      if(archer&&s<0){
-        if(watchTorch.on(e)&&!draw&&!e.wind){
-          upper=.46+.09*stride;lower=2.18+.13*stride;spreadArm=.17
-        }
-        upper+=(1.4-upper)*raise;lower+=(1.82-lower)*raise;
-        spreadArm+=(.33-spreadArm)*raise;
-        elbowTurn=(.45+1.20*pull)*raise;
-        palmTurn=-(.78+.63*pull)*raise
+      if(sword&&s<0&&watchTorch.on(e)&&!e.wind){
+        upper=.46+.09*stride;lower=2.18+.13*stride;spreadArm=.17
       }
       x=s*.215;
       var arm=b["arm"+s]=pivot(x,0,1.145,shoulder,upper,-s*spreadArm,elbowTurn);
@@ -26663,20 +27203,16 @@ var fpFurniture=(function(){
       var fore=b["fore"+s]=pivot(x,0,.865,elbow,lower,-s*spreadArm*.44,palmTurn);
       var wrist=point(fore,x,0,.61);
       b["hand"+s]=pivot(x,0,.61,wrist,lower-(fiend?.24:0),-s*.08,palmTurn);
-      if(archer&&s<0){
-        strings=wrist;
-        if(watchTorch.on(e)){
-          var grip=draw||e.wind?point(b.hips,-.174,.119,.808):point(b["hand-1"],x,0,.55);
-          b.lantern=pivot(0,0,.19,grip,.11*stride,0,0)
-        }
+      if(sword&&s<0&&watchTorch.on(e)){
+        var grip=e.wind?point(b.hips,-.174,.119,.808):point(b["hand-1"],x,0,.55);
+        b.lantern=pivot(0,0,.19,grip,.11*stride,0,0)
       }
-      if(archer&&s>0){
-        b.bow=pivot(0,0,0,wrist,-.14*(1-raise),.94*(1-raise),-.21*(1-raise));
-        var top=point(b.bow,0,-.16,.58),bottom=point(b.bow,0,-.16,-.58);
-        var knot=point(b.bow,0,-.16,0);
-        for(var j=0;j<3;j++)knot[j]+=(strings[j]-knot[j])*pull;
-        b.upperString=tether(knot,top);b.lowerString=tether(knot,bottom);
-        if(e.nocking&&raise>.45)b.arrow=tether(knot,[wrist[0],wrist[1]+.18,wrist[2]+.018])
+      if(sword&&s>0){
+        // The edge leads: up behind the helmet, forward at the hit, low after it.
+        var still0=1-Math.max(ready,reach),cutting=recovery>0?1-recovery:0;
+        b.sword=pivot(0,0,0,point(b.hand1,x,0,.585),
+          -1.2*still0*(1-down)+.62*ready-(1.42+.75*cutting)*reach-2.9*down,.16*still0-.12*ready,
+          -.12*still0+(.35+.9*cutting)*reach)
       }
     }
     for(var name in b){
@@ -26717,15 +27253,24 @@ var fpFurniture=(function(){
       }
       var face=g.angle;
       list.push({actor:e,kind:kind,enemy:enemy,gait:g,distance:distance,cue:cue,lying:!standing,
-        k:I(x|0,y|0),pose:{x:x,y:y,fx:Math.cos(face),fy:Math.sin(face)}})
+        k:I(x|0,y|0),pose:{x:x,y:y,fx:Math.cos(face),fy:Math.sin(face)}});
+      return list[list.length-1]
     }
     for(var i=0;i<EN.length;i++)place(EN[i],EN[i].t,true,null,true);
-    for(i=0;i<FX.length;i++)if(FX[i].k==="wraith"&&FX[i].e.al>.25)place(FX[i].e,FX[i].e.t,true,null,true);
+    for(i=0;i<FX.length;i++)if((FX[i].k==="wraith"||FX[i].k==="bolt")&&FX[i].e.al>.25)place(FX[i].e,FX[i].e.t,true,null,true);
     if(!inCave()){
       var ev=G.ev,j=ev.journey;
-      if(j&&j.npc)place(j.npc,"guide",false,"#ffe799",true);
+      var man=j&&j.npc&&place(j.npc,"guide",false,"#ffe799",true);
+      if(man)man.crew="t";
       if(ev.camp)ev.camp.crew.forEach(function(m){
-        place(m,["shepherd","guard","healer","guide","porter","widow","guard","shepherd","trader"][m.id]||"porter",false,null,true)
+        var who=place(m,["shepherd","guard","healer","guide","porter","widow","guard","shepherd","trader"][m.id]||"porter",false,null,true);
+        if(who)who.crew=m.id
+      });
+      if(ev.bound)ev.bound.forEach(function(c){
+        var n=c.by!=null&&carryBearer(c),obj=n!==P&&place(c,"informer",false,null,c.by!=null);
+        if(!obj||!n)return;
+        var a=gaitFor(n);
+        obj.back=true;obj.step=a.phase;obj.walk=a.walk;obj.pose.x=n.x;obj.pose.y=n.y;obj.pose.fx=Math.cos(a.angle);obj.pose.fy=Math.sin(a.angle)
       });
       var quest=errandCurrent(),v=roadCurrent();
       if(quest)place(quest.point,errandAttire[quest.id]||"trader",false,"#ffcf78",true);
@@ -26771,13 +27316,18 @@ var fpFurniture=(function(){
         hit.chest=fpProject(p.x+chest[0]*p.fy+chest[1]*p.fx,p.y-chest[0]*p.fx+chest[1]*p.fy,chest[2]);
         hit.frame=FRM
       }
-      if(!obj.enemy&&civilianPose(obj.actor)?.lineUntil>G.T){
+      if((!obj.enemy||obj.kind==="informer")&&civilianPose(obj.actor)?.lineUntil>G.T){
         var chin=point(obj.bones.head,0,.065,1.326);
         obj.mouth=fpProject(p.x+chin[0]*p.fy+chin[1]*p.fx,p.y-chin[0]*p.fx+chin[1]*p.fy,chin[2])
       }
+      if(obj.back)continue;
       var down=obj.lying||obj.gait.down>.45;
-      footShadow(r,p.x,p.y,down?.68:.35,down?.63:.31,.38,co,si,f,hz);
-      if(down||obj.distance>7)continue;
+      footShadow(r,p.x,p.y,down||obj.kind==="rider"?.68:.35,down||obj.kind==="rider"?.63:.31,.38,co,si,f,hz);
+      if(obj.kind==="rider"&&obj.distance<9)for(var leg=0;leg<4;leg++){
+        var hoof=point(obj.bones["hfoot"+leg],(leg%2?1:-1)*.15,leg<2?.47:-.52,0);
+        footShadow(r,p.x+hoof[0]*p.fy+hoof[1]*p.fx,p.y-hoof[0]*p.fx+hoof[1]*p.fy,.17,.19,clamp(.66-2*hoof[2],.1,.66),co,si,f,hz)
+      }
+      if(down||obj.distance>7||obj.kind==="rider")continue;
       if(eveningTrack&&i<6&&fpBudget.level<2)eveningShadow(r,obj,co,si,f,hz,footShadow);
       for(var s=-1;s<=1;s+=2){
         var sole=point(obj.bones["foot"+s],s*.108,.033,0);
@@ -26807,8 +27357,8 @@ var fpFurniture=(function(){
     }
   }
 
-// Roman archer. Rest positions use a common floor, with +Y forward.
-// Iron lames, madder wool, polished brass, a split leather skirt and bow.
+// Roman foot soldier. Rest positions use a common floor, with +Y forward.
+// Iron lames, madder wool, polished brass, a split leather skirt, sword and shield.
 function legionModel(m){
   var fine=m.detail,i,j,k,s,r,a,b,x,y,z;
   var red="#a52620",cinnabar="#db4831",fold="#6e191d",rim="#ffcc72",gold="#cc873f",
@@ -26880,22 +27430,46 @@ function legionModel(m){
     plate(0,.179,1.134,.061,.021,.045,gold);
     plate(0,.195,1.137,.022,.011,.019,rim)
   }
-  // The quiver projects over the draw shoulder.
-  function q(j,r,c){
-    var x=.109-.254*j,z=.755+.496*j;
-    m.beam(x,-.213,z,x-.01,-.213,z+.021,r,c,metal,8)
+  // The long curved shield is slung over the back while the sword is out.
+  var ribs=fine?8:4;
+  for(i=0;i<ribs;i++){
+    var u0=(i/ribs-.5)*1.72,u1=((i+1)/ribs-.5)*1.72;
+    function side(u,z,d){return [(.262+d*.5)*Math.sin(u)/.757,-.335+d*0+(1-Math.cos(u))*.17-d,z]}
+    m.face([side(u0,.665,.02),side(u1,.665,.02),side(u1,1.355,.02),side(u0,1.355,.02)],i%2?red:"#b23127",wool);
+    m.face([side(u1,.665,-.012),side(u0,.665,-.012),side(u0,1.355,-.012),side(u1,1.355,-.012)],boot,"wood");
+    for(j=0;j<2;j++){
+      z=j?1.355:.665;
+      m.face([side(u0,z-.016,.031),side(u1,z-.016,.031),side(u1,z+.016,.031),side(u0,z+.016,.031)],rim,metal);
+      m.face([side(u0,z+(j?.016:-.016),.031),side(u1,z+(j?.016:-.016),.031),side(u1,z+(j?.016:-.016),-.02),side(u0,z+(j?.016:-.016),-.02)],gold,metal)
+    }
   }
-  m.beam(.109,-.213,.755,-.145,-.213,1.251,.061,hide,"post",fine?10:6,.088);
-  if(fine)q(.94,.092,gold);
-  if(fine){q(.049,.069,gold);q(.728,.088,trim)}
-  for(i=0;i<(fine?5:3);i++){
-    x=-.19+i*(fine?.023:.046);y=-.216+.037*Math.cos(i*2.43);
-    z=1.39+(i%3)*.043;
-    var dx=-.082+(i-2)*.016;
-    m.beam(x,y,1.202,x+dx,y,z,.0075,"#d9a164","wood",4);
-    m.face([[x+dx,y,z],[x+dx-.021,y,z-.009],[x+dx+.008,y,z-.085],[x+dx+.046,y,z-.089]],
-      i%2?cinnabar:"#fff3d5",wool);
-    if(fine)m.face([[x+dx,y-.009,z],[x+dx,y+.014,z],[x+dx+.046,y+.014,z-.091],[x+dx+.046,y-.011,z-.089]],i%2?red:"#e8dbc1",wool)
+  for(s=-1;s<=1;s+=2)m.beam(s*.262,-.279,.66,s*.262,-.279,1.36,.012,rim,metal,5);
+  oval(0,-.372,1.01,.071,.04,.082,rim,metal,fine?9:6,4);
+  if(fine)for(s=-1;s<=1;s+=2){
+    m.beam(0,-.364,1.01+s*.08,0,-.36,1.01+s*.27,.011,gold,metal,5);
+    m.beam(s*.06,-.36,1.01,s*.19,-.325,1.01,.011,gold,metal,5);
+    m.beam(s*.05,-.36,1.01+.07,s*.13,-.345,1.01+.18,.008,gold,metal,4);
+    m.beam(s*.05,-.36,1.01-.07,s*.13,-.345,1.01-.18,.008,gold,metal,4)
+  }
+  m.beam(-.14,.158,1.15,.15,.165,.9,.021,trim,"post",5,.012);
+
+  m.part("hips");
+  // Empty sheath below the sword arm.
+  m.beam(.2,.02,.76,.222,-.1,.4,.036,hide,"post",fine?7:5,.022);
+  if(fine){m.beam(.2,.02,.76,.202,.008,.725,.043,rim,metal,7,.028);m.beam(.22,-.088,.436,.222,-.1,.4,.041,rim,metal,7,.026)}
+
+  m.part("sword");
+  m.cyl(0,0,0,.019,.13,"#dcc7a0",null,fine?7:5);
+  oval(0,0,-.082,.036,.036,.033,gold,metal,fine?8:5,3);
+  plate(0,0,.073,.082,.044,.026,gold);
+  for(s=-1;s<=1;s+=2){
+    // Waisted blade: two bevels each side, meeting in a bright ridge.
+    var edge=[[.086,.036],[.2,.029],[.34,.036],[.47,.032],[.585,0]];
+    for(i=0;i<edge.length-1;i++){
+      a=edge[i];b=edge[i+1];
+      m.face([[0,s*.01,a[0]],[a[1],0,a[0]],[b[1],0,b[0]],[0,i===3?0:s*.01,b[0]]],bright,metal);
+      m.face([[0,s*.01,a[0]],[-a[1],0,a[0]],[-b[1],0,b[0]],[0,i===3?0:s*.01,b[0]]],s>0?steel:bright,metal)
+    }
   }
 
   m.part("head");
@@ -27129,14 +27703,15 @@ function neighborModel(kind,m){
     guide:   ["#d18e60","#472920","#2b7e82","#e3bc78","#994931"],
     trader:  ["#ab6544","#2c1f23","#6f465b","#c3793b","#ffda79"],
     shepherd:["#b87c59","#8b7865","#edcea0","#7e4832","#d59f52"],
-    child:   ["#dc9058","#4f2c1c","#e69339","#4b795c","#ffecb2"]
+    child:   ["#dc9058","#4f2c1c","#e69339","#4b795c","#ffecb2"],
+    informer:["#b9764e","#2a1d20","#6b4a76","#43294f","#d8a94c"]
   }[kind];
   if(!colors)return false;
   var skin=colors[0],hair=colors[1],cloth=colors[2],wrap=colors[3],trim=colors[4],
       linen="#ffedcb",hide="#653823",saddle="#9b5731",sole="#392729",gold="#eab35a",ink="#29181b";
   var near=m.detail,n=near?10:6,k=near?8:5;
   var veil=kind==="widow"||kind==="healer",small=kind==="child",woman=veil||kind==="guide",
-      beard=!woman&&!small,rolled=kind==="trader"||kind==="shepherd",mail=kind==="guard";
+      beard=!woman&&!small,hooded=kind==="informer",rolled=kind==="trader"||kind==="shepherd",mail=kind==="guard";
   var s,i,x,z,y,a,b,mid;
   // Each ring can move independently along Y so cheeks, a jawline, and the
   // back of a hood can follow the silhouette without flat facing cards.
@@ -27186,6 +27761,13 @@ function neighborModel(kind,m){
         m.cyl(0,0,z,.166+.011*i,.045,i%2?"#84604d":"#664537","metal",10)
       }
     }
+  }
+  if(hooded){
+    // A short cape to the elbows and a fat little purse on the belt.
+    shape(0,[[.79,.236,.15,-.052,trim],[.815,.24,.153,-.052,wrap],[1.05,.246,.142,-.036,wrap],[1.17,.232,.12,-.02,wrap],[1.236,.105,.09,-.02]],n,"cloth");
+    m.ball(-.172,.09,.7,.06,.052,.07,"#b9812f","cloth",near?8:5,near?4:3);
+    m.cyl(-.172,.09,.768,.03,.022,hide,"cloth",k);
+    if(near)for(i=0;i<3;i++)m.cyl(-.19+.018*i,.135,.69+.018*(i%2),.013,.006,gold,"metal",6)
   }
   if(veil){
     shape(0,[[.872,.157,.073,-.081,trim],[.895,.163,.082,-.083,wrap],
@@ -27296,11 +27878,19 @@ function neighborModel(kind,m){
       m.beam(.113*s,.049,1.336,.093*s,.075,1.256,.028,hair,"",6,.036)
     }
   }
-  var hood=veil?wrap:rolled?linen:hair;
+  var hood=veil||hooded?wrap:rolled?linen:hair;
   shape(0,[[1.253,.11,.059,-.08,hood],[1.391,.155,.128,-.037,hood],
     [1.462,.158,.157,-.013,hood],[1.518,.127,.138,-.012,hood],[1.554,.055,.063,-.018]],n,"cloth");
   m.cyl(0,-.018,1.551,.06,.026,hood,"cloth",k,.023);
-  if(veil){
+  if(hooded){
+    for(s=-1;s<=1;s+=2){
+      m.beam(s*.128,.07,1.455,s*.158,.03,1.21,.05,hood,"cloth",k,.066);
+      if(near)m.beam(s*.108,.108,1.462,s*.14,.09,1.2,.009,trim,"cloth",5,.012)
+    }
+    m.beam(-.128,.1,1.462,.128,.1,1.462,.05,hood,"cloth",k);
+    m.beam(0,-.05,1.53,0,-.15,1.58,.07,hood,"cloth",k,.012);
+    if(near)m.beam(-.108,.152,1.462,.108,.152,1.462,.011,trim,"cloth",6)
+  }else if(veil){
     for(s=-1;s<=1;s+=2){
       m.beam(s*.122,.054,1.443,s*.16,.043,1.192,.045,hood,"cloth",k,.059);
       if(near)m.beam(s*.108,.093,1.456,s*.137,.103,1.18,.009,trim,"cloth",5,.012)
@@ -28119,7 +28709,7 @@ function playerSupport(id,m){
     var pixels=r.main.data,depth=r.fDepth;
     for(var i=0;i<r.people.length;i++){
       var obj=r.people[i];
-      if(!obj.enemy||obj.kind==="archer"||obj.actor.dead)continue;
+      if(!obj.enemy||roman(obj.actor)||obj.kind==="informer"||obj.actor.dead)continue;
       var p=obj.pose,b=obj.bones.head;
       for(var s=-1;s<=1;s+=2){
         var pt=point(b,.043*s,.125,1.392);
@@ -29356,6 +29946,161 @@ function wildStone(id,m){
     m.box(0,-.405,1.566,.04,.014,.032,"#e6b35a","metal");
     m.part("helm");
     m.lathe(0,-.026,[[1.955,.159,"#c9884d","metal"],[1.991,.154,"#776053","metal"],[2.085,.116,"#987957","metal"],[2.139,0]],9,1.08)
+  }
+  /* 로마 기병. A bay horse with a dark mane, a red saddle cloth and brass on
+     the harness. Its parts are named h…, so the soldier in the saddle can use
+     the bones of any other soldier. */
+  function warHorse(o){
+    var m=Object.create(o),fine=o.detail,n=fine?11:7;
+    m.part=function(name){o.part("h"+name)};
+    var bay="#8a4a2b",light="#a8603a",deep="#643420",dark="#2a1c1a",sock="#e9dcc4",cloth="#b2322a",
+        trim="#f0b54c",hide="#4b2a1c",nose="#4a2c25";
+    function oval(x,y,z,a,b,c,col,mat){m.ball(x,y,z,a,b,c,col,mat||"cloth",n,fine?6:4)}
+    function link(x,y,z,u,v,w,r,last,col,mat){m.beam(x,y,z,u,v,w,r,col,mat||"cloth",fine?8:5,last)}
+    m.part("");
+    oval(0,-.04,1.16,.262,.66,.272,bay);
+    oval(0,-.5,1.2,.264,.32,.29,bay);
+    oval(0,.42,1.18,.246,.29,.31,bay);
+    oval(0,.02,1.04,.215,.5,.2,light);
+    oval(0,.55,1.05,.17,.17,.2,light);
+    link(0,-.7,1.36,0,-.3,1.43,.05,.075,deep);
+    m.part("tail");
+    link(0,-.79,1.3,0,-.97,1.12,.06,.075,dark);
+    link(0,-.97,1.13,0,-1.02,.72,.078,.03,dark);
+    m.part("neck");
+    link(0,.5,1.24,0,.86,1.78,.24,.135,bay);
+    link(0,.62,1.08,0,.93,1.64,.14,.1,light);
+    // A cropped upright mane along the crest.
+    for(var i=0;i<(fine?8:4);i++){
+      var k=i/(fine?7:3);
+      link(0,.3+.42*k,1.42+.47*k,0,.2+.43*k,1.54+.49*k,.05,.026,i%2?dark:"#3a2521")
+    }
+    m.part("face");
+    oval(0,.87,1.83,.13,.165,.165,bay);
+    link(0,.9,1.84,0,1.24,1.5,.142,.09,bay);
+    link(0,.88,1.72,0,1.16,1.44,.11,.075,light);
+    oval(0,1.24,1.475,.095,.105,.092,nose);
+    link(0,.955,1.92,0,1.27,1.585,.038,.024,sock);
+    link(0,.9,1.99,0,1,1.86,.05,.018,dark);
+    for(var s=-1;s<=1;s+=2){
+      m.ball(s*.121,.955,1.83,.024,.034,.033,"#17100f","",7,4);
+      m.ball(s*.137,.97,1.842,.009,.011,.011,"#fff3d8","",5,3);
+      oval(s*.054,1.315,1.505,.02,.022,.018,"#170f0e");
+      m.beam(s*.066,.82,1.96,s*.088,.83,2.12,.042,deep,"cloth",fine?6:4,.008);
+      // Headstall with a bronze boss at the cheek.
+      link(s*.118,.8,1.92,s*.132,.94,1.7,.014,.014,hide,"post");
+      link(s*.132,.94,1.7,s*.09,1.17,1.56,.014,.014,hide,"post");
+      m.ball(s*.139,.95,1.7,.015,.032,.032,trim,"metal",7,3)
+    }
+    link(-.1,1.17,1.56,.1,1.17,1.56,.016,.016,hide,"post");
+    for(i=0;i<4;i++){
+      var front=i<2?1:-1,x=(i%2?1:-1)*.15,y=front*(front>0?.47:.52),b=y+front*.1;
+      m.part("top"+i);
+      oval(x,y,1.02,.108,front>0?.16:.2,front>0?.23:.27,bay);
+      link(x,y,1,x,b,.52,front>0?.1:.115,.058,bay);
+      m.part("low"+i);
+      oval(x,b,.52,.06,.068,.07,deep);
+      link(x,b,.53,x,y,.13,.054,.038,dark);
+      link(x,y,.24,x,y,.09,.045,.05,i===1||i===2?sock:dark);
+      m.part("foot"+i);
+      m.lathe(x,y+.02,[[0,0,"#171211"],[0,.07,"#171211"],[.05,.064,"#2c211f"],[.12,.045,i===1||i===2?sock:dark],[.125,0]],7,1.3)
+    }
+    // Red cloth with a gold hem on both flanks, girth, breast strap, saddle.
+    m.part("");
+    oval(0,-.06,1.33,.262,.34,.125,cloth);
+    for(s=-1;s<=1;s+=2){
+      m.face([[s*.2,-.4,1.4],[s*.2,.28,1.4],[s*.3,.28,1.06],[s*.3,-.4,1.06]],cloth,"cloth");
+      m.face([[s*.3,-.4,1.06],[s*.3,.28,1.06],[s*.306,.28,1.005],[s*.306,-.4,1.005]],trim,"metal");
+      m.face([[s*.303,-.4,1.062],[s*.303,-.36,1.062],[s*.21,-.36,1.4],[s*.21,-.4,1.4]],trim,"metal");
+      m.face([[s*.303,.24,1.062],[s*.303,.28,1.062],[s*.21,.28,1.4],[s*.21,.24,1.4]],trim,"metal");
+      link(s*.17,.62,1.27,s*.255,.3,1.24,.024,.024,hide,"post");
+      if(fine)for(i=0;i<3;i++)m.ball(s*(.19+.027*i),.56-.1*i,1.265-.012*i,.02,.026,.034,trim,"metal",6,3)
+    }
+    oval(0,-.06,1.42,.17,.25,.07,hide);
+    link(-.13,-.27,1.47,.13,-.27,1.47,.055,.055,hide,"post");
+    link(-.1,.17,1.46,.1,.17,1.46,.045,.045,hide,"post");
+    for(s=-1;s<=1;s+=2){m.part("rein"+s);m.cyl(0,0,.5,.011,1,hide,"",5)}
+    m.part("");
+  }
+  function horsePose(phase,gait,hand,rear){
+    var step=Math.sin(phase)*gait,beat=Math.cos(phase*2)*gait,bob=.05*beat-.02*gait;
+    var body=pivot(0,-.3,1.1,[0,-.3,1.1+bob],.05*step+.34*rear,0,0),pose={h:body};
+    pose.hneck=compose(body,pivot(0,.5,1.24,[0,.5,1.24],-.13*gait+.07*beat+.1*rear,0,0));
+    pose.hface=compose(pose.hneck,pivot(0,.86,1.8,[0,.86,1.8],.06*beat-.24*rear,0,.05*step));
+    pose.htail=compose(body,pivot(0,-.79,1.3,[0,-.79,1.3],-.5*gait+.05*beat,.12*step,0));
+    for(var s=-1;s<=1;s+=2)
+      pose["hrein"+s]=tether(point(pose.hface,s*.1,1.17,1.55),hand||point(body,s*.08,.2,1.52));
+    for(var i=0;i<4;i++){
+      var front=i<2?1:-1,x=(i%2?1:-1)*.15,y=front*(front>0?.47:.52);
+      // At speed the two front and the two hind legs nearly swing together.
+      var turn=phase+(front>0?0:Math.PI*.8)+(i%2?.55:-.1);
+      var root=point(body,x,y,1),reach=.42*Math.sin(turn)*gait+(front>0?.3*rear:0);
+      var lift=Math.max(0,Math.cos(turn))*.3*gait+(front>0?.42*rear:0);
+      var dy=y+reach-root[1],down=root[2]-.09-lift;
+      var upper=Math.hypot(.48,.1),lower=Math.hypot(.43,.1),d=Math.min(hyp(dy,down),upper+lower-.002);
+      var bend=Math.acos(clamp((upper*upper+d*d-lower*lower)/(2*upper*d),-1,1));
+      var joint=Math.atan2(dy,down)+bend*front;
+      var knee=[x,root[1]+upper*Math.sin(joint),root[2]-upper*Math.cos(joint)];
+      var foot=[x,root[1]+dy,root[2]-down],shin=Math.atan2(foot[1]-knee[1],knee[2]-foot[2]);
+      pose["htop"+i]=pivot(x,y,1,root,joint-front*Math.atan2(.1,.48),0,0);
+      pose["hlow"+i]=pivot(x,y+front*.1,.52,knee,shin+front*Math.atan2(.1,.43),0,0);
+      pose["hfoot"+i]=pivot(x,y,.09,foot,.7*lift*(front>0?-1:1),0,0)
+    }
+    return pose
+  }
+  // Somebody out cold on another one's back. The hips rest above the belt, the
+  // knees come forward past the waist, tied hands hang over a shoulder.
+  function backRig(obj){
+    var g=obj.gait||{clock:0,phase:0,walk:0},sway=Math.sin(Math.PI*(obj.step||0))*.035*(obj.walk||0);
+    var b={},seat=[sway*.5,-.255,.93+Math.abs(sway)*.6];
+    b.hips=pivot(0,0,.72,seat,-.2,sway,0);
+    b.body=pivot(0,0,.72,seat,-.3,sway,.04);
+    b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.5,.34+sway,.45);
+    for(var s=-1;s<=1;s+=2){
+      var x=s*.108,hip=point(b.hips,x+s*.05,0,.73);
+      b["thigh"+s]=pivot(x,0,.72,hip,1.18,-s*.42,0);
+      b["shin"+s]=pivot(x,0,.395,point(b["thigh"+s],x,0,.395),-.12+sway*s,-s*.04,0);
+      b["foot"+s]=pivot(x,0,.085,point(b["shin"+s],x,0,.085),-.5,0,-s*.1);
+      x=s*.215;
+      b["arm"+s]=pivot(x,0,1.145,point(b.body,x,0,1.145),1.32,s*.18,0);
+      b["fore"+s]=pivot(x,0,.865,point(b["arm"+s],x,0,.865),.62+sway,s*.42,0);
+      b["hand"+s]=pivot(x,0,.61,point(b["fore"+s],x,0,.61),.35,0,0)
+    }
+    return b
+  }
+  // The soldier in the saddle: knees round the flanks, left hand at the reins,
+  // the sword arm free to come down on either side.
+  function riderRig(obj){
+    var e=obj.actor,g=obj.gait,still=fpAir.still||!!(stillView&&stillView.matches);
+    var gait=clamp(g.walk*(.5+.5*clamp((e.vel||0)/4,0,1)),0,1),phase=Math.PI*g.phase;
+    var winding=obj.enemy&&e.wind>0?clamp(1-e.wind/(e.windMax||1),0,1):0;
+    var recovery=obj.enemy&&e.at>0?clamp(e.at/.30,0,1):0;
+    var extend=smoothUnit((winding-.72)/.28),ready=smoothUnit(winding/.76)*(1-extend);
+    var reach=Math.max(extend,smoothUnit(recovery*1.24)),cutting=recovery>0?1-recovery:0;
+    var rear=e.stun>0?.6:.55*ready,relax=still?0:Math.sin(g.clock*2.1+g.seed);
+    var b=horsePose(phase,gait,null,rear),seat=point(b.h,0,-.07,1.53),lean=.05*gait+.02*relax;
+    b.hips=pivot(0,0,.72,seat,.1*rear,0,0);
+    b.body=pivot(0,0,.72,seat,-(.1+.22*gait+.3*reach-.16*ready)+lean,0,.4*ready-.5*reach);
+    b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.08*gait+.12*reach,0,g.head+.2*reach-.2*ready);
+    for(var s=-1;s<=1;s+=2){
+      var x=s*.108,hip=point(b.hips,x+s*.03,-.01,.74);
+      b["thigh"+s]=pivot(x,0,.72,hip,1.02+.05*relax,-s*.46,0);
+      var knee=point(b["thigh"+s],x,0,.395);
+      b["shin"+s]=pivot(x,0,.395,knee,-.2-.14*gait,s*.06,0);
+      b["foot"+s]=pivot(x,0,.085,point(b["shin"+s],x,0,.085),.22,0,-s*.12);
+      x=s*.215;
+      var up=s>0?.3+1.75*ready-.3*reach:.62+.04*relax,low=s>0?1.15+1.25*ready-.55*reach:1.62;
+      var out=s>0?.2+.5*ready+.1*reach:.1;
+      b["arm"+s]=pivot(x,0,1.145,point(b.body,x,0,1.145),up,-s*out,s>0?-.2*reach:0);
+      b["fore"+s]=pivot(x,0,.865,point(b["arm"+s],x,0,.865),low,-s*out*.4,s>0?0:.42);
+      b["hand"+s]=pivot(x,0,.61,point(b["fore"+s],x,0,.61),low,-s*.08,0)
+    }
+    b.sword=pivot(0,0,0,point(b.hand1,.215,0,.585),-.75*(1-Math.max(ready,reach))+.6*ready-(1.7+.7*cutting)*reach,.3-.2*reach,.1+.5*cutting*reach);
+    var grip=point(b["hand-1"],-.215,0,.55);
+    for(s=-1;s<=1;s+=2)b["hrein"+s]=tether(point(b.hface,s*.1,1.17,1.55),grip);
+    if(watchTorch.on(e))b.lantern=pivot(0,0,.19,point(b.hips,-.24,.1,.7),0,0,0);
+    if(e.free)for(var name in b)if(name[0]!=="h"||/^(hips|head|hand)/.test(name))delete b[name];
+    return b
   }
   function packPose(a,still,driver){
     var hurt=a.hp<55,t=still?0:TM,walk=!!(a.riding&&a.mv>.07&&!still);
@@ -30815,8 +31560,11 @@ function findMesh(id,m){
         if(kind==="string"||kind==="cord"){
           api.cyl(0,0,.5,kind==="cord"?.0046:.0021,1,kind==="cord"?"#a76637":"#f2dfb5","",5)
         }else if(!playerGear(kind,api)&&!playerSupport(kind,api))palmMesh(kind,api)
-      }else if(kind==="archer"){legionModel(api);bowGear(api);if(lit)watchTorch.bronze(api)}
-      else if(ET[kind])fiendModel(kind,api);
+      }else if(kind==="legion"||kind==="rider"){
+        if(kind==="rider")warHorse(api);
+        legionModel(api);if(lit)watchTorch.bronze(api)
+      }
+      else if(ET[kind]&&kind!=="informer")fiendModel(kind,api);
       else neighborModel(kind,api)
     }else chestMesh(id,api)||carpentry(id,api)||pottery(id,api)||marketModel(id,api)||
       trailMesh(id,api)||harbourMesh(id,api)||districtMesh(id,api)||lambMesh(id,api)||strayMesh(id,api)||packBeast(id,api)||homesteadMesh(id,api)||taleMesh(id,api)||findMesh(id,api);
@@ -30869,7 +31617,48 @@ function homesteadMesh(id,m){
     })
   }
   if(!stage)return true;
-  if(part[0]==="silo"){
+  if(part[0]==="gaol"){
+    // A slab and a low wall behind, bars all round, a lean-to roof over the
+    // back half. From in front and from above one always sees who is inside.
+    K.box(0,0,0,.96,.94,.06,"#a99682","stone");K.box(0,.01,.06,.86,.82,.012,"#8f7d6b","stone");
+    for(j=0;j<5;j++)for(i=0;i<5;i++){
+      var bx=-.4+.2*i+(j%2?.05:-.05);
+      K.box(clamp(bx,-.375,.375),-.415,.06+.176*j,i===0||i===4?.17:.19,.11,.166,stone[(i*2+j*3)%4],"stone")
+    }
+    if(stage<2)return true;
+    for(i=0;i<4;i++){a=i&1?.43:-.43;s=i&2?.42:-.36;K.box(a,s,.06,.07,.07,i&2?.98:1.12,K.oak,"post")}
+    for(i=0;i<7;i++)if(i!==3)K.rod(-.33+.11*i,.42,.06,-.33+.11*i,.42,1,.017,i%2?K.pale:"#a3703f","post");
+    K.rod(0,.42,.06,0,.42,1,.03,K.deep,"post");
+    for(s=-1;s<=1;s+=2){
+      for(i=0;i<5;i++)K.rod(s*.43,-.24+.13*i,.06,s*.43,-.24+.13*i,1.02,.017,i%2?"#a3703f":K.pale,"post");
+      K.box(s*.43,.03,.5,.045,.8,.045,K.deep,"post")
+    }
+    K.box(0,.42,.5,.86,.045,.045,K.deep,"post");K.box(0,.42,1,.94,.07,.06,K.oak,"post");
+    for(s=-1;s<=1;s+=2)K.box(s*.43,.03,1.02,.06,.86,.05,K.oak,"post");
+    for(i=0;i<3;i++)K.rod(-.43,.12+.1*i,1.045,.43,.12+.1*i,1.045,.015,K.pale,"post");
+    if(stage<3)return true;
+    for(i=0;i<5;i++){
+      // Boards laid from side to side, each lapping over the next.
+      var y0=-.52+.13*i,zr=1.27-.045*i;K.box(0,y0+.055,zr,1.08,.15,.028,i%2?"#b8854f":K.pale)
+    }
+    for(s=-1;s<=1;s+=2)K.box(s*.43,-.33,1.12,.06,.09,.13,K.oak,"post");
+    // The bolt: iron plate, bar and ring on the door side.
+    K.box(.12,.455,.47,.2,.03,.12,K.iron,"metal");K.rod(.0,.475,.53,.25,.475,.53,.018,K.steel,"metal");K.lump(.19,.482,.485,.022,.012,.028,K.brass,"metal");
+    K.box(0,-.05,.072,.74,.6,.02,straw[1],"grass");for(i=0;i<(fine?12:5);i++)K.rod(-.34+.68*hash2(i,5),-.3+.55*hash2(i,9),.092,-.34+.68*hash2(i,11),-.3+.55*hash2(i,13),.098,.009,straw[i%3],"grass");
+    K.bowl(0,.29,.07,.075,.05,K.clay,K.slip,"#5a3a28",.5);if(+part[3])K.lump(0,.29,.125,.055,.05,.03,"#d49a55","");
+    for(i=0;i<n;i++){
+      // Seated on the straw, knees drawn up, the hood fallen forward.
+      var px=n>1?(i?.19:-.19):0,py=-.12+.06*i,cape="#43294f",robe="#6b4a76";
+      K.lump(px,py,.2,.125,.115,.13,robe);m.lathe(px,py-.01,[[.16,.13,"#d8a94c","cloth"],[.18,.132,cape,"cloth"],[.36,.1,cape,"cloth"],[.43,.05,cape,"cloth"],[.44,0]],fine?10:7,.9);
+      for(s=-1;s<=1;s+=2){
+        K.rod(px+s*.05,py+.04,.15,px+s*.062,py+.17,.29,.042,robe,"cloth",.036);K.rod(px+s*.062,py+.17,.29,px+s*.055,py+.19,.1,.03,"#b9764e","",.024);
+        K.lump(px+s*.055,py+.215,.095,.028,.048,.02,"#653823","post");K.rod(px+s*.105,py+.02,.36,px+s*.05,py+.17,.32,.03,robe,"cloth",.024)
+      }
+      K.lump(px,py+.185,.325,.045,.032,.028,"#b9764e","");K.disc(px,py+.185,.31,.04,.014,K.rope,"cloth");
+      K.lump(px,py+.045,.49,.07,.068,.078,"#b9764e","");K.lump(px,py-.005,.515,.09,.085,.095,cape);
+      K.lump(px,py+.095,.455,.048,.035,.04,"#2a1d20","");for(s=-1;s<=1;s+=2)K.lump(px+s*.028,py+.108,.5,.009,.006,.01,"#1c1216","")
+    }
+  }else if(part[0]==="silo"){
     for(i=0;i<4;i++){
       a=i*Math.PI/2+.785;var px=.37*Math.cos(a),py=.37*Math.sin(a);
       K.disc(px,py,0,.09,.05,stone[i],"stone");K.box(px,py,.05,.085,.085,.24,K.oak,"post");K.disc(px,py,.27,.085,.03,stone[(i+1)%4],"stone")
@@ -32138,7 +32927,7 @@ function marketModel(id,m){
     if(t==="table"&&taleEye.top&&taleEye.top[k]&&!inCave())return "bench/~"+taleEye.top[k];
     if(t==="shelf"&&closet(o))return "wardrobe";
     if(t==="jar"&&hash2(o.x,o.y)<.34)return "jug";
-    if(o.cistern||t==="silo"||t==="coop"||t==="site")return homesteadMeshId(o);
+    if(o.cistern||t==="silo"||t==="coop"||t==="gaol"||t==="site")return homesteadMeshId(o);
     if(t==="barrel")return o.basket?"basket":o.w>=1?"barrel":"dry";
     if(t==="stall")return t+Math.floor(hash2(o.x,o.y)*3);
     if(t==="stash")return o.dug?"holy":o.rev?"stash":"";
@@ -32291,8 +33080,8 @@ function marketModel(id,m){
     var keyZ=horizontal*(a.elevation||0),shine=warmth*.26/Math.max(.8,d);
     keyX=keyX*.41+shine*eyeX;keyY=keyY*.41+shine*eyeY;
     keyZ=.161+.21*keyZ;
-    var dark=obj.enemy&&obj.kind!=="archer";
-    var dusk=a.night||0,patrol=dusk&&obj.kind==="archer"&&d<10;
+    var dark=obj.enemy&&!roman(obj.actor)&&obj.kind!=="informer";
+    var dusk=a.night||0,patrol=dusk&&roman(obj.actor)&&d<10;
     if(!dark&&!obj.view&&dusk){
       level=Math.min(1.02,level+.106*dusk*lt);
       if(patrol)level+=dusk*(.055+.063*lt);
@@ -32642,6 +33431,72 @@ function marketModel(id,m){
     r.q.putImageData(r.img,0,0);r.key=key;
     return r.canvas
   }
+  /* A mounted soldier in the quarter view: the same mesh on a small canvas.
+     Sixteen bearings and a dozen steps of the gallop, kept while they are seen. */
+  var riderFrames=new Map(),riderPaint=null;
+  function isoPaint(mesh,bones,img){
+    var w=img.width,h=img.height;
+    if(!riderPaint){
+      var depth=new Float32Array(w*h),data=new ImageData(w,h);
+      riderPaint={depth:depth,data:data,triangle:isoTriangles(w,h,depth,data.data)}
+    }
+    skin({mesh:mesh,bones:bones});
+    riderPaint.depth.fill(-1e5);riderPaint.data.data.fill(0);
+    for(var v of mesh.v){
+      if(v.inactive)continue;
+      var pt=v.iso||(v.iso=[0,0,0]);
+      pt[0]=w*.5+68*(v.x-v.y);pt[1]=236+34*(v.x+v.y)-83*v.z;pt[2]=v.x+v.y+.819*v.z
+    }
+    for(var face of mesh.faces){
+      if(face.p[0].inactive)continue;
+      var facing=face.nx+face.ny+.819*face.nz;
+      if(face.one&&facing<=0)continue;
+      var shade=.68+.48*Math.max(0,(facing>0?1:-1)*(.88*face.nz+.55*face.ny-.31*face.nx)),p=face.p,c=face.col;
+      for(var i=2;i<p.length;i++)riderPaint.triangle(p[0].iso,p[i-1].iso,p[i].iso,shade*(c&255),shade*(c>>8&255),shade*(c>>16&255))
+    }
+    img.getContext("2d").putImageData(riderPaint.data,0,0)
+  }
+  function isoRider(e,ghost){
+    var w=272,h=304,g=gaitFor(e),fine=!OPT.low;
+    var turn=((Math.round((e.wind>0&&Number.isFinite(e.aim)?e.aim:e.fa||0)*16/6.2832)%16)+16)%16;
+    var act=e.stun>0?"s":e.wind>0?"w"+Math.round(4*(1-e.wind/(e.windMax||1))):e.at>0?"a"+Math.round(3*e.at/.3):"";
+    var walk=g.walk>.12?Math.round(3*clamp((e.vel||0)/4,.34,1)):0,step=walk?actorCycle(Math.PI*g.phase,12):0;
+    var key=[turn,act,walk,step,watchTorch.on(e),!!e.free].join(":"),img=riderFrames.get(key);
+    if(img){riderFrames.delete(key);riderFrames.set(key,img);}
+    else{
+      if(riderFrames.size>=(fine?56:28)){var old=riderFrames.keys().next().value;img=riderFrames.get(old);riderFrames.delete(old)}
+      else{img=document.createElement("canvas");img.width=w;img.height=h}
+      var pose={vel:walk*4/3,wind:act[0]==="w"?(1-act[1]/4)||.02:0,windMax:1,at:act[0]==="a"?.3*act[1]/3:0,stun:act==="s"?1:0,free:e.free,watch:e.watch,t:"rider"};
+      var mesh=model("@rider",false,watchTorch.on(e)),bones=riderRig({actor:pose,enemy:true,gait:{walk:walk?1:0,phase:2*step/12,clock:0,seed:0,head:0}});
+      var yaw=pivot(0,0,0,[0,0,0],0,0,turn*6.2832/16-Math.PI*.5);
+      for(var name in bones)bones[name]=compose(yaw,bones[name]);
+      isoPaint(mesh,bones,img);riderFrames.set(key,img)
+    }
+    var heading=turn*6.2832/16+Math.PI*.25;
+    if(!ghost){
+      cx.save();cx.rotate(Math.atan2(.5*Math.sin(heading),Math.cos(heading)));
+      ell(0,0,(17+6*Math.abs(Math.cos(heading)))*Z,6.6*Z,"#160f1566");cx.restore()
+    }
+    cx.save();
+    if(ghost)cx.filter="brightness(0)";
+    else if(e.fl>0)cx.filter="brightness("+(1+Math.min(.9,e.fl*6)).toFixed(2)+")";
+    cx.drawImage(img,-34*Z,-59*Z,68*Z,76*Z);cx.restore();
+    return true
+  }
+  // The same small canvas once more, for somebody on another one's back.
+  var backFrames=new Map();
+  function isoBack(g){
+    var w=272,h=304,turn=((Math.round((g.angle||0)*16/6.2832)%16)+16)%16,step=g.walk>.12?1+actorCycle(Math.PI*g.phase,6):0;
+    var key=turn+":"+step,img=backFrames.get(key);
+    if(!img){
+      if(backFrames.size>48)backFrames.delete(backFrames.keys().next().value);
+      img=document.createElement("canvas");img.width=w;img.height=h;
+      var pose=backRig({step:step?(step-1)/3:0,walk:step?1:0}),yaw=pivot(0,0,0,[0,0,0],0,0,turn*6.2832/16-Math.PI*.5);
+      for(var name in pose)pose[name]=compose(yaw,pose[name]);
+      isoPaint(model("@informer",false,false),pose,img);backFrames.set(key,img)
+    }
+    cx.drawImage(img,-34*Z,-59*Z,68*Z,76*Z)
+  }
   function isoMount(p){
     if(!p)return;
     var x=sx(p.x,p.y),y=sy(p.x,p.y);
@@ -32740,7 +33595,7 @@ function marketModel(id,m){
       glint(.036,.025,"#ff130b");glint(.018,.012,"#ff8970")
     }
   }
-  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoProp:isoProp,isoThing:isoThing,thingPreview:thingPreview,thingArt:thingArt,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
+  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoRider:isoRider,isoBack:isoBack,isoProp:isoProp,isoThing:isoThing,thingPreview:thingPreview,thingArt:thingArt,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
 })();
 
 /* First person. All heights and distances are world tiles. The depth buffer is
@@ -34207,21 +35062,12 @@ var fpCombat=(function(){
     return {x:x-u*17*s,y:y-v*17*s}
   }
   function warning(e){
-    var shot=e.nocking,c=e.contact;
-    if(e.dead||!(e.wind>0)||e.scare>0||e.stun>0||e.fall>0||!(shot||c))return;
-    var risk,urgent,word;
-    if(shot){
-      var locked=e.lineX!=null,x=locked?e.lineX:e.x,y=locked?e.lineY:e.y;
-      var u=Math.cos(e.aim),v=Math.sin(e.aim),dist=volleyLength(x,y,u,v,e.reach);
-      risk=volleyContact(x,y,u,v,dist,P,volleyRadius)!==Infinity;
-      urgent=locked;word=locked?"옆으로":"조준 중"
-    }else{
-      risk=!e.quarry&&contactHits(c,e);urgent=e.wind<.2;
-      word=e.quarry?"주민 공격":c.grab?"붙잡기":"밀쳐내기"
-    }
+    var c=e.contact;
+    if(e.dead||!(e.wind>0)||e.scare>0||e.stun>0||e.fall>0||!c)return;
+    var risk=!e.quarry&&contactHits(c,e),urgent=e.wind<.2;
+    var word=e.quarry?"주민 공격":c.grab?"붙잡기":roman(e)?"칼 막기":"밀쳐내기";
     var angle=angD(Math.atan2(e.y-fpY,e.x-fpX),fpAngle);
-    if(shot&&urgent&&Math.abs(Math.sin(angle))>.72)word="피하기";
-    var mark=fpProject(e.x,e.y,(shot?1.78:1.67)*actorScale(e.t));
+    var mark=fpProject(e.x,e.y,1.67*actorScale(e.t));
     var col=risk?urgent?"#ff8059":"#ffd180":"#9dd8c6";
     var tx,ty;
     if(open(mark)){
@@ -34245,14 +35091,11 @@ var fpCombat=(function(){
     cx.lineWidth=1.45;cx.beginPath();
     if(!risk){
       cx.moveTo(-4,0);cx.lineTo(-1,3);cx.lineTo(4,-3)
-    }else if(shot){
-      cx.moveTo(-4,4);cx.lineTo(4,-4);cx.lineTo(0,-4);cx.moveTo(4,-4);cx.lineTo(4,0);
-      cx.moveTo(-4,-3);cx.quadraticCurveTo(3,-3,3,4)
     }else{
       cx.moveTo(0,-4.4);cx.lineTo(0,.8);cx.lineWidth=2.3;cx.moveTo(0,4.1);cx.lineTo(0,4.2)
     }
     cx.stroke();cx.restore();
-    // One text cue, even if several arrows or hands are telegraphed together.
+    // One text cue, even if several blades or hands are telegraphed together.
     if(!risk)return;
     return {x:tx,y:ty,word:word,col:col,time:e.wind}
   }
@@ -34291,13 +35134,13 @@ var fpCombat=(function(){
     var flying=f.k==="pj",stone=f.am==="stone",speed=flying?hyp(f.vx,f.vy):1;
     if(!speed)return;
     var u=flying?f.vx/speed:f.dx,v=flying?f.vy/speed:f.dy;
-    var high=f.roman?1.07:fpEye-.09,arc=stone?.12*Math.sin(Math.PI*f.t/f.max):0;
+    var high=fpEye-.09,arc=stone?.12*Math.sin(Math.PI*f.t/f.max):0;
     var head=fpProject(f.x,f.y,high+arc);
     if(!open(head)||head.y<0||head.y>CH)return;
     var l=stone?.21:.56,z=clamp(head.scale*.016,1.1*s,5*s);
-    var tail=fpProject(f.x-u*l,f.y-v*l,high+arc-(f.roman?0:.07));
+    var tail=fpProject(f.x-u*l,f.y-v*l,high+arc-.07);
     if(!flying)cx.globalAlpha=clamp(2-2*f.t/f.max,0,1);
-    var x=head.x,y=head.y,col=f.roman?"#ffa06e":stone?"#eeddb5":"#ffedba";
+    var x=head.x,y=head.y,col=stone?"#eeddb5":"#ffedba";
     if(open(tail)){
       var dx=tail.x-x,dy=tail.y-y,len=hyp(dx,dy);
       if(len>1){

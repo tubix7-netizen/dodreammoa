@@ -955,6 +955,18 @@ body.svon nav{display:none}
 #sv .camp-meters span+span em{background:var(--brass)}
 #sv .camp-controls{display:flex;flex-wrap:wrap;gap:6px}
 #sv .camp-controls button{font-size:12px;font-weight:600;padding:7px 9px;min-height:32px;border-radius:4px;color:#f3e9d3;background:#2a3a3c;border:1px solid var(--rule)}
+#sv .order-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:8px;margin:8px 0}
+#sv .order-row button{display:grid;justify-items:center;align-content:start;gap:3px;padding:12px 8px;border:1px solid var(--rule);border-radius:7px;background:#233334;color:#f3e9d3;text-align:center;word-break:keep-all}
+#sv .order-row svg{width:30px;height:30px;fill:none;stroke:#e9c98c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#sv .order-row b{font-size:13.5px}
+#sv .order-row small{font-size:11.5px;line-height:1.4;color:#b9c8c2}
+#sv .order-row button:disabled{opacity:.55}
+#sv .order-row .on,#sv .order-row .on:disabled{opacity:1;border-color:#e9c98c;background:#3d3524}
+#sv .order-row button:hover:not(:disabled){border-color:#edc48088}
+#sv .camp-copy .order-row button{padding:7px 5px}
+#sv .camp-copy .order-row svg{width:22px;height:22px}
+#sv .camp-copy .order-row b{font-size:12px}
+#sv .camp-copy .order-row small{display:none}
 #sv .camp-controls .gold{background:var(--brass);color:#231b10}
 #sv .camp-controls button:disabled{opacity:.5}
 #sv .camp-controls button:hover:not(:disabled),#sv .camp-name:hover{border-color:#edc48088}

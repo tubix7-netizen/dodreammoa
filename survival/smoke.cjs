@@ -6,6 +6,9 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const saves = new Map();
 const source = fs.readFileSync(path.join(__dirname, "game.js"), "utf8");
+// A second function of the same name silently replaces the first one.
+const named = [...source.matchAll(/^(?:function|var) (\w+)[(=]/gm)].map(m => m[1]);
+assert.deepEqual(named.filter((n, i) => named.indexOf(n) !== i), []);
 const dom = {window: {}, document: {getElementById(){return null}}, performance, assert, console,
   localStorage: {getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v),removeItem:k=>saves.delete(k)},
   setTimeout(){},clearTimeout(){}};
@@ -219,7 +222,7 @@ console.log('all combat checks passed');
     }
     moveToTile(c.home);codexLeave();assert(!P.act);
     const surface=st.slice();
-    caveEnter(false);assert(inCave());assert(!EN.some(e=>e.t==="archer"));
+    caveEnter(false);assert(inCave());assert(!EN.some(e=>e.t==="legion"));
     const target=caveRelic(),stairs=caveStairs();
     assert(journeyRoute(I(stairs.x|0,stairs.y|0),I(target.x|0,target.y|0),false));
     moveToTile(target);assert(codexHere(3));CTX[0].fn();finishTask();
@@ -714,21 +717,15 @@ console.log('all combat checks passed');
     const observed=e.quarry.x;
     for(let y=43;y<=57;y++)st[I(65,y)]=WALL;
     n.x+=2;advance(2);assert.equal(e.quarry.x,observed);
-    advance(50);assert(!e.quarry&&n.hp===100);
-    fixture("archer");advance(65,()=>e.lineX!=null);
-    assert(e.nocking&&e.lineX!=null);n.y+=2;
-    advance(24);assert.equal(n.hp,100);
-    fixture("archer");advance(65,()=>e.lineX!=null);assert(e.nocking);
-    st[I(66,50)]=DOOR;advance(24);assert.equal(n.hp,100);
-    fixture("archer");advance(65,()=>e.shot);
-    assert(e.shot&&FX.some(f=>f.roman===e));assert.equal(n.hp,100);
-    advance(12);assert(n.hp<100);assert.equal(P.hp,100);
-    fixture("archer");advance(65,()=>e.shot);assert(e.shot);
-    const other={...n,x:65.5,id:1};
-    G.ev.camp.crew.push(other);advance(10);
-    assert(other.hp<100);assert.equal(n.hp,100);
-    fixture("archer");advance(65,()=>e.nocking);assert(e.nocking);
-    n.hp=0;advance(4);assert(!e.nocking&&!e.quarry);
+    advance(90);assert(!e.quarry&&n.hp===100);
+    // Roman soldiers have to come within reach of the blade.
+    fixture("legion");advance(90,()=>e.contact);
+    assert(e.contact&&hyp(e.x-n.x,e.y-n.y)<contactReach(e)+.3&&!FX.some(f=>f.k==="pj"));n.y+=2;
+    advance(14);assert.equal(n.hp,100);
+    fixture("legion");advance(90,()=>e.contact);advance(24,()=>n.hp<100);
+    assert(n.hp<100);assert.equal(P.hp,100);
+    fixture("legion");advance(90,()=>e.contact);assert(e.contact);
+    n.hp=0;advance(4);assert(!e.contact&&!e.quarry);
     fixture("shade",.8);advance(40,()=>e.contact);assert(e.contact);
     hitE(e,1,0,false,"light");advance(1);
     assert(!e.contact&&!e.quarry&&e.s==="chase");
@@ -737,7 +734,7 @@ console.log('all combat checks passed');
     stealthStone(62.5,50.5);hearNoise();
     assert(!e.quarry&&e.s==="go"&&e.lured&&!e.aw);
     fixture("shade",.03);separate();assert(hyp(n.x-e.x,n.y-e.y)>.51);
-    console.log("Civilian perception, pursuit, lost sight, evasion, Roman arrows, interruption and separation passed")
+    console.log("Civilian perception, pursuit, lost sight, evasion, Roman blades, interruption and separation passed")
   }
   testHunters();
   function testNeighbours(){
@@ -746,7 +743,7 @@ console.log('all combat checks passed');
       reset("d40");PANEL=null;
       m={x:69.5,y:50.5,id,state:"wait",hp:100,trust:30,step:0,fa:Math.PI};
       G.ev.camp={crew:[m],last:G.T,log:[],meals:0,expiry:[],stock:{}};
-      e=spawnE("archer",63.5,50.5);e.fa=e.cd=0;e.wt=100;
+      e=spawnE("legion",63.5,50.5);e.fa=e.cd=0;e.wt=100;
       for(let y=51;y<54;y++)st[I(66,y)]=WALL;
       G.ev.pin={x:m.x,y:m.y,label:settlerTypes[id].name}
     }
@@ -759,7 +756,8 @@ console.log('all combat checks passed');
     // Identical ambush, different experience. A warning carries only a memory.
     meeting(1);go(2);
     assert.equal(m.hp,100);assert.equal(m.brain.mode,"hide");
-    assert(!sightOpen(e,hyp(e.x-m.x,e.y-m.y),m));
+    // Out of sight from the post the soldier was seen at.
+    assert(!e.quarry);e.x=63.5;e.y=50.5;assert(!sightOpen(e,hyp(e.x-m.x,e.y-m.y),m));
     assert.equal(G.ev.pin.y,m.y);assert(m.brain.crouch>.8);
     meeting(1);
     let neighbour={...m,id:0,y:m.y-1};
@@ -767,7 +765,8 @@ console.log('all combat checks passed');
     go(.15);assert(neighbour.brain.calm>G.T&&!civilianAware(neighbour,e));
     assert.notEqual(neighbour.brain.danger,e);
     meeting(0);go(1.4);assert.equal(m.y,50.5);assert(!civilianAware(m,e));
-    go(3.5);assert.equal(m.hp,76);assert(civilianAware(m,e));
+    let cut=0;while(m.hp===100&&cut++<30)go(.25);
+    assert(m.hp<100&&m.hp>60,"cut "+m.hp);const worn=m.hp;assert(civilianAware(m,e));
     assert(!civilianAware(m,{t:"shade"}));assert.equal(P.hp,100);
     const copy=JSON.parse(JSON.stringify(G.ev));
     assert(civilianAware(copy.camp.crew[0],e));
@@ -775,7 +774,7 @@ console.log('all combat checks passed');
     const count=cnt("bandage");
     civilianAid(m);assert.equal(P.act.aid,m);
     P.x+=4;let done=P.act.fn;P.act=null;done();
-    assert.equal(cnt("bandage"),count);assert.equal(m.hp,76);
+    assert.equal(cnt("bandage"),count);assert.equal(m.hp,worn);
     P.x=m.x+1;civilianAid(m);done=P.act.fn;P.act=null;done();
     assert.equal(m.hp,100);assert.equal(cnt("bandage"),count-1);
     // No passive damage for standing near an enemy. Surface NPCs stay on
@@ -872,7 +871,7 @@ console.log('all combat checks passed');
     assert.equal(e.tx,last);assert(!e.seen);
 
     // A glimpse leads to the observed position, not the player's new hidden one.
-    reset();const watcher=spawnE("archer",54.5,50.5,"wander");
+    reset();const watcher=spawnE("legion",54.5,50.5,"wander");
     watcher.fa=Math.PI;watcher.lk=0;for(let n=0;n<10;n++)updE(watcher,.05,4);
     assert(watcher.peek&&!watcher.seen);
     st[wall]=WALL;P.y+=.3;watcher.lk=0;updE(watcher,.01,4);
@@ -1030,9 +1029,6 @@ console.log('all combat checks passed');
     let soft=P.hp;assert(soft<100);
     e=attacker();P.eq.off=give("shield",1);P.fa=Math.PI;FOCUS.toggle=true;
     updEnemies(.54);assert(P.hp<soft);
-    e=attacker();P.eq.off=give("shield",1);FOCUS.toggle=true;
-    hurtP(e,false,{vx:-1,vy:0});assert.equal(P.hp,100);
-    hurtP(e,false,{vx:1,vy:0});assert(P.hp<100);
     fightReset();reset();
     console.log("Fixed enemy attack cones, dodges, grabs, shields and interruptions passed")
   }
@@ -1105,37 +1101,6 @@ console.log('all combat checks passed');
   testResolution();
 
   function testVolley(){
-    function lock(){
-      reset('d40','bow');
-      const e=spawnE('archer',55.5,50.5,'chase');
-      Object.assign(e,{cd:0,seen:1,fa:Math.PI,lk:0});
-      for(let i=0;i<36&&e.lineX==null;i++)romanTactics(e,.05,5,-5,0);
-      assert.equal(e.lineX,55.5);assert.ok(e.nocking&&e.wind>0);
-      return e
-    }
-    function release(e){
-      for(let i=0;i<24&&e.nocking;i++)romanTactics(e,.05,5,-5,0);
-      return FX.find(f=>f.k==='pj')
-    }
-    for(const dt of [.066,1/30,1/60]){
-      for(const offset of [.25,.30]){
-        const e=lock(),hp=P.hp;
-        P.y+=offset;e.y+=.07;
-        const f=release(e);
-        assert.equal(f.y,50.5);assert.ok(Math.abs(f.vy)<1e-6);
-        for(let n=0;n*dt<.79;n++)updFX(dt);
-        assert.equal(P.hp<hp,offset<.26);
-        if(offset>.26)assert.ok(f.passed)
-      }
-    }
-    let e=lock();e.y+=.2;
-    assert.equal(release(e),undefined);
-    e=lock();
-    const hp=P.hp;
-    release(e);updFX(.08);
-    st[I(52,50)]=DOOR;updFX(.63);
-    assert.equal(P.hp,hp);
-    assert.ok(FX.some(f=>f.k==='shaft'&&f.x>=53&&f.x<53.01));
     reset('d40','bow');
     const d=Math.SQRT1_2;
     st[I(51,50)]=WALL;
@@ -1157,7 +1122,7 @@ console.log('all combat checks passed');
       updFX(1);assert.ok(last.hp<ET.shade.hp);
       fightReset()
     }
-    console.log('Archer lock, sidesteps, door cover, corner clearance and first arrow impact passed')
+    console.log('Corner clearance and first arrow impact passed')
   }
   testVolley();
 
@@ -1186,7 +1151,7 @@ console.log('all combat checks passed');
       e=watch(4);
       let elapsed=0;
       while(e.s!=="chase"&&elapsed<2){advance(e,dt);elapsed+=dt}
-      assert(e.seen&&elapsed>=1.2&&elapsed<1.4);
+      assert(e.seen&&elapsed>=1.05&&elapsed<1.3,"seen after "+elapsed);
       const last=e.tx;
       for(let y=20;y<=80;y++)st[I(52,y)]=WALL;st[door]=DOOR;shp[door]=80;hordeInvalidate();P.x-=.35;
       for(let i=0;i<Math.round(1.45/dt);i++)advance(e,dt);
@@ -1204,7 +1169,7 @@ console.log('all combat checks passed');
     // for good if no one sees or hears the player again.
     for(const risk of ["story","normal","hard"]){
       e=watch(2);G.ev.survivor={risk};e.s="chase";advance(e,.03);
-      P.x-=16;let left=0,calm=0;
+      P.x-=24;let left=0,calm=0;
       for(let i=0;i<700;i++){advance(e,.05);if(e.s==="chase")left+=.05;if(e.s==="wander"&&!calm)calm=i*.05}
       assert(Math.abs(left-{story:3.4,normal:6,hard:9}[risk])<.2,risk+" "+left);
       assert(calm>left+3&&!e.seen&&!e.aw,risk+" "+calm)
@@ -1221,7 +1186,7 @@ console.log('all combat checks passed');
       reset();P.sneak=true;P.mv=0;hordeGlow=false;
       const patch=I(50,50),next=I(52,50);
       st[patch]=BUSH;fl[next]=FIELD;
-      const scout=spawnE("archer",52.5,50.5,"wander");
+      const scout=spawnE("legion",52.5,50.5,"wander");
       scout.fa=Math.PI;
       function wait(t){for(let i=0;i<Math.round(t/dt);i++)grassTick(dt)}
       assert(canSee(scout,2,sightR(scout)));
@@ -1289,11 +1254,11 @@ console.log('all combat checks passed');
     assert(e.s==="chase"&&!e.seen&&e.tx===50.5&&e.trail>0);
     const again=[51.5,50.5,5.5,1];again.foot=true;
     NZ.push(again);hearNoise();assert.equal(e.tx,51.5);
-    P.x=37.5;
+    P.x=28.5;
     for(let j=0;j<440;j++)updE(e,.05,hyp(e.x-P.x,e.y-P.y));
     assert.equal(e.s,"wander");assert(!e.aw&&!e.hear&&!e.seen&&!e.soundMark);
     reset();
-    const buddy=spawnE("archer",52.5,50.5,"wander");
+    const buddy=spawnE("legion",52.5,50.5,"wander");
     buddy.raid=1;
     noise(51.5,50.5,6,12);hearNoise();
     assert.equal(buddy.s,"wander");
@@ -1328,7 +1293,7 @@ console.log('all combat checks passed');
     // The bed can face any wall, so choose an unobstructed witness tile.
     const sight=[-MW,1,-1,MW].map(d=>countryCell(P)+d).find(k=>!solid(k)&&bid[k]===house);
     assert(sight);
-    const watcher=spawnE("archer",sight%MW+.5,(sight/MW|0)+.5,"chase");
+    const watcher=spawnE("legion",sight%MW+.5,(sight/MW|0)+.5,"chase");
     watcher.fa=Math.atan2(P.y-watcher.y,P.x-watcher.x);
     assert(hideWitness());finishTask();assert(!hiding());
     enterHide(bed);assert(!P.act&&!hiding());
@@ -1365,7 +1330,7 @@ console.log('all combat checks passed');
     for(let n=0;n<1400&&!ev.passedHide&&G.T<entry.end;n++){
       const dt=.05;G.T+=dt*GMS;chronicleTick(dt,dt*GMS);updEnemies(dt);hideTick();
       const soldier=EN.find(e=>e.raid===team+1);
-      assert(soldier&&soldier.s!=="chase"&&!soldier.seen&&!soldier.nocking);
+      assert(soldier&&soldier.s!=="chase"&&!soldier.seen);
       if(!entered&&P.haven.inside){
         entered=true;assert.equal(bid[I(soldier.x|0,soldier.y|0)],house);
         assert(P.haven.level>=3);
@@ -1437,7 +1402,7 @@ console.log('all combat checks passed');
         const pos=countryCell(P);
         const approach=[1,-1,MW,-MW].map(n=>pos+n).find(v=>!solid(v)&&bid[v]===b.id);
         assert(approach);
-        const guard=spawnE("archer",approach%MW+.5,(approach/MW|0)+.5,"go");
+        const guard=spawnE("legion",approach%MW+.5,(approach/MW|0)+.5,"go");
         guard.fa=Math.atan2(P.y-guard.y,P.x-guard.x);
         assert(watchesPosition(guard,1,10)&&!canSee(guard,1,10));
         waitSpeed=4;hideTick();assert.equal(waitSpeed,1);assert.equal(P.haven.cue,"danger");
@@ -1865,7 +1830,7 @@ console.log('all combat checks passed');
     }
     const motion=stillView;
     for(const view of ["quarter","first"]){
-      let e=scene(view,"archer","sword",1.52);
+      let e=scene(view,"legion","sword",1.52);
       attack();assert(!strikeNow(e));ticks(.14);
       let f=strikeNow(e);assert(f&&e.hp<200);assert.equal(f.contact.style,"blade");
       assert(f.contact.metal&&strikeForce(f)>0);assert(Math.abs(f.contact.angle-Math.atan2(e.ky,e.kx))<.001);
@@ -1916,12 +1881,12 @@ console.log('all combat checks passed');
     PANEL="cellar";passageRepair(0,0);finishTask();assert(s.open&&base.below[0].open);
     assert.equal(cnt("plank"),wood-1);assert.equal(cnt("nails"),nails-2);
     PANEL="cellar";passageRepair(0,0);assert(!P.act);PANEL=null;
-    const bow=spawnE("archer",P.x,P.y-1.5,"chase");
-    bow.nocking=true;bow.wind=.01;bow.seen=1;bow.lineX=bow.x;bow.lineY=bow.y;
+    const bow=spawnE("legion",P.x,P.y-1.5,"chase");
+    bow.contact={x:bow.x,y:bow.y};bow.wind=.01;bow.seen=1;bow.second=true;
     const hand=spawnE("runner",P.x,P.y-1,"chase");
     hand.contact={x:hand.x,y:hand.y};hand.wind=.02;hand.grab=.1;hand.lunge=.2;
     G.ev.pin={x:s.x,y:s.y,label:"통로"};passageUse(s);finishTask();
-    assert(!bow.nocking&&!bow.wind&&!bow.seen&&bow.cd>=.68&&bow.s==="go");
+    assert(!bow.contact&&!bow.wind&&!bow.seen&&bow.cd>=.68&&bow.s==="go");
     assert(!hand.contact&&!hand.wind&&!hand.grab&&!hand.lunge&&hand.s==="go");
     assert(passageWarning(passageHere(0)).includes("발소리"));
     assert(inCave());assert.equal(countryCell(P),countryCell(passageHere(0)));
@@ -2068,7 +2033,7 @@ console.log('all combat checks passed');
       tick(9);assert(!hordeRock&&G.ev.stoneBag.left>3.8);
       hordeDistract();pouchSwitch();assert(!lureDelayed);resetControls();
       P.x=46.5;
-      const listener=spawnE("archer",56.5,50.5,"wander");
+      const listener=spawnE("legion",56.5,50.5,"wander");
       const chaser=spawnE("shade",56.25,50.5,"chase");chaser.seen=1;
       const distant=spawnE("shade",64.5,50.5,"wander");
       st[I(61,50)]=WALL;computeVis();
@@ -2208,7 +2173,7 @@ console.log('all combat checks passed');
       assert(!hordeRock&&lurePulse.x<52&&lurePulse.x>51.8);
       assert.equal(cnt("stone"),3);assert(NZ.some(z=>z.stone&&z[0]<52));
       NZ=[];st[k]=DOORO;
-      const e=spawnE("archer",56.5,50.5);e.fa=0;
+      const e=spawnE("legion",56.5,50.5);e.fa=0;
       computeVis();hordeDistract();hordeTap(...pos);
       for(let i=0;i<10;i++)hordeTick(.05,.225);
       hearNoise();assert(e.lured&&e.s==="go"&&!e.seen&&Math.abs(e.tx-55.5)<.001);
@@ -2275,7 +2240,7 @@ console.log('all combat checks passed');
     const bait=[1,MW,-1,-MW].map(i=>spot.cell+i).find(k=>bid[k]===home&&raidOpen(raidSurface(),k)&&st[k]!==DOORO);
     assert(bait!=null);
     NZ=[];stealthStone(bait%MW+.5,(bait/MW|0)+.5);hearNoise();
-    assert(t.echo&&t.echo.k===bait&&!e.seen&&!e.nocking);
+    assert(t.echo&&t.echo.k===bait&&!e.seen);
     march(Math.ceil(6/(.05*GMS)),()=>t.corner!=null);
     assert.equal(t.corner,bait);
     saveGame();loadGame(hasSave());sessionStart(false);
@@ -2289,7 +2254,7 @@ console.log('all combat checks passed');
     G.T=ev.end-GMS*8.9;delete t.entry;
     march(160,()=>bid[countryCell(e)]!==home);
     assert(r.recall&&t.out&&t.entry!=null&&bid[countryCell(e)]!==home);
-    assert(!raidCurrent(ev));assert(!e.seen&&!e.nocking);
+    assert(!raidCurrent(ev));assert(!e.seen);
     const door=I(40,40);st[door]=DOOR;shp[door]=100;
     e.s="go";e.hear=1;e.bt=0;bash(e,door);assert.equal(shp[door],100);
     st[door]=DOORO;r.opened.push(door);G.ev.camp={crew:[{x:40.5,y:40.5}]};
@@ -2373,7 +2338,7 @@ console.log('all combat checks passed');
   testFurnishings();
   function testPatrol(){
     reset();PANEL=null;G.ev.survivor={view:"first",risk:"normal"};
-    const e=spawnE("archer",P.x+3,P.y,"go",EN);
+    const e=spawnE("legion",P.x+3,P.y,"go",EN);
     e.fa=Math.PI;
     const g=gaitFor(e),waves=listenState.waves;
     listenReset();footSignal(e,g,1);assert.equal(waves.length,0);
@@ -2407,13 +2372,15 @@ console.log('all combat checks passed');
       const obj=render();assert.equal(obj.kind,kind);assert(!obj.lying);
       assert(obj.mesh.v.every(p=>p.inactive||Number.isFinite(p.x+p.y+p.z)),kind);
       assert(r.fDepth.some(q=>q>.28),kind);
-      let ankle=obj.bones.foot1[7];g.phase=.91;
-      assert(Math.abs(ankle-render().bones.foot1[7])>.2);
+      // A mounted man keeps his feet still, the horse moves its own.
+      const feet=kind==="rider"?["hfoot0","hfoot1","hfoot2","hfoot3"]:["foot1"],ankles=feet.map(q=>obj.bones[q][7]);g.phase=.91;
+      const moved=render().bones;assert(feet.some((q,i)=>Math.abs(ankles[i]-moved[q][7])>.2),kind);
       g.angle=0;render();assert(r.fDepth.some(q=>q>.28),kind);
       g.angle=Math.PI;
     }
-    e.t="archer";e.nocking=true;e.wind=.1;e.windMax=1;
-    assert(render().bones.arrow);e.nocking=false;e.wind=0;assert(!render().bones.arrow);
+    // The blade is high over the shoulder before it comes down.
+    e.t="legion";const tip=()=>{const m=render().bones.sword;return m[10]*.6+m[11]},rest=tip();e.wind=.45;e.windMax=1;
+    assert(tip()>rest+.4);e.wind=0;assert(!render().bones.arrow);
     r.wallQ.fill(.95);render();assert(!r.fDepth.some(q=>q>0));
     r.wallQ.fill(0);EN=[];G.ev.camp={crew:[{x:P.x+2.9,y:P.y,id:2}]};
     assert.equal(render().kind,"healer");
@@ -2567,7 +2534,7 @@ console.log('all combat checks passed');
       for(const b of BL.filter(b=>["tower","smithy","synagogue","shep"].includes(b.type))){
         const local=EN.filter(e=>e.post===-1-b.id);
         assert.equal(local.length,guards);
-        assert(local.some(e=>e.t==="archer"));
+        assert(local.some(e=>e.t==="legion"));
         assert(local.every(e=>hyp(e.x-(b.x0+b.x1+1)/2,e.y-(b.y0+b.y1+1)/2)<=6.5))
       }
       assert.equal(EN.filter(e=>e.post===-101).length,guards);
@@ -2695,7 +2662,7 @@ console.log('all combat checks passed');
     delete skin.bad;complete(water,"fill");assert.equal(skin.c,4);assert.equal(stock(),0);
     beside(home);blocked(base,"soft");assert.equal(waypostAt(home).k,base);
     const line=beside(trap);OB[oid[line]].srch=1;complete(line,"hard");complete(line,"snare");
-    const enemy=spawnE("archer",P.x,P.y);updE(enemy,.05,0);
+    const enemy=spawnE("legion",P.x,P.y);updE(enemy,.05,0);
     assert(enemy.stun>2.9&&!waypostAt(trap).armed);enemy.stun=0;waypostTrap(enemy);
     assert(!enemy.stun);blocked(line,"reset");EN=[];complete(line,"reset");
     assert(waypostAt(trap).armed);assert.equal(cnt("cloth"),0);

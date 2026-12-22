@@ -1,5 +1,5 @@
 """Build Acts - Pilgrims and Pursuers sprite sheets in Blender 4.3.
-Run with blender -b -t 3 -P actors.py -- output-directory [pilgrim|tunic|cloak|archer|shade|runner|brute|whisper|town|gear|tools|scene]
+Run with blender -b -t 3 -P actors.py -- output-directory [pilgrim|tunic|cloak|legion|informer|shade|runner|brute|whisper|town|gear|tools|scene]
 See actors.sh for the transfer into the browser build.
 """
 import bpy, sys, os, math, json
@@ -7,7 +7,7 @@ from math import sin, cos, sqrt, pi, radians
 from mathutils import Vector, Matrix
 args=sys.argv[sys.argv.index('--')+1:]
 out=args[0]; os.makedirs(out,exist_ok=True)
-names=args[1:] or ['pilgrim','tunic','cloak','archer','shade','runner','brute','whisper','town','gear','tools']
+names=args[1:] or ['pilgrim','tunic','cloak','legion','informer','shade','runner','brute','whisper','town','gear','tools']
 test='test' in names
 if test: names=['test']
 W,H=168,200
@@ -213,8 +213,8 @@ def robe(m,kind,ph,amount,lean):
         ball(m,bronze,(-.173,.21,.431),(.026,.016,.024))
 def body(m,kind,phase,amount,lean):
     if kind in ('pilgrim','tunic','cloak'):return robe(m,kind,phase,amount,lean)
-    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','archer'); wide=kind=='brute'; w=kind=='whisper'
-    blouse={'shade':'26212B','brute':'392A23','runner':'60251F','whisper':'585963','widow':'455654'}.get(kind,cloth)
+    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','legion','informer'); wide=kind=='brute'; w=kind=='whisper'
+    blouse={'shade':'26212B','brute':'392A23','runner':'60251F','whisper':'585963','widow':'455654','informer':'4A3F52'}.get(kind,cloth)
     hem=-.65 if w or kind=='widow' else -.31 if bad else -.23
     # Pull the robe clear of the feet as the knees bend in cover.
     tuck=max(0,lean-.14) if kind=='widow' else 0
@@ -264,7 +264,7 @@ def body(m,kind,phase,amount,lean):
                 profile(m,'*5D5349',[(.202+.08*j,.262,.195),(.26+.08*j,.27,.198)],10,.84,.03,.003)
             pipe(m,'261915',(-.171,.153,.37),(.127,.184,.102),.042,.032)
     else:
-        sc='545D5A' if kind=='widow' else '69413A'
+        sc='545D5A' if kind=='widow' else '3B3146' if kind=='informer' else '69413A'
         profile(m,sc,[(.397,.244,.16),(.434,.257,.166),(.477,.235,.159),(.537,.138,.114)],20,1,.04,.012)
         ball(m,sc,(0,.014,.511),(.164,.145,.062),ry(.15),16)
         ball(m,hilite,(.012,.038,.528),(.15,.131,.047),ry(-.208),16)
@@ -272,7 +272,7 @@ def body(m,kind,phase,amount,lean):
         block(m,gold,(-.159,.129,.435),(.025,.022,.027),ry(.57))
 
 def leg(m,kind,s,wave,lift,run,crouch,strike,side=None):
-    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','archer')
+    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','legion','informer')
     top=V(s*.099,0,.01)
     end=V(s*(.104+.072*strike),wave+s*.174*strike,.105+lift-m.translation.z)
     # Lateral steps keep the feet on their own side of the centreline.
@@ -283,9 +283,9 @@ def leg(m,kind,s,wave,lift,run,crouch,strike,side=None):
     dv=end-top
     norm=V(0,-dv.z,dv.y).normalized()
     knee=mid+norm*sqrt(max(.0003,.403**2-dv.length_squared*.25))
-    if kind in ('pilgrim','tunic','cloak','archer'):
+    if kind in ('pilgrim','tunic','cloak','legion'):
         # An inner fold covers the raised thigh as each knee advances.
-        lining={'pilgrim':'EAE7DB','tunic':'395169','cloak':'A89569','archer':'84271D'}[kind]
+        lining={'pilgrim':'EAE7DB','tunic':'395169','cloak':'A89569','legion':'84271D'}[kind]
         pipe(m,lining,top,top.lerp(knee,.84),.094,.081)
         pipe(m,skinlight,top.lerp(knee,.84),knee,.074,.069)
         pipe(m,skinlight,knee,end,.067,.049)
@@ -308,8 +308,8 @@ def leg(m,kind,s,wave,lift,run,crouch,strike,side=None):
         pipe(m,'423D36' if bad else calf,knee.lerp(end,i),knee.lerp(end,i+.094),.071-i*.012)
     return end
 def arm(m,kind,s,angle,spread,bend,swivel):
-    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','archer')
-    c=cinder[kind] if bad else {'pilgrim':'F7F5E9','tunic':'426079','cloak':'B7A57B','widow':'465859'}.get(kind,cloth)
+    bad=kind not in ('pilgrim','widow','injured','tunic','cloak','legion','informer')
+    c=cinder[kind] if bad else {'pilgrim':'F7F5E9','tunic':'426079','cloak':'B7A57B','widow':'465859','informer':'574B60'}.get(kind,cloth)
     q=m@T((s*.211,0,.411))@rz(swivel)@ry(-s*spread)@rx(angle)@Matrix.Diagonal((.80,.80,1.064,1))
     profile(q,c,[(-.281,.094,.09),(-.26,.097,.094),(-.07,.105,.101),(.039,.089,.09),(.065,.054,.049),(.073,.023,.026)],14,1,.05)
     profile(q,bronze if kind=='brute' else dusk if bad else 'ECE5D5' if kind=='pilgrim' else linen,[(-.287,.092,.092),(-.277,.113,.111),(-.209,.11,.109),(-.199,.09,.088)],12,1,.036)
@@ -328,8 +328,8 @@ def arm(m,kind,s,angle,spread,bend,swivel):
             horn(hand,[((j-1)*.031,.016,-.026,.019),((j-1)*.054,.036,-.104,.014),((j-1)*.061,.082,-.167+.021*abs(j-1),.002)],['A28A65','C6AC87'])
     else:ball(hand,skinlight,(-s*.037,.046,.014),(.029,.051,.033),n=8)
     return hand.translation
-def sagittarius(m,head,action,ph,t,amount):
-    # Auxiliary archer in iron shoulder plates, short madder tunic and a
+def legionary(m,head,action,ph,t,amount):
+    # Foot soldier in iron shoulder plates, short madder tunic and a
     # bronze-trimmed helmet with neck guard and cheek plates.
     red='932D21'; iron='*66645D'; rim='*BD9A59'; bright='*A3A29C'
     profile(m,red,[(-.301,.294,.228),(-.271,.294,.225),(.069,.211,.169),(.412,.251,.172),(.508,.179,.146)],28,.96,.071,.017)
@@ -350,15 +350,23 @@ def sagittarius(m,head,action,ph,t,amount):
     profile(m,red,[(.428,.26,.18),(.477,.266,.185),(.535,.155,.14)],19,.92,.05,.012)
     ball(m,red,(0,.014,.526),(.16,.15,.063))
     ribbon(m,red,[(-.169,.159,.45,.06,.02),(-.102,.223,.35,.056,.01),(-.18,.21,.251,.04,.01)])
-    # Back quiver and feathered arrows.
-    q=m@T((.01,-.195,.221))@ry(.432)
-    pipe(q,leather,(0,0,-.36),(0,0,.242),.074,.098)
-    for z in (-.331,.118,.212):pipe(q,rim,(0,0,z),(0,0,z+.027),.106)
-    for i in range(6):
-        x=.064*cos(i*1.04); y=.059*sin(i*1.04); h=.39+.052*cos(i*3)
-        pipe(q,'B99461',(x,y,.21),(x*1.38,y,h),.008)
-        ball(q,'E2D7BA' if i%2 else red,(x*1.38,y,h-.013),(.013,.019,.062),ry(x*3))
-    face(head,'archer')
+    # The long curved shield is slung over the back, the empty sheath hangs
+    # on the right hip below the sword arm.
+    q=m@T((0,-.232,.12))
+    for i in range(-4,5):
+        a=i*.21
+        block(q,'8E2A20' if i%2 else 'A3352A',(.262*sin(a)/.75,-.075*cos(a)+.05,0),(.04,.021,.4),rz(a*.8))
+    for z in (-.4,.4):
+        for i in range(-4,5):
+            a=i*.21;ball(q,rim,(.262*sin(a)/.75,-.079*cos(a)+.05,z),(.038,.024,.021))
+    ball(q,rim,(0,-.055,0),(.085,.052,.092))
+    for v in (-1,1):
+        pipe(q,rim,(0,-.052,v*.09),(0,-.052,v*.31),.019,.007)
+        pipe(q,rim,(v*.07,-.05,0),(v*.21,-.022,0),.017,.007)
+    pipe(m,leather,(.243,.05,.03),(.262,-.09,-.29),.043,.034)
+    for t in (.08,.5,.95):
+        p=V(.243,.05,.03).lerp(V(.262,-.09,-.29),t);ball(m,rim,p,(.047,.047,.02))
+    face(head,'legion')
     profile(head,iron,[(.029,.113,.128),(.059,.114,.129),(.124,.088,.101),(.161,.037,.052),(.166,.01,.012)],18,.94)
     profile(head,rim,[(.022,.114,.13),(.034,.125,.139),(.052,.119,.132)],18)
     block(head,iron,(0,-.119,.007),(.132,.061,.032),rx(.28))
@@ -371,21 +379,33 @@ def sagittarius(m,head,action,ph,t,amount):
     for i in range(-6,7):
         a=i*.152
         pipe(head,red if i%2 else 'B53827',(0,.068*sin(a),.157),(0,.187*sin(a),.102+.148*cos(a)),.018,.027)
-    # Bend both elbows in local space. The arrow nock follows the drawing
-    # hand until release, when the string snaps forward and the arms lower.
-    load=action=='draw'; loose=action=='loose'
-    ready=min(1,2.22*t) if load else 1-t*t if loose else .72 if action=='hit' else .43 if action=='wind' else 0
-    pull=max(0,1.56*t-.56) if load else 0
+    # Bend both elbows in local space. The sword is lifted behind the ear,
+    # comes down across the chest and swings out low on the other side.
+    raising=action=='swing'; cutting=action=='cut'
     walking=amount*sin(ph)
-    left=V(-.347,.36+.113*walking,.065+.066*walking).lerp(V(-.09,.715,.557),ready)
-    right=V(.296,.092-.251*walking,-.037+.09*walking*walking)
-    pivot=left+V(.027,-.199-.385*pull,.028)
-    if load:right=right.lerp(pivot,ready)
-    if loose:right=right.lerp(V(.121,-.034,.511),ready)
-    if action=='hit':right=V(.149,.629,.411)
+    rest=V(.303,.165-.18*walking,-.02+.07*walking*walking)
+    high=V(.367,-.06,.705); over=V(.07,.62,.47); low=V(-.235,.43,.1)
+    def ease(x):x=max(0,min(1,x));return x*x*(3-2*x)
+    if raising:right=rest.lerp(high,ease(t*1.18))
+    elif cutting:right=over.lerp(low,ease(t*1.9)) if t<.55 else low.lerp(rest,ease((t-.55)/.45))
+    elif action=='wind':right=high.copy()
+    elif action=='hit':right=over.copy()
+    else:right=rest
+    left=V(-.303,.1+.2*walking,-.04+.08*walking*walking)
+    if raising:left=left.lerp(V(-.16,.37,.3),ease(t*1.3))
+    if cutting:left=V(-.16,.37,.3).lerp(left,ease(t*1.1))
+    # Direction of the blade in every phase.
+    aim={'idle':V(.12,.86,.36),'high':V(.34,.12,.93),'over':V(-.28,.95,.24),'low':V(-.88,.42,-.22)}
+    if raising:way=aim['idle'].lerp(aim['high'],ease(t*1.18))
+    elif cutting:way=aim['over'].lerp(aim['low'],ease(t*1.9)) if t<.55 else aim['low'].lerp(aim['idle'],ease((t-.55)/.45))
+    elif action=='wind':way=aim['high']
+    elif action=='hit':way=aim['over']
+    elif action=='fall':way=aim['idle'].lerp(V(.62,.02,-.78),min(1,t*1.6))
+    else:way=aim['idle']
     for v,end in ((-1,left),(1,right)):
         root=V(v*.227,0,.423)
-        dv=end-root; pole=V(v*.51,-.24,-.77+(.89*ready if v>0 else .11*ready))
+        dv=end-root; pole=V(v*.51,-.24,-.77)
+        if v>0 and (raising or action=='wind'):pole=V(.9,-.35,-.2)
         norm=(pole-dv*pole.dot(dv)/dv.length_squared).normalized()
         elbow=(root+end)*.5+norm*sqrt(max(.003,.365**2-.25*dv.length_squared))
         pipe(m,skin,root,elbow,.089,.067)
@@ -396,31 +416,26 @@ def sagittarius(m,head,action,ph,t,amount):
         pipe(m,skinlight,elbow,end,.075,.043)
         pipe(m,leather,elbow.lerp(end,.236),elbow.lerp(end,.81),.08,.057)
         ball(m,skinlight,end,(.058,.064,.053))
-    # Laminated recurve limbs and horn tips.
-    for v in (-1,1):
-        rest=1-ready
-        points=[(0,0,0,.023),(0,.026,v*.201,.027),(.075*v*rest,-.039-.051*pull,v*.374,.022),(.111*v*rest,-.17-.078*pull,v*(.486-.041*pull),.014),(.129*v*rest,-.151-.085*pull,v*(.543-.054*pull),.009)]
-        horn(m@T(left),points,[leather,'AE733D','D4AC6C','FBDB9A'])
-        tip=left+Vector(points[-1][:3])
-        pipe(m,'D4C9A7',tip,pivot,.006)
-    if load and ready>.76:
-        nose=pivot+V(0,.74,0)
-        pipe(m,'B6905B',pivot,nose,.012)
-        pipe(m,bright,nose,nose+V(0,.082,0),.034,.002)
-        ball(m,'F8E8B8',pivot+V(0,.069,0),(.014,.06,.029))
+    # Short broad sword: bone grip, round pommel, waisted blade with a ridge.
+    q=m@T(right)@way.to_track_quat('Z','Y').to_matrix().to_4x4()
+    pipe(q,'D9C39A',(0,0,-.085),(0,0,.085),.03,.03)
+    ball(q,'B08A52',(0,0,-.118),(.052,.052,.046))
+    block(q,'B08A52',(0,0,.105),(.092,.046,.03))
+    profile(q,'*C9D2D6',[(.12,.062,.018),(.24,.05,.017),(.42,.06,.016),(.55,.055,.013),(.69,.002,.002)],4)
+    profile(q,'*F4F8F8',[(.13,.012,.024),(.5,.012,.021),(.66,.002,.003)],4)
     return [m@right,m@left]
 def pose(kind,action,t):
     bad=kind in ('shade','runner','brute','whisper')
     run=action=='run' or kind=='runner'
-    moving=action in ('walk','run','sneak','side','advance')
-    amount=(1 if run else .58 if action=='walk' else .32) if moving else 0
+    moving=action in ('walk','run','sneak','side','advance','march')
+    amount=(1 if run else .58 if action=='walk' else .44 if action=='march' else .32) if moving else 0
     ph=t*TAU
     act=action in ('use','pray')
     crawl=.159 if action=='sneak' else .194 if act else 0
     stride=(.363 if run else .283 if not bad else .211)*min(1,amount*1.75)
     wave=sin(ph)*stride
     rise=(.23 if run else .138)*min(1,amount*1.75)
-    strike=action in ('cut','chop','push','shoot')
+    strike=action in ('cut','chop','push','shoot') and kind!='legion'
     pelvis=.883-.065*(wave/.36)**2+.024*amount*cos(2*ph)-crawl-.066*strike
     if kind=='whisper':pelvis+=.011*cos(ph)
     lean=.046+.15*amount+1.91*crawl+({'runner':.33,'shade':.24,'whisper':.17,'brute':.18}.get(kind,0))
@@ -472,9 +487,23 @@ def pose(kind,action,t):
     if action=='shelter':
         pelvis=.596;lean=.535;turn=.116;side=.12
         A[1]=(.62,.235,1.93,.32);A[-1]=(.25,.203,1.46,-.26)
+    if action=='point':
+        # One arm thrown out at whoever was found, the other hand at the mouth.
+        lean=.13;turn=-.22;side=.3
+        A[1]=(1.52,.03,.06,.12);A[-1]=(1.02,.1,2.05,-.52)
+    if action in ('tied','march'):
+        # Both wrists bound together in front of the belt, head bowed.
+        lean=.2 if action=='tied' else .24
+        A[1]=(.52,-.12,.86,.62);A[-1]=(.52,-.12,.86,-.62)
     if action=='hurt':
         lean=-.236; roll=.189
         A[1]=(.45,.28,.04,.04);A[-1]=(.68,.37,.37,-.13)
+    if kind=='legion' and action in ('swing','cut'):
+        # Weight on the back foot, then a step into the blow.
+        k=t if action=='swing' else 1-t
+        side=.42*k
+        turn=-.34*t if action=='swing' else (-.34+1.02*min(1,t*2)) if t<.5 else .68*(1-(t-.5)*2)
+        lean=.046-.1*t if action=='swing' else .3*sin(min(1,t*1.4)*pi)+.05
     if action in ('wind','hit'):
         lean=-.14 if action=='wind' else .55
         for s in (-1,1):A[s]=(2.11,.29,.52,.27*s) if action=='wind' else (1.93,.076,.17,.14*s)
@@ -486,16 +515,32 @@ def pose(kind,action,t):
         leg(base,kind,s,wave*s if action!='fall' else .705*t,max(0,cos(ph)*s)*rise if action!='fall' else .04*t,run,crawl,strike,side)
     top=base@rz(turn)@ry(roll)@rx(-lean)
     top=top@Matrix.Diagonal((1.08 if kind=='brute' else .86,.91 if kind=='brute' else .81,1.1,1))
-    if kind!='archer':body(top,kind,ph,amount,lean)
+    if kind!='legion':body(top,kind,ph,amount,lean)
     # Neck and head are independent of the mantle and its width.
     pipe(top,cinder[kind] if bad else skin,(0,0,.498),(0,.043,.636),.083,.071)
     head=top@T((0,.079 if bad else .039,.652))@rx(lean*.64- (.073 if bad else .002))@rz(-turn*.68)
     head=head@Matrix.Diagonal((1.07,1.26,1,1))
-    if kind=='archer':return sagittarius(top,head,action,ph,t,amount)
+    if kind=='legion':return legionary(top,head,action,ph,t,amount)
     if action=='fall' and kind=='runner':head=head@Matrix.Diagonal((.96,.71,.94,1))
     if bad:hood(head,kind)
     else:face(head,kind)
+    if kind=='informer':
+        # A deep hood that shades the eyes, a cape over the shoulders, a purse.
+        plum='3A2F45';edge='6D5A78'
+        profile(head,plum,[(-.135,.118,.092,-.052),(-.06,.112,.112,-.036),(.03,.11,.118,-.024),(.1,.097,.108,-.02),(.155,.058,.074,-.03),(.19,.018,.03,-.062)],20,1,.03,.004)
+        for v in (-1,1):
+            pipe(head,edge,(v*.088,.072,-.1),(v*.092,.088,.04),.02,.02)
+            pipe(head,edge,(v*.092,.088,.04),(v*.03,.1,.125),.02,.019)
+        pipe(head,edge,(-.034,.1,.124),(.034,.1,.124),.019)
+        block(head,'1D1722',(0,.083,.045),(.074,.012,.036))
+        profile(top,plum,[(.17,.33,.235),(.215,.325,.232),(.36,.295,.205),(.48,.225,.165),(.545,.13,.112)],24,1,.05,.03)
+        profile(top,edge,[(.165,.334,.239),(.187,.334,.239)],24,1,.05,.03)
+        ball(top,'8A6A3C',(-.2,.13,-.03),(.066,.056,.074));ball(top,gold,(-.2,.135,.035),(.038,.034,.018))
+        for v in (-1,0,1):ball(top,gold,(-.2+.026*v,.185,-.03+.014*abs(v)),(.014,.01,.014),n=8)
     hands=[arm(top,kind,s,*A[s]) for s in (1,-1)]
+    if action in ('tied','march'):
+        mid=(hands[0]+hands[1])*.5
+        for k in (-1,0,1):pipe(Matrix.Identity(4),'C9A46A',mid+V(-.13,.01,.035+.03*k),mid+V(.13,.01,.035+.03*k),.026)
     return hands+[head.translation,top@V(0,-.24,.25),top@V(0,.164,.229),top@V(0,.17,.088)]
 def light(name,loc,power,tint,softness):
     data=bpy.data.lights.new(name,'SUN')
@@ -512,12 +557,15 @@ def frames(kind):
                 anim(kind,'cut',7)+anim(kind,'chop',6)+anim(kind,'push',3)+anim(kind,'shoot',1)+
                 anim(kind,'use',6,True)+anim(kind,'pray',1)+anim(kind,'hurt',1)+anim(kind,'fall',2)[1:]+
                 anim(kind,'guard',1)+anim(kind,'side',10,True)+anim(kind,'advance',10,True))
+    if kind=='informer':
+        return (anim(kind,'idle',1)+anim(kind,'walk',10,True)+anim(kind,'point',1)+anim(kind,'point',1)+
+                anim(kind,'hurt',1)+anim(kind,'fall',4)[1:]+anim(kind,'run',8,True)+anim(kind,'tied',1)+anim(kind,'march',8,True))
     if kind=='town':
         # Keep the original ten rows in place for legacy draws and rescue events.
         return (anim('widow','idle',1)+anim('widow','walk',8,True)+anim('injured','fall',2)[1:]+
                 anim('widow','watch',1)+anim('widow','hurt',1)+anim('widow','sneak',8,True)+
                 anim('widow','run',8,True)+anim('widow','shelter',1))
-    return (anim(kind,'idle',1)+anim(kind,'walk',10,True)+anim(kind,'wind',1)+anim(kind,'hit',1)+anim(kind,'hurt',1)+anim(kind,'fall',4)[1:]+(anim(kind,'draw',8)+anim(kind,'loose',5) if kind=='archer' else []))
+    return (anim(kind,'idle',1)+anim(kind,'walk',10,True)+anim(kind,'wind',1)+anim(kind,'hit',1)+anim(kind,'hurt',1)+anim(kind,'fall',4)[1:]+(anim(kind,'swing',8)+anim(kind,'cut',5) if kind=='legion' else []))
 
 def gear(i):
     # Wearable overlays fit the same revised head, chest and pack dimensions.
@@ -675,7 +723,7 @@ for name in names:
     if name=='scene':
         # A compact, editable contact sheet; meshes have disconnected components
         # for selecting garments and accessories via Select Linked in Edit Mode.
-        cast=[('pilgrim','idle',0),('widow','idle',0),('archer','draw',1),('shade','walk',.2),
+        cast=[('pilgrim','idle',0),('widow','idle',0),('legion','swing',1),('shade','walk',.2),
               ('runner','walk',.25),('brute','wind',0),('whisper','idle',0)]
         cast=[('cloak','walk',.22)]+cast+[('tunic','guard',0)]
         for i,(role,motion,phase) in enumerate(cast):

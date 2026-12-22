@@ -53,7 +53,7 @@ function tests(){
     nightWatchTick();
     for(let i=0;!active().length&&i<200;i++)frame();
     const [e]=active();
-    assert(e,'no night patrol');assert.equal(e.t,'archer');
+    assert(e,'no night patrol');assert.equal(e.t,'legion');
     assert.equal(e.watch.b,G.home);assert(!visE(e),'patrol appeared in view');
     assert(bid[countryCell(e)]<0&&!hitsSolid(e.x,e.y,ET[e.t].r));
     return e
@@ -72,7 +72,7 @@ function tests(){
       frame();const d=hyp(e.x-x,e.y-y);
       assert(d<.21,'patrol skipped across a wall');
       assert(bid[countryCell(e)]<0&&!hitsSolid(e.x,e.y,ET[e.t].r),'patrol entered a quiet house or hit a wall');
-      assert(hiding()&&!e.seen&&!e.nocking&&e.s!=='chase'&&!e.watch?.clue);
+      assert(hiding()&&!e.seen&&e.s!=='chase'&&!e.watch?.clue);
       nearest=Math.min(nearest,distance(e,first));moved+=d;
       if(j===35){
         const point=e.watch.at;
