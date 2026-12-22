@@ -3274,3 +3274,21 @@ body.svon nav{display:none}
   #sv #svTale{bottom:calc(var(--sb) + 25%);font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){#sv .tale-page p,#sv #svsleep .tale-dream{animation:none}#sv #svTale.on{animation-timing-function:steps(1,end)}}
+
+/* 주인 있는 집: 이웃과의 대화 */
+#sv .host-card .err-heading{align-items:center}
+#sv .host-card .err-heading>div{flex:1;min-width:0}
+#sv .host-hearts{display:flex;gap:3px;flex:none}
+#sv .host-hearts i{display:block;width:17px;height:17px}
+#sv .host-hearts svg{width:100%;height:100%;fill:#3a3631;stroke:#6d6659;stroke-width:1.6}
+#sv .host-hearts i.on svg{fill:#e5746b;stroke:#ffb9a6}
+#sv #svpan .host-choices{flex-direction:column;gap:7px}
+#sv #svpan .host-choices button{flex:none;width:100%;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;min-height:42px;background:#2c3630;border-color:#65796b}
+#sv #svpan .host-choices button+button{background:#2c3630;border-color:#65796b}
+#sv #svpan .host-choices button:last-child:not(:first-child){background:#2b2a26;border-color:#5c574b}
+#sv .host-card.mad{border-color:#a4583f!important;background:linear-gradient(118deg,#33211c,#1c1715)!important}
+#sv .host-card.wary{border-color:#8f7d4c!important}
+#sv .host-card.warm{border-color:#b98a5a!important;background:linear-gradient(118deg,#332a20,#1d1a16)!important}
+#sv .camp-host .host-hearts{margin:2px 0 8px}
+#sv .camp-host .host-hearts i{width:21px;height:21px}
+@media(max-height:430px){#sv #svpan .host-choices{gap:5px}#sv #svpan .host-choices button{padding:6px 11px;min-height:35px}}

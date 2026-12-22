@@ -147,7 +147,8 @@ function tests(){
     assert(!st[spawn]&&!hitsSolid(P.x,P.y,.238)&&bid[spawn]===home.id&&!town(home));
     assert(EN.every(e=>!hitsSolid(e.x,e.y,ET[e.t].r)),"enemy inside an obstacle");
     const foot=flood(spawn,k=>journeyPass(k,false));
-    assert(foot[I(47,47)]&&journeyPath().length,"no path from spawn to town or first quest");
+    assert(!G.ev.journey);const due=G.ev.journeyDay;G.ev.journeyDay=0;journeyStart(false);
+    assert(foot[I(47,47)]&&journeyPath().length,"no path from spawn to town or first quest");G.ev.journeyDay=due;
     const outside=flood(I(47,47),k=>bid[k]<0&&journeyPass(k,false));
     const blocks=BL.filter(town);
     assert.equal(blocks.length,14);

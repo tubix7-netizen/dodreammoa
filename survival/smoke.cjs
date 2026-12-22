@@ -35,10 +35,19 @@ function tests(){
     console.log("Legacy reset, stale tabs, new slots and unrelated game data passed");
   }
   testFreshStart();
+  // The start of earlier versions: everybody waits from the first morning on.
+  // Older saves still look like this.
+  function oldNeighbours(){
+    G.ev.journeyDay=0;delete G.ev.guestDay;journeyStart(true);if(!G.ev.journey){G.ev.journeyDay=0;journeyStart(false)}
+    G.ev.camp=null;settlersStart(false);G.ev.camp.crew.unshift(G.ev.camp.crew.splice(G.seed%3,1)[0]);G.ev.camp.arrivals=G.ev.camp.crew.splice(1);G.ev.camp.nextArrival=11;saveGame()
+  }
   showIntro=toast=say=()=>{};
+  newGame("d40");assert(!G.ev.journey&&!G.ev.camp.crew.length&&G.ev.journeyDay>1,"nobody is met on the first day");
+  const begin=newGame;newGame=(mode,seed)=>{begin(mode,seed);if(G)oldNeighbours()};
   Math.random=mulberry(1219);
   OPT.snd=0;OPT.tipDone=1;
   for(let n=0;n<30;n++){
+    if(!turn(n))continue;
     const mode=['d7','d40','inf'][n%3];
     newGame(mode);
     const sv=hasSave();
@@ -989,7 +998,7 @@ console.log('all combat checks passed');
       return e
     }
     for(const dt of [1/20,1/60,1/120]){
-      for(const type of Object.keys(closeAttacks)){
+      for(const type of Object.keys(closeAttacks).filter(t=>t!=="host")){
         for(const exit of ["stand","step","turn","stun","knock"]){
           let e=attacker(type);
           const c=e.contact;
@@ -2375,7 +2384,7 @@ console.log('all combat checks passed');
       fpFurniture.prepare(r,1,0,66);fpFurniture.draw(r,1,0,66,36);
       return r.people[0]
     }
-    for(const kind of Object.keys(ET)){
+    for(const kind of Object.keys(ET).filter(k=>k!=="host")){
       e.t=kind;g.phase=.05;
       const obj=render();assert.equal(obj.kind,kind);assert(!obj.lying);
       assert(obj.mesh.v.every(p=>p.inactive||Number.isFinite(p.x+p.y+p.z)),kind);
@@ -2717,4 +2726,14 @@ console.log('all combat checks passed');
   console.log("Unarmed shove, equipment, talents, independent slots and quota protection passed");
 
 }
-vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, '('+tests.toString()+')();\n})();'),dom);
+// Without PART everything runs in turn. PART=2/4 leaves out the sections of
+// the other three parts, so that four runs side by side cover all of it.
+const [mine,parts]=(process.env.PART||"1/1").split("/").map(Number);
+let count=0;const clock=process.env.TIMES&&performance;
+dom.turn=n=>n%parts===mine-1;
+dom.section=(name,run)=>{
+  if(count++%parts!==mine-1)return;
+  const t=clock&&clock.now();run();if(clock)console.log("::"+name+" "+Math.round(clock.now()-t))
+};
+const body=tests.toString().replace(/^  (test[A-Z]\w*)\(\);$/gm,'  section("$1",$1);');
+vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, ()=>'('+body+')();\n})();'),dom);

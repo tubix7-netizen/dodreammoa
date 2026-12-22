@@ -44,7 +44,7 @@ function browser(){
     get underground(){return inCave()},
     get equipped(){return P.eq.main?.id},
     save:saveGame,die,slotRead,
-    equip(){P.eq.main=give('staff');P.awake=147;P.hun=54;G.ev.camp.crew[0].trust=68;G.T+=45},
+    equip(){P.eq.main=give('staff');P.awake=147;P.hun=54;G.ev.camp.arrivals[0].trust=68;G.T+=45},
     descend(){caveEnter(false);assert(inCave());saveGame()},
     finish(){survivalFinal('mission','아비야');assert(!codexState().result);G.T=(sailDay()-1)*DAYMIN+T0;survivalFinal('mission','아비야')}
   }
@@ -58,7 +58,7 @@ function tab(){
 function snapshot(){return [1,2,3].map(n=>disk.get(key(n)))}
 function full(n){
   const s=JSON.parse(disk.get(key(n)));
-  assert(s.v===1&&s.seed&&s.g.ev.camp.crew.length&&Array.isArray(s.p.inv));
+  assert(s.v===1&&s.seed&&s.g.ev.camp.arrivals.length&&Array.isArray(s.p.inv));
   assert((s.st.length===200*196||s.g.ev.land===2&&s.st.length===276*256)&&s.ob.length&&s.en.length&&s.seen.length);
   return s
 }
@@ -77,7 +77,7 @@ a.press('saveSlots');assert.equal((a.html.match(/data-a="slotLoad"/g)||[]).lengt
 for(const n of [1,2,3]){
   a.resume(n);assert.equal(a.seed,810+n);assert.equal(a.equipped,'staff');
   assert.equal(a.player.awake,147);assert.equal(a.player.hun,54);
-  assert.equal(a.world.ev.camp.crew[0].trust,68);assert.equal(a.world.T,525);
+  assert.equal(a.world.ev.camp.arrivals[0].trust,68);assert.equal(a.world.T,525);
   assert.equal(a.error,undefined);a=tab()
 }
 assert.deepEqual(snapshot(),original);

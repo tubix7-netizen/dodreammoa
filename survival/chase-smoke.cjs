@@ -73,10 +73,28 @@ function tests(){
   // A thrown stone still draws a hunter away who cannot see the player.
   reset();e=foe(6);e.seen=0;e.lost=1;stealthStone(P.x+6,P.y+5);hearNoise();assert(e.s==='go'&&e.lured);
 
+  // A house is no way out. Whoever sees the player run inside breaks the door,
+  // comes in and searches as long as the player stays there.
+  const house=(risk,locked)=>{
+    reset(risk);const b={id:0,x0:44,y0:46,x1:54,y1:54,type:'house',prot:0,sty:0};BL=[b];
+    for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){const k=I(x,y),edge=x===b.x0||x===b.x1||y===b.y0||y===b.y1;bid[k]=0;st[k]=edge?WALL:0}
+    for(const [x,y] of [[54,50],[44,50]]){const k=I(x,y);st[k]=DOOR;shp[k]=locked?400:30}
+    hordeInvalidate();P.x=46.5;P.y=52.5;P.guardT=1e4;P.hp=1e4;const h=foe(0);h.x=58.5;h.y=50.5;h.tx=54.9;h.ty=50.5;h.seen=1;h.lost=0;return h
+  };
+  const live=(h,t,f)=>{for(let i=0;i<Math.round(t/.05);i++){G.T+=0;updE(h,.05,hyp(h.x-P.x,h.y-P.y));NZ.length=0;P.hp=1e4;P.guardT=1e4;f&&f(i*.05)}};
+  for(const risk of ['story','normal','hard']){let h=house(risk,true);live(h,30);assert(h.s==='chase'&&h.den===0,risk+' waits at a locked door '+h.s);}
+  let h=house('normal',false),inside=0;live(h,30,()=>{if(bid[I(h.x|0,h.y|0)]===0&&st[I(h.x|0,h.y|0)]===0)inside++});assert(h.s==='chase'&&inside>100&&!(shp[I(54,50)]>0),'breaks in '+inside);
+  // In a cupboard they pass by in the end, and outside a quiet one gets away.
+  h=house('normal',true);live(h,3);P.haven={cell:I(46,52),kind:'shelf',entered:G.T};live(h,8);assert.equal(h.s,'chase','searches the rooms first');live(h,14);assert.notEqual(h.s,'chase','gives up on a cupboard');P.haven=null;
+  h=house('normal',true);live(h,3);P.x=30.5;P.y=70.5;P.sneak=true;live(h,stealthMemory()+3);assert.notEqual(h.s,'chase','the back door is a way out');
+  // Nobody who did not see or hear the door knows about it.
+  h=house('normal',true);h.x=80.5;h.y=50.5;h.tx=80;h.ty=50.5;h.seen=0;h.lost=3;live(h,stealthMemory()+2);assert.notEqual(h.s,'chase');
+
   // The sign at the top: how long they stay down, and that steps are heard.
   let html='';setHtml=(id,h)=>{html=h};$s=()=>({dataset:{}});
   reset();e=foe(2);e.fall=e.faint=9;pursuitHud();assert(/쓰러졌어요/.test(html)&&/달아나세요 · 9초/.test(html));
   e.fall=0;e.seen=0;e.trail=1;pursuitHud();assert(/발소리를 따라와요/.test(html));
-  console.log('knock-outs, cries, footsteps and searches passed')
+  e.den=0;pursuitHud();assert(/집을 에워쌌어요/.test(html));e.den=-1;
+  console.log('knock-outs, cries, footsteps, searches and houses passed')
 }
 vm.runInNewContext(source.replace(/\}\)\(\);\s*$/,'('+tests.toString()+')();\n})();'),shell);

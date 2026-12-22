@@ -252,7 +252,8 @@ brute:{n:"거인 악귀",hp:310,spd:.6,nspd:.85,dmg:18,bash:16,r:.42,sz:1.45,eye
 whisper:{n:"속삭이는 악령",hp:104,spd:.8,nspd:1.05,dmg:4,bash:2,r:.3,sz:1.05,eye:"178,140,255",fear:5},
 legion:{n:"로마 병사",hp:92,spd:.95,nspd:.88,dmg:13,bash:4,r:.29,sz:1,eye:"237,158,92"},
 rider:{n:"로마 기병",hp:120,spd:1.35,nspd:1.2,dmg:16,bash:0,r:.42,sz:1.3,eye:"237,158,92"},
-informer:{n:"앞잡이",hp:46,spd:1.05,nspd:.95,dmg:0,bash:0,r:.28,sz:1,eye:"190,150,220"}
+informer:{n:"앞잡이",hp:46,spd:1.05,nspd:.95,dmg:0,bash:0,r:.28,sz:1,eye:"190,150,220"},
+host:{n:"화난 이웃",hp:70,spd:1.2,nspd:1.2,dmg:8,bash:0,r:.27,sz:1,eye:"255,190,120"}
 };
 
 /* ---------- 가구 · 시설 ---------- */
@@ -1498,7 +1499,7 @@ function saveGame(){if(lesson||!G||G.over&&!G.ev.fallen)return;try{
   var o={v:1,seed:G.seed,mode:G.mode,T:G.T,g:{recK:G.recK||0,stats:G.stats,ev:world.ev,eid:G.eid,lh:G.lh,home:G.home,wx:G.wx,fires:G.fires||[],wplan:G.wplan||null,alarm:G.alarm||null},bu:BL.filter(function(b){return b.burnt}).map(function(b){return b.id}),p:p,st:stc.join(""),sh:sh,bh:bh,lk:lk,seen:packBits(seen),
     ob:OB.map(function(o){var q={};for(var f in o){if(f==="inv")q.inv=packI(o.inv);else q[f]=o[f]}return q}),
     gi:GI.map(function(g){return[Math.round(g.x*100)/100,Math.round(g.y*100)/100,packI([g.it])[0],g.fg||0]}),
-    en:EN.filter(function(e){return e.hp>0&&!e.dead}).map(function(e){return foeNote(e,[e.t,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.hp),e.s==="chase"?"go":e.s,Math.round(e.tx),Math.round(e.ty)].concat(e.watch?[0,0,0,0,Object.assign({},e.watch,{bearing:e.fa})]:e.raid?[e.raid]:e.post?[0,e.post,e.postX,e.postY]:[]))}),
+    en:EN.filter(function(e){return e.hp>0&&!e.dead&&e.t!=="host"}).map(function(e){return foeNote(e,[e.t,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.hp),e.s==="chase"?"go":e.s,Math.round(e.tx),Math.round(e.ty)].concat(e.watch?[0,0,0,0,Object.assign({},e.watch,{bearing:e.fa})]:e.raid?[e.raid]:e.post?[0,e.post,e.postX,e.postY]:[]))}),
     fg:FG,pr:BL.filter(function(b){return b.prot}).map(function(b){return b.id})};
   slotWrite(JSON.stringify(o));window.__svSaveErr=undefined
   }catch(e){
@@ -1668,7 +1669,7 @@ function spawnWave(n,msg){if(EN.length>=MAXE)return 0;n=Math.min(n,MAXE-EN.lengt
   return made}
 function dawnFade(){var n=0;EN.forEach(function(e){if(e.raid||e.post<0||e.dead||e.s==="chase")return;var k=I(e.x|0,e.y|0);if(bid[k]>=0)return;if(hyp(e.x-P.x,e.y-P.y)<9)return;if(Math.random()<.45){e.dead=1;e.dt=0;e.fade=1;n++}});return n}
 function noise(x,y,r,source){r*=source?.55:townVolume(x,y,source);r*=1-.35*weatherAir().rain;var me=!source&&P&&hyp(x-P.x,y-P.y)<.8;if(me&&r>=(P.nzB||0)*Math.max(0,P.nzBT||0)/.9){P.nzB=r;P.nzBT=.9}NZ.push([x,y,r,me?1:0,source])}
-var FOVA={shade:1.1,runner:1.06,brute:.97,whisper:1.38,legion:1.2,rider:1.15,informer:1.3};
+var FOVA={shade:1.1,runner:1.06,brute:.97,whisper:1.38,legion:1.2,rider:1.15,informer:1.3,host:1.6};
 // How far the watchers of this journey see. The story keeps the older range.
 function keenEye(){var mode=lesson?"story":challenge();return mode==="story"?1:mode==="hard"?1.3:1.22}
 function watchesPosition(e,pd,R){
@@ -1953,6 +1954,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   /* 보기 */
   if(e.hear>0)e.hear-=dt;
   if(e.t==="informer"){informerTick(e,dt,pd);return}
+  if(e.t==="host"){hostBrawl(e,dt,pd);return}
   if(e.party)partyTick(e);
   else if(e.hired&&e.s==="wander"&&pd>23&&!visE(e)){e.dead=1;e.fade=1;e.dt=0;return}
   if(noticePlayer(e,pd,dt)){
@@ -2041,7 +2043,7 @@ function hearNoise(){
   if(!NZ.length)return;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
-    if(e.dead||e.drill||e.t==="informer"||e.wind>0||e.stun>0||e.fall>0||e.scare>0||(e.s==="chase"&&e.seen))continue;
+    if(e.dead||e.drill||e.t==="informer"||e.t==="host"||e.wind>0||e.stun>0||e.fall>0||e.scare>0||(e.s==="chase"&&e.seen))continue;
     var winner=null,strength=0;
     for(var j=0;j<NZ.length;j++){
       var z=NZ[j],dd=hyp(e.x-z[0],e.y-z[1]);
@@ -2122,12 +2124,12 @@ function hurtP(e,hold,clasp){
     if(P.act)cancelAct();
     sfx("grab");return
   }
-  goodsClear();if(PANEL==="bag")closePanel();dm*=(1-scriptureBonus("guard")/100)*(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);if(roman(e)&&clueOf("blunt")&&(townAt(P.x,P.y)||{}).id==="sea"){dm*=.55;clueUse("blunt")}P.hp-=dm;P.hurtT=.4;P.guardT=.36;
+  goodsClear();if(PANEL==="bag")closePanel();dm*=(1-scriptureBonus("guard")/100)*(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);if(roman(e)&&clueOf("blunt")&&(townAt(P.x,P.y)||{}).id==="sea"){dm*=.55;clueUse("blunt")}if(e.t==="host")dm=Math.min(dm,Math.max(1,P.hp-13));P.hp-=dm;P.hurtT=.4;P.guardT=.36;
   contactImpact(Math.round(dm),from,(front?"방패 ":hold?"붙잡힘 ":roman(e)?"칼 ":"")+"−");
   P.fear=Math.min(100,P.fear+(hold?8:6));SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
   try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
   mountStrike(dm);if(burden("me"))carryDrop(burden("me"));
-  if(!lesson){medHurt(e,dm,hold);vigilHurt()}
+  if(!lesson){if(e.t!=="host")medHurt(e,dm,hold);vigilHurt()}
   if(P.act)cancelAct("공격을 받아 멈췄어요");if(P.sleep)wake("검은 무리의 공격에 잠에서 깼어요!");
   if(P.hp<=0)die(d.n)}
 /* 플레이어 공격 */
@@ -2593,7 +2595,10 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       else if(s===DOOR||s===DOORO){
         if(s!==DOOR||doorSwing(k)||!lootReach(tx+.5,ty+.5,1.75))continue;
         // From the street there is nothing to press: the bolt is inside.
-        var bolt=doorCommand(k);if(bolt.fn)A.push(bolt)
+        var bolt=doorCommand(k),owner=lck[k]===HOST_BOLT&&!doorInside(k)&&hostOf(bid[k]);
+        // Somebody lives here: knocking comes before anything else.
+        if(owner&&!owner.foe){sc-=.9;A.push({lb:owner.tie.step?hostName(owner)+" 부르기":"문 두드리기",ic:sigil("hand"),fn:function(){hostKnock(owner)}})}
+        if(bolt.fn)A.push(bolt)
       }else if(s===GATE||s===GATEO)A.push({lb:s===GATE?"성문 열기":"성문 닫기",ic:"🏯",fn:doorF(k)});
       if(s!==DOORO&&s!==GATEO&&lck[k]!==HOOK_BOLT&&lv<3&&hasTool("hammer")){var ok=cnt("plank")>=1&&cnt("nails")>=2;A.push({lb:ok?"바리케이드 치기":"바리케이드 (판자·못 부족)",ic:"🪵",fn:ok?barF(k):needF("판자 1장과 못 2개가 필요해요 · 목공소를 찾아보세요")})}
       if(win&&cnt("cord")>0&&bid[k]>=0&&!BL[bid[k]].prot&&myB===bid[k])A.unshift({lb:"라합의 붉은 줄 매달기",ic:"🧶",fn:cordF(k)});
@@ -2641,7 +2646,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
     provisionContext(k,A);fortContext(k,A);thresholdContext(k,A);if(A.length){A.forEach(function(a){a.cell=k});C.push({sc:k===chosen?-4:sc,a:A})}}
   caveContext(C);passageContext(C,chosen);
-  journeyContext(C);districtContext(C);settlersContext(C);orderContext(C);carryContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);taleContext(C);
+  journeyContext(C);districtContext(C);settlersContext(C);hostContext(C);orderContext(C);carryContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);taleContext(C);
   mountContext(C);
   needsContext(C);
   if(lesson)lessonRank(C);
@@ -3005,6 +3010,13 @@ function doorCommand(k){
       }
       startAct("갈고리로 빗장 들어 올리는 중",2.4,release,{nz:2.5,snd:"tock",si:1.1})
     }};
+  if(lock===HOST_BOLT&&!doorInside(k)){
+    var pick=hasTool("axe")||hasTool("hammer")||hasTool("bronzeHook");
+    return {lb:pick?"몰래 빗장 들기":"몰래 빗장 흔들기 · 소리",ic:"unlock",door:s,fn:function(){
+      if(!valid())return;
+      startAct("숨죽이고 빗장을 들어 올리는 중",pick?6:8,release,{nz:pick?P.sneak?1.5:2.6:6,snd:"tock",si:1.2})
+    }}
+  }
   if(!lock&&!doorInside(k))return {lb:"문 잠그기 · 안에서만",ic:"lock",door:s,fn:null};
   return {lb:!lock?"문 잠그기":old?keys?"잠금 해제 · 열쇠":tool?"잠금 해제 · 도구":"잠금 해제 · 큰 소음":"잠금 해제",
     ic:lock?"unlock":"lock",door:s,fn:function(){
@@ -3101,7 +3113,7 @@ function pushDoorStep(dx,dy,wx,wy,pace,dt){
     var i=(u|0)+sign,j=v|0,k=axis?I(j,i):I(i,j);
     if(st[k]!==DOOR||Math.abs(v+dv*clamp(gap/Math.abs(du),0,1)-j-.5)>.36||+peekAxis(k)!==1-axis)continue;
     if(bhp[k]||lck[k]){
-      if(!P.bub||P.bub.t<=0)say(bhp[k]?"판자로 막혀 있다.":lck[k]===HOOK_BOLT&&!hasTool("bronzeHook")?"대장간의 청동 갈고리가 필요해.":"먼저 잠금을 풀어야 해.");
+      if(!P.bub||P.bub.t<=0)say(bhp[k]?"판자로 막혀 있다.":lck[k]===HOST_BOLT?"안에서 잠겼다. 누가 살고 있어.":lck[k]===HOOK_BOLT&&!hasTool("bronzeHook")?"대장간의 청동 갈고리가 필요해.":"먼저 잠금을 풀어야 해.");
       return false
     }
     var d=doorSwing(k);
@@ -3190,7 +3202,7 @@ function fishF(k){return function(){
 function stoneF(k){return function(){var key=k+"t";if(!cdOk(key))return toast("이 근처 돌은 다 주웠어요");startAct("돌 고르는 중",1.2,function(){FG[key]=G.T+DAYMIN;var n=1+(Math.random()<.5?1:0);fieldGain("stone",n);sfx("pick");toast("🪨 매끄러운 돌 ×"+n);addXP("fora",1)})}}
 function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;restPatch(k,FIELD,"b",3*DAYMIN);var n=1+(Math.random()<gleanChance(.4+.08*skill("fora"))?1:0);if(skyId()==="sBloom")n++;fieldGain("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<gleanChance(.2)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
 /* 잠 */
-function trySleep(o){if(lesson||burdened())return;if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5)return toast("아직 졸리지 않아요");
+function trySleep(o){if(lesson||burdened())return;var owner=o&&hostOf(bid[I(o.x,o.y)]);if(owner&&(!hostWelcome(owner)||owner.trust<34))return toast(hostName(owner)+"의 잠자리예요. 아직 그럴 사이가 아니에요.","bad");if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5)return toast("아직 졸리지 않아요");
   if(EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<16}))return toast("검은 무리가 쫓아오고 있어 잠들 수 없어요!","bad");
   if(P.fear>60&&!(P.buf.sleep>G.T))return toast("너무 무서워서 잠이 오지 않아요 · 🙏 기도하거나 말씀을 읽어 보세요","bad");
   mountStand(mountAnimal());cancelAct();waitSpeed=1;P.sleep=true;P.sleepStart=G.T;P.sleepO=o?{x:o.x,y:o.y}:null;toast("잠이 들었어요… zZ");sfx("sleep");closePanel()}
@@ -4216,7 +4228,7 @@ function timberDoor(k,x,y,cut,fort){
       circ(1.2,bar+.65,.33,'#b68c63');circ(12.8,bar+.65,.33,'#b68c63')
     }
     circ(11.6,-ht*.46,1.6,'#51392d');circ(11.6,-ht*.46,1,'#f0bc6d');
-    if(lck[k]){cx.fillStyle='#deb258';cx.fillRect(5,-ht*.52,3.4,3.2)}
+    if(lck[k]&&lck[k]!==HOST_BOLT){cx.fillStyle='#deb258';cx.fillRect(5,-ht*.52,3.4,3.2)}
     cx.restore()
   }
   cx.fillStyle='#dca66e';
@@ -4232,7 +4244,7 @@ function timberDoor(k,x,y,cut,fort){
     }
   }
   cx.restore();
-  if(lck[k]&&cut){
+  if(lck[k]&&cut&&lck[k]!==HOST_BOLT){
     cx.save();cx.translate(sx(x+.5,y+.5),sy(x+.5,y+.5)-h*.52);cx.scale(Z,Z);
     cx.strokeStyle='#ffda8a';cx.lineWidth=1.25;cx.beginPath();cx.arc(0,-4,1.9,Math.PI,2*Math.PI);cx.stroke();
     cx.fillStyle='#ffc86b';cx.fillRect(-2.8,-4.2,5.6,4.4);circ(0,-2,.7,'#5e3721');cx.restore()
@@ -5065,7 +5077,7 @@ function drawMarkers(){visionHearing();stealthMarkers()}
 var VPM=20;
 var actorSockets=[[249,53,727,-249,53,727,0,65,1598,0,-182,1167,0,144,1129,0,142,973],[233,99,772,-242,99,790,26,126,1603,11,-156,1195,9,165,1129,3,149,975],[243,-3,749,-216,198,800,32,124,1586,-2,-157,1178,19,164,1112,13,149,958],[242,-77,728,-187,264,797,29,124,1552,-14,-156,1144,25,163,1078,20,148,924],[241,-103,721,-174,287,791,18,125,1536,-22,-155,1127,24,163,1061,21,148,907],[247,-77,737,-185,264,789,3,127,1552,-25,-154,1144,16,164,1078,17,148,924],[251,-3,765,-210,197,785,-14,128,1586,-21,-155,1178,4,165,1112,8,149,958],[242,99,790,-233,99,772,-26,126,1603,-11,-156,1195,-9,165,1129,-3,149,975],[216,198,800,-243,-3,749,-32,124,1586,2,-157,1178,-19,164,1112,-13,149,958],[187,264,797,-242,-77,728,-29,124,1552,14,-156,1144,-25,163,1078,-20,148,924],[174,287,791,-241,-103,721,-18,125,1536,22,-155,1127,-24,163,1061,-21,148,907],[185,264,789,-247,-77,737,-3,127,1552,25,-154,1144,-16,164,1078,-17,148,924],[210,197,785,-251,-3,765,14,128,1586,21,-155,1178,-4,165,1112,-8,149,958],[223,133,818,-233,133,848,45,171,1603,20,-137,1214,14,179,1128,4,154,975],[237,-32,783,-174,287,884,59,165,1575,0,-138,1186,34,176,1099,23,152,947],[223,-147,763,-110,379,904,58,162,1518,-19,-136,1129,45,174,1043,35,150,890],[213,-185,762,-87,407,905,42,165,1490,-34,-133,1101,44,174,1014,38,149,861],[226,-147,779,-115,380,892,14,172,1518,-39,-132,1129,31,177,1043,31,151,890],[246,-33,810,-173,287,860,-17,174,1575,-34,-134,1186,10,179,1099,15,153,947],[233,133,848,-223,133,818,-45,171,1603,-20,-137,1214,-14,179,1128,-4,154,975],[174,287,884,-237,-32,783,-59,165,1575,0,-138,1186,-34,176,1099,-23,152,947],[110,379,904,-223,-147,763,-58,162,1518,19,-136,1129,-45,174,1043,-35,150,890],[87,407,905,-213,-185,762,-42,165,1490,34,-133,1101,-44,174,1014,-38,149,861],[115,380,892,-226,-147,779,-14,172,1518,39,-132,1129,-31,177,1043,-31,151,890],[173,287,860,-246,-33,810,17,174,1575,34,-134,1186,-10,179,1099,-15,153,947],[240,34,573,-246,34,583,13,307,1381,7,-73,1060,4,220,912,1,164,768],[246,-46,576,-231,116,565,27,306,1367,1,-73,1046,15,220,898,10,164,754],[247,-78,576,-220,150,550,24,306,1353,-6,-72,1033,17,219,885,13,164,740],[250,-46,584,-226,116,558,8,307,1367,-9,-72,1046,10,220,898,9,164,754],[246,34,583,-240,34,573,-13,307,1381,-7,-73,1060,-4,220,912,-1,164,768],[231,116,565,-246,-46,576,-27,306,1367,-1,-73,1046,-15,220,898,-10,164,754],[220,150,550,-247,-78,576,-24,306,1353,6,-72,1033,-17,219,885,-13,164,740],[226,116,558,-250,-46,584,-8,307,1367,9,-72,1046,-10,220,898,-9,164,754],[508,136,1176,-99,418,821,31,34,1533,-129,-138,1096,94,101,1066,95,102,911],[451,357,1253,-206,363,766,84,140,1516,-72,-121,1123,91,152,1040,79,131,887],[319,526,1301,-295,276,733,79,233,1491,-33,-97,1138,65,192,1017,51,152,868],[144,603,1319,-354,173,720,32,274,1480,-10,-88,1142,24,210,1008,19,161,861],[-36,576,1309,-382,68,722,-24,245,1491,10,-102,1138,-20,202,1017,-15,160,868],[-180,458,1262,-384,-34,730,-49,155,1516,43,-134,1123,-54,169,1040,-46,146,887],[-255,299,1177,-360,-129,738,-23,40,1533,94,-164,1096,-68,120,1066,-69,121,911],[93,-112,1880,-137,47,1869,-22,-42,1533,-103,-198,1069,48,93,1082,58,112,928],[166,170,1815,-25,262,1793,16,45,1533,-64,-177,1096,47,130,1066,48,131,911],[162,416,1644,9,456,1625,30,138,1521,-32,-146,1119,36,166,1046,32,147,892],[102,574,1401,-24,583,1393,20,232,1496,-9,-109,1136,17,198,1021,13,159,871],[20,616,1130,-96,611,1137,-15,320,1460,3,-66,1147,-11,223,993,-8,165,850],[-39,549,879,-170,535,897,-72,395,1412,4,-22,1153,-44,241,962,-30,165,828],[167,412,1210,-167,412,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[161,540,1210,-161,540,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[156,599,1264,-156,599,1264,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[-3,479,1268,-108,204,1411,-10,64,1532,29,-179,1101,-23,142,1063,-23,140,907],[24,557,948,-47,421,727,0,319,1332,0,-67,1019,0,223,866,0,165,722],[24,560,955,-31,501,836,0,319,1332,0,-67,1019,0,223,866,0,165,722],[31,501,836,-24,560,955,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,421,727,-24,557,948,0,319,1332,0,-67,1019,0,223,866,0,165,722],[48,416,721,-33,493,824,0,319,1332,0,-67,1019,0,223,866,0,165,722],[33,493,824,-48,416,721,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,452,1112,-47,452,1112,0,319,1332,0,-67,1019,0,223,866,0,165,722],[282,228,791,-220,321,1073,132,-137,1575,42,-253,1101,52,70,1154,24,111,1007],[486,26,346,-486,26,346,0,-714,308,0,-286,56,0,-243,381,0,-88,376],[303,254,943,-111,370,937,23,131,1505,-27,-151,1099,29,165,1030,26,148,875],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884]];
 /* Blender/Cycles, 8방향. 첫 배열은 각 동작의 손 · 머리 · 등 · 흉부 · 허리 소켓 좌표(mm). */
-var ELK={shade:{sc:1,w:1},runner:{sc:.96,w:.94},brute:{sc:1.18,w:1.22},whisper:{sc:1.04,w:1},legion:{sc:1.01,w:1.02},rider:{sc:1,w:1},informer:{sc:.99,w:.98}};
+var ELK={shade:{sc:1,w:1},runner:{sc:.96,w:.94},brute:{sc:1.18,w:1.22},whisper:{sc:1.04,w:1},legion:{sc:1.01,w:1.02},rider:{sc:1,w:1},informer:{sc:.99,w:.98},host:{sc:1,w:1}};
 var actorImages=Object.create(null),actorFlash;
 function loadActorPage(key){
   if(actorImages[key])return actorImages[key];
@@ -5271,6 +5283,7 @@ function drawEnemy(e,ghost){
   var face=actorFacing(e.fa),frame=0,prone=e.dead||e.fall>0;
   var gait=(e.ph||0)*(type==="runner"?1.44:1);
   var impact=strikeNow(e);
+  if(type==="host")return hostDraw(e,ghost,impact);
   if(type==="rider"){
     cx.save();cx.translate(sx(e.x,e.y),sy(e.x,e.y));cx.globalAlpha=ghost?Math.min(alpha,.22):alpha;
     if(impact)impact.iso=[0,-38*Z],impact.frame=FRM;
@@ -5330,6 +5343,26 @@ function drawEnemy(e,ghost){
   cx.restore();
 }
 
+// An angry neighbour: the same person as before, now with raised fists.
+function hostDraw(e,ghost,impact){
+  var m=hostMan(e),t=settlerTypes[e.who],prone=e.fall>0;if(!m||!t)return;
+  var windup=e.wind>0?1-e.wind/(e.windMax||1):0,hit=e.at>0?e.at/.3:0,face=actorFacing(e.contact?e.contact.a:e.fa);
+  var row=prone?9:e.stun>0||e.fl>0?11:windup||hit?10:e.vel>.09?20+actorCycle((e.ph||0)*1.3,8):0;
+  cx.save();cx.translate(sx(e.x,e.y),sy(e.x,e.y));cx.scale(22*Z,20.5*Z);
+  if(ghost)cx.globalAlpha=.22;else actorShadow(prone,false);
+  // Weight on the back foot, then the whole body behind the fist.
+  var a=e.contact?e.contact.a:e.fa,push=(hit?.2*hit:-.13*Math.sin(windup*1.7));
+  cx.translate((Math.cos(a)-Math.sin(a))*push,(Math.cos(a)+Math.sin(a))*push*.5);
+  cx.rotate((Math.cos(a)-Math.sin(a))*(hit?.2*hit:-.1*windup));
+  actorSprite("town",face,row,e.fl>0?"rgba(246,185,139,.6)":t.tint);
+  if(windup>.1&&!ghost){
+    // The fist that is about to land.
+    var fx=(Math.cos(a)-Math.sin(a))*.34*windup,fy=(Math.cos(a)+Math.sin(a))*.12-.98-.18*windup;
+    actorDot(fx,fy,.1+.03*windup,"#d79a6e");actorDot(fx-.02,fy-.03,.055,"#f0bd92")
+  }
+  cx.restore();
+  if(impact)impact.iso=[0,-20*Z],impact.frame=FRM;
+}
 // Both cameras share a distance-based gait and the resident's own facing.
 // Original ten-row atlases can finish loading while a new build takes over.
 function civilianSprite(n,face,row,tint){
@@ -5359,7 +5392,7 @@ function civilianQuietLabel(n){
 // visible. No screen-edge arrows that would reveal somebody behind cover.
 function civilianSpeech(first){
   if(inCave()||G.over||P.sleep||hiding())return;
-  var people=first?fpRoom.people:civilianList().concat(EN.filter(function(e){return informer(e)&&e.brain&&!e.dead})),best=8,speaker,x,y;
+  var people=first?fpRoom.people:civilianList().concat(EN.filter(function(e){return (informer(e)||e.t==="host")&&e.brain&&!e.dead})),best=8,speaker,x,y;
   var size=clamp(CH*.025,12,18);
   for(var i=0;i<people.length;i++){
     var obj=people[i],n=first?obj.actor:obj,b=civilianPose(n);
@@ -5943,6 +5976,9 @@ function lootSplit(it,n){
 }
 function lootMove(o,items,one,reopen,select){
   if(P.act||P.sleep||G.over)return;
+  var owner=o&&o!=="floor"?hostOf(bid[I(o.x,o.y)]):null;
+  if(owner&&!owner.foe&&hostNod!==owner)return hostAskSteal(owner,function(){hostNod=owner;lootMove(o,items,one,reopen,select)});
+  hostNod=null;
   var plan=select?supplyPlan(items):lootPlan(items,one);
   if(select&&!plan.n)return toast('선별할 물품이 없어요 · 필요한 물건을 직접 누르세요');
   if(!plan.n)return toast('짐이 너무 무거워요 · 물건을 내려놓거나 배낭을 메세요','bad');
@@ -5973,6 +6009,8 @@ function lootMove(o,items,one,reopen,select){
       if(['helm','breast','belt','shoes','shield','sword'].includes(it.id))holy=true;
     });
     WCACHE=invW();CTT=0;HC={};sfx(holy?'holy':'pick');
+    if(owner&&!owner.foe){hostTheft(owner,plan.moves);return}
+    if(owner)hostTheft(owner,plan.moves);
     if(manna){
       G.stats.manna=(G.stats.manna||0)+manna;
       if(!G.ev.mannaTip){G.ev.mannaTip=1;say('하늘에서 내린 양식이구나!')}
@@ -8531,7 +8569,7 @@ function meetingRisk(x,y){
     var dx=x-e.x,dy=y-e.y;
     if(room>=0&&bid[I(e.x|0,e.y|0)]===room)risk+=200;
     if(Math.abs(dx)>9||Math.abs(dy)>9)continue;
-    if(e.t==="informer")continue;var r=roman(e)?8.75:7.5,d=hyp(dx,dy);
+    if(e.t==="informer"||e.t==="host")continue;var r=roman(e)?8.75:7.5,d=hyp(dx,dy);
     if(d<r&&stealthTrace(e.x,e.y,x,y,false))risk+=20+(r-d)*6;
     if(d<1.3)risk+=500
   }
@@ -8702,6 +8740,8 @@ function journeyHome(j){
 function journeyStart(isNew){
   journeyNav=null;discoveryState();
   if(G.ev.journey)return;
+  if(isNew&&!lesson)G.ev.journeyDay=folkDay(.1);
+  if(G.ev.journeyDay&&day()<G.ev.journeyDay)return;
   var home=BL[G.home]||BL.find(function(b){return b.type==="home"||b.type==="house"});
   if(!home)return;
   var base=journeyRoom(home);
@@ -8709,6 +8749,8 @@ function journeyStart(isNew){
   var from=I(base.x|0,base.y|0),npc=null,best=Infinity;
   OB.forEach(function(well){
     if(well.t!=="well"||bid[I(well.x,well.y)]>=0)return;
+    // Later in the journey nobody appears in front of the player's eyes.
+    if(!isNew&&P&&hyp(well.x-P.x,well.y-P.y)<16)return;
     var route=journeyRoute(from,I(well.x,well.y),false);
     if(!route||!route.length||route.length>=best)return;
     var p=route[route.length-1];
@@ -8723,6 +8765,18 @@ function journeyStart(isNew){
   if(!EN.some(function(e){return hyp(e.x-npc.x,e.y-npc.y)<4.5})){
     journeyRally(npc,1,true);
   }
+}
+// The voice at the well is heard once the first days alone are over.
+var journeyNext=0;
+function journeyDue(){
+  if(G.ev.journey||!G.ev.journeyDay||day()<G.ev.journeyDay||lesson||hourF()<7||hourF()>17||journeyNext>G.T&&journeyNext<G.T+91)return;
+  // Finding the way to every well takes a while, so a try every hour and a half.
+  journeyNext=G.T+90;journeyStart(false);var j=G.ev.journey;
+  if(!j)return;
+  if(VIS[countryCell(j.npc)]===VST){delete G.ev.journey;return}
+  if(!G.ev.outskirts)journeyRally(j.npc,1,true);
+  journalLine("바람결에 물동이 부딪는 소리가 들린다. 우물 쪽이다.");
+  toast("우물 쪽에서 누가 부르는 소리가 나요. 지도에서 찾아보세요.","good");saveGame()
 }
 function journeyRally(p,count,guard){
   if(EN.length>=MAXE)return;
@@ -10922,7 +10976,7 @@ function hordeGo(e,x,y,duration,probes){
   e.s="go";e.seen=0;e.aw=Math.min(.22,e.aw||0);e.tx=x;e.ty=y;e.gt=duration;e.hear=2.5;e.probes=probes;e.salience=0;e.lunge=0;
 }
 function hordeIdle(e){
-  return !e.dead&&!e.quarry&&e.t!=="informer"&&(e.s==="wander"||e.s==="look")&&!(e.scare>0||e.fall>0||e.stun>0||e.grab>0);
+  return !e.dead&&!e.quarry&&e.t!=="informer"&&e.t!=="host"&&(e.s==="wander"||e.s==="look")&&!(e.scare>0||e.fall>0||e.stun>0||e.grab>0);
 }
 // A sighting can redirect a few nearby allies once. Those allies cannot
 // instantly relay it farther or inherit the scout's certainty.
@@ -15189,6 +15243,7 @@ var settlerTypes=[
   {name:"하눌",trade:"어부",icon:"fish",color:"#a7dcc9",tint:"rgba(44,132,112,.3)",
     line:"강가에서 떡 냄새를 맡았어요. 물고기를 좀 가져왔습니다.",work:"그물 던지기",goods:[["fishs",2]],extra:"fishs"}
 ];
+var settlerWear=["shepherd","guard","healer","guide","porter","widow","guard","shepherd","trader"];
 var settlerJobs={work:"본업",guard:"불침번",rest:"휴식"};
 function settlerCell(p){return I(p.x|0,p.y|0)}
 function settlersHome(){
@@ -15198,7 +15253,8 @@ function settlersHome(){
 function settlersStart(fresh){
   if(!G||!P||!BL[G.home])return;
   if(!G.ev.quietFrom)G.ev.quietFrom=fresh?1:day()+1;
-  if(G.ev.camp){if(!G.ev.camp.expiry)G.ev.camp.expiry=[];return}
+  if(G.ev.camp){if(!G.ev.camp.expiry)G.ev.camp.expiry=[];G.ev.camp.crew.forEach(function(m){delete m.foe});return}
+  if(fresh)G.ev.guestDay=folkDay(HOST_DAYS[0]);
   var origin=journeyRoom(BL[G.home])||P,from=settlerCell(origin);
   var c=G.ev.camp={crew:[],meals:0,expiry:[],stock:{},last:G.T,log:[]};
   // Prefer a workplace with an unlocked route. No extra randomness in map generation.
@@ -15221,12 +15277,28 @@ function settlersStart(fresh){
   if(fresh&&c.crew.length>1){
     var first=(G.seed>>>0)%c.crew.length;
     c.crew.unshift(c.crew.splice(first,1)[0]);
-    c.arrivals=c.crew.splice(1);c.nextArrival=11
+    // Nobody is met in the first days. Three who may come along and three
+    // who stay neighbours arrive in turn, each with a house of their own.
+    var own=c.crew.splice(0),other=[3,4,5,6,7,8],pick=mulberry((G.seed^0x44a1c3)>>>0);
+    c.arrivals=[];c.dates=[];
+    own.forEach(function(m,i){
+      var id=other.splice(pick()*other.length|0,1)[0];
+      c.arrivals.push(m,{id:id,x:0,y:0,state:"wait",job:"rest",hp:90,trust:12,ate:true,miss:0,step:0,host:1});
+      c.dates.push(folkDay(HOST_DAYS[i*2]),folkDay(HOST_DAYS[i*2+1]))
+    });
+    c.nextArrival=c.dates[0]
   }
 }
 function settlersArrival(c){
   if(!c.arrivals||!c.arrivals.length||day()<c.nextArrival||inCave()||c.arrivalCheck>G.T)return;
   c.arrivalCheck=G.T+30;
+  if(c.dates){
+    if(!hostMove(c.arrivals[0]))return;
+    var one=c.arrivals.shift();c.dates.shift();
+    // Neighbours stay at the end of the list, behind the three companions.
+    if(one.host)c.crew.push(one);else c.crew.splice(c.crew.filter(function(n){return n.house==null}).length,0,one);
+    delete one.host;c.nextArrival=c.dates[0]||1e9;hordeInvalidate();saveGame();return
+  }
   if(roadOccupied()||visitorSlot(day()))return;
   var m=c.arrivals[0],b=BL[m.room],spot=b&&journeyRoom(b,true),from=settlerCell(P);
   if(!spot||b.burnt||settlersReserved(settlerCell(spot))||!journeyRoute(from,settlerCell(spot),true)){
@@ -15349,7 +15421,7 @@ function settlersMarch(m,dt){
 function civilianList(){
   if(!G||!G.ev||G.over||inCave())return [];
   var ev=G.ev,j=ev.journey,guest=errandCurrent(),v=roadCurrent();
-  var a=ev.camp?ev.camp.crew.slice():[];
+  var a=ev.camp?ev.camp.crew.filter(function(m){return !m.foe}):[];
   if(j&&j.npc)a.push(j.npc);
   if(guest)a.push(guest.point);
   if(v&&!v.leaving)a.push(v);
@@ -15359,11 +15431,11 @@ function civilianPose(n){return n&&n.brain||null}
 function civilianTarget(n){
   if(!n||inCave()||G.over||n.leaving||n.hp<=18||hyp(P.x-n.x,P.y-n.y)>22)return false;
   var ev=G.ev;
-  return !!((n.state&&ev.camp&&ev.camp.crew.includes(n))||
+  return !n.foe&&!!((n.state&&ev.camp&&ev.camp.crew.includes(n))||
     (ev.journey&&ev.journey.npc===n)||n===roadCurrent()||n===(errandCurrent()||{}).point)
 }
 function civilianName(n){
-  if(n.state)return settlerTypes[n.id].name;
+  if(n.state)return hostName(n);
   if(G.ev.journey&&G.ev.journey.npc===n)return "탈리아";
   return "이웃"
 }
@@ -15457,7 +15529,7 @@ function civilianSense(n,b,people){
   var threats=[],night=nightK(),fog=wxK()==="fog";
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
-    if(e.dead||e.t==="informer"||e.fall>0||Math.abs(e.x-n.x)>11||Math.abs(e.y-n.y)>11)continue;
+    if(e.dead||e.t==="informer"||e.t==="host"||e.fall>0||Math.abs(e.x-n.x)>11||Math.abs(e.y-n.y)>11)continue;
     var d=hyp(e.x-n.x,e.y-n.y),soldier=roman(e),wise=civilianAware(n,e);
     var locked=e.quarry&&e.quarry.who===n,draw=locked&&e.wind>0;
     var sight=wise?(soldier?10.5:8.2):locked?3.35:2.5;
@@ -15609,7 +15681,7 @@ function civilianThink(n,b,people){
     return
   }
   b.mode=escort?"escort":"idle";
-  if(escort||n.state==="stay"&&bid[countryCell(n)]!==n.nest||n.path||j&&n===j.npc||n===v||helping||P.sleep||hyp(P.x-n.x,P.y-n.y)<2.65)return;
+  if(escort||n.state==="stay"&&bid[countryCell(n)]!==n.nest||n.path||j&&n===j.npc||n===v||helping||P.sleep||n.tie&&(n.tie.leave||n.tie.aw>.2||hostAsleep(n))||hyp(P.x-n.x,P.y-n.y)<2.65)return;
   if(G.T>=b.rest&&n.hp>18){
     civilianAnchor(n,b);
     b.mode="roam";b.turn*=-1;b.rest=G.T+14+hash2(G.T|0,countryCell(n))*11;
@@ -15691,28 +15763,33 @@ function settlersTick(dt,gm){
   var c=G.ev.camp;if(!c||G.over)return;
   if(!c.expiry)c.expiry=[];
   var prev=c.last;c.last=G.T;
-  if(Math.floor((prev-360)/DAYMIN)!==Math.floor((G.T-360)/DAYMIN))settlersFeed();
+  if(Math.floor((prev-360)/DAYMIN)!==Math.floor((G.T-360)/DAYMIN)){settlersFeed();hostDawn()}
   if(Math.floor((prev-1080)/DAYMIN)!==Math.floor((G.T-1080)/DAYMIN))settlersFinish(Math.floor((G.T-1080)/DAYMIN)*DAYMIN+1080);
   if(inCave())return;
-  var check=G.T>=(c.scan||0);if(check){c.scan=G.T+1.1;settlersArrival(c);villageTick()}
+  var check=G.T>=(c.scan||0);if(check){c.scan=G.T+1.1;settlersArrival(c);villageTick();journeyDue();hostList().forEach(function(m){if(!m.foe&&hyp(m.x-P.x,m.y-P.y)<40&&(hostWelcome(m)||bid[settlerCell(P)]!==m.room))hostDoors(m,hostWelcome(m))})}
+  hostTick(dt);
   for(var i=0;i<c.crew.length;i++){
     var m=c.crew[i];
     if(m.path)settlersMarch(m,dt);
     if(!check)continue;
     if(orderAway(m))orderSettle(m);
-    if(m.state==="wait"&&!m.seen&&VIS[settlerCell(m)]===VST&&hyp(P.x-m.x,P.y-m.y)<5){
+    if(m.state==="wait"&&!m.tie&&!m.seen&&VIS[settlerCell(m)]===VST&&hyp(P.x-m.x,P.y-m.y)<5){
       m.seen=true;toast(settlerTypes[m.id].name+"  “여기예요! 잠깐 이야기 나눌 수 있을까요?”")
     }
     if(m.state==="home")settlersWatch(c,m)
   }
 }
-function settlersNear(m){return hyp(m.x-P.x,m.y-P.y)<1.86&&clearStrike(P.x,P.y,m.x,m.y)}
+function settlersNear(m){return !m.foe&&hyp(m.x-P.x,m.y-P.y)<1.86&&clearStrike(P.x,P.y,m.x,m.y)}
 function settlersContext(C){
   if(inCave())return;
   var c=G.ev.camp;if(!c||P.sleep||G.over)return;
   c.crew.forEach(function(m,i){
     if(!settlersNear(m))return;
     var t=settlerTypes[m.id];
+    if(hostIs(m)){
+      if(!m.tie.leave)C.push({sc:-.3,a:[{lb:hostName(m)+" · 이야기하기",ic:itemArt(t.icon),cell:settlerCell(m),fn:function(){hostOpen(i)}}]});
+      return
+    }
     var ask=m.state==="follow"||m.state==="stay"||m.state==="free";
     C.push({sc:m.state==="wait"?-.22:2.2,a:[{lb:t.name+(m.state==="wait"?" · 대화":ask?" · 부탁하기":m.state==="village"?" · 이야기":" · 공동체"),ic:itemArt(t.icon),cell:settlerCell(m),fn:function(){if(ask)orderOpen(i);else settlersOpen(i)}}]})
   })
@@ -15867,7 +15944,7 @@ function orderContext(C){
 function settlersCollect(dl){
   var c=G.ev.camp;if(!c)return;
   c.crew.forEach(function(m,i){
-    if(VIS[settlerCell(m)]===VST&&hyp(m.x-P.x,m.y-P.y)<19)dl.push(hyp(m.x-P.x,m.y-P.y)<.62?P.x+P.y-.025:m.x+m.y-.005,11,i)
+    if(!m.foe&&VIS[settlerCell(m)]===VST&&hyp(m.x-P.x,m.y-P.y)<19)dl.push(hyp(m.x-P.x,m.y-P.y)<.62?P.x+P.y-.025:m.x+m.y-.005,11,i)
   })
 }
 function settlersDraw(i){
@@ -15879,6 +15956,7 @@ function settlersDraw(i){
   if(civilianQuietLabel(m)||m.state==="follow"||hyp(P.x-m.x,P.y-m.y)<1.2)return;
   var close=hyp(P.x-m.x,P.y-m.y)<4.4,warning=m.state==="home"&&!settlersFit(m);
   var label=warning?"! "+t.name:close?t.name:m.state==="wait"?"…":"";
+  if(m.tie&&close&&label===t.name)label=hostName(m);
   if(!label)return;
   cx.save();cx.fillStyle=warning?"#f99787":t.color;cx.strokeStyle="#122022";cx.lineWidth=3.3;
   cx.font="700 "+clamp(6.2*Z,11,15)+"px "+UIF;cx.textAlign="center";cx.lineJoin="round";
@@ -15886,7 +15964,7 @@ function settlersDraw(i){
 }
 function settlersMap(){
   var c=G.ev.camp;
-  return !c?[]:c.crew.filter(function(m){return m.state==="wait"&&m.seen||m.state==="stay"}).map(function(m){return {x:m.x,y:m.y,label:settlerTypes[m.id].name}})
+  return !c?[]:c.crew.filter(function(m){return (m.state==="wait"||m.state==="keep")&&m.seen||m.state==="stay"}).map(function(m){return {x:m.x,y:m.y,label:m.tie&&!m.tie.step?"연기 나는 집":hostName(m)}})
 }
 function settlersButton(){
   var c=G.ev.camp;if(!c||!c.crew.length)return "";
@@ -15909,9 +15987,9 @@ function settlersOpen(index){
   var escort=c.crew.some(function(n){return n.state==="follow"&&!n.first}),meal=settlersMeal(),stock=settlersList(c.stock);
   var supply=settlersMeal(!c.crew.some(function(n){return n.state==="home"&&!n.ate}));
   var names=c.crew.map(function(n,i){
-    var q=settlerTypes[n.id],status=n.state==="village"?(n.ate?q.work:"밭이 모자라요"):n.state==="wait"?(BNAME[(BL[n.room]||{}).type]||"성읍"):n.state==="follow"?(n.cellarStop?"합류 대기":"동행 중"):n.state==="stay"?n.nest!=null&&BL[n.nest]?(BNAME[BL[n.nest].type]||"빈집")+"에서 지냄":"기다리는 중":n.state==="free"?"자유롭게 지냄":!n.ate?"식사 필요":n.hp<30?"치료 필요":n.trust<15?"격려 필요":settlerJobs[n.job];
+    var q=settlerTypes[n.id],own=hostIs(n),status=own?hostMood(n):n.state==="village"?(n.ate?q.work:"밭이 모자라요"):n.state==="wait"?(BNAME[(BL[n.room]||{}).type]||"성읍"):n.state==="follow"?(n.cellarStop?"합류 대기":"동행 중"):n.state==="stay"?n.nest!=null&&BL[n.nest]?(BNAME[BL[n.nest].type]||"빈집")+"에서 지냄":"기다리는 중":n.state==="free"?"자유롭게 지냄":!n.ate?"식사 필요":n.hp<30?"치료 필요":n.trust<15?"격려 필요":settlerJobs[n.job];
     return '<button class="camp-name'+(index===i?' active':'')+'" data-a="camp" data-k="select" data-i="'+i+'">'+
-      '<i>'+itemArt(q.icon)+'</i><span><strong>'+q.name+'</strong><small>'+q.trade+' · '+status+'</small></span></button>'
+      '<i>'+(own&&!n.tie.step?sigil("peek"):itemArt(q.icon))+'</i><span><strong>'+(own?hostName(n):q.name)+'</strong><small>'+(own?"":q.trade+' · ')+status+'</small></span></button>'
   }).join("");
   function button(key,label,disabled,main){
     return '<button data-a="camp" data-k="'+key+'" data-i="'+index+'" class="'+(main?'gold':'')+'"'+(disabled?' disabled':'')+'>'+label+'</button>'
@@ -15921,9 +15999,13 @@ function settlersOpen(index){
   var memory=civilianBrain(m);
   var experience=["위험에 서툼","로마병을 멀리서 알아봄","마귀의 발소리를 알아봄","로마병과 마귀 모두 경계"][m.job==="guard"?3:memory.skill];
   info+='<p>'+experience+(memory.mode==="hide"?" · 몸을 숨긴 중":memory.mode==="flee"?" · 대피 중":"")+'</p>';
-  if(m.state!=="wait"&&!m.cellarStop)info+=orderRow(index,m);
+  if(m.state!=="wait"&&m.state!=="keep"&&!m.cellarStop)info+=orderRow(index,m);
   var guide=button("pin","길 안내 · "+Math.round(hyp(P.x-m.x,P.y-m.y))+" m",false,true);
-  if(m.state==="wait"){
+  if(hostIs(m)){
+    info='<div class="camp-host">'+hostHearts(m)+'<p><b>'+hostMood(m)+'</b></p><p>'+houseAddress(BL[m.room])+(m.tie.step?"에서 지내요. ":"에서 연기가 올라와요. ")+
+      (hostWelcome(m)?"언제든 들어가도 돼요. 물건은 말없이 가져가지 마세요.":m.tie.owe||hostMad(m)?"문밖에서 이야기해요. 몰래 들어가면 바로 다투게 돼요.":"문이 잠겨 있어요. 몰래 들어가다 들키면 쫓겨나요.")+'</p></div>'+
+      '<div class="camp-controls">'+guide+'</div>'
+  }else if(m.state==="wait"){
     info+='<blockquote>“'+(m.first?"혼자서는 견디기 힘들어요. 밥을 함께 먹을 수 있다면 다시 도울게요.":t.line)+'”</blockquote><p>식사 한 끼를 나누고 집까지 안내하세요. 익힌 음식이나 떡 등 포만 15 이상인 음식을 나눌 수 있어요.</p>';
     info+='<div class="camp-controls">'+(near?button("join",escort?"다른 동료를 먼저 안내하세요":meal?IT[meal.id].n+" 나누고 동행":"나눌 음식이 없어요",escort||!meal,true):guide)+'</div>'
   }else if(m.state==="follow"){
@@ -15944,7 +16026,7 @@ function settlersOpen(index){
     info+='<div class="camp-controls">'+(home?button("heal","붕대 · 건강 +30",!cnt("bandage")||m.hp>=100)+button("talk","격려 · 신뢰 +10",m.talk===day()||m.trust>=100):guide)+'</div>'
   }
   if(m.state==="home")info+='<div class="camp-bench">'+(missionNeed(m)||"함께 떠날 준비가 됐어요.")+'</div><div class="camp-controls"><button data-a="pilgrim" data-i="'+index+'" data-k="read">전도 여행 이야기</button></div>';
-  info+='<div class="camp-bench"><b>'+t.work+'</b>　'+settlersList(settlersGoods(m))+'</div>';
+  if(!hostIs(m))info+='<div class="camp-bench"><b>'+t.work+'</b>　'+settlersList(settlersGoods(m))+'</div>';
   if(total||stock){
     info+='<section class="camp-store">'+(total?'<strong>공동 식량 '+c.meals+'끼　·　내일 '+total+'끼 필요</strong><p>매일 아침 6시 한 사람당 한 끼를 써요. 세 끼를 거르면 일을 그만둬요.</p>':'<strong>공동 물자</strong>')+
       '<div class="camp-controls">'+(total?button("food",supply?IT[supply.id].n+" 한 끼 나누기":meal?"아침까지 보관 불가":"나눌 음식 없음",!home||!supply||!total):"")+button("stock","물자 받기",!home||!stock)+'</div>'+
@@ -15952,7 +16034,7 @@ function settlersOpen(index){
   }
   if(c.log.length)info+='<div class="camp-log">'+c.log.slice(0,3).map(function(s){return '<p>'+escH(s)+'</p>'}).join("")+'</div>';
   layer("settlers",'<div class="win camp-panel"><div class="wh"><b>공동체</b><small>정착 '+(total+villageFolk().length)+'명　·　'+(home?"나의 집":"외출 중")+'</small><button class="x" data-a="close">'+ico("close")+'</button></div>'+
-    '<div class="camp-grid"><div class="camp-names svscroll">'+names+'<button class="camp-map" data-a="map">성읍 지도</button>'+waypostTab()+'</div><div class="camp-copy svscroll"><h3>'+t.name+'<small>'+t.trade+'</small></h3>'+info+'</div></div></div>')
+    '<div class="camp-grid"><div class="camp-names svscroll">'+names+'<button class="camp-map" data-a="map">성읍 지도</button>'+waypostTab()+'</div><div class="camp-copy svscroll"><h3>'+(hostIs(m)?hostName(m):t.name)+'<small>'+(hostIs(m)&&!m.tie.step?"":t.trade)+'</small></h3>'+info+'</div></div></div>')
 }
 /* The companions, meals, trust and day of arrival are part of the existing
    household save. A map hint can never recruit someone or trigger the ending. */
@@ -16023,9 +16105,20 @@ function missionAct(i,key){
     survivalFinal("mission",settlerTypes[m.id].name)
   }
 }
+// One meal together, and the walk home begins.
+function settlersJoin(i){
+  var c=G.ev.camp,m=c.crew[i],meal=settlersMeal();
+  if(!m||m.state!=="wait"||!meal||!settlersNear(m)||c.crew.some(function(n){return n.state==="follow"&&!n.first}))return false;
+  if(m.tie){hostDoors(m,true);m.trust=Math.max(m.trust,45);delete m.tie}
+  take1(meal);m.state="follow";delete m.order;m.trust=Math.min(100,m.trust+18);m.hp=Math.min(100,m.hp+12);
+  m.life=profile().deaths||0;m.path=[{x:P.x,y:P.y}];closePanel();sfx("eat");
+  var dest=journeyRoom(BL[G.home]);if(dest){G.ev.pin={x:dest.x,y:dest.y,label:"나의 집"};journeyNav=null}
+  settlersLog(settlerTypes[m.id].name+" · 함께 집으로 돌아가세요.");saveGame();return true
+}
 function settlersAct(a,i,key){
   if(a==="pilgrim"){missionAct(+i,key);return true}
   if(a==="settlers"){settlersOpen();return true}
+  if(a==="host"){hostAct(+i);return true}
   if(a==="order"){if(PANEL==="order"||PANEL==="settlers")orderGive(i,key);return true}
   if(a!=="camp")return false;
   var c=G.ev.camp,m=c&&c.crew[+i];if(!m||PANEL!=="settlers"&&!(PANEL==="order"&&key==="select")||G.over)return true;
@@ -16037,12 +16130,7 @@ function settlersAct(a,i,key){
     return true
   }
   if(P.act){toast("지금 하는 일을 마쳐야 해요.");return true}
-  if(key==="join"&&m.state==="wait"&&meal&&settlersNear(m)&&!c.crew.some(function(n){return n.state==="follow"&&!n.first})){
-    take1(meal);m.state="follow";delete m.order;m.trust=Math.min(100,m.trust+18);m.hp=Math.min(100,m.hp+12);
-    m.life=profile().deaths||0;m.path=[{x:P.x,y:P.y}];closePanel();sfx("eat");
-    var dest=journeyRoom(BL[G.home]);if(dest){G.ev.pin={x:dest.x,y:dest.y,label:"나의 집"};journeyNav=null}
-    settlersLog(t.name+" · 함께 집으로 돌아가세요.");saveGame();return true
-  }
+  if(key==="join"&&!hostIs(m)&&settlersJoin(+i))return true;
   if(key==="cheer"&&(m.house!=null||m.state==="stay"||m.state==="free")&&settlersNear(m)&&m.talk!==day()&&m.trust<100){
     m.trust=Math.min(100,m.trust+10);m.talk=day();sfx("tap");saveGame();settlersOpen(+i);return true
   }
@@ -16075,6 +16163,614 @@ function settlersAct(a,i,key){
   y=ROOT&&ROOT.querySelector(".camp-copy");if(y)y.scrollTop=top;return true
 }
 
+/* 주인 있는 집. From the early middle of a journey other people live in a few
+   of the houses. Their door is bolted. The way in is a knock, a talk and a
+   small errand. Whoever creeps in and is noticed is told to leave, thrown out
+   or fought. Whoever takes something is fought at once. Afterwards the anger
+   needs time, and a gift. Nobody dies of it. hi, talk: [what the player says,
+   what it does to the heart, the answer]. */
+var HOST_BOLT=5;
+var hostBook=[
+{hot:0,hp:56,dmg:7,ask:["barley",3],gift:["lentil",3],keep:["barley",3],
+ knock:"누구세요…? 문은 못 열어요. 지난번에 열었다가 종자 자루를 다 빼앗겼거든요.",
+ hi:[["빼앗으러 온 게 아니에요. 저도 혼자예요.",8,"혼자라고요…? 목소리가 많이 지쳤네요."],["먹을 것 좀 나눠 주세요.",-2,"다들 그 말부터 하더군요."],["지나가던 길이에요. 문단속 잘하세요.",5,"그렇게 말하고 가는 사람은 처음이에요. …고마워요."]],
+ want:"정말 이웃이라면, 보리 이삭 세 줌만 구해다 주시겠어요? 씨앗으로 남겨 두게요. 그럼 문을 열게요.",
+ got:"알이 꽉 찼네요. 잠깐만요, 빗장부터 풀게요. 들어오세요.",
+ talk:[["씨앗을 왜 그렇게 아끼세요?","먹으면 하루, 심으면 한 해잖아요. 다들 끝이라고 하는데 저는 자꾸 내년 봄을 생각해요. 바보 같죠?",["바보 같지 않아요. 같이 심어요.",10,"…같이요? 그 말, 오랜만에 들어 봐요."],["지금은 먹는 게 먼저예요.",-2,"맞는 말이네요. 맞는 말인데, 좀 쓸쓸해요."]],
+  ["밭에는 언제 마지막으로 나가셨어요?","병사들이 말을 풀어서 이삭을 다 밟은 날요. 서서 보고만 있었어요. 소리 한 번 못 질렀어요.",["살아남았으니 그걸로 됐어요.",9,"그 말을 누가 해 주길 기다렸나 봐요."],["저라면 가만히 안 있었을 거예요.",-3,"그 자리에 없었으니까 하는 말이에요."]],
+  ["밤에는 뭘 하며 버티세요?","참새 소리를 흉내 내요. 이렇게요. 짹. …웃지 마요. 조용한 것보다 낫단 말이에요.",["짹짹. 이렇게요?",11,"푸흡! 아이고, 쉿. 밖에 들리겠어요."],["들키겠어요. 하지 마세요.",0,"…네. 조심할게요."]]],
+ caught:"꺄악! 누, 누구예요! 남의 집에 왜 들어와요!",out:"나가요! 어서 나가요!",thief:"그건 내년에 심을 거예요! 내려놔요!",
+ beat:"그만… 그만해요. 다 가져가요.",win:"내려놓고 나가요! 다시는 오지 마요!",
+ mad:["목소리만 들어도 손이 떨려요. 돌아가세요.","아직은 얼굴 보고 싶지 않아요."],
+ plea:"밤새 생각했어요. 배가 고파서 그랬겠지요. 그래도 잃은 씨앗은 안 돌아와요.",
+ peace:"이걸 구하느라 고생했겠네요. 됐어요. 저도 문 걸어 잠그고 산 사람인걸요.",
+ open:"제 이야기를 끝까지 들어 준 사람은 당신뿐이에요. 데려가 주세요. 어디든 씨는 뿌릴 수 있어요."},
+{hot:1,hp:84,dmg:12,ask:["nails",4],gift:["bronze",1],keep:["nails",5],
+ knock:"거기 서시오. 한 발짝만 더 오면 망치가 먼저 나갑니다.",
+ hi:[["무기는 내려놓을게요. 이야기만 하고 싶어요.",8,"…손이 보이는군. 좋소, 말해 보시오."],["문 좀 열어 봐요!",-4,"열라면 여는 집인 줄 아시오?"],["망치 소리가 좋더군요. 대장장이세요?",7,"소리만 듣고 아는 사람이 있네."]],
+ want:"경첩이 다 삭았소. 못 네 개만 가져오면 문을 고치지. 열려면 고쳐야 할 것 아니오.",
+ got:"곧고 좋은 못이군. 자, 이제 열립니다. 들어오시오.",
+ talk:[["무엇을 만들던 분이세요?","쟁기요. 그런데 총독이 온 뒤로는 칼만 만들라더군. 안 만들었소. 그래서 이 꼴이고.",["잘하셨어요. 쉽지 않은 일이에요.",10,"…그런 말을 들으니 손목이 덜 아프군."],["만드는 척이라도 하시지 그랬어요.",-3,"그 척이 사람을 죽이는 거요."]],
+  ["그 흉터는 어쩌다가…","아들이 풀무 앞으로 뛰어들었을 때요. 아이는 멀쩡했소. 지금은… 어디 있는지 모르오.",["돌아올 때까지 문을 고쳐 둬요, 우리.",11,"우리라. …그래, 그럽시다."],["너무 기대하지는 마세요.",-4,"그 말은 하지 마시오. 다시는."]],
+  ["왜 그렇게 화가 나 계세요?","화가 난 게 아니라 무서운 거요. 겁먹은 걸 들키면 끝이라고 배웠거든.",["저도 매일 무서워요.",10,"허, 둘이 떨고 있었구먼."],["전혀 안 그래 보이는데요.",2,"그러라고 하는 거요."]]],
+ caught:"이놈! 문을 놔두고 어디로 기어들어 와!",out:"당장 나가시오!",thief:"도둑놈이었구먼! 그 손 놓으시오!",
+ beat:"크윽… 졌소. 가져가시오. 부끄러운 줄은 아시고.",win:"다시 오면 그땐 안 봐줍니다!",
+ mad:["아직 망치를 못 내려놨소. 가시오.","당신 발소리는 외웠소. 돌아가시오."],
+ plea:"나도 손이 너무 매웠소. 하지만 훔치고 때린 건 당신이 먼저요.",
+ peace:"청동이군. 이 귀한 걸. …됐소. 불에 넣었다 빼면 쇠도 펴지는데 사람이라고 못 펴겠소.",
+ open:"문은 다 고쳤소. 이제 지킬 사람이 있는 집으로 가고 싶군. 같이 갑시다."},
+{hot:0,hp:52,dmg:6,ask:["hyssop",2],gift:["honey",1],keep:["bandage",2],
+ knock:"다친 데가 있으면 문 앞에 앉아 보세요. 문틈으로 볼게요. …여는 건 안 돼요.",
+ hi:[["다친 데는 없어요. 그쪽은 괜찮으세요?",9,"저요? …저한테 묻는 사람은 처음이네요."],["약 좀 나눠 주세요.",-1,"약은 아픈 사람 것이에요. 아프지 않으시죠?"],["문틈으로 보면 뭐가 보여요?",6,"먼지 묻은 신발요. 멀리서 오셨네요."]],
+ want:"약초가 떨어졌어요. 우슬초 두 줄기만 꺾어다 주시면 문도 열고 상처도 봐 드릴게요.",
+ got:"향이 아직 살아 있네요. 들어오세요. 신발은 털지 않아도 돼요.",
+ talk:[["약초는 누구한테 배우셨어요?","어머니요. 풀마다 이름을 불러 주면 덜 쓰다고 하셨어요. 거짓말이었어요. 그래도 저는 불러 줘요.",["이 풀 이름은 뭐예요?",10,"우슬초요. 인사하세요. …정말 하시네요!"],["쓴 건 쓴 거죠.",0,"그건 그래요."]],
+  ["살리지 못한 사람도 있나요?","마지막 붕대를 병사에게 썼어요. 제 또래였거든요. 옆집 아저씨가 그걸 보고 침을 뱉었어요.",["아픈 사람을 도운 거예요. 잘못이 아니에요.",11,"…정말 그렇게 생각하세요? 고마워요."],["원수한테 왜 썼어요?",-3,"피 색깔이 같았어요."]],
+  ["혼자 계시면 안 무서우세요?","무서우면 붕대를 접어요. 반듯하게 다 접으면 아침이 와 있거든요.",["저도 하나 접어 볼게요.",9,"모서리를 맞춰서요. 네, 잘하시네요."],["그런다고 나아지나요?",-2,"나아지진 않아도 지나가긴 해요."]]],
+ caught:"…! 거기 누구세요? 가까이 오지 마세요!",out:"나가 주세요. 부탁이에요.",thief:"그걸 가져가면 누군가 못 살아요! 돌려주세요!",
+ beat:"때리지 마세요… 약은 거기 있어요.",win:"나가세요! 어떻게 그럴 수가 있어요!",
+ mad:["약이 모자란 날마다 당신 생각이 나요. 좋은 쪽은 아니에요.","오늘은 이야기 못 하겠어요."],
+ plea:"상처는 꿰매면 되는데 마음은 실이 없네요. 어떻게 하실래요?",
+ peace:"석청이네요. 상처에 바르면 덧나지 않아요. …네, 제 마음에도요.",
+ open:"제 손을 필요로 하는 집이 있다면 가고 싶어요. 붕대는 다 접어 뒀어요."},
+{hot:0,hp:60,dmg:7,ask:["flour",2],gift:["salt",1],keep:["bread",2],
+ knock:"빵 냄새 맡고 왔어요? 미안하지만 오늘 구운 건 한 개뿐이에요.",
+ hi:[["냄새만 맡아도 좋네요.",8,"그런 사람한테는 문도 좀 얇아지지요."],["한 개라도 나눠 주세요.",0,"배고픈 건 알겠는데, 저도 하루 한 개예요."],["제가 도울 일은 없을까요?",9,"있지요! 많지요!"]],
+ want:"보리 가루 두 줌만 있으면 두 개를 구울 수 있어요. 하나는 당신 거예요.",
+ got:"자, 반죽부터 합시다. 들어와요. 손 씻고요!",
+ talk:[["왜 하필 빵이에요?","누가 울고 있으면 말은 못 해도 빵은 건넬 수 있잖아요. 저는 말주변이 없거든요.",["말도 참 잘하시는데요.",9,"어머, 반죽 탄다! 아니, 안 탔네. 놀래라."],["빵으로 해결되면 좋겠네요.",0,"해결은 안 돼도 배는 부르죠."]],
+  ["누구한테 빵을 갖다줬어요?","뒷골목 아이들요. 셋이었는데 어느 날부터 빵이 그대로 있더라고요. 저는 아직도 세 개를 더 구워요.",["오늘은 그 빵, 같이 들고 가 볼까요.",12,"…그래 줄래요? 혼자는 못 가겠더라고요."],["아까우니 이제 굽지 마세요.",-4,"그럼 정말 없는 게 되잖아요."]],
+  ["화덕 불은 어떻게 숨기세요?","새벽 안개가 낄 때만 피워요. 연기가 안개인 척해 주거든요. 착한 안개예요.",["안개한테도 빵을 줘야겠네요.",9,"하하! 이미 냄새는 다 줬어요."],["위험하니 그만하세요.",-1,"빵 굽기를 그만두면 저는 뭘까요."]]],
+ caught:"에구머니! 도, 도둑이야!",out:"반죽 방망이 맞기 전에 나가요!",thief:"아이들 빵이에요! 놓지 못해요?",
+ beat:"아이고… 빵 한 개에 사람을 이렇게까지…",win:"썩 나가요! 배고프다고 했으면 줬을 거예요!",
+ mad:["오늘은 빵 냄새도 못 맡게 창문 닫을 거예요.","말했으면 줬을 거예요. 그게 제일 화가 나요."],
+ plea:"달라고 했으면 반은 줬을 거예요. 다음부턴 달라고 해요.",
+ peace:"소금이네! 소금 없는 빵이 얼마나 슬픈지 아세요? 됐어요, 앉아요. 구워 줄게요.",
+ open:"당신 몫까지 두 개 굽는 게 버릇이 됐어요. 그러니까 자주 와요."},
+{hot:0,hp:66,dmg:8,ask:["skin",1],gift:["purifier",1],keep:["purifier",1],
+ knock:"물 한 모금이면 문밖에 두겠습니다. 얼굴은 보이지 않아도 됩니다.",
+ hi:[["물은 괜찮아요. 인사하러 왔어요.",9,"인사요… 물 말고 저한테 온 사람은 드뭅니다."],["물 좀 주세요.",3,"문 옆 항아리를 보세요. 천천히 드시고요."],["왜 숨어서 주세요?",4,"고맙다는 말을 들으면 자꾸 울게 돼서요."]],
+ want:"제 물통이 터졌습니다. 가죽부대 하나만 구해 주시면 이 골목에 다시 물을 나르겠습니다.",
+ got:"새 부대군요. 튼튼해요. 들어오십시오, 바닥이 좀 젖었습니다.",
+ talk:[["하루에 몇 번이나 물을 길으세요?","서른 번요. 집집마다 걸음 수를 압니다. 이제는 세 집뿐이라 금방 끝나요. 그게 싫습니다.",["우리 집도 넣어 주세요. 네 집이에요.",11,"네 집… 걸음 수부터 세어 봐야겠군요."],["편해져서 좋겠네요.",-3,"편한 게 좋은 게 아닐 때도 있더군요."]],
+  ["지고 다니기 무겁지 않으세요?","물은 안 무거워요. 돌아올 때 빈 물통이 더 무겁습니다. 줄 사람이 없던 날에는요.",["그런 날엔 저한테 오세요.",10,"그러겠습니다. 정말로 갈 겁니다."],["그럼 반만 채우세요.",0,"그것도 방법이겠군요."]],
+  ["우물을 막은 병사들이 밉지 않으세요?","미웠습니다. 그런데 막아 놓고 자기도 목말라 하더군요. 그날 물을 줬습니다. 아무한테도 말 안 했는데.",["말해 줘서 고마워요. 비밀로 할게요.",10,"어깨가 좀 가벼워졌습니다."],["적한테 물을 줬다고요?",-3,"…괜히 말했군요."]]],
+ caught:"누구십니까. 거기 물은 드셔도 되지만 이렇게는 아닙니다.",out:"나가 주십시오. 어서요.",thief:"그것만은 안 됩니다. 놓으세요!",
+ beat:"…그만하시지요. 물통만은 깨지 말아 주십시오.",win:"나가십시오. 물이라면 그냥 드렸을 겁니다.",
+ mad:["오늘은 물도 못 드리겠습니다.","발소리만 들어도 아직 가슴이 뜁니다."],
+ plea:"목이 말랐던 거라면 이해하려 합니다. 하지만 저도 사람이라 아팠습니다.",
+ peace:"물을 맑게 하는 돌이군요. 흐린 물도 가라앉히면 맑아지지요. 그렇게 합시다.",
+ open:"당신 집까지 칠백열두 걸음입니다. 매일 아침 세어 볼 겁니다."},
+{hot:1,hp:58,dmg:9,ask:["cloth",3],gift:["linen",1],keep:["cloth",3],
+ knock:"할 말 있으면 거기서 해요. 바쁘니까 짧게.",
+ hi:[["짧게요. 안녕하세요!",9,"…풉. 짧네. 합격."],["문 열어 주면 말할게요.",-3,"그럼 평생 말하지 마요."],["베틀 소리가 들려서요.",6,"귀는 밝네요. 요즘은 그게 재산이지."]],
+ want:"실이 떨어졌어요. 베 조각 세 장이면 풀어서 다시 짤 수 있어요. 가져오면 문 열죠.",
+ got:"흠. 좀 해졌지만 쓸 만해. 들어와요. 실 밟지 말고.",
+ talk:[["지금은 뭘 짜고 계세요?","담요요. 주인은 없어요. 다 짜면 누군가 추운 사람이 나타나거든요. 이상하게 늘 그래요.",["이번엔 제가 추운 것 같은데요.",9,"눈치도 없이 솔직하긴. 거기 서 봐요, 길이 좀 재게."],["팔면 값을 받을 텐데요.",-2,"그래서 당신한텐 안 팔아요."]],
+  ["말이 원래 그렇게 뾰족하세요?","부드럽게 말했다가 다 잃었어요. 동생도 부드러운 애였고. …바늘은 뾰족해야 옷을 짓지.",["뾰족해도 따뜻하신데요.",11,"시끄러워요. 실 엉키잖아."],["그러면 사람들이 떠나요.",-4,"떠난 다음에 이렇게 된 거예요."]],
+  ["동생분 이야기, 들려주실래요?","파란 실을 좋아했어요. 하늘을 다 풀어서 옷을 지어 달라고 했죠. 아직 소매 하나 남았어요.",["소매는 제가 잡고 있을게요. 마저 지어요.",12,"…꽉 잡아요. 놓지 말고."],["이제 보내 주셔야죠.",-3,"언제 보낼지는 내가 정해요."]]],
+ caught:"어디 손을 대! 바늘이 몇 개인 줄 알아?",out:"셋 셀 동안 나가요. 하나, 둘!",thief:"그 실이 누구 건 줄 알고! 내놔!",
+ beat:"…됐어. 가져가. 어차피 추운 사람 주려던 거니까.",win:"꼴 좋다! 다신 얼씬도 마요!",
+ mad:["바빠요. 특히 당신한텐.","아직 화났어요. 티 안 나요?"],
+ plea:"화내느라 실만 엉켰네. …할 말 있으면 해 봐요. 길게 해도 돼요.",
+ peace:"세마포? 이 결 좀 봐. 하, 참. 이러면 화를 못 내잖아요.",
+ open:"담요 다 짰어요. 임자가 나타났네요. 당신이요."},
+{hot:1,hp:80,dmg:11,ask:["plank",3],gift:["oil",1],keep:["plank",3],
+ knock:"발밑 조심하십시오. 그 문턱, 제가 일부러 삐걱거리게 해 놨습니다.",
+ hi:[["솜씨가 좋으시네요. 바로 들켰어요.",9,"하하, 나무는 거짓말을 안 하거든요."],["무서운 분이네요.",0,"무서워야 오래 삽니다."],["다른 데도 삐걱거리게 해 줄 수 있어요?",8,"배우고 싶다면야. 재료는 가져오셔야지."]],
+ want:"지붕이 내려앉기 직전입니다. 판자 석 장만 있으면 버티겠어요. 그럼 안에서 이야기합시다.",
+ got:"결이 좋군요. 받치고 나니 숨이 쉬어지네. 들어오십시오.",
+ talk:[["지으신 집이 많겠어요.","마흔두 채요. 지금 서 있는 건 이 집 하나. 나머지는 불탔습니다. 불탄 집은 셈에서 빼야 하나, 자주 고민합니다.",["거기서 산 사람들은 기억할 거예요. 넣으세요.",11,"그럼 마흔두 채. …그래, 마흔두 채야."],["다시 지으면 되죠.",2,"말은 쉽지요. 못은 어렵고."]],
+  ["저 작은 의자는 누구 거예요?","주문받은 겁니다. 손님이 안 찾아가셨어요. 아이가 클까 봐 다리를 늘릴 수 있게 해 놨는데.",["찾으러 올 때까지 같이 맡아 둘게요.",10,"고맙습니다. 매일 닦고는 있습니다."],["땔감으로 쓰셔야겠네요.",-5,"나가시기 전에 그 말 다시 주워 담으십시오."]],
+  ["예수님도 목수셨지요.","그래서 저는 나무를 고를 때 욕을 안 합니다. 지켜보고 계실까 봐. 못 박을 때는… 조금 합니다.",["하하, 다 들으셨을 거예요.",10,"큰일 났네. 같은 일 하던 분이니 봐주시겠지요?"],["경건하지 못하시네요.",-3,"엄지를 찧어 보고 말씀하시지요."]]],
+ caught:"삐걱 소리 못 들으셨습니까? 전 들었습니다!",out:"문은 저쪽입니다. 빨리요!",thief:"남의 연장통에 손을 대? 이리 내시오!",
+ beat:"허… 제가 만든 문턱에 제가 넘어지다니. 가져가시오.",win:"문턱 넘을 땐 허락을 받으시오!",
+ mad:["문에 못을 하나 더 박았습니다. 왜인지는 아시지요.","망치질 중입니다. 화를 식히느라."],
+ plea:"뒤틀린 나무도 물에 적셔 하루 두면 펴집니다. 저도 하루는 적셨습니다.",
+ peace:"감람유군요. 경첩에도 바르고, 저한테도 좀 발라야겠습니다. 이제 안 삐걱거릴 겁니다.",
+ open:"당신이 드나드는 쪽 문턱은 깎아 놨습니다. 이제 안 삐걱거려요."},
+{hot:0,hp:64,dmg:7,ask:["bitter",3],gift:["dates",3],keep:["cheese",1],
+ knock:"쉿. 양이 자요. …사람 쪽은 더 작게 말해 주면 고맙겠어요.",
+ hi:[["(작게) 안녕하세요.",10,"(작게) 네, 안녕하세요. 잘하시네요."],["집 안에 양이 있다고요?",4,"셋이에요. 하나는 코도 골아요."],["먹을 거 없어요?",-3,"양을 그런 눈으로 보면 안 돼요."]],
+ want:"애들 먹일 풀이 없어요. 쓴 나물 세 줌이면 돼요. 가져오면 순한 녀석부터 소개해 줄게요.",
+ got:"얘들아, 밥이다. 들어와요. 낯가림이 심하니까 천천히요.",
+ talk:[["양들 이름이 뭐예요?","아침이, 저녁이, 그리고 아흔아홉요. 원래 백 마리였거든요. 마지막에 돌아온 애라서요.",["아흔아홉아, 잘 돌아왔어.",11,"어, 귀가 움직였어요! 알아듣나 봐요."],["이름이 이상해요.",-1,"양들은 좋아하는데요."]],
+  ["나머지는 어떻게 됐어요?","병사들이 몰아갔어요. 저는 숨어 있었고요. 목자가 숨다니. 매일 밤 그 생각을 해요.",["그래도 셋을 지키셨잖아요.",10,"셋… 네, 셋을요. 제가요."],["숨지 말았어야죠.",-5,"…알아요. 저도 알아요."]],
+  ["어떻게 하면 양들이 따라와요?","앞에서 끌면 안 돼요. 먼저 걸으면서 이름을 불러요. 목소리를 믿으면 따라와요. 시간이 걸려요.",["사람도 비슷한 것 같아요.",10,"그래서 당신을 문 안에 들인 거예요."],["끈으로 묶으면 빠르겠네요.",-3,"빠르긴 하겠지만, 그건 따라오는 게 아니에요."]]],
+ caught:"양들이 먼저 알았어요. 거기 누구예요?",out:"애들이 놀라요. 나가 주세요.",thief:"안 돼요! 그건 애들 거예요!",
+ beat:"양들은 건드리지 마요. 제발, 양들은요.",win:"나가요! 양들도 화났어요!",
+ mad:["아흔아홉이 아직도 구석에서 안 나와요. 가세요.","오늘은 안 돼요. 양도 저도요."],
+ plea:"길 잃은 양은 찾으러 가요. 때리러 가지 않고요. …그래서 기다렸어요.",
+ peace:"대추네요! 애들이 제일 좋아하는 거예요. 저도요. 됐어요, 이제 괜찮아요.",
+ open:"아침이가 당신 발소리를 알아들어요. 이제 우리 식구라는 뜻이에요."},
+{hot:1,hp:76,dmg:10,ask:["cloth",2],gift:["fishc",1],keep:["fishs",2],
+ knock:"물때를 놓쳐서 기분이 별로요. 좋은 소식이면 말하고 아니면 가시오.",
+ hi:[["좋은 소식은 아니지만 나쁜 사람도 아니에요.",9,"허, 말은 그물처럼 짜는구먼."],["물고기 있어요?",-1,"있으면 냄새가 났겠지."],["강 쪽에 물고기 떼가 보이던데요.",8,"정말이오? 어느 쪽? 아니, 일단 숨 좀 돌리고."]],
+ want:"그물이 찢어졌소. 베 조각 두 장이면 기울 수 있어. 고기 잡으면 당신 몫도 떼어 놓으리다.",
+ got:"좋아, 이만하면 큰 놈도 버티지. 들어오시오. 비린내는 덤이고.",
+ talk:[["배는 어디 있어요?","뺏겼소. 노만 남았어. 그래서 저 노는 문 받치는 데 쓰고 있지. 노한테 미안하더군.",["언젠가 다시 물에 넣어 줘요.",10,"그날 당신도 태워 주지. 멀미하면 놀릴 거요."],["그럼 이제 어부가 아니네요.",-4,"물을 보면 아직 손이 움직인다오."]],
+  ["하루 종일 못 잡은 날은요?","많지. 옛날에 베드로 어른도 밤새 못 잡았다잖소. 그 얘기 듣고 한 번 더 던졌더니… 신발이 나왔지.",["하하, 한 짝요?",10,"한 짝! 나머지 짝도 며칠 뒤에 잡았어!"],["시간 낭비네요.",-3,"낭비 아닌 시간이 요새 어디 있소."]],
+  ["말세라는데 뭘 믿고 던지세요?","바닥이 안 보인다고 물고기가 없는 건 아니니까. 안 보여도 던지는 게 어부요.",["저도 그렇게 살아 볼게요.",11,"그럼 당신도 어부구먼. 신발부터 잡아 보시오."],["저는 보이는 것만 믿어요.",-1,"그럼 배고플 텐데."]]],
+ caught:"뉘시오! 그물에 걸린 줄 아시오!",out:"나가! 노로 맞기 전에!",thief:"어부 살림을 털어? 이리 와!",
+ beat:"에잇… 졌소. 비린 것밖에 없는데 뭘 가져가려고.",win:"다음엔 그물로 잡아 강에 던질 거요!",
+ mad:["아직 물이 흐려. 가라앉으면 오시오.","오늘은 입질 없소. 가시오."],
+ plea:"화도 물때가 있더구먼. 지금은 빠지는 때요. 할 말 있으면 하시오.",
+ peace:"구운 생선이라니! 어부한테 생선을 가져온 사람은 당신이 처음이오. 하하, 졌소. 앉으시오.",
+ open:"저 노 말이오. 한 짝은 당신 주려고 닦아 놨소. 배는 없지만 뭐, 노부터 있으면 되지."}
+];
+var HOST_DAYS=[.15,.21,.31,.4,.5,.6],hostNode=null,hostFor=null,hostNod=null;
+function journeyDays(){return MODES[G.mode]&&MODES[G.mode].days||40}
+// The first people are met after the first days alone: the sixth of forty.
+function folkDay(share){return Math.max(2,Math.round(journeyDays()*share))}
+function folkFrom(){return G.ev.guestDay||3}
+function hostRow(m){return hostBook[m.id]}
+function hostName(m){var t=m.tie;return !t||t.step>0?settlerTypes[m.id].name:"모르는 이웃"}
+// Someone who lives in a house of their own and has not moved in with the player.
+function hostIs(m){return !!(m&&m.tie&&(m.state==="wait"||m.state==="keep")&&BL[m.room]&&m.room!==G.home)}
+function hostList(){return !lesson&&G&&G.ev&&G.ev.camp&&!inCave()?G.ev.camp.crew.filter(hostIs):[]}
+function hostOf(room){return room>=0?hostList().find(function(m){return m.room===room})||null:null}
+function hostMad(m){return m.tie.mad>G.T}
+function hostWelcome(m){var t=m.tie;return t.shelter>G.T||t.step>=2&&!hostMad(m)&&!t.owe}
+function hostAsleep(m){var h=hourF();return hostIs(m)&&!m.foe&&(h>=22||h<5.4)&&!(m.awake>G.T)}
+function hostHeart(m,n){m.trust=clamp(m.trust+n,0,100)}
+function hostNeedTrust(){return journeyDays()<20?34:45}
+function hostGate(m){
+  // The floor outside the door nearest to the player.
+  var b=BL[m.room],best=null,near=1e9;
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    if(x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1)continue;
+    var k=I(x,y);if(st[k]!==DOOR&&st[k]!==DOORO&&st[k]!==DOORB)continue;
+    for(var a=0;a<4;a++){
+      var u=x+D8[a][0],v=y+D8[a][1];if(!inb(u,v)||bid[I(u,v)]>=0||!freeTile(u,v))continue;
+      var d=hyp(u+.5-P.x,v+.5-P.y);
+      if(d<near){near=d;best={k:k,x:u+.5,y:v+.5,a:Math.atan2(v-y,u-x),d:d}}
+    }
+  }
+  return best
+}
+function hostDoors(m,open){
+  // Shut and bolted for strangers, on the latch for friends.
+  var b=BL[m.room],turned=false;
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    if(x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1)continue;
+    var k=I(x,y);
+    if(st[k]===DOORO&&!open&&!doorObstructed(k)&&!doorSwing(k)){st[k]=DOOR;turned=true}
+    if(st[k]!==DOOR||bhp[k]||doorSwing(k)||lck[k]===HOOK_BOLT)continue;
+    var want=open?0:HOST_BOLT;
+    if(lck[k]!==want&&(lck[k]===HOST_BOLT||!open)){lck[k]=want;turned=true}
+  }
+  if(turned)doorChanged()
+}
+function hostHouse(m){
+  var home=BL[G.home],from=settlerCell(P),t=settlerTypes[m.id],T=G.ev.tales,crew=G.ev.camp.crew;
+  var hx=(home.x0+home.x1)/2,hy=(home.y0+home.y1)/2,far=landWide()?46:24,seat=mulberry((G.seed^(m.id+3)*0x5bd1e995)>>>0);
+  function mark(b){
+    var x=(b.x0+b.x1+1)/2,y=(b.y0+b.y1+1)/2,town=landWide()&&townAt(x,y),been=0;
+    for(var v=b.y0+1;v<b.y1;v++)for(var u=b.x0+1;u<b.x1;u++)if(seen[I(u,v)])been=1;
+    return Math.abs(hyp(x-hx,y-hy)-far)*.7+(b.type===t.site?0:14)+been*30+(town?45:0)+seat()*16
+  }
+  var list=BL.filter(function(b){
+    return !b.burnt&&!b.ruin&&!b.prot&&b.id!==G.home&&b.id!==bid[from]&&(b.type==="house"||b.type==="farm"||b.type===t.site)&&
+      !crew.some(function(n){return n.room===b.id||n.house===b.id||n.nest===b.id})&&!waypostAt(b.id)&&
+      !(T&&(T.pot.b===b.id||T.b.some(function(r){return r.b===b.id})))
+  }).map(function(b){return [mark(b),b]}).sort(function(a,b){return a[0]-b[0]});
+  // A few houses at a time. Nothing suitable today means tomorrow.
+  for(var i=0;i<Math.min(5,list.length);i++){
+    var b=list[(i+(m.tries||0)*5)%list.length][1],spot=journeyRoom(b,true),k=spot&&settlerCell(spot);
+    if(!spot||VIS[k]===VST||settlersReserved(k)||meetingRisk(spot.x,spot.y)||!journeyRoute(from,k,true))continue;
+    return {b:b,x:spot.x,y:spot.y}
+  }
+  m.tries=(m.tries||0)+1;return null
+}
+function hostMove(m){
+  var at=hostHouse(m);if(!at)return false;
+  delete m.tries;m.x=at.x;m.y=at.y;m.room=at.b.id;m.trust=12;m.seen=true;
+  m.tie={step:0,said:0,aw:0,mad:0,since:day(),next:day()+3};
+  if(m.id>=villageFirst){m.state="keep";m.house=at.b.id}
+  villageRepair(at.b);hostDoors(m,false);
+  // Whoever lives here has something in the cupboard.
+  var row=hostRow(m),box=OB.filter(function(o){return o.b===at.b.id&&o.inv&&!o.fort&&o.t!=="oven"});
+  if(box.length){
+    var stock=[row.keep,[row.ask[0],2],["bread",2],["raisins",1],["oil",1]];
+    stock.forEach(function(q,i){addTo(box[i%box.length].inv,q[0],q[1])});
+    box.forEach(function(o){o.srch=0})
+  }
+  journalLine("멀리 한 집에서 가는 연기가 올라왔다. 누가 살고 있다.");
+  toast("멀리 한 집에서 연기가 올라요. 지도의 공동체에서 어디인지 볼 수 있어요.","good");
+  return true
+}
+function hostWait(m){
+  var left=m.tie.mad-G.T;
+  return left>2160?"이틀쯤 뒤":left>1080?"하루쯤 뒤":left>420?"반나절쯤 뒤":"조금 더 있다가"
+}
+function hostGift(m){var g=m.tie.owe;return g?IT[g[0]].n+(g[1]>1?" "+g[1]+"개":""):""}
+function hostMood(m){
+  var t=m.tie;
+  if(hostMad(m))return "화가 났어요 · "+hostWait(m)+(t.owe?" 선물을 들고 가세요":" 다시 가 보세요");
+  if(t.owe)return "화해의 선물 · "+hostGift(m);
+  if(t.step===0)return "문을 두드려 보세요";
+  if(t.step===1){var a=hostRow(m).ask;return "부탁 · "+IT[a[0]].n+" "+a[1]+"개"}
+  if(t.need)return "도움이 필요해요 · "+IT[t.need[0]].n;
+  return m.trust>=hostNeedTrust()?"마음을 열었어요":"친해지는 중"
+}
+function hostHearts(m){
+  var s="",n=Math.round(m.trust/20);
+  for(var i=0;i<5;i++)s+='<i'+(i<n?' class="on"':'')+'>'+sigil("heart")+'</i>';
+  return '<span class="host-hearts" aria-label="마음 '+n+' / 5">'+s+'</span>'
+}
+// Lines everybody has, in three manners of speech: soft, gruff and formal.
+var hostVoice=[0,1,0,0,2,0,2,0,1];
+var hostWords={
+  hi:[["왔어요? 발소리 듣고 알았어요.","살아 있었네요. 다행이에요.","오늘은 안 오나 했어요."],["왔구먼. 발소리로 알았소.","살아 있었군. 됐소, 그럼.","늦었소. 걱정한 건 아니고."],["오셨군요. 발소리로 알았습니다.","무사하셨군요. 다행입니다.","오늘은 안 오시나 했습니다."]],
+  more:[["더 할 이야기가 있어요?","천천히 있다 가요.","바깥은 아직 조용하네요."],["할 말이 더 있소?","급할 것 없으면 앉으시오.","바깥은 아직 조용하군."],["더 하실 말씀이 있습니까?","천천히 계시다 가십시오.","바깥은 아직 조용합니다."]],
+  noise:["밖이 왜 이리 시끄러워요…?","밖이 왜 이리 시끄럽소!","밖에 무슨 일입니까?"],
+  night:["…이 밤중에 누구세요. 날이 밝으면 오세요.","이 밤중에 누구요! 날 밝으면 오시오.","밤에는 열지 않습니다. 날이 밝으면 오십시오."],
+  hide:["빨리 들어와요! 문 걸고, 안쪽 구석으로 가요. 소리 내지 말고요.","얼른 들어오시오! 문 걸고 숨소리도 내지 마시오.","어서 들어오십시오. 안쪽으로요. 소리는 내지 마시고요."],
+  shut:["미안해요, 문은 못 열어요. 저도 무서워요…!","여기까지 끌고 오지 마시오! 저리 가시오!","안 됩니다. 이쪽으로 끌고 오시면 안 됩니다!"],
+  shutMad:["당신이라면 더더욱 안 돼요. 가세요!","당신한텐 못 여오. 가시오!","당신께는 열 수 없습니다. 가십시오!"],
+  sorry:["…들었어요. 오늘은 그만 가세요.","…들었소. 오늘은 가시오.","…들었습니다. 오늘은 돌아가 주십시오."],
+  left:["…거기 두고 가세요. 아직은 문 못 열어요.","거기 두시오. 아직 문은 못 여오.","거기 두고 가십시오. 아직은 못 열겠습니다."],
+  back:["돌려준다고 없던 일이 되진 않아요. …그래도 돌려주는군요.","돌려줬다고 끝난 건 아니오. …그래도 돌려주긴 하는군.","돌려받았다고 다 풀린 건 아닙니다. …그래도 가져오셨군요."],
+  lie:["거짓말. 밖은 조용하잖아요. 나가요!","거짓말 마시오. 밖은 조용하오. 나가시오!","밖은 조용한데요. 나가 주십시오!"],
+  share:["많지는 않지만 가져가요. 같이 버텨야죠.","가져가시오. 이웃이 굶는 꼴은 못 보오.","얼마 안 되지만 가져가십시오. 같이 버텨야지요."],
+  never:["다시는 이러지 마세요!","두 번은 안 봐주오!","다시는 이러지 마십시오!"],
+  rattle:["거기 누구예요! 문에서 떨어져요!","거기 누구요! 문에서 물러서시오!","거기 누구십니까! 문에서 떨어지십시오!"],
+  again:["또 당신이죠! 가세요!","또 당신이오? 썩 가시오!","또 당신입니까! 돌아가십시오!"],
+  gone:["다신 오지 마세요!","다신 오지 마시오!","다시는 오지 마십시오!"],
+  drop:["…내려놓고 가요.","내려놨으면 가시오.","두고 나가십시오."],
+  brave:["밖에서 싸우는 소리를 들었어요. 고마워요!","다 봤소. 겁이 없구먼. 고맙소!","문틈으로 봤습니다. 고맙습니다!"],
+  grudge:["그 이름은 꺼내지 마세요. 병사들이 골목을 뒤지던 밤에 문을 두드렸는데, 안에 있으면서 안 열어 줬어요.","그 이름은 꺼내지 마시오. 병사들이 뒤지던 밤에 문을 두드렸소. 안에 있으면서 안 열더군.","그 이름은 듣고 싶지 않습니다. 병사들이 뒤지던 밤에 문을 두드렸는데, 안에 있으면서 열지 않더군요."],
+  regret:["…들었어요, 그 소리. 무서워서 이불을 뒤집어썼어요. 그 뒤로 하루도 편히 못 잤어요. 미안하다고 전해 주시겠어요?","…들었소, 그 소리. 겁이 나서 귀를 막았소. 하루도 편히 못 잤지. 미안하다고 전해 주겠소?","…들었습니다, 그 소리. 겁이 나서 귀를 막았습니다. 그 뒤로 편히 잔 날이 없어요. 미안하다고 전해 주시겠습니까?"],
+  mend:["귀를 막고 떨었다고요…? 바보같이. 나도 그날 무서웠다고 말할걸. 이번엔 내가 가서 두드려 볼게요.","떨고 있었다고…? 바보 같은 사람. 나도 무서웠다고 말할걸 그랬소. 이번엔 내가 가서 두드리지.","떨고 있었다고요…? 저도 그날 무서웠습니다. 이번엔 제가 가서 두드려 보겠습니다."]
+};
+function hostWord(m,key){
+  var w=hostWords[key][hostVoice[m.id]];
+  return typeof w==="string"?w:w[(day()+m.id)%w.length]
+}
+/* 대화 */
+function hostSay(m,line,opts,mood){
+  hostNode={m:m,opts:opts||[]};
+  var t=settlerTypes[m.id],known=m.tie.step>0;
+  var list=hostNode.opts.map(function(q,i){
+    return '<button data-a="host" data-i="'+i+'"'+(q.off?" disabled":"")+'><b>'+escH(q.t)+'</b>'+(q.s?'<small>'+escH(q.s)+'</small>':"")+'</button>'
+  }).join("");
+  layer("host",'<div class="vcard svscroll err-card host-card'+(mood?" "+mood:"")+'"><div class="err-heading">'+(known?invArtBox(t.icon):'<span class="ic">'+sigil("peek")+'</span>')+
+    '<div><small>'+(known?t.trade:"문 너머의 목소리")+'</small><h3>'+hostName(m)+'</h3></div>'+hostHearts(m)+'</div>'+
+    '<p>“'+escH(line)+'”</p><div class="err-choices host-choices">'+list+'</div></div>');
+  sfx("tap")
+}
+function hostAct(i){
+  if(PANEL!=="host"||!hostNode||G.over)return;
+  var q=hostNode.opts[i];if(!q||q.off)return;
+  if(q.f)q.f();else closePanel()
+}
+var hostBye={t:"물러나기"};
+function hostHunted(){return EN.some(function(e){return !e.dead&&e.t!=="host"&&(e.s==="chase"||e.den>=0)&&hyp(e.x-P.x,e.y-P.y)<26})}
+function hostHas(q){return cnt(q[0])>=q[1]}
+function hostOpen(i){
+  var c=G.ev.camp,m=c&&c.crew[i];if(!hostIs(m)||m.foe||P.act||P.sleep||G.over)return;
+  var t=m.tie,row=hostRow(m),inside=bid[settlerCell(P)]===m.room,opts=[];
+  hostFor=m;
+  if(!inside&&hostHunted()&&!(t.shelter>G.T)){
+    opts.push({t:"쫓기고 있어요! 문 좀 열어 주세요!",f:function(){hostHide(m)}});
+    return hostSay(m,hostWord(m,"noise"),opts.concat(hostBye),"wary")
+  }
+  if(hostAsleep(m)&&!inside)return hostSay(m,hostWord(m,"night"),[{t:"내일 다시 올게요"}],"wary");
+  if(hostMad(m))return hostAngry(m);
+  if(t.owe)return hostAmends(m);
+  if(t.step===0){
+    row.hi.forEach(function(h){opts.push({t:h[0],f:function(){
+      hostHeart(m,h[1]);t.step=1;saveGame();
+      hostSay(m,h[2],[{t:"계속 이야기하기",f:function(){hostAsk(m)}}])
+    }})});
+    return hostSay(m,row.knock,opts.concat(hostBye))
+  }
+  if(t.step===1)return hostAsk(m);
+  hostTalk(m)
+}
+function hostAsk(m){
+  var t=m.tie,row=hostRow(m),a=row.ask,has=hostHas(a),n=IT[a[0]].n+" "+a[1]+"개";
+  if(!t.asked){t.asked=1;journalLine(settlerTypes[m.id].name+"의 부탁 · "+n);saveGame()}
+  hostSay(m,row.want,[{t:n+" 건네기",s:has?"":"가진 것 "+cnt(a[0])+"개",off:!has,f:function(){
+    take(a[0],a[1]);WCACHE=invW();t.step=2;t.day=day();hostHeart(m,14);addXP("faith",4);hostDoors(m,true);sfx("gate",.5);
+    journalLine(settlerTypes[m.id].name+hostJosa(settlerTypes[m.id].name,"이","가")+" 문을 열어 주었다.");saveGame();
+    hostSay(m,row.got,[{t:"들어가기"}])
+  }},{t:"구해 올게요"}])
+}
+function hostJosa(s,a,b){return (s.charCodeAt(s.length-1)-44032)%28?a:b}
+function hostHide(m){
+  var t=m.tie,row=hostRow(m),soft=!row.hot||m.trust>=30;
+  if(hostMad(m)||!soft)return hostSay(m,hostWord(m,hostMad(m)?"shutMad":"shut"),[{t:"…알겠어요"}],"mad");
+  t.shelter=G.T+75;t.saved=day();hostHeart(m,2);hostDoors(m,true);
+  if(t.step<1)t.step=1;
+  hostSay(m,hostWord(m,"hide"),[{t:"고맙습니다…!"}],"wary")
+}
+// Anything that helps a heart along: a day's greeting, a listening ear, a need met.
+function hostTalk(m){
+  var t=m.tie,row=hostRow(m),opts=[],name=settlerTypes[m.id].name,today=t.today===day()?t.talks:0,open=m.trust>=hostNeedTrust();
+  var line=hostWord(m,t.greet===day()?"more":"hi");
+  if(t.greet!==day()){t.greet=day();hostHeart(m,3)}
+  if(t.need){
+    var q=t.need;line=hostNeeds[q[2]][1][hostVoice[m.id]];
+    opts.push({t:IT[q[0]].n+(q[1]>1?" "+q[1]+"개":"")+" 나누기",s:hostHas(q)?"":"가진 것 "+cnt(q[0])+"개",off:!hostHas(q),f:function(){
+      take(q[0],q[1]);WCACHE=invW();delete t.need;t.next=day()+3;m.hp=Math.min(100,m.hp+15);hostHeart(m,15);addXP("faith",6);sfx("heal");saveGame();
+      hostSay(m,hostNeeds[q[2]][2][hostVoice[m.id]],[{t:"계속 이야기하기",f:function(){hostTalk(m)}}],"warm")
+    }})
+  }
+  if(t.said<row.talk.length){
+    var s=row.talk[t.said];
+    opts.push({t:s[0],s:today>=2?"오늘은 많이 이야기했어요. 내일 또 물어보세요":"",off:today>=2,f:function(){hostTopic(m,s)}})
+  }
+  hostFeudOffer(m,opts);
+  if(m.state==="wait"&&open)opts.push({t:"우리 집에서 함께 살아요",f:function(){hostJoin(m)}});
+  if(m.state==="keep"&&open&&!(t.given>day()-3))opts.push({t:"혹시 나눠 줄 것이 있을까요?",f:function(){hostShare(m)}});
+  if(!t.need&&t.said>=row.talk.length&&open&&!t.opened){
+    t.opened=1;hostHeart(m,8);journalLine(name+hostJosa(name,"과","와")+" 마음을 나눴다. 서로 사랑하라. (요 13:34)");addXP("faith",10);sfx("lvl");line=row.open;saveGame()
+  }
+  hostSay(m,line,opts.concat({t:"잘 지내세요"}),open?"warm":"")
+}
+function hostTopic(m,s){
+  var t=m.tie;
+  hostSay(m,s[1],s.slice(2).map(function(r){return {t:r[0],f:function(){
+    if(t.today!==day()){t.today=day();t.talks=0}
+    t.talks++;t.said++;hostHeart(m,r[1]);if(r[1]>5)addXP("faith",3);saveGame();
+    hostSay(m,r[2],[{t:"계속 이야기하기",f:function(){hostTalk(m)}},{t:"이만 가 볼게요"}],r[1]>5?"warm":r[1]<0?"wary":"")
+  }}}))
+}
+function hostJoin(m){
+  var i=G.ev.camp.crew.indexOf(m),meal=settlersMeal(),busy=G.ev.camp.crew.some(function(n){return n.state==="follow"&&!n.first});
+  hostSay(m,hostRow(m).open,[{t:meal?IT[meal.id].n+" 나누고 함께 가기":"함께 먹을 한 끼가 필요해요",off:!meal||busy,s:busy?"다른 동료를 먼저 집에 데려다주세요":"",f:function(){settlersJoin(i)}},{t:"준비되면 올게요"}],"warm")
+}
+function hostShare(m){
+  var row=hostRow(m),q=row.keep,n=q[1]+(G.ev.camp.feud&&G.ev.camp.feud.s===3?1:0);
+  if(!fieldRoom(q[0],n))return toast("짐을 조금 내려놓아야 해요.","bad");
+  m.tie.given=day();give(q[0],n);WCACHE=invW();sfx("pick");saveGame();
+  hostSay(m,hostWord(m,"share"),[{t:"고마워요 · "+IT[q[0]].n+" "+n+"개"}],"warm")
+}
+function fieldRoom(id,n){return P.inv.reduce(function(w,it){return w+itW(it)},0)+IT[id].w*n<=capW()*1.3}
+var hostNeeds=[
+  ["bandage",["어제 유리에 손을 베였어요. 피가 잘 안 멈추네요…","손을 좀 베였소. 별것 아니오. …피가 안 멎을 뿐이지.","손을 베였습니다. 피가 잘 멎지 않는군요."],["아프지 않게 감아 주네요. 이 은혜 안 잊을게요.","손끝이 야무지군. 이 빚은 꼭 갚겠소.","아프지 않게 감아 주시는군요. 잊지 않겠습니다."]],
+  ["bread",["사흘째 물만 마셨어요. 창피해서 말 못 하고 있었어요.","사흘 굶었소. …웃지 마시오, 배 소리가 크다고.","사흘째 물만 마셨습니다. 부끄러워 말을 못 했습니다."],["나눠 먹으니까 더 맛있네요. 당신도 배고팠을 텐데.","당신도 굶었을 텐데. …반으로 나눕시다. 큰 쪽이 당신 거요.","함께 먹으니 더 맛있군요. 당신도 시장했을 텐데요."]],
+  ["plank",["간밤에 뭔가가 창문을 긁었어요. 막을 판자가 없어요.","간밤에 뭐가 창을 긁더군. 판자만 있으면 막을 텐데.","간밤에 무언가 창을 긁었습니다. 막을 판자가 없습니다."],["이제 좀 자겠어요. 오늘 밤은 두 집 다 무사하기를.","됐소, 튼튼하군. 오늘 밤은 두 집 다 무사할 거요.","이제 잘 수 있겠습니다. 오늘 밤 두 집 다 평안하기를."]],
+  ["cloth",["밤에 너무 추워요. 이불도 다 해졌고요.","밤에 뼈가 시리오. 이불이 다 해졌거든.","밤이 많이 춥습니다. 이불이 다 해졌어요."],["따뜻해요. 손이 먼저 녹고, 그다음은 마음이네요.","따뜻하군. …고맙소. 두 번 말하게 하지 마시오.","따뜻합니다. 손이 먼저 녹고 마음이 그다음이군요."]]
+];
+// Once every few days a neighbour runs short of something. It is remembered.
+function hostDawn(){
+  var c=G.ev.camp;
+  hostList().forEach(function(m){
+    var t=m.tie;t.aw=0;
+    if(t.need&&day()>t.till){delete t.need;t.next=day()+3;hostHeart(m,-6);t.lone=day()}
+    if(t.step<2||hostMad(m)||t.owe||t.need||day()<t.next)return;
+    var kind=(G.seed+day()*7+m.id*3)%hostNeeds.length,q=hostNeeds[kind];
+    t.need=[q[0],q[0]==="cloth"||q[0]==="plank"?2:1,kind];t.till=day()+2;
+    if(!P.sleep)toast(hostName(m)+"에게 도움이 필요해 보여요. 한번 들러 보세요.")
+  });
+  if(!c.feud){
+    // Two neighbours with an old wound between them.
+    var two=c.crew.filter(function(m){return m.state==="keep"&&m.tie&&m.tie.step>=2}).slice(0,2);
+    if(two.length===2)c.feud={a:two[0].id,b:two[1].id,s:0}
+  }
+}
+/* 미움. One of them will not hear the other's name. The player goes between. */
+function hostFeudOffer(m,opts){
+  var f=G.ev.camp.feud;if(!f||f.s>2)return;
+  var other=settlerTypes[m.id===f.a?f.b:f.a].name;
+  function go(line,next,label,then,mood){return function(){hostSay(m,line,[{t:label,f:function(){f.s=next;if(then)then();saveGame();closePanel()}}],mood)}}
+  if(m.id===f.a&&f.s===0)opts.push({t:other+hostJosa(other,"은","는")+" 만나 보셨어요?",f:go(hostWord(m,"grudge"),1,"무슨 사정이 있었는지 물어볼게요",function(){journalLine(settlerTypes[m.id].name+hostJosa(settlerTypes[m.id].name,"은","는")+" "+other+hostJosa(other,"을","를")+" 미워한다. 가서 물어보자.")},"mad")});
+  if(m.id===f.b&&f.s===1)opts.push({t:"그날 밤 이야기, "+other+"에게 들었어요",f:go(hostWord(m,"regret"),2,"꼭 전할게요")});
+  if(m.id===f.a&&f.s===2)opts.push({t:other+"의 말을 전하기",f:go(hostWord(m,"mend"),3,"문이 열릴 거예요",function(){
+    G.ev.camp.crew.forEach(function(n){if(n.tie&&(n.id===f.a||n.id===f.b))hostHeart(n,16)});addXP("faith",16);sfx("lvl");
+    journalLine("미워하던 두 이웃이 화해했다. 화평하게 하는 자는 복이 있나니. (마 5:9)");toast("두 이웃이 화해했어요. 이제 서로 음식을 나눠요.","good")},"warm")})
+}
+/* 화가 났을 때. An apology a day softens it a little, a gift on the doorstep a lot. */
+function hostAngry(m){
+  var t=m.tie,row=hostRow(m),opts=[];
+  opts.push({t:"정말 미안해요",s:t.sorry===day()?"오늘은 이미 사과했어요":"",off:t.sorry===day(),f:function(){
+    t.sorry=day();t.mad-=240;hostHeart(m,2);saveGame();
+    hostSay(m,hostWord(m,"sorry"),[{t:"물러나기"}],"mad")
+  }});
+  if(t.owe)opts.push({t:"문 앞에 선물 두고 가기 · "+hostGift(m),s:hostHas(t.owe)?"":"가진 것 "+cnt(t.owe[0])+"개",off:!hostHas(t.owe),f:function(){
+    take(t.owe[0],t.owe[1]);WCACHE=invW();delete t.owe;t.left=1;t.mad=G.T+(t.mad-G.T)*.45;sfx("equip");saveGame();
+    hostSay(m,hostWord(m,"left"),[{t:"기다릴게요"}],"wary")
+  }});
+  if(t.took&&hostTook(m))opts.push({t:"훔친 것 돌려주기",f:function(){hostReturn(m);t.mad=G.T+(t.mad-G.T)*.6;hostHeart(m,5);saveGame();
+    hostSay(m,hostWord(m,"back"),[{t:"물러나기"}],"mad")}});
+  hostSay(m,row.mad[day()%2]+"",opts.concat(hostBye),"mad")
+}
+function hostAmends(m){
+  var t=m.tie,row=hostRow(m),g=t.owe;
+  hostSay(m,row.plea,[{t:hostGift(m)+" 건네며 사과하기",s:hostHas(g)?"":"가진 것 "+cnt(g[0])+"개",off:!hostHas(g),f:function(){
+    take(g[0],g[1]);WCACHE=invW();hostPeace(m)
+  }},{t:"꼭 구해서 다시 올게요"}])
+}
+function hostPeace(m){
+  var t=m.tie,name=settlerTypes[m.id].name;
+  delete t.owe;delete t.took;t.left=t.mad=t.warns=0;if(t.step<1)t.step=1;
+  hostHeart(m,18);addXP("faith",12);sfx("lvl");if(t.step>=2)hostDoors(m,true);
+  journalLine(name+hostJosa(name,"과","와")+" 화해했다. 서로 용서하기를 하나님이 너희를 용서하심과 같이 하라. (엡 4:32)");saveGame();
+  hostSay(m,hostRow(m).peace,[{t:"계속 이야기하기",f:function(){hostOpen(G.ev.camp.crew.indexOf(m))}},{t:"고마워요"}],"warm")
+}
+/* 몰래 들어가기 */
+function hostKnock(m){
+  if(P.act||P.sleep||G.over)return;
+  var g=hostGate(m);if(!g||g.d>2)return;
+  P.fa=Math.atan2((g.k/MW|0)+.5-P.y,g.k%MW+.5-P.x);
+  startAct("문 두드리는 중",.85,function(){
+    if(!hostIs(m)||m.foe)return;
+    if(m.tie.left&&!hostMad(m))return hostPeace(m);
+    hostOpen(G.ev.camp.crew.indexOf(m))
+  },{nz:3,snd:"tock",si:.28})
+}
+// Someone lives there: smoke over the roof by day, seen from far down the road.
+function hostSmoke(first){
+  var h=hourF();if(h<6||h>20.5||bid[I(P.x|0,P.y|0)]>=0||inCave())return;
+  hostList().forEach(function(m){
+    var b=BL[m.room],x=(b.x0+b.x1+1)/2,y=(b.y0+b.y1+1)/2,s;
+    if(b.burnt||m.foe||Math.abs(x-P.x)>34||Math.abs(y-P.y)>34)return;
+    if(!first)return taleSmoke(sx(x,y),sy(x,y)-(roofOpacity[b.id]>.45?46:30)*Z,Z*.86,true);
+    if((s=fpProject(x,y,2.9))&&s.x>-80&&s.x<CW+80)taleSmoke(s.x,s.y,s.scale/28,true)
+  })
+}
+function hostContext(C){
+  if(inCave()||P.sleep||G.over||hiding())return;
+  hostList().forEach(function(m){
+    if(m.foe){
+      if(hostTook(m)&&hyp(m.x-P.x,m.y-P.y)<5)C.push({sc:-6,a:[{lb:"훔친 것 내려놓기",ic:sigil("hand"),fn:function(){hostGive(m)}}]});
+      return
+    }
+    var b=BL[m.room];if(P.x<b.x0-2||P.x>b.x1+3||P.y<b.y0-2||P.y>b.y1+3||bid[settlerCell(P)]===m.room)return;
+    // The bolted door brings its own command. A door that hangs open or lies
+    // broken can still be called through.
+    var g=hostGate(m);if(!g||g.d>1.35||hostWelcome(m)||st[g.k]===DOOR&&lck[g.k]===HOST_BOLT||!los(P.x,P.y,g.x,g.y))return;
+    C.push({sc:-1.3,a:[{lb:m.tie.step?hostName(m)+" 부르기":"문 두드리기",ic:sigil("hand"),cell:g.k,fn:function(){hostKnock(m)}}]})
+  })
+}
+function hostTook(m){return !!(m.tie.took&&m.tie.took.some(function(q){return cnt(q[0])>0}))}
+function hostReturn(m){
+  var box=OB.find(function(o){return o.b===m.room&&o.inv});
+  (m.tie.took||[]).forEach(function(q){
+    var n=Math.min(q[1],cnt(q[0]));if(!n)return;
+    take(q[0],n);if(box)addTo(box.inv,q[0],n)
+  });
+  delete m.tie.took;WCACHE=invW()
+}
+function hostTick(dt){
+  if(P.sleep&&!G.ev.camp)return;
+  hostList().forEach(function(m){
+    var t=m.tie,b=BL[m.room];if(m.foe)return;
+    var dx=Math.max(b.x0-P.x,0,P.x-b.x1-1),dy=Math.max(b.y0-P.y,0,P.y-b.y1-1);
+    if(dx>9||dy>9){t.aw=0;if(t.leave)delete t.leave;return}
+    if(hostAsleep(m)&&!(m.brain&&m.brain.lineUntil>G.T)&&(m.zz=(m.zz||0)-dt)<=0){m.zz=6;civilianSay(m,"…쿨…",true);m.brain.lineColor="#cfe0ff"}
+    var here=bid[settlerCell(P)]===m.room;
+    if(hostWelcome(m)){t.aw=0;delete t.leave;return}
+    if(!here&&t.leave){
+      // Out in time. The bolt goes home behind the player.
+      delete t.leave;t.aw=0;hostAnger(m,360);hostDoors(m,false);civilianSay(m,hostWord(m,"never"),true);saveGame();return
+    }
+    if(t.leave){
+      faceTo(m,Math.atan2(P.y-m.y,P.x-m.x),dt);
+      if((t.leave-=dt)<=0){delete t.leave;if(hostRow(m).hot||t.warns>1)hostFight(m);else hostOut(m,hostRow(m).out)}
+      return
+    }
+    var d=hyp(P.x-m.x,P.y-m.y),sleep=hostAsleep(m),rate=0,loud=P.nzBT>0?P.nzB||0:0;
+    if(here&&!hiding()&&d<9&&sightOpen(m,d)){
+      var side=m.fa==null?0:Math.abs(angD(Math.atan2(P.y-m.y,P.x-m.x),m.fa));
+      if(d<1.7||side<1.35)rate=(1.25-.09*d)*(P.sneak?.46:P.running?1.5:1)*(sleep?.1:1)
+    }
+    if(loud>d*.8&&(here||P.act))rate=Math.max(rate,clamp((loud-d*.8)/3,.15,1.4)*(sleep?.4:1));
+    t.aw=clamp((t.aw||0)+(rate?rate:-.22)*dt,0,1);
+    if(t.aw>.3&&!sleep)faceTo(m,Math.atan2(P.y-m.y,P.x-m.x),dt*.7);
+    if(t.aw<1)return;
+    m.awake=G.T+90;
+    if(here)hostCaught(m);else hostRattle(m)
+  })
+}
+function hostAnger(m,minutes){m.tie.mad=Math.max(m.tie.mad||0,G.T+minutes*[.6,1,1.35][huntMood()])}
+function hostRattle(m){
+  var t=m.tie;t.aw=.3;t.warns=(t.warns||0)+1;
+  if(P.act)cancelAct("안에서 누가 소리를 들었어요!");
+  hostHeart(m,-5);hostDoors(m,false);civilianSay(m,hostWord(m,t.warns>1?"again":"rattle"),true);
+  toast("“"+m.brain.line+"”","bad");if(t.warns>1)hostAnger(m,360)
+}
+function hostCaught(m){
+  var t=m.tie,row=hostRow(m),again=hostMad(m)||t.owe;
+  t.aw=.4;t.warns=(t.warns||0)+1;hostHeart(m,-10);if(P.act)cancelAct();
+  sfx("sting");
+  if(again)return hostFight(m,row.caught);
+  hostSay(m,row.caught,[
+    {t:"미안해요, 바로 나갈게요",f:function(){t.leave=8;closePanel();toast("8초 안에 문밖으로 나가세요!","bad")}},
+    {t:"쫓기고 있어요. 잠깐만 숨겨 주세요",f:function(){
+      if(!hostHunted()){hostHeart(m,-8);t.leave=5;return hostSay(m,hostWord(m,"lie"),[{t:"…나갈게요"}],"mad")}
+      hostHide(m);if(!(t.shelter>G.T))t.leave=6
+    }},
+    {t:"밀치고 물건 챙기기",f:function(){closePanel();hostFight(m,row.thief)}}
+  ],"mad")
+}
+// Out of the door by the collar.
+function hostOut(m,line,win){
+  var g=hostGate(m);if(P.act)cancelAct();if(PANEL)closePanel();
+  resetControls();ATKH=false;
+  if(g&&bid[settlerCell(P)]===m.room){P.x=g.x;P.y=g.y;P.fa=g.a;P.kvx=P.kvy=0;P.stumbleT=.8;kineticsReset();computeVis()}
+  SHK=Math.max(SHK,.9);sfx("bang",.8);part(P.x,P.y,"#d8c39a",8,1.4);
+  hostDoors(m,false);civilianSay(m,line,true);CTT=0;
+  if(!win)hostAnger(m,480);
+  toast("“"+line+"” 문밖으로 쫓겨났어요.","bad");saveGame()
+}
+function hostTheft(m,moves){
+  var t=m.tie;if(!hostIs(m))return;
+  t.took=(t.took||[]).concat(moves.map(function(q){return [q.it.id,q.n]}));
+  if(m.foe)return;
+  if(m.down>G.T){hostHeart(m,-12);return}
+  if(P.act)cancelAct();if(PANEL)closePanel();if(goods)goodsClear();
+  hostFight(m,hostRow(m).thief)
+}
+function hostFight(m,line){
+  if(m.foe)return;
+  var row=hostRow(m),t=m.tie,e=spawnE("host",m.x,m.y,"chase");
+  if(m.brain)civilianRelease(m,m.brain);
+  delete t.leave;delete t.shelter;e.who=m.id;e.hp=e.full=Math.round(row.hp*[.8,1,1.2][huntMood()]);e.al=1;e.seen=1;e.fury=0;e.cd=.5;e.fa=Math.atan2(P.y-m.y,P.x-m.x);
+  m.foe=1;m.trust=Math.max(0,m.trust-22);
+  t.owe=t.owe||row.gift.slice();hostAnger(m,t.took?1700:1100);
+  e.brain={line:line||row.out,lineUntil:G.T+6,lineColor:"#ffb59d"};sfx("sting");CTT=HUDT=0;
+  if(!G.ev.hostTold){G.ev.hostTold=1;toast("화난 이웃과 다투게 됐어요. 훔친 것을 내려놓거나 집 밖으로 달아나세요.","bad")}
+}
+function hostMan(e){return G.ev.camp&&G.ev.camp.crew.find(function(m){return m.id===e.who})||null}
+function hostEnd(e,m){
+  e.dead=1;e.fade=1;e.dt=.6;
+  if(!m)return;
+  delete m.foe;m.awake=G.T+120;
+  var spot=!hitsSolid(e.x,e.y,.2)&&bid[settlerCell(e)]===m.room?e:journeyRoom(BL[m.room])||m;
+  m.x=spot.x;m.y=spot.y;m.fa=e.fa;civilianBrain(m);CTT=0
+}
+function hostBrawl(e,dt,pd){
+  var m=hostMan(e);
+  if(!m||!hostIs(m)||inCave()||lesson){hostEnd(e,m);return}
+  m.x=e.x;m.y=e.y;e.fury+=dt;e.grab=0;e.s="chase";e.seen=1;e.lost=0;e.tx=P.x;e.ty=P.y;
+  // They want the thief out of the house, not dead.
+  if(P.hp<=16){hostReturn(m);hostEnd(e,m);P.hp=Math.max(P.hp,14);hostOut(m,hostRow(m).win,true);return}
+  var here=bid[settlerCell(P)]===m.room,g=hostGate(m);
+  if(!here&&(!g||g.d>7.5)||hiding()||e.fury>50){
+    hostEnd(e,m);if(!here){var in1=journeyRoom(BL[m.room]);if(in1){m.x=in1.x;m.y=in1.y}hostDoors(m,false)}
+    civilianSay(m,hostWord(m,"gone"),true);toast("이웃이 집으로 돌아갔어요. 화가 풀릴 때까지 기다렸다가 선물을 들고 가세요.");saveGame();return
+  }
+  if(e.at>0)return;
+  var dx=P.x-e.x,dy=P.y-e.y,inReach=pd<=contactReach(e)&&meleeClear(e.x,e.y,P.x,P.y);
+  if(contactMelee(e,dt,dx,dy,pd,inReach,2.3))return;
+  var mx=dx,my=dy;
+  if(!clearStrike(e.x,e.y,P.x,P.y)){var s=stepField(PF,e.x,e.y,true);if(s){mx=s[0]+.5-e.x;my=s[1]+.5-e.y}}
+  var l=hyp(mx,my);if(l<.05||inReach)return;
+  faceTo(e,Math.atan2(my,mx),dt*1.5);
+  var k=I((e.x+mx/l*.7)|0,(e.y+my/l*.7)|0);
+  if(st[k]===DOOR&&!bhp[k]){lck[k]=0;st[k]=DOORO;doorChanged()}
+  moveC(e,mx/l*3.35*dt,my/l*3.35*dt,ET.host.r)
+}
+// Beaten. They give up, and it does not feel like a victory.
+function hostYield(e){
+  var m=hostMan(e);e.hp=1;hostEnd(e,m);if(!m)return;
+  m.down=G.T+150;m.hp=Math.min(m.hp,40);m.trust=0;hostAnger(m,2300);
+  civilianSay(m,hostRow(m).beat,true);m.brain.mode="hurt";m.brain.hurtUntil=G.T+20;m.hurt=G.T;
+  P.fear=Math.min(100,P.fear+18);sfx("nope");
+  journalLine("이웃을 때려눕혔다. 이긴 것 같지 않다.");toast("이웃이 주저앉았어요. 화가 풀리려면 오래 걸릴 거예요.","bad");saveGame()
+}
+function hostGive(m){
+  var e=EN.find(function(q){return q.t==="host"&&!q.dead&&q.who===m.id});if(!m.foe||!e)return;
+  hostReturn(m);hostEnd(e,m);m.tie.mad=G.T+(m.tie.mad-G.T)*.5;
+  if(bid[settlerCell(P)]===m.room)hostOut(m,hostWord(m,"drop"),true);else{hostDoors(m,false);toast("훔친 것을 내려놓았어요. 이웃이 문을 닫아걸었어요.")}
+}
+function hostEyed(){return hostList().find(function(m){return !m.foe&&(m.tie.leave||m.tie.aw>.06)})||null}
+function hostAskSteal(m,go){
+  hostSay(m,"("+(hostAsleep(m)?"집주인은 자고 있다.":"집주인의 물건이다.")+" 가져가면 바로 다투게 된다.)",[{t:"그만두기"},{t:"훔치기",f:function(){closePanel();go()}}],"wary")
+}
+// Whoever stands up to the enemies before a neighbour's door is remembered.
+function hostSaved(e){
+  if(e.t==="host"||lesson||inCave())return;
+  hostList().forEach(function(m){
+    if(m.foe||m.tie.brave===day()||hyp(m.x-e.x,m.y-e.y)>10)return;
+    m.tie.brave=day();hostHeart(m,9);civilianSay(m,hostWord(m,"brave"),true);
+    toast(hostName(m)+hostJosa(hostName(m),"이","가")+" 문틈으로 지켜봤어요. 마음이 조금 열렸어요.","good")
+  })
+}
+
 /* 골목 쉼터. Salvage stays on the actual piece of furniture. A waypost
    uses its surface building id and cell, never a mutable OB array index. */
 var WAYPOST_LIMIT=3;
@@ -16093,6 +16789,7 @@ var waypostTasks={
 function waypostSource(k){
   if(lesson||!G||!P||inCave()||!Number.isInteger(k)||k<0||k>=NT||st[k]!==FURN)return null;
   var o=OB[oid[k]],b=BL[bid[k]];
+  if(hostOf(bid[k]))return null;
   if(!o||o.fort||!o.inv||!b||b.burnt||!(o.t==="chest"||o.t==="shelf"||o.t==="wchest"||o.t==="carp"||o.t==="smith"))return null;
   return o
 }
@@ -16799,7 +17496,7 @@ var quarterLight=(function(){
     var crew=G.ev.camp&&G.ev.camp.crew;
     if(crew)for(i=0;i<crew.length;i++){
       var p=crew[i];
-      if(VIS[settlerCell(p)]===VST)person(p,"town",p.walk?1+actorCycle(p.step,8):0,.91)
+      if(!p.foe&&VIS[settlerCell(p)]===VST)person(p,"town",p.walk?1+actorCycle(p.step,8):0,.91)
     }
     var road=roadCurrent(),visitor=errandCurrent();
     if(road&&VIS[countryCell(road)]===VST)person(road,"town",road.walk?1+actorCycle(road.age*7.1,8):0,.91);
@@ -23830,7 +24527,7 @@ function homesteadDraw(o,x,y,f){
    Neither they nor the soldiers can be killed. Beaten, they pass out, and
    while they are out cold an informer can be carried off to the own gaol. */
 function informer(e){return e.t==="informer"}
-function spared(e){return roman(e)||informer(e)}
+function spared(e){return roman(e)||informer(e)||e.t==="host"}
 function huntMood(){var m=challenge();return m==="story"?0:m==="hard"?2:1}
 function informerHours(){var m=G.T%DAYMIN;return m>=400&&m<1140}
 function informerSay(e,line,color){e.brain={line:line,lineUntil:G.T+5,lineColor:color||"#ffd08f"}}
@@ -24254,7 +24951,7 @@ var villageTalk=[null,null,null,
   ["양 한 마리에 이름을 붙였어요. 따라오라고 하면 와요.","별을 세다 잠드는 게 얼마 만인지 모르겠어요."],
   ["그물을 말리는 중이에요. 내일은 좀 더 멀리 가 볼게요.","파도 소리 대신 사람 소리를 들으며 자요. 이게 더 좋네요."]
 ];
-function villageFolk(){return G.ev.camp?G.ev.camp.crew.filter(function(m){return m.house!=null}):[]}
+function villageFolk(){return G.ev.camp?G.ev.camp.crew.filter(function(m){return m.house!=null&&m.state!=="keep"}):[]}
 function villageLeft(){
   var h=homesteadState(),here=villageFolk().map(function(m){return m.id}).concat((h.calls||[]).map(function(q){return q.id}));
   return settlerTypes.map(function(_,i){return i}).slice(villageFirst).filter(function(i){return !here.includes(i)})
@@ -24313,6 +25010,9 @@ function villageRepair(b){
 function villageArrive(call){
   var c=G.ev.camp,b=villageHouse(),t=settlerTypes[call.id],yard=journeyRoom(BL[G.home]);
   if(!c||!b)return false;
+  // A neighbour from the other end of the land who moves over here.
+  var was=c.crew.findIndex(function(n){return n.id===call.id&&n.state==="keep"});
+  if(was>=0){if(c.crew[was].foe)return false;c.crew.splice(was,1)}
   villageRepair(b);
   var room=journeyRoom(b),gate=caveMouth(),way=yard&&journeyRoute(settlerCell(yard),I(gate.x|0,gate.y|0),true)||[];
   // Come up the street from the gate, out of sight, never out of thin air.
@@ -24560,6 +25260,8 @@ function gritSave(){
 // they stand up again with half of their strength. A mob does not get up.
 function faint(e){
   var mode=challenge(),most=mode==="hard"?2:1,mild=spared(e);
+  if(e.t==="host"){hostYield(e);return true}
+  hostSaved(e);
   if(!mild&&(lesson||(e.up||0)>=most))return false;
   if(e.t==="rider")unseat(e);
   e.up=(e.up||0)+1;e.hp=Math.round(ET[e.t].hp*(mode==="story"?.35:.5));
@@ -25514,7 +26216,8 @@ var closeAttacks={
   brute:  {wind:.76,half:.97},
   whisper:{wind:.55,half:.70},
   legion: {wind:.56,half:.7},
-  rider:  {wind:.62,half:.86}
+  rider:  {wind:.62,half:.86},
+  host:   {wind:.58,half:.7}
 };
 function contactReach(e){return ET[e.t].r+(e.t==="brute"?.87:e.t==="rider"?1.12:roman(e)?.93:.67)}
 function contactAlert(e){
@@ -25558,7 +26261,7 @@ function contactMelee(e,dt,dx,dy,pd,inReach,spd,q){
     }
     var spec=closeAttacks[e.t];
     if(!q)e.swipes=(e.swipes||0)+1;
-    var grab=!q&&!roman(e)&&e.t!=="runner"&&e.swipes%2===0&&!(P.grabT>0);
+    var grab=!q&&!roman(e)&&e.t!=="host"&&e.t!=="runner"&&e.swipes%2===0&&!(P.grabT>0);
     e.aim=e.fa=a;
     e.contact={x:e.x,y:e.y,a:a,r:contactReach(e),half:grab?.50:spec.half,grab:grab};
     e.windMax=e.wind=e.second?spec.wind*.72:spec.wind+(grab?.18:0);
@@ -25631,7 +26334,7 @@ function contactFans(){
 // The last pursuer determines when the player has actually escaped.
 var pursuitOwner=null,pursuitWasHot=false,pursuitUntil=0;
 function pursuitHud(){
-  var hot=0,tracking=0,time=0,probe=false,notice=0,heard=false,down=0,rise=99;
+  var hot=0,tracking=0,time=0,probe=false,notice=0,heard=false,down=0,rise=99,den=0,within=false;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];
     if(e.dead)continue;
@@ -25639,6 +26342,7 @@ function pursuitHud(){
     if(e.s==="chase"&&d<24){
       if(e.fall>0){down++;rise=Math.min(rise,e.fall)}
       else if(e.seen)hot++;
+      else if(e.den>=0){den++;if(bid[I(e.x|0,e.y|0)]===e.den)within=true}
       else if(e.trail>0)heard=true;
       tracking++;time=Math.max(time,stealthMemory()-(e.lost||0))
     }else if(d<15){
@@ -25650,10 +26354,15 @@ function pursuitHud(){
   if(pursuitWasHot&&!tracking)pursuitUntil=TM+1.65;
   pursuitWasHot=!!tracking;
   var title,sub,c,priority=true,night=watchNearby();
-  if(hot){c="r";title="추격 중";sub=hot+"명에게 발각"}
+  var brawl=EN.some(function(e){return e.t==="host"&&!e.dead}),eyed=hostEyed();
+  if(brawl){c="r";title="이웃과 다툼";sub="내려놓거나 달아나요"}
+  else if(eyed&&eyed.tie.leave){c="r";title="집주인에게 들켰어요";sub="나가세요 · "+Math.ceil(eyed.tie.leave)+"초"}
+  else if(hot){c="r";title="추격 중";sub=hot+"명에게 발각"}
   else if(tracking&&down===tracking){c="cool";title="쓰러졌어요";sub="달아나세요 · "+Math.ceil(rise)+"초"}
+  else if(den){c="r";title=within?"집 안을 뒤져요":"집을 에워쌌어요";sub=hiding()?"숨죽이고 기다려요":"다른 문으로 빠져나가요"}
   else if(tracking){c="cool";title="따돌리는 중";sub=heard?"발소리를 따라와요!":"남은 시간 "+(Math.ceil(time*10)/10).toFixed(1)+"초"}
   else if(notice>.06){c="y";title="눈치채는 중";sub="의심 "+Math.floor(notice*100)+"%"}
+  else if(eyed){c="y";title=hostAsleep(eyed)?"집주인이 뒤척여요":"집주인이 눈치채요";sub="기척 "+Math.floor(eyed.tie.aw*100)+"%"}
   else if(TM<pursuitUntil){c="cool";title="따돌렸어요";sub=probe?"근처 수색 중":"추격 종료"}
   else if(night){c="y";title="군화 소리";sub=night[0]}
   else if(probe){c="y";title="주변 수색 중";sub=P.grassLeft>0?"살금 이동 중":"조용히 이동"}
@@ -25942,7 +26651,47 @@ function windowAir(x,y,side,px,py,b,cast){
 
 // Track an observed position only. Looking away or closing a door freezes
 // that point immediately, even if the player keeps moving on the far side.
+/* A house is no way out of a chase. Whoever sees the player run inside knows
+   where to look: they break the door, come in and search the rooms, and do not
+   turn away while the player is still in there. Hiding in a cupboard makes
+   them give up in the end, and so does slipping out by another door. */
+function denSeen(e){
+  var here=bid[I(P.x|0,P.y|0)],b=BL[here];
+  if(!b)return -1;
+  // Seen at the wall or the door, or heard at it a moment later.
+  var x=clamp(e.tx,b.x0,b.x1+1),y=clamp(e.ty,b.y0,b.y1+1);
+  return hyp(e.tx-x,e.ty-y)<3.4||(e.lost||0)<2.5&&hyp(e.x-P.x,e.y-P.y)<13?here:-1
+}
+function denTarget(e){
+  var b=BL[e.den],hid=hiding(),still=P.sneak||P.mv<.1,x,y;
+  e.denAt=2.2+Math.random()*1.4;
+  for(var i=0;i<8;i++){
+    if(hid){x=b.x0+1+Math.random()*(b.x1-b.x0-1);y=b.y0+1+Math.random()*(b.y1-b.y0-1)}
+    else{var r=still?3:1.4;x=P.x+(Math.random()-.5)*2*r;y=P.y+(Math.random()-.5)*2*r}
+    if(inb(x|0,y|0)&&bid[I(x|0,y|0)]===b.id&&ecost(I(x|0,y|0))===1){e.tx=(x|0)+.5;e.ty=(y|0)+.5;return}
+  }
+  if(!hid){e.tx=P.x;e.ty=P.y}
+}
+function denHold(e,dt){
+  if(lesson||inCave()||e.faint||G.over)return false;
+  if(e.seen){e.den=-1;e.denT=0}
+  if(!(e.den>=0)){
+    if(!(e.lost<2.5||!e.lost))return false;
+    e.den=denSeen(e);if(e.den<0)return false;
+    e.denT=0;e.denAt=e.guard>0?e.guard:.9;
+    if(!G.ev.denTold){G.ev.denTold=1;toast("집 안까지 쫓아와요! 문을 잠그고 다른 문으로 빠져나가세요.","bad")}
+  }
+  if(bid[I(P.x|0,P.y|0)]!==e.den||!BL[e.den]){e.den=-1;return false}
+  e.denT+=dt;
+  if(e.denT>[45,110,180][huntMood()])return false;
+  e.seen=e.probes=0;
+  if(hiding())e.lost=(e.lost||0)+dt*.4;else e.lost=Math.min(e.lost||0,.5);
+  if(e.lost>=stealthMemory()){e.den=-1;return false}
+  if(!(e.guard>0)&&(e.denAt-=dt)<=0)denTarget(e);
+  return true
+}
 function loseSight(e,dt){
+  if(denHold(e,dt))return;
   e.seen=e.probes=0;
   e.lost=(e.lost||0)+dt;
   if(e.lost<stealthMemory()||e.faint)return;
@@ -26552,7 +27301,7 @@ var roadStories=[
    pre-update invitation or a promised reunion across a save/load. */
 function quietStreets(d){return G.ev.quietFrom?d>=G.ev.quietFrom:!!G.ev.ruins}
 function visitorSlot(d){
-  if(d<3)return "";
+  if(d<folkFrom())return "";
   var i=Math.floor((d-3)/5),seed=G.seed>>>0;
   if(d!==3+5*i+((Math.imul(seed^i,0x49d617)>>>17)&1))return "";
   var s=G.ev.roads;
@@ -27816,7 +28565,7 @@ var fpFurniture=(function(){
     if(obj.back)return backRig(obj);
     var load=!obj.enemy&&obj.kind!=="informer"&&!!burden(obj.crew);
     var e=obj.actor,kind=obj.kind,g=obj.gait,clock=g.clock,scale=actorScale(kind);
-    var sword=kind==="legion",fiend=obj.enemy&&!sword&&kind!=="informer",brute=kind==="brute",runner=kind==="runner",wraith=kind==="whisper";
+    var sword=kind==="legion",fiend=obj.enemy&&!sword&&!obj.host&&kind!=="informer",brute=kind==="brute",runner=kind==="runner",wraith=kind==="whisper";
     var still=fpAir.still,relax=still?0:Math.sin(clock*(fiend?3:2.25)+g.seed);
     var down=obj.lying?1:smoothUnit(g.down),walk=g.walk*(1-down),phase=Math.PI*g.phase;
     var stride=walk*Math.cos(phase),running=smoothUnit((g.stride-.54)/.139)*walk;
@@ -27899,6 +28648,10 @@ var fpFurniture=(function(){
       }else if(kind==="informer"){upper=.55;lower=1.25;spreadArm=-.2}
       if(wraith)upper+=.065;
       if(fiend&&down>0){upper*=1-.9*down;lower*=1-.9*down}
+      if(obj.host&&s>0){
+        // Bare hands: the fist goes back to the ear and comes straight forward.
+        upper+=.9*ready+1.15*reach;lower+=1.7*ready+.35*(1-ready)*(1-reach);spreadArm+=.16*ready
+      }
       if(sword&&s>0){
         // Low guard on the march, high over the shoulder, then right across.
         upper+=.24*(1-walk)*(1-ready)*(1-reach)+1.2*ready-.62*reach;
@@ -27967,14 +28720,14 @@ var fpFurniture=(function(){
         k:I(x|0,y|0),pose:{x:x,y:y,fx:Math.cos(face),fy:Math.sin(face)}});
       return list[list.length-1]
     }
-    for(var i=0;i<EN.length;i++)place(EN[i],EN[i].t,true,null,true);
+    for(var i=0;i<EN.length;i++){var man1=EN[i].t==="host"?EN[i]:null,put=place(EN[i],man1?settlerWear[man1.who]||"porter":EN[i].t,true,null,true);if(man1&&put)put.host=1}
     for(i=0;i<FX.length;i++)if((FX[i].k==="wraith"||FX[i].k==="bolt")&&FX[i].e.al>.25)place(FX[i].e,FX[i].e.t,true,null,true);
     if(!inCave()){
       var ev=G.ev,j=ev.journey;
       var man=j&&j.npc&&place(j.npc,"guide",false,"#ffe799",true);
       if(man)man.crew="t";
       if(ev.camp)ev.camp.crew.forEach(function(m){
-        var who=place(m,["shepherd","guard","healer","guide","porter","widow","guard","shepherd","trader"][m.id]||"porter",false,null,true);
+        var who=!m.foe&&place(m,settlerWear[m.id]||"porter",false,null,true);
         if(who)who.crew=m.id
       });
       if(ev.bound)ev.bound.forEach(function(c){
@@ -28027,7 +28780,7 @@ var fpFurniture=(function(){
         hit.chest=fpProject(p.x+chest[0]*p.fy+chest[1]*p.fx,p.y-chest[0]*p.fx+chest[1]*p.fy,chest[2]);
         hit.frame=FRM
       }
-      if((!obj.enemy||obj.kind==="informer")&&civilianPose(obj.actor)?.lineUntil>G.T){
+      if((!obj.enemy||obj.host||obj.kind==="informer")&&civilianPose(obj.actor)?.lineUntil>G.T){
         var chin=point(obj.bones.head,0,.065,1.326);
         obj.mouth=fpProject(p.x+chin[0]*p.fy+chin[1]*p.fx,p.y-chin[0]*p.fx+chin[1]*p.fy,chin[2])
       }
@@ -29420,7 +30173,7 @@ function playerSupport(id,m){
     var pixels=r.main.data,depth=r.fDepth;
     for(var i=0;i<r.people.length;i++){
       var obj=r.people[i];
-      if(!obj.enemy||roman(obj.actor)||obj.kind==="informer"||obj.actor.dead)continue;
+      if(!obj.enemy||obj.host||roman(obj.actor)||obj.kind==="informer"||obj.actor.dead)continue;
       var p=obj.pose,b=obj.bones.head;
       for(var s=-1;s<=1;s+=2){
         var pt=point(b,.043*s,.125,1.392);
@@ -33989,7 +34742,7 @@ function marketModel(id,m){
     var keyZ=horizontal*(a.elevation||0),shine=warmth*.26/Math.max(.8,d);
     keyX=keyX*.41+shine*eyeX;keyY=keyY*.41+shine*eyeY;
     keyZ=.161+.21*keyZ;
-    var dark=obj.enemy&&!roman(obj.actor)&&obj.kind!=="informer";
+    var dark=obj.enemy&&!obj.host&&!roman(obj.actor)&&obj.kind!=="informer";
     var dusk=a.night||0,patrol=dusk&&roman(obj.actor)&&d<10;
     if(!dark&&!obj.view&&dusk){
       level=Math.min(1.02,level+.106*dusk*lt);
@@ -35176,7 +35929,7 @@ function fpWallTex(k,s,closed){
   if(fortPiece(k)&&s===WIN)return atlas.timber;
   if(s===DOOR||s===GATE){
     if(bhp[k])return atlas.barred;
-    if(lck[k])return atlas.lock;
+    if(lck[k]&&lck[k]!==HOST_BOLT)return atlas.lock;
     if(s===GATE)return atlas.gate;
     return b&&b.id===G.home?atlas.fish:atlas.door
   }
@@ -37438,6 +38191,7 @@ function taleCollect(dl){
 // From outside, a tall column over the roof, above the dark so that it can be
 // noticed from the street. Smoke is a sign to look for, not a hidden thing.
 function taleColumn(){
+  hostSmoke(false);
   if(!taleOn())return;
   var p=potHot(),b=bid[I(P.x|0,P.y|0)];
   if(!p||b>=0||Math.abs(p.x-P.x)>34||Math.abs(p.y-P.y)>34)return;
@@ -37479,6 +38233,7 @@ function taleProps(add){
 }
 // First person: a glint over the record on a table, and the smoke outside.
 function taleCues(){
+  hostSmoke(true);
   if(!taleOn()||!taleEye.rows)return;
   var row=taleEye.rows[bid[I(P.x|0,P.y|0)]];
   if(row&&!row.r&&row.k>=0){
