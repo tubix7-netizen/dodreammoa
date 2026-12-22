@@ -27,7 +27,7 @@
 .postStars{background:radial-gradient(circle,#fff 0 .065em,transparent .1em) 0 0/4.1em 3.6em,radial-gradient(circle,#ffe990 0 .08em,transparent .12em) 0 .8em/6em 4em}
 .postStars:before{content:'✦        ⋆              ✦';white-space:pre;top:10%;color:#fff0ae;font-size:1.3em;text-shadow:0 0 .72em #fff192}
 .parcelSky b{font-size:.9em;color:#ffed99;text-shadow:0 .1em .15em #241141}
-#sheet .parcelSky h2{font-weight:1000;margin:.16em 0 0;font-size:1.69em;color:#fffbe5;letter-spacing:-.05em;text-shadow:0 .11em #321c6b,0 .15em .35em #2f1040}
+#sheet .parcelSky h2{font-weight:1000;margin:.16em 0 0;font-size:1.69em;color:#fffbe5;text-shadow:0 .11em #321c6b,0 .15em .35em #2f1040}
 .postBalloon,.postIsle{position:absolute;display:grid;place-items:center;left:1.2%;bottom:6%;width:23%;height:86%;filter:drop-shadow(0 .21em .12em #3114575c);animation:postFloat 3.3s ease-in-out infinite alternate}
 .postBalloon img,.postIsle img{position:absolute;width:100%;height:100%;object-fit:contain}
 .postIsle{left:auto;right:2%;height:64%;width:20%;bottom:0;animation-delay:-2.2s}
@@ -37,7 +37,7 @@
 .postMessage,.islandReply{background:#fff;border-radius:1.15em;box-shadow:0 .15em #eed6ac,inset 0 0 0 .12em #f2c881;display:flex;align-items:center;gap:.55em;text-align:left;padding:.8em .65em .78em .4em}
 .postMessage img,.islandReply img{flex:none;width:4.7em;height:4.9em;object-fit:contain;filter:drop-shadow(0 .18em .11em #b761313f)}
 .postMessage b,.islandReply b{color:#9b425f;display:block;font-weight:1000;font-size:.94em}
-.postMessage p{font-size:1.04em;line-height:1.5;margin:.22em 0 0;color:#513825;letter-spacing:-.02em}
+.postMessage p{font-size:1.04em;line-height:1.5;margin:.22em 0 0;color:#513825}
 .postMission{margin:.9em auto .38em;color:#553394;line-height:1.5}
 .postMission strong{display:flex;align-items:center;justify-content:center;gap:.34em;font-weight:1000}
 .postMission img{width:1.64em;height:1.64em}
@@ -47,7 +47,7 @@
 .parcelLetter .parcelSky b{color:#fff3b9;font-size:1em}
 .parcelLetter .parcelPage{padding:1em 1.2em .9em}
 .parcelLetter .postMessage{border-radius:1.4em;background:#fffefa;box-shadow:0 .18em 0 #e3bb7c55,inset 0 0 0 .13em #f8ddaf}
-.parcelLetter .postMessage p{font-weight:700;font-size:1.06em;line-height:1.52;letter-spacing:-.026em}
+.parcelLetter .postMessage p{font-weight:700;font-size:1.06em;line-height:1.52}
 .parcelLetter .postMessage b{color:#a34763}
 .parcelExtras{color:#74512d;font-size:.97em}
 .parcelExtras summary{display:flex;align-items:center;justify-content:center;gap:.62em;cursor:pointer;list-style:none;min-height:2.6em;font-size:.95em}
@@ -134,7 +134,7 @@
  .parcelNav button{min-height:2.45em}
 }
 /* One line catches the reader up when a saved conversation reopens. */
-.storyRecall{color:#724e3c;margin:0 0 .85em;text-align:left;line-height:1.48;font-size:.9em;letter-spacing:-.02em}
+.storyRecall{color:#724e3c;margin:0 0 .85em;text-align:left;line-height:1.48;font-size:.9em}
 .storyRecall b{color:#754e98;font-weight:1000;white-space:nowrap;margin-right:.35em}
 .parcelLetter .postMessage p{white-space:normal;overflow-wrap:anywhere}
 .parcelLetter .postBalloon img,.parcelLetter .postIsle img{filter:drop-shadow(0 .16em .12em #1c0e394a)}

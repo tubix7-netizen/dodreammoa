@@ -4,6 +4,9 @@
 (() => {
  'use strict';
  const CAP=8, SHEEP=8;
+ // Drumming near a neighbour: BEATS strokes give one heart, then the tune
+ // stays with them for TUNE and no more hearts come from the drum until it fades.
+ const BEATS=12, TUNE=60*60*1000;
  const order=[8,0,1,2,3,4,5,6,7];
  const boostLine={beat:'불꽃북 2칸 더 채우고 시작',tool:'도전 퍼즐에서 도구 2칸으로 시작',gift:'좋아하는 재료 +4'};
  // [boost, favourite, wish, memento art, title, opening, first answers, follow-up, second answers]
@@ -79,7 +82,9 @@
    const records=tales.map((_,i)=>{
      const r=old.entries?.[i],picks=[];
      for(const a of [r?.path?.[0],r?.path?.[1]]){if(a!==0&&a!==1)break;picks.push(a)}
-     return {hearts:Math.max(0,Math.min(CAP,Math.floor(r?.hearts)||0)),path:picks};
+     const rec={hearts:Math.max(0,Math.min(CAP,Math.floor(r?.hearts)||0)),path:picks};
+     if(r?.tune>0&&Number.isFinite(r.tune))rec.tune=r.tune;
+     return rec;
    });
    // Friends remember a walk even when the player saves in another village.
    const ready=i=>valid(i)&&(i===SHEEP||records[i].path.length>0);
@@ -90,6 +95,9 @@
    const goods=k=>img(resource(k).gem,'frItem')+resource(k).name;
    const portrait=i=>i===SHEEP?img('guide0','frFace'):
      '<i aria-hidden="true" class="frFace sprite" style="--sheet:url('+art(FOLK[i].sheet)+');--row:'+FOLK[i].row+'"></i>';
+   // On the map somebody else may be standing in for them (cast.js).
+   const seen=i=>i!==SHEEP&&globalThis.HavenCast?.look(S,i)?.id||'';
+   const walker=i=>seen(i)?HavenCast.sprite(HavenCast.look(S,i),'frFace'):portrait(i);
    const partner=()=>{
      const i=state.with;
      if(!ready(i))return null;
@@ -103,6 +111,22 @@
      const r=records[i],added=Math.min(n,CAP-r.hearts);
      if(added){r.hearts+=added;notify('heart',added)}
      return added;
+   }
+   // Milliseconds of the tune left. A clock that was turned back does not lock it.
+   const beats=tales.map(()=>0);
+   function tune(i,now=Date.now()){
+     const d=now-(records[i]?.tune||0);
+     return d>=0&&d<TUNE?TUNE-d:0;
+   }
+   // One stroke heard by neighbour i: {part} of the way, a new {heart},
+   // or {happy} while the tune is still playing in their head.
+   function hear(i,now=Date.now()){
+     if(!here(i))return null;
+     if(records[i].hearts===CAP)return {best:true};
+     if(tune(i,now))return {happy:true};
+     if(++beats[i]<BEATS)return {part:beats[i]/BEATS};
+     beats[i]=0;records[i].tune=now;addHearts(i,1);save();
+     return {heart:records[i].hearts,name:name(i)};
    }
    // A preview must not award gifts, change hearts, or count a lamp bonus
    // toward the minimum amount picked on the board.
@@ -178,7 +202,7 @@
        (active?'동행 쉬기':!ready(state.with)?'함께 걷기':'동행 바꾸기')+'</button>':'';
      const talk=note||(bff?'오늘도 너랑 걸어서 참 좋아!':max?'우리 이야기의 뒷부분이 궁금하지 않아?':t[2]);
      sheet('<section class="frBook frPage">'+header(name(i)+(bff?' · 단짝':active?' · 동행 중':''))+
-       scene(i,t[3])+'<div class="frBody"><div class="frMeter">'+gauge(i)+hearts(i)+'</div>'+
+       scene(i,t[3])+'<div class="frBody"><div class="frMeter">'+gauge(i)+hearts(i)+(max||!tune(i)?'':'<span class="frTune" aria-label="북소리에 흥이 났어요">♪ '+Math.ceil(tune(i)/60000)+'분</span>')+'</div>'+
        '<p role="status" class="frSpeech">'+talk+'</p>'+story+gift+
        '<div class="frSkill"><b>동행 효과</b> '+boost(i)+
        (j===2?'<div><b>단짝 효과</b> '+goods(keepsake(i))+' +3'+(max?'':' · ♥ 8에 시작')+'</div>':'')+
@@ -308,7 +332,8 @@
        ++sentHome;map.querySelector('.frReturn')?.remove();
        map.classList.add('frSheepAway');node.dataset.act='shep';
      }else{node.dataset.fr='open';node.dataset.i=i}
-     node.innerHTML=(sheep?img('npc0','frFace'):portrait(i))+'<b>♥</b>';
+     node.innerHTML=(sheep?img('npc0','frFace'):walker(i))+'<b>♥</b>';
+     node.dataset.look=seen(i);
      map.append(node);companion=node;
      const position=()=>({x:parseFloat(hero.style.left),y:parseFloat(hero.style.top)});
      const now=position(),initial=beside(now);
@@ -374,9 +399,12 @@
        return;
      }
      if(!companion)attach(map,hero,i);
+     else if(i!==SHEEP&&companion.dataset.look!==seen(i)){
+       companion.querySelector('.frFace').outerHTML=walker(i);companion.dataset.look=seen(i);
+     }
      companion.classList.toggle('frBest',records[i].hearts===CAP&&!!keepsake(i));
    }
-   return {open,render,beforeTravel,partner,total,reward,onRound};
+   return {open,render,beforeTravel,partner,total,reward,onRound,hear,tune};
  }
  globalThis.HavenFriends=Object.freeze({create});
 })();

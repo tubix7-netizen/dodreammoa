@@ -2,6 +2,7 @@
 // quarter has, the more visitors from other towns stroll between its
 // doors. Crossing into a quarter shows its name and how lively it is.
 // Visitors are scenery only: no save data, no taps, no effect on play.
+// Friends from the capsule draw (cast.js) stroll among them.
 globalThis.TownCrowd=(()=>{
  'use strict';
  const QUARTERS=[
@@ -40,10 +41,10 @@ globalThis.TownCrowd=(()=>{
  }
  const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
  let map,host,sign,people=[],key='',here=-1,shown=-1,since=0,signTimer=0,last=0,state=null,level=1;
- function person(i,q,doors){
+ function person(i,q,doors,friend){
    const el=document.createElement('i'),[sheet,row]=SHEETS[(i*5+q*3)%8];
-   el.className='walker crowd';el.dataset.kind=KINDS[(i*5+q*3)%8];
-   el.innerHTML='<i class="sprite" style="--sheet:url(art/'+sheet+'.webp);--row:'+row+'"></i>';
+   el.className='walker crowd'+(friend?' friend':'');el.dataset.kind=friend?friend.id:KINDS[(i*5+q*3)%8];
+   el.innerHTML=friend?HavenCast.sprite(friend):'<i class="sprite" style="--sheet:url(art/'+sheet+'.webp);--rest:url(art/rest'+sheet+'.webp);--row:'+row+'"></i>';
    host.append(el);
    const order=doors.map((d,k)=>doors[(k*3+i)%doors.length]);
    return {el,q,doors:order,stop:0,path:null,at:0,x:order[0].x,y:order[0].y,rest:(i%3)*1.1,face:1,speed:(3+(i%4)*.35)/(TownPlan.zoom||1)};
@@ -52,12 +53,16 @@ globalThis.TownCrowd=(()=>{
    map=document.getElementById('map');host=document.getElementById('crowd');
    if(!map||!host)return;
    state=S;level=S.level;
-   const quarters=survey(S);
-   const next=TownPlan.page+':'+quarters.map(q=>q.stars+'/'+q.doors.map(d=>d.i).join('.')).join('|');
+   const quarters=survey(S),friends=globalThis.HavenCast?.roamers(S)||[];
+   const next=TownPlan.page+':'+friends.map(c=>c.id)+':'+quarters.map(q=>q.stars+'/'+q.doors.map(d=>d.i).join('.')).join('|');
    if(next===key)return;
    key=next;
    host.replaceChildren();people=[];
    let n=0;
+   // Friends keep to the homes nearest the square, or to the well at first.
+   const at=TownPlan.start,spots=quarters.flatMap(q=>q.doors).sort((a,b)=>Math.hypot((a.x-at.x)*2,a.y-at.y)-Math.hypot((b.x-at.x)*2,b.y-at.y)).slice(0,9);
+   for(const [x,y] of [[42,66],[56,65],[50,71]])if(spots.length<3)spots.push(TownPlan.at(x,y));
+   friends.forEach((c,j)=>people.push(person(j,0,spots,c)));
    quarters.forEach((q,k)=>{
      if(q.doors.length<2)return;
      for(let j=0;j<q.stars*2&&n<MAX;j++,n++)people.push(person(n,k,q.doors));

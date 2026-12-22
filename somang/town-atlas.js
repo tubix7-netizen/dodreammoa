@@ -196,7 +196,7 @@
         '<i class="taPoint" hidden></i>'+pins+'<span class="taDream" style="'+at(base)+'">'+img('hero','','드림이의 현재 위치')+'</span>'+
         '</div><div class="taTip">'+img('hero')+'<b>내 위치</b><span>가고 싶은 곳을 눌러 보세요.</span></div></div>'+
         '<div class="taStops">'+choices+'</div>'+
-        '<footer><div aria-live="polite"><b></b><p></p></div><button class="big green">걸어가기 ›</button></footer></section>');
+        '<footer><div aria-live="polite"><b></b><p></p></div><button class="big green">길 안내 ›</button></footer></section>');
       const page=document.querySelector('#sheet .townAtlas'),world=page.querySelector('.taWorld');
       page.querySelector('.taTravel').onclick=passport;
       TownTerrain.preview(world.querySelector('canvas'));
@@ -221,7 +221,7 @@
         page.querySelector('footer b').textContent=p.name;
         page.querySelector('footer p').textContent=closed?'마을이 '+p.lv+'단계가 되면 다리를 건널 수 있어요.':blocked?'지금은 갈 수 없어요. 다른 길을 골라 보세요.':p.note;
         go.disabled=closed||here||blocked;
-        go.textContent=closed?p.lv+'단계부터':blocked?'길 막힘':here?'여기예요':'걸어가기 ›'
+        go.textContent=closed?p.lv+'단계부터':blocked?'길 막힘':here?'여기예요':'길 안내 ›'
       }
       page.addEventListener('click',e=>{
         const el=e.target.closest('[data-pin]');
@@ -230,16 +230,14 @@
         const r=world.getBoundingClientRect(),p={x:100*(e.clientX-r.left)/r.width,y:100*(e.clientY-r.top)/r.height};
         const lv=district(p);
         const house=owned.find(q=>dist({...q,y:q.y-(q.big?3:1.5)},p)<(q.big?5:3));
-        if(house)return select({...house,y:house.y+2.6,lv:district(house),note:house.big?'건물 앞까지 걸어가요.':'장식 곁으로 걸어가요.'});
-        select({...p,lv,name:lv===4?'서쪽 강변':lv===6?'동쪽 강변':'마을 산책',note:'표시한 곳에서 가까운 길을 찾아가요.'})
+        if(house)return select({...house,y:house.y+2.6,lv:district(house),note:'화살표를 따라 걸어가요.'});
+        select({...p,lv,name:lv===4?'서쪽 강변':lv===6?'동쪽 강변':'마을 산책',note:'화살표를 따라 걸어가요.'})
       });
       go.onclick=()=>{
         if(!finish||go.disabled||hero()!==me)return;
         const target=finish;
         closeSheet();
-        if(me.drumming)me.drum(false);
-        me.walkTo(target.x,target.y,()=>{
-          me.hop();
+        me.guide(target.x,target.y,()=>{
           if(target.note&&stops.some(s=>s.name===target.name))toast(target.name+' · '+target.note,2800);
         })
       };

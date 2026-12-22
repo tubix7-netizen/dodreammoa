@@ -2,8 +2,8 @@
 // Carry over the activities a player had actually used before this update.
 globalThis.SomangPace=(()=>{
  'use strict';
- const at={work:2,play:2,build:3,folk:4,album:5,thread:5,market:6,garden:8,classic:10,
-   friends:12,fair:12,moon:16,plans:20,flight:24,drum:30,concert:40};
+ const at={work:2,play:2,build:3,cast:3,folk:4,album:5,thread:5,market:6,garden:8,classic:10,
+   friends:12,fair:12,moon:16,plans:20,flight:24,concert:40};
  function init(S,returning){
    if(Array.isArray(S.opened))return;
    const kept=new Set();
@@ -18,7 +18,6 @@ globalThis.SomangPace=(()=>{
      if(S.moon?.night||S.moon?.shift)kept.add('moon');
      if(S.skyTown?.levels?.some(Boolean))kept.add('plans');
      if(S.flight?.scores?.some(Boolean))kept.add('flight');
-     if(S.drumT)kept.add('drum');
      if(S.concert?.cleared)kept.add('concert');
      if(S.festival?.tier||S.festival?.story||['friends','moon','flight','concert'].some(key=>kept.has(key))){
        kept.add('fair');kept.add('friends')

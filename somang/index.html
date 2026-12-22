@@ -19,37 +19,38 @@
 <link rel="preload" href="art/pals.webp" as="image">
 <link rel="preload" href="art/guests.webp" as="image">
 <link rel="preload" href="art/drumbeats.webp?v=2" as="image">
-<link rel="stylesheet" href="haven.css?v=grand1">
+<link rel="stylesheet" href="haven.css?v=cast1">
 <link rel="stylesheet" href="challenges.css?v=1">
 <link rel="stylesheet" href="garden.css?v=journey2">
 <link rel="stylesheet" href="market.css?v=toy1">
 <link rel="stylesheet" href="fireworks.css?v=fire2">
 <link rel="stylesheet" href="cloud-sea.css?v=fair1">
 <link rel="stylesheet" href="scenery.css?v=journey2">
-<link rel="stylesheet" href="friends.css?v=journey2">
+<link rel="stylesheet" href="friends.css?v=cast1">
 <link rel="stylesheet" href="moon-market.css?v=fair1">
 <link rel="stylesheet" href="starflight.css?v=fair1">
-<link rel="stylesheet" href="festival.css?v=journey2">
-<link rel="stylesheet" href="spark.css?v=box1">
-<link rel="stylesheet" href="post.css?v=letters2">
-<link rel="stylesheet" href="blueprints.css?v=wish1">
+<link rel="stylesheet" href="festival.css?v=cast1">
+<link rel="stylesheet" href="spark.css?v=cast1">
+<link rel="stylesheet" href="post.css?v=cast1">
+<link rel="stylesheet" href="blueprints.css?v=cast1">
 <link rel="stylesheet" href="star-thread.css?v=seven1">
 <link rel="stylesheet" href="concert-stage.css?v=concert1">
-<link rel="stylesheet" href="concert.css?v=concert1">
+<link rel="stylesheet" href="concert.css?v=cast1">
 <link rel="stylesheet" href="first-puzzles.css?v=relay1">
-<link rel="stylesheet" href="pace.css?v=journey2">
+<link rel="stylesheet" href="pace.css?v=cast1">
 <link rel="stylesheet" href="storybook.css?v=bloom1">
 <link rel="stylesheet" href="save-slots.css?v=slots3">
-<link rel="stylesheet" href="town.css?v=cute2">
-<link rel="stylesheet" href="town-life.css?v=big1">
-<link rel="stylesheet" href="town-atlas.css?v=seven1">
-<link rel="stylesheet" href="seven.css?v=seven1">
-<link rel="stylesheet" href="seven-post.css?v=seven1">
-<link rel="stylesheet" href="seven-journal.css?v=seven1">
-<link rel="preload" href="fonts/jua.woff2?v=2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/somang-icons.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cute.css?v=play1">
-<link rel="stylesheet" href="playground.css?v=guard1">
+<link rel="stylesheet" href="town.css?v=cast1">
+<link rel="stylesheet" href="town-life.css?v=cast1">
+<link rel="stylesheet" href="town-atlas.css?v=cast1">
+<link rel="stylesheet" href="seven.css?v=cast1">
+<link rel="stylesheet" href="seven-post.css?v=cast1">
+<link rel="stylesheet" href="seven-journal.css?v=cast1">
+<link rel="preload" href="fonts/jua.woff2?v=3" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/somang-icons.woff2?v=3" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="cute.css?v=cast1">
+<link rel="stylesheet" href="playground.css?v=cast1">
+<link rel="stylesheet" href="cast.css?v=cast1">
 </head>
 <body>
 <main id="game" aria-live="off">
@@ -73,6 +74,7 @@
 
   <section id="village" hidden aria-label="소망의 마을">
     <header id="hud">
+      <button id="castGo" data-act="cast" hidden></button>
       <div class="resBar" id="resBar"></div>
       <button class="levelBadge" id="levelBadge" data-act="levels"><b id="levelNo">1</b><span id="levelName">메마른 땅</span><i><u id="levelFill"></u></i></button>
       <button hidden class="journeyBadge" data-act="post" aria-label="소망을 잇는 편지"><span>★</span> 퍼즐 <b id="starCount">0</b></button>
@@ -84,11 +86,14 @@
         <div id="map"><div id="land" aria-hidden="true"></div><div id="streets"></div><div id="skyLots"></div><div id="glory" aria-hidden="true"></div><div id="wilds"></div><div id="lots"></div><div id="walkers"></div><div id="crowd" aria-hidden="true"></div><div id="visits" aria-hidden="true"></div></div><div id="quarterSign" role="status" aria-live="polite"></div>
       </div>
       <button id="threadFlag" data-act="postcard" hidden></button>
-      <button id="harvestAll" data-act="harvest" hidden></button>
-      <button id="greenChip" data-act="ledger" hidden></button>
-      <button id="playGo" data-act="playground" aria-label="놀이터" hidden><img src="art/festival1.webp" alt=""><b>놀이터</b></button>
+      <div id="sideBar">
+        <button id="playGo" data-act="playground" aria-label="놀이터" hidden><img src="art/festival1.webp" alt=""><b>놀이터</b></button>
+        <button id="greenChip" data-act="ledger" hidden></button>
+        <button id="harvestAll" data-act="harvest" hidden></button>
+      </div>
       <button hidden id="fairBtn" data-act="fair"><img src="art/festival1.webp" alt=""><span>소망별 축제<small>초대장</small></span></button>
-      <button id="drumBtn" data-act="drum" aria-label="드림이 북 치기"><img src="art/drum.webp?v=2" alt=""><b>북 치기</b></button>
+      <div id="stick" class="stick" aria-hidden="true"><i></i></div>
+      <button id="drumBtn" type="button" aria-label="드림이 북 치기"><img src="art/ui-drum.svg" alt="" draggable="false"></button>
     </div>
     <footer id="dock">
       <section id="goal" aria-live="polite"></section>
@@ -134,12 +139,12 @@
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status"></div>
 </main>
-<script src="pace.js?v=play1"></script>
+<script src="pace.js?v=cast1"></script>
 <script src="engine.js?v=tools1"></script>
 <script src="concert-levels.js?v=concert1"></script>
 <script src="concert-stage.js?v=concert1"></script>
 <script src="concert.js?v=letters2"></script>
-<script src="sound.js?v=real2"></script>
+<script src="sound.js?v=cast1"></script>
 <script src="haven-data.js?v=68d07b1a"></script>
 <script src="effects.js?v=bloom1"></script>
 <script src="fire-path.js?v=fire2"></script>
@@ -170,7 +175,7 @@
 <script src="island-post.js?v=cute1"></script>
 <script src="sky-art.js?v=wish1"></script>
 <script src="blueprints.js?v=cute1"></script>
-<script src="haven-work.js?v=play1"></script>
+<script src="haven-work.js?v=cast1"></script>
 <script src="town-plan.js?v=cute2"></script>
 <script src="town-groves.js?v=journey2"></script>
 <script src="town-crafts.js?v=journey2"></script>
@@ -181,19 +186,20 @@
 <script src="town-terrain.js?v=cute2"></script>
 <script src="local-talk.js?v=seven1"></script>
 <script src="town-life.js?v=toy1"></script>
-<script src="town-atlas.js?v=seven1"></script>
-<script src="haven-hero.js?v=cute2"></script>
+<script src="town-atlas.js?v=cast1"></script>
+<script src="haven-hero.js?v=cast1"></script>
 <script src="garden.js?v=cute2"></script>
-<script src="market.js?v=play1"></script>
-<script src="friends.js?v=journey2"></script>
+<script src="market.js?v=cast1"></script>
+<script src="friends.js?v=cast1"></script>
 <script src="scenery.js?v=journey2"></script>
 <script src="moon-market.js?v=wild3"></script>
 <script src="starflight.js?v=fair1"></script>
-<script src="festival.js?v=journey2"></script>
+<script src="festival.js?v=cast1"></script>
 <script src="save-slots.js?v=slots3"></script>
 <script src="upgrades.js?v=cute1"></script>
 <script src="toolbox.js?v=cute1"></script>
-<script src="town-crowd.js?v=toy1"></script>
+<script src="cast.js?v=cast1"></script>
+<script src="town-crowd.js?v=cast1"></script>
 <script src="village-fx.js?v=wild1"></script>
 <script src="ledger.js?v=play1"></script>
 <script src="playground.js?v=guard1"></script>
@@ -202,7 +208,7 @@
 <script src="play-tower.js?v=play2"></script>
 <script src="play-fair.js?v=play1"></script>
 <script src="treasure.js?v=play1"></script>
-<script defer src="village3d.js?v=cute2"></script>
-<script src="haven.js?v=play1"></script>
+<script defer src="village3d.js?v=cast1"></script>
+<script src="haven.js?v=cast1"></script>
 </body>
 </html>

@@ -1231,7 +1231,8 @@
    await wait(700);
    return res;
  }
- function tip(t){$('workTip').textContent=t}
+ // Two short sentences read best as two lines.
+ function tip(t){$('workTip').textContent=t.replace(/^([^.!?]{6,}[.!?]) (?=[^.!?]{6,}[.!?]$)/,'$1\n')}
  function finish(){
    clearHint();clearTimeout(twinkleTimer);pointer=null;busy=true;
    const token=run;

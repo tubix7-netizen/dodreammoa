@@ -111,7 +111,7 @@
 #quarterSign.on{opacity:1;transform:translate(-50%,0)}
 #quarterSign b{font-size:clamp(16px,2.6vh,22px);font-weight:1000}
 #quarterSign span,#quarterSign small{font-size:clamp(11px,1.5vh,13px);color:#8a5a33}
-#quarterSign em{font-style:normal;font-weight:900;color:#f08c00;letter-spacing:.06em}
+#quarterSign em{font-style:normal;font-weight:900;color:#f08c00}
 /* A touch more colour in the 3D village and a soft vignette at the edges. */
 .village3d{filter:saturate(1.1) contrast(1.03)}
 .v3d #mapArea::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
@@ -172,7 +172,7 @@ i.bldShade{background:#3a2208;-webkit-mask:var(--pic) center/100% 100% no-repeat
 .streetProp.bare canvas:not(.bldShade){animation:none}
 .v3d .wild::after{display:none}
 @media(prefers-reduced-motion:reduce){.landFade,.streetProp.sprout canvas:not(.bldShade),#map .wild.hit img{animation:none}.landFade{display:none}}
-#greenChip{position:absolute;right:.6em;top:3.9em;z-index:4;display:flex;align-items:center;gap:.4em;padding:.34em .8em .34em .4em;border-radius:1.4em;background:#fffaf0;color:#3f5a1e;font-weight:900;font-size:clamp(12px,1.75vh,16px);
+#greenChip{position:relative;display:flex;align-items:center;gap:.4em;padding:.34em .8em .34em .4em;border-radius:1.4em;background:#fffaf0;color:#3f5a1e;font-weight:900;font-size:clamp(12px,1.75vh,16px);
   box-shadow:0 .16em 0 #a9c878,0 .28em .5em #0002}
 #greenChip[hidden]{display:none}
 #greenChip>i{width:1.7em;height:1.7em;border-radius:50%;background:radial-gradient(#fffaf0 52%,#0000 54%),conic-gradient(#6fbf3f var(--p),#e6d3ae 0)}

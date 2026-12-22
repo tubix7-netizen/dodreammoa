@@ -32,5 +32,13 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   chaferwitt (776443); "Squeaky Toy 7" by qubodup (861825); "Break off wood
   stick 4" by CAT-FOX_ALEX (875588); "Cork Pop" by Qvantor (882264);
   "Cartoon Plop" by Qvantor (882265).
+- The characters' own voices (cast.js) from Freesound, all CC0 1.0 (public
+  domain), cut in sound-lab/recorded.py: "Fast Snore .wav" by bsmacbride
+  (108519); "horse neigh shortened.wav" by shadoWisp (269571); "Bounce" by
+  Jofae (383240); "Pig Oink" by qubodup (442906); "Cute Kitten Meow" by
+  Breviceps (448084); "lion.wav" by SGAK (467762); "FX swanee whistle
+  up.wav" by v0idation (497092); "Elephant Trumpets Growls.flac" by D.jones
+  (527845); "Frog.ogg" by egomassive (536759); "Puppy Bark" by AntumDeluge
+  (583142); "Penguin Squeak" by Breviceps (705839).
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

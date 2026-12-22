@@ -195,10 +195,60 @@ export function attach(o) {
     const g = new THREE.Mesh(n.geometry, ghost); g.renderOrder = 10; n.add(g);
   }
 
+  // Friends from the capsule draw (cast.js) have no models here: their own
+  // pictures stand in the scene, always turned to the camera. One world unit
+  // is a hundredth of the map height, on the ground and on the picture.
+  const loader = new THREE.TextureLoader(), pictures = new Map();
+  function picture(src) {
+    if (!pictures.has(src)) {
+      const tex = loader.load(src, () => { for (const c of copies) if (c.source === tex.source) c.needsUpdate = true; });
+      tex.colorSpace = THREE.SRGBColorSpace; pictures.set(src, tex);
+    }
+    return pictures.get(src);
+  }
+  const copies = new Set();
+  function card() {
+    const model = new THREE.Group(), figure = new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, alphaTest: .35, toneMapped: false}));
+    model.add(figure, contactShadow(3.2, 2.5, .34));
+    model.children[1].scale.setScalar(FIG);
+    return Object.assign(model, {figure, src: null});
+  }
+  function paintCard(model, {src, cols, rows, col, row, face = 1, size, foot, lift = 0, turn = 0, sx = 1, sy = 1}) {
+    const {figure} = model, m = figure.material;
+    if (model.src !== src) {
+      model.src = src;
+      if (m.map) { copies.delete(m.map); m.map.dispose(); }
+      m.map = picture(src).clone(); copies.add(m.map); m.needsUpdate = true;
+    }
+    const flip = face * Math.sign(sx || 1) < 0;
+    m.map.repeat.set((flip ? -1 : 1) / cols, 1 / rows);
+    m.map.offset.set((flip ? col + 1 : col) / cols, 1 - (row + 1) / rows);
+    m.rotation = -turn;
+    figure.center.set(.5, 1 - foot);
+    figure.scale.set(size * Math.abs(sx), size * sy, 1);
+    // Up on the screen, not up in the world.
+    figure.position.set(0, lift * C, -lift * S);
+  }
+  // Which picture an element shows: null for the characters with a model.
+  function cardOf(el) {
+    const m = /--sheet:\s*url\(["']?(art\/cast(\d)[^"')]*).*--rest:\s*url\(["']?([^"')]*).*--row:\s*(\d)/.exec(el.querySelector('.sprite')?.getAttribute('style') || '');
+    return m && {id: 'card' + m[2] + m[4], src: m[1], rest: m[3], row: +m[4], dream: m[2] === '2'};
+  }
   const actors = new Map();
   function actor(el, kind) {
+    const pic = cardOf(el);
+    if (pic) kind = pic.dream ? 'dream' : pic.id;
     let a = actors.get(el);
     if (a && a.kind !== kind) { cast.remove(a.model); actors.delete(el); a = null; }
+    if (!a && kind.startsWith('card')) {
+      a = {model: card(), kind, x: null, y: null, speed: 0, heading: 1, phase: Math.random() * 6, pic, width: el.offsetWidth};
+      cast.add(a.model); actors.set(el, a);
+    }
+    if (!a && kind === 'dream') {
+      a = {model: bake(dream()), kind, x: null, y: null, speed: 0, heading: 0, phase: Math.random() * 6};
+      a.model.add(contactShadow(3.6, 2.8, .38)); a.model.scale.setScalar(FIG * .92);
+      cast.add(a.model); actors.set(el, a);
+    }
     if (!a) {
       const model = bake(kind === 'bird' ? sparrow(el.querySelector('path')?.getAttribute('fill') === '#9babbf')
         : kind.startsWith('plan') ? planModel(kind) : slim(animal(kind, kind === 'sheep' ? 1.05 : .95)));
@@ -255,14 +305,14 @@ export function attach(o) {
     for (const el of map.querySelectorAll('#visits .mkVisitor')) {
       const sp = el.querySelector('.sprite'), kind = kindFromArt(sp?.getAttribute('style'));
       const k = Array.isArray(kind) ? kind[+(/--row:\s*(\d)/.exec(sp.getAttribute('style'))?.[1] || 0)] : kind;
-      if (!k || !visible(el)) continue;
+      if (!k && !cardOf(el) || !visible(el)) continue;
       place(actor(el, k), pct(el.style.left), pct(el.style.top), dt);
     }
     for (const el of map.querySelectorAll('.who, .frPal')) {
       if (!visible(el)) continue;
       let k = kindFromArt(el.querySelector('img')?.getAttribute('src') || el.querySelector('.sprite')?.getAttribute('style') || el.innerHTML.slice(0, 400));
       if (Array.isArray(k)) k = k[+(/--row:\s*(\d)/.exec(el.innerHTML)?.[1] || 0)];
-      if (!k) continue;
+      if (!k && !cardOf(el)) continue;
       place(actor(el, k), pct(el.style.left), pct(el.style.top), dt);
     }
     for (const el of map.querySelectorAll('.townBird')) {
@@ -278,22 +328,53 @@ export function attach(o) {
       if (!a.seen) { cast.remove(a.model); actors.delete(el); continue; }
       if (a.kind === 'bird') { a.model.userData.rig.rotation.x = Math.sin(t * 6 + a.phase) * .15 - .1; continue; }
       if (a.kind.startsWith('plan')) continue;
+      if (a.kind.startsWith('card')) {
+        const still = el.classList.contains('townRest') || el.classList.contains('atCounter') || a.speed < .04, side = Math.sin(a.heading);
+        if (Math.abs(side) > .1) a.face = side < 0 ? -1 : 1;
+        paintCard(a.model, {src: still ? a.pic.rest : a.pic.src, cols: 8, rows: 4, col: Math.floor((t + a.phase) / (still ? 2.4 : .88) * 8) % 8, row: a.pic.row, face: a.face || 1,
+          size: (el.offsetWidth || a.width) / map.clientHeight * 100, foot: .909, lift: el.classList.contains('groove') ? Math.abs(Math.sin(t * 8 + a.phase * .15)) * .8 : 0});
+        continue;
+      }
       animate(a.model, t, a.speed, a.phase);
+      if (el.classList.contains('groove')) dance(a.model, t, a.phase);
     }
   }
+  // Those close enough to Dream's drum hop from foot to foot.
+  function dance(model, t, phase) {
+    const u = model.userData, beat = t * 8 + phase * .15;
+    if (!u.rig) return;
+    u.rig.position.y = Math.abs(Math.sin(beat)) * 1.05;
+    u.rig.rotation.z = Math.sin(beat) * .16;
+    u.arms?.forEach((a, i) => { a.rotation.x = -1.5 - Math.sin(beat * 2 + i * Math.PI) * .5; });
+  }
   const me = {x: null, y: null, speed: 0, heading: 0, model: hero};
+  const stand = card(); stand.visible = false; scene.add(stand);
   function syncHero(dt, t) {
     const h = o.hero();
-    if (!h) { hero.visible = false; return; }
-    hero.visible = true;
+    if (!h) { hero.visible = stand.visible = false; return; }
+    const other = h.skin && h.who !== 'dream';
+    hero.visible = !other; stand.visible = !!other;
     place(me, h.x, h.y, dt);
+    if (other) {
+      // The hidden 2D figure is already on the right frame: copy it.
+      const box = map.querySelector('#hero'), spr = box.querySelector('.spr'), skin = h.skin, look = getComputedStyle(spr);
+      const [px, py] = spr.style.backgroundPosition.split(' ').map(parseFloat), size = spr.offsetWidth / map.clientHeight * 100;
+      const num = v => (v === 'none' ? [] : v.split(' ')).map(parseFloat), move = num(look.translate), zoom = num(look.scale);
+      stand.position.set(W(h.x) + (move[0] || 0) / 100 * size, 0, D(h.y));
+      paintCard(stand, {src: /url\(["']?([^"')]*)/.exec(spr.style.backgroundImage)?.[1], cols: skin.cols, rows: skin.rows,
+        col: Math.round(px / 100 * (skin.cols - 1)), row: Math.round(py / 100 * (skin.rows - 1)), face: +spr.style.getPropertyValue('--face') || 1,
+        size, foot: skin.foot, lift: -(move[1] || 0) / 100 * size, turn: (num(look.rotate)[0] || 0) * Math.PI / 180, sx: zoom[0] ?? 1, sy: zoom[1] ?? zoom[0] ?? 1});
+      const hop = spr.classList.contains('hop') ? Math.abs(Math.sin(t * 7)) * .8 : 0;
+      if (hop) { stand.figure.position.y += hop * C; stand.figure.position.z -= hop * S; }
+      return;
+    }
     const drumming = !!h.drumming;
     flames.visible = drumming; drum.visible = drumming;
     if (drumming) {
       flames.children.forEach((f, i) => { f.scale.y = (.8 + Math.abs(Math.sin(t * 14 + i * 1.7)) * .6) * [1.1, 1.5, 1, .8][i]; });
       hero.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (-.6 - Math.abs(Math.sin(t * 12 + i * Math.PI)) * .9); });
       hero.userData.rig.position.y = Math.abs(Math.sin(t * 12)) * .2;
-      hero.rotation.y += (0 - hero.rotation.y) * Math.min(1, dt * 8);
+      if (me.speed < .05) hero.rotation.y += (0 - hero.rotation.y) * Math.min(1, dt * 8);
     } else animate(hero, t, me.speed, 0);
     const hop = map.querySelector('#hero .spr.hop');
     if (hop) hero.userData.rig.position.y += Math.abs(Math.sin(t * 7)) * .8;

@@ -57,5 +57,5 @@
 #village #postGo img,#title #startPost img{flex:none;filter:drop-shadow(0 .1em .06em #78361547)}
 @media(max-width:360px){
  #village #postGo{padding-inline:.53em;font-size:.95em}
- #title .titleLine{font-size:clamp(12px,4.1vw,14px);letter-spacing:.06em}
+ #title .titleLine{font-size:clamp(12px,4.1vw,14px)}
 }

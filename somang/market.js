@@ -28,7 +28,7 @@
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const $=id=>document.getElementById(id);
  function create({S,PLACES,garden,img,art,save,sheet,render,toast,stars,pay,canPay,
-   costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival,visitShop,made,collected}){
+   costChips,placeOf,resName,resGem,buildMenu,goWork,lacking,placeSheet,refreshFestival,made,collected}){
    const {BUILD,RES,FOLK}=HavenData;
    const m=S.market={coins:0,day:0,orders:0,sales:0,stock:{},keep:{},bulk:{},bought:0,plans:[],order:null,...S.market};
    // The first village retains its original fields and old saves. Each other
@@ -212,7 +212,7 @@
        let el=host.querySelector('.mkTill[data-key="'+id+'"]');
        if(!el){
          el=document.createElement('button');el.type='button';el.className='mkTill';el.dataset.key=id;
-         el.onclick=e=>{e.stopPropagation();const i=placeOf(id);if(i<0)return;visitShop?.(i,()=>collect(id))||collect(id)};
+         el.onclick=e=>{e.stopPropagation();if(placeOf(id)>=0)collect(id)};
          host.append(el);
        }
        const pl=PLACES[placeOf(id)];
@@ -309,12 +309,13 @@
      const busy=new Set(visits.map(v=>v.k));
      const pool=FOLK.map((_,k)=>k).filter(k=>S.folk[k].st==='home'&&BUILD[id].by!==k&&k!==S.friends?.with&&!busy.has(k));
      if(!pool.length&&visits.length)return;
-     const k=pool.length?pool[cursor%pool.length]:(S.friends?.with===4?5:4),f=FOLK[k];
+     const k=pool.length?pool[cursor%pool.length]:(S.friends?.with===4?5:4);
      const route=routeToShop(k,pl);
      if(!route)return;
      const node=document.createElement('i');
-     node.className='mkVisitor'+(f.sheet==='guests'?' guest':'');
-     node.innerHTML='<i class="sprite" style="--sheet:url('+art(f.sheet)+');--row:'+f.row+'"></i><span>'+icon(id)+'</span>';
+     node.className='mkVisitor';
+     const c=S.folk[k].st==='home'?HavenCast.look(S,k):HavenCast.FOLKS[k];
+     node.innerHTML=HavenCast.sprite(c)+'<span>'+icon(id)+'</span>';
      $('visits').append(node);
      visits.push({id,i,node,t:0,k,paid:0,route,face:1,where:page(),lot:S.places[i]});
    }

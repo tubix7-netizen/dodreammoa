@@ -1,8 +1,8 @@
 /* 귀엽고 읽기 쉽게: the game's own letters, symbols and small icons. Loaded
    last. The fonts are built by fonts/build.py: jua.woff2 for words and
    somang-icons.woff2 for every star, heart, note, arrow and tick. */
-@font-face{font-family:"Somang Icons";src:url(fonts/somang-icons.woff2?v=2) format("woff2");font-weight:100 1000;font-display:block}
-@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Somang Icons";src:url(fonts/somang-icons.woff2?v=3) format("woff2");font-weight:100 1000;font-display:block}
+@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=3) format("woff2");font-weight:100 1000;font-display:swap}
 :root{font-family:"Somang Icons",Jua,ui-rounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:.005em}
 input,select,textarea{font-family:inherit}
 
@@ -17,7 +17,7 @@ input,select,textarea{font-family:inherit}
 
 /* Paper, not a wall of words: bigger type, fewer lines, more air. */
 .sheetBody{border-radius:1.8em;padding:1.15em 1.05em 1.3em;background:#fffaf0;box-shadow:0 0 0 .32em #ffd98a,0 0 0 .5em #fff,0 .7em 1.6em #4a2a0a66}
-.sheetBody>h2,.satchel>h2,.toolbox>h2,.ledger>h2{font-size:1.5em;color:#7a4318;letter-spacing:.02em}
+.sheetBody>h2,.satchel>h2,.toolbox>h2,.ledger>h2{font-size:1.5em;color:#7a4318}
 .sheetBody h3{font-size:1.06em;color:#b0702c;margin:1em 0 .45em}
 .sheetBody .sub{font-size:.94em;color:#9a7750}
 .sheetBody .x{width:2.1em;height:2.1em;font-size:1.05em;line-height:1;display:grid;place-items:center;background:#ff8f7a;box-shadow:0 .14em 0 #d9604c,0 0 0 .16em #fff}
@@ -107,7 +107,6 @@ details.more[open]>summary::after{display:inline-block;transform:rotate(180deg)}
 .market .mkFoot:empty,.market .mkModeHint:empty{display:none}
 .mkRow{display:flex;gap:.45em;margin:.5em 0}.mkRow>*{flex:1;margin:0!important}
 
-#greenChip,#harvestAll,.lvTag,#hud{letter-spacing:0}
 @media(max-width:350px){.satchel>div,.tiles.three{font-size:12px}.ldStats{grid-template-columns:repeat(2,1fr)}.help{grid-template-columns:1fr}}
 #greenChip{padding:.3em .85em .3em .35em}#greenChip>i.ui{width:1.8em;height:1.8em;border-radius:0;background:url(art/ui-leaf.svg) center/contain no-repeat}#greenChip>i.ui::after{display:none}
 .sheetBody .sub img,.meta img{height:1.5em;width:auto;vertical-align:-.36em}
@@ -133,3 +132,98 @@ details.more[open]>summary::after{display:inline-block;transform:rotate(180deg)}
 .gdMakes .make22{width:1.56em;height:1.56em;background-image:var(--c),var(--c),var(--c),var(--c);background-position:0 0,.84em 0,0 .84em,.84em .84em}
 .gearIcon.drum{background-image:url(art/drum.webp?v=2)}.gearIcon.finale{background-image:url(art/festival1.webp)}
 .gdGlyph{width:1.35em;font-size:1.5em;line-height:1;text-align:center}
+
+/* ---- 정리: one bubble, one outline, and rows that fill their sheet ---- */
+/* Bubbles over the map share the paper, the line and a tail that points at the speaker. */
+.heroSay,#map .ltBubble,#quarterSign{padding:.38em .85em .4em;border:0;border-radius:1.2em;background:#fffdf6;color:#5b2c0c;font-weight:400;line-height:1.25;
+  box-shadow:0 0 0 .13em #efc98a,0 .28em .5em #4a2a1038}
+.heroSay{font-size:clamp(13px,1.85vh,17px)}
+.heroSay:after,#map .ltBubble:after{content:"";position:absolute;left:50%;top:100%;width:.62em;height:.62em;margin:-.36em 0 0 -.31em;border:0;border-radius:0 0 .16em;background:#fffdf6;
+  box-shadow:.09em .09em 0 .05em #efc98a;transform:rotate(45deg);clip-path:polygon(120% -20%,120% 120%,-20% 120%)}
+#map .ltBubble{gap:.4em;padding:.3em .85em .32em .34em;font-size:clamp(13px,1.7dvh,16px)}
+#map .ltBubble:after{left:70%}#map .ltBubble.ltLeft:after{left:30%}
+.ltBubble b{font-size:.92em;font-weight:400}
+.townHello{display:grid;place-items:center;width:1.7em;height:1.7em;padding:0;border-radius:50%;font:400 clamp(12px,1.7vh,17px)/1 inherit;font-family:inherit;box-shadow:0 0 0 .13em #efc98a}
+#quarterSign{padding:.5em 1.2em .55em;gap:.15em}
+#toast{max-width:min(88vw,25em);padding:.55em 1.1em .58em;border-radius:1.4em;font-size:clamp(14px,3.6vw,16px);line-height:1.4;text-wrap:balance}
+.postMessage p,.stScene p,.storyRecall,.sub,.help p{text-wrap:pretty}
+/* Head and dock */
+#village #levelBadge{flex:1;max-width:none;padding:.32em .7em .36em .4em;column-gap:.5em;row-gap:.2em}
+#village.newTown #levelBadge{max-width:none}
+#village #hud .levelBadge span{font-size:.9em;line-height:1.1}
+#village #goal{width:min(100%,36em);justify-items:stretch}#village #goal>*{width:100%}
+#dock .stepRow{padding:.3em .95em .3em .5em;border-radius:1.3em;background:#fffdf6;box-shadow:inset 0 0 0 .13em #f4dba8;gap:.6em}
+#village #dock .stepRow>img{width:2.7em;height:2.7em}
+#dock .stepRow .goalHead{gap:.34em}
+#dock .stepRow strong{font-size:1.25em;font-weight:400;color:#d9641a;white-space:nowrap}
+#dock .stepRow strong small{font-size:.72em;color:#a98054}
+.pips8{display:grid;grid-template-columns:repeat(8,1fr);gap:.26em;width:100%}
+.pips8 u{height:.5em;border-radius:1em;background:#f0e2c3}
+.pips8 .on{background:linear-gradient(#a5e06a,#5fb43c)}
+.pips8 .now{background:#ffc94b;animation:pipNow 1.5s ease-in-out infinite alternate}
+@keyframes pipNow{to{background:#ff9a3c}}
+#dock .firstWish{justify-content:flex-start}
+/* The puzzle's top bar: name and wish sit in its middle, the number box is no taller than it. */
+#work .workTop{padding:.3em .1em}
+#work .moves{padding:.22em .6em .2em;line-height:1.05}#work .moves small{font-size:.7em;white-space:nowrap}#work .moves b{font-size:1.35em}
+.workSite{align-content:center;gap:.1em}.workSite>small{margin:0}
+#workTip{white-space:pre-line;text-wrap:pretty}
+/* The satchel: three to a row; the last one or two stretch, so no hole is left. */
+.satchel>div{grid-template-columns:repeat(6,minmax(0,1fr));gap:.6em .55em}
+.satchel button{grid-column:span 2;padding:.65em .2em .55em}
+.satchel .n2 button:nth-last-child(-n+2){grid-column:span 3}
+.satchel .n1 button:last-child{grid-column:1/-1}
+.satchel .n1 button:last-child,.satchel .n2 button:nth-last-child(-n+2){grid-auto-flow:column;justify-content:center;align-items:center;gap:.6em}
+.satchel .n1 button:last-child img,.satchel .n2 button:nth-last-child(-n+2) img{width:2.7em;height:2.7em}
+@media(orientation:portrait){.fairHub>header h2{margin-top:1em}}
+/* Tiles */
+.tbGrid{display:flex;flex-wrap:wrap;justify-content:center}
+.tbGrid>.tbCard{flex:0 0 calc((100% - 1.11em)/3);min-width:0}
+.tbGrid:has(>.tbCard:nth-child(4):last-child)>.tbCard{flex-basis:calc((100% - 1.66em)/4)}
+.tiles.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:.55em .45em}
+.tiles.four .tile{padding:.6em .2em .6em;gap:.28em}
+.tiles.four .tile>img,.tiles.four .tile>.sprite{width:3.7em;height:3.7em}
+.tiles.four .mini{padding:.36em .5em;font-size:.86em;white-space:nowrap}
+.tiles.four small{font-size:.82em;white-space:nowrap}
+.tile{grid-template-rows:auto auto;align-content:stretch}
+.tile>.mini:last-child,.tile>small:last-child{align-self:end}
+.gotLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.2em .5em;width:max-content;max-width:100%;margin:.7em auto 0;padding:.35em 1em;border-radius:1.3em;background:#eef9d8;box-shadow:inset 0 0 0 .1em #cfe9a0;font-weight:400;line-height:1.4}
+.gotLine img{height:1.45em;width:auto;vertical-align:-.35em}
+.ldMake{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.35em}
+.ldMake span{display:grid;justify-items:center;gap:.1em;margin:0;padding:.4em .1em;min-width:0}
+.ldMake img{width:1.9em;height:1.9em;object-fit:contain}
+.ledger h3{margin:.75em 0 .35em}
+.upgrades .mkHead b,.market .mkHead b,.albumPage h2,.playHall h2,.frBook h2{font-size:1.5em;font-weight:400;color:#7a4318}
+.upRow>div{text-align:left}
+.trails{display:grid;gap:.55em;margin:.6em 0 .8em}.trails>*{margin:0!important}
+.trailLink b,.trailLink small{white-space:nowrap}
+.ldNav{position:sticky;bottom:-1.3em;z-index:2;margin:.8em -1.05em -1.3em;padding:.6em 1.05em 1em;background:linear-gradient(#fffaf000,#fffaf0 28%)}
+@media(min-aspect-ratio:1/1) and (max-height:520px){
+ .sheetBody:has(>.satchel){width:min(94vw,46em)}
+ .satchel>div,.satchel>div[class]{display:flex;flex-wrap:wrap;justify-content:center;gap:.55em}
+ .satchel .n0 button:nth-child(n),.satchel .n1 button:nth-child(n),.satchel .n2 button:nth-child(n){flex:1 0 13%;display:grid;grid-auto-flow:row;max-width:none;gap:.2em;padding:.5em .2em .45em}
+ .satchel .n0 button img,.satchel .n1 button:nth-child(n) img,.satchel .n2 button:nth-child(n) img{width:2.7em;height:2.7em}
+ .sheetBody:has(>.tiles){width:min(94vw,48em)}
+ .tiles:not(.three):not(.four){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tiles.four{grid-template-columns:repeat(8,minmax(0,1fr))}
+ .tiles.three{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .sheetBody:has(>.sites){width:min(94vw,48em)}.sites{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .trails{grid-template-columns:repeat(3,minmax(0,1fr))}.trailLink{padding:.35em .6em}.trailLink img{width:2.4em;height:2.4em}.trailLink strong{font-size:.85em}
+ .sheetBody:has(>.upgrades){width:min(94vw,48em)}.upgrades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em .6em}.upRow small{font-size:.82em!important}.upRow{gap:.45em;padding:.5em}.upRow>img{width:2.1em;height:2.1em}.upgrades>.mkHead,.upgrades>h3,.upgrades>.mkNote{grid-column:1/-1;margin:0}.upgrades>.upRow{margin:0}
+ .sheetBody:has(>.levels){width:min(94vw,44em)}.levels{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,auto)}
+ .sheetBody:has(>.playHall){width:min(94vw,50em)}.playHall{display:grid;grid-template-columns:1fr 1fr;gap:.55em .65em}.playHall>:is(h2,.mkNote,.plChest){grid-column:1/-1;margin-block:0}.playHall>.plGame{margin:0}
+ .frRoll{display:flex;flex-wrap:wrap;justify-content:center}.frRoll>*{flex:0 0 calc((100% - 2em)/5)}
+ .sheetBody:has(>.setTiles){width:min(94vw,44em)}.setTiles{grid-template-columns:repeat(6,1fr)}
+ .sheetBody:has(>.cast){width:min(94vw,48em)}
+ .sheetBody:has(>.help){width:min(94vw,46em)}.help{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .sheetBody:has(>.ledger){width:min(94vw,50em)}
+ .ledger{columns:2;column-gap:1.2em}.ledger>h2,.ledger>.mkNote,.ldNav{column-span:all}.ledger>:not(h2,.ldNav){break-inside:avoid}.ledger h3{margin-top:.5em;break-after:avoid}.ledger h3:has(+.ldMake){break-before:column;margin-top:.1em}
+ .ldNav{position:static;margin:.6em 0 0;padding:0}
+ #village #dock .stepRow{padding:.2em .8em .2em .4em}
+}
+@media(min-width:950px) and (min-height:600px) and (min-aspect-ratio:13/10){
+ #village #dock .stepRow{padding:.9em 1em}
+ #village #dock .stepRow>img{width:100%;height:min(12vh,8em)}
+ #village #dock .stepRow .goalHead{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.pips8 .now{animation:none}}

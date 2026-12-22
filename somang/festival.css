@@ -21,7 +21,7 @@
 #title h1 img{display:block;filter:drop-shadow(0 .3em .52em #160c32aa)}
 #title .titleLine{
  position:absolute;left:50%;top:calc(2.4 * clamp(18px,3dvh,26px) + var(--safeT) + min(41vw,22.4dvh));transform:translateX(-50%);
- background:linear-gradient(#e94479,#9e1b53);color:#ffefae;font-size:clamp(14px,2.1dvh,19px);letter-spacing:.12em;
+ background:linear-gradient(#e94479,#9e1b53);color:#ffefae;font-size:clamp(14px,2.1dvh,19px);
  padding:.13em 1.52em;border-radius:1em;border:2px solid #ffd774;box-shadow:0 .16em #641634,0 0 1em #fb604355;
  text-shadow:0 .1em #8c183d;white-space:nowrap
 }
@@ -119,7 +119,7 @@
  border-radius:1.2em 1.2em .7em .7em;color:#fff
 }
 .fairHub>header:before{z-index:-1}
-.fairHub>header h2{margin:.58em 0 .13em;font-size:1.54em;font-weight:1000;text-shadow:0 .12em .15em #2a103a;color:#fff3ae;letter-spacing:.015em}
+.fairHub>header h2{margin:.58em 0 .13em;font-size:1.54em;font-weight:1000;text-shadow:0 .12em .15em #2a103a;color:#fff3ae}
 .fairHub>header small{font-weight:850;color:#ffefde}
 .wishString{position:absolute;bottom:5%;width:93%;display:flex;justify-content:space-around;align-items:center}
 .wishString:before{content:'';position:absolute;height:.35em;top:-.18em;left:-15%;width:130%;border-radius:100%;border-bottom:.09em solid #ffc565}

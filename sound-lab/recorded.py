@@ -5,7 +5,7 @@ recordings on Freesound (see SOURCES). Run it after survival_sfx.py and
 somang_sfx.py, because it replaces some of their files:
 
     export SOUND_BUILD=/tmp/sound-build FASTMOTION=/tmp/sfx-kit/package/sounds FREESOUND=/tmp/freesound
-    python3 recorded.py [survival|somang] [out]
+    python3 recorded.py [survival|somang|cast] [out]
 
 levels.json holds how loud each earlier clip sat (loudest 50 ms, A-weighted).
 Every take is set to that level unless `lv` says otherwise, so new recordings
@@ -110,6 +110,17 @@ SOURCES = {
     '532890': ('Bricklover', 'Watering with a Watering Can.mp3', '532/532890_8919922'),
     '861825': ('qubodup', 'Squeaky Toy 7', '861/861825_71257'),
     '628949': ('Kimskell', 'Sparrows01.wav', '628/628949_3311539'),
+    '467762': ('SGAK', 'lion.wav', '467/467762_371166'),
+    '527845': ('D.jones', 'Elephant Trumpets Growls.flac', '527/527845_11431915'),
+    '536759': ('egomassive', 'Frog.ogg', '536/536759_1415754'),
+    '442906': ('qubodup', 'Pig Oink', '442/442906_71257'),
+    '269571': ('shadoWisp', 'horse neigh shortened.wav', '269/269571_4564240'),
+    '448084': ('Breviceps', 'Cute Kitten Meow', '448/448084_9159316'),
+    '583142': ('AntumDeluge', 'Puppy Bark', '583/583142_3403708'),
+    '705839': ('Breviceps', 'Penguin Squeak', '705/705839_9159316'),
+    '108519': ('bsmacbride', 'Fast Snore .wav', '108/108519_1338699'),
+    '383240': ('Jofae', 'Bounce', '383/383240_6512973'),
+    '497092': ('v0idation', 'FX swanee whistle up.wav', '497/497092_942821'),
 }
 
 
@@ -397,11 +408,29 @@ def somang():
     W('chirp', S((cut('628949', 3.12, 3.42, fout=.1), 0, -2), (ns(KALIMBA, 76, .2, 80, tail=.6), .02, -1), (ns(KALIMBA, 88, .3, 74, tail=.6), .11, -1)), -18, hpf=200, **bright)
 
 
+def cast():
+    """One voice for each character's own trick (somang/cast.js): real animals,
+    pitched up a little so they sound small."""
+    W = lambda name, x, lv, **k: write('somang/sfx/' + name, x, lv, **k)
+    soft = dict(wet=.08, ir=SUNNY)
+    W('roar', cut('467762', 0, 1.2, rate=1.22, fout=.3), -17, hpf=90, **soft)
+    W('trumpet', cut('527845', .05, 1.2, rate=1.18, fout=.3), -18, hpf=150, lpf=9000, **soft)
+    W('croak', cut('536759', .06, .55, rate=1.1, fout=.08), -18.5, **soft)
+    W('oink', cut('442906', 0, .72, rate=1.12, fout=.1), -18.5, hpf=120, lpf=9000, **soft)
+    W('neigh', cut('269571', .1, 1.4, rate=1.2, fout=.25), -18.5, hpf=180, **soft)
+    W('meow', cut('448084', 0, .58, fout=.12), -19, hpf=200, **soft)
+    W('woof', S((cut('583142', .10, .36, rate=1.12, fout=.08), 0, 0), (cut('583142', .60, .92, rate=1.18, fout=.1), .24, -1)), -18.5, hpf=150, **soft)
+    W('squeak', cut('705839', .04, .58, fout=.1), -19, hpf=200, lpf=9000, **soft)
+    W('snore', cut('108519', 1.98, 2.66, rate=1.1, fin=.08, fout=.3), -23, hpf=100, lpf=6000)
+    W('boing', cut('383240', 0, .55, fout=.2), -18.5, **soft)
+    W('whistle', cut('497092', .05, 1.15, rate=1.25, fin=.03, fout=.1), -22, lpf=8000, **soft)
+
+
 if __name__ == '__main__':
     game = sys.argv[1]
-    OUT = sys.argv[2] if len(sys.argv) > 2 else lab.BUILD + '/' + game
+    OUT = sys.argv[2] if len(sys.argv) > 2 else lab.BUILD + '/' + ('somang' if game == 'cast' else game)
     fetch()
-    dict(survival=survival, somang=somang)[game]()
+    dict(survival=survival, somang=somang, cast=cast)[game]()
     json.dump(MANIFEST, open(f'{OUT}/recorded.json', 'w'), indent=0)
     for k, m in MANIFEST.items():
         flag = '' if abs(m['want'] - m['got']) < 1.5 else '  <-- limited'

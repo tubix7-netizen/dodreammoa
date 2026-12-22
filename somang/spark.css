@@ -13,7 +13,7 @@
 #trailTools button[aria-pressed=true]{box-shadow:0 0 0 .18em #ffc325,0 0 .6em .15em #fff783;transform:translateY(-.13em);background:#fffac2}
 #trailTools button:disabled{filter:grayscale(.68);opacity:.62}
 #work .workTop{gap:.4em}
-.workTop .workSite b{font-size:1.04em;word-break:keep-all;letter-spacing:-.04em}
+.workTop .workSite b{font-size:1.04em;word-break:keep-all}
 .workTop [data-work=guide]{color:#4e3572;font-weight:1000;font-size:1.02em;width:2.24em;height:2.24em}
 .gearIcon{display:block;width:2.1em;height:1.89em;background:center/contain no-repeat}
 .gearIcon.hammer{background-image:url(art/tool0.webp)}
@@ -42,7 +42,7 @@
 #toolGuide .gearIcon{flex:none;width:2.7em;height:2.7em}
 #toolGuide p b{color:#ac4531;display:block}
 #toolGuide .big{width:100%;margin-top:.6em}
-#comboText{z-index:49;position:fixed;display:flex;align-items:center;isolation:isolate;gap:.12em;line-height:1.1;font-variant-numeric:tabular-nums;-webkit-text-stroke:.07em #762046;paint-order:stroke fill;letter-spacing:-.04em}
+#comboText{z-index:49;position:fixed;display:flex;align-items:center;isolation:isolate;gap:.12em;line-height:1.1;font-variant-numeric:tabular-nums;-webkit-text-stroke:.07em #762046;paint-order:stroke fill}
 #comboText b{font:1000 italic 1.36em/1 system-ui;color:#fff2a4;transform:rotate(-9deg);text-shadow:0 .06em #c9312a,0 .1em #8d1e47,0 0 .36em #ff9e0a}
 #comboText:before{content:'✦';font-size:.78em}
 #comboText:after{content:'✦';font-size:.68em}
@@ -94,7 +94,7 @@
 @media(orientation:portrait) and (min-height:740px){
  #trailTools.many>nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;gap:.42em .3em;-webkit-mask-image:none;mask-image:none}
  #trailTools.many>nav button{min-height:2.9em;font-size:.82em}
- #trailTools.many>nav button strong{letter-spacing:-.05em}
+ #trailTools.many>nav button strong{}
  #trailTools.many>nav button:last-child{margin-right:0}
 }
 /* Waiting for a bigger bag. */

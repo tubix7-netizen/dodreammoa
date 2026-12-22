@@ -57,4 +57,15 @@ assert.equal(f.total(),72);assert.deepEqual(counts,{heart:72,story:18});
 S.friends=JSON.parse(JSON.stringify(S.friends));f=start();
 assert.equal(f.total(),72);assert.equal(f.partner().name,'몽실');
 assert(Object.values(S.res).every(n=>n>=0));
-console.log('Friends passed: 9 partners, 18 memories, heart cap, stock, gifts and reload.');
+// drumming: twelve strokes make one heart, then nothing more for an hour
+const HOUR=3600e3,t0=1e12;
+S.friends=null;S.folk[0].st='home';S.folk[1].st='away';f=start();
+for(let i=1;i<12;i++)assert(f.hear(0,t0).part>0);
+assert.equal(f.hear(0,t0).heart,1);assert(f.tune(0,t0+1)>0);
+for(let i=0;i<60;i++)assert(f.hear(0,t0+i*1000).happy);
+assert.equal(S.friends.entries[0].hearts,1);assert.equal(f.hear(1,t0),null,'an empty house listened');
+S.friends=JSON.parse(JSON.stringify(S.friends));f=start();
+assert(f.hear(0,t0+HOUR-1).happy,'a reload ended the rest');
+for(let i=0;i<12;i++)f.hear(0,t0+HOUR);
+assert.equal(S.friends.entries[0].hearts,2);assert.equal(f.tune(0,t0-5),0,'a clock turned back locked the drum');
+console.log('Friends passed: 9 partners, 18 memories, heart cap, stock, gifts, the hourly drum heart and reload.');

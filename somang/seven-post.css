@@ -1,7 +1,7 @@
 /* Keep the chapter and the journal together above the current conversation. */
 .letterChapter{
  display:flex;align-items:center;justify-content:space-between;gap:.6em;
- text-align:left;line-height:1.45;letter-spacing:-.02em;
+ text-align:left;line-height:1.45;
  padding-bottom:.6em;margin:0 0 .7em;border-bottom:1px dashed #d5af78
 }
 .letterChapter b,.letterChapter span{display:block;font-size:max(13px,.88em);overflow-wrap:anywhere}

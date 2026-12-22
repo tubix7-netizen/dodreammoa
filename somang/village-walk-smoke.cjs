@@ -3,25 +3,28 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
-const listeners={},frames=[],timers=[];
-const event=(type,fn)=>{listeners[type]=fn};
+const frames=[],timers=[];
+// Every element keeps its own listeners: the map and the stick hear apart.
+const hears=o=>{const all={};o.addEventListener=(type,fn)=>(all[type]||(all[type]=[])).push(fn);o.fire=(type,e={})=>(all[type]||[]).forEach(f=>f({type,preventDefault(){},stopPropagation(){},...e}));return o};
 function node(){
-  const children={};
-  return {
-    style:{setProperty(){}},dataset:{},classList:{add(){},remove(){}},
+  const children={},own=new Set();
+  return hears({
+    style:{setProperty(){}},dataset:{},hidden:false,
+    classList:{add:k=>own.add(k),remove:k=>own.delete(k),contains:k=>own.has(k),toggle(k,on){on?own.add(k):own.delete(k)}},
     append(){},setAttribute(){},setPointerCapture(){},remove(){},removeEventListener(){},
-    addEventListener:event,querySelector:k=>children[k]||(children[k]=node()),closest:()=>null,
+    querySelector:k=>children[k]||(children[k]=node()),closest:()=>null,
     get firstChild(){return this.querySelector('i')}
-  }
+  })
 }
+const page=hears({});
 let now=1,level=1,blocked=null;
 const ctx={
-  document:{body:node(),createElement:node,addEventListener:event},
+  document:hears({body:node(),createElement:node}),Image:class{},
   performance:{now:()=>now},setTimeout:f=>timers.push(f),clearTimeout(){},
   requestAnimationFrame:f=>frames.push(f),matchMedia:()=>({matches:false}),
-  addEventListener:event
+  addEventListener:page.addEventListener
 };
-for(const file of ['town-plan.js','haven-hero.js']){
+for(const file of ['town-plan.js','cast.js','haven-hero.js']){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
 }
 const {TownPlan:T,HavenHero:H}=ctx;
@@ -63,13 +66,16 @@ for(const occupied of [false,true]){
     for(const stop of T.stops)if(stop.lv<=lv)near(trace(T.start,stop,lv),stop)
   }
 }
-const map=node(),wrap={clientWidth:360,clientHeight:590,scrollLeft:0,scrollTop:0};
+const map=node(),stick=node(),wrap={clientWidth:360,clientHeight:590,scrollLeft:0,scrollTop:0};
+stick.getBoundingClientRect=()=>({left:20,top:440,width:100,height:100});
 const mapLots=[];
 map.querySelectorAll=()=>mapLots;
 map.clientWidth=2000;map.clientHeight=1000;map.contains=()=>true;
 map.getBoundingClientRect=()=>({width:map.clientWidth,height:map.clientHeight,left:-wrap.scrollLeft,top:-wrap.scrollTop});
 T.occupy(full.map(()=>null));
-const hero=H.create({map,wrap,level:()=>level,blocked:k=>{blocked=k},visible:()=>true,frozen:()=>false});
+let skin=null,strokes=[],tricks=[];
+const hero=H.create({map,stick,wrap,level:()=>level,blocked:k=>{blocked=k},visible:()=>true,frozen:()=>false,
+  skin:()=>skin,beat:(n,own)=>strokes.push([n,own]),acted:own=>tricks.push(own)});
 function step(n,ms=1000/60){
   for(let i=0;i<n;i++){now+=ms;assert.equal(frames.length,1);frames.shift()(now)}
 }
@@ -78,52 +84,72 @@ function checkCamera(){
   const top=Math.max(0,Math.min(map.clientHeight-wrap.clientHeight,hero.y*map.clientHeight/100-wrap.clientHeight*.56));
   assert(Math.abs(wrap.scrollLeft-left)<1.2&&Math.abs(wrap.scrollTop-top)<1.2,'camera lost Dream')
 }
+const still=(n=20)=>{const a={x:hero.x,y:hero.y};step(n);near(hero,a)};
 step(1);near(hero,T.start);checkCamera();
 const bankDoors=['w','e'].map(side=>T.places.find(p=>side==='w'?p.x<15:p.x>85));
-let visits=0;
+// The map points the way; it never walks for the player.
+let arrived=0;
 for(let i=0;i<2;i++){
-  const p=bankDoors[i];
-  assert(!hero.visit(p.x,p.y,()=>visits++));assert.equal(blocked,i?'e':'w');
-  step(30);near(hero,T.start);assert.equal(visits,0)
+  assert(!hero.guide(bankDoors[i].x,bankDoors[i].y,()=>arrived++));assert.equal(blocked,i?'e':'w');still(30)
 }
 level=10;T.occupy(full);hero.refresh();
 for(const p of bankDoors){
-  assert(hero.visit(p.x,p.y,()=>visits++));
-  const prev=visits,blocks=T.blocks();
-  for(let i=0;i<300&&prev===visits;i++){
-    const last={x:hero.x,y:hero.y};step(1,50);
-    assert(d(last,hero)<2.36,'jump');checkPoint(hero,blocks,level)
-  }
-  assert.equal(visits,prev+1);near(hero,hero.stand(p.x,p.y));step(90);checkCamera()
+  const at={x:p.x,y:p.y+2.6};
+  assert(hero.guide(at.x,at.y,()=>arrived++));still();
+  const was=arrived;hero.placeAt(at.x,at.y);assert.equal(arrived,was,'jumping there is not a walk');
+  assert(hero.guide(at.x,at.y,()=>arrived++));step(2);assert.equal(arrived,was+1);step(90);checkCamera()
 }
-assert.equal(visits,2);
 // Approach each crossing from the village, then hold a direction across it.
 for(const bridge of T.bridges){
   const [left,right]=T.bank(bridge.y)[bridge.side],west=bridge.side==='w';
-  const k={key:west?'ArrowLeft':'ArrowRight',target:map,preventDefault(){}};
-  hero.placeAt(west?right+.6:left-.6,bridge.y);listeners.keydown(k);
+  const k={key:west?'ArrowLeft':'ArrowRight',target:map};
+  hero.placeAt(west?right+.6:left-.6,bridge.y);page.fire('keydown',k);
   for(let i=0;i<70&&(west?hero.x>=left:hero.x<=right);i++){
     step(1);checkPoint(hero,T.blocks(),level);
   }
-  listeners.keyup(k);
+  page.fire('keyup',k);
   assert(west?hero.x<left:hero.x>right);
 }
 hero.placeAt(T.start.x,T.start.y);checkCamera();
-wrap.clientWidth=800;wrap.clientHeight=320;listeners.resize();checkCamera();
-// Touch sticks on both sides use the first pointer and stop on cancellation.
+wrap.clientWidth=800;wrap.clientHeight=320;page.fire('resize');checkCamera();
+const home=()=>hero.placeAt(T.start.x,T.start.y);
+// A tap, anywhere on the ground, leaves everybody where they are.
+for(const [cx,cy] of [[70,100],[400,40],[720,260]]){
+  const tap={pointerId:1,clientX:cx,clientY:cy,target:map};
+  map.fire('pointerdown',tap);page.fire('pointerup',tap);still(40)
+}
+// Pushing the ground brings the stick there; the first finger keeps it.
 for(const sx of [70,720]){
   const touch={pointerId:1,clientX:sx,clientY:100,target:map};
-  listeners.pointerdown(touch);
-  listeners.pointermove({...touch,pointerId:2,clientY:140});step(2);near(hero,T.start);
-  listeners.pointermove({...touch,clientY:135});step(4);assert(hero.y>T.start.y);
-  listeners.pointercancel({...touch,type:'pointercancel'});
-  const off={x:hero.x,y:hero.y};step(12);near(hero,off);hero.placeAt(T.start.x,T.start.y)
+  map.fire('pointerdown',touch);
+  map.fire('pointermove',{...touch,pointerId:2,clientY:140});step(2);near(hero,T.start);
+  map.fire('pointermove',{...touch,clientY:135});step(4);assert(hero.y>T.start.y);
+  page.fire('pointercancel',touch);still(12);home()
 }
-const key={target:map,key:'ArrowDown',preventDefault(){}};
-listeners.keydown(key);step(5);assert(hero.y>T.start.y);listeners.blur();
-const pos={x:hero.x,y:hero.y};step(15);near(hero,pos);
-assert(hero.walkTo(bankDoors[0].x,bankDoors[0].y,()=>visits++));
-step(5);hero.cancelInput();step(150);assert.equal(visits,2);
+// The stick itself, and a drum stroke from another finger meanwhile.
+const hold={pointerId:4,clientX:70,clientY:490,target:stick};
+stick.fire('pointerdown',hold);stick.fire('pointermove',{...hold,clientX:104});
+step(6);const on=hero.x;assert(on>T.start.x);
+hero.stroke();step(6);assert(hero.x>on,'drumming stopped the walk');assert(hero.drumming);
+page.fire('pointerup',hold);still(12);
+for(let i=0;i<3;i++){step(8);hero.stroke()}
+assert.deepEqual(strokes.map(q=>q[0]),[1,2,3,4]);assert(strokes.every(q=>q[1]));
+step(300);assert(!hero.drumming,'the drum was not put away');
+// Happy: Dream drums unasked, and it is not counted as the player's.
+strokes=[];assert(hero.rejoice());step(400);
+assert(strokes.length>6&&strokes.every(q=>q[0]===0&&!q[1]));assert(!hero.drumming);
+// Anybody else has their own trick and never touches the drum.
+const C=ctx.HavenCast;
+for(const c of C.LIST.slice(1)){
+  strokes=[];tricks=[];hero.wear(C.skin(c));assert.equal(hero.who,c.id);
+  hero.stroke();step(2);assert(!hero.drumming&&!strokes.length,c.id+' drummed');
+  assert(hero.act(),c.id+' has no trick');assert(!hero.act(),'a trick cut itself short');
+  assert.deepEqual(tricks,[true]);step(400);assert(!hero.acting);
+  assert(hero.rejoice());assert.deepEqual(tricks,[true,false]);step(400)
+}
+hero.wear();assert.equal(hero.who,'dream');assert(!hero.act());home();
+const key={target:map,key:'ArrowDown'};
+page.fire('keydown',key);step(5);assert(hero.y>T.start.y);page.fire('blur');still(15);
 // A house placed while Dream stands on its plot should not trap her.
 const lot=T.places[0];T.occupy(full.map(()=>null));hero.placeAt(lot.x,lot.y);
 T.occupy(full);hero.refresh();step(40);assert(H.walkable(hero.x,hero.y,level));
@@ -133,5 +159,4 @@ mapLots.push({dataset:{i:'0'},classList:{contains:name=>name==='behindDream'&&sh
   toggle(name,value){assert.equal(name,'behindDream');shade=value}}});
 hero.placeAt(lot.x,lot.y-5.5);assert(shade);shade=false;hero.refresh();assert(shade);
 hero.placeAt(lot.x,lot.y+2.6);assert(!shade);
-assert(hero.walkTo(T.start.x,T.start.y));step(300,40);near(hero,T.start);
-console.log('Village walking passed. Empty and full lots, curved rivers, gates, visits, interruption, two-axis camera and touch controls.');
+console.log('Village walking passed. Empty and full lots, curved rivers, gates, guidance, stick only, drumming, sixteen tricks, two-axis camera and touch controls.');

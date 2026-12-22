@@ -57,11 +57,10 @@
 .plChest.ready .ui{animation:plPing2 .5s ease-in-out infinite}
 
 /* the way in, on the map */
-#playGo{position:absolute;right:.55em;bottom:.55em;z-index:4}
 @media (orientation:landscape) and (max-height:520px){#playHud{grid-template-columns:auto auto 1fr}.plInfo{grid-column:3}.plNeed{flex:1 1 8em}.plSad img{width:4em}.plCard{padding:1em 1.2em}}
 @media (prefers-reduced-motion:reduce){.plCard,.plCard.won:before,.plStars .on,.plGame em,.plUndo.ping,.plChest.ready .ui,#playOver{animation:none}}
 
-#playGo{right:.6em;bottom:auto;top:7em;display:flex;align-items:center;gap:.3em;padding:.2em .9em .2em .35em;border-radius:1.5em;background:linear-gradient(#ff9cc4,#e8609c);color:#fff;font-size:clamp(13px,1.85vh,18px);box-shadow:0 0 0 .16em #fff,0 .28em .1em #a83a7055;text-shadow:0 .08em .1em #8a2050}
+#playGo{position:relative;display:flex;align-items:center;gap:.3em;padding:.2em .9em .2em .35em;border-radius:1.5em;background:linear-gradient(#ff9cc4,#e8609c);color:#fff;font-size:clamp(13px,1.85vh,18px);box-shadow:0 0 0 .16em #fff,0 .28em .1em #a83a7055;text-shadow:0 .08em .1em #8a2050}
 #playGo img{width:2.5em;height:2.5em;object-fit:contain;margin:-.5em 0 -.3em -.1em;animation:plFloat 2.6s ease-in-out infinite}
 @keyframes plFloat{50%{translate:0 -.28em;rotate:5deg}}
 #playGo.fresh:after{content:"";position:absolute;right:-.1em;top:-.25em;width:.95em;height:.95em;border-radius:50%;background:#ffe14a;box-shadow:0 0 0 .14em #fff;animation:plPing2 1.2s ease-in-out infinite}

@@ -23,7 +23,7 @@
  color:#fff8df;text-shadow:0 .09em #00444f;
 }
 .sevenJournal header img{width:3.1em;height:3.1em;object-fit:contain;filter:drop-shadow(0 .13em .05em #053c4770);transform:rotate(-8deg)}
-#sheet .sevenJournal h2{margin:0;font-size:1.26em;font-weight:1000;letter-spacing:-.03em}
+#sheet .sevenJournal h2{margin:0;font-size:1.26em;font-weight:1000}
 .sevenJournal header p{font-size:.84em;margin:.28em 0 0;color:white}
 .sevenJournal nav{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em;padding:.6em .65em;
@@ -37,7 +37,7 @@
  color:white;background:linear-gradient(#16818a,#07646b);border-color:#0b5f64;box-shadow:0 .1em #034c56,inset 0 .09em #ffffff50;
 }
 .sevenJournal nav small{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:.79em}
-.sevenJournal nav b{font-size:.97em;letter-spacing:-.035em;font-weight:900}
+.sevenJournal nav b{font-size:.97em;font-weight:900}
 .sevenJournal nav i{display:block;width:100%;height:.28em;border-radius:1em;background:#ead9b6}
 .sevenJournal nav i i{background:#189898}
 .sevenJournal nav button[aria-pressed=true]>i{background:#003c4d80}
@@ -52,7 +52,7 @@
 }
 .sjEpisode img{object-fit:contain;width:2.62em;height:2.62em;flex:none}
 .sjRow b,.sjRow small{display:block}
-.sjRow b{font-size:.95em;font-weight:900;letter-spacing:-.03em}
+.sjRow b{font-size:.95em;font-weight:900}
 .sjRow small{font-size:.78em;color:#916039;margin-bottom:.16em}
 .sjRow strong{margin-left:auto;flex:none;font-size:.84em;color:var(--lake)}
 .sjLock{display:block;width:1em;height:1.2em;margin-right:.3em;color:#ab8559}

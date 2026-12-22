@@ -69,32 +69,54 @@ img{-webkit-user-drag:none}
 .walker .heroHeart{top:-10%}
 @keyframes heroHeart{0%{opacity:0;transform:translate(-50%,0) scale(.4)}20%{opacity:1;transform:translate(-50%,-40%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
 .heroMark{position:absolute;width:3.2%;aspect-ratio:2.2/1;border-radius:50%;border:.2em solid #fff8;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;z-index:1}
-.heroMark.on{animation:heroMark .9s ease-out forwards}
+.heroMark.on{animation:heroMark 1.1s ease-out infinite}
 @keyframes heroMark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}60%{opacity:.9;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
-.stick{position:fixed;z-index:70;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#fff3;box-shadow:inset 0 0 0 3px #fffc,0 .2em .6em #0003;pointer-events:none;display:grid;place-items:center}
-.stick[hidden]{display:none}
-.stick i{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe9b0 60%,#f2b84a);box-shadow:0 .15em .3em #0004}
+/* the stick: it rests at the lower left and comes to the finger */
+.stick{position:absolute;z-index:5;left:calc(14px + var(--safeL));bottom:14px;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;cursor:grab;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;opacity:.78;transition:opacity .15s;
+  background:radial-gradient(#fff6 0 30%,#fff3 62%,#fff8 100%);box-shadow:0 0 0 3px #fffd,0 0 0 5px #c58a3b55,0 .3em .8em #5a331e44}
+.stick i{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#ffe9b0 52%,#f4b63c);box-shadow:0 0 0 3px #fff,0 .25em .4em #6a350055;pointer-events:none}
+.stick.on{opacity:1;cursor:grabbing}
+.stick.hint i{animation:stickHint 1.8s ease-in-out infinite}
+@keyframes stickHint{0%,55%,100%{translate:0 0}15%{translate:22px 0}35%{translate:-22px 0}}
+/* the way to a place chosen on the map */
+.heroArrow{position:absolute;left:50%;top:56%;width:0;height:0;rotate:var(--turn,0deg);transition:rotate .2s;z-index:3}
+.heroArrow[hidden]{display:none}
+.heroArrow:before{content:"";position:absolute;width:clamp(24px,5.4cqh,38px);aspect-ratio:1;left:clamp(30px,6.4cqh,46px);top:0;translate:0 -50%;background:url(art/ui-way.svg) center/contain no-repeat;animation:heroWay .7s ease-in-out infinite alternate}
+@keyframes heroWay{to{translate:28% -50%}}
 button.who.shepherd{pointer-events:auto}
 /* drumming: twelve cells of drumbeats.webp, feet aligned with the trot cell */
 #hero .drm{position:absolute;left:2.5%;top:.7%;width:95%;height:95%;background:url(art/drumbeats.webp?v=2) 0 0/400% 300% no-repeat;filter:drop-shadow(0 0 .5em #ffae2588) drop-shadow(0 .25em .2em #3a2a1040)}
 #hero .drm[hidden]{display:none}
-.heroNote{position:absolute;left:50%;top:18%;z-index:2;font-style:normal;font-weight:1000;font-size:clamp(14px,2.4vh,24px);-webkit-text-stroke:.14em #fff;paint-order:stroke fill;pointer-events:none;
+.heroNote{position:absolute;left:50%;top:18%;z-index:2;font-style:normal;font-weight:1000;font-size:clamp(14px,2.4vh,24px);-webkit-text-stroke:.15em #fff;paint-order:stroke fill;pointer-events:none;
   animation:heroNote 1s ease-out forwards}
 @keyframes heroNote{0%{opacity:0;transform:translate(-50%,0) scale(.4)}15%{opacity:1;transform:translate(calc(-50% + var(--dx)*.3),-30%) scale(1.15)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-220%) scale(.9) rotate(15deg)}}
 .heroSay{position:absolute;left:50%;bottom:96%;z-index:3;padding:.3em .7em;border-radius:1em;background:#fff;color:#5b2c0c;font-weight:1000;font-size:clamp(12px,1.9vh,18px);white-space:nowrap;
   box-shadow:0 .15em .4em #3a2a1033,inset 0 0 0 .12em #f2d9a8;opacity:0;transform:translate(-50%,.4em) scale(.6);transform-origin:50% 100%;transition:opacity .18s,transform .22s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
 .heroSay:after{content:"";position:absolute;left:50%;top:100%;margin-left:-.35em;border:.35em solid transparent;border-top-color:#fff}
 .heroSay.on{opacity:1;transform:translate(-50%,0) scale(1)}
-#drumBtn{position:absolute;left:.6em;bottom:.6em;z-index:4;display:flex;align-items:center;gap:.3em;padding:.25em .8em .25em .3em;border-radius:1.4em;
-  background:linear-gradient(#fff8e6,#ffe2a6);box-shadow:0 .15em 0 #c58a3b,0 .3em .6em #0003;font-weight:1000;color:#6a3500;font-size:clamp(12px,3.2vw,15px)}
-#drumBtn img{width:2.2em;height:2.2em;object-fit:contain;margin:-.3em 0}
-#drumBtn.on{background:linear-gradient(#ffe16b,#f2a91f);animation:drumOn .5s ease-in-out infinite alternate}
-@keyframes drumOn{to{box-shadow:0 .15em 0 #c58a3b,0 0 1em .2em #ffcf4a}}
+/* one press, one beat: the ring fills towards sixteen, or follows a trick */
+@property --ring{syntax:'<angle>';inherits:true;initial-value:0turn}
+#drumBtn{position:absolute;right:calc(14px + var(--safeR));bottom:14px;z-index:5;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background:radial-gradient(#fffdf4 0 56%,#0000 57%),conic-gradient(#ff8a3c var(--ring),#ffe3a8 0);box-shadow:0 0 0 3px #fff,0 .3em 0 2px #d9973c,0 .5em .9em #5a331e55}
+#drumBtn img{width:70px;height:70px;pointer-events:none}
+#drumBtn:active{translate:0 .16em}
+#drumBtn.hit img{animation:drumHit .16s ease-out}
+@keyframes drumHit{0%{scale:1.14 .8}60%{scale:.95 1.08}100%{scale:1}}
+.heroWave{position:absolute;z-index:3;aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:0;border:.35em solid #ffd95a;box-shadow:0 0 .8em #ff9a3c88,inset 0 0 .8em #ff9a3c66}
+/* affection from the drum: a heart that fills, then a tune that stays */
+.heartCup{position:absolute;left:50%;bottom:100%;z-index:4;translate:-50% 0;width:clamp(20px,4.2cqh,32px);aspect-ratio:1;pointer-events:none;
+  background:url(art/ui-heart.svg) center/contain no-repeat;animation:none}
+.heartCup:after{content:"";position:absolute;inset:0;background:url(art/ui-heart-full.svg) center/contain no-repeat;clip-path:inset(calc(88% - var(--p,0%)*.76) 0 0 0);transition:clip-path .12s}
+.heroHeart.big{font-size:clamp(20px,4cqh,32px);animation-duration:1.5s;z-index:5}
+.tune{position:absolute;left:72%;bottom:78%;z-index:4;font-style:normal;font-weight:1000;font-size:clamp(14px,2.8cqh,22px);line-height:1;color:#ff8a1f;-webkit-text-stroke:.15em #fff;paint-order:stroke fill;pointer-events:none;animation:tuneSway 1.2s ease-in-out infinite alternate}
+@keyframes tuneSway{from{rotate:-14deg}to{rotate:14deg;translate:0 -.25em}}
 /* the village bounces to the beat */
 #map.dancing .walker{animation-play-state:paused}
 .walker>.sprite,.who.traveller .sprite,.who.shepherd img{transition:translate .12s ease-out}
 .lot.built .bld{transition:scale .12s ease-out}
-#map.beat .walker>.sprite,#map.beat .who.traveller .sprite,#map.beat .who.shepherd img{translate:0 -16%}
+#map.beat .groove>.sprite,#map.beat .groove>img{translate:0 -16%}
 #map.beat .lot.built .bld{scale:1.04 .95}
 /* puzzle: Dream drums on the hint button while the board is on fire */
 .hintBtn .drumSpr{display:none;width:3.4em;height:3.4em;background:url(art/drumbeats.webp?v=2) 0 0/400% 300% no-repeat;animation:drumCycle .6s steps(1) infinite}
@@ -143,7 +165,12 @@ button.who{pointer-events:auto;padding:0}
 .walker .sprite{animation:frames .9s steps(8) infinite,face var(--dur) linear var(--delay) infinite alternate}
 @keyframes stroll{to{left:var(--to)}}
 @keyframes face{0%,49.9%{transform:scaleX(1)}50%,100%{transform:scaleX(-1)}}
-#harvestAll{position:absolute;right:.6em;top:.6em;z-index:4;padding:.5em .9em;border-radius:1.2em;background:linear-gradient(#ffe16b,#f2a91f);font-weight:1000;color:#6a3500;box-shadow:0 .15em 0 #a8650c,0 .3em .5em #0003;animation:glow 1.4s infinite}
+/* Always the playground, then the ledger; the harvest comes and goes last, so
+   nothing leaves a gap behind. Notices have the strip above to themselves. */
+#sideBar{position:absolute;right:calc(10px + var(--safeR));top:60px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+#sideBar>button{pointer-events:auto}
+@media(orientation:landscape){#sideBar{top:10px}}
+#harvestAll{padding:.5em .9em;border-radius:1.2em;background:linear-gradient(#ffe16b,#f2a91f);font-weight:1000;color:#6a3500;box-shadow:0 .15em 0 #a8650c,0 .3em .5em #0003;animation:glow 1.4s infinite}
 #harvestAll b{color:#2f7a1e}
 
 #dock{position:relative;z-index:5;display:grid;gap:.45em;padding:.5em calc(var(--safeR) + .55em) calc(var(--safeB) + .55em) calc(var(--safeL) + .55em);background:linear-gradient(#fff8e6f2,#fbe8bff2);box-shadow:0 -.15em .4em #4a2a0a33;font-size:clamp(12px,3.4vw,16px)}
@@ -276,14 +303,14 @@ button.who{pointer-events:auto;padding:0}
 /* flying pieces and floating numbers */
 #flyLayer{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .flyer{position:absolute;object-fit:contain;filter:drop-shadow(0 0 .3em #fff) drop-shadow(0 .12em .08em #0004);will-change:transform}
-.plus{position:absolute;font-size:1.45em;font-weight:1000;white-space:nowrap;-webkit-text-stroke:.16em #fff;paint-order:stroke fill;text-shadow:0 .12em .1em #0003;will-change:transform}
+.plus{position:absolute;font-size:1.45em;font-weight:1000;white-space:nowrap;-webkit-text-stroke:.15em #fff;paint-order:stroke fill;text-shadow:0 .12em .1em #0003;will-change:transform}
 .plus.dbl:after{content:"×2";margin-left:.12em;font-size:.62em;color:#ff7b2e}
 .plus.label{font-size:1.05em}
 .flash{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;mix-blend-mode:screen}
 /* big announcements over the board */
 .announce{position:absolute;left:50%;top:46%;z-index:4;pointer-events:none}
-.announce span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-size:2.3em;font-weight:1000;white-space:nowrap;letter-spacing:-.02em;
-  color:#fff8c2;-webkit-text-stroke:.17em #b5470f;paint-order:stroke fill;text-shadow:0 .12em 0 #7a2e05,0 0 .6em #ffcf4a}
+.announce span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-size:2.3em;font-weight:1000;white-space:nowrap;
+  color:#fff8c2;-webkit-text-stroke:.15em #b5470f;paint-order:stroke fill;text-shadow:0 .12em 0 #7a2e05,0 0 .6em #ffcf4a}
 .announce.lv3 span{font-size:2.7em;color:#fff3a0;-webkit-text-stroke-color:#c2410c;text-shadow:0 .12em 0 #7c2d12,0 0 .5em #ffd23c,0 0 1.2em #ff9a2e}
 .announce.lv4 span{font-size:2.9em;color:#fff;-webkit-text-stroke-color:#9d174d;text-shadow:0 .12em 0 #581c87,0 0 .4em #ff7ac8,0 0 .9em #3cd9ff,0 0 1.5em #ffd23c}
 .announce.lv3:before,.announce.lv4:before{content:"";position:absolute;left:0;top:0;width:13em;height:13em;margin:-6.5em 0 0 -6.5em;border-radius:50%;

@@ -23,6 +23,7 @@
     'gift','draw','twinkle','sprout','water','brush','mallet','clock',
     'knock1','knock2','knock3','stone1','stone2','dig1','dig2','sweep1','sweep2','snip1','snip2',
     'grass1','grass2','grass3','grass4',
+    'roar','trumpet','croak','oink','neigh','meow','woof','squeak','snore','boing','whistle',
     ...TONES.map(n => 't' + n)];
   const MUSIC_LEVEL = .5;
 
@@ -332,6 +333,10 @@
       case 'gift': case 'draw': case 'brush': case 'mallet': clip(name, 0, .82); break;
       case 'clock': case 'twinkle': clip(name, 0, .75); break;
       case 'bolt': clip('swish', 0, .8, .8); clip('ignite', .02, .42, 1.12); break;
+      // Each character's own voice (cast.js), never quite the same twice.
+      case 'roar': case 'trumpet': case 'croak': case 'oink': case 'neigh': case 'meow': case 'woof': case 'squeak': case 'snore': case 'boing':
+        clip(name, 0, .8, .96 + Math.random() * .09); break;
+      case 'whistle': clip('whistle', .12, .6); break;
       case 'swish': clip('swish', 0, .7); break;
       case 'pull': clip('swish', 0, .7, .66); tone(67, .03, .2); tone(74, .1, .2); break;
       case 'title': clip('title', 0, .78); break;

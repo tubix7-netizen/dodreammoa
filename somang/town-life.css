@@ -6,9 +6,7 @@
 #walkers .walker:before,#visits .mkVisitor:before,#map .townBird:before{
   content:"";position:absolute;inset:84% 21% 1%;border-radius:50%;background:radial-gradient(#6f3c206b,#59331600 73%)
 }
-#walkers .walker.townRest>.sprite,#visits .mkVisitor.atCounter>.sprite{animation-duration:2.4s;background-image:url(art/restpals.webp)}
-#walkers .walker.townRest:is([data-i="4"],[data-i="5"],[data-i="6"],[data-i="7"])>.sprite,
-#visits .mkVisitor.atCounter.guest>.sprite{background-image:url(art/restguests.webp)}
+#walkers .walker.townRest>.sprite,#visits .mkVisitor.atCounter>.sprite,#crowd .walker.townRest>.sprite{animation-duration:2.4s;background-image:var(--rest)}
 .townHello{
   position:absolute;top:8%;left:75%;border-radius:55%;background:#fffdec;
   color:#ef6486;font:900 clamp(12px,1.7vh,18px)/1 system-ui;padding:.23em .3em;

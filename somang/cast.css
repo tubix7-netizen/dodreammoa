@@ -1,0 +1,97 @@
+/* 캐릭터: the sheet, the capsule draw and everybody's own trick. */
+/* on the map */
+#hero .spr{inset:auto;left:0;top:0;width:100%;height:100%}
+.castFx{position:absolute;left:50%;top:50%;z-index:3;width:24%;aspect-ratio:1;pointer-events:none;opacity:0}
+.castFx svg,.castFx img{display:block;width:100%;height:100%;overflow:visible}
+.castFx img{scale:1.5}
+.castArc{position:absolute;left:-45%;right:-45%;bottom:44%;aspect-ratio:2/1;z-index:-1;opacity:0;pointer-events:none;transform-origin:50% 100%;
+  background:radial-gradient(circle farthest-side at 50% 100%,#fff0 50%,#8fb6ff 54% 60%,#79d98a 63% 69%,#ffe168 72% 78%,#ffb454 81% 87%,#ff7d8f 90% 96%,#fff0 100%)}
+#hero{isolation:isolate}
+#hero[data-who=irum] .heroSay{bottom:106%}
+#crowd .walker.friend{width:calc(3.3%*var(--tiny,1)/var(--zoom,1))}
+/* the round picture at the top: who is walking */
+#castGo{position:relative;flex:none;width:3.3em;height:3.3em;padding:0;border-radius:50%;background:none}
+#castGo>span{position:absolute;inset:0;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,var(--hue,#ffd9b0) 75%);box-shadow:inset 0 0 0 .14em #fff,0 0 0 .13em #efbc6e,0 .2em 0 .06em #bb7537}
+#castGo .ctFace{position:absolute;left:50%;top:12%;width:128%;max-width:none;translate:-50% 0;animation:none}
+#castGo img.ctFace[src*="hero"]{width:104%;top:8%}
+#castGo>em{position:absolute;right:-.3em;top:-.25em;min-width:1.5em;padding:0 .35em;border-radius:1em;background:#ff4f7e;color:#fff;font-style:normal;font-size:.8em;line-height:1.5em;text-align:center;box-shadow:0 0 0 .14em #fff}
+#castGo:active{translate:0 .12em}
+/* the sheet */
+.sheetBody:has(>.cast)>.x{z-index:3}
+.cast h2{margin:0}
+.ctCard{position:relative;display:grid;grid-template-columns:9.4em minmax(0,1fr);align-items:center;gap:.9em;padding:.8em .9em;border-radius:1.6em;overflow:hidden;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--hue) 78%,#fff),#fffaf0 82%);box-shadow:inset 0 0 0 .16em #fff,0 .16em 0 #ecca94}
+.ctStage{position:relative;height:9.4em;border-radius:50%;background:radial-gradient(circle at 50% 36%,#fff 20%,color-mix(in srgb,var(--hue) 70%,#fff));box-shadow:inset 0 0 0 .18em #fff}
+.ctStage:after{content:"";position:absolute;left:24%;right:24%;bottom:6%;height:9%;border-radius:50%;background:radial-gradient(#5a33165c,#5a331600 70%)}
+.ctMove{position:absolute;z-index:1;left:50%;bottom:1%;width:112%;aspect-ratio:1;translate:-50% 0;background-size:800% 700%;background-position:0 100%;animation:frames 1.5s steps(8) infinite}
+.ctMove.sprite{width:96%;background-size:800% 400%;background-position:0 calc(var(--row)*100%/3);animation:frames .9s steps(8) infinite}
+.ctMove.ctDrum{width:104%;background:url(art/drumbeats.webp?v=2) 0 0/400% 300% no-repeat;animation:drumCycle .72s steps(1) infinite}
+.ctText{display:grid;justify-items:start;gap:.3em;min-width:0;text-align:left}
+.ctText small{font-size:.92em;color:#a07445}
+.cast .ctText h2{font-size:1.75em;line-height:1.05;text-align:left;color:#6a3b14}
+.ctText p{display:flex;align-items:center;gap:.35em;margin:0;padding:.25em .75em .25em .35em;border-radius:1.4em;background:#fff;color:#7a4a1c;font-size:1em;line-height:1.2;box-shadow:inset 0 0 0 .1em #f3dcae}
+.ctText p img{width:1.8em;height:1.8em;object-fit:contain}
+.ctGo{display:flex;flex-wrap:wrap;align-items:center;gap:.45em;margin-top:.15em}
+.ctGo .big{width:auto;margin:0;padding:.55em 1.1em;font-size:1em;min-height:0}
+.ctNow{display:inline-flex;align-items:center;gap:.3em;padding:.42em .85em;border-radius:1.4em;background:#fff9;color:#8a6235;font-size:.95em}
+.ctNow img{width:1.2em;height:1.2em}
+.ctText .mini{margin:0}
+.ctCard.far .ctMove{filter:brightness(0) opacity(.2);animation-play-state:paused}
+.ctGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75em .5em;margin:1em 0 .2em}
+.ctCell{display:grid;justify-items:center;gap:.42em;padding:0;background:none;color:#6a3b14}
+.ctCell span{position:relative;display:block;width:min(100%,4.7em);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,var(--hue) 80%);box-shadow:inset 0 0 0 .14em #fff,0 .14em 0 #ecca94;transition:translate .15s}
+.ctCell .ctFace{position:absolute;left:4%;bottom:4%;width:92%;height:auto;aspect-ratio:1;object-fit:contain;animation:none}
+.ctCell b{font-size:.98em;font-weight:400;line-height:1.1}
+.ctCell.on span{box-shadow:inset 0 0 0 .14em #fff,0 0 0 .2em #ff9d3c}
+.ctCell.on b{color:#d9641a}
+.ctCell.far span{background:#f1e6d0;box-shadow:inset 0 0 0 .14em #fff}
+.ctCell.far .ctFace{filter:brightness(0) opacity(.17)}
+.ctCell.far b{color:#b39a74}
+.ctCell em{position:absolute;left:50%;bottom:-.1em;translate:-50% 0;display:flex;align-items:center;gap:.15em;padding:.08em .5em .08em .3em;border-radius:1em;background:#fff;color:#d23f74;font-style:normal;font-size:.8em;line-height:1.35;white-space:nowrap;box-shadow:0 .1em 0 #ecca94}
+.ctCell em img{width:1em;height:1em}
+.ctCell .ctFlag{left:auto;right:-.3em;top:-.35em;bottom:auto;translate:0 0;padding:0;background:none;box-shadow:none}.ctCell .ctFlag img{width:2em;height:2em}
+.ctCell:disabled{opacity:1}.ctCell:disabled span{filter:saturate(.55)}
+.ctCell:active span{translate:0 .12em}
+.ctDraw{grid-column:2/-1;align-self:stretch;display:flex;align-items:center;gap:.6em;padding:.3em .9em .3em .5em;border-radius:1.5em;background:linear-gradient(#fff3f7,#ffd9e6);color:#a3315c;box-shadow:inset 0 0 0 .14em #fff,0 .16em 0 #ef9dbb;text-align:left}
+.ctDraw>img{width:4.4em;height:4.4em;object-fit:contain}
+.ctDraw>span{flex:1;min-width:0}.ctDraw b,.ctDraw small{display:block}.ctDraw b{font-size:1.15em;font-weight:400}.ctDraw small{font-size:.92em;opacity:.8}
+.ctDraw strong{display:flex;align-items:center;gap:.25em;padding:.4em .8em;border-radius:1.4em;background:#fff;font-size:1.05em;font-weight:400;color:#7a4a1c}
+.ctDraw strong img,.ctDraw strong .ui{width:1.4em;height:1.4em;object-fit:contain;vertical-align:0}
+.ctDraw.ready strong{background:linear-gradient(#ffe680,#ffb930);color:#6a3500;box-shadow:0 .14em 0 #c97b1f}
+.ctDraw.ready>img{animation:ctShake 1.8s ease-in-out infinite}
+.ctDraw:disabled{opacity:1;filter:saturate(.45)}
+.ctFoot{display:flex;gap:.5em;margin-top:1em}.ctFoot .big{flex:1;width:auto;margin:0}
+@keyframes ctShake{0%,70%,100%{rotate:0deg}76%{rotate:-9deg}82%{rotate:9deg}88%{rotate:-6deg}94%{rotate:5deg}}
+/* a new friend out of the capsule */
+.ctCard.won{grid-template-columns:1fr;justify-items:center;padding:1.2em}
+.ctCard.won .ctStage{width:12em;height:12em}
+.ctCard.won .ctText{justify-items:center;text-align:center;position:relative}
+.cast .won .ctText h2{text-align:center}
+.ctCard.won .ctStage,.ctCard.won .ctText{animation:ctPop .7s cubic-bezier(.3,1.6,.5,1) .85s both}
+.ctRays{position:absolute;left:50%;top:7em;width:40em;height:40em;margin:-20em;background:repeating-conic-gradient(#ffffffa8 0 11deg,#fff0 11deg 22deg);animation:tbRays 16s linear infinite}
+.ctBall{position:absolute;z-index:2;left:50%;top:7.200em;width:8em;height:8em;margin:-4em;animation:ctBall .85s ease-in-out both;pointer-events:none}
+.ctBall i{position:absolute;left:0;right:0;height:50%;box-shadow:inset 0 0 0 .22em #fff}
+.ctBall i:first-child{top:0;border-radius:4em 4em 0 0;background:linear-gradient(100deg,#ff9db5,#ff6f95);animation:ctLid .45s ease-in .8s both}
+.ctBall i:last-child{bottom:0;border-radius:0 0 4em 4em;background:linear-gradient(100deg,#fffdf6,#ffe9bd);animation:ctCup .45s ease-in .8s both}
+@keyframes ctBall{0%{translate:0 -14em;rotate:-40deg}38%{translate:0 0;rotate:0deg}50%{translate:0 -1.200em;rotate:14deg}62%{translate:0 0;rotate:-14deg}74%{rotate:12deg}86%{rotate:-8deg}100%{rotate:0deg}}
+@keyframes ctLid{to{translate:-3em -9em;rotate:-70deg;opacity:0}}
+@keyframes ctCup{to{translate:3em 8em;rotate:50deg;opacity:0}}
+@keyframes ctPop{from{scale:.1;opacity:0}to{scale:1;opacity:1}}
+/* a friend living in a neighbour's place */
+.tile{position:relative}
+.castHome{position:absolute;right:.3em;top:.3em;width:2.7em;height:2.7em;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 .12em #ffcf7a}
+.castHome .ctFace{width:100%;height:100%;object-fit:contain;animation:none}
+@media(min-aspect-ratio:1/1) and (max-height:520px){
+ .cast:has(.ctCard:not(.won)){display:grid;grid-template-columns:minmax(15em,.85fr) 1.3fr;gap:1em;align-items:start}
+ .cast:has(.ctCard:not(.won)) .ctCard{grid-template-columns:1fr;justify-items:center;position:sticky;top:0;padding:.6em}
+ .cast:has(.ctCard:not(.won)) .ctText{justify-items:center;text-align:center}
+ .cast:has(.ctCard:not(.won)) .ctText h2{text-align:center}
+ .cast:has(.ctCard:not(.won)) .ctStage{width:6em;height:6em}.cast:has(.ctCard:not(.won)) .ctText h2{font-size:1.4em}.ctText{gap:.22em}.ctGo .big{padding:.4em 1em}
+ .cast:has(.ctCard:not(.won)) .ctGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.ctCell span{width:3.7em}
+ .cast:has(.ctCard:not(.won)) .ctGrid{margin:0}
+ .ctGo{justify-content:center}
+ .cast:has(.ctCard:not(.won)) .ctCard{gap:.35em}.cast:has(.ctCard:not(.won)) .ctNow{padding:.25em .8em}
+ .ctCard.won{grid-template-columns:auto auto;gap:1.6em}.ctCard.won .ctStage{width:10em;height:10em}
+ .ctCard.won .ctText{justify-items:start;text-align:left}
+}
+@media(prefers-reduced-motion:reduce){.ctMove,.ctRays,.ctDraw>img,.ctBall{animation:none}.ctBall{display:none}.ctCard.won .ctStage,.ctCard.won .ctText{animation:none}}

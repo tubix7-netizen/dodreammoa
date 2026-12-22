@@ -10,19 +10,19 @@ button.concertLink span{margin-left:auto}
 .concertBook,.scorePage{font-weight:800;word-break:keep-all}
 .concertBook header{padding:.2em 0 .5em;line-height:1.27}
 .concertBook header span,.scoreTop header span{font-size:.84em;color:#ffe58a}
-.concertBook header h2{margin:.28em auto .06em;font-size:1.29em;letter-spacing:-.03em;text-shadow:0 .13em #461657}
+.concertBook header h2{margin:.28em auto .06em;font-size:1.29em;text-shadow:0 .13em #461657}
 .concertBook .csStage{border:.1em solid #d8b3ff}
 .concertBody{background:linear-gradient(#fff9ef,#ffedcf);border-radius:1em 1em 0 0;padding:.65em .7em;color:#6f3b2e;margin-top:.56em}
 .cChooser{background:#ffedcf;color:#6f3b2e;border-radius:0 0 1em 1em;padding:.25em .7em .58em}
 .cGolden{color:#813e39;margin-top:.42em;font-size:.78em}
-.cSpeech{display:flex;text-align:left;align-items:center;gap:.49em;line-height:1.43;font-size:.94em;letter-spacing:-.025em}
+.cSpeech{display:flex;text-align:left;align-items:center;gap:.49em;line-height:1.43;font-size:.94em}
 .cSpeech img{height:4.1em;width:3.66em;object-fit:contain;filter:drop-shadow(0 .14em .1em #59382549)}
 .cSpeech b{display:block;color:#a43364;font-size:1.05em;font-weight:1000}
 .cParts,.cSeats,.scoreLine,.concertBack{display:flex;align-items:center;justify-content:space-between;gap:.4em}
 .cParts{margin-top:.57em}
 .cParts button{flex:1;border-radius:.87em;padding:.47em .1em .5em;background:#f1deff;color:#6a3980;box-shadow:0 .16em #d2a2cc}
 .cParts i{display:block;font-style:normal;font-size:1.16em;line-height:1.15}
-.cParts span{display:block;white-space:nowrap;font-size:.82em;letter-spacing:-.05em}
+.cParts span{display:block;white-space:nowrap;font-size:.82em}
 .cParts .current{background:linear-gradient(#9e6bda,#703eb9);color:#fff7cb;box-shadow:inset 0 .1em #d6beff,0 .16em #532799}
 .cParts button:disabled{color:#6e5248;background:#e2d5bb;box-shadow:0 .16em #bd9d7c;opacity:.68}
 .concertBody .big,.scorePage .big{width:100%;min-height:2.72em}
