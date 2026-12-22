@@ -57,7 +57,7 @@ globalThis.HavenLedger=(()=>{
      '<div class="ldGreen"><b>마을 초록 '+pct+'%</b><i><u style="width:'+pct+'%"></u></i><small>'+mood+'</small></div>'+
      '<div class="ldStats">'+cards.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>'+
      (missing?'<p class="sub">다음 단계 「'+levels[S.level].name+'」까지 생기 '+missing+' · 건물을 짓거나 키우면 올라요.</p>':'')+
-     '<h3>오늘의 일거리 <small>모두 마치면 금화 +'+BONUS+'</small></h3>'+jobs+
+     '<h3>오늘의 일거리 <small>모두 마치면 금화 +'+BONUS+'과 뽑기권</small></h3>'+jobs+
      (make?'<h3>한 시간마다 모이는 재료</h3><div class="ldMake">'+make+'</div>':'')+
      '<h3>동네마다 북적임</h3><div class="ldQuarters">'+quarters+'</div>'+
      '<nav class="ldNav">'+(can('build')?'<button class="big blue" data-act="build">짓기</button>':'')+(can('work')?'<button class="big green" data-act="grow">마을 키우기</button>':'')+'</nav></section>'

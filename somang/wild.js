@@ -219,6 +219,7 @@ globalThis.HavenWild=(()=>{
      if(k.coins&&S.market)S.market.coins+=k.coins;
      const n=cleared(S).length,prize=PRIZES[n]||(n===spots().length?PRIZES[24]:0);
      if(prize&&S.market)S.market.coins+=prize;
+     if(n===6||n===18)o.award?.(1,'황무지 '+n+'곳을 가꾼 선물');
      count('wild');save();
      const r=el?.getBoundingClientRect();
      if(r){celebrate(r.left+r.width/2,r.top+r.height/2,prize?110:36);flyGains(k.gain,el)}

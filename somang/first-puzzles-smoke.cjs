@@ -26,14 +26,14 @@ for(let n=0;n<15;n++)for(let branch=0;branch<=(n%5<2?0:1);branch++){
   assert.equal(new Set(fields).size,fields.length);
   if(n%5>=2)assert.equal(!!s.rockets,!branch);
   for(const kit of [W.kitFor(s),W.kitFor(null,{post:{cleared:n}})]){
-    assert.deepEqual(kit.tools,['hammer','pin','cross','magnet'].slice(0,Math.floor(n/2)).concat(n>=10?['bomb']:[],n>=12?['shuffle']:[],n>=14?['brush']:[],n>=17?['clock']:[],n>=20?['wand']:[]));
+    assert.deepEqual(kit.tools,['hammer','pin','cross','magnet'].slice(0,Math.floor(n/2)));
     assert.equal(kit.drum,n>=3);
     assert.equal(kit.thread,n>=5);
   }
 }
 globalThis.SomangPace={veteran:s=>s.veteran};
 const intro=W.storyStage(make(0));
-assert.equal(W.kitFor(intro,{veteran:true}).tools.length,9);
+assert.equal(W.kitFor(intro,{veteran:true}).tools.length,4);
 assert.equal(W.kitFor(null,{veteran:true}).thread,true);
 assert.equal(intro.rockets.length,16);
 let seed=613;

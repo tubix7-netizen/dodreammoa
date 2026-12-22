@@ -281,7 +281,9 @@
  // one. Tools that cost more than the belt holds wait, visibly, for it.
  const BELT=2,FIRST=1;
  let help={moves:0,tools:0,sparkle:0},cap=BELT,startMoves=MOVES;
- const unlock={hammer:2,pin:4,cross:6,magnet:8,bomb:10,shuffle:12,brush:14,clock:17,wand:20};
+ // Story tools, by letter. The rest are drawn and packed in toolbox.js,
+ // which hands the chosen few to start().
+ const unlock={hammer:2,pin:4,cross:6,magnet:8};
  const firstCharge=partner=>Math.min(cap,FIRST+Number(partner?.boost==='tool')+help.tools);
  function kitFor(stage,state){
    const n=state&&globalThis.SomangPace?.veteran(state)?Infinity:
@@ -1099,7 +1101,7 @@
    if(link?.bonus){
      rhythm=StarThread.charge(pair,link,kit,rhythm,DRUM_MAX,cap);
      updateMeter();drawKit();StarThread.draw(pair);
-     const target=pair.branch===0?$('burstBtn'):pair.branch===1?$('trailTools').firstElementChild:null;
+     const target=pair.branch===0?$('burstBtn'):pair.branch===1?$('trailTools')?.firstElementChild:null;
      if(target&&!calm.matches)anim(target,[{filter:'brightness(1)'},{filter:'brightness(1.5) drop-shadow(0 0 .35em gold)',transform:'scale(1.1)'},{filter:'brightness(1)'}],480);
    }else if(pair&&!link&&before!==pair.left)StarThread.draw(pair);
    if(depth>=3&&!closing&&!lesson.simple&&!kit.tool&&lesson.tools.length&&kit.charge<cap){
@@ -1406,6 +1408,7 @@
    pointer=null;encore=-1;clearGift();
    const stage=o.stage||(Number.isInteger(o.challenge)?challenges[o.challenge]:null);
    lesson=kitFor(stage,globalThis.Haven?.state);
+   if(o.tools)lesson={...lesson,tools:Object.keys(prices).filter(k=>o.tools.includes(k))};
    $('work').classList.toggle('learning',lesson.simple);
    $('work').classList.toggle('firstSwap',lesson.first);
    $('burstBtn').hidden=!lesson.drum;
@@ -1446,4 +1449,5 @@
  }
  globalThis.HavenWork={start,challenges,prepareStage};
  globalThis.HavenWork.storyStage=storyStage;
+ globalThis.HavenWork.toolInfo=Object.freeze({names:toolNames,tips:toolTip,prices});
 })();
