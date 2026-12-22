@@ -154,7 +154,7 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   for(const name of all)assert(fs.existsSync(path.join(__dirname,'audio',name+'.mp3')),name+' has no file');
   // The playground asks for its games' scenes.
   const play=fs.readFileSync(path.join(__dirname,'playground.js'),'utf8');
-  assert.equal(play.match(/Sounds\.scene\(k\)/g).length,2);
+  assert.equal(play.match(/Sounds\.scene\(k(===.hymn.\?.quiet.:k)?\)/g).length,2);
   console.log('Songs in turn for the town, the puzzle and each game, one fetched at a time, village air, effects switch, changing steps and every asked-for sound passed.');
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

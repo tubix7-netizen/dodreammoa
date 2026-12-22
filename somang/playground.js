@@ -3,18 +3,20 @@
 // stars for three tasks in every stage, star candy to raise skills with, and
 // stickers of everyone met. play-hall.js is the way in (the plaza, the maps of
 // five lands, skills and stickers); each game (play-snow.js, play-guard.js,
-// play-tower.js, play-fair.js) brings its rules as a plain model that can be
+// play-tower.js, play-fair.js, play-hymn.js) brings its rules as a plain model that can be
 // played without a screen, plus the drawing of it.
-// Saved in S.play = {best:{snow,road,tower,fair}, stars:{snow:[..],..}, marks:{snow:[bits],..},
-//   candy, skill:{snow:[0-5 x4],..}, book:[sticker], page:[kind], day, got:[], runs, chest}.
+// Saved in S.play = {best:{snow,road,tower,fair,hymn}, stars:{snow:[..],..}, marks:{snow:[bits],..},
+//   candy, skill:{snow:[0-5 x4],..}, book:[sticker], page:[kind], day, got:[], runs, chest,
+//   spot: the land of the hymn drum played last}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair'],LAND=10,LANDS=5,LAST=LAND*LANDS;
+ const KINDS=['snow','road','tower','fair','hymn'],LAND=10,LANDS=5,LAST=LAND*LANDS;
  const GAMES={
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
    tower:{name:'용기 숫자탑',pic:'dream-smash',lands:['꽃밭 탑','바다 탑','사막 탑','구름 탑','용의 탑'],boss:['g-king','queen','sheriff','thunder','dragon'],last:LAST},
-   fair:{name:'시끌벅적 장날',pic:'dream-cook',lands:['빵 가게','주스 가게','꽃집','우체국','장난감 가게'],boss:['bear-cheer','elephant-cheer','rabbit-cheer','penguin-cheer','lion-cheer'],last:LAST}
+   fair:{name:'시끌벅적 장날',pic:'dream-cook',lands:['빵 가게','주스 가게','꽃집','우체국','장난감 가게'],boss:['bear-cheer','elephant-cheer','rabbit-cheer','penguin-cheer','lion-cheer'],last:LAST},
+   hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:LAST,free:true}
  };
  const land=lv=>Math.min(LANDS-1,Math.floor((lv-1)/LAND)),boss=lv=>lv%LAND===0;
  // Four skills for each game, raised with star candy.
@@ -23,14 +25,16 @@ globalThis.HavenPlay=(()=>{
    snow:[['따뜻한 목도리','scarf','온기 +12%'],['씽씽 장화','boots','걸음 +5%'],['불씨 사랑','g-icon-fire','불씨 힘 +15%'],['든든한 가방','bag','장작 +1']],
    road:[['튼튼한 성문','shield','성문 +2'],['활활 불꽃','g-icon-ball','불꽃 힘 +7%'],['행운의 상자','g-box-luck','좋은 운 +6%'],['용감한 군사','g-pal1','처음 군사 +1']],
    tower:[['하트 주머니','heart','두 번마다 하트 +1'],['시간 거울','mirror','공짜 되돌리기 +1'],['지혜의 별','star','도움말 +1'],['보물 냄새','chest1','재료 +6%']],
-   fair:[['느긋한 손님','clock','기다림 +6%'],['척척 기계','magnet','기계 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','soup','두 번마다 접시 +1']]
+   fair:[['느긋한 손님','clock','기다림 +6%'],['척척 기계','magnet','기계 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','soup','두 번마다 접시 +1']],
+   hymn:[['너그러운 귀','clock','맞추기 쉽게 +5%'],['뜨거운 마음','heart','마음 +6%'],['든든한 북채','shield','놓침 막기 +1'],['신바람','g-icon-fire','신바람 +10%']]
  };
  // Everyone and everything there is to meet, a page for each game.
  const BOOK={
    snow:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','imp','puff','bat','snowman','yeti','bigman','seal','owl','golem','frost','soup','star'],
    road:['g-foe0','g-foe1','g-foe2','g-foe3','g-foe4','g-shield','g-run','g-bomb','g-gold','g-giant','g-king','seal','golem','owl','dragon','g-bird'],
    tower:['slime','ghost','cactus','crab','jelly','cloud','drake','g-king','queen','sheriff','thunder','dragon','chest1','sword','shield','crown'],
-   fair:['bread0-ok','bread1-ok','bread2-ok','cup01','cup12','cup20','flower0','flower1','flower2','parcel0','parcel1','parcel2','toy0-1','toy1-2','toy2-3','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer']
+   fair:['bread0-ok','bread1-ok','bread2-ok','cup01','cup12','cup20','flower0','flower1','flower2','parcel0','parcel1','parcel2','toy0-1','toy1-2','toy2-3','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer'],
+   hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','g-king','bigman','golem','dragon','thunder']
  };
  const STEP=12; // stars for each chest
  const dayKey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -55,16 +59,25 @@ globalThis.HavenPlay=(()=>{
    if(b.day!==key){b.day=key;b.got=[]}
    return Object.assign(b,{best,stars,marks,skill,candy:old?all:whole(b.candy,99999),
      book:Array.isArray(b.book)?[...new Set(b.book)].filter(id=>KINDS.some(k=>BOOK[k].includes(id))):[],page:Array.isArray(b.page)?[...new Set(b.page)].filter(k=>KINDS.includes(k)):[],
-     got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99)})
+     got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99),spot:Math.min(LANDS-1,whole(b.spot,LANDS))})
  }
  const total=S=>{const b=box(S);return KINDS.reduce((n,k)=>n+b.stars[k].reduce((a,c)=>a+c,0),0)};
  const chests=S=>Math.max(0,Math.floor(total(S)/STEP)-box(S).chest);
- const next=(S,k)=>Math.min(LAST,box(S).best[k]+1);
+ // Most games open one stage after another. In a free game every land is open
+ // from the first day, and stages open one by one inside each land.
+ const did=(S,k,lv)=>GAMES[k].free?(box(S).marks[k][lv-1]||0)>0:lv<=box(S).best[k];
+ const nextIn=(S,k,page)=>{
+   const top=(page+1)*LAND;if(!GAMES[k].free)return Math.min(LAST,box(S).best[k]+1,top);
+   for(let lv=top-LAND+1;lv<top;lv++)if(!did(S,k,lv))return lv;return top
+ };
+ const may=(S,k,lv)=>lv>=1&&lv<=LAST&&(GAMES[k].free?did(S,k,lv)||lv<=nextIn(S,k,land(lv)):lv<=box(S).best[k]+1);
+ const next=(S,k)=>GAMES[k].free?nextIn(S,k,box(S).spot):Math.min(LAST,box(S).best[k]+1);
+ const openTo=(S,k)=>GAMES[k].free?LANDS-1:land(next(S,k));
  // What a win is worth. The market day is shop work and pays in coins; the
  // other three bring materials and a few coins. The first win of a stage pays
  // best, and the first win of the day in each game pays twice.
  function prize(S,k,level,stars,extra=0){
-   const b=box(S),fresh=level>b.best[k],daily=!b.got.includes(k),lv=Math.min(level,30);
+   const b=box(S),fresh=!did(S,k,level),daily=!b.got.includes(k),lv=Math.min(level,30);
    extra=Math.min(extra,90+lv*3);
    let coins=k==='fair'?(fresh||daily?extra:Math.ceil(extra*.5)):fresh?2+stars:1;
    if(daily)coins=k==='fair'?Math.round(coins*1.5):coins*2;
@@ -72,11 +85,12 @@ globalThis.HavenPlay=(()=>{
    if(k==='snow'){pay('wood',14,5,Math.min(16,level));pay('water',10,4,Math.min(12,level>>1))}
    if(k==='road'){pay('wheat',14,5,Math.min(16,level));pay('flower',10,4,Math.min(12,level>>1))}
    if(k==='tower'){pay('stone',14,5,Math.min(16,level));pay('fruit',10,4,Math.min(12,level>>1))}
+   if(k==='hymn'){pay('fruit',14,5,Math.min(16,level));pay('wheat',10,4,Math.min(12,level>>1))}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&level%5===0}
  }
  // done: the tasks of the stage, as bits. Tasks done on different tries add up.
  function record(S,k,level,done,met=[]){
-   const b=box(S),was=b.marks[k][level-1]||0,now=was|done|1,fresh=bits(now)-bits(was),first=level>b.best[k];
+   const b=box(S),was=b.marks[k][level-1]||0,now=was|done|1,fresh=bits(now)-bits(was),first=!did(S,k,level);
    for(let i=0;i<level-1;i++)b.marks[k][i]??=0;
    b.marks[k][level-1]=now;b.stars[k]=b.marks[k].map(bits);b.best[k]=Math.max(b.best[k],level);
    const candy=fresh+(first&&boss(level)?3:0);b.candy+=candy;
@@ -253,7 +267,7 @@ globalThis.HavenPlay=(()=>{
  function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),c=view.getContext('2d');
-   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair};
+   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn};
    let game=null,kind='',level=1,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=2,pace=[0,0,0],waiting=null,choice=null,slow=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>k!=='fair'||shops().length);
    function fit(){
@@ -262,7 +276,7 @@ globalThis.HavenPlay=(()=>{
    }
    const warm=list=>need(list);
    const hall=PlayHall.create({S,P:globalThis.HavenPlay,el:hallBox,ui,img,sound:(n,k)=>sound(n,k),start,leave,save,celebrate,games,open,calm,warm,
-     goals:(k,lv)=>make[k]().goals(lv),openChest(){const got=openChest(S);if(got){save();render()}return got}});
+     goals:(k,lv)=>make[k]().goals(lv),taste:(k,lv)=>make[k]().taste?.(lv),title:(k,lv)=>make[k]().title?.(lv),openChest(){const got=openChest(S);if(got){save();render()}return got}});
    const host={
      pen,calm,sound:(n,k)=>sound(n,k),
      shake:n=>{if(!calm())shake=Math.max(shake,n)},flash:n=>{if(!calm())flash=Math.max(flash,n)},
@@ -284,16 +298,16 @@ globalThis.HavenPlay=(()=>{
    }
    // While the toys are fetched Dream runs across the screen.
    function loading(dt){
-     waiting.t+=dt;const left=need(waiting.list),k=1-left.length/Math.max(1,waiting.list.length);waiting.k+=(k-waiting.k)*Math.min(1,dt*6);
+     waiting.t+=dt;const left=need(waiting.list),more=game.ready?.()??1,k=(1-left.length/Math.max(1,waiting.list.length))*(more?1:Math.min(.92,.4+waiting.t*.12));waiting.k+=(k-waiting.k)*Math.min(1,dt*6);
      const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7ccbff');g.addColorStop(1,'#fff1cf');c.fillStyle=g;c.fillRect(0,0,w,h);
      const W=Math.min(280,w*.7),x=w/2-W/2,y=h*.56;round(c,x,y,W,18,9);c.fillStyle='#fff';c.fill();round(c,x+3,y+3,Math.max(12,(W-6)*waiting.k),12,6);c.fillStyle='#ff9a3e';c.fill();
      hero(c,x+W*waiting.k,y-3,104,{dx:1,dy:.2,t:waiting.t*1.6});
-     if(!left.length&&waiting.t>.25||waiting.t>12)waiting=null
+     if(!left.length&&more&&waiting.t>.25||waiting.t>14)waiting=null
    }
    function frame(t){
      raf=requestAnimationFrame(frame);
      let dt=Math.min(.05,(t-last)/1000||0);last=t;
-     if(document.hidden||$('sheet').open)return;
+     if(document.hidden||$('sheet').open){game?.pause?.();return}
      c.setTransform(dpr,0,0,dpr,0,0);
      if(!game){if(hall.mode){hall.tick(dt,w,h);hall.draw(c)}return}
      if(waiting)return loading(dt);
@@ -326,7 +340,9 @@ globalThis.HavenPlay=(()=>{
    const at=e=>{const r=view.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
    view.addEventListener('pointerdown',e=>{
      if(!game||ended||finger||choice||waiting)return;e.preventDefault();
-     const [x,y]=at(e);finger={id:e.pointerId,x0:x,y0:y,x,y};
+     const [x,y]=at(e);
+     if(game.multi)return game.down(x,y,w,h,e.pointerId,e.timeStamp);          // both thumbs at once
+     finger={id:e.pointerId,x0:x,y0:y,x,y};
      try{view.setPointerCapture(e.pointerId)}catch{}
      game.down?.(x,y,w,h)
    });
@@ -349,6 +365,7 @@ globalThis.HavenPlay=(()=>{
      if(!open()||$('sheet').open)return;
      const k=e.key.toLowerCase();
      if(k==='escape'){e.preventDefault();return back()}
+     if(game?.key&&!ended&&!choice&&!waiting&&!e.target.closest?.('button')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&game.key(k,e.repeat,e.timeStamp))return e.preventDefault();
      if(!game||!/^(arrow(up|down|left|right)|[wasd])$/.test(k)||choice)return;
      e.preventDefault();keys.add(k);readKeys()
    });
@@ -374,20 +391,20 @@ globalThis.HavenPlay=(()=>{
      ended=0;hold=slow=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';
      fit();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
    }
-   function toMap(from=0){const k=kind||'snow';game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&land(next(S,k))===land(+from)?+from:0;hall.map(k,undefined,at)}
-   function hub(note=''){game=null;show();Sounds.scene('town');root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
+   function toMap(from=0){const k=kind||'snow';game?.stop?.();game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&(GAMES[k].free||land(next(S,k))===land(+from))?+from:0;hall.map(k,undefined,at)}
+   function hub(note=''){game?.stop?.();game=null;show();Sounds.scene('town');root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
    function start(k,lv=next(S,k)){
      if(!GAMES[k])return;
-     kind=k;level=Math.max(1,Math.min(next(S,k),lv));show();Sounds.scene(k);
+     game?.stop?.();kind=k;level=may(S,k,lv)?lv:next(S,k);if(GAMES[k].free)box(S).spot=land(level);show();Sounds.scene(k==='hymn'?'quiet':k);
      hall.hide();hallBox.hidden=true;root.dataset.game=k;
      hud.querySelector('.plName').innerHTML='<b>'+GAMES[k].lands[land(level)]+'</b><small>'+(boss(level)?'대장':level)+'</small>';
      hud.querySelector('.plInfo').innerHTML='';
      const M=make[k]();
      game=M.create({...host,level,land:land(level),boss:boss(level),king:GAMES[k].boss[land(level)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade});
-     const list=M.sheets?.(level)||[];if(need(list).length)waiting={list,t:0,k:0}
+     const list=M.sheets?.(level)||[];if(need(list).length||game.ready&&!game.ready())waiting={list,t:0,k:0}
    }
    function leave(){
-     cancelAnimationFrame(raf);game=null;hall.hide();root.hidden=true;over.hidden=true;pickBox.hidden=true;choice=null;$('village').hidden=false;
+     cancelAnimationFrame(raf);game?.stop?.();game=null;Sounds.track?.free();hall.hide();root.hidden=true;over.hidden=true;pickBox.hidden=true;choice=null;$('village').hidden=false;
      Sounds.scene('town',0);render()
    }
    function finish(end){
@@ -422,5 +439,5 @@ globalThis.HavenPlay=(()=>{
    return {hub,start,leave,chest,open,map:k=>{kind=k;toMap()},waiting:()=>chests(S),fresh:()=>games().some(k=>!box(S).got.includes(k)),pick:choose,
      get game(){return game},get level(){return level},get hall(){return hall}}
  }
- return Object.freeze({KINDS,GAMES,LAND,LANDS,LAST,STEP,COST,SKILLS,BOOK,land,boss,box,total,chests,next,prize,record,stick:stickers,skill,price,raise,pageDone,pagePrize,openChest,dice,pen,sparks,create})
+ return Object.freeze({KINDS,GAMES,LAND,LANDS,LAST,STEP,COST,SKILLS,BOOK,land,boss,box,total,chests,next,nextIn,may,did,openTo,prize,record,stick:stickers,skill,price,raise,pageDone,pagePrize,openChest,dice,pen,sparks,create})
 })();

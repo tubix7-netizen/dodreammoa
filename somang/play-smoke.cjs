@@ -1,10 +1,10 @@
 // node somang/play-smoke.cjs            everything, five parts side by side
-// node somang/play-smoke.cjs tower      one part: frame snow road tower fair
-// The playground without a screen: every stage of the four games can be won,
+// node somang/play-smoke.cjs tower      one part: frame snow road tower fair hymn
+// The playground without a screen: every stage of the five games can be won,
 // its three tasks can be done, prizes, skills, stickers and saves hold, and
 // the puzzle's winning run and gift boxes count what they should.
 'use strict';
-const PARTS=['frame','snow','road','tower','fair'],ONLY=process.argv[2];
+const PARTS=['frame','snow','road','tower','fair','hymn'],ONLY=process.argv[2];
 if(!ONLY){
   const {spawn}=require('node:child_process');let left=PARTS.length,bad=0;
   for(const p of PARTS){const c=spawn(process.execPath,[__filename,p],{stdio:'inherit'});c.on('exit',code=>{bad+=!!code;if(!--left){console.log(bad?'playground: '+bad+' parts failed':'playground: all parts passed');process.exit(bad?1:0)}})}
@@ -14,8 +14,8 @@ let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['play-art.js','playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
-const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,HavenTreasure:T}=ctx;
+for(const f of ['play-art.js','playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','hymn-songs.js','play-hymn.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlayHymn:Hymn,HavenTreasure:T}=ctx;
 const plain=o=>JSON.parse(JSON.stringify(o)),LAST=P.GAMES.snow.last,each=f=>{for(let l=1;l<=LAST;l++)f(l)};
 const bits=m=>assert(m.length===3&&m[0]===1&&m.every(v=>v===0||v===1),'three tasks');
 const parts={
@@ -26,7 +26,7 @@ frame(){
   for(const [n,[s,x,y,w,h,f,ax,ay,full,pitch]] of Object.entries(A.at)){const [W,H]=size(s);assert(f>=1&&x>=0&&y>=0&&x+(pitch||w+2)*(f-1)+w<=W&&y+h<=H,'strip '+n);assert(full>0&&Number.isFinite(ax+ay),n)}
   for(const k of P.KINDS){for(const id of [...P.BOOK[k],P.GAMES[k].pic,...P.GAMES[k].boss])assert(A.at[id],k+' needs '+id);for(const q of P.SKILLS[k])assert(A.at[q[1]],'skill picture '+q[1])}
   for(const q of Object.values(Guard.CARDS))assert(A.at[q[2]],'card '+q[2]);
-  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair};
+  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair,hymn:Hymn};
   for(const k of P.KINDS)each(l=>{const g=games[k].goals(l);assert.equal(g.length,3);for(const q of g)assert(A.at[q.pic]&&q.t.length<=14,k+' '+l+' '+q.pic+' '+q.t);const list=games[k].sheets(l);assert(list.length&&list.every(n=>fs.existsSync(path.join(__dirname,'art',n+'.webp'))),k+' '+l+' '+list)});
   // Prizes: a first win pays best, the first of the day pays double, and a
   // broken or edited save is tidied instead of trusted.
@@ -36,7 +36,7 @@ frame(){
   const again=P.prize(S,'snow',1,3);assert(!again.fresh&&!again.daily&&again.coins<a.coins/2);
   day='2026-1-2';assert(P.prize(S,'snow',1,3).daily,'a new day pays double again');
   assert(P.prize(S,'fair',50,3,99999).coins<=400,'the market day cannot flood the purse');
-  for(const k of ['snow','road','tower'])for(const l of [1,12,30,50]){const w=P.prize({market:{coins:0},res:{}},k,l,3),n=Object.values(w.res).reduce((x,y)=>x+y);assert(w.coins<=12&&n>=20,k+' '+l+' '+w.coins+' '+n)}
+  for(const k of ['snow','road','tower','hymn'])for(const l of [1,12,30,50]){const w=P.prize({market:{coins:0},res:{}},k,l,3),n=Object.values(w.res).reduce((x,y)=>x+y);assert(w.coins<=12&&n>=20,k+' '+l+' '+w.coins+' '+n)}
   // Candy buys skills, each step dearer, five steps in all.
   assert.equal(P.raise(S,'road',0),true);assert.equal(P.box(S).candy,1);assert.equal(P.raise(S,'road',0),false);P.box(S).candy=999;let steps=1;while(P.raise(S,'road',0))steps++;assert.equal(steps,5);assert.equal(P.skill(S,'road')[0],5);assert.equal(P.price(S,'road',0),0);
   // A full page of the sticker book is paid once.
@@ -44,6 +44,10 @@ frame(){
   const all=P.pageDone(S,'tower');assert(all);assert.equal(P.pagePrize(S,'tower'),10);assert.equal(P.pagePrize(S,'tower'),0);
   for(let l=2;l<=5;l++)P.record(S,'snow',l,7);assert.equal(P.chests(S),1);const chest=P.openChest(S);assert(chest.coins>=30&&S.market.coins===chest.coins);assert.equal(P.openChest(S),null);
   P.record(S,'road',10,1);assert.equal(P.box(S).marks.road.length,10);assert.equal(P.box(S).best.road,10);
+  // The hymn drum is free: every flavour is open at once, its songs one by one.
+  const F={market:{coins:0},res:{}};for(let q=0;q<5;q++){assert(P.may(F,'hymn',q*10+1));assert(!P.may(F,'hymn',q*10+2))}assert(!P.may(F,'snow',11));assert.equal(P.next(F,'hymn'),1);
+  assert(P.prize(F,'hymn',41,1).fresh);P.record(F,'hymn',41,1);assert(P.may(F,'hymn',42)&&!P.may(F,'hymn',2)&&!P.did(F,'hymn',40)&&P.did(F,'hymn',41));assert(!P.prize(F,'hymn',41,1).fresh&&P.prize(F,'hymn',1,1).fresh);
+  P.box(F).spot=4;assert.equal(P.next(F,'hymn'),42);assert.equal(P.openTo(F,'hymn'),4);assert.equal(P.openTo(F,'snow'),0);assert(!P.may(F,'hymn',0)&&!P.may(F,'hymn',51));
   // Saves of the old playground keep their stars, and get candy for them.
   const old={play:{best:{snow:3,road:0,tower:2,fair:0},stars:{snow:[3,2,1],road:[],tower:[1,3],fair:[]},chest:1,got:['snow'],day}};
   assert.deepEqual(plain(P.box(old).marks.snow),[7,3,1]);assert.equal(P.box(old).candy,10);assert.equal(P.total(old),10);assert.equal(P.box(old).best.tower,2);
@@ -147,6 +151,32 @@ fair(){
   const met=new Set();let slow=0;
   each(l=>{const m=run(l,.35);assert(m.done?.won,'fair '+l);assert(m.coins>0);bits(plain(m.marks()));for(const id of m.met)met.add(id);if(l%4===1){assert(!run(l,99).done?.won,'nobody is served by waiting');slow+=!!run(l,.7).done?.won}});
   assert(slow>=8,'a calm hand manages most days: '+slow);assert(P.BOOK.fair.filter(id=>!met.has(id)).length<=3,'stickers left: '+P.BOOK.fair.filter(id=>!met.has(id)));
+},
+hymn(){
+  // 둥둥 찬송 북: fifty songs, each with notes made out of its own melody.
+  const met=new Set(),rates=[],fails=[];
+  each(l=>{
+    const c=Hymn.chart(l),L=P.land(l),play=c.notes.filter(n=>!n.end);
+    assert(fs.existsSync(path.join(__dirname,'audio','hymn',c.id+'.mp3')),'song '+c.id);assert(c.length>38&&c.length<92,c.id+' '+c.length);
+    assert(c.notes[0].t>c.at+c.m*c.spb-1.2,'the sticks count in first '+l);assert(c.notes.at(-1).t<c.length-.4,'room to breathe out '+l);
+    let end=0,quick=9,long=0;for(const n of c.notes){assert('dkrb'.includes(n.k)&&Number.isFinite(n.t)&&n.t>end-1e-6,'order '+l);if(n.end)assert(n.end-n.t>.5&&(n.k!=='b'||n.need/(n.end-n.t)<11),'long note '+l);else if(end)long?assert(n.t-end>.1):quick=Math.min(quick,n.t-end);end=n.end||n.t;long=n.end}
+    assert(quick>=[.39,.22,.16,.08,.06][L],'hands can follow '+l+' '+quick);rates.push(c.rate);
+    const blue=play.filter(n=>n.k==='k').length/play.length;assert(l===1||blue>.02&&blue<.62,'both sides of the drum '+l+' '+blue);
+    // Steady hands win and can do all three tasks, idle hands never win.
+    const m=Hymn.pilot(l,l,{stray:.012,slip:0,fast:15});assert(m.done?.won,'song '+l);assert.deepEqual(plain(m.marks()),[1,1,1],'all three tasks of song '+l);bits(plain(m.marks()));for(const id of m.met)met.add(id);
+    const z=Hymn.model(l);z.to(c.length+1);assert(!z.done.won&&z.heart===0&&z.miss===c.total,'waiting wins nothing');
+    if(L===4&&Hymn.pilot(l,l,{stray:.05,slip:.1,fast:9}).done.won)fails.push(l);if(L<2)assert(Hymn.pilot(l,l,{stray:.05,slip:.1,fast:6}).done.won,'the first flavours are kind '+l)
+  });
+  const land=q=>rates.slice(q*10,q*10+10),mean=a=>a.reduce((x,y)=>x+y)/a.length;for(let q=1;q<5;q++)assert(mean(land(q))>mean(land(q-1))*1.25,'flavour '+q+' is hotter');
+  assert(mean(land(4))>6.5&&Math.max(...rates)>8,'the last flavour is terribly hard '+mean(land(4)));assert(fails.length<=1,'a careless hand cannot tame the thunder: '+fails);
+  assert.equal(P.BOOK.hymn.filter(id=>!met.has(id)).length,0,'every sticker can be met: '+P.BOOK.hymn.filter(id=>!met.has(id)));
+  // The rules of one stroke: side, window, combo, shield, bell.
+  const c=Hymn.chart(21),one=()=>Hymn.model(21,[0,0,1,0]),n=c.notes[0],other=n.k==='d'?'k':'d';
+  let m=one();m.to(n.t);assert.equal(m.hit(other,n.t),'','the other side does not count');assert.equal(m.hit(n.k,n.t+m.good_*.9),'good');assert.equal(m.combo,1);
+  m=one();m.to(n.t);assert.equal(m.hit(n.k,n.t+m.good_*1.2),'ok');m=one();m.to(n.t-1);assert.equal(m.hit(n.k,n.t-1),'','far too early is only noise');
+  m=one();m.to(c.notes[1].t+m.fair_+.01);assert(m.miss>=1&&m.shields===0);
+  const ring=c.notes.find(q=>q.k==='b');m=one();m.to(ring.t);for(let i=0;i<ring.need;i++)assert.equal(m.hit('d',ring.t+.05+i*.01),i<ring.need-1?'beat':'ring');
+  assert.deepEqual(plain(Hymn.chart(33).notes),plain(Hymn.chart(33).notes));assert(Hymn.pilot(45,1,{stray:.03,slip:.02,fast:14,skill:[5,5,5,5]}).heart>=Hymn.pilot(45,1,{stray:.03,slip:.02,fast:14}).heart,'skills help')
 }};
 const t0=Date.now();parts[ONLY]();console.log('playground '+ONLY+': ok ('+((Date.now()-t0)/1000).toFixed(1)+'s)')
 }

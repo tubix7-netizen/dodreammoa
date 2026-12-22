@@ -8,14 +8,16 @@
   const BASE = 'audio/';
   // Each scene plays its songs in turn: [file, seconds until the next one],
   // which is the song and a short rest (printed by sound-lab/somang_tunes.py).
-  // The playground's four games have a scene each, shared with their maps.
+  // The playground's games have a scene each, shared with their maps. While a
+  // hymn is played on the drum the scene is 'quiet': the hymn is the music.
   const LISTS = {
     town: [['village', 100.65], ['field', 117.25], ['boat', 98.5], ['horizon', 103], ['citadel', 120.95]],
     puzzle: [['ukulele', 98.7], ['spring', 136.4], ['icecream', 84.75]],
     snow: [['jungle', 106.3], ['snow', 87.45]],
     road: [['pirates', 95.75], ['convoy', 97.55]],
     tower: [['storm', 83.8], ['myths', 83.3]],
-    fair: [['store', 135.7], ['picnic', 93.55], ['diner', 130.55]]
+    fair: [['store', 135.7], ['picnic', 93.55], ['diner', 130.55]],
+    hymn: [['joyful', 49.50], ['beautiful', 51.80]]
   };
   const turn = Object.fromEntries(Object.keys(LISTS).map(k => [k, 0]));
   // The next song is fetched this long before it starts, and waited for at
@@ -28,7 +30,7 @@
   const CLIPS = ['pop1','pop2','pop3','pop4','sparkle','paper','page','swish','cards','tap','swap','invalid','sale',
     'chirp','hello','stepl','stepr','jump','land','glide','settle','splash','ignite','beat1','beat2','beat3',
     'roll','curtain','duethit','duetbig','power','buddy','title','finish','win','lose','build',
-    'gift','draw','twinkle','sprout','water','brush','mallet','clock','hammer',
+    'gift','draw','twinkle','sprout','water','brush','mallet','clock','hammer','don','ka','donbig','kabig','dongdong',
     'knock1','knock2','knock3','stone1','stone2','dig1','dig2','sweep1','sweep2','snip1','snip2',
     'grass1','grass2','grass3','grass4',
     'roar','trumpet','croak','oink','neigh','meow','woof','squeak','snore','boing','whistle',
@@ -38,7 +40,7 @@
   let ctx, effects, musicBus, sfxOn = true, musicOn = false, lastPop = -1, lastCollect = -1;
   // Sounds that repeat have several takes; the same one never plays twice running.
   const TAKES = {pop: 4, grass: 4, knock: 3, stone: 2, dig: 2, sweep: 2, snip: 2}, last = {};
-  let want = 'town', song = null, air = null, warming = false;
+  let want = 'town', view = 'town', song = null, air = null, warming = false;
   const sounds = new Map(), loading = new Map();
   const visible = () => !globalThis.document?.hidden;
 
@@ -172,7 +174,7 @@
     s.timer = setInterval(() => schedule(s), 400);
   }
   function playMusic() {
-    if (!ctx || !musicOn || !visible() || ctx.state !== 'running') return;
+    if (!ctx || !musicOn || !want || !visible() || ctx.state !== 'running') return;
     if (song?.key === want) return;
     const key = want;
     fetchSound(tune(key, turn[key]), false).then(entry => {
@@ -196,16 +198,85 @@
     s.timer = setInterval(tick, 400);
   }
   // A view without songs of its own keeps the town's.
-  function scene(view) {
-    want = LISTS[view] ? view : 'town';
+  function scene(name) {
+    view = name;
+    want = piece.playing || name === 'quiet' ? '' : LISTS[name] ? name : 'town';
     sync();
   }
+
+  // ------------------------------------------------------------- one piece
+  // The drum game follows a whole hymn to the hair. It is decoded before it
+  // starts and played once; time() is what is heard at this very moment, with
+  // the delay of the speaker taken off. Browsers leave different amounts of
+  // padding at the head of an mp3, so the first click of the count-in, whose
+  // place is known, tells how far this one has slipped.
+  const PIECE_LEVEL = .62;
+  const piece = {path: '', buffer: null, skew: 0, playing: null, job: null};
+  function firstClick(buffer) {
+    const rate = buffer.sampleRate, n = Math.min(buffer.length, Math.floor(rate * 1.2));
+    const rows = Array.from({length: buffer.numberOfChannels}, (_, i) => buffer.getChannelData(i));
+    let top = 0;
+    const at = i => { let v = 0; for (const r of rows) v = Math.max(v, Math.abs(r[i])); return v; };
+    for (let i = 0, z = Math.min(n, Math.floor(rate * .5)); i < z; i++) top = Math.max(top, at(i));
+    for (let i = 0; i < n; i++) if (at(i) > top * .5) return i / rate;
+    return 0;
+  }
+  const track = {
+    load(path, click) {
+      if (!ctx || !(sfxOn || musicOn)) return Promise.resolve(false);
+      if (piece.path === path) return piece.buffer ? Promise.resolve(true) : piece.job;
+      track.stop(.1);
+      piece.path = path; piece.buffer = null;
+      const job = piece.job = fetch(BASE + path + '.mp3').then(r => {
+        if (!r.ok) throw new Error(r.status);
+        return r.arrayBuffer();
+      }).then(decode).then(buffer => {
+        if (piece.job !== job) return false;
+        const slip = firstClick(buffer) - click;
+        piece.buffer = buffer; piece.skew = Math.abs(slip) < .12 ? slip : 0;
+        return true;
+      }).catch(() => { if (piece.job === job) piece.path = ''; return false; });
+      return job;
+    },
+    start(from = 0, {soft = false, fade = 0, length = 0} = {}) {
+      track.stop(.05);
+      if (!ctx || !piece.buffer || !visible() || !(soft ? musicOn : sfxOn || musicOn)) return false;
+      const src = ctx.createBufferSource(), gain = ctx.createGain(), at = ctx.currentTime + .06, level = PIECE_LEVEL * (soft ? .7 : 1);
+      src.buffer = piece.buffer;
+      gain.gain.setValueAtTime(fade ? 0 : level, at);
+      if (fade) gain.gain.linearRampToValueAtTime(level, at + fade);
+      if (length) { gain.gain.setValueAtTime(level, at + length - 1.5); gain.gain.linearRampToValueAtTime(0, at + length); }
+      src.connect(gain); gain.connect(effects.next);
+      const head = Math.max(0, from + piece.skew);
+      src.start(at, head);
+      if (length) src.stop(at + length + .05);
+      const run = piece.playing = {src, gain, at: at - head + piece.skew};
+      src.onended = () => { gain.disconnect(); if (piece.playing === run) { piece.playing = null; if (view !== 'quiet') scene(view); } };
+      want = ''; sync();
+      return true;
+    },
+    stop(fade = .15) {
+      const run = piece.playing; if (!run) return;
+      piece.playing = null;
+      const t = ctx.currentTime;
+      try { run.gain.gain.cancelScheduledValues(t); run.gain.gain.setValueAtTime(run.gain.gain.value, t); run.gain.gain.linearRampToValueAtTime(0, t + fade); run.src.stop(t + fade + .02); } catch {}
+      if (view !== 'quiet') scene(view);
+    },
+    // Back in the village: a whole hymn takes some thirty megabytes.
+    free() { track.stop(); piece.path = ''; piece.buffer = piece.job = null; },
+    on: () => !!piece.playing,
+    time() {
+      const late = Math.min(.35, ctx.outputLatency || ctx.baseLatency || 0);
+      return ctx.currentTime - piece.playing.at - late;
+    }
+  };
 
   function sync() {
     if (!ctx) return;
     const t = ctx.currentTime;
     effects.gain.setTargetAtTime(visible() && sfxOn ? 1 : 0, t, .012);
-    const active = visible() && musicOn && ctx.state === 'running';
+    if (piece.playing && (!visible() || !(sfxOn || musicOn))) track.stop(.05);
+    const active = visible() && musicOn && !!want && ctx.state === 'running';
     if (!active && song) {
       stopSong(song, .4);
       song = null;
@@ -228,6 +299,7 @@
         const glue = ctx.createDynamicsCompressor();
         glue.threshold.value = -9; glue.knee.value = 8; glue.ratio.value = 4;
         glue.attack.value = .003; glue.release.value = .2;
+        effects.next = glue;
         effects.connect(glue);
         musicBus.connect(glue);
         glue.connect(ctx.destination);
@@ -277,6 +349,11 @@
         break;
       }
       case 'beat': clip(depth >= 3 ? 'beat3' : depth === 2 ? 'beat2' : 'beat1', 0, depth >= 3 ? .8 : .85); break;
+      // The hymn drum: skin, rim, a big stroke of each, and the festival bell.
+      case 'don': clip('don', 0, .95); break;
+      case 'ka': clip('ka', 0, .95); break;
+      case 'donbig': case 'kabig': clip(name, 0, .8); break;
+      case 'dongdong': clip('dongdong', 0, .75); clip('sparkle', .03, .4); break;
       case 'step': clip(depth === 2 ? 'stepr' : 'stepl', 0, .8); break;
       // Dream's footfalls in the village: soft, alternating, a little uneven.
       case 'stride': clip(take('grass'), 0, .5, .94 + Math.random() * .12); break;
@@ -377,7 +454,7 @@
     sync();
   });
   globalThis.Sounds = Object.freeze({
-    unlock, play, scene,
+    unlock, play, scene, track: Object.freeze(track),
     settings(sfx, bgm) {
       sfxOn = Boolean(sfx);
       musicOn = Boolean(bgm);

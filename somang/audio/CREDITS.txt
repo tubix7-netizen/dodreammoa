@@ -15,6 +15,10 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   HoliznaCC0: Spring At Last (spring), First Snow (snow).
   Albums at https://freemusicarchive.org/music/Komiku/,
   /music/Loyalty_Freak_Music/, /music/Monplaisir/ and /music/holiznacc0/.
+- The hymns of the drum game (hymn/): old tunes in the public domain, written
+  down in sound-lab/hymn_tunes.py with their composers, arranged for this game
+  in sound-lab/hymns.py and played with the SoundFont below. The strokes of
+  the drum come from the same SoundFont (sound-lab/hymn_hits.py).
 - Instrument recordings: MuseScore General SoundFont, MIT License
   (some samples CC0 / public domain).
   Copyright (c) 2018-2021 S. Christian Collins;
