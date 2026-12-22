@@ -3256,6 +3256,14 @@ body.svon nav{display:none}
 #sv .tale-book section>button small{display:block;margin-top:2px;color:#e8c988;font-size:12.5px}
 #sv .tale-book .bring span{border-left:2px solid #ffd98c;color:#efe3c6}#sv .tale-book .bring span b{margin-right:.8em;color:#ffe3a1;font-weight:600}
 #sv .tale-book section>i{display:inline-block;width:26px;height:2px;margin:9px 8px 4px 12px;background:#cdbb9433}
+#sv .tale-book .clues h4 b{color:#ffd98c}
+#sv .tale-book .clues .clue{position:relative;display:block;box-sizing:border-box;width:100%;margin:0 0 5px;padding:8px 12px 8px 32px;border:0;border-left:0;border-radius:4px;background:#d8b56c14;color:#e6dcc4;text-align:left;font:500 13.5px/1.5 var(--serif);word-break:keep-all}
+#sv .tale-book .clues .clue b{margin-right:.7em;color:#ffe3a1;font-weight:600}
+#sv .tale-book .clues .clue::before{content:"";position:absolute;left:13px;top:15px;width:7px;height:7px;transform:rotate(45deg);border:1.5px solid #ffcf6b}
+#sv .tale-book .clues .clue.on{background:none;color:#aeb3a8}#sv .tale-book .clues .clue.on b{color:#d9c89c}#sv .tale-book .clues .clue.on::before{background:#ffcf6b;box-shadow:0 0 9px 2px #ffad3f80}
+#sv .tale-book .clues button.clue::after{content:"";position:absolute;right:14px;top:50%;width:7px;height:7px;margin-top:-5px;border:solid #ffd98c;border-width:2px 2px 0 0;transform:rotate(45deg)}#sv .tale-book .clues button.clue{padding-right:34px}
+#sv #svTale.clue{color:#ffe7ad}#sv #svTale.clue::before{content:"";display:inline-block;width:.42em;height:.42em;margin:0 .7em .16em 0;transform:rotate(45deg);background:#ffcf6b;box-shadow:0 0 10px 2px #ffad3f}
+#sv #svChapter.clue{top:21%;color:#ffe9b4;text-shadow:0 2px 14px #4a2a08,0 0 3px #2c1a06}#sv #svChapter.clue b::before{content:"";display:block;width:5.4em;height:2px;margin:0 auto .5em;background:linear-gradient(90deg,transparent,#ffcf6b 20%,#ffcf6b 46%,#fff4d0 50%,#ffcf6b 54%,#ffcf6b 80%,transparent)}
 #sv .tale-book .lamps p{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:2px 12px}
 #sv .tale-book .lamps u{display:flex;align-items:center;gap:8px;text-decoration:none;font:500 13px/1.4 var(--serif);color:#f3dfb4}
 #sv .tale-book .lamps u::before{content:"";width:7px;height:7px;border-radius:50%;background:#4b5668}#sv .tale-book .lamps u.on::before{background:#ffd98c;box-shadow:0 0 5px 2px #ffbf5e,0 0 14px 5px #ff9d3a70}

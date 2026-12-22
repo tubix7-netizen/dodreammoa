@@ -41,7 +41,7 @@ function tests(){
 
   // Stay here: the trail ends, nobody comes after the player.
   open();n=camp(person(3,49.6,50.5))[0];n.house=5;n.first=true;n.order='follow';
-  settlersContext({push:c=>{assert(/부탁하기/.test(c.a[0].lb));c.a[0].fn()}});assert(PANEL==='order'&&/자유롭게 지내기/.test(html)&&/이곳에 머물기/.test(html)&&/따라오기/.test(html));
+  settlersContext({push:c=>{assert(/부탁하기/.test(c.a[0].lb));c.a[0].fn()}});assert(PANEL==='order'&&/자유롭게 지내기/.test(html)&&/여기서 기다리기/.test(html)&&/따라오기/.test(html));
   assert.equal((html.match(/data-a="order"/g)||[]).length,3);assert(!/undefined|NaN/.test(html));
   assert(settlersAct('order',0,'stay')&&n.state==='stay'&&!n.path&&PANEL===null);
   const spot=[n.x,n.y];walk(n,5,4,'walk');assert(hyp(n.x-spot[0],n.y-spot[1])<.01&&P.x>65,'stays put');
@@ -51,6 +51,33 @@ function tests(){
   n.life=-1;settlersMarch(n,.05);assert.equal(n.state,'stay');
   // The page of the community carries the same three.
   P.x=n.x+1;settlersOpen(0);assert.equal((html.match(/data-a="order"/g)||[]).length,3);assert(/기다리는 중/.test(html)&&!/undefined|NaN/.test(html));
+
+  // Any house the player has gone into: that is where they stay from now on,
+  // also when they were still standing at the door as it was said.
+  const hut=(id,x0,y0)=>{for(let x=x0;x<=x0+6;x++)for(let y=y0;y<=y0+6;y++){bid[I(x,y)]=id;st[I(x,y)]=x===x0||x===x0+6||y===y0||y===y0+6?WALL:0}
+    st[I(x0,y0+3)]=DOOR;BL[id]={id,type:'house',x0,y0,x1:x0+6,y1:y0+6}};
+  open();hut(0,54,47);hut(1,70,47);G.home=1;hordeInvalidate();
+  n=camp(person(3,53.4,50.5))[0];n.house=5;n.first=true;n.order='follow';P.x=55.4;P.y=50.5;const near=orderNear;orderNear=()=>true;
+  orderOpen(0);assert(/이 집에 머물기/.test(html)&&/지금 들어와 있는 이 집/.test(html)&&!/여기서 기다리기/.test(html));
+  assert(orderGive(0,'stay')&&n.state==='stay'&&n.nest===0&&n.path&&n.brain.line===orderReply.house);
+  assert(!orderGive(0,'stay'),'already asked');P.x=90;P.y=80;live(12);assert.equal(bid[settlerCell(n)],0,'walked in '+[n.x,n.y]);assert(!n.path&&!isDoorish(st[settlerCell(n)]));
+  live(30);assert.equal(bid[settlerCell(n)],0,'lives there');P.x=n.x+1;P.y=n.y;settlersOpen(0);assert(/어느 집에서 지내요/.test(html)&&/집에서 지냄/.test(html)&&!/undefined|NaN/.test(html));
+  assert.equal(settlersMap().length,1);
+  // Chased out into the street, back again afterwards.
+  n.x=52.5;n.y=50.5;live(14);assert.equal(bid[settlerCell(n)],0,'comes back in');
+  // The other house now, and the own one makes them part of the household.
+  P.x=72.5;P.y=50.5;orderOpen(0);assert(/우리 집에서 함께/.test(html));n.house=null;
+  assert(orderGive(0,'stay')&&n.state==='home'&&n.room===1&&n.nest===undefined);live(25);assert.equal(bid[settlerCell(n)],1,'home '+[n.x,n.y]);
+  // A bolted door is waited for, and answered so.
+  P.x=55.4;P.y=50.5;n.x=52.5;n.y=50.5;delete n.path;lck[I(54,50)]=PLAYER_BOLT;assert(orderGive(0,'stay')&&n.nest===0&&!n.path&&n.brain.line===orderReply.shut);
+  P.x=90;live(5);assert.equal(bid[settlerCell(n)],-1);lck[I(54,50)]=0;live(12);assert.equal(bid[settlerCell(n)],0,'once it opens');
+  // Out of doors it is the spot itself.
+  P.x=64.5;P.y=50.5;n.x=65.5;n.y=50.5;delete n.path;assert(orderGive(0,'follow'));orderOpen(0);assert(/여기서 기다리기/.test(html));assert(orderGive(0,'stay')&&n.nest===undefined&&!n.path);
+  live(9);assert(hyp(n.x-65.5,n.y-50.5)<.01);
+  // Talia as well.
+  const lady=G.ev.journey={phase:'escort',b:1,npc:{x:53.4,y:50.5,hp:100,fa:0},trail:[],stride:0,base:{x:73,y:50},runs:0};P.x=55.4;P.y=50.5;
+  assert(orderGive('t','stay')&&lady.hold===1&&lady.npc.nest===0);P.x=90;for(let i=0;i<200;i++){G.T+=.05*GMS;hingeTick(.05);journeyFollow(lady,.05)}assert.equal(bid[settlerCell(lady.npc)],0,'Talia inside');
+  P.x=lady.npc.x+.5;P.y=lady.npc.y;assert(orderGive('t','follow')&&!lady.hold&&lady.npc.nest===undefined);orderNear=near;
 
   // Real town: inside the own house staying means living there, free means
   // finding a house of their own, out by day and in by night.
