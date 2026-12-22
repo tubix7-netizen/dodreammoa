@@ -1,5 +1,5 @@
 // node somang/play-smoke.cjs
-// The playground without a screen: every stage of the three quick games can be
+// The playground without a screen: every stage of the four quick games can be
 // won by a plain player, their prizes and saves hold, and the puzzle's winning
 // run and gift boxes count what they should.
 'use strict';
@@ -8,8 +8,8 @@ let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['playground.js','play-snow.js','play-tower.js','play-fair.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
-const {HavenPlay:P,PlaySnow:Snow,PlayTower:Tower,PlayFair:Fair,HavenTreasure:T}=ctx;
+for(const f of ['playground.js','play-snow.js','play-road.js','play-tower.js','play-fair.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+const {HavenPlay:P,PlaySnow:Snow,PlayRoad:Road,PlayTower:Tower,PlayFair:Fair,HavenTreasure:T}=ctx;
 const plain=o=>JSON.parse(JSON.stringify(o));
 
 // 눈나라 모닥불: fetch wood, feed the fire, shoo the imps, keep warm.
@@ -32,6 +32,30 @@ for(let l=1;l<=P.GAMES.snow.last;l++){const r=snow(l);assert(r.won,'snow '+l+' c
 assert(nights[9]>nights[0]);
 // Standing still is not a way to win.
 {const m=Snow.model(8,P.dice(781));for(let t=0;t<400&&!m.done;t+=1/30){m.step(1/30,{x:0,y:0});m.events.length=0}assert(m.done&&!m.done.won,'an unfed fire goes out')}
+
+// 와글와글 행진: a sensible walker reaches the king and wins; standing on one
+// side of the road mostly does not, and the great door is worth the walk.
+function road(level,steer,pace=.35){
+  const m=Road.model(level,P.dice(level*173+29));let to=0,think=0,big=0,ones=0;
+  while(!m.done&&m.t<120){
+    if((think-=1/30)<=0){think=pace;to=steer(m)}
+    const n=m.n;m.step(1/30,to);assert(Number.isSafeInteger(m.n)&&m.n>=0&&Math.abs(m.x)<=1,'road '+level);
+    for(const e of m.events){if(e.k==='gate'&&e.o.big&&e.o.op==='×')big=e.o.v;if(e.k==='one')ones++;if(e.k==='log')assert(m.n>=1,'a log never ends the parade')}
+    m.events.length=0;if(!m.fight&&m.done?.won===false)assert.equal(m.n,0)
+  }
+  return {m,big,ones}
+}
+let idle=0;const doors=new Set();
+for(let l=1;l<=P.GAMES.road.last;l++){
+  const {m,big,ones}=road(l,Road.pilot);assert(m.done?.won,'road '+l+' can be won');assert.equal(m.done.stars,3,'road '+l);
+  assert(m.t>15&&m.t<60,'road '+l+' '+Math.round(m.t)+'s');assert.equal(big,Road.top(l),'road '+l+' goes through the great door');assert(ones>=5);doors.add(big);
+  assert(m.list.filter(o=>o.t==='one').length>=20,'plenty of +1s');
+  for(const x of[-.5,.5])if(road(l,()=>x).m.done?.won)idle++;
+  // The same stage is the same road, and nothing of the test walk is left on it.
+  if(l%9===1){const a=Road.model(l,P.dice(l*173+29));assert.deepEqual(plain(a.list),plain(Road.model(l,P.dice(l*173+29)).list));assert(a.list.every(o=>!o.done&&!o.past)&&a.n===5)}
+}
+assert(doors.has(99)&&idle<=12,'standing still wins '+idle+' of '+2*P.GAMES.road.last);
+assert.equal(Road.after(7,'×',99),693);assert.equal(Road.after(3,'+',-9),1);assert.equal(Road.after(9,'÷',2),5);
 
 // 용기 숫자탑: solvable every time, but not by any order at all.
 let stuck=0;
@@ -79,8 +103,8 @@ assert.equal(P.prize(S,'tower',5,3).ticket,true);
 P.record(S,'snow',1,1);assert.equal(P.total(S),3,'stars never go down');
 P.record(S,'snow',2,3);P.record(S,'snow',3,3);P.record(S,'tower',1,3);assert.equal(P.total(S),P.STEP);
 assert.equal(P.chests(S),1);const chest=P.openChest(S);assert(chest.coins>=30&&S.market.coins===chest.coins);assert.equal(P.openChest(S),null);
-const bad={play:{best:{snow:999,tower:'x',fair:-3},stars:{snow:[9,'a',2],tower:7},chest:'many',got:['snow','nope','snow'],day}};
-P.box(bad);assert.deepEqual(plain(bad.play.best),{snow:3,tower:0,fair:0});assert.deepEqual(plain(bad.play.stars.snow),[3,0,2]);assert.deepEqual(plain(bad.play.got),['snow']);assert.equal(bad.play.chest,0);
+const bad={play:{best:{snow:999,road:2.5,tower:'x',fair:-3},stars:{snow:[9,'a',2],tower:7},chest:'many',got:['snow','nope','snow'],day}};
+P.box(bad);assert.deepEqual(plain(bad.play.best),{snow:3,road:0,tower:0,fair:0});assert.deepEqual(plain(bad.play.stars.snow),[3,0,2]);assert.deepEqual(plain(bad.play.got),['snow']);assert.equal(bad.play.chest,0);
 
 // Winning puzzles in a row: one more special piece each time, three at most.
 const W={market:{coins:0},res:{}};
@@ -93,4 +117,4 @@ for(let i=0;i<300;i++){
   for(const b of list){assert(b.n>0&&Number.isSafeInteger(b.n));assert(T.take(W,b))}
 }
 assert(Object.values(W.res).every(Number.isSafeInteger)&&Number.isSafeInteger(W.market.coins)&&W.tickets<=2);
-console.log('playground: '+(P.GAMES.snow.last+P.GAMES.tower.last+P.GAMES.fair.last)+' stages, prizes, runs and boxes passed')
+console.log('playground: '+P.KINDS.reduce((n,k)=>n+P.GAMES[k].last,0)+' stages, prizes, runs and boxes passed')

@@ -225,30 +225,7 @@ globalThis.PlayTower=(()=>{
      c.fillStyle='#ffffff4d';for(let i=-2;i<=2;i++){c.beginPath();c.arc(x+i*w*.2,y-6,w*.09,0,Math.PI);c.fill()}
      const f=Math.sin(t*5)*5;c.strokeStyle='#8a5a34';c.lineWidth=4;c.beginPath();c.moveTo(x,y-60);c.lineTo(x,y-92);c.stroke();c.fillStyle='#ffd23c';c.beginPath();c.moveTo(x,y-92);c.quadraticCurveTo(x+14,y-96+f,x+30,y-84+f*.4);c.quadraticCurveTo(x+14,y-80+f*.6,x,y-72);c.fill()
    }
-   // Five grumps, one body plan: a puffy cloud, a burr, a stone, a mushroom, a sock of night.
-   function grump(c,x,y,k,s,mood,seed=0){
-     const COL=[['#a9b6d8','#7484b4'],['#a7d07a','#6b9c45'],['#c5b8a6','#8f7f6c'],['#ff9d8a','#d85a5a'],['#b79be8','#7a5cc0'],['#7f6bb8','#43307c']][k],bob=Math.sin(t*4+seed)*2.4;
-     c.save();c.translate(x,y+bob*.5);c.scale(s*(1+bob*.006),s*(1-bob*.008));
-     const g=c.createRadialGradient(-9,-38,4,0,-24,36);g.addColorStop(0,'#ffffffcc');g.addColorStop(.25,COL[0]);g.addColorStop(1,COL[1]);c.fillStyle=g;c.strokeStyle='#4a3560';c.lineWidth=2.4;c.lineJoin='round';
-     c.beginPath();
-     if(k===0||k===5){for(const [a,b,r] of[[-17,-14,14],[17,-14,14],[-10,-32,15],[11,-31,14],[0,-18,20]]){c.moveTo(a+r,b);c.arc(a,b,r,0,TAU)}c.fill()}
-     else if(k===1){for(let i=0;i<24;i++){const a=i/24*TAU,r=i%2?22:30;c.lineTo(Math.cos(a)*r,-25+Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}
-     else if(k===2){c.moveTo(-26,0);c.lineTo(-29,-24);c.lineTo(-15,-46);c.lineTo(12,-49);c.lineTo(28,-28);c.lineTo(25,0);c.closePath();c.fill();c.stroke()}
-     else if(k===3){c.fillStyle='#fff1dc';round(c,-15,-26,30,27,11);c.fill();c.stroke();c.fillStyle=g;c.beginPath();c.moveTo(-32,-23);c.quadraticCurveTo(-28,-56,0,-56);c.quadraticCurveTo(28,-56,32,-23);c.quadraticCurveTo(0,-14,-32,-23);c.fill();c.stroke();c.fillStyle='#fff';for(const [a,b,r] of[[-14,-39,5],[8,-46,6],[20,-31,4]]){c.beginPath();c.arc(a,b,r,0,TAU);c.fill()}}
-     else{c.moveTo(-23,0);c.quadraticCurveTo(-29,-50,0,-50);c.quadraticCurveTo(29,-50,23,0);for(let i=0;i<3;i++)c.quadraticCurveTo(23-i*15.3-7.6,i%2?5:-9,23-(i+1)*15.3,0);c.closePath();c.fill();c.stroke()}
-     const ey=k===3?-13:-25,q=k===3?.72:1;c.fillStyle='#2f2148';
-     if(mood){c.strokeStyle='#2f2148';c.lineWidth=2.8;c.lineCap='round';for(const s of[-1,1]){c.beginPath();c.arc(s*8*q,ey+1,3.4,Math.PI*1.1,Math.PI*1.9);c.stroke()}c.fillStyle='#ff6f8f';c.beginPath();c.arc(0,ey+6,5*q,0,Math.PI);c.fill();c.fillStyle='#ff8fa899'}
-     else{for(const s of[-1,1]){c.fillStyle='#fff';c.beginPath();c.arc(s*8*q,ey,5*q,0,TAU);c.fill();c.fillStyle='#2f2148';c.beginPath();c.arc(s*7*q,ey+.6,2.8*q,0,TAU);c.fill()}c.strokeStyle='#2f2148';c.lineWidth=3;c.lineCap='round';for(const s of[-1,1]){c.beginPath();c.moveTo(s*14*q,ey-8);c.lineTo(s*4*q,ey-4);c.stroke()}c.lineWidth=2.4;c.beginPath();c.arc(0,ey+12*q,4*q,Math.PI*1.15,Math.PI*1.85);c.stroke();c.fillStyle='#ff8fa866'}
-     for(const s of[-1,1]){c.beginPath();c.ellipse(s*15*q,ey+6,3.6,2.4,0,0,TAU);c.fill()}
-     if(k===5){c.fillStyle='#ffd23c';c.strokeStyle='#c98214';c.lineWidth=1.8;c.beginPath();c.moveTo(-14,-43);c.lineTo(-17,-60);c.lineTo(-7,-52);c.lineTo(0,-64);c.lineTo(7,-52);c.lineTo(17,-60);c.lineTo(14,-43);c.closePath();c.fill();c.stroke()}
-     c.restore()
-   }
-   function tag(c,x,y,s,kind,size=25){
-     c.font='700 '+size+'px '+pen.FONT;const w=Math.max(42,c.measureText(s).width+20);
-     const col={foe:['#ff7d94','#d63c5e'],boss:['#9b6fe0','#5c34a8'],add:['#8fdc62','#4aa52b'],mul:['#ffcf3f','#f09a1a'],sub:['#a893c4','#6f5792'],me:['#5bb8ff','#2c7fd6']}[kind];
-     const g=c.createLinearGradient(0,y-size*.7,0,y+size*.7);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);
-     round(c,x-w/2,y-size*.72,w,size*1.44,size*.72);c.fillStyle='#fff';c.save();c.shadowColor='#0004';c.shadowBlur=5;c.shadowOffsetY=2;c.fill();c.restore();round(c,x-w/2+3,y-size*.72+3,w-6,size*1.44-6,size*.62);c.fillStyle=g;c.fill();text(c,s,x,y+1,size,'#fff',col[1],.16)
-   }
+   const grump=(c,x,y,k,s,mood,seed=0)=>pen.grump(c,x,y,k,s,mood,t*4+seed),tag=pen.tag;
    function room(c,r,v,i,at){
      const boss=r.t==='boss',h=boss?RH*2:RH,x=TX(at)-RW/2+(wobble&&wobble[0]===at&&wobble[1]===i?Math.sin(t*60)*4:0),y=-v.y-h,hot=drag&&at===m.at&&drag.over===i&&!r.done;
      brick(c,x,y,RW,h,at*2+i);

@@ -47,7 +47,7 @@
 .plGame{position:relative;display:flex;align-items:center;gap:.8em;width:100%;margin:.65em 0 0;padding:.55em .9em .55em .6em;border-radius:1.6em;text-align:left;color:#fff;box-shadow:0 .28em 0 #0003,inset 0 0 0 .16em #ffffff70;overflow:hidden;isolation:isolate}
 .plGame:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 12% 40%,#ffffff8c,#0000 34%),repeating-conic-gradient(from 0deg at 12% 50%,#ffffff24 0 9deg,#0000 9deg 18deg)}
 .plGame:active{transform:translateY(.14em) scale(.985)}
-.plGame.snow{background:linear-gradient(120deg,#6fc4ff,#4f7fe6 70%,#7a68dd)}.plGame.tower{background:linear-gradient(120deg,#ffa0bf,#e0609c 65%,#a75fd0)}.plGame.fair{background:linear-gradient(120deg,#ffc95a,#ff8f4a 70%,#f0627a)}
+.plGame.snow{background:linear-gradient(120deg,#6fc4ff,#4f7fe6 70%,#7a68dd)}.plGame.road{background:linear-gradient(120deg,#5fd6b4,#2fa7d8 60%,#7f7df0)}.plGame.tower{background:linear-gradient(120deg,#ffa0bf,#e0609c 65%,#a75fd0)}.plGame.fair{background:linear-gradient(120deg,#ffc95a,#ff8f4a 70%,#f0627a)}
 .plGame img{width:5em;height:5em;object-fit:contain;filter:drop-shadow(0 .2em .15em #0004)}
 .plGame span{display:grid;gap:.12em}.plGame b{font-size:1.32em;text-shadow:0 .08em .12em #0005}.plGame small{font-size:.98em;opacity:.96}.plGame u{text-decoration:none;justify-self:start;margin-top:.15em;padding:.12em .7em;border-radius:1em;background:#ffffff38;font-size:.95em}
 .plGame em{position:absolute;right:.7em;top:.6em;padding:.15em .55em;border-radius:1em;background:#ffe14a;color:#a0401a;font-style:normal;font-size:1.02em;box-shadow:0 0 0 .14em #fff;animation:plPing2 1.2s ease-in-out infinite}

@@ -1,13 +1,14 @@
 // 놀이터: the stage every quick game shares. It owns the canvas, the clock,
 // the fingers, the sparks and the prizes; each game (play-snow.js,
-// play-tower.js, play-fair.js) brings its rules as a plain model that can be
+// play-road.js, play-tower.js, play-fair.js) brings its rules as a plain model that can be
 // played without a screen, plus the drawing of it.
-// Saved in S.play = {best:{snow,tower,fair}, stars:{snow:[..],..}, day, got:[], runs, chest}.
+// Saved in S.play = {best:{snow,road,tower,fair}, stars:{snow:[..],..}, day, got:[], runs, chest}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','tower','fair'];
+ const KINDS=['snow','road','tower','fair'];
  const GAMES={
    snow:{name:'눈나라 모닥불',line:'장작을 모아 친구를 녹여요',pic:'fire',last:30},
+   road:{name:'와글와글 행진',line:'×99 문으로 달려요!',pic:'drum',last:40},
    tower:{name:'용기 숫자탑',line:'나보다 작은 수부터!',pic:'landmark0',last:40},
    fair:{name:'시끌벅적 장날',line:'손님에게 척척 건네요',pic:'shop0',last:30}
  };
@@ -39,6 +40,7 @@ globalThis.HavenPlay=(()=>{
    if(daily)coins=k==='fair'?Math.round(coins*1.5):coins*2;
    const res={};
    if(k==='snow'){res.wood=(fresh?6:2)+Math.min(8,level);res.water=(fresh?4:2)+Math.min(6,level>>1)}
+   if(k==='road'){res.wheat=(fresh?6:2)+Math.min(8,level);res.flower=(fresh?4:2)+Math.min(6,level>>1)}
    if(k==='tower'){res.stone=(fresh?6:2)+Math.min(8,level);res.fruit=(fresh?4:2)+Math.min(6,level>>1)}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&level%5===0}
  }
@@ -113,6 +115,31 @@ globalThis.HavenPlay=(()=>{
    const w=h*im.naturalWidth/im.naturalHeight;c.save();c.globalAlpha*=alpha;c.drawImage(im,x-w/2,y-h/2,w,h);c.restore()
  };
 
+ // Five grumps, one body plan: a puffy cloud, a burr, a stone, a mushroom, a sock of night.
+ function grump(c,x,y,k,s,mood,beat=0){
+   const COL=[['#a9b6d8','#7484b4'],['#a7d07a','#6b9c45'],['#c5b8a6','#8f7f6c'],['#ff9d8a','#d85a5a'],['#b79be8','#7a5cc0'],['#7f6bb8','#43307c']][k],bob=Math.sin(beat)*2.4;
+   c.save();c.translate(x,y+bob*.5);c.scale(s*(1+bob*.006),s*(1-bob*.008));
+   const g=c.createRadialGradient(-9,-38,4,0,-24,36);g.addColorStop(0,'#ffffffcc');g.addColorStop(.25,COL[0]);g.addColorStop(1,COL[1]);c.fillStyle=g;c.strokeStyle='#4a3560';c.lineWidth=2.4;c.lineJoin='round';
+   c.beginPath();
+   if(k===0||k===5){for(const [a,b,r] of[[-17,-14,14],[17,-14,14],[-10,-32,15],[11,-31,14],[0,-18,20]]){c.moveTo(a+r,b);c.arc(a,b,r,0,TAU)}c.fill()}
+   else if(k===1){for(let i=0;i<24;i++){const a=i/24*TAU,r=i%2?22:30;c.lineTo(Math.cos(a)*r,-25+Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}
+   else if(k===2){c.moveTo(-26,0);c.lineTo(-29,-24);c.lineTo(-15,-46);c.lineTo(12,-49);c.lineTo(28,-28);c.lineTo(25,0);c.closePath();c.fill();c.stroke()}
+   else if(k===3){c.fillStyle='#fff1dc';round(c,-15,-26,30,27,11);c.fill();c.stroke();c.fillStyle=g;c.beginPath();c.moveTo(-32,-23);c.quadraticCurveTo(-28,-56,0,-56);c.quadraticCurveTo(28,-56,32,-23);c.quadraticCurveTo(0,-14,-32,-23);c.fill();c.stroke();c.fillStyle='#fff';for(const [a,b,r] of[[-14,-39,5],[8,-46,6],[20,-31,4]]){c.beginPath();c.arc(a,b,r,0,TAU);c.fill()}}
+   else{c.moveTo(-23,0);c.quadraticCurveTo(-29,-50,0,-50);c.quadraticCurveTo(29,-50,23,0);for(let i=0;i<3;i++)c.quadraticCurveTo(23-i*15.3-7.6,i%2?5:-9,23-(i+1)*15.3,0);c.closePath();c.fill();c.stroke()}
+   const ey=k===3?-13:-25,q=k===3?.72:1;c.fillStyle='#2f2148';
+   if(mood){c.strokeStyle='#2f2148';c.lineWidth=2.8;c.lineCap='round';for(const s of[-1,1]){c.beginPath();c.arc(s*8*q,ey+1,3.4,Math.PI*1.1,Math.PI*1.9);c.stroke()}c.fillStyle='#ff6f8f';c.beginPath();c.arc(0,ey+6,5*q,0,Math.PI);c.fill();c.fillStyle='#ff8fa899'}
+   else{for(const s of[-1,1]){c.fillStyle='#fff';c.beginPath();c.arc(s*8*q,ey,5*q,0,TAU);c.fill();c.fillStyle='#2f2148';c.beginPath();c.arc(s*7*q,ey+.6,2.8*q,0,TAU);c.fill()}c.strokeStyle='#2f2148';c.lineWidth=3;c.lineCap='round';for(const s of[-1,1]){c.beginPath();c.moveTo(s*14*q,ey-8);c.lineTo(s*4*q,ey-4);c.stroke()}c.lineWidth=2.4;c.beginPath();c.arc(0,ey+12*q,4*q,Math.PI*1.15,Math.PI*1.85);c.stroke();c.fillStyle='#ff8fa866'}
+   for(const s of[-1,1]){c.beginPath();c.ellipse(s*15*q,ey+6,3.6,2.4,0,0,TAU);c.fill()}
+   if(k===5){c.fillStyle='#ffd23c';c.strokeStyle='#c98214';c.lineWidth=1.8;c.beginPath();c.moveTo(-14,-43);c.lineTo(-17,-60);c.lineTo(-7,-52);c.lineTo(0,-64);c.lineTo(7,-52);c.lineTo(17,-60);c.lineTo(14,-43);c.closePath();c.fill();c.stroke()}
+   c.restore()
+ }
+ function tag(c,x,y,s,kind,size=25){
+   c.font='700 '+size+'px '+FONT;const w=Math.max(42,c.measureText(s).width+20);
+   const col={foe:['#ff7d94','#d63c5e'],boss:['#9b6fe0','#5c34a8'],add:['#8fdc62','#4aa52b'],mul:['#ffcf3f','#f09a1a'],sub:['#a893c4','#6f5792'],me:['#5bb8ff','#2c7fd6']}[kind];
+   const g=c.createLinearGradient(0,y-size*.7,0,y+size*.7);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);
+   round(c,x-w/2,y-size*.72,w,size*1.44,size*.72);c.fillStyle='#fff';c.save();c.shadowColor='#0004';c.shadowBlur=5;c.shadowOffsetY=2;c.fill();c.restore();round(c,x-w/2+3,y-size*.72+3,w-6,size*1.44-6,size*.62);c.fillStyle=g;c.fill();text(c,s,x,y+1,size,'#fff',col[1],.16)
+ }
+
  // Sparks, hearts, snow puffs and floating words, all in the game's own space.
  function sparks(limit=220){
    let list=[];
@@ -143,13 +170,13 @@ globalThis.HavenPlay=(()=>{
      }
    }
  }
- const pen=Object.freeze({TAU,FONT,text,round,shade,glow,star,heart,dream,friend,pic,picture});
+ const pen=Object.freeze({TAU,FONT,text,round,shade,glow,star,heart,dream,friend,pic,picture,grump,tag});
 
  // ---------------------------------------------------------------- stage
  function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),c=view.getContext('2d');
-   const make={snow:()=>PlaySnow,tower:()=>PlayTower,fair:()=>PlayFair};
+   const make={snow:()=>PlaySnow,road:()=>PlayRoad,tower:()=>PlayTower,fair:()=>PlayFair};
    let game=null,kind='',level=1,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0;
    const open=()=>!root.hidden;
    function fit(){
