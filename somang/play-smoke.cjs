@@ -8,8 +8,8 @@ let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['playground.js','play-snow.js','play-road.js','play-tower.js','play-fair.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
-const {HavenPlay:P,PlaySnow:Snow,PlayRoad:Road,PlayTower:Tower,PlayFair:Fair,HavenTreasure:T}=ctx;
+for(const f of ['playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+const {HavenPlay:P,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,HavenTreasure:T}=ctx;
 const plain=o=>JSON.parse(JSON.stringify(o));
 
 // 눈나라 모닥불: fetch wood, feed the fire, shoo the imps, keep warm.
@@ -33,29 +33,32 @@ assert(nights[9]>nights[0]);
 // Standing still is not a way to win.
 {const m=Snow.model(8,P.dice(781));for(let t=0;t<400&&!m.done;t+=1/30){m.step(1/30,{x:0,y:0});m.events.length=0}assert(m.done&&!m.done.won,'an unfed fire goes out')}
 
-// 와글와글 행진: a sensible walker reaches the king and wins; standing on one
-// side of the road mostly does not, and the great door is worth the walk.
-function road(level,steer,pace=.35){
-  const m=Road.model(level,P.dice(level*173+29));let to=0,think=0,big=0,ones=0;
+// 성문을 지켜라: a sensible captain holds the gate on every stage and the fire
+// grows on the way; standing still, or walking past the +1s, does not hold it.
+function guard(level,steer,pace=.3,dt=1/30){
+  const m=Guard.model(level);let to=0,think=0;const seen={one:0,evolve:0,crowd:0,door:0};
   while(!m.done&&m.t<120){
-    if((think-=1/30)<=0){think=pace;to=steer(m)}
-    const n=m.n;m.step(1/30,to);assert(Number.isSafeInteger(m.n)&&m.n>=0&&Math.abs(m.x)<=1,'road '+level);
-    for(const e of m.events){if(e.k==='gate'&&e.o.big&&e.o.op==='×')big=e.o.v;if(e.k==='one')ones++;if(e.k==='log')assert(m.n>=1,'a log never ends the parade')}
-    m.events.length=0;if(!m.fight&&m.done?.won===false)assert.equal(m.n,0)
+    if((think-=dt)<=0){think=pace;to=steer(m)}
+    m.step(dt,to);assert(Number.isSafeInteger(m.n)&&m.n>=1&&Math.abs(m.x)<=1&&m.gate>=0&&m.gate<=Guard.GATE,'guard '+level);
+    seen.crowd=Math.max(seen.crowd,m.foes.length);
+    for(const e of m.events){if(e.k==='one')seen.one++;if(e.k==='evolve')assert.equal(e.tier,++seen.evolve,'the fire grows one step at a time');if(e.k==='gate'&&e.o.big&&e.o.op==='×')seen.door=e.o.v}
+    m.events.length=0
   }
-  return {m,big,ones}
+  return {m,...seen}
 }
-let idle=0;const doors=new Set();
+let slow=0,held=0;const doors=new Set();
 for(let l=1;l<=P.GAMES.road.last;l++){
-  const {m,big,ones}=road(l,Road.pilot);assert(m.done?.won,'road '+l+' can be won');assert.equal(m.done.stars,3,'road '+l);
-  assert(m.t>15&&m.t<60,'road '+l+' '+Math.round(m.t)+'s');assert.equal(big,Road.top(l),'road '+l+' goes through the great door');assert(ones>=5);doors.add(big);
-  assert(m.list.filter(o=>o.t==='one').length>=20,'plenty of +1s');
-  for(const x of[-.5,.5])if(road(l,()=>x).m.done?.won)idle++;
-  // The same stage is the same road, and nothing of the test walk is left on it.
-  if(l%9===1){const a=Road.model(l,P.dice(l*173+29));assert.deepEqual(plain(a.list),plain(Road.model(l,P.dice(l*173+29)).list));assert(a.list.every(o=>!o.done&&!o.past)&&a.n===5)}
+  const {m,one,evolve,crowd,door}=guard(l,Guard.pilot);
+  assert(m.done?.won,'guard '+l+' can be held');assert(m.done.stars>=2,'guard '+l+' gate '+m.gate);assert(m.t>25&&m.t<85,'guard '+l+' '+Math.round(m.t)+'s');
+  assert.equal(door,Guard.top(l),'guard '+l+' takes the great door');doors.add(door);
+  assert(one>=12&&crowd>=100,'guard '+l+': '+one+' numbers, '+crowd+' at once');assert(evolve>=3,'the fire grows on stage '+l);
+  if(guard(l,Guard.pilot,.5,1/60).m.done?.won)slow++;
+  for(const x of[-.5,0,.5])if(guard(l,()=>x).m.done?.won)held++;
 }
-assert(doors.has(99)&&idle<=12,'standing still wins '+idle+' of '+2*P.GAMES.road.last);
-assert.equal(Road.after(7,'×',99),693);assert.equal(Road.after(3,'+',-9),1);assert.equal(Road.after(9,'÷',2),5);
+assert(slow>=32,'a slower hand holds '+slow+' stages');assert.equal(held,0,'nobody holds the gate by standing still');assert(doors.has(99));
+// The same stage is the same battle, and its plan is not used up by playing.
+assert.deepEqual(plain(Guard.model(9).script),plain(Guard.model(9).script));
+assert.equal(Guard.after(7,'×',99),693);assert.equal(Guard.after(3,'+',-9),1);assert.equal(Guard.after(9,'÷',2),5);
 
 // 용기 숫자탑: solvable every time, but not by any order at all.
 let stuck=0;

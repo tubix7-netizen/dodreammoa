@@ -1,6 +1,6 @@
 // 놀이터: the stage every quick game shares. It owns the canvas, the clock,
 // the fingers, the sparks and the prizes; each game (play-snow.js,
-// play-road.js, play-tower.js, play-fair.js) brings its rules as a plain model that can be
+// play-guard.js, play-tower.js, play-fair.js) brings its rules as a plain model that can be
 // played without a screen, plus the drawing of it.
 // Saved in S.play = {best:{snow,road,tower,fair}, stars:{snow:[..],..}, day, got:[], runs, chest}.
 globalThis.HavenPlay=(()=>{
@@ -8,7 +8,7 @@ globalThis.HavenPlay=(()=>{
  const KINDS=['snow','road','tower','fair'];
  const GAMES={
    snow:{name:'눈나라 모닥불',line:'장작을 모아 친구를 녹여요',pic:'fire',last:30},
-   road:{name:'와글와글 행진',line:'×99 문으로 달려요!',pic:'drum',last:40},
+   road:{name:'성문을 지켜라',line:'숫자를 먹고 군사를 키워요',pic:'delight',last:40},
    tower:{name:'용기 숫자탑',line:'나보다 작은 수부터!',pic:'landmark0',last:40},
    fair:{name:'시끌벅적 장날',line:'손님에게 척척 건네요',pic:'shop0',last:30}
  };
@@ -176,7 +176,7 @@ globalThis.HavenPlay=(()=>{
  function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),c=view.getContext('2d');
-   const make={snow:()=>PlaySnow,road:()=>PlayRoad,tower:()=>PlayTower,fair:()=>PlayFair};
+   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair};
    let game=null,kind='',level=1,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0;
    const open=()=>!root.hidden;
    function fit(){
