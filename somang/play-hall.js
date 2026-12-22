@@ -132,7 +132,7 @@ globalThis.PlayHall=(()=>{
      // soft hills, one behind another
      for(let i=0;i<4;i++){
        const y=top+i*H*.17,g2=c.createLinearGradient(0,y-30,0,y+H*.3);g2.addColorStop(0,look.ground[0]);g2.addColorStop(1,look.ground[1]);c.fillStyle=g2;c.beginPath();c.moveTo(0,H);c.lineTo(0,y);
-       for(let x=0;x<=W;x+=12)c.lineTo(x,y+Math.sin(x/W*(3+i)+i*2.1+page)*14+Math.sin(x/47+i)*3);c.lineTo(W,H);c.closePath();c.fill()
+       for(let x=0;x<W+12;x+=12)c.lineTo(x,y+Math.sin(x/W*(3+i)+i*2.1+page)*14+Math.sin(x/47+i)*3);c.lineTo(W,H);c.closePath();c.fill()
      }
      const at=spots(),road=[];
      c.lineCap=c.lineJoin='round';line(c,at);c.lineWidth=36;c.strokeStyle='rgba(60,40,90,.16)';c.save();c.translate(0,7);c.stroke();c.restore();
@@ -196,7 +196,7 @@ globalThis.PlayHall=(()=>{
      const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6cc4ff');g.addColorStop(.6,'#d6f2ff');g.addColorStop(1,'#fff3cf');c.fillStyle=g;c.fillRect(0,0,W,H);
      c.save();c.translate(W/2,H*.42);c.rotate(t*.03);c.fillStyle='rgba(255,255,255,.20)';for(let i=0;i<14;i++){c.beginPath();c.moveTo(0,0);c.arc(0,0,Math.hypot(W,H),i/14*TAU,(i+.5)/14*TAU);c.fill()}c.restore();
      for(let i=0;i<6;i++){const x=((i*.21+t*.006*(1+i%3))%1.3-.15)*W,y=H*(.06+.12*((i*.37)%1)*5%.6),r=20+i%3*10;c.fillStyle='rgba(255,255,255,.75)';for(const [a,b,k] of[[-1,.1,.7],[0,-.25,1],[1,.1,.75]]){c.beginPath();c.arc(x+a*r,y+b*r,r*k,0,TAU);c.fill()}}
-     for(const [y,a,b] of[[.80,'#a7e07f','#7cc95c'],[.90,'#8fd46a','#5fb648']]){const q=c.createLinearGradient(0,H*y,0,H);q.addColorStop(0,a);q.addColorStop(1,b);c.fillStyle=q;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=14)c.lineTo(x,H*y+Math.sin(x/W*5+y*9)*12);c.lineTo(W,H);c.fill()}
+     for(const [y,a,b] of[[.80,'#a7e07f','#7cc95c'],[.90,'#8fd46a','#5fb648']]){const q=c.createLinearGradient(0,H*y,0,H);q.addColorStop(0,a);q.addColorStop(1,b);c.fillStyle=q;c.beginPath();c.moveTo(0,H);for(let x=0;x<W+14;x+=14)c.lineTo(x,H*y+Math.sin(x/W*5+y*9)*12);c.lineTo(W,H);c.fill()}
      for(let i=0;i<7;i++){const k=(t*.018+i*.143)%1,x=W*((i*.29+.08)%1)+Math.sin(t*.7+i)*12,y=H*(1.08-k*1.25),r=17+i%3*5,col=['#ff7fae','#ffd23c','#7ad07a','#7ab8ff','#c08cff'][i%5];c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1.4;c.beginPath();c.moveTo(x,y+r*1.2);c.quadraticCurveTo(x+6,y+r*2,x,y+r*3);c.stroke();c.fillStyle=col;c.beginPath();c.ellipse(x,y,r,r*1.2,0,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.ellipse(x-r*.35,y-r*.45,r*.2,r*.34,.5,0,TAU);c.fill()}
      weather(c,'petal')
    }
