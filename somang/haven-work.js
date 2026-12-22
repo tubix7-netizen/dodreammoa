@@ -1363,37 +1363,28 @@
    else if(Object.hasOwn(prices,a))armTool(a);
  });
 
+ // One picture and one name each; the words wait inside.
  function guide(){
    if(busy||pointer)return;
    const book=document.createElement('dialog');book.id='toolGuide';
-   const ribbons=task?.path?'<div>부탁을 마치면 손길이 '+task.path.rows.length+'번 늘어요. '+pathRule(task.path)+' 빛나는 곳을 모두 맞히면 다음 목표가 나타나요.</div>':'';
-   if(lesson.simple){
-     const how=task?'<h3>'+task.stage.goal+'</h3><div>'+task.stage.tip+'</div>'+ribbons:'';
-     book.innerHTML='<h2>드림이의 퍼즐 수첩</h2>'+how+
-       '<div>옆 조각을 서로 바꿔 같은 조각 셋을 한 줄로 맞춰요.<br>반짝이는 조각끼리 바꾸면 크게 터져요!</div>'+
-       (lesson.drum?'<h3>불꽃북</h3><div>북이 가득 차면 세 곳을 찍어 한꺼번에 터뜨려요.</div>':'')+
-       (lesson.thread?'<h3>별 잇기 · 보너스</h3><div>첫 별을 켠 뒤 두 수 안에 다음 별을 켜고 판을 깨면 금빛 실을 받아요.</div>':'')+
-       (lesson.tools.length?'<h3>도구</h3><div>특수 조각을 만들면 도구가 충전돼요.</div>':'')+
-       lesson.tools.map(k=>'<p><span class="gearIcon '+k+'"></span><span><b>'+toolNames[k]+' · '+prices[k]+'칸</b>'+toolTip[k]+'</span></p>').join('')+
-       '<button class="big green">퍼즐로 돌아가기</button>';
-   }else{
-     const list=[['pin','소망나비','같은 재료를 2×2로 맞춰요. 나비를 옆으로 옮기면 주변과 목표 두 곳을 쳐요.'],
-       ['prism','별 프리즘','세 번째 연쇄에서 셋이 맞으면 생겨요. 옆으로 옮기면 대각선 네 방향이 펑!'],
-       ['cross','특수 조각 합치기','나비와 폭죽을 바꾸면 목표에 폭죽을 배달해요. 프리즘과 번개는 여덟 방향으로 터져요.']];
-     const row=([k,title,line])=>'<p><span class="gearIcon '+k+'"></span><span><b>'+title+'</b>'+line+'</span></p>';
-     book.innerHTML='<h2>드림이의 퍼즐 수첩</h2><div>세 개는 수확 · 일렬로 넷은 번개, 다섯은 무지개<br>ㄱ 또는 ㅗ 모양은 폭죽이에요.</div>'+
-       ribbons+'<h3>불꽃북 · 모양 합주</h3><div>불꽃북을 채우고 세 칸을 찍어요. 세 번째 칸을 누른 채 움직이면 첫 폭발이 보여요. 판 밖에서 떼면 취소돼요.</div>'+
-       '<div class="patternKey">'+['line','wing','cross'].map(k=>{const [t,shape,line]=HavenConcert.patterns[k];return '<b>'+HavenConcert.diagram(k)+t+' · '+shape+'</b>'+line}).join('')+'</div>'+
-       (opts.guest?'<div>♥ '+opts.guest.name+'의 앙코르 · '+opts.guest.title+'을 연주하고 퍼즐을 깨면 선물을 받아요.</div>':'')+
-       '<h3>★ 별 잇기 · 선택 목표</h3><div>별이 있는 두 칸을 한 번에 터뜨리거나 첫 별을 켠 뒤 두 수 안에 나머지 별을 켜요. 도구와 불꽃북은 횟수가 줄지 않아요. 두 수를 넘겨도 처음부터 다시 이을 수 있어요.</div>'+
-       '<div>별을 잇고 퍼즐을 깨면 금빛 실 한 개! 자유 퍼즐은 스무 수를 모두 써요. 우표첩에서 뒷이야기를 수놓아 보세요.</div>'+
-       (pair.branch<0?'':'<div>이번 답장의 선물 · 별을 이으면 '+(pair.branch?'도구 한 칸':'불꽃북 두 칸')+' 충전 (최대치까지)</div>')+
-       list.map(row).join('')+row(['gift','선물 상자','가끔 판에 떨어져요. 그 칸을 터뜨리면 손길, 도구, 불꽃북, 금화 가운데 하나가 나와요.'])+
-       '<div>한 번에 '+CHAIN+'연쇄를 넘기면 손길이 하나 돌아와요!</div><h3>손길을 아끼는 도구</h3><div>직접 맞춘 첫 폭발에서 특수 조각을 만들거나 3연쇄를 터뜨리면 한 칸 충전!<br>도구는 손길을 쓰지 않아요. 다시 누르면 취소돼요. 도구 칸은 마을 키우기의 도구 주머니로 늘려요.</div>'+
-       lesson.tools.map(k=>row([k,toolNames[k]+' · '+prices[k]+'칸',toolTip[k]])).join('')+
-       '<button class="big green">퍼즐로 돌아가기</button>';
-   }
-   book.querySelector('button').insertAdjacentHTML('beforebegin','<h3>마무리 축복</h3><div>목표를 모두 이루거나 손길을 다 쓰면 판에 남은 특수 조각이 차례로 터져요. 마지막 연쇄로도 목표를 이룰 수 있어요!</div>');
+   const topic=(k,title,text)=>'<details name="guide"><summary>'+(k.length<2?'<span class="gdGlyph">'+k+'</span>':'<span class="gearIcon '+k+'"></span>')+title+'</summary><p>'+text+'</p></details>';
+   const makes=[['make4','넷'],['make5','다섯'],['makeL','ㄱ·ㅗ'],...(lesson.simple?[]:[['make22','2×2']])].map(([k,n])=>'<span><i class="'+k+'"></i>'+n+'</span>').join('');
+   const items=[];
+   if(task?.path)items.push(topic('hammer','빛나는 부탁',pathRule(task.path)+' 부탁을 마치면 손길이 '+task.path.rows.length+'번 늘어요.'));
+   if(!lesson.simple)items.push(
+     topic('pin','소망나비','2×2로 맞추면 생겨요. 옆으로 옮기면 목표로 날아가요.'),
+     topic('prism','별 프리즘','세 번째 연쇄에서 생겨요. 대각선 네 방향이 펑!'),
+     topic('cross','합치기','특수 조각끼리 바꾸면 훨씬 크게 터져요.'),
+     topic('gift','선물 상자','상자가 놓인 칸을 터뜨리면 손길, 도구, 불꽃북, 금화 가운데 하나가 나와요.'),
+     topic('✦','연쇄 보너스','3연쇄면 도구 한 칸, '+CHAIN+'연쇄면 손길 하나가 돌아와요.'));
+   if(lesson.drum)items.push(topic('drum','불꽃북','8칸이 차면 북을 누르고 세 곳을 찍어요. 줄, 대각선, ㄱ자로 찍으면 더 크게 터져요. 판 밖에서 떼면 취소돼요.'+
+     (opts.guest?' '+opts.guest.name+'의 앙코르는 '+opts.guest.title+'이에요!':'')));
+   if(lesson.thread)items.push(topic('★','별 잇기','첫 별을 켜고 두 수 안에 다음 별을 켜요. 판을 깨면 금빛 실을 받아요. 놓쳐도 다시 이을 수 있어요.'+
+     (pair&&pair.branch>=0?' 이번 선물은 '+(pair.branch?'도구 한 칸':'불꽃북 두 칸')+' 충전!':'')));
+   items.push(topic('finale','마무리 축복','목표를 이루거나 손길을 다 쓰면 남은 특수 조각이 모두 터져요.'));
+   for(const k of lesson.tools)items.push(topic(k,toolNames[k]+' <b class="pips">'+'<i></i>'.repeat(prices[k])+'</b>',toolTip[k]+' 손길을 쓰지 않아요.'));
+   book.innerHTML='<h2>퍼즐 수첩</h2>'+(task&&lesson.simple?'<p class="gdGoal">'+task.stage.goal+'<small>'+task.stage.tip+'</small></p>':'')+
+     '<div class="gdMakes">'+makes+'</div><div class="help">'+items.join('')+'</div><button class="big green">퍼즐로 돌아가기</button>';
    $('work').append(book);book.querySelector('button').onclick=()=>book.close();
    book.onclose=()=>book.remove();book.showModal();
  }

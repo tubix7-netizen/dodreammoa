@@ -5,13 +5,13 @@
 globalThis.HavenLedger=(()=>{
  'use strict';
  const JOBS={
-   wild:{n:2,coins:12,art:'res:water',text:'황무지 2곳 가꾸기',need:S=>HavenWild.cleared(S).length<=HavenWild.spots().length-2},
-   puzzle:{n:2,coins:12,art:'gem-plank',text:'퍼즐 2판 하기',need:()=>true},
-   harvest:{n:4,coins:8,art:'res:wheat',text:'건물 앞을 지나며 재료 4번 거두기',need:S=>(S.places||[]).filter(Boolean).length>=2},
-   till:{n:3,coins:12,art:'coin',text:'가게 금고 3번 거두기',need:(S,can)=>can('market')&&selling(S)},
-   hello:{n:4,coins:8,art:'buddy0',text:'산책하는 이웃에게 4번 인사하기',need:S=>(S.folk||[]).some(f=>f.st==='home')},
-   raise:{n:1,coins:15,art:'grove1',text:'건물을 하나 짓거나 키우기',need:(S,can)=>can('build')},
-   cook:{n:1,coins:12,art:'goods0',text:'가게에서 상품 한 번 만들기',need:(S,can)=>can('market')&&selling(S)}
+   wild:{n:2,coins:12,art:'res:water',text:'황무지 가꾸기',need:S=>HavenWild.cleared(S).length<=HavenWild.spots().length-2},
+   puzzle:{n:2,coins:12,art:'gem-plank',text:'퍼즐 하기',need:()=>true},
+   harvest:{n:4,coins:8,art:'res:wheat',text:'재료 거두기',need:S=>(S.places||[]).filter(Boolean).length>=2},
+   till:{n:3,coins:12,art:'coin',text:'가게 금고 거두기',need:(S,can)=>can('market')&&selling(S)},
+   hello:{n:4,coins:8,art:'buddy0',text:'이웃과 인사하기',need:S=>(S.folk||[]).some(f=>f.st==='home')},
+   raise:{n:1,coins:15,art:'grove1',text:'짓거나 키우기',need:(S,can)=>can('build')},
+   cook:{n:1,coins:12,art:'goods0',text:'상품 만들기',need:(S,can)=>can('market')&&selling(S)}
  };
  const BONUS=20,SHOPS=['bakery','juice','florist','post','carousel','observatory'];
  const selling=S=>(S.places||[]).some(p=>p&&SHOPS.includes(p.b));
@@ -41,26 +41,24 @@ globalThis.HavenLedger=(()=>{
    S.market.coins+=n;return n
  }
  function sheet(S,o,note=''){
-   const {can,img,rate,life,levels,till}=o,d=today(S,can),pct=HavenWild.percent(S),list=HavenWild.spots(),tended=HavenWild.cleared(S).length;
-   const mood=pct>=100?'온 마을이 초록이에요!':pct>=70?'꽃향기가 가득해요.':pct>=40?'초록이 넓게 번지고 있어요.':pct>=15?'여기저기 풀이 돋고 있어요.':'아직 메마른 황무지예요. 물을 주고 가꿔 봐요.';
-   const next=levels[S.level]?.life,missing=Number.isFinite(next)?Math.max(0,next-life):0;
-   const cards=[['지은 건물',(S.places||[]).filter(Boolean).length+' / '+S.places.length],['함께 사는 이웃',(S.folk||[]).filter(f=>f.st==='home').length+' / '+S.folk.length],
-     ['가꾼 자리',tended+' / '+list.length],...(can('market')?[['가게 금고','금화 '+till]]:[])];
+   const {can,img,ui,rate,till}=o,d=today(S,can),pct=HavenWild.percent(S),list=HavenWild.spots(),tended=HavenWild.cleared(S).length;
+   const mood=pct>=100?'온통 초록!':pct>=70?'꽃향기 가득':pct>=40?'쑥쑥 번져요':pct>=15?'풀이 돋아요':'아직 황무지';
+   const cards=[[img('shop0'),(S.places||[]).filter(Boolean).length,'건물'],[img('guide0'),(S.folk||[]).filter(f=>f.st==='home').length,'이웃'],
+     [img(o.gem('water')),tended+'/'+list.length,'가꾼 곳'],[img('coin'),can('market')?till:0,'금고']];
    const jobs=d.jobs.map(k=>{
      const j=JOBS[k],n=Math.min(j.n,d.n[k]||0),got=d.got.includes(k);
      return '<div class="ldJob'+(got?' got':'')+'">'+img(j.art.startsWith('res:')?o.gem(j.art.slice(4)):j.art)+'<div><b>'+j.text+'</b><i><u style="width:'+100*n/j.n+'%"></u></i></div>'+
-       (got?'<strong>완료 ✓</strong>':n>=j.n?'<button class="mini green" data-act="jobClaim" data-key="'+k+'">'+img('coin')+j.coins+' 받기</button>':'<small>'+n+' / '+j.n+'</small>')+'</div>'
+       (got?'<strong>✓</strong>':n>=j.n?'<button class="mini green" data-act="jobClaim" data-key="'+k+'">'+img('coin')+j.coins+'</button>':'<small>'+n+'/'+j.n+'</small>')+'</div>'
    }).join('');
    const make=Object.entries(rate).filter(([,n])=>n).map(([k,n])=>'<span>'+img(o.gem(k))+'<b>'+n+'</b></span>').join('');
-   const quarters=TownCrowd.survey(S).map((q,i)=>'<span class="'+(q.stars?'':'quiet')+'"><b>'+TownCrowd.QUARTERS[i].name+'</b><em>'+(q.stars?'★'.repeat(q.stars)+'<s>'+'★'.repeat(3-q.stars)+'</s>':'아직 조용해요')+'</em></span>').join('');
+   const quarters=TownCrowd.survey(S).map((q,i)=>'<span class="'+(q.stars?'':'quiet')+'"><b>'+TownCrowd.QUARTERS[i].name+'</b><em>'+'★'.repeat(q.stars)+'☆'.repeat(3-q.stars)+'</em></span>').join('');
    return '<section class="ledger"><h2 id="sheetTitle">마을 장부</h2>'+(note?'<div class="mkNote" role="status">'+note+'</div>':'')+
-     '<div class="ldGreen"><b>마을 초록 '+pct+'%</b><i><u style="width:'+pct+'%"></u></i><small>'+mood+'</small></div>'+
-     '<div class="ldStats">'+cards.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>'+
-     (missing?'<p class="sub">다음 단계 「'+levels[S.level].name+'」까지 생기 '+missing+' · 건물을 짓거나 키우면 올라요.</p>':'')+
-     '<h3>오늘의 일거리 <small>모두 마치면 금화 +'+BONUS+'과 뽑기권</small></h3>'+jobs+
-     (make?'<h3>한 시간마다 모이는 재료</h3><div class="ldMake">'+make+'</div>':'')+
-     '<h3>동네마다 북적임</h3><div class="ldQuarters">'+quarters+'</div>'+
-     '<nav class="ldNav">'+(can('build')?'<button class="big blue" data-act="build">짓기</button>':'')+(can('work')?'<button class="big green" data-act="grow">마을 키우기</button>':'')+'</nav></section>'
+     '<div class="ldGreen">'+ui('leaf')+'<b>'+pct+'%<small>'+mood+'</small></b><i><u style="width:'+pct+'%"></u></i></div>'+
+     '<div class="ldStats">'+cards.map(([pic,v,k])=>'<span>'+pic+'<b>'+v+'</b><small>'+k+'</small></span>').join('')+'</div>'+
+     '<h3>오늘의 일거리</h3>'+jobs+'<p class="ldBonus">다 하면 '+img('coin')+BONUS+' '+ui('ticket')+'1</p>'+
+     (make?'<h3>시간마다</h3><div class="ldMake">'+make+'</div>':'')+
+     '<h3>북적북적 동네</h3><div class="ldQuarters">'+quarters+'</div>'+
+     '<nav class="ldNav">'+(can('build')?'<button class="big blue" data-act="build">짓기</button>':'')+(can('work')?'<button class="big green" data-act="grow">키우기</button>':'')+'</nav></section>'
  }
  return Object.freeze({JOBS,BONUS,today,count,ready,claim,sheet})
 })();

@@ -9,6 +9,8 @@ globalThis.HavenToolbox=(()=>{
  const STORY={hammer:2,pin:4,cross:6,magnet:8},DRAWN=['bomb','shuffle','brush','clock','wand'];
  const PRICE=[30,45,60,80,100],MAX=3;
  const all=[...Object.keys(STORY),...DRAWN];
+ const SAY={hammer:'한 칸을 콕!',pin:'나비가 목표로 날아가요',cross:'가로세로 한 줄씩 펑!',magnet:'같은 색을 모두 펑!',bomb:'둘레 아홉 칸 펑!',
+   shuffle:'조각을 다시 섞어요',brush:'이웃 칸을 같은 색으로 칠해요',clock:'손길이 세 번 늘어요',wand:'무지개 조각을 만들어요'};
  const only=(list,ok)=>Array.isArray(list)?[...new Set(list)].filter(k=>ok.includes(k)):[];
  // Tidy the saved box in place, so every caller holds the same object.
  function box(S){
@@ -71,32 +73,29 @@ globalThis.HavenToolbox=(()=>{
  const asks=(S,stage)=>pool(S,stage).length>slots(S)||fresh(S).some(k=>pool(S,stage).includes(k));
 
  const icon=k=>'<span class="gearIcon '+k+'"></span>';
- function sheet(S,{img,stage=null,goal='',starting=false,won=null}={}){
+ function sheet(S,{img,ui,stage=null,goal='',starting=false,won=null,focus=null}={}){
    const info=HavenWork.toolInfo,b=box(S),from=pool(S,starting?stage:null),bag=packed(S,starting?stage:null),max=slots(S),news=fresh(S);
-   const cap=charges(S),cost=price(S),taught=starting?lesson(stage):null,waiting=ready(S).length,rest=left(S).length;
+   const cost=price(S),taught=starting?lesson(stage):null,waiting=ready(S).length,rest=left(S).length,rich=b.tickets||(S.market?.coins||0)>=cost;
    const slot=i=>{
      const k=bag[i];
-     return i>=max?'<button class="tbSlot locked" data-act="grow"><span class="tbLock"></span><small>도구 주머니를<br>사면 열려요</small></button>':
-       k?'<div class="tbSlot">'+icon(k)+'<b>'+info.names[k]+'</b></div>':'<div class="tbSlot empty"><span>+</span><small>빈칸</small></div>'
+     return i>=max?'<button class="tbSlot locked" data-act="grow">'+ui('lock')+'<small>주머니 사기</small></button>':
+       k?'<div class="tbSlot">'+icon(k)+'<b>'+info.names[k]+'</b></div>':'<div class="tbSlot empty"><span>＋</span></div>'
    };
    const card=k=>{
-     const have=from.includes(k),on=bag.includes(k);
-     if(!have){
-       const hint=k in STORY?'편지 '+STORY[k]+'통에서 받아요':b.own.includes(k)?'이 편지 뒤에 써요':'뽑기에서 나와요';
-       return '<div class="tbCard none"><span class="gearIcon '+(k in STORY||b.own.includes(k)?k:'mystery')+'"></span><b>'+(k in STORY||b.own.includes(k)?info.names[k]:'？？？')+'</b><small>'+hint+'</small></div>'
-     }
-     return '<button class="tbCard'+(on?' on':'')+'" data-act="toolPick" data-key="'+k+'" aria-pressed="'+on+'">'+(news.includes(k)?'<em>새 도구</em>':'')+icon(k)+
-       '<b>'+info.names[k]+'<i>'+info.prices[k]+'칸</i></b><small>'+(info.prices[k]>cap?'도구 칸이 '+info.prices[k]+'개일 때 써요':info.tips[k])+'</small></button>'
+     const on=bag.includes(k),known=k in STORY||b.own.includes(k);
+     if(!from.includes(k))return '<div class="tbCard none"><span class="gearIcon '+(known?k:'mystery')+'"></span><b>'+(known?info.names[k]:'?')+'</b><small>'+(k in STORY?'편지 '+STORY[k]+'통':known?'곧 써요':'뽑기')+'</small></div>';
+     return '<button class="tbCard'+(on?' on':'')+'" data-act="toolPick" data-key="'+k+'" aria-pressed="'+on+'" aria-label="'+info.names[k]+' · 충전 '+info.prices[k]+'칸 · '+SAY[k]+'">'+
+       (news.includes(k)?'<em>새 도구</em>':'')+icon(k)+'<b>'+info.names[k]+'</b><span class="pips">'+'<i></i>'.repeat(info.prices[k])+'</span></button>'
    };
-   const drawing=rest?'<div class="tbDraw"><div><b>도구 뽑기</b><small>'+(waiting?'아직 없는 도구가 꼭 나와요 · 남은 도구 '+rest+'개':'도구 주머니를 키우면 남은 '+rest+'개도 뽑을 수 있어요')+'</small></div>'+
-     (waiting?'<button class="mini '+(b.tickets||(S.market?.coins||0)>=cost?'green':'')+'" data-act="toolDraw"'+(b.tickets||(S.market?.coins||0)>=cost?'':' disabled')+'>'+(b.tickets?'뽑기권 '+b.tickets+'장':img('coin')+cost)+'</button>':'<button class="mini" data-act="grow">키우기</button>')+'</div>':
-     '<p class="sub">도구를 모두 모았어요!</p>';
-   return '<section class="toolbox"'+(starting?' data-starting':'')+'><h2 id="sheetTitle">'+(starting?'도구 챙기기':'도구 상자')+'</h2>'+
-     (won?'<div class="tbWon" role="status"><i></i>'+icon(won)+'<b>'+info.names[won]+'</b><small>'+info.tips[won]+'</small></div>':'')+
-     (starting?'<p class="sub">'+(goal||'재료를 마음껏 모아요')+'</p>':'<p class="sub">퍼즐에 가져갈 도구를 골라요. 금화는 지금 '+(S.market?.coins||0)+'개예요.</p>')+
+   const about=[focus,taught,bag[0]].find(k=>k&&from.includes(k));
+   const drawing=rest?'<div class="tbDraw"><div><b>도구 뽑기</b><small>'+(waiting?'새 도구가 꼭 나와요':'도구 주머니를 키워요')+'</small></div>'+
+     (waiting?'<button class="mini'+(rich?' green':'')+'" data-act="toolDraw"'+(rich?'':' disabled')+'>'+(b.tickets?ui('ticket')+b.tickets+'장':img('coin')+cost)+'</button>':'<button class="mini" data-act="grow">키우기</button>')+'</div>':'';
+   return '<section class="toolbox"'+(starting?' data-starting':'')+'><h2 id="sheetTitle">'+(starting?'도구를 골라요':'도구 상자')+'</h2>'+
+     (won?'<div class="tbWon" role="status"><i></i>'+icon(won)+'<b>'+info.names[won]+'</b><small>'+SAY[won]+'</small></div>':'')+
+     (starting&&goal?'<p class="sub">'+goal+'</p>':'')+
      '<div class="tbSlots">'+[0,1,2].map(slot).join('')+'</div>'+
-     (taught?'<p class="sub tbTaught">이번 편지에서는 '+info.names[taught]+' 쓰는 법을 배워요.</p>':'')+
-     (starting?'<button class="big green tbStart" data-act="toolStart">퍼즐 시작 ›</button>':'')+
+     (about&&!won?'<div class="tbTip">'+icon(about)+SAY[about]+'</div>':'')+
+     (starting?'<button class="big green tbStart" data-act="toolStart">시작 ›</button>':'')+
      '<div class="tbGrid">'+(starting?all.filter(k=>from.includes(k)):all).map(card).join('')+'</div>'+(starting&&letters(S)<10?'':drawing)+'</section>'
  }
  return Object.freeze({STORY,DRAWN,PRICE,MAX,init,box,owned,slots,charges,pool,packed,toggle,left,ready,price,draw,ticket,fresh,see,asks,sheet})

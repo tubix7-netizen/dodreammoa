@@ -86,7 +86,7 @@
    const wallet=()=>'<div class="bpMoney">'+img('coin')+fmt(S.market.coins)+(sky()?'<b>✦ 별가루 '+fmt(S.post.dust)+'</b>':'')+'</div>';
    const cost=()=>'금화 '+fmt(price[mode])+(mode?' + 별가루 80':'');
    const rates=()=>'<div class="bpRates">'+odds(q,mode).map((w,i)=>w?'<span>'+tag(i)+w+'%</span>':'').join('')+'</div>';
-   function link(){return '<button class="trailLink bpLink" data-act="blueprints">'+img('landmark3')+'<span>하늘 마을 · 건물 뽑기<small>건물을 세우면 퍼즐 성공 보상이 늘어요</small></span> ›</button>'}
+   function link(){return '<button class="trailLink bpLink" data-act="blueprints">'+img('landmark3')+'<span>건물 뽑기<small>하늘 마을 꾸미기</small></span> ›</button>'}
    function paint(){
      document.getElementById('skyLots').innerHTML=q.plots.map((id,i)=>id==null?'':'<button data-act="blueprints" style="left:'+[37,50,63][i]+'%" aria-label="'+items[id].name+'">'+cover(items[id])+'</button>').join('');
    }

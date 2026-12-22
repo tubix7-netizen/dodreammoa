@@ -611,7 +611,7 @@ globalThis.TownTerrain=(()=>{
      const bare=asleep(figures[i],i),wild=bare&&(tree?'dead':['bakeryCart','gazebo'].includes(props[i]?.kind)?'crates':'ruin');
      if(!bare)living.add(i);
      const height=bare?HavenWild.HEIGHT[wild]/100:patch?.66:tree?1.42:crafts.heights[kind]/100||1;
-     const px=tree?1.4:2,size=(tree?TREE:BIG)/ZD*w;
+     const px=tree?1.6:2.2,size=(tree?TREE:BIG)/ZD*w;
      // Drawn in a 238-wide space (`tall` high) whatever the pixel count is.
      const tall=Math.ceil(229*height+9);
      const art=make(Math.round(238*px),Math.ceil(tall*px));

@@ -52,7 +52,7 @@
     }
     function describe(i) {
       if(!isShop(S.places[i])) return '';
-      return '판매 +' + bonus(i) + '% · ' + ties(i,S.places).map(t => t.label).join(', ') + '이 가까우면 각각 +10%';
+      return '이웃 덕분에 +' + bonus(i) + '%';
     }
     function badges(i, places) {
       const list = ties(i, places);

@@ -13,7 +13,8 @@ globalThis.TownPlan=(()=>{
  // the neighbours `tiny` times theirs, so the houses tower over the little
  // ones. `girth` is the part of a building that stands in the way of a walk:
  // roofs and awnings reach further than the walls.
- const zoom=2,paint=1.5,big=1.9,tree=1.45,girth=1.6,tiny=.85;
+ // To move the camera, multiply all of these except `paint` by one number.
+ const zoom=2.36,paint=1.5,big=2.24,tree=1.71,girth=1.89,tiny=1;
  const start={x:50,y:62};
  const addresses=[
    [43.3,46.4,1],[56.9,47.7,1],[39,56,1],[62.6,53,1],[47.3,81,1],

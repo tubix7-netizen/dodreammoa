@@ -81,11 +81,11 @@
      const ids=shops(),o=request(),pick=hot();
      if(!ids.includes(focus))focus=pick;
      const titles=[['shops','가게'],['orders','주문'+(ready(o)?' •':'')],['plans','마을 사업']];
-     const grow='<button class="mkOrderLink" data-act="grow">'+img('deco4')+'가게 키우기와 퍼즐 도우미 ›</button>';
+     const grow='<button class="mkOrderLink" data-act="grow">'+img('deco4')+'가게 키우기 ›</button>';
      const tabs=titles.map(([k,n])=>'<button data-mk="tab" data-key="'+k+'" aria-pressed="'+(k===tab)+'">'+n+'</button>').join('');
      const banner='<div class="mkHead"><b id="sheetTitle">소망 장터</b><strong>'+coin(m.coins)+'</strong><em>★ '+stars()+'</em></div>';
      const body=tab==='plans'?plans():!ids.length?empty():tab==='orders'?orders(o):store(ids,pick);
-     sheet('<section class="market" data-market-town="'+page()+'">'+banner+'<nav>'+tabs+'</nav>'+(message?'<div class="mkNote" role="status">'+message+'</div>':'')+(ids.length?grow:'')+body+'<button class="moonLink" data-fair="moon">'+img('festival2')+'달빛 야시장 열기 ›</button></section>');
+     sheet('<section class="market" data-market-town="'+page()+'">'+banner+'<nav>'+tabs+'</nav>'+(message?'<div class="mkNote" role="status">'+message+'</div>':'')+(ids.length?grow:'')+body+'<button class="moonLink" data-fair="moon">'+img('festival2')+'달빛 야시장 ›</button></section>');
    }
    function empty(){
      const waiting=S.folk[0].st!=='home';
@@ -102,27 +102,25 @@
      const id=focus,i=placeOf(id),b=BUILD[id],g=GOODS[id],p=S.places[i],c=cost(id),lack=lacking(c);
      const tabs=ids.map(k=>'<button data-mk="shop" data-key="'+k+'" aria-pressed="'+(id===k)+'" aria-label="'+BUILD[k].name+'">'+icon(k)+'<b>'+count(k)+'</b>'+(pick===k?'<i>★</i>':'')+'</button>').join('');
      const mode=shelf().keep[id]?'hold':shelf().bulk[id]?'bulk':'each';
-     const policy=[['each','낱개 판매'],['bulk','묶음 할인'],['hold','보관']].map(([k,label])=>
+     const policy=[['each','하나씩'],['bulk','싸게 둘씩'],['hold','아껴 두기']].map(([k,label])=>
        '<button data-mk="mode" data-key="'+k+'" aria-pressed="'+(mode===k)+'">'+label+'</button>').join('');
-     const help={each:'손님 한 명에게 한 개씩 제값에 팔아요.',bulk:'개당 가격을 낮춰 두 개까지 한꺼번에 팔아요.',hold:'주문용으로 남겨 둬요. 이웃에게 팔지 않아요.'};
      const order=shelf().order?.items[id]||0;
      return '<div class="mkStrip">'+tabs+'</div>'+
-       '<div class="mkScene">'+img(b.art[p.lv-1],'stall')+'<div><small>'+FOLK[b.by].name+'의 '+b.name+' · '+p.lv+'단계</small><b>'+g.n+' <strong>'+count(id)+'개</strong></b><span>개당 '+coin(salePrice(id))+(pick===id?' · 인기 상품':'')+'</span></div></div>'+
+       '<div class="mkScene">'+img(b.art[p.lv-1],'stall')+'<div><small>'+b.name+' '+p.lv+'단계</small><b>'+g.n+' <strong>'+count(id)+'개</strong></b><span>'+coin(salePrice(id))+(pick===id?' ★ 인기':'')+'</span></div></div>'+
        '<button class="mkNear" data-mk="place">'+garden.describe(i)+' ›</button>'+
-       '<div class="mkRecipe"><b>한 번에 '+batch(id)+'개 만들기</b>'+costChips(c)+
+       '<div class="mkRecipe">'+costChips(c)+
        (lack?'<button class="big green" data-mk="work">'+img(resGem(lack))+resName(lack)+' 모으러 가기</button>':
-         '<button class="big green" data-mk="make">'+icon(id)+g.n+' 만들기</button>')+
-       '</div><div class="mkSwitch">'+policy+'</div><p class="mkModeHint">'+help[mode]+'</p>'+
-       (order||fromOrder?'<button class="mkOrderLink" data-mk="tab" data-key="orders">'+img('goods2')+(order?'주문에 '+g.n+' '+order+'개가 필요해요':'주문으로 돌아가기')+' ›</button>':'')+
-       '<p class="mkFoot">퍼즐에서 재료 24개를 모으거나 도전에 성공하면 가게마다 손님이 한 명씩 다녀가고 인기 상품이 바뀌어요.</p>';
+         '<button class="big green" data-mk="make">'+icon(id)+g.n+' '+batch(id)+'개 만들기</button>')+
+       '</div><div class="mkSwitch">'+policy+'</div>'+
+       (order||fromOrder?'<button class="mkOrderLink" data-mk="tab" data-key="orders">'+img('goods2')+(order?'주문에 '+order+'개 필요해요':'주문으로')+' ›</button>':'');
    }
    function orders(o){
      const [face,who,title,ask]=ORDERS[o.customer??m.orders%ORDERS.length];
      const lines=Object.entries(o.items).map(([id,n])=>'<button data-mk="orderShop" data-key="'+id+'">'+icon(id)+'<span>'+GOODS[id].n+'<small>'+BUILD[id].name+'</small></span><b class="'+(count(id)>=n?'enough':'')+'">'+count(id)+' / '+n+'</b> ›</button>').join('');
      return '<div class="mkLetter">'+img(face)+'<div><b>'+who+'의 '+title+'</b><p>'+ask+'</p></div></div>'+
-       '<section class="mkItems">'+lines+'</section><p class="mkFoot">상품을 누르면 가게로 가요. 재고와 주문은 마을마다 따로 보관해요.</p>'+
+       '<section class="mkItems">'+lines+'</section>'+
        '<button class="big green" data-mk="deliver"'+(ready(o)?'':' disabled')+'>배달하기 · '+coin(value(o))+'</button>'+
-       '<p class="mkFoot">지금까지 배달 '+m.orders+'건 · 가게 판매 '+m.sales+'개</p>';
+       '<p class="mkFoot">배달 '+m.orders+' · 판매 '+m.sales+'</p>';
    }
    function plans(){
      const rows=PLANS.map(([pic,n,star,c,line],i)=>{
@@ -130,9 +128,8 @@
        return '<div class="mkPlan">'+img(pic)+'<div><b>'+n+'</b><small>'+line+'</small></div>'+
          (done?'<strong>완성 ✓</strong>':'<button data-mk="plan" data-i="'+i+'"'+(stars()<star||m.coins<c?' disabled':'')+'><span>★ '+star+'</span><span>'+coin(c)+'</span></button>')+'</div>';
      }).join('');
-     return '<p class="mkFoot">모든 마을에 함께 적용되는 사업이에요. 필요한 별을 모으면 금화만 써요.</p>'+
-       rows+'<button class="mkOrderLink" data-act="journey">★ 퍼즐에 도전해 별 모으기 ›</button>'+
-       '<h3>재료 한 묶음 · 금화 16개로 6개씩</h3><p class="mkFoot">남은 묶음 '+(2-m.bought)+' / 2 · 퍼즐에서 재료 24개를 모으거나 도전에 성공하면 새로 들어와요.</p><div class="mkBuy">'+RES.map(r=>'<button data-mk="buy" data-key="'+r.id+'"'+(m.coins<16||m.bought>=2?' disabled':'')+'>'+img(r.gem)+r.name+'<small>현재 '+S.res[r.id]+'</small></button>').join('')+'</div>';
+     return rows+'<button class="mkOrderLink" data-act="journey">★ 별 모으러 가기 ›</button>'+
+       '<h3>재료 6개 '+coin(16)+' <small>남은 묶음 '+(2-m.bought)+'</small></h3><div class="mkBuy">'+RES.map(r=>'<button data-mk="buy" data-key="'+r.id+'"'+(m.coins<16||m.bought>=2?' disabled':'')+'>'+img(r.gem)+r.name+'<small>'+S.res[r.id]+'</small></button>').join('')+'</div>';
    }
    function commit(note){
      const y=$('sheet').querySelector('.sheetBody')?.scrollTop||0;

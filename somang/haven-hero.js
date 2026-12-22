@@ -10,7 +10,7 @@
  // horizontal percentage is twice as long as a vertical percentage.
  // In a zoomed world a percentage is longer on screen: Dream trots a little
  // faster than before in pixels, and the village still takes longer to cross.
- const ZOOM=globalThis.TownPlan?.zoom||1,BIG=globalThis.TownPlan?.big||1,SPEED=23.5/ZOOM*1.3,TOP=9,BOTTOM=94,LEFT=2,RIGHT=98;
+ const ZOOM=globalThis.TownPlan?.zoom||1,BIG=globalThis.TownPlan?.big||1,SPEED=23.5/ZOOM*1.5,TOP=9,BOTTOM=94,LEFT=2,RIGHT=98;
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const clamp=(a,v,b)=>Math.max(a,Math.min(b,v));
  const dist=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);

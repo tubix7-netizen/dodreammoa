@@ -31,7 +31,7 @@ for(const u of U.LIST)while(U.buy(S,u.key));
 for(const u of U.LIST)assert.equal(U.level(S,u.key),u.costs.length);
 assert.equal(S.market.coins,5000-U.LIST.reduce((n,u)=>n+u.costs.reduce((a,b)=>a+b,0),0));
 const html=U.sheet(S,()=>'');
-assert(html.includes('가게 키우기')&&html.includes('퍼즐 도우미')&&html.includes('최고 단계'));
+assert(U.LIST.every(u=>html.includes(u.name))&&html.includes('최고 ✓')&&!/undefined|NaN/.test(html));
 
 // Shops: recipe raises prices, the shelf raises each batch, the till waits for Dream.
 function shopWith(levels){
