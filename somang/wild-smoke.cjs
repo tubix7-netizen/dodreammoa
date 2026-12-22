@@ -54,7 +54,7 @@ for(let day=1;day<40;day++){
   const d=L.today(D,can,'2027-1-'+day);assert.equal(d.jobs.length,3);assert.equal(new Set(d.jobs).size,3);
 }
 const bare={places:[],folk:[{st:'away'}],market:{coins:0},level:1};
-for(let day=1;day<40;day++)for(const k of L.today(bare,k=>k!=='build',''+day).jobs)assert(['wild','puzzle'].includes(k),'no shop jobs without a shop: '+k);
+for(let day=1;day<40;day++)for(const k of L.today(bare,k=>k!=='build',''+day).jobs)assert(['wild','puzzle','play'].includes(k),'no shop jobs without a shop: '+k);
 const d=L.today(D,can);let coins=0;
 for(const k of d.jobs){
   assert.equal(L.claim(D,can,k),0,'not before it is done');

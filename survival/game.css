@@ -3037,3 +3037,109 @@ body.svon nav{display:none}
 @keyframes sv-arrive-line{0%{width:0}35%,100%{width:88%}}
 @media(prefers-reduced-motion:reduce){#sv #svArrive.on::before,#sv #svArrive.on::after{animation:none;width:88%}#sv.calm-field #svhud > *{transition:none!important}}
 #sv.touch #svhud .cxb #svmore:not([hidden]){font-size:11.5px;color:#d9cba9;background:#141d20c9}
+
+/* 긴 밤: the mood of the picture sits between the world and the controls. */
+#sv #svMood{position:absolute;inset:0;overflow:hidden;pointer-events:none;--dread:0}
+#sv #svMood>i{position:absolute;inset:0;display:block}
+#sv #svMood .m-dread{opacity:var(--dread);background:radial-gradient(ellipse 78% 92% at 50% 52%,#0a101c2b 0 24%,#060a14a8 62%,#020308f0 100%)}
+#sv #svMood .m-red{opacity:0;transition:opacity 3s;background:radial-gradient(ellipse 80% 95% at 50% 50%,#5c0d0800 34%,#7a160c4d 76%,#3c0503a6 110%)}
+#sv #svMood.blood .m-red{opacity:1;animation:sv-blood 5.5s ease-in-out infinite}
+@keyframes sv-blood{50%{opacity:.62}}
+#sv #svMood .m-bars::before,#sv #svMood .m-bars::after{content:"";position:absolute;left:0;right:0;height:0;background:#000;transition:height 1.6s cubic-bezier(.3,0,.2,1)}
+#sv #svMood .m-bars::before{top:0}#sv #svMood .m-bars::after{bottom:0}
+#sv #svMood.hush .m-bars::before,#sv #svMood.hush .m-bars::after{height:7.5%}
+#sv #svMood .m-rise{opacity:0;background:
+  radial-gradient(ellipse 60% 75% at 76% -8%,#fff3c9e6,#ffc66ea8 30%,#ff96512e 62%,#ff965100 80%),
+  linear-gradient(200deg,#ffd68a80,#ffb06a38 46%,#ffb06a00 78%)}
+#sv #svMood.rise .m-rise{animation:sv-rise 7.5s ease-out both}
+@keyframes sv-rise{0%{opacity:0;transform:translate(9%,-24%) scale(1.25)}34%{opacity:1}100%{opacity:0;transform:none}}
+#sv #svMood.relief .m-rise{animation:sv-relief 2.6s ease-out both}
+@keyframes sv-relief{0%{opacity:0}18%{opacity:.62}100%{opacity:0}}
+#sv #svMood.blow::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#fff6d900 18%,#fff0c466 60%,#fff0c400 92%);animation:sv-blow .7s ease-out both}
+@keyframes sv-blow{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.7)}}
+/* A heading: the night, the dark hour, an escape, the sun. */
+#sv #svChapter{position:absolute;z-index:4;pointer-events:none;left:0;right:0;top:60%;display:grid;justify-items:center;gap:.25em;opacity:0;text-align:center;word-break:keep-all;
+  color:#dfe7f4;font-family:"Noto Serif KR","Batang",serif;text-shadow:0 2px 14px #000,0 0 3px #000}
+#sv #svChapter b{font-size:clamp(27px,5cqw,54px);font-weight:700;line-height:1.2;letter-spacing:.12em;text-indent:.12em}
+#sv #svChapter span{font-size:clamp(14px,1.9cqw,20px);font-weight:500;letter-spacing:.06em;opacity:.92}
+#sv #svChapter.on{animation:sv-chapter 4.6s ease both}
+#sv #svChapter.on b{animation:sv-chapter-in 4.6s cubic-bezier(.16,.8,.2,1) both}
+@keyframes sv-chapter{0%,100%{opacity:0}16%,72%{opacity:1}}
+@keyframes sv-chapter-in{0%{letter-spacing:.6em;filter:blur(7px)}26%,100%{letter-spacing:.12em;filter:none}}
+#sv #svChapter.dawn{color:#fff0c6;text-shadow:0 2px 14px #5a2a08,0 0 3px #3a1a04}
+#sv #svChapter.dawn b::before{content:"";display:block;width:3.2em;height:2px;margin:0 auto .42em;background:linear-gradient(90deg,transparent,#ffdc92,transparent)}
+#sv #svChapter.relief{color:#fff6e2}
+#sv #svChapter.blood{color:#ffb7a6}
+#sv #svChapter.dark{color:#a9b4c8}
+#sv #svChapter.small b{font-size:clamp(20px,3.2cqw,34px)}
+/* 강 건너 불빛 */
+#sv #svFar{position:absolute;z-index:3;pointer-events:none;left:0;right:0;top:0;height:46%;opacity:0;text-align:center}
+#sv #svFar.on{animation:sv-far 8.4s ease both}
+@keyframes sv-far{0%,100%{opacity:0}13%,82%{opacity:1}}
+#sv #svFar>div{position:relative;height:66%;overflow:hidden;background:linear-gradient(#0a1020f0,#16243bf0 58%,#1c2c41c0 88%,#1c2c4100)}
+#sv #svFar svg{position:absolute;left:0;right:0;bottom:8%;width:100%;height:52%}
+#sv #svFar svg path{fill:#0a111d;stroke:none}#sv #svFar svg path+path{fill:#060a12}
+#sv #svFar p{position:absolute;left:17%;right:17%;bottom:27%;margin:0;display:flex;justify-content:space-between;align-items:flex-end}
+#sv #svFar p i{width:5px;height:5px;border-radius:50%;background:#ffd98c;box-shadow:0 0 5px 2px #ffbf5e,0 0 22px 8px #ff9d3a80;animation:sv-lamp 2.3s ease-in-out infinite}
+#sv #svFar p i:nth-child(2n){margin-bottom:9px;animation-delay:-.8s}#sv #svFar p i:nth-child(3n){margin-bottom:-6px;animation-delay:-1.5s}
+#sv #svFar p i.off{opacity:.13;background:#4b5668;box-shadow:none;animation:none}
+#sv #svFar p i.out{animation:sv-lamp-out 5s 1.3s ease-in both}
+#sv #svFar p i.in{animation:sv-lamp-in 3.6s 1.3s ease-out both}
+@keyframes sv-lamp{50%{opacity:.72;transform:scale(.86)}}
+@keyframes sv-lamp-out{0%{opacity:1}18%{opacity:.35}28%{opacity:1}44%{opacity:.2}56%{opacity:.8}74%,100%{opacity:0;transform:scale(.3)}}
+@keyframes sv-lamp-in{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(2.3)}45%{opacity:.25}60%{opacity:1;transform:scale(1.8)}100%{opacity:1;transform:none}}
+#sv #svFar span{display:inline-block;margin-top:4px;padding:.4em 1.8em;color:#f5e3bd;font:600 clamp(15px,2.2cqw,23px)/1.5 "Noto Serif KR","Batang",serif;letter-spacing:.04em;word-break:keep-all;
+  text-shadow:0 1px 8px #000,0 0 3px #000;background:linear-gradient(90deg,transparent,#070a12b0 18%,#070a12b0 82%,transparent)}
+/* 새벽의 셈 */
+#sv #svpan:has(.dawn-card){background:radial-gradient(ellipse at 50% 0,#ffca7a66,#3a1d1099 46%,#0b0908c9);display:grid;place-items:center;
+  padding:calc(8px + var(--st)) calc(12px + var(--sr)) calc(8px + var(--sb)) calc(12px + var(--sl));box-sizing:border-box}
+#sv .dawn-card{position:relative;box-sizing:border-box;width:min(100%,640px);max-height:100%;overflow:auto;padding:clamp(48px,16cqh,96px) 18px 16px;text-align:center;color:#3f2817;border-radius:16px;
+  background:linear-gradient(#ffd98f,#ffe9c0 34%,#fbf0d9 70%);box-shadow:0 22px 70px #0009,0 0 0 1px #fff3d6 inset,0 0 90px #ffb95a66;animation:sv-dawn-card .7s cubic-bezier(.2,.9,.25,1.1) both;word-break:keep-all}
+@keyframes sv-dawn-card{0%{opacity:0;transform:translateY(38px) scale(.96)}}
+#sv .dawn-sky{position:absolute;left:0;right:0;top:0;height:clamp(50px,17cqh,104px);overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(#f08a4b,#ffc36c 62%,#ffe3a4)}
+#sv .dawn-sky::after{content:"";position:absolute;left:-4%;right:-4%;bottom:-18%;height:46%;border-radius:50%/100% 100% 0 0;background:linear-gradient(#b9774a,#e4b47c)}
+#sv .dawn-sky b{position:absolute;left:50%;bottom:8%;width:58px;height:58px;margin-left:-29px;border-radius:50%;background:#fffbe6;box-shadow:0 0 0 9px #fff4c070,0 0 0 22px #fff0b440,0 0 60px 22px #ffe59a;animation:sv-sun 1.5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sv-sun{0%{transform:translateY(74px)}}
+#sv .dawn-card h2{margin:0;font:800 clamp(20px,3.7cqw,30px)/1.25 "Noto Serif KR","Batang",serif;color:#5a2b12;letter-spacing:.02em}
+#sv .dawn-card>p{margin:5px 0 11px;font:500 clamp(13px,1.9cqw,16px)/1.5 "Noto Serif KR","Batang",serif;color:#6b452b}
+#sv .dawn-card .dawn-gift{margin:-2px 0 11px;color:#8d3f16;font-weight:700}
+#sv .dawn-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
+#sv .dawn-sum>div{display:grid;align-content:center;justify-items:center;gap:1px;min-height:50px;padding:5px 3px;border-radius:9px;background:#fff8e6b8}
+#sv .dawn-sum b{font-size:22px;line-height:1.1;color:#4a2a16;font-variant-numeric:tabular-nums}
+#sv .dawn-sum .hot b{color:#c23618}
+#sv .dawn-sum small{font-size:11.5px;color:#80603f}
+#sv .dawn-far span{display:flex;gap:4px;align-items:center;height:24px}
+#sv .dawn-far i{width:7px;height:7px;border-radius:50%;background:#e8891f;box-shadow:0 0 6px 1px #ffb64a}
+#sv .dawn-far i:not(.on):not(.in){background:#c9b594;box-shadow:none}
+#sv .dawn-pick h3{margin:0 0 7px;font-size:13.5px;font-weight:700;color:#7a4b25;letter-spacing:.04em}
+#sv .dawn-pick h3 small{font-weight:500}
+#sv .dawn-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#sv .dawn-pick h3{grid-column:1/-1}
+#sv .dawn-pick button{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;min-height:112px;padding:10px 6px 9px;border:0;border-radius:12px;background:#4b2c1b;color:#ffeed0;font:inherit;cursor:pointer;
+  box-shadow:0 4px 0 #2b170d,0 0 0 1px #ffd9914d inset;transition:transform .14s,background .14s;animation:sv-dawn-pick .5s cubic-bezier(.2,.9,.25,1.2) both}
+#sv .dawn-pick button:nth-of-type(1){animation-delay:.32s}#sv .dawn-pick button:nth-of-type(2){animation-delay:.42s}#sv .dawn-pick button:nth-of-type(3){animation-delay:.52s}
+@keyframes sv-dawn-pick{0%{opacity:0;transform:translateY(22px)}}
+#sv .dawn-pick button:is(:hover,:focus-visible){background:#6a3d22;transform:translateY(-2px)}
+#sv .dawn-pick button:focus-visible{outline:3px solid #ffb648;outline-offset:2px}
+#sv .dawn-pick button:active{transform:translateY(3px);box-shadow:0 1px 0 #2b170d,0 0 0 1px #ffd9914d inset}
+#sv .dawn-pick svg{width:32px;height:32px;fill:none;stroke:#ffcf7b;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#sv .dawn-pick strong{font-size:15.5px}
+#sv .dawn-pick button>small{font-size:12px;color:#e9cfa6}
+#sv .dawn-pick em{display:flex;gap:4px;margin-top:4px}
+#sv .dawn-pick em i{width:7px;height:7px;border-radius:50%;background:#7a563c}
+#sv .dawn-pick em i.on{background:#ffcf7b}#sv .dawn-pick em i.new{box-shadow:0 0 0 2px #ffcf7b;animation:sv-lamp 1.3s infinite}
+#sv .dawn-pick kbd{position:absolute;right:7px;top:6px;font:600 11px/1 inherit;color:#c79e72}
+#sv.touch .dawn-pick kbd{display:none}
+#sv .dawn-card.blood{background:linear-gradient(#f0a071,#ffdcb6 34%,#fbeeda 70%)}
+@media(max-height:430px){
+  #sv .dawn-card{width:min(100%,720px);padding:calc(30px + 6cqh) 14px 11px}
+  #sv .dawn-sky{height:calc(26px + 7cqh)}#sv .dawn-sky b{width:42px;height:42px;margin-left:-21px}
+  #sv .dawn-card>p{margin:2px 0 7px}#sv .dawn-sum{margin-bottom:7px}#sv .dawn-sum>div{min-height:40px;padding:3px}#sv .dawn-sum b{font-size:18px}
+  #sv .dawn-pick button{min-height:84px;padding:6px 5px}#sv .dawn-pick svg{width:25px;height:25px}#sv .dawn-pick h3{margin:0;font-size:12.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  #sv #svChapter.on b,#sv #svMood.blood .m-red,#sv #svFar p i,#sv .dawn-card,#sv .dawn-pick button,#sv .dawn-sky b,#sv .dawn-pick em i.new{animation:none}
+  #sv #svFar p i.out{opacity:.13}
+  #sv #svMood.rise .m-rise,#sv #svMood.relief .m-rise{animation-name:sv-relief}
+  #sv #svMood.blow::after{display:none}
+}

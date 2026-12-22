@@ -17,7 +17,7 @@
  const PLACES=TownPlan.places;
  {const m=document.getElementById('map');m?.style.setProperty('--zoom',TownPlan.zoom);m?.style.setProperty('--big',TownPlan.big||1);m?.style.setProperty('--tree',TownPlan.tree||1);m?.style.setProperty('--tiny',TownPlan.tiny||1)}
  let townAtlas;
- let garden,market,fair,friends,scenery,moon,flight,post,plans,concert;
+ let garden,market,fair,friends,scenery,moon,flight,post,plans,concert,play;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
  // The painted village with living effects (village-fx.js) is the default.
  // The 3D toy diorama (village3d.js) can be chosen in the settings; the
@@ -60,13 +60,14 @@
    sheet(HavenLedger.sheet(S,{can,img,ui,gem:resGem,rate,life:life(),levels:LEVELS,till:market.inTills()},note))
  }
  const gates={fair:'fair',friends:'friends',concert:'concert',blueprints:'plans',
-   garden:'garden',market:'market',journey:'classic',postbook:'album',folk:'folk',drum:'drum'};
+   garden:'garden',market:'market',journey:'classic',postbook:'album',folk:'folk',drum:'drum',playground:'play',playGo:'play',playChest:'play'};
  function openSatchel(){
    // Pictures and names; a badge only where something is waiting.
    const tickets=HavenToolbox.box(S).tickets,jobs=HavenLedger.ready(S,can).length;
    const entries=[
      ['journal','goods2','마을 수첩'],
      ['work','gem-plank','퍼즐'],
+     ['play','festival1','놀이터',play.waiting()?'<i class="badge">'+play.waiting()+'</i>':'','playground'],
      ['build','shop0','짓기'],
      ['ledger','guide1','마을 장부',jobs?'<i class="badge">'+jobs+'</i>':''],
      ['toolbox','tool0','도구 상자',tickets?'<i class="badge">'+tickets+'</i>':''],
@@ -99,6 +100,7 @@
    }
    $('satchelGo').hidden=!can('work')&&!can('build')&&!can('fair')&&!can('market')&&!can('classic')&&!can('plans')&&!can('folk');
    $('drumBtn').hidden=!can('drum');
+   $('playGo').hidden=!can('play');$('playGo').classList.toggle('fresh',play.fresh()||!!play.waiting());
    $('village').classList.toggle('newTown',!can('build'));
    $('village').classList.toggle('firstSteps',n===0&&!can('build')&&!can('work'));
    $('resBar').hidden=!can('work');
@@ -385,7 +387,7 @@
    setTimeout(()=>{if(here===TownPlan.page)talk([['guide0','몽실',STORY.levels[9]],['hero','드림',STORY.ending]],()=>render(),'천국 같은 마을')},900);
  }
  function levelUp(from,to){
-   hero?.cheer();hero?.say('아멘!',2200);sound('win');celebrate(innerWidth/2,innerHeight*.35,180);
+   hero?.cheer();hero?.say('아멘!',2200);sound('win');fanfare();
    const opened=Object.keys(BUILD).filter(id=>BUILD[id].level===to&&!BUILD[id].guide).map(id=>BUILD[id].name);
    const land=PLACES.filter(p=>p.lv===to).length;
    const back=HavenWild.returning(to);
@@ -595,17 +597,27 @@
    const r=el.getBoundingClientRect();celebrate(r.left+r.width/2,r.top+r.height/2,r.width);
  }
  function celebrate(x,y,s){if(!calm.matches)try{Juice.celebrate(x,y,s)}catch{}}
+ // A volley across the sky for a village that has grown.
+ function fanfare(){[[.5,.34,190],[.22,.24,120],[.78,.26,120],[.36,.16,100],[.64,.15,100]].forEach(([x,y,r],i)=>setTimeout(()=>celebrate(innerWidth*x,innerHeight*y,r),i*230))}
+ // What was gathered pours out of the building and hops into the counter.
  function flyGains(g,fromEl){
    if(calm.matches||$('resBar').hidden)return;
    const from=fromEl?.getBoundingClientRect?.()||{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+   const x=from.left+from.width/2,y=from.top+from.height/2;
    Object.keys(g).forEach((k,j)=>{
-     const to=document.querySelector('.res[data-res="'+k+'"]')?.getBoundingClientRect();if(!to)return;
-     const f=document.createElement('img');f.src=art(resGem(k));f.className='fly';
-     f.style.left=(from.left+from.width/2)+'px';f.style.top=(from.top+from.height/2)+'px';
-     document.body.append(f);
-     f.animate([{transform:'translate(-50%,-50%) scale(.6)'},{transform:'translate(calc(-50% + '+(to.left+to.width/2-from.left-from.width/2)+'px),calc(-50% + '+(to.top+to.height/2-from.top-from.height/2)+'px)) scale(.9)'}],
-       {duration:620,delay:j*70,easing:'cubic-bezier(.5,-.3,.6,1)',fill:'forwards'}).onfinish=()=>f.remove();
+     const goal=document.querySelector('.res[data-res="'+k+'"]'),to=goal?.getBoundingClientRect();if(!to)return;
+     pour(art(resGem(k)),Math.min(6,1+Math.ceil(g[k]/3)),x,y,to.left+to.width/2,to.top+to.height/2,j*80,()=>hop(goal))
    });
+ }
+ function hop(el){el.animate?.([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.35},{transform:'scale(1)'}],{duration:260,easing:'ease-out'})}
+ function pour(src,n,x,y,tx,ty,wait,landed){
+   for(let i=0;i<n;i++){
+     const f=document.createElement('img');f.src=src;f.className='fly';f.style.left=x+'px';f.style.top=y+'px';
+     document.body.append(f);
+     const a=-Math.PI/2+(i-(n-1)/2)*.5,r=n>1?46+i%2*20:12,at=(dx,dy,z)=>'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale('+z+')';
+     f.animate([{transform:at(0,0,.3),easing:'cubic-bezier(.2,.8,.3,1)'},{transform:at(Math.cos(a)*r,Math.sin(a)*r,1.25),offset:.36,easing:'cubic-bezier(.6,0,.8,.5)'},{transform:at(tx-x,ty-y,.8)}],
+       {duration:760,delay:wait+i*45,fill:'both'}).onfinish=()=>{f.remove();landed?.()};
+   }
  }
 
  // ---------------------------------------------------------------- sheets
@@ -819,7 +831,8 @@
    Sounds.scene('puzzle');
    const partner=can('friends')?friends.partner():null;
    HavenWork.start({site,res:RES,sound,celebrate,challenge,
-     helpers:{moves:HavenUpgrades.level(S,'moves'),tools:HavenUpgrades.level(S,'tools'),sparkle:HavenUpgrades.level(S,'sparkle')},
+     helpers:{moves:HavenUpgrades.level(S,'moves'),tools:HavenUpgrades.level(S,'tools'),sparkle:HavenUpgrades.level(S,'sparkle')+HavenTreasure.gift(S)},
+     keep:()=>{save();render()},streak:HavenTreasure.run(S),treasure:HavenTreasure.chests(S,{img,ui,resName,resGem,site:site.res,stage,ready:()=>can('build')}),
      tools:HavenToolbox.packed(S,stage),
      coins:n=>{S.market.coins+=n;save()},
      partner,stage,img,preview:stage&&post.preview,guest:can('concert')?concert.guest():null,golden:can('concert')&&concert.golden(),
@@ -830,6 +843,7 @@
      fair.round(gains,result);
      if(can("friends")&&(earned>=24||result?.won))friends.onRound(gains,result);
      if(can("plans"))Blueprints.reward(S,gains,result,true);
+     HavenTreasure.after(S,result,earned,!!(stage||Number.isInteger(challenge)));
      let n=0;for(const [k,v] of Object.entries(gains)){S.res[k]=(S.res[k]||0)+v;n+=v}
      if(stage){
        const first=S.post.cleared===0;
@@ -949,6 +963,9 @@
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
      case 'wild':wild?.work(i);break;
      case 'ledger':ledgerSheet();break;
+     case 'playground':play.hub();break;
+     case 'playGo':hero?.cancelInput();hero?.drum(false);play.start(b.dataset.key);break;
+     case 'playChest':play.chest();break;
      case 'jobClaim':{
        const n=HavenLedger.claim(S,can,b.dataset.key);if(!n)break;
        const all=S.daily.got.length===S.daily.jobs.length&&HavenToolbox.ticket(S);
@@ -1141,13 +1158,18 @@
        count('till');
        sound('sale');hero?.heart('+'+n);
        const lot=document.querySelector('.lot[data-i="'+i+'"]');
-       if(lot)celebrate(lot.getBoundingClientRect().left+lot.offsetWidth/2,lot.getBoundingClientRect().top,40);
+       if(lot){
+         const r=lot.getBoundingClientRect(),me=$('hero')?.getBoundingClientRect(),x=r.left+lot.offsetWidth/2,y=r.top+r.height*.3;
+         celebrate(x,r.top,40);if(me&&!calm.matches)pour(art('coin'),Math.min(8,2+Math.ceil(n/4)),x,y,me.left+me.width/2,me.top+me.height*.5,0)
+       }
        toast(BUILD[id].name+' 금고에서 금화 '+n+'개를 거뒀어요 · 모두 '+S.market.coins,2200);
        render()
      }});
    const tools={S,walkTo:(x,y)=>hero?.walkTo(x,y),flyGains,img,art,save,sheet,render,toast,celebrate,goWork,costChips,canPay,pay,placeOf,closeSheet,
      back:()=>fair.hub(),notify:(key,n)=>fair.notify(key,n)};
    HavenToolbox.init(S);
+   play=HavenPlay.create({...tools,ui,sound:(n,k)=>sound(n,k),count,award,resGem,can,calm:()=>calm.matches,upgrade:k=>HavenUpgrades.level(S,k),
+     shops:()=>market.shelves().map(g=>({...g,shop:BUILD[g.id].art[(S.places[placeOf(g.id)]?.lv||1)-1]}))});
    wild=HavenWild.create({...tools,count,award,sound:n=>sound(n),hero:()=>hero,calm:()=>calm.matches,ready:()=>can('build')||can('work')});
    friends=HavenFriends.create(tools);
    moon=HavenMoon.create(tools);
@@ -1230,5 +1252,5 @@
    Sounds.unlock();Sounds.settings(titleSound,titleSound)};
  document.addEventListener('pointerdown',()=>{Sounds.unlock()},{passive:true,once:false});
  Sounds.scene('town',0);Sounds.settings(true,true);
- globalThis.Haven={get state(){return S},render,advance,life,nextGoal};
+ globalThis.Haven={get state(){return S},get play(){return play},render,advance,life,nextGoal};
 })();

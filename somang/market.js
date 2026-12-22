@@ -356,7 +356,9 @@
    }
    setInterval(tick,150);
    const inTills=()=>Object.values(till()).reduce((a,b)=>a+(b||0),0);
-   return {open,openShop,tag,button,newDay,render:paint,isShop,beforeTravel,near,collect,inTills};
+   // What the market day (play-fair.js) sells: the shops standing here.
+   const shelves=()=>shops().map(id=>({id,art:GOODS[id].art,n:GOODS[id].n,price:price(id)}));
+   return {open,openShop,shelves,tag,button,newDay,render:paint,isShop,beforeTravel,near,collect,inTills};
  }
  globalThis.HavenMarket={create};
 })();

@@ -2118,7 +2118,7 @@ function hurtP(e,hold,arrow,clasp){
   P.fear=Math.min(100,P.fear+(hold?8:6));SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
   try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
   mountStrike(dm);
-  if(!lesson)medHurt(e,dm,hold);
+  if(!lesson){medHurt(e,dm,hold);vigilHurt()}
   if(P.act)cancelAct("공격을 받아 멈췄어요");if(P.sleep)wake("검은 무리의 공격에 잠에서 깼어요!");
   if(P.hp<=0)die(d.n)}
 /* 플레이어 공격 */
@@ -3255,7 +3255,7 @@ function wordTotals(){
   }
   return wordCache
 }
-function scriptureBonus(k){return wordTotals().bonuses[k]||0}
+function scriptureBonus(k){return (wordTotals().bonuses[k]||0)+dawnBonus(k)}
 function scriptureKnown(){return wordTotals().known.slice()}
 function scriptureLabel(b){
   var entry=WORD_GROWTH[b];return entry?WORD_TRAITS[entry[0]]+entry[1]+"%":""
@@ -4780,6 +4780,7 @@ function drawCombatHud(){
   cx.restore();
 }
 function drawFX(f){
+  if(f.k==="wraith"){drawEnemy(f.e);return}
   var px=sx(f.x,f.y),py=sy(f.x,f.y);
   if(f.k==="p"){cx.globalAlpha=Math.max(0,1-f.t/f.max);circ(px,py-f.z*Z,1.45*Z,f.c);cx.globalAlpha=1}
   else if(f.k==="pj"){
@@ -5510,6 +5511,7 @@ function loneTick(t,calm,night,cave){
 }
 function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),play=STATE==="play"&&!!P,cave=play&&inCave(),t=AC.currentTime;
   var lv=play?(.018+nk*.035+(P&&P.fear>60?.012:0))*12.7:0,th=play?threatLevel():{dread:0,chase:0};
+  th.dread=Math.max(th.dread,dread.swell);
   if(!DRONE&&play){DRONE={};svLoad("music/dread");svLoad("music/chase")}
   if(DRONE){
     var air=foleyScene().air,duck=1-.55*th.dread,dayK=clamp(1-nk*1.25,0,1);
@@ -6676,6 +6678,7 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
   (lesson?'':'<div class="opt"><span>목표까지 길 안내</span><button class="bt'+(OPT.path!==0?" on":"")+'" data-a="path">'+(OPT.path!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>고요한 순간 <small>· 멈춰 서면 떠오르는 생각</small></span><button class="bt'+(OPT.linger!==0?" on":"")+'" data-a="linger">'+(OPT.linger!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>몰입 화면 <small>· 평온할 때 버튼을 흐리게</small></span><button class="bt'+(OPT.calm!==0?" on":"")+'" data-a="calm">'+(OPT.calm!==0?"켜짐":"꺼짐")+'</button></div>')+
+  (lesson?'':'<div class="opt"><span>밤의 기척 <small>· 어두워지는 화면과 뒤따르는 소리</small></span><button class="bt'+(OPT.dread!==0?" on":"")+'" data-a="dread">'+(OPT.dread!==0?"켜짐":"꺼짐")+'</button></div>')+
   '<div class="opt"><span>가벼운 그래픽</span><button class="bt'+(OPT.low?" on":"")+'" data-a="low">'+(OPT.low?"켜짐":"꺼짐")+'</button></div>'+
   '<div class="opt"><span>시점 전환</span><button class="bt" data-a="changeViewpoint">'+(fpActive()?'쿼터뷰로 전환':'1인칭으로 전환')+'</button></div>'+
   '<div class="opt"><span>타이틀 배경</span><button class="bt" data-a="gateArt">'+['해돋이','은신처','성문','항구의 아침'][coverMode()]+'</button></div>'+
@@ -8195,7 +8198,7 @@ function showHelp2(){scrHtml("",titleArt()+'<div class="mp"><div class="mpw help
 function fmtM(m){var d=Math.floor(m/DAYMIN),h=Math.floor((m%DAYMIN)/60);return d+"일 "+h+"시간"}
 
 function showDeath(cause){var v=revv(2,10);scrHtml("",'<div class="end"><div class="in"><h2>환난 중에 쓰러졌습니다</h2><div class="c">'+escH(cause==="굶주림"?"배고픔을 이기지 못했습니다":cause==="목마름"?"목마름을 이기지 못했습니다":cause==="상처"?"흐르는 피를 막지 못했습니다":cause==="상한 음식"?"상한 음식을 먹고 쓰러졌습니다":cause+"에게 쓰러졌습니다")+'</div>'+
-  '<div class="es"><div><b>'+survStr()+'</b><small>견딘 시간</small></div><div><b>'+G.stats.kills+'</b><small>흩어진 무리</small></div><div><b>'+G.stats.read.length+'</b><small>읽은 말씀</small></div></div>'+
+  '<div class="es"><div><b>'+survStr()+'</b><small>견딘 시간</small></div><div><b>'+G.stats.kills+'</b><small>흩어진 무리</small></div><div><b>'+G.stats.read.length+'</b><small>읽은 말씀</small></div><div><b>'+(G.ev.dawn&&G.ev.dawn.n||0)+'</b><small>이겨낸 밤</small></div></div>'+
   (window.__svSaveErr?'<p class="q">이 칸의 사망 기록을 저장하지 못했어요. 저장 공간과 다른 탭을 확인하세요.</p>':'')+
   (v?'<p class="q">“'+escH(v)+'” — 요한계시록 2:10</p>':'')+'<div class="bts">'+(G.ev.trip?routeButton("result",""):"")+(profile().death==="legacy"?'<button class="bt p" data-a="legacy">다음 생존자로 이어가기</button>':'')+'<button class="bt p" data-a="newsel">다시 시작</button><button class="bt" data-a="title">처음 화면으로</button></div></div></div>')}
 
@@ -8382,6 +8385,7 @@ function goEndless(){
 function events(){var h=Math.floor(G.T/60);while(G.lh<h){G.lh++;onHour(((G.lh%24)+24)%24,Math.floor(G.lh/24)+1)}}
 function outdoorSpot(r,cx0,cy0){for(var t=0;t<40;t++){var x=Math.floor(cx0+(Math.random()*2-1)*r),y=Math.floor(cy0+(Math.random()*2-1)*r);if(!inb(x,y))continue;var k=I(x,y);if(st[k]!==0||bid[k]>=0||fl[k]===WATER||fl[k]===BRIDGE)continue;return[x+.2+Math.random()*.6,y+.2+Math.random()*.6]}return null}
 function onHour(h,d){
+  if(!lesson)vigilHour(h,d);
   if(h===6&&!lesson)bundleResolve();
   if(G.wplan&&G.wplan.until){
     if(G.T>=G.wplan.until)G.wplan=null;
@@ -8962,12 +8966,12 @@ function sleepCheck(){
   for(var i=0;i<EN.length;i++){var e=EN[i];if(!e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<5.5)return wake("검은 무리가 가까이 왔어요! 일어나세요!")}}
 var FEMA=.016,FSLOW=0,frameTime=1/60,heartAt=-9;
 function loop(ts){RAF=requestAnimationFrame(loop);var raw=(ts-LAST)/1000||.016,dt=Math.min(.0667,Math.max(.001,raw));LAST=ts;frameTime=dt;foleyMix();
-  if(STATE==="play"&&P&&G){stillFrame(ts);calmFrame(ts);placeFrame(ts)}
+  if(STATE==="play"&&P&&G){stillFrame(ts);calmFrame(ts);placeFrame(ts);vigilFrame(performance.now())}
   if(STATE==="play"&&!PANEL&&fpActive())fpBudgetTick(raw);
   if(PANEL==="catch"){catchFrame(dt);return}
   if(PANEL==="press"){paintPress(performance.now());return}
   if(STATE==="play"&&!PANEL&&raw<.25){FEMA=FEMA*.95+raw*.05;if(FEMA>.031&&DPR>.8){FSLOW+=raw;if(FSLOW>2.5){FSLOW=0;FEMA=.016;DPRC=Math.max(.79,DPR-.26);resize()}}else FSLOW=0}
-  if(STATE==="play"&&G&&P){if(PANEL&&!(PANEL==="bag"&&challenge()!=="story"&&!document.hidden)||$s("svscr").classList.contains("on"))return;if(!G.over)tickWorld(dt);else{updFX(dt);EN.forEach(function(e){if(e.dead)e.dt+=dt})}
+  if(STATE==="play"&&G&&P){if(PANEL&&!(PANEL==="bag"&&challenge()!=="story"&&!document.hidden)||$s("svscr").classList.contains("on"))return;if(!G.over)tickWorld(dt*vigilPace(performance.now()));else{updFX(dt);EN.forEach(function(e){if(e.dead)e.dt+=dt})}
     if(SHK>0)SHK=Math.max(0,SHK-dt*2.5);try{draw()}catch(er){window.__svDrawErr=String(er&&er.stack||er)}HUDT-=dt;if(HUDT<=0){HUDT=.2;hud()}}}
 /* 입력 · 가로 화면 */
 function safeIns(){try{var d=document.createElement("div");d.style.cssText="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";document.body.appendChild(d);var c=getComputedStyle(d),r=[parseFloat(c.paddingTop)||0,parseFloat(c.paddingRight)||0,parseFloat(c.paddingBottom)||0,parseFloat(c.paddingLeft)||0];d.remove();return r}catch(e){return[0,0,0,0]}}
@@ -9062,7 +9066,7 @@ function cycleWeapon(){var W=P.inv.filter(function(it){return IT[it.id].c==="w"&
 function goFull(on){try{var d=document,el=d.documentElement;if(on===false||(on===undefined&&(d.fullscreenElement||d.webkitFullscreenElement))){if(d.fullscreenElement&&d.exitFullscreen)d.exitFullscreen().catch(function(){});return}
   var pr=el.requestFullscreen?el.requestFullscreen({navigationUI:"hide"}):(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);if(pr&&pr.then)pr.then(function(){try{screen.orientation.lock("landscape").catch(function(){})}catch(e){}}).catch(function(){})}catch(e){}}
 /* 버튼 처리 */
-function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.getAttribute?el.getAttribute("data-k"):null;au();if(a==="trip")return tripOpen(k);if(a==="saveSlots")return slotsOpen(false);
+function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.getAttribute?el.getAttribute("data-k"):null;au();if(a==="dawnPick")return dawnPick(k);if(a==="trip")return tripOpen(k);if(a==="saveSlots")return slotsOpen(false);
   if(a==="slotStart"||a==="slotLoad")return slotSelect(+i,a==="slotLoad");
   if(a==="slotConfirm"&&slotPending)return slotBegin(slotPending.mode,slotPending.seed,true);
   if(a==="slotBack"&&slotPending){slotPending=null;return setupView()}
@@ -9100,6 +9104,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
     closePanel();resetView();findCtx();computeVis();saveGame();hud();return
   }
   if(a==="calm"){OPT.calm=OPT.calm===0?1:0;saveOpt();calmWake();openMenu();return}
+  if(a==="dread"){OPT.dread=OPT.dread===0?1:0;saveOpt();openMenu();return}
   if(a==="linger"){OPT.linger=OPT.linger===0?1:0;saveOpt();openMenu();return}
   if(a==="gateArt"){OPT.cover=(coverMode()+1)%4;saveOpt();openMenu();return}
   if(G&&G.over&&!$s("svscr").classList.contains("on"))return;
@@ -9227,6 +9232,7 @@ function hudSlideMove(e){
   if(hand.touch)hand.touch.moved=true
 }
 function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
+  '<div id="svMood" aria-hidden="true"><i class="m-dread"></i><i class="m-red"></i><i class="m-rise"></i><i class="m-bars"></i></div><div id="svFar" aria-live="polite"></div><div id="svChapter" aria-live="polite"></div>'+
   '<div class="sh" id="svhud">'+
   '<div id="svRock" hidden><div><b id="svRockLabel"></b><span id="svRockHint"></span></div><button id="svRockDelay" data-a="rockDelay" aria-pressed="false" aria-label="돌주머니로 4초 뒤 유인하기 · 돌 2개, 베 조각 1개" title="돌주머니 · 착지 4초 뒤에 소리가 나요 (0)"><strong><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="11" r="7.2"/><path d="M8 1.4h4M10 7v4l3 1.8M16.2 3.2l1 1"/></svg><i id="svDelayTime">4초 뒤</i><kbd>0</kbd></strong><small><i>돌 2</i> · <i>베 1</i></small></button><button data-a="rockCancel">취소</button><button id="svRockGo" data-a="rockThrow" disabled>던지기</button></div>'+
   '<div id="svStill"></div><div id="svArrive" aria-hidden="true"></div>'+hudLayout()+
@@ -12443,6 +12449,7 @@ function handKey(e,down){
     if(down&&k==="escape")exitLesson();
     return
   }
+  if(PANEL==="dawn"){e.preventDefault();if(down&&!e.repeat)dawnKey(k);return}
   if(P&&!PANEL&&!P.sleep&&k==="y"&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
     if(down&&!e.repeat){au();startListening()}
     e.preventDefault();return
@@ -18708,7 +18715,7 @@ function showEnding(){
     k==="escape"?day()+"일째, 로마 땅을 떠났습니다.":k==="gospel"?c.placed+"일째에 남긴 필사본이 다음 모임에 전해졌습니다.":pages===4?"증언을 모두 모았지만 필사본을 남기지는 못했습니다.":"아직 찾지 못한 증언이 "+(4-pages)+"장 남았습니다.";
   scrHtml("conclusion",'<canvas id="svfarewell" aria-hidden="true"></canvas><div class="final-text '+k+'"><div class="final-body svscroll">'+endIcon(k)+
     '<small>'+v[0]+'　·　'+MODES[G.mode].n+'</small><h2>'+v[1]+'</h2><p>'+v[2]+'</p>'+
-    nightEcho()+'<div class="witness-tail">'+line+'<br>생존 '+survStr()+'　·　증언 '+pages+' / 4<br><span class="endless-info">'+endlessStatus()+'</span></div><div class="bts">'+
+    nightEcho()+'<div class="witness-tail">'+line+'<br>생존 '+survStr()+'　·　이겨낸 밤 '+(G.ev.dawn&&G.ev.dawn.n||0)+'　·　증언 '+pages+' / 4<br><span class="endless-info">'+endlessStatus()+'</span></div><div class="bts">'+
     (G.ev.trip?routeButton("result",""):"")+
     (["gospel","survive"].includes(k)&&endlessOpen()?'<button class="bt" data-a="endless">무한 모드로 계속</button>':'')+
     '<button class="bt p" data-a="title">처음 화면으로</button></div></div></div>');
@@ -19967,7 +19974,8 @@ function chronicleFinish(c,key,e){
     if(hidden)c.escaped++;
     if(hidden||e.passedHide)routeRemember(hidden?7:8);
     var msg=hidden?"수색대 철수 · 동굴에서 무사히 피신했습니다.":e.passedHide?"수색대 철수 · 숨었던 방을 무사히 지나갔어요.":"수색대가 철수했어요.";
-    toast(msg+(G.ev.courier&&G.ev.courier.key===e.start?" · 전령 가방 위치는 지도에서 확인하세요.":""),"good");chronicleNote(msg);sfx("wake",.45)
+    toast(msg+(G.ev.courier&&G.ev.courier.key===e.start?" · 전령 가방 위치는 지도에서 확인하세요.":""),"good");chronicleNote(msg);sfx("wake",.45);
+    if(hidden||e.passedHide){chapterCard("들키지 않았다",hidden?"발소리가 땅 위로 멀어진다":"발소리가 문밖으로 멀어진다","relief");moodFlash("relief")}
   }else if(skyList.includes(chronicleDef(e.id)))skyEnd(e);
   else townEnd(e);
   var map=inCave()?caveTop:G.ev;
@@ -22719,9 +22727,9 @@ function foleyMix(){
     f.paused=paused
   }
   // Let quiet steps and close pursuers come forward without making them louder.
-  var level=P&&hiding()?.25:AC.currentTime<f.threat?.53:P&&P.sneak?.71:1;
+  var level=dread.hush&&P?.05:P&&hiding()?.25:AC.currentTime<f.threat?.53:P&&P.sneak?.71:1;
   if(f.level!==level){
-    f.air.gain.setTargetAtTime(level,AC.currentTime,level<f.level?.084:.45);f.level=level
+    f.air.gain.setTargetAtTime(level,AC.currentTime,level<f.level?dread.hush?.6:.084:.45);f.level=level
   }
   if(cave!==f.cave){
     f.cave=cave;
@@ -25903,6 +25911,7 @@ var fpFurniture=(function(){
         k:I(x|0,y|0),pose:{x:x,y:y,fx:Math.cos(face),fy:Math.sin(face)}})
     }
     for(var i=0;i<EN.length;i++)place(EN[i],EN[i].t,true,null,true);
+    for(i=0;i<FX.length;i++)if(FX[i].k==="wraith"&&FX[i].e.al>.25)place(FX[i].e,FX[i].e.t,true,null,true);
     if(!inCave()){
       var ev=G.ev,j=ev.journey;
       if(j&&j.npc)place(j.npc,"guide",false,"#ffe799",true);
@@ -33079,6 +33088,355 @@ var fpCombat=(function(){
     }finally{cx.restore()}
   }
 })();
+
+/* ---------- 긴 밤 ----------
+   Three things ride on the ordinary night. 고립감: the lamps of others across
+   the river go out one by one, and later begin to answer. 긴장감: a slow
+   director watches for a quiet stretch, takes the sound away and lets
+   something almost happen. 카타르시스: a night that was lived through ends
+   with the sun, an account of it and one lasting strength.
+   The mood belongs to the frame, not to the simulation: it draws from the
+   foley random stream and never moves an enemy or a door. */
+var DAWN_GIFTS=[
+  ["breath","깊은 숨","지구력 회복 +",5,"M4 9h9a3 3 0 1 0-3-3M4 13h13a3 3 0 1 1-3 3M4 17h6"],
+  ["guard","굳은살","받는 피해 −",3,"M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"],
+  ["calm","고요한 눈","두려움 −",6,"M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"],
+  ["mend","아무는 살","체력 회복 +",8,"M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20zM12 10v5M9.5 12.5h5"],
+  ["power","단단한 팔","공격력 +",4,"M20 4l-9.5 9.5M20 4h-4.5L7 12.5M20 4v4.5L11.5 17M6 12l6 6M4.5 19.5l3-3"],
+  ["quiet","가벼운 발","발소리 −",5,"M8 4c2 0 3 2 3 5s-1 4-1 6-1 5-3 5-2-3-2-5 0-4 0-6 1-5 3-5zM17 8c1.6 0 2 2 2 4s-.5 3-.5 4.5-1 3.5-2.3 3.5-1.7-2-1.7-3.5.3-3 .3-4.5.6-4 2.2-4z"],
+  ["run","질긴 다리","달릴 때 지구력 −",6,"M14 3.5a1.6 1.6 0 1 1 0 .01M9 9l3.5-2 3 3 3 .5M12.5 7l-2 6 3.5 3-1 5M10.5 13l-2.5 3H4.5"],
+  ["fuel","아끼는 불씨","등불 소모 −",7,"M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.5 1 2 1.7 2C11 8 10.5 6 12 3z"],
+  ["vigor","맑은 정신","기력 소모 −",5,"M12 7.500a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.900l1.4 1.400M17.7 17.700l1.4 1.4"],
+  ["food","작은 그릇","허기 −",4,"M4 11h16c0 5-3 8-8 8s-8-3-8-8zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"],
+  ["water","아침 이슬","갈증 −",4,"M12 3c3 4.5 5.5 7 5.5 10.500a5.5 5.5 0 0 1-11 0C6.5 10 9 7.5 12 3z"]
+],DAWN_MAX=4,FAR_LAMPS=7;
+function dawnBonus(k){
+  var up=!lesson&&G&&G.ev&&G.ev.dawn&&G.ev.dawn.up,n=up&&up[k];
+  if(!n)return 0;
+  for(var i=0;i<DAWN_GIFTS.length;i++)if(DAWN_GIFTS[i][0]===k)return DAWN_GIFTS[i][3]*Math.min(n,DAWN_MAX);
+  return 0
+}
+/* Lamps still burning across the river on the evening of day d. They dwindle
+   through the first third of the journey, are gone for a while, and return. */
+function farLamps(d){
+  var days=MODES[G.mode]&&MODES[G.mode].days||40,p=d/days;
+  return p<.35?Math.round(FAR_LAMPS*(1-p/.35)):p<.45?0:Math.min(FAR_LAMPS,Math.round(FAR_LAMPS*(p-.45)/.48))
+}
+/* The night's own ledger. It is part of the save, so a night survives a reload. */
+function vigilHour(h,d){
+  var E=G.ev;
+  if(h===21){
+    E.vigil={d:d,k:G.stats.kills,hurt:0,low:Math.round(P.hp),esc:0,blood:E.blood===d?1:0};return
+  }
+  if(h!==6||!E.vigil)return;
+  var v=E.vigil,w=E.dawn||(E.dawn={n:0,up:{}});
+  E.vigil=null;w.n++;
+  w.owe={d:v.d,k:Math.max(0,G.stats.kills-v.k),hurt:v.hurt,low:Math.max(1,Math.round(Math.min(v.low,P.hp))),esc:v.esc,blood:v.blood,
+    pick:Math.min(3,(w.owe?w.owe.pick:0)+1+v.blood)};
+  if(v.knock&&!v.knock.open&&!inCave()&&st[v.knock.c]===DOOR){
+    var p=vigilStoop(v.knock.c);
+    if(p){GI.push({x:p[0],y:p[1],it:{id:"bread",n:1,sp:G.T+leanShelfLife("bread")}});w.owe.gift=1}
+  }
+}
+function vigilHurt(){
+  var v=G.ev.vigil;if(!v)return;
+  v.hurt++;v.low=Math.max(0,Math.min(v.low,Math.round(P.hp)))
+}
+// The square just outside a house door.
+function vigilStoop(k){
+  for(var i=0;i<4;i++){
+    var x=k%MW+D8[i][0],y=(k/MW|0)+D8[i][1];
+    if(inb(x,y)&&bid[I(x,y)]<0&&freeTile(x,y))return [x+.5,y+.5]
+  }
+  return null
+}
+
+var dread={owner:null,v:0,shown:-1,swell:0,hush:0,next:0,cue:null,tick:0,last:0,run:0,still:0,peril:0,kills:0,cool:0,hour:-1,slow:0,sun:0,hold:0,song:null,red:false};
+function dreadOn(){return OPT.dread!==0}
+function dreadReset(now){
+  dreadCueEnd();dawnHush();
+  dread.owner=G;dread.v=dread.swell=dread.hush=dread.run=dread.still=dread.peril=dread.slow=dread.sun=dread.hold=0;
+  dread.cool=0;dread.last=now;dread.next=now+24000+foleyRand()*20000;dread.kills=G.stats.kills;dread.hour=Math.floor(hourF());
+  ["svChapter","svFar"].forEach(function(id){var e=$s(id);if(e)e.className=""});
+  var m=$s("svMood");if(m)m.className="";dread.shown=-1;dread.red=false
+}
+function moodFlash(name){
+  var m=$s("svMood");if(!m)return;
+  m.classList.remove(name);void m.offsetWidth;m.classList.add(name)
+}
+// One heading in the middle of the picture: a night, an hour, an escape.
+function chapterCard(title,sub,kind){
+  var e=$s("svChapter"),place=$s("svArrive");if(!e)return;
+  if(place)place.classList.remove("on");placeCard.since=performance.now()+4200;
+  e.innerHTML="<b>"+escH(title)+"</b>"+(sub?"<span>"+escH(sub)+"</span>":"");
+  e.className="";void e.offsetWidth;e.className="on "+(kind||"")
+}
+function farLampRow(n,lost,found){
+  var h="";
+  for(var i=0;i<FAR_LAMPS;i++)h+='<i class="'+(i<n?found&&i===n-1?"in":"on":lost&&i===n?"out":"off")+'"></i>';
+  return h
+}
+var LAMP_NUMBER=["","하나","둘","셋","넷","다섯","여섯","일곱"];
+function farLine(d){
+  var n=farLamps(d),was=d>1?farLamps(d-1):FAR_LAMPS,lit=lightR()>0||nearFire(P.x,P.y);
+  if(d===1)return "강 건너 불빛 "+LAMP_NUMBER[n]+". 저기에도 누군가 있다.";
+  if(n<was)return n?"불빛이 꺼졌다. 이제 "+LAMP_NUMBER[n]+".":"마지막 불빛이 꺼졌다. 이제 내 불빛뿐이다.";
+  if(n>was)return was?"불빛이 "+LAMP_NUMBER[n]+"로 늘었다.":lit?"강 건너에서 누군가 내 불빛에 대답했다.":"강 건너에 불빛 하나가 켜졌다.";
+  if(!n)return lit?"등불을 들어 보였다. 대답은 없었다.":"강 건너가 온통 캄캄하다.";
+  return n===FAR_LAMPS?"강가가 온통 불빛이다. 혼자가 아니었다.":"불빛 "+LAMP_NUMBER[n]+"이 아직 버티고 있다."
+}
+function farShow(d){
+  var e=$s("svFar"),place=$s("svArrive");if(!e)return;
+  if(place)place.classList.remove("on");placeCard.since=performance.now()+8000;
+  var n=farLamps(d),was=d>1?farLamps(d-1):FAR_LAMPS;
+  e.innerHTML='<div><svg viewBox="0 0 700 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60Q60 34 130 48T270 40T400 50T530 34T700 52V90H0z"/><path d="M0 74Q90 58 190 70T390 66T560 72T700 64V90H0z"/></svg><p>'+
+    farLampRow(n,n<was,n>was)+'</p></div><span>'+escH(farLine(d))+'</span>';
+  e.className="";void e.offsetWidth;e.className="on";
+  if(n<was)sfx("gust",.45);else if(n>was)sfx("bell",.35);
+  if(!n)sfx("howl",.18)
+}
+function vigilMoment(h){
+  var d=day(),days=MODES[G.mode].days,left=days?days-d+1:0;
+  if(h===20)farShow(d);
+  else if(h===21){
+    var last=days&&left<=1,blood=G.ev.blood===d;
+    chapterCard(last?"마지막 밤":d+"번째 밤",blood?"핏빛 달이 떴다":last?"이 밤이 지나면 아침이다":days?"마지막 아침까지 "+left+"일":"아침까지 아홉 시간",blood?"blood":"night");
+    sfx("drum",blood?.55:.3);dread.swell=blood?.75:.4
+  }else if(h===4){
+    chapterCard("가장 어두운 시간","곧 동이 튼다","dark");dread.hush=1;dread.swell=.5;dread.dark=performance.now()+5200;
+    sfx("heart",.45)
+  }
+}
+
+/* A cue: the insects stop, the frame narrows, and then one small thing. */
+function dreadHouse(){
+  var k=I(P.x|0,P.y|0),b=BL[bid[k]];
+  if(!b||b.burnt)return null;
+  var best=null,near=1e9;
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){
+    var c=I(x,y);if(st[c]!==DOOR||!vigilStoop(c))continue;
+    var d=hyp(x+.5-P.x,y+.5-P.y);if(d<near){near=d;best=c}
+  }
+  return {b:b,door:best}
+}
+function dreadSpot(){
+  for(var i=0;i<26;i++){
+    var a=P.fa+(foleyRand()*2-1)*1.15,d=lightR()>0?5.6+foleyRand()*3.4:3.7+foleyRand()*1.1,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,k;
+    if(!inb(x|0,y|0))continue;
+    k=I(x|0,y|0);
+    if(bid[k]<0&&oid[k]<0&&freeTile(x|0,y|0)&&VIS[k]===VST&&los(P.x,P.y,x,y))return [x,y]
+  }
+  return null
+}
+function dreadCueStart(now){
+  var kinds=[],house=dreadHouse(),v=G.ev.vigil;
+  if(house){
+    if(house.door!=null&&v&&!v.knock&&!searchDay(day()))kinds.push("knock","knock");
+    kinds.push("roof","quiet")
+  }else{
+    if(P.mv>.4)kinds.push("steps","steps");
+    if(!inCave())kinds.push("figure","figure");
+    kinds.push("quiet")
+  }
+  kinds=kinds.filter(function(k){return k!==dread.lastCue});
+  var kind=kinds.length?kinds[Math.floor(foleyRand()*kinds.length)]:"quiet";
+  dread.lastCue=kind;dread.hush=1;dread.swell=.42;
+  dread.cue={k:kind,t:now,at:now+2600,n:0,way:0,x:P.x,y:P.y,door:house&&house.door};
+  var m=$s("svMood");if(m)m.classList.add("hush")
+}
+function dreadCueEnd(){
+  var c=dread.cue;dread.cue=null;dread.hush=0;dread.swell=0;
+  if(c&&c.fx)c.fx.max=Math.min(c.fx.max,c.fx.t+.5);
+  var m=$s("svMood");if(m)m.classList.remove("hush")
+}
+function dreadCueTick(now,danger){
+  var c=dread.cue;
+  if(danger||P.sleep||hiding()||now-c.t>14000){dreadCueEnd();return}
+  if(now<c.at)return;
+  if(c.k==="knock"){
+    if(c.n<3){
+      foleyPlay("rap",c.door%MW+.5,(c.door/MW|0)+.5,1.2,.9,"rap",.1);
+      if(!c.n&&G.ev.vigil)G.ev.vigil.knock={c:c.door};
+      c.at=now+(c.n===1?900:430);c.n++;return
+    }
+    if(c.n===3){c.n++;c.at=now+1500;say("…이 밤에 누구지");return}
+  }else if(c.k==="roof"){
+    if(c.n<5){foleyPlay("creak",null,null,.3+c.n%2*.08,.78+c.n*.03,"stalk",.1);c.at=now+760;c.n++;return}
+    if(c.n===5){c.n++;c.at=now+1100;say("지붕 위에…");return}
+  }else if(c.k==="steps"){
+    var moved=hyp(P.x-c.x,P.y-c.y);c.x=P.x;c.y=P.y;c.way+=moved;
+    var bx=P.x-Math.cos(P.fa)*2.3,by=P.y-Math.sin(P.fa)*2.3;
+    if(moved>.004){c.rest=0;c.walked=1;if(c.way>1.05){c.way=0;c.n++;foleyPlay("tread",bx,by,.95,.82,"stalk",.15)}if(c.n<11)return}
+    else if(c.walked){
+      // One step more than there should be.
+      if(!c.rest){c.rest=now+430;return}
+      if(now<c.rest)return;
+      foleyPlay("tread",bx,by,1.1,.74,"stalk",.1);say("…누구야?");sfx("heart",.5)
+    }else if(now-c.t<6500)return
+  }else if(c.k==="figure"){
+    if(!c.fx){
+      var p=dreadSpot();
+      if(!p){c.k="quiet";return}
+      var fa=Math.atan2(P.y-p[1],P.x-p[0]);
+      c.fx={k:"wraith",x:p[0],y:p[1],t:0,max:7.5,e:{t:"shade",x:p[0],y:p[1],fa:fa,hp:9,s:"wander",ph:0,al:0,at:0,fl:0,fall:0,stun:0,wind:0,grab:0,id:-7,kx:0,ky:0,mvx:0,mvy:0}};
+      FX.push(c.fx);c.gone=Math.min(4.3,hyp(p[0]-P.x,p[1]-P.y)*.74);sfx("sting",.3);return
+    }
+    var gap=hyp(c.fx.x-P.x,c.fx.y-P.y);
+    c.fx.e.fa=Math.atan2(P.y-c.fx.y,P.x-c.fx.x);
+    if(gap>c.gone&&c.fx.t<6.6)return;
+    sfx("gust",.5);say(gap<=c.gone?"…아무도 없다":"방금, 누가 서 있었는데")
+  }else if(now-c.t<5200)return;
+  dreadCueEnd();dread.next=now+52000+foleyRand()*56000
+}
+
+/* After a long chase the body notices first that it is over. */
+function vigilRelief(now,won){
+  dread.cool=now+80000;
+  P.fear=Math.max(0,P.fear-20);P.sta=100;addXP("faith",3);
+  if(G.ev.vigil)G.ev.vigil.esc++;
+  chapterCard(won?"물리쳤다":"따돌렸다",P.hp<35?"아직, 살아 있다":"숨을 고른다","relief");
+  moodFlash("relief");
+  foleyPlay("breath",null,null,.7,1.08,"voice",.7);sfx("heart",.4);
+  setTimeout(function(){if(G&&!G.over&&STATE==="play")sfx("heart",.26)},950);
+  setTimeout(function(){if(G&&!G.over&&STATE==="play")sfx("holy",.22)},1300)
+}
+/* The world's own time stretches for a moment as the last pursuer falls. */
+function vigilPace(now){
+  if(!(dread.slow>now)||stillView&&stillView.matches)return 1;
+  var left=(dread.slow-now)/700;
+  return left>.4?.26:.26+.74*(1-left/.4)
+}
+function vigilTick(now){
+  var dt=Math.min(.4,(now-dread.last)/1000),th,run=0,i,e,v=G.ev.vigil;
+  dread.last=now;
+  th=threatLevel();dread.near=th.dread;
+  for(i=0;i<EN.length;i++){e=EN[i];if(!e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<11)run++}
+  var danger=dangerNear()||th.dread>.45;
+  // The view across the river gives way to anything close at hand.
+  if(danger){var far=$s("svFar");if(far&&far.className)far.className=""}
+  if(v){
+    if(P.hp<v.low)v.low=Math.max(0,Math.round(P.hp));
+    if(v.knock&&!v.knock.open&&!inCave()&&st[v.knock.c]!==DOOR){
+      v.knock.open=1;
+      if(!dread.cue&&hyp(v.knock.c%MW+.5-P.x,(v.knock.c/MW|0)+.5-P.y)<3)say("아무도 없다. 발자국뿐…")
+    }
+  }
+  // A kill that ends the fight earns the slow breath; one of many does not.
+  if(G.stats.kills>dread.kills&&!run&&dreadOn()&&(dread.run>4||P.hp<45)&&now>dread.slow+9000){dread.slow=now+700;moodFlash("blow")}
+  if(run){
+    if(!dread.run)dread.from=dread.kills;
+    dread.run+=dt;dread.still=0;
+    if(P.hp<35||P.grabT>0)dread.peril=1
+  }else if(dread.run>0){
+    dread.still+=dt;
+    if(dread.still>2.1&&!dangerNear()){
+      if((dread.run>9||dread.peril&&dread.run>2.5)&&now>dread.cool&&!P.sleep)vigilRelief(now,G.stats.kills-dread.from>=2);
+      dread.run=dread.peril=0
+    }else if(dread.still>12)dread.run=dread.peril=0
+  }
+  dread.kills=G.stats.kills;
+  // How the picture itself feels.
+  var nk=inCave()?.5:nightK(),inside=bid[I(P.x|0,P.y|0)]>=0,h=hourF(),goal=0;
+  if(dreadOn()&&!P.sleep)goal=clamp(nk*(.2+(inside?0:.13)+(lightR()>0||nearFire(P.x,P.y)?0:.15)+(nk>.6&&!farLamps(day())?.07:0)+(h>=3&&h<5?.12:0))+th.dread*.42+(dread.cue?.24:0),0,.95);
+  dread.v+=(goal-dread.v)*(1-Math.exp(-dt*(goal>dread.v?1.5:.8)));
+  if(Math.abs(dread.v-dread.shown)>.012){
+    dread.shown=dread.v;var m=$s("svMood");if(m&&m.style)m.style.setProperty("--dread",dread.v.toFixed(3))
+  }
+  var red=bloodNight()&&!inCave();
+  if(red!==dread.red){dread.red=red;var mood=$s("svMood");if(mood)mood.classList.toggle("blood",red)}
+  if(dread.dark&&now>dread.dark){dread.dark=0;if(!dread.cue)dread.hush=dread.swell=0}
+  if(!dread.dark&&!dread.cue&&dread.swell>0)dread.swell=Math.max(0,dread.swell-dt*.09);
+  if(dread.cue){dreadCueTick(now,danger);return}
+  if(!dreadOn()||P.sleep||P.act||hiding()||danger||dread.dark||!(nk>.55||wxK()==="fog"||inCave())){
+    if(dread.next<now+9000)dread.next=now+9000;return
+  }
+  if(now>=dread.next)dreadCueStart(now)
+}
+
+/* ---- 새벽 ---- */
+function dawnReady(){
+  var w=G.ev.dawn;
+  return !!(w&&w.owe&&!lesson&&!PANEL&&!G.over&&!P.sleep&&!P.act&&!hiding()&&!inCave()&&!goods&&!ATKH&&!hordeAiming()&&!fightFocused()&&!dangerNear())
+}
+function dawnLine(o){
+  return o.blood?"핏빛 달이 기울었다. 나는 아직 서 있다.":o.low<25?"숨이 끊어질 뻔했다. 그래도 아침이다.":
+    o.esc?"쫓기고 또 쫓겼지만, 잡히지 않았다.":o.k>=5?"어둠이 먼저 물러섰다.":
+    !o.k&&!o.hurt?"숨죽인 밤이 조용히 지나갔다.":"문틈으로 빛이 들어온다."
+}
+function dawnHush(){
+  if(!dread.song)return;
+  try{dread.song.stop(1.6)}catch(e){}
+  dread.song=null
+}
+function dawnRise(now){
+  var o=G.ev.dawn.owe;
+  dread.sun=now;dread.hush=dread.swell=0;
+  chapterCard(o.blood?"핏빛 밤을 이겨냈다":o.d+"번째 밤을 이겨냈다",dawnLine(o),"dawn");
+  moodFlash("rise");sfx("bell",.3);
+  if(au()&&!dread.song){
+    try{dread.song=svLoop("music/field",MG,.72,1.1)}catch(e){}
+    var mine=dread.song;setTimeout(function(){if(dread.song===mine)dawnHush()},30000)
+  }
+}
+function dawnChoices(){
+  var up=G.ev.dawn.up,pool=DAWN_GIFTS.filter(function(g){return (up[g[0]]||0)<DAWN_MAX}),out=[],rnd=mulberry((G.seed^Math.imul(G.ev.dawn.n*4+G.ev.dawn.owe.pick,0x9e3779b1))>>>0);
+  while(out.length<3&&pool.length)out.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
+  return out
+}
+function dawnCard(){
+  var w=G.ev.dawn,o=w.owe,list=dawnChoices(),n=farLamps(Math.max(1,o.d));
+  if(!list.length){w.owe=null;return}
+  layer("dawn",'<div class="dawn-card'+(o.blood?" blood":"")+'"><div class="dawn-sky" aria-hidden="true"><b></b></div>'+
+    '<h2>'+(o.blood?"핏빛 밤을 이겨냈다":o.d+"번째 밤을 이겨냈다")+'</h2><p>'+escH(dawnLine(o))+'</p>'+
+    '<div class="dawn-sum"><div><b>'+o.k+'</b><small>물리친 무리</small></div><div><b>'+o.hurt+'</b><small>맞은 횟수</small></div><div'+(o.low<30?' class="hot"':'')+'><b>'+o.low+'</b><small>가장 낮던 체력</small></div>'+
+    '<div class="dawn-far"><span>'+farLampRow(n)+'</span><small>강 건너 불빛</small></div></div>'+
+    (o.gift?'<p class="dawn-gift">문 앞에 누군가 보리떡 하나를 두고 갔다.</p>':'')+
+    '<div class="dawn-pick" role="group" aria-label="밤이 남긴 힘"><h3>밤이 남긴 힘'+(o.pick>1?' <small>· '+o.pick+'번 고르기</small>':'')+'</h3>'+
+    list.map(function(g,i){
+      var lv=w.up[g[0]]||0,dots="";for(var j=0;j<DAWN_MAX;j++)dots+='<i'+(j<lv?' class="on"':j===lv?' class="new"':'')+'></i>';
+      return '<button data-a="dawnPick" data-k="'+g[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+g[4]+'"/></svg><strong>'+g[1]+'</strong><small>'+g[2]+g[3]+'%</small><em>'+dots+'</em><kbd>'+(i+1)+'</kbd></button>'
+    }).join("")+'</div></div>');
+  dread.opened=performance.now()
+}
+function dawnPick(id){
+  var w=G&&G.ev.dawn,o=w&&w.owe;
+  // Whoever was still swinging at dawn must not choose by accident.
+  if(PANEL!=="dawn"||!o||performance.now()-dread.opened<450)return;
+  var g=dawnChoices().find(function(v){return v[0]===id});if(!g)return;
+  w.up[id]=(w.up[id]||0)+1;o.pick--;sfx("lvl",.8);
+  if(o.pick>0){dawnCard();return}
+  w.owe=null;closePanel();moodFlash("relief");
+  chapterCard(g[1],g[2]+g[3]*w.up[id]+"%","dawn small");
+  P.fear=Math.max(0,P.fear-12);saveGame()
+}
+function dawnLater(){dread.hold=performance.now()+60000;closePanel()}
+function dawnKey(k){
+  if(k==="escape"){dawnLater();return}
+  var g=/^[123]$/.test(k)&&dawnChoices()[+k-1];if(g)dawnPick(g[0])
+}
+
+function vigilFrame(now){
+  if(dread.owner!==G)dreadReset(now);
+  if(lesson||G.over||PANEL){
+    if(dread.cue&&PANEL!=="bag")dreadCueEnd();
+    if(G.over&&dread.song)dawnHush();
+    dread.last=now;return
+  }
+  var h=Math.floor(hourF());
+  if(h!==dread.hour){
+    var step=(h-dread.hour+24)%24;dread.hour=h;
+    if(step===1&&!P.sleep&&!inCave())vigilMoment(h)
+  }
+  // Fade the standing figure with the frame, not with the slower tick.
+  var f=dread.cue&&dread.cue.fx;
+  if(f)f.e.al=.85*Math.min(1,f.t/1.1,Math.max(0,f.max-f.t)/.5);
+  if(now-dread.last>=95)vigilTick(now);
+  if(PANEL||G.over)return;
+  if(dawnReady()&&now>=dread.hold){
+    if(!dread.sun)dawnRise(now);
+    else if(now-dread.sun>3600){dread.sun=0;dawnCard()}
+  }else if(dread.sun&&now-dread.sun>20000)dread.sun=0
+}
 
 window.__sv={get G(){return G},get P(){return P},get EN(){return EN},get OB(){return OB},get BL(){return BL},get st(){return st},get fl(){return fl},I:I,newGame:beginJourney,attack:attack,give:give,findCtx:findCtx,get CTX(){return CTX},saveGame:saveGame,IN:IN,update:update,get STATE(){return STATE},onHour:onHour,spawnE:spawnE,openBag:openBag,openCraft:openCraft,openPray:openPray,openMap:openMap,openMenu:openMenu,openLoot:openLoot,computeVis:computeVis,get GI(){return GI},draw:draw,closePanel:closePanel,readVerse:readVerse,equipIt:equipIt,die:die,ending:ending,trySleep:trySleep,hud:hud,get FX(){return FX},get lck(){return lck},spawnForage:spawnForage,igniteNear:igniteNear,quake:quake,rollEvents:rollEvents,PF:PF,ecost:ecost,stepField:stepField,updPF:updPF,get bid(){return bid},get shp(){return shp},get bhp(){return bhp},RC:RC,craft:craft,canCraft:canCraft,useIt:itAct,journeyPath:journeyPath,journeyHUD:journeyHUD,findCtxAll:function(){findCtx();return CTX},get TICK(){return 0},doAct:function(){if(P.act){P.act.t=P.act.d}},VS:VS,IT:IT,harpAct:harpAct,prayAct:prayAct,onHourAll:onHour,mkObj:mkObj,showModes:showModes};
 })();

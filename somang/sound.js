@@ -332,6 +332,7 @@
       case 'gift': case 'draw': case 'brush': case 'mallet': clip(name, 0, .82); break;
       case 'clock': case 'twinkle': clip(name, 0, .75); break;
       case 'bolt': clip('swish', 0, .8, .8); clip('ignite', .02, .42, 1.12); break;
+      case 'swish': clip('swish', 0, .7); break;
       case 'pull': clip('swish', 0, .7, .66); tone(67, .03, .2); tone(74, .1, .2); break;
       case 'title': clip('title', 0, .78); break;
       case 'win': clip('win', 0, .8); break;

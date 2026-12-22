@@ -1273,6 +1273,12 @@
      box.querySelector('.total').after(line);
    }
    if(task?.scene)storyTally(box,stars,total);
+   const won=task?stars>0:total>=110;
+   if(won&&!lesson.simple&&opts.treasure){
+     const row=opts.treasure.mount(document.createElement('div'),{sound:opts.sound,celebrate:opts.celebrate,save:opts.keep||(()=>{})});
+     const first=box.querySelector('button.big')||box.querySelector('button');
+     if(first)(first.closest('nav,.tallyNav')||first).before(row);else box.firstChild.append(row)
+   }
    $('work').append(box);
    anim(box.firstChild,[{transform:'scale(.7)',opacity:0},{transform:'scale(1.04)',opacity:1,offset:.7},{transform:'none'}],380);
    box.querySelectorAll('.got span').forEach((el,i)=>{
@@ -1408,6 +1414,9 @@
    $('threadStatus').hidden=!lesson.thread;
    $('gainBar').hidden=lesson.focusGoal;
    $('threadMarks').replaceChildren();
+   // A winning run warms the frame of the board, up to a rainbow.
+   const streak=lesson.simple?0:o.streak||0;$('work').dataset.run=Math.min(5,streak);
+   $('runBadge').hidden=streak<2;$('runBadge').innerHTML='<b>'+streak+'</b>연승';
    $('burstBtn').classList.toggle('goldenDrum',!!o.golden);
    rhythm=(o.partner?.boost==='beat'?4:2)+Number(!stage&&!!o.golden);aiming=false;marks=[];roundFired=roundRockets=roundBest=0;
    updateMeter();

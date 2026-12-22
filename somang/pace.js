@@ -2,7 +2,7 @@
 // Carry over the activities a player had actually used before this update.
 globalThis.SomangPace=(()=>{
  'use strict';
- const at={work:2,build:3,folk:4,album:5,thread:5,market:6,garden:8,classic:10,
+ const at={work:2,play:2,build:3,folk:4,album:5,thread:5,market:6,garden:8,classic:10,
    friends:12,fair:12,moon:16,plans:20,flight:24,drum:30,concert:40};
  function init(S,returning){
    if(Array.isArray(S.opened))return;
