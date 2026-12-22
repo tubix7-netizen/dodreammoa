@@ -1,6 +1,6 @@
-// Recorded instruments for the village: a marimba and glockenspiel scale,
-// drums, harp and celesta flourishes, and a few tunes for each scene that
-// take turns. Files are decoded once after the first tap. Anything not
+// Recorded sound for the village: a marimba and glockenspiel scale, drums,
+// harp and celesta flourishes, real knocks, digging, water and coins, and a
+// few tunes for each scene that take turns. Files are decoded once after the first tap. Anything not
 // decoded yet is skipped rather than delayed, so a sound never arrives late.
 (() => {
   'use strict';
@@ -17,14 +17,19 @@
   // the sound effects switch, so the town is never silent with music off.
   const AIR = ['amb/air', 36], AIR_LEVEL = .55;
   const TONES = [55,60,62,64,67,69,71,72,74,76,79,81,83,84,86,88,91,93,96];
-  const CLIPS = ['pop1','pop2','pop3','sparkle','paper','page','swish','cards','tap','swap','invalid','sale',
+  const CLIPS = ['pop1','pop2','pop3','pop4','sparkle','paper','page','swish','cards','tap','swap','invalid','sale',
     'chirp','hello','stepl','stepr','jump','land','glide','settle','splash','ignite','beat1','beat2','beat3',
     'roll','curtain','duethit','duetbig','power','buddy','title','finish','win','lose','build',
+    'gift','draw','twinkle','sprout','water','brush','mallet','clock',
+    'knock1','knock2','knock3','stone1','stone2','dig1','dig2','sweep1','sweep2','snip1','snip2',
+    'grass1','grass2','grass3','grass4',
     ...TONES.map(n => 't' + n)];
   const MUSIC_LEVEL = .5;
 
   let ctx, effects, musicBus, sfxOn = true, musicOn = false, lastPop = -1, lastCollect = -1;
-  let want = 'town', song = null, air = null, warming = false, stride = 0;
+  // Sounds that repeat have several takes; the same one never plays twice running.
+  const TAKES = {pop: 4, grass: 4, knock: 3, stone: 2, dig: 2, sweep: 2, snip: 2}, last = {};
+  let want = 'town', song = null, air = null, warming = false;
   const sounds = new Map(), loading = new Map();
   const visible = () => !globalThis.document?.hidden;
 
@@ -43,7 +48,7 @@
   function fetchSound(path, trim) {
     if (sounds.has(path)) return Promise.resolve(sounds.get(path));
     if (loading.has(path)) return loading.get(path);
-    const job = fetch(BASE + path + '.mp3').then(r => {
+    const job = fetch(BASE + path + '.mp3' + (path.startsWith('sfx/') ? '?r=2' : '')).then(r => {
       if (!r.ok) throw new Error(r.status);
       return r.arrayBuffer();
     }).then(decode).then(buffer => {
@@ -58,7 +63,7 @@
   function warm() {
     if (warming || !ctx) return;
     warming = true;
-    const queue = ['tap','pop1','pop2','pop3','swap','invalid', ...TONES.map(n => 't' + n), ...CLIPS]
+    const queue = ['tap','pop1','pop2','pop3','pop4','swap','invalid', ...TONES.map(n => 't' + n), ...CLIPS]
       .filter((n, i, all) => all.indexOf(n) === i);
     let active = 0;
     const pump = () => {
@@ -81,6 +86,13 @@
     amp.connect(effects);
     source.onended = () => amp.disconnect();
     source.start(ctx.currentTime + .004 + delay, entry.lead);
+  }
+  function take(name) {
+    const count = TAKES[name];
+    let i = 1 + Math.floor(Math.random() * count);
+    if (i === last[name]) i = i % count + 1;
+    last[name] = i;
+    return name + i;
   }
   // Nearest recorded pitch, nudged by at most a semitone and a half.
   function tone(pitch, delay = 0, gain = .5) {
@@ -234,7 +246,7 @@
           tone(n, .01, .34);
           break;
         }
-        clip('pop' + (1 + Math.floor(Math.random() * 3)), 0, .5, .96 + level * .035);
+        clip(take('pop'), 0, .62, .94 + level * .045);
         tone(n, .012, .46);
         if (level >= 2) tone(POP_SCALE[level + 2], .074, .2);
         if (level >= 4) clip('sparkle', .03, .14 + level * .02);
@@ -258,7 +270,7 @@
       case 'beat': clip(depth >= 3 ? 'beat3' : depth === 2 ? 'beat2' : 'beat1', 0, depth >= 3 ? .8 : .85); break;
       case 'step': clip(depth === 2 ? 'stepr' : 'stepl', 0, .8); break;
       // Dream's footfalls in the village: soft, alternating, a little uneven.
-      case 'stride': clip(stride++ % 2 ? 'stepr' : 'stepl', 0, .42, .94 + Math.random() * .12); break;
+      case 'stride': clip(take('grass'), 0, .5, .94 + Math.random() * .12); break;
       case 'mail': {
         const index = Math.max(0, Math.min(8, Math.floor(depth) - 1));
         const pitch = [64,67,69,72,74,76,79,81,84][index];
@@ -311,6 +323,16 @@
         clip('sparkle', .02, .35);
         break;
       }
+      // Chores around the village: one stroke each, a little uneven.
+      case 'knock': case 'stone': case 'dig': case 'sweep': case 'snip':
+        clip(take(name), 0, .8, .95 + Math.random() * .1); break;
+      case 'water': clip('water', 0, .7); break;
+      case 'sprout': clip('sprout', 0, .8); break;
+      // The puzzle's tools and presents.
+      case 'gift': case 'draw': case 'brush': case 'mallet': clip(name, 0, .82); break;
+      case 'clock': case 'twinkle': clip(name, 0, .75); break;
+      case 'bolt': clip('swish', 0, .8, .8); clip('ignite', .02, .42, 1.12); break;
+      case 'pull': clip('swish', 0, .7, .66); tone(67, .03, .2); tone(74, .1, .2); break;
       case 'title': clip('title', 0, .78); break;
       case 'win': clip('win', 0, .8); break;
       case 'lose': clip('lose', 0, .7); break;

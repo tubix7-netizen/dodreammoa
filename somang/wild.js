@@ -9,11 +9,11 @@ globalThis.HavenWild=(()=>{
  // How much of the land the level alone has woken, from level 1 to 10.
  const SHARE=[0,0,.08,.18,.3,.44,.6,.76,.9,1,1];
  const KINDS={
-   rock:{name:'돌무더기',gain:{stone:4},after:'꽃밭'},
-   stump:{name:'마른 그루터기',gain:{wood:4},after:'꽃나무'},
-   thorn:{name:'가시덤불',gain:{flower:4},after:'꽃덤불'},
-   dust:{name:'갈라진 밭',gain:{wheat:5},after:'밀밭'},
-   cart:{name:'부서진 수레',gain:{fruit:3},coins:5,after:'쉼터'}
+   rock:{name:'돌무더기',sound:'stone',gain:{stone:4},after:'꽃밭'},
+   stump:{name:'마른 그루터기',sound:'knock',gain:{wood:4},after:'꽃나무'},
+   thorn:{name:'가시덤불',sound:'snip',gain:{flower:4},after:'꽃덤불'},
+   dust:{name:'갈라진 밭',sound:'dig',gain:{wheat:5},after:'밀밭'},
+   cart:{name:'부서진 수레',sound:'knock',gain:{fruit:3},coins:5,after:'쉼터'}
  };
  const ORDER=['rock','stump','thorn','dust','rock','thorn','cart','stump','dust'];
  const PRIZES={6:15,12:25,18:40,24:80};
@@ -206,7 +206,7 @@ globalThis.HavenWild=(()=>{
      busy=true;S.res.water-=WATER;
      const hit=n=>{
        el?.classList.remove('hit');if(el)void el.offsetWidth;el?.classList.add('hit');
-       o.hero()?.hop();o.sound(n===2?'build':'tap');
+       o.hero()?.hop();o.sound(k.sound);if(n===2)o.sound('water');
        if(n<2)return setTimeout(()=>hit(n+1),o.calm()?1:300);
        setTimeout(()=>finish(p,k,el),o.calm()?1:260)
      };
@@ -224,7 +224,7 @@ globalThis.HavenWild=(()=>{
      const r=el?.getBoundingClientRect();
      if(r){celebrate(r.left+r.width/2,r.top+r.height/2,prize?110:36);flyGains(k.gain,el)}
      globalThis.VillageFX?.grow?.(p.x,p.y);
-     o.sound(prize?'win':'sale');o.hero()?.say(prize?'아멘!':['초록이다!','꽃이 피었어!','좋아요!'][n%3]);
+     o.sound(prize?'win':'sprout');o.hero()?.say(prize?'아멘!':['초록이다!','꽃이 피었어!','좋아요!'][n%3]);
      el?.remove();
      toast(prize?n+'곳을 가꿨어요! 선물 금화 +'+prize:k.name+' 자리가 '+k.after+'이 됐어요 · 가꾼 자리 '+n+' / '+spots().length,2600);
      // Let the flowers open before the ground is painted again.

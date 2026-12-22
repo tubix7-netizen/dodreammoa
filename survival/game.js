@@ -3402,7 +3402,7 @@ function benchPlace(r){
 function alarm(k){G.alarm={x:k%MW+.5,y:((k/MW)|0)+.5,t:9,nt:0};toast("🔔 딸랑딸랑! 문에 달린 방울이 요란하게 울려요! 무리가 몰려와요","bad");say("방울이…! 빨리 피해야 해")}
 function barrelF(o){return function(){provisionOpen(o)}}
 function nestF(k){return function(){var key=k+"n";if(!cdOk(key))return toast("이 나무는 이미 살펴봤어요");startAct("나무 살피는 중",1.6,function(){FG[key]=G.T+2*DAYMIN;var r=Math.random();if(r<gleanChance(.28+.04*skill("fora"))){var n=1+(Math.random()<.3?1:0);fieldGain("egg",n);toast("🥚 새 둥지에서 새알 "+n+"개를 찾았어요","good")}else if(r<.75){fieldGain("stick",1);toast("🥢 막대기를 얻었어요")}else toast("아무것도 없었어요");addXP("fora",1);sfx("rustle")},{snd:"rustle",si:.4})}}
-function digF(o){return function(){var fast=hasTool("shovel")?2.5:hasTool("axe")||hasTool("hammer")?4.5:7;startAct("땅 파는 중",fast,function(){o.dug=1;sfx("holy");toast("💰 밭에 감추인 보화를 찾았어요! (마 13:44)","good");G.stats.stash=(G.stats.stash||0)+1;openLoot(o)},{nz:4,snd:"chop",si:.7})}}
+function digF(o){return function(){var fast=hasTool("shovel")?2.5:hasTool("axe")||hasTool("hammer")?4.5:7;startAct("땅 파는 중",fast,function(){o.dug=1;sfx("holy");toast("💰 밭에 감추인 보화를 찾았어요! (마 13:44)","good");G.stats.stash=(G.stats.stash||0)+1;openLoot(o)},{nz:4,snd:"dig",si:.8})}}
 function revealStash(src){var c=OB.filter(function(o){return o.t==="stash"&&!o.ruinCache&&!o.rev});if(!c.length)return false;c.sort(function(a,b){return hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y)});var o=c[Math.min(c.length-1,Math.floor(Math.random()*2))];o.rev=1;o.hid=0;toast("🗺️ "+(src||"쪽지")+"에 적힌 곳을 지도에 ✖로 표시했어요","good");return true}
 var DIARY=["셋째 날. 놈들은 소리를 듣고 온다. 맨발로 살금살금 다니니 등 뒤로 지나가도 모르더라.","문에 판자를 대고 못을 박았다. 망치 소리에 놈들이 몰려왔다. 해가 높을 때, 주변이 조용할 때 해야 한다.","놈들은 앞만 본다. 고개를 돌리는 틈을 노려 그림자 뒤로 지나가라.","만나는 아침에만 내린다. 정오가 되면 녹아 버린다. 여섯째 날엔 두 배를 거두어라.","핏빛 달이 뜨는 밤엔 놈들이 갑절로 몰려온다. 그 밤엔 절대 밖에 나가지 마라.","길에서 강도 만난 이를 보거든 지나치지 마라. 기름과 붕대를 늘 챙겨 두어라.","메뚜기 떼가 오면 지붕 아래로 숨어라. 그 소리가 놈들을 부른다.","잠긴 문에 방울이 달린 집이 있다. 문을 따는 순간 온 동네가 깨어난다."];
 function readNote(it,diary){rmInst(it);closePanel();if(diary){var t=DIARY[Math.floor(Math.random()*DIARY.length)];P.fear=Math.max(0,P.fear-8);showCard("📔 남은 자의 일기","“"+t+"”",Math.random()<.6&&revealStash("일기")?"일기 끝에 무언가 숨긴 곳이 적혀 있어요. 지도를 보세요.":"");return}
@@ -5363,19 +5363,19 @@ try{var oo=JSON.parse(localStorage.getItem(OKEY));if(oo)for(var q0 in oo)OPT[q0]
 function saveOpt(){foleyMaster();try{localStorage.setItem(OKEY,JSON.stringify(OPT))}catch(e){}}
 /* Recorded and modelled sound (see sound-lab/). The files decode after the
    first tap. A cue whose file is still loading is skipped, never delayed. */
-var SV_SFX={swing:2,rustle:3,harp:6,cricket:2,bird:2},SV_FOLEY={stone:3,wood:3,sand:3,soil:3,leaves:3,rain:3,shards:3,boot:3,drag:2,tread:2,drip:3,bird:4,insect:2,crow:3,creak:2,owl:2};
+var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,bird:4,insect:2,crow:3,creak:2,owl:2};
 var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
 var SVA={buf:Object.create(null),wait:Object.create(null),busy:0,warm:false,last:Object.create(null)};
 function svList(){
   var out=[],k,i;
-  "tap nope pick rustle swing hit crit hurt crack bang door gate shove lunge grab moan poof block bow sling flyby drawbow bowlock eat drink heal craft equip page splash fire chop nail holy lvl horn hum sleep wake dawn night sting step thunder rumble scream drum crash howl bell heart cricket bird bleat rubble scratch gust shutter distantCall glass boom harp".split(" ").forEach(function(n){
+  "tap nope tock pick rustle swing hit crit hurt crack bang door gate shove lunge grab poof block bow sling flyby drawbow bowlock eat drink heal craft equip page splash fire chop dig rock arrow nail holy lvl horn hum sleep wake dawn night sting step thunder rumble scream drum crash howl bell heart cricket bird bleat rubble scratch gust shutter distantCall glass boom harp".split(" ").forEach(function(n){
     if(SV_SFX[n])for(i=1;i<=SV_SFX[n];i++)out.push("sfx/"+n+i);else out.push("sfx/"+n)
   });
   for(k in SV_FOLEY)for(i=1;i<=SV_FOLEY[k];i++)out.push("foley/"+k+i);
-  "patrol palm brace weight edge open gate close rap bash splinter glass jar tools cloth paper chest hush breath embers water pebbles toll".split(" ").forEach(function(n){out.push("foley/"+n)});
+  "patrol palm brace weight edge open gate close rap splinter glass jar tools cloth paper chest hush water pebbles toll".split(" ").forEach(function(n){out.push("foley/"+n)});
   return out
 }
-function svURL(p){var d=window.SV_AUDIO;return d&&d[p]||"survival/audio/"+p+".mp3"}
+function svURL(p){var d=window.SV_AUDIO;return d&&d[p]||"survival/audio/"+p+".mp3"+(/^(sfx|foley)/.test(p)?"?r=2":"")}
 function svLoad(p){
   if(SVA.buf[p])return Promise.resolve(SVA.buf[p]);
   if(SVA.wait[p])return SVA.wait[p];
@@ -5448,7 +5448,7 @@ function au(){if(!OPT.snd)return null;if(!AC){try{var C=window.AudioContext||win
 var SFXT={};
 var SFX_ALIAS={gulp:"drink"};
 var SFX_GAIN={pick:.6,rustle:.5,holy:.7,horn:.6,drink:.5,craft:.6,heal:.5,lvl:.5,eat:.6,page:.45,night:.4,dawn:.5,sleep:.6,wake:.6,bell:.5,moan:.6,scream:.4,howl:.45,drum:.7,crash:.8,
-  sting:.45,bleat:.5,heart:.9,cricket:.6,bird:.45,nope:.6,equip:.5,swing:.6,hurt:.9,block:.9,fire:.5,nail:.8,splash:.7,tock:.4,sling:.7,bowlock:.5,flyby:.6,drawbow:.6,bow:.6,harp:.55,hum:.4,
+  sting:.45,bleat:.5,heart:.9,cricket:.6,bird:.45,nope:.6,equip:.5,swing:.6,hurt:.9,block:.9,fire:.5,nail:.8,splash:.7,tock:.5,dig:.7,rock:.8,arrow:.8,sling:.7,bowlock:.5,flyby:.6,drawbow:.6,bow:.6,harp:.55,hum:.4,
   poof:.7,shove:.8,lunge:.8,grab:.8,step:.8,rumble:.9,glass:.6,door:.8,gate:.8,scratch:.6,gust:.5,shutter:.6,rubble:.8};
 function sfx(k,vol){if(!OPT.snd)return;var now=performance.now();if(SFXT[k]&&now-SFXT[k]<50)return;SFXT[k]=now;vol=vol===undefined?1:vol;
   if(k==="distantCall")return heardAtWell(vol);
@@ -5457,6 +5457,8 @@ function sfx(k,vol){if(!OPT.snd)return;var now=performance.now();if(SFXT[k]&&now
   svPlay(svTake("sfx",k,SV_SFX[k]),gain,outN(a))}
 function windOn(){var a=au();if(!a||WIND)return;try{WIND=svLoop("amb/wind",foleyScene().air,.035*4.7,.8)}catch(e){}}
 function windOff(){if(WIND){WIND.stop(.2);WIND=null}}
+/* A cock crows across the fields as the dawn cue fades. */
+function cockCrow(){if(G&&!G.over&&!foleyPaused()&&!inCave()&&au())svPlay(svTake("foley","rooster",SV_FOLEY.rooster),.34,MG)}
 function outN(a){if(!PANV||!a.createStereoPanner)return MG;try{var p=a.createStereoPanner();p.pan.value=clamp(PANV,-1,1);p.connect(MG);return p}catch(e){return MG}}
 function sfxAt(k,x,y,vol){
   if(!P)return sfx(k,vol);
@@ -8413,7 +8415,7 @@ function onHour(h,d){
     if(!G.ev.drought&&d>=(G.mode==="d7"?4:6)){G.ev.drought=1;var wl=droughtOrder();
     wl.slice(0,Math.max(1,wl.length-2)).forEach(function(o){o.dry=1});setTimeout(function(){toast("🏜️ 가뭄이 들어 우물 몇 곳이 말랐어요… 강이나 빗물통(만들기)을 찾아요","bad")},4500)}
     if(d>=2&&Math.random()<.35){G.wplan={h:Math.random()<.5?11:17,k:"rain"};setTimeout(function(){toast("🌥️ 아침 하늘이 붉고 흐려요… 오늘은 궂은 날씨가 오겠어요 (마 16:3)")},6000)}
-    var n=dawnFade();sfx("dawn");GI=GI.filter(function(g){return g.it.id!=="manna"});
+    var n=dawnFade();sfx("dawn");setTimeout(cockCrow,2600);GI=GI.filter(function(g){return g.it.id!=="manna"});
     if(d%7===0)toast("🕯️ "+d+"일째 · 오늘은 안식일 — 만나가 내리지 않아요. 어제 거둔 만나는 괜찮아요","good");
     else{var cnt2=scarcity()?(scarcity()===2?2:4)*(d%7===6?2:1):d%7===6?30:16,sp=d*DAYMIN+360+(d%7===6?DAYMIN:0);for(var i=0;i<cnt2;i++){var p=outdoorSpot(scarcity()?(i===0?18:38):i<cnt2*.6?14:30,i<cnt2*.6?P.x:47.5,i<cnt2*.6?P.y:47.5);if(p)GI.push({x:p[0],y:p[1],it:{id:"manna",n:scarcity()?1:1+(Math.random()<.3?1:0),sp:sp}})}
       toast("☀️ "+d+"일째 아침 · 땅에 만나가 내렸어요 (출 16:14)"+(d%7===6?" · 오늘은 두 배!":""),"good")}
@@ -11139,7 +11141,7 @@ function lureSound(f,delayed){
   lurePulse={start:G.T,until:G.T+1.72*GMS,responders:[],owner:G,x:f.x,y:f.y,delayed:delayed};
   stealthStone(f.x,f.y,delayed);
   if(delayed)foleyPlay("pebbles",f.x,f.y,1.2,1,"pebbles",.2);
-  else{sfxAt("tock",f.x,f.y,1.8);sfxAt("block",f.x,f.y,.7)}
+  else sfxAt("rock",f.x,f.y,1.8);
   FX.push({k:"ring",x:f.x,y:f.y,t:0,max:.72,c:delayed?"133,242,211":"255,204,126",r:delayed?3.8:3.2})
 }
 function pouchTick(dt){
@@ -15979,9 +15981,9 @@ function roomAmbience(){
     if(!OPT.snd||document.hidden)return roomQuiet();
     if(a.state==="running"){
       var roll=Math.random();
-      if(roll<.4)svPlay("sfx/gust",.42,MG);
+      if(roll<.4)svPlay(svTake("sfx","gust",SV_SFX.gust),.42,MG);
       else if(roll<.88){svPlay("sfx/shutter",.5,MG);if(Math.random()<.5)svPlay("sfx/shutter",.3,MG,a.currentTime+.38+Math.random()*.4,.94)}
-      else svPlay("sfx/thunder",.22,MG)
+      else svPlay(svTake("sfx","thunder",SV_SFX.thunder),.22,MG)
     }
     r.timer=setTimeout(shutter,7000+Math.random()*11000)
   }
@@ -22823,7 +22825,9 @@ function foleySearch(a){
   foleyPlay(mat,o.x+.5,o.y+.5,a.quiet?.38:.97,a.quiet?.91:1.07,"search",.155)
 }
 function foleyFoeVoice(x,y,gain){
-  foleyPlay("breath",x,y,gain,nightK()>.52?.88:1,"voice",.7)
+  // Far off it is a long moan over the fields; close by, a breath.
+  var far=P&&hyp(x-P.x,y-P.y)>6.5;
+  foleyPlay(far?"moan":"breath",x,y,far?gain*1.3:gain,nightK()>.52?.88:1,"voice",far?2.2:.7)
 }
 function foleyAround(){
   if(!AC||AC.state!=="running"||foleyPaused()||!P)return;
@@ -23724,7 +23728,7 @@ function volleyStep(f,dt){
     var travel=Math.max(0,stop-.002);
     f.x+=travel*dx;f.y+=travel*dy;
     if(!f.roman)dropAmmo(f,f.x,f.y,.85);
-    sfxAt("tock",f.x,f.y,.7);noise(f.x,f.y,4,f.roman&&f.roman.id);
+    sfxAt(f.am==="stone"?"rock":"arrow",f.x,f.y,.8);noise(f.x,f.y,4,f.roman&&f.roman.id);
     if(VIS[I(f.x|0,f.y|0)]===VST||hyp(P.x-f.x,P.y-f.y)<2){
       FX.push({k:"shaft",x:f.x,y:f.y,t:0,max:f.am==="stone"?.21:.64,am:f.am,dx:dx,dy:dy})
     }

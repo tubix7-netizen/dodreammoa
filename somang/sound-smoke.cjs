@@ -35,7 +35,7 @@ global.clearInterval=global.clearTimeout=id=>timers.delete(id);
 global.AudioContext=FakeContext;
 global.document={hidden:false,addEventListener(){}};
 global.fetch=url=>{
-  const name=url.replace(/^audio\//,'').replace(/\.mp3$/,'');
+  const name=url.replace(/^audio\//,'').replace(/\.mp3(\?.*)?$/,'');
   fetched.push(name);
   return Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({name})});
 };
@@ -98,16 +98,36 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   assert.equal(airs().length,airOn);
   assert(music().length>songs);
 
-  // Village steps alternate feet, softly.
+  // Village steps change take every time.
   Sounds.settings(true,true);
   await advance(1);
   const before=starts.length;
   Sounds.play('stride');Sounds.play('stride');Sounds.play('stride');
   const steps=starts.slice(before).map(s=>s.name);
-  assert.deepEqual(steps,['sfx/stepl','sfx/stepr','sfx/stepl']);
+  assert.equal(steps.length,3);
+  steps.forEach((s,i)=>assert(/^sfx\/grass[1-4]$/.test(s)&&s!==steps[i-1]));
+
+  // Every sound the village asks for exists, plays, and has its file.
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname,'wild.js'),'utf8'));
+  const asked=new Set(Object.values(HavenWild.KINDS).map(k=>k.sound));
+  for(const f of ['haven.js','haven-work.js','haven-hero.js','wild.js']){
+    const code=fs.readFileSync(path.join(__dirname,f),'utf8');
+    // Take each call's first argument; a compared value is not a sound.
+    for(const call of code.matchAll(/\bsound(?:\?\.)?\(((?:[^(),]|\([^()]*\))*)[,)]/g))
+      for(const [,name] of call[1].replace(/[=!]==?'[^']*'/g,'').matchAll(/'([a-z]+)'/g))asked.add(name);
+    const tools=code.match(/TOOL_SOUND=\{([^}]+)\}/);
+    if(tools)for(const [,name] of tools[1].matchAll(/:'([a-z]+)'/g))asked.add(name);
+  }
+  assert(asked.size>=30,[...asked].join(' '));
+  for(const name of asked){
+    await advance(.3);
+    const at=starts.length;Sounds.play(name,1);
+    assert(starts.length>at,name+' is silent');
+  }
+  for(const name of fetched)assert(fs.existsSync(path.join(__dirname,'audio',name+'.mp3')),name+' has no file');
 
   // Only the playing tune and the next one are fetched ahead.
   assert(!fetched.includes('music/town-night'));
-  console.log('Town and puzzle playlists on the loop grid, village air, effects switch and alternating steps passed.');
+  console.log('Town and puzzle playlists on the loop grid, village air, effects switch, changing steps and every asked-for sound passed.');
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

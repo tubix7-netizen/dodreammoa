@@ -268,6 +268,7 @@
    bomb:'폭죽 상자',shuffle:'바람개비',brush:'무지개 붓',clock:'모래시계',wand:'별지팡이'};
  // These work on the whole round, not on a cell: press twice, or tap the board.
  const instant={shuffle:true,clock:true};
+ const TOOL_SOUND={hammer:'mallet',cross:'bolt',magnet:'pull',shuffle:'shuffle'};
  const CLOCK=3;
  const toolTip={hammer:'한 칸을 콕 찍어 터뜨려요.',pin:'일반 조각에 나비를 붙여요. 옆 조각과 바꾸면 목표로 날아가요!',
    cross:'한 칸을 눌러 가로와 세로를 비워요.',magnet:'재료를 찍으면 같은 색이 모두 터져요. 무지개는 제외해요.',
@@ -607,12 +608,12 @@
    busy=true;clearHint();
    kit.charge-=prices[kind];drawKit();moveTotal=0;
    if(kind==='clock'){
-     moves+=CLOCK;showMoves();opts.sound('make');announce('손길 +'+CLOCK+'!',3);
+     moves+=CLOCK;showMoves();opts.sound('clock');announce('손길 +'+CLOCK+'!',3);
      await wait(260);
      if(token!==run)return;
    }else if(placed){
      board=board.map((v,j)=>j===i?{...v,p:placed}:v);
-     layout(board);popPiece(board[i].id,POWER[placed]);opts.sound('make');
+     layout(board);popPiece(board[i].id,POWER[placed]);opts.sound('twinkle');
      await wait(200);
      if(token!==run)return;
    }else{
@@ -630,12 +631,13 @@
      }
      if(kind==='brush'&&!calm.matches){
        // Show the paint before it bursts.
-       layout(res.swapped,board,120);
+       opts.sound('brush');layout(res.swapped,board,120);
        Puzzle.brushCells(i).forEach((j,k)=>anim($('w'+res.swapped[j].id)?.firstChild,[{transform:'scale(1)'},{transform:'scale(1.25) rotate(8deg)',filter:'brightness(1.6)',offset:.5},{transform:'scale(1)'}],230,'ease-out',k*22));
        await wait(260);
        if(token!==run)return;
      }
-     const depth=await cascade(res,token,instant[kind]?-1:i);
+     if(TOOL_SOUND[kind])opts.sound(TOOL_SOUND[kind]);
+      const depth=await cascade(res,token,instant[kind]?-1:i);
      if(token!==run)return;
      board=res.board;
      if(kind!=='shuffle')praise(depth,false);
@@ -685,7 +687,7 @@
      plus(r.left+r.width/2,r.top,'선물! '+text,'#e8447a','dbl');
      opts.celebrate(r.left+r.width/2,r.top+r.height/2,46);
    }
-   at?.remove();opts.sound('cheer',2);
+   at?.remove();opts.sound('gift');
  }
  function clearGift(){gift=-1;giftWait=2;$('giftMark')?.remove()}
  function updateTask(res){

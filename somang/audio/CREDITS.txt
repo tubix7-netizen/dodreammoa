@@ -11,5 +11,26 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   village air (sound-lab/somang_air.py):
   "sfx_amb_forest_spring_afternoon-01.wav" by bajko (385280),
   "Domestic Dove Coo" by haulaway (735366).
+- Everyday sounds from Freesound, all CC0 1.0 (public domain), cut and
+  processed in sound-lab/recorded.py:
+  "normal paint strokes_1-2.aif" by acrober (86113); "Straw Broom Sweeping
+  Gentle.wav" by esperri (118975); "Book Turn Page 2.wav" by esperri
+  (119127); "Pop sound" by deraj (202230); "Unwrapping 2.wav" by vladikhuk
+  (331440); "coins - in cloth 05.wav" by Anthousai (336579); "Dig wet
+  sand-04.wav" by RUncELL (349459); "Dig wet sand-05.wav" by RUncELL
+  (349460); "Stone dropping" by alegemaate (364711); "Rock Tumble 2.wav" by
+  _stubb (389618); "Natural Metal Coin Sound 5.wav" by The-Sacha-Rush
+  (400116); "Shuffle cards" by Breviceps (447918);
+  "Footsteps_Leaves_Stereo.wav" by Nox_Sound (496420); "Hiking Boot
+  Footsteps on Grass" by Fission9 (521587); "Watering with a Watering
+  Can.mp3" by Bricklover (532890); "Sparrows01.wav" by Kimskell (628949);
+  "Crystal Twinkle" by LaurenPonder (639429); "Wooden Blocks" by
+  NearTheAtmoshphere (676457); "Woodblock-soft.wav" by hollandm (692828);
+  "Hammer on Wood" by L.i.Z.e.L.l.E_+ (707864); "Single Medium-Length Wind-
+  up" by horraceradishh (734580); "Ashboy34 - Temple block - Lunarlander
+  1969" by Sadiquecat (742279); "pop out, bubble, soft bursting" by
+  chaferwitt (776443); "Squeaky Toy 7" by qubodup (861825); "Break off wood
+  stick 4" by CAT-FOX_ALEX (875588); "Cork Pop" by Qvantor (882264);
+  "Cartoon Plop" by Qvantor (882265).
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

@@ -27,7 +27,7 @@ class FakeContext{
   }
 }
 const fetch=url=>{
-  const name=url.replace(/^survival\/audio\//,"").replace(/\.mp3$/,"");
+  const name=url.replace(/^survival\/audio\//,"").replace(/\.mp3(\?.*)?$/,"");
   return Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({name})})
 };
 const els={svstl:{dataset:{}},svStill:{textContent:""},svtoast:{childElementCount:0}};

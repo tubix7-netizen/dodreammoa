@@ -965,7 +965,7 @@
      case 'toolStart':if(packing){const w=packing;goWork(w.res,w.challenge,w.stage,true)}break;
      case 'toolDraw':{
        const key=HavenToolbox.draw(S);if(!key)break;
-       save();sound('win');toolSheet(key);celebrate(innerWidth/2,innerHeight*.3,140);render();break
+       save();sound('draw');toolSheet(key);celebrate(innerWidth/2,innerHeight*.3,140);render();break
      }
      case 'grow':packing=null;upgradesSheet();break;
      case 'growBuy':{

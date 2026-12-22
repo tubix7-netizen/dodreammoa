@@ -15,5 +15,54 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   jackals: "Jackals howling in the mountains" by Babadeda (737879);
   crickets: "Crickets At Night - Raw sound" by Defelozedd94 (522299);
   sparrows: "Sparrows01.wav", "Sparrows02.wav" by Kimskell (628949, 628951).
+- Everyday sounds from Freesound, all CC0 1.0 (public domain), cut and
+  processed in sound-lab/recorded.py:
+  "wood breaking.aiff" by SoundCollectah (109359); "Book Turn Page 2.wav" by
+  esperri (119127); "Wooden door open-close" by Ryding (125958); "Zombie
+  Roar 8" by ArriGD (144002); "Wind Gust" by crashoverride6 (146932); "sheep
+  2.mp3" by esperar (171151); "sheep 1" by esperar (171152); "Scroll.wav" by
+  justeluis (185051); "SZ_Zombies_06.wav" by PaulMorek (196722); "Arrow
+  Impact" by Twisted_Euphoria (205938); "Eating a Toastie.wav" by squashy555
+  (235905); "Match Strike 02.wav" by squareal (237391); "Scratch in
+  cardboard or wood (aiff)" by kd_jack (271318); "body_hit.wav" by
+  insanity54 (276600); "Blocking Arm With Hand" by mmasonghi (321810);
+  "Clothes Rustling 1" by WasabiWielder (334219); "Dig wet sand-04.wav" by
+  RUncELL (349459); "Dig wet sand-05.wav" by RUncELL (349460);
+  "Footsteps_6_Dirt_shoe.wav" by monte32 (353799); "Stone dropping" by
+  alegemaate (364711); "swing.mp3" by GaussTheWizard (367182); "Bow Release
+  (Bow and Arrow) 3" by Ali_6868 (384918); "Rock Tumble 2.wav" by _stubb
+  (389618); "Splash" by swordofkings128 (398032); "punch2.wav" by deoking
+  (411693); "male_hurt9.ogg" by micahlg (413186); "Graham Cracker Steps" by
+  newagesoup (414310); "Monster scream 4" by giddster (416053); "Rocks
+  Falling.wav" by MTJohnson (426318); "Rooster Crow 1" by BenjaminNelan
+  (435508); "door wood old with inlaid glass close hard rattle" by kyles
+  (455758); "Rooster Call" by Sheyvan (476040);
+  "Footsteps_Leaves_Stereo.wav" by Nox_Sound (496420); "Leather Stress 1
+  (Short)" by Crinkem (501015); "Chop.ogg" by egomassive (536736);
+  "Footsteps_Wood_Walk_Mono.wav" by Nox_Sound (543685);
+  "Voice_AdultMale_PainGrunts_09.wav" by MrFossy (547209); "FXSaSc FOL
+  Workshop Search Rummage Tool Box Tools" by Profispiesser (550921); "Knock
+  on Door/Wood | Knocking 3 Times on Wood.mp3" by sukondi (553297); "bonfire
+  flames sizzling" by florianreichelt (563764); "Bricks/Stones/Rocks/Gravel
+  Falling" by iwanPlays (567249); "Inventory Close" by Fission9 (568991);
+  "Inventory Open" by Fission9 (568992); "Wooden Chest Open.wav" by
+  The_Frisbee_of_Peace (573654); "Planks Dropped.wav" by EugeneEverett
+  (596484); "walking in beach sand.wav" by 21100495 (655366);
+  "Short_Thunder_Deep.wav" by SholeColtis (683420); "hard door banging" by
+  perrybassin (686796); "Woodblock-soft.wav" by hollandm (692828); "Hammer
+  on Wood" by L.i.Z.e.L.l.E_+ (707864); "Whoosh 03" by velcronator (733890);
+  "WindGust" by phuonglamb (738085); "Ashboy34 - Temple block - Lunarlander
+  1969" by Sadiquecat (742279); "Zombie Groan 0" by OwNathan (754438);
+  "Ceramic Lid" by FishPlinko (756421); "Creaking Old Door [Open & Close]"
+  by flumpytripod (764798); "Flint and steel fire starter" by
+  Christian.Combrinck (764961); "Gulp - Gulp" by yuliana_yurukova (772532);
+  "walking on stone" by HyperFoley (792077); "Breaking pot short" by
+  anna_bliss (810043); "Footsteps w Clothes Loop" by qubodup (816018);
+  "Closeup Thunder Strike 01" by loganzsound (840628); "SmallSplashes" by
+  Huglex (845904); "chopping wood_medium [459]" by ElSchorscho (847818);
+  "nailing.wav" by Mihacappy (850175); "EarlyFiles-TSR-Iron Latch 1" by CAT-
+  FOX_ALEX (853482); "Break off wood stick 4" by CAT-FOX_ALEX (875588);
+  "Swish Swipe Short" by Qvantor (877976); "Zombie Moan" by lad..45_
+  (880223); "ceramic-cup_91" by Patitodilluvio_ (880486).
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.
