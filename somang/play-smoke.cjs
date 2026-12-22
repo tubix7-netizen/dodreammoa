@@ -33,36 +33,37 @@ assert(nights[9]>nights[0]);
 // Standing still is not a way to win.
 {const m=Snow.model(8,P.dice(781));for(let t=0;t<400&&!m.done;t+=1/30){m.step(1/30,{x:0,y:0});m.events.length=0}assert(m.done&&!m.done.won,'an unfed fire goes out')}
 
-// 성문을 지켜라: quick and slow hands hold the gate on every stage and the
-// fire grows on the way; standing still does not hold it.
-function guard(level,steer,pace=.3,dt=1/30){
-  const m=Guard.model(level);let to=0,think=0;const seen={one:0,evolve:0,crowd:0,door:0,box:0,arch:0,hoop:0};
-  while(!m.done&&m.t<120){
+// 성문을 지켜라: a game of luck. Every battle is dealt anew, so what is asked is
+// how often it is held, how often the attack changes and how rare ×99 is.
+function guard(level,seed,steer=Guard.pilot,pace=.35,dt=1/30){
+  const m=Guard.model(level,seed);let to=0,think=0,lv=0;const seen={arms:[],waves:[],ones:0,boxes:0,luck:0,great:0};
+  while(!m.done&&m.t<130){
     if((think-=dt)<=0){think=pace;to=steer(m)}
-    m.step(dt,to);assert(Number.isSafeInteger(m.n)&&m.n>=1&&Math.abs(m.x)<=1&&m.gate>=0&&m.gate<=Guard.GATE,'guard '+level);
-    assert(m.shots.length<400,'shots do not pile up');seen.crowd=Math.max(seen.crowd,m.foes.length);
+    m.step(dt,to);assert(Number.isSafeInteger(m.n)&&m.n>=1&&Math.abs(m.x)<=1&&m.gate>=0&&m.gate<=Guard.GATE,'guard '+level+' '+seed);
+    assert(m.shots.length<400&&m.foes.length<260,'nothing piles up');
     for(const e of m.events){
-      if(e.k==='one')seen.one++;if(e.k==='crate')seen.box++;if(e.k==='pass')seen.arch++;if(e.k==='hoop')seen.hoop++;
-      if(e.k==='evolve')assert.equal(e.tier,++seen.evolve,'the fire grows one step at a time');if(e.k==='gate'&&e.o.big&&e.o.op==='×')seen.door=e.o.v
+      if(e.k==='arm'){assert(Guard.ARMS[e.arm]);seen.arms.push(e.arm)}if(e.k==='wave')seen.waves.push(e.kind);if(e.k==='one')seen.ones++;if(e.k==='crate')seen.boxes++;
+      if(e.k==='evolve')assert.equal(e.lv,++lv,'the attack grows one step at a time');if(e.k==='sign')seen.great=e.m;if((e.k==='gate'||e.k==='crate')&&e.o.was)seen.luck++
     }
     m.events.length=0
   }
-  return {m,...seen}
+  assert(m.done,'guard '+level+' '+seed+' comes to an end');return {m,won:m.done.won,...seen}
 }
-let held=0,hoops=0;const doors=new Set();
-for(let l=1;l<=P.GAMES.road.last;l++){
-  const {m,one,evolve,crowd,door,box,arch,hoop}=guard(l,Guard.pilot);
-  assert(m.done?.won,'guard '+l+' can be held');assert.equal(m.done.stars,3,'guard '+l+' gate '+m.gate);assert(m.t>25&&m.t<85,'guard '+l+' '+Math.round(m.t)+'s');
-  assert.equal(door,Guard.top(l),'guard '+l+' takes the great door');doors.add(door);
-  assert(one>=10&&crowd>=150,'guard '+l+': '+one+' numbers, '+crowd+' at once');assert.equal(evolve,4,'the fire is fully grown on stage '+l);
-  assert(box>=1&&arch>20,'guard '+l+': '+box+' boxes, '+arch+' shots through an arch');hoops+=hoop;
-  assert(guard(l,Guard.pilot,.6,1/60).m.done?.won,'guard '+l+' can be held by a slow hand');
-  for(const x of[-.5,0,.5])if(guard(l,()=>x).m.done?.won)held++;
+{
+  const runs=[];for(let l=1;l<=P.GAMES.road.last;l++)for(const s of[l,l+500])runs.push({l,...guard(l,s)});
+  const part=(list,f)=>list.filter(f).length/list.length,mean=f=>runs.reduce((a,r)=>a+f(r),0)/runs.length;
+  assert(part(runs.filter(r=>r.l<9),r=>r.won)>=.9,'the first stages are kind');assert(part(runs,r=>r.won)>=.78,'most battles can be held: '+part(runs,r=>r.won));
+  assert(part(runs.filter(r=>r.l>28),r=>r.won)>=.5,'and so can the late ones');assert(runs.every(r=>r.m.t>18&&r.m.t<100));
+  assert(mean(r=>r.arms.length)>=5,'the attack changes often: '+mean(r=>r.arms.length));assert.equal(new Set(runs.flatMap(r=>r.arms)).size,Object.keys(Guard.ARMS).length-1,'every attack is found in some box');
+  const great=part(runs,r=>r.great);assert(great>.05&&great<.42,'the great door is rare: '+great);assert(mean(r=>r.luck)>1,'something is left to luck in every battle');
+  assert(new Set(runs.flatMap(r=>r.waves)).size>=16,'many kinds of waves');assert(new Set(runs.filter(r=>r.l>6).map(r=>r.waves.join())).size>60,'no two battles alike');
+  let idle=0;for(let l=2;l<=40;l+=2)if(guard(l,l,()=>[-.5,0,.5][l/2%3]).won)idle++;assert(idle<=7,'standing still seldom holds the gate: '+idle);
+  // The same deal is the same battle; another deal is another one.
+  assert.deepEqual(guard(9,3).waves,guard(9,3).waves);assert.notDeepEqual(guard(9,3).waves,guard(9,4).waves);
 }
-assert(hoops>10);assert.equal(held,0,'nobody holds the gate by standing still');assert(doors.has(99));
-// The same stage is the same battle, and its plan is not used up by playing.
-assert.deepEqual(plain(Guard.model(9).script),plain(Guard.model(9).script));
 assert.equal(Guard.after(7,'×',99),693);assert.equal(Guard.after(3,'+',-9),1);assert.equal(Guard.after(9,'÷',2),5);
+// A wheel door slows down on its way and shows one of its own faces.
+{const o={list:[{v:1},{v:2},{v:3}],ph:1.4,z:9};let last=null,near=0,far=0;for(;o.z>0;o.z-=.02){const f=Guard.face(o);assert(o.list.includes(f));if(last&&f!==last)o.z>5?far++:near++;last=f}assert(far>near*1.5);assert.equal(Guard.face({...o,z:0}).v,2)}
 
 // 용기 숫자탑: solvable every time, but not by any order at all.
 let stuck=0;

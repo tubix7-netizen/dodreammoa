@@ -8,7 +8,7 @@ globalThis.HavenPlay=(()=>{
  const KINDS=['snow','road','tower','fair'];
  const GAMES={
    snow:{name:'눈나라 모닥불',line:'장작을 모아 친구를 녹여요',pic:'fire',last:30},
-   road:{name:'성문을 지켜라',line:'숫자를 먹고 군사를 키워요',pic:'delight',last:40},
+   road:{name:'성문을 지켜라',line:'오늘 운은 어떨까? 군사를 키워요',pic:'delight',last:40},
    tower:{name:'용기 숫자탑',line:'나보다 작은 수부터!',pic:'landmark0',last:40},
    fair:{name:'시끌벅적 장날',line:'손님에게 척척 건네요',pic:'shop0',last:30}
  };
