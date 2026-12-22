@@ -96,8 +96,8 @@ function duel(dist=1.3,dt=1/60){
 for(let dt of [.05,1/60,1/120])for(let d of [.8,1.3,1.6,1.83])duel(d,dt);
 reset();let enemy=spawnE('shade',P.x+1.3,P.y,'wander');enemy.fa=0;enemy.hp=30;enemy.up=1;P.sneak=true;attack();ticks(.25);assert(enemy.dead);assert.equal(enemy.hitKind,"sneak");
 reset();enemy=spawnE("shade",P.x+.8,P.y,'chase');enemy.wind=.35;enemy.windMax=.4;enemy.aim=Math.PI;shove();ticks(.25);assert(enemy.fall>0);assert.equal(P.hp,100);
-reset('d7','bow');give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;attack();ticks(.7,.05);assert(enemy.hp<ET.shade.hp);assert.equal(cnt('arrow'),2);ticks(.7);assert.equal(FX.length,0);
-reset("d7","bow");give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;st[I(52,50)]=WALL;attack();ticks(.7,.05);assert.equal(enemy.hp,ET.shade.hp);assert.equal(cnt('arrow'),2);
+reset('d7','bow');give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;enemy.stun=9;attack();assert(!SHOT&&cnt('arrow')===3);ATKH=true;attack();assert(SHOT&&SHOT.foe===enemy&&cnt('arrow')===3);for(let i=0;i<200&&SHOT.p<1;i++)fightTick(.05);ATKH=false;assert(shotUp("key"));ticks(.7,.05);assert(enemy.hp<ET.shade.hp);assert.equal(cnt('arrow'),2);ticks(.7);assert.equal(FX.length,0);
+reset("d7","bow");give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;st[I(52,50)]=WALL;ATKH=true;attack();ticks(.7,.05);assert(SHOT&&!SHOT.foe);ATKH=false;assert(!shotUp("key"));assert.equal(enemy.hp,ET.shade.hp);assert.equal(cnt('arrow'),3);
 reset();st[I(51,50)]=WIN;enemy=spawnE('shade',52.3,50.5,'chase');P.x=50.7;attack();ticks(.22);assert.equal(enemy.hp,ET.shade.hp);
 reset();IN.kx=1;ticks(1);assert(Math.abs(hyp(P.x-50.5,P.y-50.5)-3.12)<1e-3);P.run=true;ticks(1);assert(P.running);assert(P.sta<90);P.sneak=true;P.run=false;ticks(.5);assert(!P.running);
 reset();st[I(51,50)]=WALL;P.x=50.71;P.y=50.87;IN.kx=.8944;IN.ky=.4472;ticks(.65);assert(P.x>51.5);
@@ -1115,10 +1115,14 @@ console.log('all combat checks passed');
       reset('d40',id);fightReset();
       const w=weapon();give(w.ammo,3);
       const last=spawnE('shade',P.x+w.rng-.04,P.y);
-      FOCUS.right=true;FOCUS.hold=1;FOCUS.angle=0;
-      attack();
+      combatPress(true);assert.ok(SHOT&&SHOT.foe===last);
+      // Letting go early puts it back.
+      fightTick(.1);assert.ok(!shotUp('mouse')&&!FX.length&&cnt(w.ammo)===3);
+      combatPress(true);let left=0;while(SHOT.p<1&&left<4){fightTick(1/60);left+=1/60}
+      assert.ok(left>.5&&left<1.4,id+' ring '+left);
+      assert.ok(shotUp('mouse'));assert.equal(cnt(w.ammo),2);
       const shot=FX.find(f=>f.k==='pj');
-      assert.ok(shot.precision);assert.equal(shot.vy,0);
+      assert.ok(shot.precision);assert.ok(Math.abs(shot.vy)<1e-9);
       updFX(1);assert.ok(last.hp<ET.shade.hp);
       fightReset()
     }

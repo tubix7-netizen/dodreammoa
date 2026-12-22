@@ -39,7 +39,7 @@ function tests(){
   for(const risk of ['story','normal','hard'])for(const type of ['legion','rider','informer']){
     open(risk);e=spawnE(type,61.6,60.5,'wander');const kills=G.stats.kills;
     for(let i=0;i<9;i++){
-      e.fall=e.faint=0;hitE(e,999,.2,false,'light');
+      e.fall=e.faint=0;hitE(e,999,.2,false,'light',null,null,e.t==='rider'?'arrow':undefined);
       assert(!e.dead&&e.hp>0&&e.faint>5&&EN.includes(e),type+' passes out '+i)
     }
     assert.equal(G.stats.kills,kills);if(type==='rider')assert(e.t==='legion'&&FX.some(f=>f.k==='bolt'));
@@ -59,8 +59,19 @@ function tests(){
   run(9,()=>{P.guardT=9;if(bid[I(e.x|0,e.y|0)]>=0)inside++;if(mate.s!=='wander')called++});
   assert(!inside&&hyp(e.x-65.5,e.y-60.5)<2.6,'waits at the door '+e.x+' '+e.y);assert(called,'calls somebody who can walk in');
   assert.equal(spawnE('rider',60.5,60.5).t,'legion');
-  // A well timed shove throws the rider off.
+  // No blade and no shove reaches the saddle, however well timed.
   open('normal',9);e=face(spawnE('rider',61.7,60.5,'chase'));e.seen=1;e.wind=.2;e.windMax=.62;P.sta=100;P.eq.main=null;shove(e.x,e.y);
+  assert(!(e.fall>0)&&e.t==='rider'&&!(e.wind>0),'a shove only breaks the blow');
+  for(const w of ['sword','axe','staff',null]){const hp=e.hp;e.poise=0;hitE(e,999,1,true,'light',0,'cut',w||undefined);run(.05);assert(e.t==='rider'&&e.hp===hp&&!(e.fall>0)&&!e.faint)}
+  // Neither can the horse be held in place by hacking at it.
+  e.poise=2;e.stun=0;e.wind=.3;hitE(e,9,1,false,'light',0,'cut','sword');assert(e.wind>0&&!e.stun);
+  // A sling stone and an arrow do reach.
+  for(const kind of ['bow','sling']){
+    open('normal',9);e=face(spawnE('rider',P.x+5,P.y,'chase'));e.stun=9;P.eq.main=give(kind,1);give(weapon().ammo,2);combatPress(true);
+    assert(SHOT&&SHOT.foe===e);for(let i=0;i<200&&SHOT.p<1;i++)fightTick(.02);assert(shotUp('mouse'));updFX(1);
+    assert(e.t==='legion'&&e.fall>2&&FX.some(f=>f.k==='bolt'),kind+' unseats')
+  }
+  open('normal',9);e=face(spawnE('rider',61.7,60.5,'chase'));hitE(e,5,.2,false,'light',null,null,'stone');
   assert(e.fall>0);run(.1);assert(e.t==='legion'&&e.fall>2);const horse=FX.find(f=>f.k==='bolt');assert(horse);const hx=horse.e.x;run(1);assert(hyp(horse.e.x-hx,horse.e.y-60.5)>3,'the horse is gone');
   // A plain push does not.
   open('normal',9);e=spawnE('rider',61.7,60.5,'chase');P.sta=100;shove(e.x,e.y);assert(!(e.fall>0)&&e.stun>0&&e.t==='rider');
