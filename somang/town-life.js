@@ -77,6 +77,8 @@
     setTimeout(()=>el.remove(),1500);
   }
   function stroll(person,dt){
+    // Hopping along to a drum or a trick, everybody stands where they are.
+    if(person.el.classList.contains('groove'))return;
     if(person.rest>0){person.rest=Math.max(0,person.rest-dt);return}
     const {x,y,step,pts}=person,target=pts[step],d=distance(person,target);
     const t=d<.001?1:Math.min(1,dt*person.speed/d);

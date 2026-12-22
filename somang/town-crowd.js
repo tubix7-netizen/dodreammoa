@@ -83,6 +83,7 @@ globalThis.TownCrowd=(()=>{
    return out;
  }
  function walk(p,dt){
+   if(p.el.classList.contains('groove'))return;
    if(p.rest>0){p.rest-=dt;return}
    if(!p.path){p.path=route(p);p.at=0;if(!p.path){p.stop++;p.rest=2;return}}
    p.at+=dt*p.speed;

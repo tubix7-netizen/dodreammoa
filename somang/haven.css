@@ -302,6 +302,9 @@ button.who{pointer-events:auto;padding:0}
 @keyframes feverRing{from{box-shadow:0 0 0 .3em #fffbe6,0 0 0 .55em #f5b83d,0 0 1em .3em #fff3a6}to{box-shadow:0 0 0 .3em #fff,0 0 0 .6em #ffd23c,0 0 2em .7em #fff3a6}}
 /* flying pieces and floating numbers */
 #flyLayer{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+/* a leftover move on its way to the board */
+.spareSpark{position:absolute;left:0;top:0;width:clamp(20px,4.4cqh,32px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#fff 18%,hsl(var(--hue) 100% 72%) 42%,hsl(var(--hue) 100% 60%/.55) 60%,transparent 72%);filter:drop-shadow(0 0 .5em hsl(var(--hue) 100% 65%))}
 .flyer{position:absolute;object-fit:contain;filter:drop-shadow(0 0 .3em #fff) drop-shadow(0 .12em .08em #0004);will-change:transform}
 .plus{position:absolute;font-size:1.45em;font-weight:1000;white-space:nowrap;-webkit-text-stroke:.15em #fff;paint-order:stroke fill;text-shadow:0 .12em .1em #0003;will-change:transform}
 .plus.dbl:after{content:"×2";margin-left:.12em;font-size:.62em;color:#ff7b2e}

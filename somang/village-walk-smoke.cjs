@@ -126,25 +126,35 @@ for(const sx of [70,720]){
   map.fire('pointermove',{...touch,clientY:135});step(4);assert(hero.y>T.start.y);
   page.fire('pointercancel',touch);still(12);home()
 }
-// The stick itself, and a drum stroke from another finger meanwhile.
+// The stick itself, and a drum stroke from another finger meanwhile: Dream
+// stands still to drum, and walks on once the last stroke has rung out.
 const hold={pointerId:4,clientX:70,clientY:490,target:stick};
 stick.fire('pointerdown',hold);stick.fire('pointermove',{...hold,clientX:104});
 step(6);const on=hero.x;assert(on>T.start.x);
-hero.stroke();step(6);assert(hero.x>on,'drumming stopped the walk');assert(hero.drumming);
+hero.stroke();const spot={x:hero.x,y:hero.y};step(12);near(hero,spot);assert(hero.drumming);
+hero.stroke();step(24);near(hero,spot);assert(hero.drumming);
+step(30);assert(hero.x>spot.x,'the walk did not go on');assert(!hero.drumming);
 page.fire('pointerup',hold);still(12);
 for(let i=0;i<3;i++){step(8);hero.stroke()}
-assert.deepEqual(strokes.map(q=>q[0]),[1,2,3,4]);assert(strokes.every(q=>q[1]));
+assert.deepEqual(strokes.map(q=>q[0]),[1,2,3,4,5]);assert(strokes.every(q=>q[1]));
 step(300);assert(!hero.drumming,'the drum was not put away');
 // Happy: Dream drums unasked, and it is not counted as the player's.
 strokes=[];assert(hero.rejoice());step(400);
 assert(strokes.length>6&&strokes.every(q=>q[0]===0&&!q[1]));assert(!hero.drumming);
+// Unasked drumming never keeps the player waiting.
+assert(hero.rejoice());step(10);assert(hero.drumming);
+{const k={key:'ArrowRight',target:map},x=hero.x;page.fire('keydown',k);step(6);assert(hero.x>x&&!hero.drumming);page.fire('keyup',k);home();still(12)}
 // Anybody else has their own trick and never touches the drum.
 const C=ctx.HavenCast;
 for(const c of C.LIST.slice(1)){
   strokes=[];tricks=[];hero.wear(C.skin(c));assert.equal(hero.who,c.id);
   hero.stroke();step(2);assert(!hero.drumming&&!strokes.length,c.id+' drummed');
   assert(hero.act(),c.id+' has no trick');assert(!hero.act(),'a trick cut itself short');
-  assert.deepEqual(tricks,[true]);step(400);assert(!hero.acting);
+  // Their feet stay put for as long as the trick lasts, then the walk goes on.
+  const k={key:'ArrowRight',target:map},at={x:hero.x,y:hero.y};
+  page.fire('keydown',k);step(20);near(hero,at);assert(hero.acting);
+  step(Math.ceil(c.icon==='nap'?190:130));assert(!hero.acting&&hero.x>at.x,c.id+' stays stuck');page.fire('keyup',k);home();
+  assert.deepEqual(tricks,[true]);step(400);
   assert(hero.rejoice());assert.deepEqual(tricks,[true,false]);step(400)
 }
 hero.wear();assert.equal(hero.who,'dream');assert(!hero.act());home();

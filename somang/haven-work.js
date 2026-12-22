@@ -13,10 +13,13 @@
  const LAST_TIP='마지막 손길이에요. 연쇄가 끝날 때까지 지켜봐요!';
  const FINALE_TIP='남은 특수 조각이 터져요! 모은 재료도 모두 가져가요.';
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
- const wait=ms=>new Promise(ok=>setTimeout(ok,calm.matches?1:ms));
+ const wait=ms=>new Promise(ok=>setTimeout(ok,calm.matches?1:hurry?ms*.4:ms));
  const pos=i=>'translate3d('+(i%N)*100+'%,'+Math.floor(i/N)*100+'%,0)';
  let R=null,board=[],moves=0,gains={},shown={},busy=false,sel=-1,hintTimer=0,twinkleTimer=0,coolTimer=0,
-   opts=null,combo=0,best=0,pointer=null,picked=0,moveTotal=0,run=0,settled=false;
+   opts=null,combo=0,best=0,pointer=null,picked=0,moveTotal=0,run=0,settled=false,
+   // Moves left over from a mission: already spent on the party, and whether
+   // a tap has asked it to go faster.
+   spare=0,party=false,hurry=false;
 
  // The terrain stays in place. Letters travel with the tile ID, including
  // through gravity, power upgrades and a reshuffle. Animation and scoring
@@ -704,7 +707,7 @@
    if(task)updateTask(res);
    if(roundOver()){
      const token=run;
-     if(!task||board.some(t=>t.p)){
+     if(!task||moves>0||board.some(t=>t.p)){
        tip(FINALE_TIP);
        const bonus=await finale(token);
        if(token!==run)return;
@@ -717,7 +720,7 @@
    busy=false;dropGift();hint(false);
  }
  function resultInfo(){
-   return {id:task.stage.id,won:taskWon(task),stars:rating(task,moves),remaining:moves};
+   return {id:task.stage.id,won:taskWon(task),stars:rating(task,moves+spare),remaining:moves+spare};
  }
  function arrival(){
    if(task.scene.arrival)return task.scene.arrival;
@@ -742,6 +745,7 @@
    if(left.boom)return '특수 조각 두 개를 맞바꿔 보자. 눈부시게 터질 거야!';
    return R.find(r=>r.id===task.stage.res).name+' 조각을 모아 줄래? 하나마다 두 개씩 챙겨 갈 수 있어!';
  }
+ const spareText=()=>'남은 손길 '+(moves+spare)+'번'+(spare?' · '+R.find(r=>r.id===opts.site.res).name+' +'+spare*SPARE:'');
  function storyTally(box,stars,total){
    const info=task.stage.post,scene=task.scene,letter=info.letter;
    const page=box.firstElementChild,heading=page.querySelector('h2'),note=page.querySelector('p');
@@ -806,7 +810,7 @@
    }
    const bag=document.createElement('details');
    bag.className='storyBag';
-   bag.innerHTML='<summary>재료 '+total+'개'+reward+dust+'</summary><p>남은 손길 '+moves+'번</p>'+
+   bag.innerHTML='<summary>재료 '+total+'개'+reward+dust+'</summary><p>'+spareText()+'</p>'+
      '<div class="trailSummary">'+goalHTML()+'</div>';
    bag.append(...page.querySelectorAll('.got,.total,.fireRecord'));
    page.append(bag);
@@ -815,7 +819,7 @@
    const note=box.querySelector('p');
    note.className='trailNote';
    note.textContent=stars
-     ?'남은 손길 '+moves+'번'+(opts.rewardText?' · '+opts.rewardText:'')
+     ?spareText()+(opts.rewardText?' · '+opts.rewardText:'')
      :'이번에 모은 재료도 마을에 쌓여요.';
    note.insertAdjacentHTML('afterend','<div class="trailSummary">'+goalHTML()+'</div>');
    if(!stars&&!Object.keys(gains).length){
@@ -1204,6 +1208,7 @@
    if(token!==run)return;
    await wait(260);
    if(token!==run)return;
+   if(task&&moves>0)return festa(token);
    announce('마무리 축복!',4,780);opts.sound('bonus');heat(true);flash('#fff3b0',.5);
    await wait(820);
    if(token!==run)return;
@@ -1231,6 +1236,67 @@
    await wait(700);
    return res;
  }
+ // Moves left over from a finished mission fly onto the board, one after the
+ // other. Each brings SPARE of the site's own material and becomes a helper
+ // piece, and then they all go off together. A tap hurries the party along.
+ const SPARE=2,WAVE=10;
+ async function festa(token){
+   party=true;
+   announce('남은 손길 '+moves+'번!',4,1050);opts.sound('bonus');heat(true);flash('#fff3b0',.5);
+   tip('남은 손길이 특수 조각으로 변해서 함께 터져요!');
+   await wait(820);
+   let res=null,sum=0;
+   while(token===run&&(moves>0||!res)){
+     const free=board.flatMap((t,i)=>t.p?[]:[i]),spots=[];
+     while(spots.length<Math.min(moves,WAVE)&&free.length){
+       // The farthest of a few random cells keeps the new pieces apart.
+       const far=i=>Math.min(9,...spots.map(j=>Math.abs(i%N-j%N)+Math.abs(Math.floor(i/N)-Math.floor(j/N))));
+       const pick=Array.from({length:5},()=>free[Math.floor(Math.random()*free.length)]).sort((a,b)=>far(b)-far(a))[0];
+       spots.push(pick);free.splice(free.indexOf(pick),1);
+     }
+     const gap=Math.max(75,190-14*spots.length),last=[];
+     for(const [k,i] of spots.entries()){
+       moves--;spare++;showMoves();
+       last.push(land(i,k,token));
+       await wait(gap);
+       if(token!==run)return;
+     }
+     await Promise.all(last);
+     await wait(260);
+     if(token!==run)return;
+     moveTotal=0;
+     res=Puzzle.finale(board,COLORS,task.rockets,priority(task,R));
+     await cascade(res,token,-1,false,true);
+     if(token!==run)return;
+     board=res.board;sum+=moveTotal;
+   }
+   if(token!==run)return;
+   announce('재료 +'+(sum+spare*SPARE)+'개!',3);opts.sound('cheer',4);
+   if(!calm.matches)opts.celebrate(innerWidth/2,innerHeight*.4,120);
+   heat(false);
+   await wait(800);
+   if(token===run)party=hurry=false;
+   return res;
+ }
+ // One spare move: a spark from the counter to cell i, and the piece it makes.
+ async function land(i,k,token){
+   const rect=$('board').getBoundingClientRect(),s=rect.width/N,x=rect.left+(i%N+.5)*s,y=rect.top+(Math.floor(i/N)+.5)*s;
+   const from=document.querySelector('#work .moves')?.getBoundingClientRect();
+   if(from&&!calm.matches){
+     const el=document.createElement('i'),fx=from.left+from.width/2,fy=from.top+from.height/2,at=(px,py,z)=>'translate('+px+'px,'+py+'px) translate(-50%,-50%) scale('+z+')';
+     el.className='spareSpark';el.style.setProperty('--hue',k*47%360+'deg');layer().append(el);
+     once(el,[{transform:at(fx,fy,.4)},{transform:at((fx+x)/2+(k%2?s:-s),Math.min(fy,y)+(y-fy)*.35,1.25),offset:.5},{transform:at(x,y,.8)}],330,'ease-in');
+   }
+   opts.sound('swap');
+   await wait(330);
+   if(token!==run)return;
+   const id=opts.site.res,kind=['row','bomb','col','prism','row','bomb','col','butterfly'][(k+(i%3))%8];
+   gains[id]=(gains[id]||0)+SPARE;
+   board=board.slice();board[i]={...board[i],p:kind};
+   layout(board);popPiece(board[i].id);opts.sound('collect',k);
+   plus(x,y-s*.2,'+'+SPARE,INK[R.findIndex(r=>r.id===id)]);
+   if(!calm.matches)try{Juice.hit({cells:[{x,y,c:PAL[R.findIndex(r=>r.id===id)]}],size:s,made:[i],power:true,combo:2,rect})}catch{}
+ }
  // Two short sentences read best as two lines.
  function tip(t){$('workTip').textContent=t.replace(/^([^.!?]{6,}[.!?]) (?=[^.!?]{6,}[.!?]$)/,'$1\n')}
  function finish(){
@@ -1242,7 +1308,7 @@
  function tally(){
    settled=true;
    for(const r of R){const n=(gains[r.id]||0)-(shown[r.id]||0);if(n)credit(r.id,n)}
-   const total=Object.values(gains).reduce((a,b)=>a+b,0),stars=task?rating(task,moves):!total?0:total>=170?3:total>=110?2:1;
+   const total=Object.values(gains).reduce((a,b)=>a+b,0),stars=task?rating(task,moves+spare):!total?0:total>=170?3:total>=110?2:1;
    opts.sound(total?'finish':'tap');
    const title=task?(stars?task.stage.whale?'고래가 눈을 떴어요!':task.stage.name+' 성공!':'여기까지 잘 왔어요!'):stars===3?'넘치도록 모았어요!':stars===2?'풍성하게 모았어요!':'오늘의 일 끝!';
    const box=document.createElement('div');box.className='workDone';
@@ -1320,6 +1386,7 @@
    return x<0||y<0||x>=N||y>=N?-1:y*N+x;
  }
  function onDown(e){
+   if(party)hurry=true;
    if(busy||pointer||moves<=0||e.button>0)return;
    const i=cellAt(e);if(i<0)return;
    e.preventDefault();clearHint();
@@ -1390,7 +1457,8 @@
      (opts.guest?' '+opts.guest.name+'의 앙코르는 '+opts.guest.title+'이에요!':'')));
    if(lesson.thread)items.push(topic('★','별 잇기','첫 별을 켜고 두 수 안에 다음 별을 켜요. 판을 깨면 금빛 실을 받아요. 놓쳐도 다시 이을 수 있어요.'+
      (pair&&pair.branch>=0?' 이번 선물은 '+(pair.branch?'도구 한 칸':'불꽃북 두 칸')+' 충전!':'')));
-   items.push(topic('finale','마무리 축복','목표를 이루거나 손길을 다 쓰면 남은 특수 조각이 모두 터져요.'));
+   items.push(topic('finale','마무리 축복','목표를 이루거나 손길을 다 쓰면 남은 특수 조각이 모두 터져요.'+
+     (task?' 남은 손길은 하나마다 재료 '+SPARE+'개와 특수 조각이 돼요!':'')));
    for(const k of lesson.tools)items.push(topic(k,toolNames[k]+' <b class="pips">'+'<i></i>'.repeat(prices[k])+'</b>',toolTip[k]+' 손길을 쓰지 않아요.'));
    book.innerHTML='<h2>퍼즐 수첩</h2>'+(task&&lesson.simple?'<p class="gdGoal">'+task.stage.goal+'<small>'+task.stage.tip+'</small></p>':'')+
      '<div class="gdMakes">'+makes+'</div><div class="help">'+items.join('')+'</div><button class="big green">퍼즐로 돌아가기</button>';
@@ -1399,7 +1467,7 @@
  }
  function start(o){
    help={moves:0,tools:0,sparkle:0,...o.helpers};cap=BELT+help.tools;
-   run++;opts=o;R=o.res;$('work').scrollTop=$('work').scrollLeft=0;gains={};shown={};moves=MOVES+2*help.moves;combo=0;best=0;picked=0;busy=false;sel=-1;settled=false;
+   run++;opts=o;R=o.res;$('work').scrollTop=$('work').scrollLeft=0;gains={};shown={};moves=MOVES+2*help.moves;combo=0;best=0;picked=0;busy=false;sel=-1;settled=false;spare=0;party=hurry=false;
    $('siteName').textContent=o.site.name;$('siteLine').textContent=o.site.line+' · '+R.find(r=>r.id===o.site.res).name+' ×2';
    document.querySelector('#work .moves')?.classList.remove('low');
    $('work').classList.remove('fever');layer().replaceChildren();

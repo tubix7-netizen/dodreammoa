@@ -115,11 +115,14 @@ async function play(){
   W.quit(); // Escape while swapping must not commit an early result.
   await turn;
   const win=await finish(early);
-  assert(win.won&&win.fired>=2&&win.remaining===5&&win.stars===3);
+  assert(win.won&&win.remaining===5&&win.stars===3);
+  assert(win.fired>=2+5,'Five spare moves should bring five more powers');
+  assert.equal(W.status().moves,0);
+  assert(early[0].gains.water>=5*2,'Spare moves pay material');
   const hammer=start({ice:[0]});
   W.armTool('hammer');await W.fireTool(0);
   const tool=await finish(hammer);
-  assert(tool.won&&tool.fired>=2&&tool.remaining===6);
+  assert(tool.won&&tool.fired>=2+6&&tool.remaining===6);
   const last=start({moves:1,boom:2,rockets:[43]});
   await W.play(2,9);
   const rescue=await finish(last);
@@ -139,8 +142,19 @@ async function play(){
   assert.equal(manual[0].info.fired,0,'Manual quit gave a free harvest');
   const plain=start({ice:[0]},true);
   W.armTool('hammer');await W.fireTool(0);
-  assert.equal((await finish(plain)).fired,0);
-  assert.equal(plain.finale,undefined,'No-powers challenge should skip the bonus');
+  const spare=await finish(plain);
+  assert(spare.fired>=6&&spare.remaining===6&&spare.stars===3,'Spare moves alone make the party');
+  // More of them than one wave can carry.
+  const rich=start({ice:[0],moves:27},true);
+  W.armTool('hammer');await W.fireTool(0);
+  const lots=await finish(rich);
+  assert(lots.remaining===27&&lots.fired>=27&&W.status().moves===0);
+  // A mission done with the very last move, and nothing left to burst.
+  const bare=start({ice:[1],moves:1},true);
+  await W.play(2,9);
+  const none=await finish(bare);
+  assert(none.won&&none.remaining===0&&none.stars===1);
+  if(!none.fired)assert.equal(bare.finale,undefined,'Nothing to burst: skip the bonus');
   const abandoned=start({ice:[0]});
   const old=W.play(2,9);
   for(let n=0;n<500&&!abandoned.finale;n++)await tick();

@@ -273,7 +273,7 @@
    // Drumming: the sheet's mallets land on cells 0 and 6, so a stroke plays
    // half of the twelve-frame cycle. The drum comes out with the first stroke
    // and is put away after a short rest; the count lasts a little longer.
-   const AWAY=1300,LOST=3800;
+   const AWAY=1300,LOST=3800,HOLD=560;
    let drumming=false,strokeT=0,half=0,strokes=0,lastStroke=0,lastOwn=-LOST,solo=null;
    // Another character's trick while it lasts: {t, move, timers}.
    let trick=null;
@@ -400,7 +400,10 @@
      let speed=SPEED;
      const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
      const pad=joy&&joy.on?joy:kx||ky?{vx:kx,vy:ky}:null;
-     if(!o.frozen()){
+     // Nobody walks while doing their own thing. Between two strokes, and out
+     // of Dream's own happy tune, the stick puts the drum away first.
+     if(drumming&&pad&&Math.hypot(pad.vx,pad.vy)>.12&&(solo||now-lastStroke>HOLD))drum(false);
+     if(!o.frozen()&&!drumming&&!trick){
        if(escape){
          const f=Math.min(1,dt*SPEED/Math.max(1e-8,dist({x,y},escape)));
          x+=(escape.x-x)*f;y+=(escape.y-y)*f;
@@ -409,12 +412,12 @@
          const m=Math.hypot(pad.vx,pad.vy);
          if(m>.12){
            const scale=1/Math.max(1,m);
-           speed=SPEED*(.4+.65*Math.min(1,m))*(trick&&skin.act.speed||1);
+           speed=SPEED*(.4+.65*Math.min(1,m));
            steer(pad.vx*scale,pad.vy*scale,speed*dt,dt);
          }
        }
-       if(aim)point(now);
      }
+     if(aim&&!o.frozen())point(now);
      const ux=(x-px)*2,uy=y-py,moving=!!(ux||uy);
      if(px!==x||py!==y)footprints(px,py);
      else if(!moving)travel=0;
@@ -423,17 +426,15 @@
      if(drumming){
        const f=half+Math.min(5,Math.floor((now-strokeT)/38));
        drm.style.backgroundPosition=((f%4)*100/3)+'% '+(Math.floor(f/4)*50)+'%';
-       if(moving)heading(ux,uy);
-       draw();follow(dt,moving);return;
+       draw();follow(dt,false);return;
      }
      if(trick){
        const u=(now-trick.t)/skin.act.ms;
        if(u>=1)endTrick();
        else{
-         if(moving)heading(ux,uy);
          if(ROW.act!=null){const q=skin.act.seq,n=q?q.length:COLS;frame(ROW.act,q?q[Math.floor(u*n)]:Math.floor(u*n))}
          else frame(ROW.rest,Math.floor((skin.act.still?u*3:u*4)*COLS)%COLS,true);
-         draw();follow(dt,moving);return;
+         draw();follow(dt,false);return;
        }
      }
      if(pose&&(moving||now>poseT))pose=null;
@@ -542,7 +543,7 @@
      ring();o.beat?.(own?strokes:0,own);wake();
    }
    // What the others do instead of drumming (cast.js has the list). It can be
-   // started again once it is nearly over, and never stops the walk.
+   // started again once it is nearly over. The walk waits until it is done.
    function act(own=true){
      const a=skin.act;
      if(!a||!o.visible()||o.frozen())return false;

@@ -163,7 +163,7 @@ globalThis.HavenCast=(()=>{
    const r=c.row;
    return {id:c.id,cols:8,rows:4,sheet:'art/'+c.sheet+'.webp',still:'art/rest'+c.sheet+'.webp',box:.98,foot:.909,row:{s:r,se:r,e:r,ne:r,n:r,rest:r},act:ACTS[c.icon]};
  }
- // ms, sound [name, depth, after ms], order of the drawn frames, speed while it lasts, keyframes
+ // ms, sound [name, depth, after ms], order of the drawn frames, keyframes
  // for the whole figure (`quiet`: no words over a high jump), and what flies about: [shape, count, at (0–1), way].
  const up=(...a)=>a.map(([offset,translate,scale='1 1',rotate='0deg'])=>({offset,translate,scale,rotate}));
  const ACTS={
@@ -171,17 +171,17 @@ globalThis.HavenCast=(()=>{
    hug:{ms:1400,sound:[['buddy']],keys:up([0,'0 0'],[.2,'0 -6%','1.16 1.1','-7deg'],[.4,'0 0','1.08 1.12','7deg'],[.6,'0 -6%','1.16 1.1','-7deg'],[.8,'0 0','1.08 1.12','7deg'],[1,'0 0']),fx:[['heart',5,.12,'up'],['heart',6,.5,'out']]},
    flap:{ms:1500,quiet:true,sound:[['glide'],['chirp',null,240]],keys:up([0,'0 0','1.1 .86'],[.15,'-3% -30%','1 1','-12deg'],[.3,'3% -44%','1 1','12deg'],[.45,'-3% -50%','1 1','-12deg'],[.6,'3% -46%','1 1','12deg'],[.75,'-2% -28%','1 1','-8deg'],[.92,'0 0','1.1 .86'],[1,'0 0']),fx:[['feather',7,.2,'fall'],['petal',6,.5,'fall']]},
    mail:{ms:1200,sound:[['meow'],['mail',null,360]],keys:up([0,'0 0','1.1 .88'],[.2,'0 -18%','.96 1.06','-14deg'],[.42,'0 0','1.06 .94','16deg'],[.7,'0 -8%','1 1','-4deg'],[1,'0 0']),fx:[['letter',3,.3,'throw'],['heart',5,.55,'out']]},
-   roll:{ms:1500,speed:1.4,sound:[['roll']],origin:'50% 56%',keys:up([0,'0 0','1 1','0deg'],[.12,'0 4%','1.1 .9','-14deg'],[.8,'0 -4%','1 1','720deg'],[.9,'0 -10%','1 1','720deg'],[1,'0 0','1 1','720deg']),fx:[['puff',5,.15,'low'],['leaf',6,.45,'out']]},
+   roll:{ms:1500,sound:[['roll']],origin:'50% 56%',keys:up([0,'0 0','1 1','0deg'],[.12,'0 4%','1.1 .9','-14deg'],[.8,'0 -4%','1 1','720deg'],[.9,'0 -10%','1 1','720deg'],[1,'0 0','1 1','720deg']),fx:[['puff',5,.15,'low'],['leaf',6,.45,'out']]},
    tail:{ms:1400,sound:[['woof'],['swish',null,520]],keys:[0,.125,.25,.375,.5,.625,.75,.875,1].map((offset,k)=>({offset,scale:k%2?'-1 1':'1 1',translate:k===0||k===8?'0 0':'0 -'+(6+k%3*3)+'%',easing:'steps(1)'})),fx:[['star',6,.2,'ring'],['note',5,.55,'up']]},
    flip:{ms:1250,quiet:true,sound:[['jump'],['star',null,360]],origin:'50% 52%',keys:up([0,'0 0','1.12 .84','0deg'],[.12,'0 0','1.12 .84','0deg'],[.45,'0 -72%','1 1','-190deg'],[.8,'0 0','1 1','-360deg'],[.88,'0 0','1.14 .84','-360deg'],[1,'0 0','1 1','-360deg']),fx:[['star',10,.4,'out'],['spark',6,.75,'ring']]},
    nap:{ms:3000,sound:[['settle'],['snore',null,700],['snore',null,1700]],origin:'50% 88%',still:true,keys:up([0,'0 0'],[.12,'-32% 3%','1 1','74deg'],[.3,'-32% 3%','1.05 .97','74deg'],[.48,'-32% 3%','.98 1.03','74deg'],[.66,'-32% 3%','1.05 .97','74deg'],[.84,'-32% 3%','.98 1.03','74deg'],[.92,'0 -12%','1 1','0deg'],[1,'0 0']),fx:[['zzz',1,.14,'up'],['zzz',1,.34,'up'],['zzz',1,.54,'up'],['spark',6,.92,'out']]},
    spin:{ms:1500,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['star'],['twinkle',null,300]],fx:[['petalY',4,.1,'ring'],['petalG',4,.25,'ring'],['petalB',4,.4,'ring'],['petalR',4,.55,'ring'],['star',10,.75,'out']]},
    roar:{ms:1400,seq:[0,1,2,3,4,5,2,3,4,5,6,7],sound:[['roar',null,180]],ring:3,fx:[['star',8,.24,'out'],['leaf',6,.3,'low'],['star',8,.55,'out']]},
-   slide:{ms:1700,speed:1.75,seq:[0,1,2,3,4,5,6,3,4,5,6,3,4,5,6,7],sound:[['squeak'],['glide',null,240]],fx:[['snow',7,.2,'low'],['snow',7,.5,'low'],['spark',5,.8,'out']]},
+   slide:{ms:1700,seq:[0,1,2,3,4,5,6,3,4,5,6,3,4,5,6,7],sound:[['squeak'],['glide',null,240]],fx:[['snow',7,.2,'low'],['snow',7,.5,'low'],['spark',5,.8,'out']]},
    spray:{ms:1800,quiet:true,seq:[0,1,2,3,4,5,6,2,3,4,5,6,7],sound:[['trumpet',null,160],['splash',null,420]],arc:true,fx:[['drop',9,.22,'fountain'],['drop',9,.4,'fountain'],['drop',9,.58,'fountain']]},
    leap:{ms:1300,quiet:true,sound:[['croak'],['jump',null,300],['splash',null,960]],keys:up([0,'0 0'],[.24,'0 0'],[.5,'0 -92%'],[.75,'0 0'],[1,'0 0']),fx:[['leaf',5,.12,'low'],['drop',9,.75,'low']]},
    puff:{ms:2200,quiet:true,seq:[0,1,2,3,4,5,3,4,5,3,4,5,6,7],sound:[['oink'],['whistle',null,300],['pop',null,1900]],keys:up([0,'0 0'],[.3,'0 -20%','1 1','-4deg'],[.5,'0 -46%','1 1','5deg'],[.7,'0 -38%','1 1','-4deg'],[.9,'0 0'],[1,'0 0']),fx:[['bubble',5,.3,'up'],['bubble',5,.55,'up'],['heart',5,.75,'out']]},
-   shell:{ms:1700,speed:1.4,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['boing'],['roll',null,220]],fx:[['leaf',6,.2,'ring'],['puff',5,.4,'low'],['star',6,.8,'out']]},
+   shell:{ms:1700,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['boing'],['roll',null,220]],fx:[['leaf',6,.2,'ring'],['puff',5,.4,'low'],['star',6,.8,'out']]},
    bow:{ms:1700,quiet:true,seq:[0,1,2,3,4,5,6,3,4,5,6,7],sound:[['neigh'],['twinkle',null,300]],arc:true,fx:[['star',8,.3,'out'],['heart',6,.55,'up'],['spark',8,.7,'ring']]}
  };
  const STAR='M12 1.800l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.500l-6.300 3.600 1.500-7.100L1.800 9.200 9 8.400z';
