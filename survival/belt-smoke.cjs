@@ -30,6 +30,16 @@ function tests(){
   P.inv.push({id:'bread',sp:G.T+55,n:1},{id:'bread',sp:G.T+3,n:1},{id:'skin',c:2},{id:'skin',c:1});
   assert.equal(beltStack('bread').amount,2);assert.equal(beltStack('skin').amount,3);
   useHot(0);useHot(1);assert.equal(food,P.inv[3]);assert.equal(drink,P.inv[4]);
+  // A phone shows five slots; the sixth binding moves into a gap or waits.
+  {
+    const keep=P.hot.slice(),was=ROOT;ROOT={classList:{contains:c=>c==='touch'}};
+    assert.equal(beltSlots(),5);
+    P.hot=['skin',null,'staff','axe',null,'lamp'];beltFit();assert.deepEqual(P.hot,['skin','lamp','staff','axe',null,null]);
+    P.hot=['skin','bread','staff','axe','stone','lamp'];beltFit();assert.deepEqual(P.hot,['skin','bread','staff','axe','stone','lamp']);
+    assert.equal((beltButtons().match(/data-a="hot"/g)||[]).length,5);
+    P.hot=['skin','bread','staff','axe','stone',null];autoHot('bandage');assert.equal(P.hot[5],null,'nothing hides in an unseen slot');
+    ROOT=was;assert.equal(beltSlots(),6);P.hot=keep
+  }
   assert(!beltAllowed("fish"));
   console.log("Belt passed. Swaps, full replacement, autoHot, legacy migration, freshness, raw food, safe sip counts.");
 }

@@ -2600,9 +2600,11 @@ body.svon nav{display:none}
  #sv.touch #svpan .inv-bag .wf .bt{padding-inline:3px}
 }
 
-/* Six numbered shortcuts remain together even on narrow landscape phones. */
+/* The numbered shortcuts stay together even on narrow landscape phones. */
 #sv.touch #svhud{--slot:clamp(46px,(100cqw - var(--sl) - var(--sr) - 298px)/9,64px)}
-#sv.touch #svhud .belt{left:calc((100% + var(--sl) - var(--sr) - 62px)/2);gap:4px}
+/* One slot fewer, and what is left leans right: the thumb on the stick
+   keeps the whole lower left corner to itself. */
+#sv.touch #svhud .belt{left:calc((100% + var(--sl) - var(--sr) - 62px + var(--slot) + 4px)/2);gap:4px}
 #sv.touch #svhud .belt .eqs,#sv.touch #svhud .belt .hb button,#sv.touch #svhud .belt .weight{
   width:var(--slot);height:var(--slot);flex:none;font-size:23px;border-radius:4px}
 #sv.touch #svhud .belt .weight{display:flex;padding:1px;gap:4px}

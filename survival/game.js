@@ -6106,8 +6106,18 @@ function beltStack(id){
   var worn=list.find(function(it){return !!isEq(it)});
   return {list:list,it:worn||first||list[0],amount:amount,unsafe:unsafe&&!amount,worn:!!worn}
 }
+// Five slots under a thumb, six on a keyboard. The left end of the belt used
+// to sit where the stick is grabbed. A sixth shortcut from an older save moves
+// into a gap; with no gap the item simply waits in the bag.
+function beltSlots(){return ROOT&&ROOT.classList.contains("touch")?5:6}
+function beltFit(){
+  if(beltSlots()===6||!P.hot[5])return;
+  var gap=P.hot.indexOf(null);
+  if(gap>=0&&gap<5){P.hot[gap]=P.hot[5];P.hot[5]=null}
+}
 function beltButtons(){
-  return P.hot.map(function(id,i){
+  beltFit();
+  return P.hot.slice(0,beltSlots()).map(function(id,i){
     var s=beltStack(id),n=s.amount,water=id&&IT[id].c==="d";
     var hint=id?IT[id].n+(s.unsafe?" · 사용 주의":s.it?" · "+n+(water?"모금":"개"):" · 다 씀"):"빈칸";
     var label=(i+1)+"번 "+hint+(s.it?" · 길게 눌러 변경":" · 눌러서 지정");
@@ -6127,7 +6137,7 @@ function beltPicker(slot,item){
       '<i>'+(id?itemArt(id):'+')+'</i><span><b>'+escH(id?IT[id].n:"빈칸")+'</b><small>'+escH(line)+'</small></span><em>'+tag+'</em></button>'
   }
   if(item){
-    P.hot.forEach(function(old,i){
+    P.hot.slice(0,beltSlots()).forEach(function(old,i){
       rows.push(row(i,old,i===active?'사용 중':!old?'여기에 놓기':active<0?'이 칸만 교체':'서로 맞바꾸기',(i+1)+'번',i===active))
     })
   }else{
@@ -6163,7 +6173,7 @@ function beltAction(a,n,k,el){
   else{closePanel();if(a==="beltBag")openBag()}
 }
 
-function autoHot(id){var c=IT[id]&&IT[id].c;if(!P.hot||P.hot.indexOf(id)>=0)return;if(id!=="stone"&&c!=="d"&&c!=="h"&&c!=="w")return;var e=P.hot.indexOf(null);if(e>=0)P.hot[e]=id}
+function autoHot(id){var c=IT[id]&&IT[id].c;if(!P.hot||P.hot.indexOf(id)>=0)return;if(id!=="stone"&&c!=="d"&&c!=="h"&&c!=="w")return;var e=P.hot.indexOf(null);if(e>=0&&e<beltSlots())P.hot[e]=id}
 function useHot(n){
   if(!P||P.sleep||PANEL||G.over||!Number.isInteger(n)||n<0||n>5)return;
   var id=P.hot[n],slot=beltStack(id);
