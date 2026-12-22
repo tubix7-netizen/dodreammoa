@@ -97,3 +97,8 @@
  #trailTools.many>nav button strong{letter-spacing:-.05em}
  #trailTools.many>nav button:last-child{margin-right:0}
 }
+/* Waiting for a bigger bag. */
+#trailTools button.needBag{filter:grayscale(.85);opacity:.72}
+#trailTools button.needBag b{background:#6d5a86}
+#trailTools button.needBag::after{content:"";position:absolute;left:50%;top:22%;width:1.15em;height:.95em;transform:translateX(-50%);border-radius:.22em;background:#6d5a86;box-shadow:0 0 0 .12em #fff}
+#trailTools button.needBag::before{content:"";position:absolute;left:50%;top:9%;width:.62em;height:.6em;transform:translateX(-50%);border:.17em solid #6d5a86;border-bottom:0;border-radius:.5em .5em 0 0}

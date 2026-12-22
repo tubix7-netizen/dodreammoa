@@ -24,7 +24,7 @@ assert.equal(U.level(S,'sign'),0);
 assert.equal(U.next(S,'sign'),40);
 assert(U.buy(S,'sign'));assert.equal(S.market.coins,60);assert.equal(U.level(S,'sign'),1);
 assert(!U.buy(S,'sign'),'90 coins needed for the second sign');assert.equal(S.market.coins,60);
-S.upgrades.tools=9;assert.equal(U.level(S,'tools'),4,'levels clamp to the list');assert.equal(U.next(S,'tools'),null);
+S.upgrades.tools=9;assert.equal(U.level(S,'tools'),6,'levels clamp to the list');assert.equal(U.next(S,'tools'),null);
 S.upgrades.moves=-3;assert.equal(U.level(S,'moves'),0);
 S.upgrades={};S.market.coins=5000;
 for(const u of U.LIST)while(U.buy(S,u.key));

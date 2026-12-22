@@ -277,8 +277,9 @@
  let task=null,kit=null,pair=null;
  // 퍼즐 도우미 (upgrades.js): extra moves, a bigger and fuller tool belt and
  // special pieces waiting on the board. Saved levels arrive with start().
- // The belt holds BELT charges from the start; 도구 주머니 adds one a level.
- const BELT=4,FIRST=2;
+ // The belt holds two charges until 도구 주머니 is bought; each level adds
+ // one. Tools that cost more than the belt holds wait, visibly, for it.
+ const BELT=2,FIRST=1;
  let help={moves:0,tools:0,sparkle:0},cap=BELT,startMoves=MOVES;
  const unlock={hammer:2,pin:4,cross:6,magnet:8,bomb:10,shuffle:12,brush:14,clock:17,wand:20};
  const firstCharge=partner=>Math.min(cap,FIRST+Number(partner?.boost==='tool')+help.tools);
@@ -494,7 +495,7 @@
  function mountKit(){
    if(!lesson.tools.length)return;
    const tools=Object.entries(prices).filter(([k])=>lesson.tools.includes(k)).map(([k,cost])=>
-     '<button data-work="'+k+'" aria-label="'+toolNames[k]+' · 충전 '+cost+' 사용">'+
+     '<button data-work="'+k+'"'+(cost>cap?' class="needBag"':'')+' aria-label="'+toolNames[k]+(cost>cap?' · 도구 주머니를 키우면 열려요':' · 충전 '+cost+' 사용')+'">'+
      '<span class="gearIcon '+k+'"></span><strong>'+toolNames[k]+'</strong><b>'+cost+'</b></button>').join('');
    document.querySelector('.workFoot').insertAdjacentHTML('beforebegin',
      '<div id="trailTools"'+(lesson.tools.length>4?' class="many"':'')+'><div><b>'+'<i></i>'.repeat(cap)+'</b><small>도구 <u></u></small></div><nav>'+tools+'</nav></div>');
@@ -504,7 +505,7 @@
    document.querySelectorAll('#trailTools i').forEach((el,i)=>el.classList.toggle('lit',i<kit.charge));
    const count=document.querySelector('#trailTools u');if(count)count.textContent=kit.charge+'/'+cap;
    document.querySelectorAll('#trailTools button').forEach(el=>{
-     el.disabled=kit.charge<prices[el.dataset.work];
+     el.disabled=prices[el.dataset.work]<=cap&&kit.charge<prices[el.dataset.work];
      el.setAttribute('aria-pressed',kit.tool===el.dataset.work?'true':'false');
    });
  }
@@ -583,7 +584,9 @@
    for(let j=0;j<N*N;j++)$('cells').children[j].classList.toggle('toolTarget',inRange(i,j));
  }
  function armTool(kind){
-   if(!kit||busy||pointer||!lesson.tools.includes(kind)||kit.charge<prices[kind])return;
+   if(!kit||busy||pointer||!lesson.tools.includes(kind))return;
+   if(prices[kind]>cap){tip(toolNames[kind]+' · 도구 칸이 '+prices[kind]+'개여야 써요. 마을 키우기에서 도구 주머니를 사 봐요!');return}
+   if(kit.charge<prices[kind])return;
    if(aiming){aiming=false;marks=[];showMarks();updateMeter()}
    if(kit.tool===kind&&instant[kind]){fireTool(0);return}
    kit.tool=kit.tool===kind?'':kind;

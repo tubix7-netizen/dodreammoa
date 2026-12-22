@@ -12,8 +12,8 @@ globalThis.HavenUpgrades=(()=>{
      line:lv=>lv?'모든 상품 값 +'+lv*20+'%':'같은 상품을 더 비싸게 팔아요.'},
    {key:'moves',group:'puzzle',name:'넉넉한 손길',art:'gem-plank',costs:[30,80,160],
      line:lv=>lv?'목표 퍼즐 손길 +'+lv+' · 자유 퍼즐 손길 +'+lv*2:'모든 퍼즐에서 손길이 늘어나요.'},
-   {key:'tools',group:'puzzle',name:'도구 주머니',art:'tool2',costs:[40,80,140,220],
-     line:lv=>lv?'도구 충전 '+(4+lv)+'칸 · 시작할 때 '+(2+lv)+'칸 차 있어요':'지금은 4칸이에요. 살 때마다 한 칸씩 늘어요.'},
+   {key:'tools',group:'puzzle',name:'도구 주머니',art:'tool2',costs:[30,60,100,150,210,280],
+     line:lv=>lv?'도구 '+(2+lv)+'칸 · 시작할 때 '+(1+lv)+'칸 차 있어요':'지금은 2칸이에요. 살 때마다 한 칸씩 늘고, 모래시계와 별지팡이도 열려요.'},
    {key:'sparkle',group:'puzzle',name:'반짝 선물',art:'gem-rainbow',costs:[50,120,240],
      line:lv=>lv?'퍼즐을 시작하면 특수 조각 '+lv+'개가 놓여 있어요':'퍼즐 판에 특수 조각을 미리 놓아 줘요.'}
  ];
