@@ -5,9 +5,10 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 
-const LEN={'music/town-hope':58.385,'music/town-day':60.8,'music/town-waltz':46.636,'music/town-dusk':60.8,
-  'music/puzzle':52.25,'music/puzzle-sparkle':50.4,'amb/air':38.5};
-let now=0;
+const LEN={'amb/air':38.5};
+const LISTS=vm.runInThisContext('('+fs.readFileSync(path.join(__dirname,'sound.js'),'utf8').match(/const LISTS = (\{[\s\S]*?\n  \});/)[1]+')');
+const SONGS=Object.fromEntries(Object.entries(LISTS).map(([k,l])=>[k,l.map(([n])=>'music/'+n)]));
+let now=0,offline=false;
 const starts=[],stops=[],fetched=[];
 const param=v=>({value:v,setTargetAtTime(x){this.value=x},setValueAtTime(x){this.value=x},
   linearRampToValueAtTime(x){this.value=x},cancelScheduledValues(){}});
@@ -37,6 +38,7 @@ global.document={hidden:false,addEventListener(){}};
 global.fetch=url=>{
   const name=url.replace(/^audio\//,'').replace(/\.mp3(\?.*)?$/,'');
   fetched.push(name);
+  if(offline&&name.startsWith('music/'))return Promise.reject(new Error('offline'));
   return Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({name})});
 };
 const flush=async()=>{for(let i=0;i<20;i++)await new Promise(r=>setImmediate(r))};
@@ -62,39 +64,43 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   Sounds.unlock();
   Sounds.settings(true,true);
   await flush();
-  await advance(240);
-  // Town: hope, day, waltz, dusk, then hope again, each one period after the last.
-  const town=music().map(s=>s.name);
-  assert.deepEqual(town.slice(0,5),['music/town-hope','music/town-day','music/town-waltz','music/town-dusk','music/town-hope']);
+  // One song at a time: the next is fetched only shortly before it starts.
+  await advance(60);
+  assert.deepEqual(fetched.filter(n=>n.startsWith('music/')),[SONGS.town[0]],'the next song waits');
+  await advance(500);
+  // Town: every song once, then the first again, each one period after the last.
+  const town=music().map(s=>s.name),n=SONGS.town.length;
+  assert(n>=4);
+  assert.deepEqual(town.slice(0,n+1),[...SONGS.town,SONGS.town[0]]);
   const t=music().map(s=>s.at);
-  [55.38463,57.6,43.63637,57.6].forEach((p,i)=>assert(Math.abs(t[i+1]-t[i]-p)<.01,'grid '+i+': '+(t[i+1]-t[i])));
+  LISTS.town.forEach(([,p],i)=>assert(Math.abs(t[i+1]-t[i]-p)<.01,'grid '+i+': '+(t[i+1]-t[i])));
   // The air loop runs under the town every 36 seconds.
   const a=airs().map(s=>s.at);
   assert(a.length>=6,'air passes '+a.length);
   for(let i=1;i<a.length;i++)assert(Math.abs(a[i]-a[i-1]-36)<.01);
 
-  // A puzzle stops the air and starts the puzzle tunes, which alternate.
+  // A puzzle stops the air and starts the puzzle songs, which take turns.
   const airBefore=airs().length,stopsBefore=stops.length;
   Sounds.scene('puzzle');
   await advance(1);
   assert(stops.slice(stopsBefore).some(s=>s.name==='amb/air'),'air stops for the puzzle');
-  await advance(110);
+  await advance(240);
   assert.equal(airs().length,airBefore,'no air during the puzzle');
-  const pz=music().filter(s=>s.name.includes('puzzle')).map(s=>s.name);
-  assert.deepEqual(pz.slice(0,3),['music/puzzle','music/puzzle-sparkle','music/puzzle']);
+  const pz=music().filter(s=>SONGS.puzzle.includes(s.name)).map(s=>s.name);
+  assert.deepEqual(pz.slice(0,3),SONGS.puzzle.slice(0,3));
 
   // Back in the village the rotation carries on where it stopped.
-  const lastTown=town.at(-1),order=['music/town-hope','music/town-day','music/town-waltz','music/town-dusk'];
+  const lastTown=town.at(-1);
   const count=music().length;
   Sounds.scene('town',0);
   await advance(2);
-  assert.equal(music()[count].name,order[(order.indexOf(lastTown)+1)%4]);
+  assert.equal(music()[count].name,SONGS.town[(SONGS.town.indexOf(lastTown)+1)%n]);
   assert(airs().length>airBefore,'air resumes in the town');
 
   // Effects off silences the air but keeps the music.
   const airOn=airs().length,songs=music().length;
   Sounds.settings(false,true);
-  await advance(80);
+  await advance(130);
   assert.equal(airs().length,airOn);
   assert(music().length>songs);
 
@@ -106,6 +112,25 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   const steps=starts.slice(before).map(s=>s.name);
   assert.equal(steps.length,3);
   steps.forEach((s,i)=>assert(/^sfx\/grass[1-4]$/.test(s)&&s!==steps[i-1]));
+
+  // Each playground game has songs of its own; an unknown view keeps the town's.
+  for(const k of ['snow','road','tower','fair']){
+    assert(SONGS[k].length>=2,k);
+    Sounds.scene(k);await advance(2);
+    assert.equal(music().at(-1).name,SONGS[k][0],k+' song');
+    const same=music().length;Sounds.scene(k);await advance(2);
+    assert.equal(music().length,same,k+' does not start over between its map and its game');
+  }
+  const all=Object.values(SONGS).flat();
+  assert.equal(new Set(all).size,all.length,'no song is shared between scenes');
+  // Offline, the song that is there plays again after a short wait.
+  offline=true;
+  const alone=music().at(-1);await advance(LISTS.fair[0][1]+12);
+  assert.equal(music().at(-1).name,alone.name);
+  assert(music().at(-1).at>alone.at+LISTS.fair[0][1]+7,'waits a little first');
+  offline=false;
+  Sounds.scene('hall');await advance(2);
+  assert(SONGS.town.includes(music().at(-1).name));
 
   // Every sound the village asks for exists, plays, and has its file.
   vm.runInThisContext(fs.readFileSync(path.join(__dirname,'wild.js'),'utf8'));
@@ -126,8 +151,10 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   }
   for(const name of fetched)assert(fs.existsSync(path.join(__dirname,'audio',name+'.mp3')),name+' has no file');
 
-  // Only the playing tune and the next one are fetched ahead.
-  assert(!fetched.includes('music/town-night'));
-  console.log('Town and puzzle playlists on the loop grid, village air, effects switch, changing steps and every asked-for sound passed.');
+  for(const name of all)assert(fs.existsSync(path.join(__dirname,'audio',name+'.mp3')),name+' has no file');
+  // The playground asks for its games' scenes.
+  const play=fs.readFileSync(path.join(__dirname,'playground.js'),'utf8');
+  assert.equal(play.match(/Sounds\.scene\(k\)/g).length,2);
+  console.log('Songs in turn for the town, the puzzle and each game, one fetched at a time, village air, effects switch, changing steps and every asked-for sound passed.');
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

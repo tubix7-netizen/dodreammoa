@@ -1,6 +1,20 @@
 Music and sound effects for 드림모아, made with sound-lab/ in this repository.
 
-- Compositions: original, written for this game.
+- Songs: CC0 1.0 (public domain), by musicians who gave them to everyone.
+  Cut, faded and set to one loudness in sound-lab/somang_tunes.py.
+  Komiku, "It's time for adventure !": Le Grand Village (village), Champ de
+  tournesol (field), Barque sur le lac (boat), Fouler l'horizon (horizon),
+  La Citadelle (citadel), Pirates libertaires (pirates), L'orage et
+  l'aventure (storm); "It's time for adventure ! vol 2": Frozen Jungle
+  (jungle); "vol 4": Every myths are true stories (myths), I got 99
+  broadswords but this one isn't one (store); "THE GIRL WITH THE BASEBALL
+  BAT": In the restaurant (diner).
+  Loyalty Freak Music, "POSITIVE ATTITUDE !": Hug Convoy (convoy), Go to the
+  Picnic (picnic), Ice Cream with you (icecream).
+  Monplaisir, "Relaxing Ukulele": Sincere Love (ukulele).
+  HoliznaCC0: Spring At Last (spring), First Snow (snow).
+  Albums at https://freemusicarchive.org/music/Komiku/,
+  /music/Loyalty_Freak_Music/, /music/Monplaisir/ and /music/holiznacc0/.
 - Instrument recordings: MuseScore General SoundFont, MIT License
   (some samples CC0 / public domain).
   Copyright (c) 2018-2021 S. Christian Collins;

@@ -1,18 +1,26 @@
 // Recorded sound for the village: a marimba and glockenspiel scale, drums,
 // harp and celesta flourishes, real knocks, digging, water and coins, and a
-// few tunes for each scene that take turns. Files are decoded once after the first tap. Anything not
-// decoded yet is skipped rather than delayed, so a sound never arrives late.
+// few songs by real musicians for each scene that take turns (audio/CREDITS.txt).
+// Files are decoded once after the first tap. Anything not decoded yet is
+// skipped rather than delayed, so a sound never arrives late.
 (() => {
   'use strict';
   const BASE = 'audio/';
-  // Each scene plays its tunes in turn, one full pass each. A file is the
-  // pass plus its release tail; the tail rings over the start of the next.
-  // Keys run C → F → F → F, and every tune ends on a chord that leads on.
+  // Each scene plays its songs in turn: [file, seconds until the next one],
+  // which is the song and a short rest (printed by sound-lab/somang_tunes.py).
+  // The playground's four games have a scene each, shared with their maps.
   const LISTS = {
-    town: [['town-hope', 55.38463], ['town-day', 57.6], ['town-waltz', 43.63637], ['town-dusk', 57.6]],
-    puzzle: [['puzzle', 49.65517], ['puzzle-sparkle', 48]]
+    town: [['village', 100.65], ['field', 117.25], ['boat', 98.5], ['horizon', 103], ['citadel', 120.95]],
+    puzzle: [['ukulele', 98.7], ['spring', 136.4], ['icecream', 84.75]],
+    snow: [['jungle', 106.3], ['snow', 87.45]],
+    road: [['pirates', 95.75], ['convoy', 97.55]],
+    tower: [['storm', 83.8], ['myths', 83.3]],
+    fair: [['store', 135.7], ['picnic', 93.55], ['diner', 130.55]]
   };
-  const turn = {town: 0, puzzle: 0};
+  const turn = Object.fromEntries(Object.keys(LISTS).map(k => [k, 0]));
+  // The next song is fetched this long before it starts, and waited for at
+  // most this long after, before the last one plays again.
+  const AHEAD = 20, PATIENCE = 8;
   // Breeze, songbirds, a dove and a wind chime under the village. It follows
   // the sound effects switch, so the town is never silent with music off.
   const AIR = ['amb/air', 36], AIR_LEVEL = .55;
@@ -104,8 +112,7 @@
 
   // ---------------------------------------------------------------- music
   const tune = (key, i) => 'music/' + LISTS[key][i % LISTS[key].length][0];
-  // Passes start on a fixed grid: each one at the previous start plus its
-  // period, so tails overlap and MP3 padding never opens a gap.
+  // Passes start on a fixed grid: each one at the previous start plus its period.
   function pass(s, buffer, at) {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
@@ -131,33 +138,34 @@
     s.paths = LISTS[s.key].map((_, i) => tune(s.key, i));
     stopLoop(s, fade);
   }
-  // Only the tune playing and the one after it stay decoded, which keeps a
-  // phone's memory to two songs however long the list.
+  // One song stays decoded, two only around a change, which keeps a phone's
+  // memory small however long the list.
   function schedule(s) {
     const horizon = ctx.currentTime + 1.2, list = LISTS[s.key];
     while (s.next < horizon) {
       let i = turn[s.key], entry = sounds.get(tune(s.key, i));
-      if (!entry) {                      // the next tune is still decoding
+      if (!entry) {                      // still on its way, or offline
+        fetchSound(tune(s.key, i), false);
+        if (ctx.currentTime < s.next + PATIENCE) return;
         i = s.last;
         entry = sounds.get(tune(s.key, i));
         if (!entry) return;
       }
+      s.next = Math.max(s.next, ctx.currentTime + .04);
       pass(s, entry.buffer, s.next);
       s.next += list[i][1];
       s.last = i;
       turn[s.key] = (i + 1) % list.length;
-      if (list.length > 1) {
-        list.forEach((_, k) => { if (k !== i && k !== turn[s.key]) sounds.delete(tune(s.key, k)); });
-        fetchSound(tune(s.key, turn[s.key]), false);
-      }
+      list.forEach((_, k) => { if (k !== i) sounds.delete(tune(s.key, k)); });
     }
+    if (s.next < ctx.currentTime + AHEAD) fetchSound(tune(s.key, turn[s.key]), false);
   }
   function startSong(key) {
     const t = ctx.currentTime + .05, old = song, gain = ctx.createGain();
     gain.connect(musicBus);
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(1, t + (old ? .9 : 1.6));
-    if (old) stopSong(old, .7);
+    if (old) stopSong(old, 1.1);
     const s = {key, gain, sources: new Set(), timer: 0, next: t, last: turn[key], paths: []};
     song = s;
     schedule(s);
@@ -187,9 +195,9 @@
     fetchSound(AIR[0], false).then(() => { if (s === air) { s.next = Math.max(s.next, ctx.currentTime + .05); tick(); } });
     s.timer = setInterval(tick, 400);
   }
-  // The sky argument is kept for callers; every tune suits any hour.
+  // A view without songs of its own keeps the town's.
   function scene(view) {
-    want = view === 'puzzle' ? 'puzzle' : 'town';
+    want = LISTS[view] ? view : 'town';
     sync();
   }
 

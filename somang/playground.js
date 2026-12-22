@@ -362,13 +362,13 @@ globalThis.HavenPlay=(()=>{
      closeSheet();$('toast').classList.remove('show');
      $('village').hidden=true;root.hidden=false;over.hidden=true;over.innerHTML='';pickBox.hidden=true;pickBox.innerHTML='';choice=null;waiting=null;
      ended=0;hold=slow=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';
-     fit();Sounds.scene('puzzle');cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
+     fit();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
    }
-   function toMap(from=0){const k=kind||'snow';game=null;show();root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&land(next(S,k))===land(+from)?+from:0;hall.map(k,undefined,at)}
-   function hub(note=''){game=null;show();root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
+   function toMap(from=0){const k=kind||'snow';game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&land(next(S,k))===land(+from)?+from:0;hall.map(k,undefined,at)}
+   function hub(note=''){game=null;show();Sounds.scene('town');root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
    function start(k,lv=next(S,k)){
      if(!GAMES[k])return;
-     kind=k;level=Math.max(1,Math.min(next(S,k),lv));show();
+     kind=k;level=Math.max(1,Math.min(next(S,k),lv));show();Sounds.scene(k);
      hall.hide();hallBox.hidden=true;root.dataset.game=k;
      hud.querySelector('.plName').innerHTML='<b>'+GAMES[k].lands[land(level)]+'</b><small>'+(boss(level)?'대장':level)+'</small>';
      hud.querySelector('.plInfo').innerHTML='';
