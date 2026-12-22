@@ -1,140 +1,152 @@
-// node somang/play-smoke.cjs
-// The playground without a screen: every stage of the four quick games can be
-// won by a plain player, their prizes and saves hold, and the puzzle's winning
-// run and gift boxes count what they should.
+// node somang/play-smoke.cjs            everything, five parts side by side
+// node somang/play-smoke.cjs tower      one part: frame snow road tower fair
+// The playground without a screen: every stage of the four games can be won,
+// its three tasks can be done, prizes, skills, stickers and saves hold, and
+// the puzzle's winning run and gift boxes count what they should.
 'use strict';
+const PARTS=['frame','snow','road','tower','fair'],ONLY=process.argv[2];
+if(!ONLY){
+  const {spawn}=require('node:child_process');let left=PARTS.length,bad=0;
+  for(const p of PARTS){const c=spawn(process.execPath,[__filename,p],{stdio:'inherit'});c.on('exit',code=>{bad+=!!code;if(!--left){console.log(bad?'playground: '+bad+' parts failed':'playground: all parts passed');process.exit(bad?1:0)}})}
+}else{
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
-const {HavenPlay:P,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,HavenTreasure:T}=ctx;
-const plain=o=>JSON.parse(JSON.stringify(o));
+for(const f of ['play-art.js','playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,HavenTreasure:T}=ctx;
+const plain=o=>JSON.parse(JSON.stringify(o)),LAST=P.GAMES.snow.last,each=f=>{for(let l=1;l<=LAST;l++)f(l)};
+const bits=m=>assert(m.length===3&&m[0]===1&&m.every(v=>v===0||v===1),'three tasks');
+const parts={
+frame(){
+  assert.equal(LAST,50);for(const k of P.KINDS){assert.equal(P.GAMES[k].last,50);assert.equal(P.GAMES[k].lands.length,5);assert.equal(P.SKILLS[k].length,4)}
+  // Every strip lies inside its sheet, and every picture that is asked for is there.
+  const sizes={},size=n=>sizes[n]??=(()=>{const b=fs.readFileSync(path.join(__dirname,'art',n+'.webp'));assert.equal(b.toString('latin1',8,12),'WEBP');const k=b.toString('latin1',12,16);if(k==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(k==='VP8L'){const v=b.readUInt32LE(21);return [1+(v&16383),1+(v>>>14&16383)]}return [b.readUInt16LE(26)&16383,b.readUInt16LE(28)&16383]})();
+  for(const [n,[s,x,y,w,h,f,ax,ay,full,pitch]] of Object.entries(A.at)){const [W,H]=size(s);assert(f>=1&&x>=0&&y>=0&&x+(pitch||w+2)*(f-1)+w<=W&&y+h<=H,'strip '+n);assert(full>0&&Number.isFinite(ax+ay),n)}
+  for(const k of P.KINDS){for(const id of [...P.BOOK[k],P.GAMES[k].pic,...P.GAMES[k].boss])assert(A.at[id],k+' needs '+id);for(const q of P.SKILLS[k])assert(A.at[q[1]],'skill picture '+q[1])}
+  for(const q of Object.values(Guard.CARDS))assert(A.at[q[2]],'card '+q[2]);
+  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair};
+  for(const k of P.KINDS)each(l=>{const g=games[k].goals(l);assert.equal(g.length,3);for(const q of g)assert(A.at[q.pic]&&q.t.length<=14,k+' '+l+' '+q.pic+' '+q.t);const list=games[k].sheets(l);assert(list.length&&list.every(n=>fs.existsSync(path.join(__dirname,'art',n+'.webp'))),k+' '+l+' '+list)});
+  // Prizes: a first win pays best, the first of the day pays double, and a
+  // broken or edited save is tidied instead of trusted.
+  const S={market:{coins:0},res:{}},a=P.prize(S,'snow',1,3);assert(a.fresh&&a.daily&&a.coins>0&&a.res.wood>0);
+  let got=P.record(S,'snow',1,1,['imp','nobody','imp']);assert.equal(got.candy,1);assert.deepEqual(plain(got.stickers),['imp']);assert.equal(P.next(S,'snow'),2);
+  got=P.record(S,'snow',1,6);assert.equal(got.now,7);assert.equal(got.candy,2,'only new tasks give candy');assert.equal(P.record(S,'snow',1,7).candy,0);assert.equal(P.total(S),3);
+  const again=P.prize(S,'snow',1,3);assert(!again.fresh&&!again.daily&&again.coins<a.coins/2);
+  day='2026-1-2';assert(P.prize(S,'snow',1,3).daily,'a new day pays double again');
+  assert(P.prize(S,'fair',50,3,99999).coins<=400,'the market day cannot flood the purse');
+  for(const k of ['snow','road','tower'])for(const l of [1,12,30,50]){const w=P.prize({market:{coins:0},res:{}},k,l,3),n=Object.values(w.res).reduce((x,y)=>x+y);assert(w.coins<=12&&n>=20,k+' '+l+' '+w.coins+' '+n)}
+  // Candy buys skills, each step dearer, five steps in all.
+  assert.equal(P.raise(S,'road',0),true);assert.equal(P.box(S).candy,1);assert.equal(P.raise(S,'road',0),false);P.box(S).candy=999;let steps=1;while(P.raise(S,'road',0))steps++;assert.equal(steps,5);assert.equal(P.skill(S,'road')[0],5);assert.equal(P.price(S,'road',0),0);
+  // A full page of the sticker book is paid once.
+  for(const k of P.KINDS){assert.equal(P.pagePrize(S,k),0);P.stick(S,k,P.BOOK[k])}
+  const all=P.pageDone(S,'tower');assert(all);assert.equal(P.pagePrize(S,'tower'),10);assert.equal(P.pagePrize(S,'tower'),0);
+  for(let l=2;l<=5;l++)P.record(S,'snow',l,7);assert.equal(P.chests(S),1);const chest=P.openChest(S);assert(chest.coins>=30&&S.market.coins===chest.coins);assert.equal(P.openChest(S),null);
+  P.record(S,'road',10,1);assert.equal(P.box(S).marks.road.length,10);assert.equal(P.box(S).best.road,10);
+  // Saves of the old playground keep their stars, and get candy for them.
+  const old={play:{best:{snow:3,road:0,tower:2,fair:0},stars:{snow:[3,2,1],road:[],tower:[1,3],fair:[]},chest:1,got:['snow'],day}};
+  assert.deepEqual(plain(P.box(old).marks.snow),[7,3,1]);assert.equal(P.box(old).candy,10);assert.equal(P.total(old),10);assert.equal(P.box(old).best.tower,2);
+  const bad={play:{best:{snow:999,road:2.5,tower:'x',fair:-3},stars:{snow:[9,'a',2],tower:7},marks:{snow:[99,'a',2]},skill:{snow:[99,-1,'x']},candy:-5,book:['imp','x',7],page:'no',chest:'many',got:['snow','nope','snow'],day}};
+  const b=plain(P.box(bad));for(const k of P.KINDS){assert(b.best[k]>=0&&b.best[k]<=50&&Number.isInteger(b.best[k]));assert(b.marks[k].every(v=>v>=0&&v<=7));assert(b.skill[k].length===4&&b.skill[k].every(v=>v>=0&&v<=5))}assert(b.candy>=0&&b.chest>=0);assert.deepEqual(b.book,['imp']);assert.deepEqual(b.got,['snow']);
 
-// 눈나라 모닥불: fetch wood, feed the fire, shoo the imps, keep warm.
-function snow(level){
-  const m=Snow.model(level,P.dice(level*97+5));let t=0;
-  while(!m.done&&t<400){
-    const me=m.me,far=q=>Math.hypot(q.x-me.x,q.y-me.y);let tx=0,ty=60;
-    const imp=m.imps.slice().sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y))[0];
-    if(imp&&Math.hypot(imp.x,imp.y)<m.warm()*.8){tx=imp.x;ty=imp.y}
-    else if(me.cold<40||me.logs>=me.cap||m.fuel<30&&me.logs>=3||me.back&&me.logs){me.back=me.logs>0;ty=50}
-    else{const w=m.trees.filter(q=>q.wood).sort((a,b)=>far(a)-far(b))[0];if(w){tx=w.x;ty=w.y;if(far(w)<44){tx=me.x;ty=me.y}}}
-    const dx=tx-me.x,dy=ty-me.y,d=Math.hypot(dx,dy);
-    m.step(1/30,d<6?{x:0,y:0}:{x:dx/d,y:dy/d});m.events.length=0;t+=1/30;
-    assert(Number.isFinite(m.fuel+me.x+me.y+me.cold),'snow '+level)
+  // Winning puzzles in a row: one more special piece each time, three at most.
+  const W={market:{coins:0},res:{}};
+  assert.equal(T.gift(W),0);for(let i=1;i<=5;i++){assert(T.after(W,{won:true},60,true));assert.equal(T.gift(W),Math.min(3,i))}
+  T.after(W,{won:false},20,false);assert.equal(T.run(W),5,'gathering freely does not break a run');
+  T.after(W,{won:false},0,true);assert.equal(T.run(W),0);assert.equal(T.box(W).best,5);
+  W.run={n:'lots',best:-1};assert.equal(T.run(W),0);
+  for(let i=0;i<300;i++){
+    const list=T.boxes(W,{});assert.equal(list.length,3);
+    assert(list.filter(b=>b.kind==='coin').every(b=>b.n<=4),'a puzzle gives few coins');
+    for(const b of list){assert(b.n>0&&Number.isSafeInteger(b.n));assert(T.take(W,b))}
   }
-  return {won:!!m.done?.won,stars:m.done?.stars,t}
-}
-const nights=[];
-for(let l=1;l<=P.GAMES.snow.last;l++){const r=snow(l);assert(r.won,'snow '+l+' can be won');assert(r.stars>=1&&r.stars<=3&&r.t<220,'snow '+l+' '+Math.round(r.t)+'s');nights.push(r.t)}
-assert(nights[9]>nights[0]);
-// Standing still is not a way to win.
-{const m=Snow.model(8,P.dice(781));for(let t=0;t<400&&!m.done;t+=1/30){m.step(1/30,{x:0,y:0});m.events.length=0}assert(m.done&&!m.done.won,'an unfed fire goes out')}
-
-// 성문을 지켜라: a game of luck. Every battle is dealt anew, so what is asked is
-// how often it is held, how often the attack changes and how rare ×99 is.
-function guard(level,seed,steer=Guard.pilot,pace=.35,dt=1/30){
-  const m=Guard.model(level,seed);let to=0,think=0,lv=0;const seen={arms:[],waves:[],ones:0,boxes:0,luck:0,great:0};
-  while(!m.done&&m.t<130){
-    if((think-=dt)<=0){think=pace;to=steer(m)}
-    m.step(dt,to);assert(Number.isSafeInteger(m.n)&&m.n>=1&&Math.abs(m.x)<=1&&m.gate>=0&&m.gate<=Guard.GATE,'guard '+level+' '+seed);
-    assert(m.shots.length<400&&m.foes.length<260,'nothing piles up');
-    for(const e of m.events){
-      if(e.k==='arm'){assert(Guard.ARMS[e.arm]);seen.arms.push(e.arm)}if(e.k==='wave')seen.waves.push(e.kind);if(e.k==='one')seen.ones++;if(e.k==='crate')seen.boxes++;
-      if(e.k==='evolve')assert.equal(e.lv,++lv,'the attack grows one step at a time');if(e.k==='sign')seen.great=e.m;if((e.k==='gate'||e.k==='crate')&&e.o.was)seen.luck++
+  assert(Object.values(W.res).every(Number.isSafeInteger)&&Number.isSafeInteger(W.market.coins)&&W.tickets<=2);
+},
+snow(){
+  // 눈나라 모닥불: a plain helper keeps every fire alive once its skills have grown.
+  const run=(l,sk,steer=Snow.pilot)=>{const m=Snow.model(l,P.dice(l*31+7),sk);let t=0;while(!m.done&&t<420){m.step(1/30,steer(m));if(m.offer){assert(m.offer.length>0&&new Set(m.offer).size===m.offer.length);m.choose(0)}m.events.length=0;t+=1/30;assert(Number.isFinite(m.fuel+m.me.x+m.me.y),'snow '+l)}return {m,t}};
+  let bare=0;const met=new Set();
+  each(l=>{const g=Math.min(5,Math.floor(l/11)),{m,t}=run(l,[g,g,g,g]);assert(m.done?.won,'snow '+l+' can be won');assert(t>20&&t<260,'snow '+l+' '+Math.round(t)+'s');bits(plain(m.marks()));for(const id of m.met)met.add(id)});
+  for(let l=1;l<=LAST;l+=3)bare+=!!run(l,[0,0,0,0]).m.done?.won;assert(bare>=12,'most nights need no skills: '+bare);
+  assert(!run(8,[0,0,0,0],()=>({x:0,y:0})).m.done?.won,'an unfed fire goes out');
+  assert(P.BOOK.snow.filter(id=>met.has(id)).length>=P.BOOK.snow.length*.8,'nearly every sticker can be met: '+P.BOOK.snow.filter(id=>!met.has(id)));
+},
+road(){
+  // 성문을 지켜라: a game of luck. Every battle is dealt anew, so what is asked
+  // is how often it is held, how often the attack changes and how rare ×99 is.
+  function guard(level,seed,steer=Guard.pilot,skill=[0,0,0,0],pace=.12,dt=1/30){
+    const m=Guard.model(level,seed,skill);let to=0,think=0,lv=0;const seen={arms:[],waves:[],luck:0,great:0,cards:[],zones:0,hits:0,rage:0,moves:new Set(),swaps:0};
+    while(!m.done&&m.t<160){
+      if(m.offer){const l=m.offer.slice();assert(l.length===3&&new Set(l).size===3&&l.every(k=>Guard.CARDS[k]));const t=m.t;m.step(dt,to);assert.equal(m.t,t,'the battle waits for the card');const k=l[(seed+seen.cards.length)%3];m.choose(l.indexOf(k));seen.cards.push(k)}
+      if((think-=dt)<=0){think=pace;to=steer(m)}
+      m.step(dt,to);assert(Number.isSafeInteger(m.n)&&m.n>=1&&Math.abs(m.x)<=1&&m.gate>=0&&m.gate<=m.full,'road '+level+' '+seed);
+      assert(m.shots.length<460&&m.foes.length<340,'nothing piles up '+m.shots.length+' '+m.foes.length);
+      for(const e of m.events){
+        if(e.k==='arm')seen.arms.push(e.arm);if(e.k==='wave')seen.waves.push(e.kind);if(e.k==='evolve')assert.equal(e.lv,++lv,'the attack grows one step at a time');if(e.k==='sign')seen.great=e.m;if((e.k==='gate'||e.k==='crate')&&e.o.was)seen.luck++;
+        if(e.k==='zone'){seen.zones++;seen.hits+=e.hit}if(e.k==='rage')seen.rage++;if(e.k==='blow')seen.moves.add(e.mv);if(e.k==='swap')seen.swaps++
+      }
+      m.events.length=0
     }
-    m.events.length=0
+    assert(m.done,'road '+level+' '+seed+' comes to an end');bits(plain(m.marks()));return {m,l:level,won:m.done.won,...seen}
   }
-  assert(m.done,'guard '+level+' '+seed+' comes to an end');return {m,won:m.done.won,...seen}
-}
-{
-  const runs=[];for(let l=1;l<=P.GAMES.road.last;l++)for(const s of[l,l+500])runs.push({l,...guard(l,s)});
-  const part=(list,f)=>list.filter(f).length/list.length,mean=f=>runs.reduce((a,r)=>a+f(r),0)/runs.length;
-  assert(part(runs.filter(r=>r.l<9),r=>r.won)>=.9,'the first stages are kind');assert(part(runs,r=>r.won)>=.78,'most battles can be held: '+part(runs,r=>r.won));
-  assert(part(runs.filter(r=>r.l>28),r=>r.won)>=.5,'and so can the late ones');assert(runs.every(r=>r.m.t>18&&r.m.t<100));
-  assert(mean(r=>r.arms.length)>=5,'the attack changes often: '+mean(r=>r.arms.length));assert.equal(new Set(runs.flatMap(r=>r.arms)).size,Object.keys(Guard.ARMS).length-1,'every attack is found in some box');
-  const great=part(runs,r=>r.great);assert(great>.05&&great<.42,'the great door is rare: '+great);assert(mean(r=>r.luck)>1,'something is left to luck in every battle');
-  assert(new Set(runs.flatMap(r=>r.waves)).size>=16,'many kinds of waves');assert(new Set(runs.filter(r=>r.l>6).map(r=>r.waves.join())).size>60,'no two battles alike');
-  let idle=0;for(let l=2;l<=40;l+=2)if(guard(l,l,()=>[-.5,0,.5][l/2%3]).won)idle++;assert(idle<=7,'standing still seldom holds the gate: '+idle);
-  // The same deal is the same battle; another deal is another one.
+  const runs=[];each(l=>runs.push(guard(l,l+(l%2?0:500))));
+  const part=(list,f)=>list.filter(f).length/list.length,mean=f=>runs.reduce((a,r)=>a+f(r),0)/runs.length,say=runs.map(r=>r.won?'':r.l).filter(Boolean).join();
+  assert(part(runs.filter(r=>r.l<11),r=>r.won)>=.8,'the first stages are kind '+say);assert(part(runs,r=>r.won)>=.66,'most battles can be held: '+say);
+  assert(runs.every(r=>r.m.t>18&&r.m.t<130));assert(mean(r=>r.arms.length)>=4,'the attack changes often');
+  assert.equal(new Set(runs.flatMap(r=>r.arms)).size,Object.keys(Guard.ARMS).length-1,'every attack is found in some box');assert(new Set(runs.flatMap(r=>r.cards)).size>=12,'every kind of card is dealt');
+  const great=part(runs,r=>r.great);assert(great>.02&&great<.5,'the great door is rare: '+great);assert(mean(r=>r.luck)>1,'something is left to luck in every battle');
+  assert(new Set(runs.flatMap(r=>r.waves)).size>=16,'many kinds of waves');assert(new Set(runs.filter(r=>r.l>6).map(r=>r.waves.join())).size>40,'no two battles alike');
+  // The chief of every land fights with his own tricks and gets angrier twice.
+  const chiefs=runs.filter(r=>r.m.plan.boss);assert.equal(chiefs.length,5);assert(chiefs.filter(r=>r.won).every(r=>r.rage===2&&r.m.met.has(Guard.CHIEF[r.m.plan.land]))&&chiefs.reduce((a,r)=>a+r.moves.size,0)>=5);
+  const z=runs.reduce((a,r)=>a+r.zones,0),h=runs.reduce((a,r)=>a+r.hits,0);assert(z>40&&h<z*.45,'what glows can be dodged: '+h+'/'+z);assert(runs.filter(r=>r.m.plan.land===3).some(r=>r.swaps),'doors change places at night');
+  let idle=0;for(let l=6;l<=40;l+=4)idle+=guard(l,l,()=>[-.5,0,.5][l%3]).won;assert(idle<=4,'standing still seldom holds the gate: '+idle);
+  const grown=[46,47,48,49,50].filter(l=>guard(l,l,Guard.pilot,[4,4,4,4]).won).length;assert(grown>=3,'skills help late: '+grown);
   assert.deepEqual(guard(9,3).waves,guard(9,3).waves);assert.notDeepEqual(guard(9,3).waves,guard(9,4).waves);
-}
-// Every toy of the gate game lies inside its sheet, and every attack has its box and its badge.
-{
-  const size=n=>{const b=fs.readFileSync(path.join(__dirname,'art','gate-'+n+'.webp'));assert.equal(b.toString('latin1',8,12),'WEBP');const k=b.toString('latin1',12,16);assert.equal(k,'VP8X');return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)]},seen={};
-  for(const [n,[s,x,y,w,h,f]] of Object.entries(Guard.ART)){const [W,H]=seen[s]??=size(s);assert(f>=1&&x>=0&&y>=0&&x+w*f<=W&&y+h<=H,'toy '+n)}
-  for(const a of Object.keys(Guard.ARMS))assert(Guard.ART['box-'+a]&&Guard.ART['icon-'+a],'box and badge of '+a);
-  for(let k=0;k<8;k++)assert.equal(Guard.ART['pal'+k][5],4);for(const k of ['foe0','foe1','foe2','foe3','foe4','run','bomb','gold','shield','giant','king'])assert.equal(Guard.ART[k][5],4,k)
-}
-assert.equal(Guard.after(7,'×',99),693);assert.equal(Guard.after(3,'+',-9),1);assert.equal(Guard.after(9,'÷',2),5);
-// A wheel door slows down on its way and shows one of its own faces.
-{const o={list:[{v:1},{v:2},{v:3}],ph:1.4,z:9};let last=null,near=0,far=0;for(;o.z>0;o.z-=.02){const f=Guard.face(o);assert(o.list.includes(f));if(last&&f!==last)o.z>5?far++:near++;last=f}assert(far>near*1.5);assert.equal(Guard.face({...o,z:0}).v,2)}
 
-// 용기 숫자탑: solvable every time, but not by any order at all.
-let stuck=0;
-for(let l=1;l<=P.GAMES.tower.last;l++){
-  const fresh=()=>Tower.model(l,P.dice(l*131+11)),m=fresh();
-  assert(Tower.hopeful(m.towers,0,m.n),'tower '+l+' has a way up');
-  const play=order=>{const q=fresh();let g=0;while(!q.done&&g++<150){
-    const rooms=q.tower().rooms.map((r,i)=>[r,i]).filter(([r])=>!r.done&&Tower.meet(q.n,r,q.keys())!=null);
-    if(!rooms.length)return null;q.enter(rooms.sort(order)[0][1]);assert(Number.isSafeInteger(q.n)&&q.n>0,'tower '+l)}
-    return q.done};
-  const rank=late=>([a],[b])=>(a.t==='sub')*9+(a.t==='mul')*late-(b.t==='sub')*9-(b.t==='mul')*late||a.v-b.v;
-  const best=play(rank(5));assert(best?.won,'tower '+l+' small numbers first, doubling last');assert.equal(best.stars,3);
-  if(!play(rank(-5))?.won)stuck++;
-  // A step back gives the same tower again.
-  const u=fresh(),n=u.n,i=u.tower().rooms.findIndex(r=>Tower.meet(u.n,r,u.keys())!=null);u.enter(i);
-  if(!u.done){u.undo();assert.equal(u.n,n);assert(!u.tower().rooms[i].done)}
-}
-assert(stuck>=8,'the order matters on '+stuck+' stages');
-
-// 시끌벅적 장날: a quick hand earns the stars, idle hands do not.
-const shops=[{id:'bakery',art:'goods0',price:7},{id:'juice',art:'goods3',price:8},{id:'florist',art:'goods1',price:9}];
-function fair(level,gap){
-  const m=Fair.model(level,P.dice(level*61+17),shops);let t=0,next=0;
-  while(!m.done&&t<140){
-    m.step(1/30);t+=1/30;m.events.length=0;if(t<=next)continue;
-    for(const q of m.seats.filter(q=>q&&!q.gone&&q.age>.4).sort((a,b)=>a.wait-b.wait)){
-      const k=q.wants.find(i=>m.crates[i].stock||m.party);if(k!=null){m.give(k);next=t+gap;break}}
+  // Every toy of the gate game lies inside its sheet, and every attack has its box and its badge.
+  {
+    const size=n=>{const b=fs.readFileSync(path.join(__dirname,'art','gate-'+n+'.webp'));assert.equal(b.toString('latin1',8,12),'WEBP');const k=b.toString('latin1',12,16);assert.equal(k,'VP8X');return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)]},seen={};
+    for(const [n,[s,x,y,w,h,f]] of Object.entries(Guard.ART)){const [W,H]=seen[s]??=size(s);assert(f>=1&&x>=0&&y>=0&&x+w*f<=W&&y+h<=H,'toy '+n)}
+    for(const a of Object.keys(Guard.ARMS))assert(Guard.ART['box-'+a]&&Guard.ART['icon-'+a],'box and badge of '+a);
+    for(let k=0;k<8;k++)assert.equal(Guard.ART['pal'+k][5],4);for(const k of ['foe0','foe1','foe2','foe3','foe4','run','bomb','gold','shield','giant','king'])assert.equal(Guard.ART[k][5],4,k)
   }
-  return m
+  assert.equal(Guard.after(7,'×',99),693);assert.equal(Guard.after(3,'+',-9),1);assert.equal(Guard.after(9,'÷',2),5);
+  // A wheel door slows down on its way and shows one of its own faces.
+  {const o={list:[{v:1},{v:2},{v:3}],ph:1.4,z:9};let last=null,near=0,far=0;for(;o.z>0;o.z-=.02){const f=Guard.face(o);assert(o.list.includes(f));if(last&&f!==last)o.z>5?far++:near++;last=f}assert(far>near*1.5);assert.equal(Guard.face({...o,z:0}).v,2)}
+},
+tower(){
+  // 용기 숫자탑: there is always a way up, but not by any order at all.
+  let careless=0;const met=new Set(),rooms=new Set();
+  each(l=>{
+    const fresh=sk=>Tower.model(l,P.dice(l*131+11),sk),m=fresh(),p=m.plan;let g=0;
+    assert(Tower.solve(m.towers,m.n).length,'tower '+l+' has a way up');
+    for(const t of m.towers)for(const r of t.rooms){rooms.add(r.t);const n=Tower.NEW[r.t==='key'?'key':r.grow?'grow':r.t];assert(!n||l>=n[0],'tower '+l+' shows '+r.t+' too early');assert(Number.isSafeInteger(r.v)&&r.v>=0)}
+    for(const [k,[at]] of Object.entries(Tower.NEW))if(at===l)assert(m.towers.some(t=>t.rooms.some(r=>r.t===k||k==='grow'&&r.grow)),'tower '+l+' brings '+k);
+    while(!m.done&&g++<80){if(m.idle()&&(m.star||p.third!=='star')){m.onward();continue}const i=m.best();if(i<0){assert(m.onward(),'tower '+l+' is not stuck');continue}assert.equal(m.enter(i),'ok');assert(!m.stuck||m.done,'the hint never leads astray '+l);assert(Number.isSafeInteger(m.n)&&m.n>0)}
+    assert(m.done?.won,'tower '+l);assert.deepEqual(plain(m.marks()),[1,1,1],'all three tasks of tower '+l);for(const id of m.met)met.add(id);
+    if(p.boss)assert(m.met.has(P.GAMES.tower.boss[p.land]));
+    // Taking the smallest number first is not always enough.
+    const q=fresh();g=0;while(!q.done&&g++<80){if(q.idle()){q.onward();continue}const can=q.tower().rooms.map((r,i)=>[r,i]).filter(([r,i])=>q.can(i)&&!['sub','star'].includes(r.t));if(!can.length)break;can.sort(([a],[b])=>a.v-b.v);q.enter(can[0][1])}careless+=!q.done?.won;
+    // A step back gives the same tower again.
+    const u=fresh(),n=u.n,i=u.best();u.enter(i);if(!u.done){assert(u.undo());assert.equal(u.n,n);assert(!u.towers[0].rooms[i].done);assert.equal(u.marks()[2],p.third==='star'?0:0)}
+  });
+  assert(careless>=10,'the order matters on '+careless+' stages');assert(['foe','boss','add','mul','sub','key','box','shield','bomb','mirror','star'].every(k=>rooms.has(k)),[...rooms].join());
+  // Too strong costs a heart; three times and it is over; skills give more.
+  const m=Tower.model(4,P.dice(9)),big=m.towers[0].rooms.findIndex(r=>r.t==='foe'&&r.v>=m.n);if(big>=0){assert.equal(m.enter(big),'bump');assert.equal(m.hearts,2);m.enter(big);m.enter(big);assert.equal(m.done.won,false)}
+  assert.equal(Tower.model(4,P.dice(9),[4,2,1,0]).hearts,5);const u=Tower.model(4,P.dice(9),[0,1,0,0]);u.enter(u.best());u.undo();assert.equal(u.undos,0,'a mirror undoes for free');
+  const q={keys:0,bombs:0,count:0};assert.deepEqual(plain(Tower.meet(5,0,{t:'foe',v:3},q)),[8,0]);assert.equal(Tower.meet(5,0,{t:'foe',v:5},q),null);assert.deepEqual(plain(Tower.meet(5,1,{t:'foe',v:9},q)),[5,0]);assert.equal(Tower.meet(5,1,{t:'boss',v:9},q),null);assert.deepEqual(plain(Tower.meet(19,0,{t:'mirror'},q)),[91,0]);assert.equal(Tower.meet(5,0,{t:'mul',v:2,lock:true},q),undefined);assert.equal(Tower.worth({t:'foe',v:9,grow:2},{keys:0,bombs:1,count:3}),8);
+  assert(P.BOOK.tower.filter(id=>!met.has(id)).length<=2,'stickers left: '+P.BOOK.tower.filter(id=>!met.has(id)));
+},
+fair(){
+  // 시끌벅적 장날: a quick hand pleases every guest, idle hands nobody.
+  const run=(l,think,skill=[0,0,0,0])=>{const m=Fair.model(l,P.dice(l*61+17),skill,{});let t=0,wait=0,hold=null;while(!m.done&&t<220){
+    m.step(1/60);t+=1/60;m.events.length=0;assert(Number.isSafeInteger(m.coins)&&m.coins>=0);if(think>9)continue;
+    if(hold!=null){if(!m.pour)hold=null;else if(m.pour.fill>=.98){m.hold(hold,false);hold=null;wait=think}continue}
+    if((wait-=1/60)<=0){const a=m.advice();if(a){if(m.key==='juice'&&a[0]==='a'){hold=+a[1];m.hold(hold,true)}else m.tap(a);wait=think}}}return m};
+  const met=new Set();let slow=0;
+  each(l=>{const m=run(l,.35);assert(m.done?.won,'fair '+l);assert(m.coins>0);bits(plain(m.marks()));for(const id of m.met)met.add(id);if(l%4===1){assert(!run(l,99).done?.won,'nobody is served by waiting');slow+=!!run(l,.7).done?.won}});
+  assert(slow>=8,'a calm hand manages most days: '+slow);assert(P.BOOK.fair.filter(id=>!met.has(id)).length<=3,'stickers left: '+P.BOOK.fair.filter(id=>!met.has(id)));
+}};
+const t0=Date.now();parts[ONLY]();console.log('playground '+ONLY+': ok ('+((Date.now()-t0)/1000).toFixed(1)+'s)')
 }
-for(let l=1;l<=P.GAMES.fair.last;l++){
-  const m=fair(l,.45);assert(m.done?.won,'fair '+l);assert(m.done.stars>=2,'fair '+l+' stars '+m.done.stars);assert(m.coins>0&&Number.isSafeInteger(m.coins));
-  if(l%6===1)assert(!fair(l,99).done?.won,'nobody is served by waiting')
-}
-
-// Prizes: a first win pays best, the first of the day pays double, and a
-// broken or edited save is tidied instead of trusted.
-const S={market:{coins:0},res:{}};
-const a=P.prize(S,'snow',1,3);assert(a.fresh&&a.daily&&a.coins>0&&a.res.wood>0);
-P.record(S,'snow',1,3);assert.equal(P.next(S,'snow'),2);
-const again=P.prize(S,'snow',1,3);assert(!again.fresh&&!again.daily&&again.coins<a.coins/2);
-day='2026-1-2';assert(P.prize(S,'snow',1,3).daily,'a new day pays double again');
-assert(P.prize(S,'fair',30,3,99999).coins<=270,'the market day cannot flood the purse');
-// Shop work pays in coins, every other game mostly in materials.
-for(const k of ['snow','road','tower'])for(const l of [1,12,30]){
-  const w=P.prize({market:{coins:0},res:{}},k,l,3),got=Object.values(w.res).reduce((x,y)=>x+y);assert(w.coins<=10&&got>=24,k+' '+l+' '+w.coins+' '+got)
-}
-assert.equal(P.prize(S,'tower',5,3).ticket,true);
-P.record(S,'snow',1,1);assert.equal(P.total(S),3,'stars never go down');
-P.record(S,'snow',2,3);P.record(S,'snow',3,3);P.record(S,'tower',1,3);assert.equal(P.total(S),P.STEP);
-assert.equal(P.chests(S),1);const chest=P.openChest(S);assert(chest.coins>=30&&S.market.coins===chest.coins);assert.equal(P.openChest(S),null);
-const bad={play:{best:{snow:999,road:2.5,tower:'x',fair:-3},stars:{snow:[9,'a',2],tower:7},chest:'many',got:['snow','nope','snow'],day}};
-P.box(bad);assert.deepEqual(plain(bad.play.best),{snow:3,road:0,tower:0,fair:0});assert.deepEqual(plain(bad.play.stars.snow),[3,0,2]);assert.deepEqual(plain(bad.play.got),['snow']);assert.equal(bad.play.chest,0);
-
-// Winning puzzles in a row: one more special piece each time, three at most.
-const W={market:{coins:0},res:{}};
-assert.equal(T.gift(W),0);for(let i=1;i<=5;i++){assert(T.after(W,{won:true},60,true));assert.equal(T.gift(W),Math.min(3,i))}
-T.after(W,{won:false},20,false);assert.equal(T.run(W),5,'gathering freely does not break a run');
-T.after(W,{won:false},0,true);assert.equal(T.run(W),0);assert.equal(T.box(W).best,5);
-W.run={n:'lots',best:-1};assert.equal(T.run(W),0);
-for(let i=0;i<300;i++){
-  const list=T.boxes(W,{});assert.equal(list.length,3);
-  assert(list.filter(b=>b.kind==='coin').every(b=>b.n<=4),'a puzzle gives few coins');
-  for(const b of list){assert(b.n>0&&Number.isSafeInteger(b.n));assert(T.take(W,b))}
-}
-assert(Object.values(W.res).every(Number.isSafeInteger)&&Number.isSafeInteger(W.market.coins)&&W.tickets<=2);
-console.log('playground: '+P.KINDS.reduce((n,k)=>n+P.GAMES[k].last,0)+' stages, prizes, runs and boxes passed')

@@ -77,7 +77,7 @@ globalThis.PlayHall=(()=>{
      for(let i=0;i<P.LAND;i++){
        const k=i/(P.LAND-1);
        if(wide())out.push([W*.07+k*W*.83,H*.59+Math.sin(k*Math.PI*2.7+.5)*H*.145]);
-       else out.push([W/2+Math.sin(k*Math.PI*3.05+.55)*Math.min(W*.31,210)*(i===9?.0:1),H*.845-k*H*.60])
+       else out.push([W/2+Math.sin(k*Math.PI*3.05+.55)*Math.min(W*.31,210)*(i===9?.0:1),H*.845-k*H*.58])
      }
      return out
    }
@@ -87,7 +87,7 @@ globalThis.PlayHall=(()=>{
    }
    function stage(lv){
      pick=lv;panel='stage';const b=box(),mark=b.marks[kind][lv-1]||0,king=P.boss(lv),fresh=lv>b.best[kind];
-     card('<div class="phStage'+(king?' king':'')+'"><div class="phFace">'+(king?chip(P.GAMES[kind].boss[page],8.2,{run:1.1}):'<b>'+lv+'</b>')+'</div><h3>'+(king?'대장이 나타났어요!':lv+'단계')+'</h3><ul>'+
+     card('<div class="phStage'+(king?' king':'')+'"><div class="phFace">'+(king?chip(P.GAMES[kind].boss[page],8.2,{run:1.1}):'<b>'+lv+'</b>')+'</div><h3>'+(king?'대장이 나타났어요!':P.GAMES[kind].lands[page])+'</h3><ul>'+
        goals(kind,lv).map((g,i)=>'<li class="'+(mark>>i&1?'on':'')+'">'+chip(g.pic,2.2)+'<span>'+g.t+'</span>'+chip('star',1.9,{cls:'st'})+'</li>').join('')+'</ul>'+
        '<button class="big green" data-play="go" data-lv="'+lv+'">'+(fresh?'시작!':'다시 놀기')+'</button></div>')
    }
@@ -168,7 +168,7 @@ globalThis.PlayHall=(()=>{
      c.drawImage(back,0,0,W,H);
      const at=spots(),b=box(),low=page*P.LAND,todo=[];
      for(let i=P.LAND-1;i>=0;i--)node(c,at[i][0],at[i][1],low+i+1,b);
-     const chief=P.GAMES[kind].boss[page],[bx,by]=at[9],beaten=b.best[kind]>=low+P.LAND,far=low+P.LAND>b.best[kind]+1,s=wide()?118:132;
+     const chief=P.GAMES[kind].boss[page],[bx,by]=at[9],beaten=b.best[kind]>=low+P.LAND,far=low+P.LAND>b.best[kind]+1,s=wide()?118:Math.min(132,by-22-H*.128);
      const top=by-(wide()?20:22);
      pen.shade(c,bx,top+3,s*.27,s*.07,.2);
      if(beaten||/cheer/.test(chief))pen.toy(c,chief,/cheer/.test(chief)?t*8:P.pen.frames(chief)-1,bx,top,s);else pen.toy(c,chief,t*5,bx,top-Math.abs(Math.sin(t*2.5))*4,s,{wash:far?'rgba(66,60,120,.5)':''});
@@ -176,7 +176,7 @@ globalThis.PlayHall=(()=>{
      if(page<=openTo()){
        const w=Math.max(low+1,Math.min(low+P.LAND,walk)),i=Math.floor(w)-low-1,k=w%1,A=at[i],B=at[Math.min(P.LAND-1,i+1)],x=A[0]+(B[0]-A[0])*k,y=A[1]+(B[1]-A[1])*k,go=walk<aim;
        if(P.boss(Math.round(w))&&!go){pen.shade(c,x-56,y+4,17,5,.2);pen.hero(c,x-56,y+4,88,{act:beaten?'cheer':'idle',t:t*.8%1})}
-       else{pen.shade(c,x,y-5,18,5,.24);pen.hero(c,x,y-4-(go?Math.abs(Math.sin(k*Math.PI*2))*7:0),92,go?{dx:B[0]-A[0],dy:B[1]-A[1],t:t*1.7}:{act:cheer>0&&cheer<1.3?'cheer':'idle',t:cheer>0&&cheer<1.3?cheer/1.3:t*.5%1})}
+       else{pen.shade(c,x,y-18,18,5,.24);pen.hero(c,x,y-17-(go?Math.abs(Math.sin(k*Math.PI*2))*7:0),86,go?{dx:B[0]-A[0],dy:B[1]-A[1],t:t*1.7}:{act:cheer>0&&cheer<1.3?'cheer':'idle',t:cheer>0&&cheer<1.3?cheer/1.3:t*.5%1})}
      }
      if(page>openTo()){c.fillStyle='rgba(50,40,90,.34)';c.fillRect(0,0,W,H)}
      weather(c,look.fall)

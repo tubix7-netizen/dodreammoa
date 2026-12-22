@@ -14,7 +14,7 @@ globalThis.PlaySnow=(()=>{
  const CARDS={
    twin:['불씨 하나 더','동시에 +1','g-icon-fan'],quick:['날쌘 불씨','+25% 빠르게','g-icon-bolt'],big:['왕불씨','힘 +40%','g-icon-ball'],
    axe:['반짝 도끼','패기 +30%','axe'],boots:['씽씽 장화','걸음 +12%','boots'],bag:['큰 가방','장작 +3','bag'],scarf:['포근 목도리','덜 추워요','scarf'],
-   orbit:['빙글 불꽃','빙빙 돌아요','g-icon-star'],drum:['둥둥 북','물러가라!','drum'],soup:['꿀맛 수프','힘 두 배','soup'],crew:['으쌰으쌰','친구 +35%','rabbit-cheer'],glow:['환한 불빛','봄 +12%','lamp']
+   orbit:['빙글 불꽃','빙빙 돌아요','g-icon-star'],drum:['둥둥 북','물러가라!','drum'],soup:['꿀맛 수프','힘 두 배','soup'],crew:['영차영차','친구 +35%','rabbit-cheer'],glow:['환한 불빛','봄 +12%','lamp']
  };
  const FOES={imp:{hp:2,v:92,r:26,s:84},puff:{hp:3,v:60,r:28,s:92},bat:{hp:2,v:118,r:24,s:84},snowman:{hp:5,v:50,r:30,s:104},yeti:{hp:8,v:42,r:38,s:138}};
  const BOSS={bigman:{hp:60,v:34,s:250,moves:['slam','call','slam']},seal:{hp:78,v:46,s:235,moves:['charge','charge','rain']},owl:{hp:92,v:58,s:235,moves:['gust','charge','call']},golem:{hp:115,v:32,s:255,moves:['slam','rain','slam']},frost:{hp:140,v:38,s:265,moves:['rain','charge','call','slam','gust']}};
@@ -290,7 +290,7 @@ globalThis.PlaySnow=(()=>{
        else if(k==='built'){host.sound('make');host.shake(5);pop(e.x,e.y-40,26,{});fx.ring(e.x,e.y-20,90,'#ffd84a');shout({pot:'냄비 완성!',cannon:'불씨 대포!',lamp:'등불 반짝!'}[e.kind],'#53b63a')}
        else if(k==='step'){host.sound('power');host.sound('cheer');host.flash(.45);host.shake(8);host.slow(.35);cheer=1.3;fx.ring(0,-10,smooth+90,'#fff3a0',.9);fx.ring(0,-10,smooth+40,'#a9ec6a',.7);pop(0,-60,46,{colors:['#ffd84a','#ff9ac0','#fff','#a9ec6a'],v:330,up:180,life:1.2});shout(e.fire>=m.top?(P.boss?'':'봄이 와요!'):'봄이 넓어져요!','#53b63a')}
        else if(k==='card'){host.sound('bonus');pop(m.me.x,m.me.y-60,24,{});fx.ring(m.me.x,m.me.y-50,80,'#ff9ac0')}
-       else if(k==='rub')host.sound('ice');
+       else if(k==='rub')host.sound('glide');
        else if(k==='thaw'){host.sound('buddy');host.sound('hello');host.flash(.2);pop(e.x,e.y-50,30,{colors:['#dff4ff','#9ad4ff','#fff'],v:240,up:120});for(let i=0;i<7;i++)fx.add({kind:'heart',x:e.x+(Math.random()-.5)*50,y:e.y-70,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,life:1.2,r:7,color:'#ff7fae'});shout('고마워!','#f25f99')}
        else if(k==='shot'||k==='spit')host.sound('bolt',.35);else if(k==='throw')host.sound('swish');else if(k==='toss')host.sound('swish');
        else if(k==='pop'){fx.add({kind:'light',x:e.x,y:e.y,life:.28,r:e.big?60:40,color:'255,180,70'});pop(e.x,e.y,4,{colors:['#ffd23c','#ff8f3a'],v:110,life:.4,r:4})}
@@ -309,7 +309,7 @@ globalThis.PlaySnow=(()=>{
        else if(k==='star'){host.sound('star');host.flash(.2);pop(e.x,e.y-20,30,{});shout(m.found+' / 3','#f0a81e')}
        else if(k==='drum'){host.sound('beat');fx.ring(e.x,e.y-20,200,'#ffb36b',.6);host.shake(3)}
        else if(k==='boss'){host.sound('roll');host.shake(16);host.flash(.4);shout('대장 등장!','#e0406a')}
-       else if(k==='blow'){host.shake(e.ice?4:11);if(e.ice){host.sound('ice');pop(e.x,e.y-20,12,{colors:['#dff4ff','#9ad4ff','#fff'],v:170,up:120})}else{host.sound('stone');fx.ring(e.x,e.y,e.r*1.15,'#fff');pop(e.x,e.y,16,{colors:['#fff','#dff0ff'],v:230,up:80})}}
+       else if(k==='blow'){host.shake(e.ice?4:11);if(e.ice){host.sound('glide');pop(e.x,e.y-20,12,{colors:['#dff4ff','#9ad4ff','#fff'],v:170,up:120})}else{host.sound('stone');fx.ring(e.x,e.y,e.r*1.15,'#fff');pop(e.x,e.y,16,{colors:['#fff','#dff0ff'],v:230,up:80})}}
        else if(k==='fell'){host.sound('win');host.hold(.4);host.shake(20);host.flash(.8);spins.push({kind:e.kind,x:e.x,y:e.y,t:0,big:1});for(let i=0;i<3;i++)pop(e.x+(i-1)*50,e.y-90,34,{v:360,up:220,life:1.4})}
        else if(k==='spring'){host.sound('curtain');host.flash(.6);cheer=9;fx.ring(0,0,R,'#ffd0e4',1.6)}
        else if(k==='out'){host.sound('sweep');for(let i=0;i<20;i++)fx.add({kind:'puff',x:(Math.random()-.5)*40,y:-30,vx:(Math.random()-.5)*30,vy:-50-Math.random()*50,g:0,life:1.6,r:20,color:'#8f94a8'})}
@@ -485,7 +485,7 @@ globalThis.PlaySnow=(()=>{
      if(level<3&&!m.done&&m.fire<2){const me=m.me,q=me.logs>=Math.min(4,m.cap())?{x:0,y:0,up:70}:m.trees.filter(t=>!t.down).map(t=>({x:t.x,y:t.y,up:150,d:hyp(t.x-me.x,t.y-me.y)})).sort((a,b)=>a.d-b.d)[0];if(q&&!(me.chop>0)){const x=px(q.x),y=cl(py(q.y)-q.up*K-10+Math.sin(t*6)*7,96,h-60);c.fillStyle='#fff';c.strokeStyle='#ff7a2e';c.lineWidth=5;c.lineJoin='round';c.beginPath();c.moveTo(x,y+18);c.lineTo(x-17,y-3);c.lineTo(x-7,y-3);c.lineTo(x-7,y-21);c.lineTo(x+7,y-21);c.lineTo(x+7,y-3);c.lineTo(x+17,y-3);c.closePath();c.stroke();c.fill()}}
      if(msg&&msg.txt){const k=msg.t,s=pen.pop(Math.min(1,k*4)),a=k>1.1?1-(k-1.1)/.4:1;c.save();c.globalAlpha=Math.max(0,a);c.translate(w/2,h*.25);c.scale(s,s);pen.text(c,msg.txt,0,0,Math.min(40,w*.095),msg.color,msg.line,.24);c.restore()}
    }
-   const third=()=>P.third==='soup'?[pen.chip('soup',1.6),Math.min(2,m.soups)+'/2']:P.third==='star'?[pen.chip('star',1.5),m.found+'/3']:[pen.chip('scarf',1.6),m.froze?'×':'○'];
+   const third=()=>P.third==='soup'?[pen.chip('soup',1.6),Math.min(2,m.soups)+'/2']:P.third==='star'?[pen.chip('star',1.5),m.found+'/3']:[pen.chip('scarf',1.6),m.froze?'×':'✓'];
    function hud(){
      const a=third(),k=m.fire>=m.top?1:m.fed/m.need();
      return '<span class="plPip">'+pen.chip('camp2',1.7)+'<i class="steps">'+Array.from({length:m.top},(_,i)=>'<u style="--k:'+(i<m.fire?100:i===m.fire?Math.round(k*100):0)+'%"></u>').join('')+'</i></span><span>'+pen.chip('rabbit-cheer',1.8,{frame:3})+'<b>'+m.pals.filter(p=>p.free).length+'/'+m.pals.length+'</b></span><span>'+a[0]+'<b>'+a[1]+'</b></span>'

@@ -22,7 +22,7 @@ globalThis.PlayFair=(()=>{
    const shop=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10;
    return {shop,k,boss,time:boss?100:58+k*2,goal:boss?1:5+Math.floor(k*.5+shop*.35),chief:boss?4+Math.floor(shop*.5):0,
      seats:k<3?2:3+(k>7),patience:(30-k*.7-shop*.8)*(1+skill[0]*.06)+(up.sign||0)*1.5,gap:Math.max(3.3,6.6-k*.26-shop*.16),
-     xs:k<2?0:k<3?1:k<5?2:3,mix:Math.min(1,.15+k*.09+shop*.06),two:k>5?.18+k*.02:0,plates:2+(skill[3]>0)+(skill[3]>2),ovens:k<3?2:3,
+     xs:k<2?0:k<3?1:k<5?2:3,mix:Math.min(1,.15+k*.09+shop*.06),two:k>5?.18+k*.02:0,plates:2+Math.floor(skill[3]/2),ovens:k<3?2:3,
      speed:(1+skill[1]*.06)*(1+(up.shelf||0)*.05),perfect:boss?8:3+Math.floor(k*.7),third:boss?'party':['all','chain','party'][(level+shop)%3],chain:5+Math.floor(k/3)}
  }
  function goals(level){
@@ -283,7 +283,7 @@ globalThis.PlayFair=(()=>{
        else if(k==='rush'){host.sound('clock');shout('손님이 몰려와요!','#ff5f8a')}
        else if(k==='party'){host.sound('power');host.sound('curtain');host.shake(12);host.flash(.55);host.hold(.2);shout('잔치다!','#ffb52e');play('cheer',2);for(let i=0;i<64;i++)fx.add({kind:'paper',x:Math.random()*L.w,y:-20-Math.random()*180,vy:180+Math.random()*130,vx:(Math.random()-.5)*60,life:2.4,r:9,spin:5,color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff','#c9a6ff'][i%5]})}
        else if(k==='partyend')host.sound('settle');
-       else if(k==='thief'){host.sound('drum');shout('장난꾸러기를 톡!','#5a7ad8')}else if(k==='stolen'){host.sound('invalid');host.shake(5)}
+       else if(k==='thief'){host.sound('trumpet');shout('장난꾸러기를 톡!','#5a7ad8')}else if(k==='stolen'){host.sound('invalid');host.shake(5)}
        else if(k==='shoo'){host.sound('jump');host.sound('bonus');const x=L.w*(.1+.8*e.x),y=L.cy+30;fx.burst(x,y,18,{colors:0,color:['#fff','#9ad0ff','#ffe14a'],r:8,speed:260,up:120});fly.push({imp:1,x,y,a:x+140,b:-120,t:0,s:110,spin:1});fx.say(x,y-60,'훠이! +3',24,'#5a7ad8','#fff')}
        else if(k==='won'){host.sound('cheer');host.flash(.5);play('cheer',9);for(let i=0;i<4;i++)fx.burst(L.w*(.2+i*.2),L.h*.3,16,{kind:'star',color:['#ffe14a','#ff9ac0','#fff'],r:9,speed:300,up:120})}
      }

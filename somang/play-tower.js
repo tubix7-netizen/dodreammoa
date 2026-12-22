@@ -1,310 +1,353 @@
-// 용기 숫자탑: Dream climbs towers of grumpy little creatures. Only someone
-// with a smaller number can be cheered up, and their courage is added to
-// Dream's. Cheered floors slide over and make Dream's own tower taller. The
-// order matters: a doubling star is worth most when it is taken last.
-// Every stage is solved while it is made, so it can always be finished.
+// 용기 숫자탑: Dream climbs towers of grumpy little toys. Only a smaller number
+// can be cheered up, and its courage is added to Dream's. Cheered floors slide
+// over and make Dream's own tower taller. Around that grows a real puzzle:
+// potions and doubling stars, keys and cages, thorns, a star room that costs
+// half of everything, shields, bombs that halve the grumps, a mirror that turns
+// the number round, gift boxes, and grumps that grow with every step taken
+// elsewhere. The chief of each land comes back angrier two or three times.
+// A stage is made along one winning order and then measured by playing it at
+// random, so early ones are kind and late ones ask for a plan.
 globalThis.PlayTower=(()=>{
  'use strict';
- const HEARTS=3;
- const good=r=>r.t==='add'||r.t==='mul'||r.t==='key';
- // What Dream has after stepping into a room; null when the room wins.
- function meet(n,r,keys){
-   if(r.lock&&!keys)return undefined;
-   if(r.t==='foe'||r.t==='boss')return n>r.v?n+r.v:null;
-   if(r.t==='add')return n+r.v;
-   if(r.t==='mul')return n*r.v;
-   if(r.t==='sub')return n-r.v>0?n-r.v:null;
-   return n
+ const cl=(v,a,b)=>v<a?a:v>b?b:v,TAU=Math.PI*2,HEARTS=3,CAP=9999999;
+ const FOE=r=>r.t==='foe'||r.t==='boss',SPARE=r=>r.t==='sub'||r.t==='star';
+ const rev=n=>+String(n).split('').reverse().join(''),bits=n=>{let k=0;while(n){n&=n-1;k++}return k};
+ const foes=[['slime','g-foe0','g-foe1'],['crab','jelly','g-foe2'],['cactus','g-foe3','imp'],['cloud','ghost','bat'],['drake','g-foe4','ghost']],KINGS=['g-king','queen','sheriff','thunder','dragon'];
+ const PALS=['rabbit','bear','chick','fox','cat','puppy','panda','elephant'];
+ // When each kind of room is first met, and what is said about it then.
+ const NEW={mul:[3,'별은 숫자를 곱해요'],key:[5,'열쇠로 자물쇠를 열어요'],sub:[7,'가시는 안 가도 돼요'],star:[8,'별 방은 절반이 줄어요'],shield:[11,'방패는 한 번 막아 줘요'],grow:[13,'빨리 만나지 않으면 자라요'],box:[15,'무엇이 들었을까요?'],bomb:[21,'폭탄은 심술을 절반으로!'],mirror:[24,'거울은 숫자를 뒤집어요']};
+ // What the rooms already done in a tower change for the rest of it.
+ const about=(rooms,mask)=>{let keys=0,bombs=0;rooms.forEach((r,i)=>{if(mask>>i&1){if(r.t==='key')keys++;if(r.t==='bomb')bombs++}});return {keys,bombs,count:bits(mask)}};
+ const worth=(r,q)=>Math.max(1,Math.ceil((r.v+(r.grow||0)*q.count)/2**q.bombs));
+ // One room: [number, shields] afterwards, null when it is too strong, undefined while shut.
+ function meet(n,sh,r,q){
+   if(r.lock&&!q.keys)return undefined;
+   if(FOE(r)){const v=worth(r,q);if(n>v){const s=Math.min(CAP,n+v);return [r.zap?Math.ceil(s/2):s,sh]}return sh>0&&r.t==='foe'?[n,sh-1]:null}
+   if(r.t==='add')return [Math.min(CAP,n+r.v),sh];
+   if(r.t==='mul')return [Math.min(CAP,n*r.v),sh];
+   if(r.t==='box')return [Math.min(CAP,r.op==='×'?n*r.v:n+r.v),sh];
+   if(r.t==='sub')return n>r.v?[n-r.v,sh]:null;
+   if(r.t==='star')return [Math.ceil(n/2),sh];
+   if(r.t==='shield')return [n,sh+1];
+   if(r.t==='mirror')return [Math.max(1,rev(n)),sh];
+   return [n,sh]
  }
- // Every total a tower can be left with, starting from each total in `from`.
- function outcomes(rooms,from){
-   const ends=new Set(),full=(1<<rooms.length)-1,need=rooms.reduce((m,r,i)=>r.t==='sub'?m:m|1<<i,0);
-   const seen=new Map([[0,new Set(from)]]);
-   const queue=[0];
-   while(queue.length){
-     const mask=queue.shift(),now=seen.get(mask);if(now.done)continue;now.done=true;
-     const keys=rooms.some((r,i)=>r.t==='key'&&mask>>i&1);
-     if((mask&need)===need){for(const n of now)ends.add(n)}
-     if(mask===full)continue;
-     rooms.forEach((r,i)=>{
-       if(mask>>i&1)return;
-       const to=mask|1<<i,out=seen.get(to)||new Set();
-       for(const n of now){const q=meet(n,r,keys);if(q!=null)out.add(q)}
-       if(out.size){if(!seen.has(to)){seen.set(to,out);queue.push(to)}}
-     });
-     queue.sort((a,b)=>bits(a)-bits(b))
+ const open=(r,mask)=>r.pre==null||mask>>r.pre&1;
+ // Every number a tower can be left with, from what is done and held now.
+ function outcomes(rooms,from,mask0=0,sh0=0,star=false){
+   const ends=new Set(),need=rooms.reduce((m,r,i)=>r.t==='sub'||r.t==='star'&&!star?m:m|1<<i,0),layers=Array.from({length:rooms.length+1},()=>new Map()),at=(mask,sh)=>{const L=layers[bits(mask)],k=mask*8+sh;if(!L.has(k))L.set(k,new Set());return L.get(k)};
+   const s0=at(mask0,sh0);for(const n of from)s0.add(n);
+   for(const L of layers)for(const [k,set] of L){
+     const mask=k>>3,sh=k&7,q=about(rooms,mask);if((mask&need)===need)for(const n of set)ends.add(n);
+     rooms.forEach((r,i)=>{if(mask>>i&1||!open(r,mask))return;for(const n of set){const z=meet(n,sh,r,q);if(z)at(mask|1<<i,Math.min(3,z[1])).add(z[0])}})
    }
    return ends
  }
- const bits=n=>{let k=0;while(n){n&=n-1;k++}return k};
- // Can the stage still be finished from here?
- function hopeful(towers,at,n){
-   let now=[n];
-   for(let i=at;i<towers.length;i++){
-     const left=towers[i].rooms.filter(r=>!r.done);
-     // A key already taken opens the locks that are left.
-     const keyed=towers[i].rooms.some(r=>r.t==='key'&&r.done);
-     now=[...outcomes(keyed?left.map(r=>({...r,lock:false})):left,now)];
-     if(!now.length)return false;
-     if(now.length>400)now=now.sort((a,b)=>b-a).slice(0,400)
-   }
-   return true
- }
+ const trim=(s,n=260)=>{const l=[...s];return l.length>n?l.sort((a,b)=>b-a).slice(0,n):l};
+ function solve(towers,from,at=0,mask=0,sh=0,star=false){let now=[from];for(let i=at;i<towers.length;i++){now=trim(outcomes(towers[i].rooms,now,i===at?mask:0,i===at?sh:0,star));if(!now.length)return []}return now}
 
- function build(level,dice){
-   const towers=[],start=dice.int(4,9),tall=Math.min(6,3+Math.floor(level/4)),many=Math.min(4,2+Math.floor((level+2)/8));
+ // ------------------------------------------------------------- the stages
+ const plan=level=>{const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1;return {land,k,boss:k===10,third:level>=8&&k%2===0?'star':'undo'}};
+ function goals(level){
+   const p=plan(level);
+   return [p.boss?{pic:KINGS[p.land],t:'대장 이기기'}:{pic:'crown',t:'탑 모두 오르기'},{pic:'heart',t:'하트 안 잃기'},p.third==='star'?{pic:'star',t:'별 방 들르기'}:{pic:'mirror',t:'되돌리지 않기'}]
+ }
+ function draft(level,dice){
+   const p=plan(level),L=p.land,may=k=>level>=NEW[k][0],fresh=Object.keys(NEW).find(k=>NEW[k][0]===level),towers=[],many=p.boss?2:Math.min(4,2+(p.k>2)+(p.k>6&&level>10)),start=dice.int(4,9);
    let n=start,who=dice.int(0,7);
-   for(let t=0;t<many;t++){
-     const count=Math.max(3,Math.min(tall,3+Math.floor(level/3)+(t?dice.int(-1,1):-1))),rooms=[];
-     const bossy=t===many-1;
-     let star=level>=3&&(t===1||level>=9&&t===2),key=level>=6&&star&&dice()<.6;
-     // Walk through the tower once in the best order, and write down what is met.
-     for(let i=0;i<count-(star?1:0)-(key?1:0);i++){
-       if(i&&dice()<.24&&!rooms.some(r=>r.t==='add')){const v=Math.max(2,Math.round(n*(.15+dice()*.25)));rooms.push({t:'add',v});n+=v;continue}
-       const share=level<3?.35+dice()*.4:!t||rooms.length===1?.6+dice()*.35:.2+dice()*.42,v=Math.max(1,Math.min(n-1,Math.round(n*share)));
-       rooms.push({t:'foe',v,k:(who+rooms.length*2+t)%5,who:dice()<.4?who++%8:-1});n+=v
-     }
-     if(key)rooms.push({t:'key',v:0});
-     if(star){const v=level>=12&&dice()<.35?3:2;rooms.push({t:'mul',v,lock:key});n*=v}
-     if(level>=5&&count<6&&dice()<.55)rooms.push({t:'sub',v:Math.max(2,Math.round(n*.18))});
-     towers.push({rooms:dice.mix(rooms),boss:bossy})
-   }
-   // The one at the top. The higher the stage, the fewer orders are enough.
-   let ends=[start];for(const t of towers)ends=[...outcomes(t.rooms,ends)];
-   ends.sort((a,b)=>a-b);
-   const max=ends[ends.length-1],min=ends[0],ask=level<3?.0:Math.min(.92,.3+level*.03);
-   const line=ends[Math.floor((ends.length-1)*ask)];
-   const v=level<3||max===min?Math.max(1,Math.round(min*.8)):Math.min(max-1,line);
-   towers.push({rooms:[{t:'boss',v,who:who%8}],boss:true,top:true});
-   return {level,start,towers,max}
- }
-
- function model(level,dice){
-   const stage=build(level,dice);
-   const m={level,stage,towers:stage.towers.map(t=>({...t,rooms:t.rooms.map(r=>({...r,done:false}))})),at:0,n:stage.start,hearts:HEARTS,past:[],saved:0,won:0,events:[],done:null,stuck:false};
-   const tower=()=>m.towers[m.at];
-   m.tower=tower;
-   m.keys=()=>tower().rooms.some(r=>r.t==='key'&&r.done);
-   // Only thorns are left: nothing here is worth staying for.
-   const through=()=>tower().rooms.every(r=>r.done||r.t==='sub');
-   m.enter=i=>{
-     const r=tower()?.rooms[i];
-     if(m.done||!r||r.done)return null;
-     const q=meet(m.n,r,m.keys());
-     if(q===undefined){m.events.push({k:'locked',i});return 'locked'}
-     if(q===null){
-       m.hearts--;m.events.push({k:'bump',i,v:r.v,n:m.n});
-       if(!m.hearts)m.done={won:false};
-       return 'bump'
-     }
-     m.past.push({at:m.at,i,n:m.n,saved:m.saved});
-     const gain=q-m.n;m.n=q;r.done=true;m.won++;
-     if(r.who>=0&&(r.t==='foe'||r.t==='boss'))m.saved++;
-     m.events.push({k:r.t,i,gain,v:r.v,n:q,who:r.who});
-     if(through()){
-       if(m.at===m.towers.length-1)m.done={won:true,stars:Math.max(1,m.hearts)};
-       else{m.at++;m.events.push({k:'next',at:m.at})}
-     }
-     m.stuck=!m.done&&!hopeful(m.towers,m.at,m.n);
-     return 'ok'
-   };
-   m.undo=()=>{
-     const p=m.past.pop();if(!p||m.done)return false;
-     m.at=p.at;m.n=p.n;m.saved=p.saved;m.towers[p.at].rooms[p.i].done=false;m.won--;
-     m.stuck=!hopeful(m.towers,m.at,m.n);m.events.push({k:'undo',at:p.at,i:p.i});return true
-   };
-   return m
- }
-
- // ---------------------------------------------------------------- picture
- const RH=94,RW=164,TINT=[['#ffd9e6','#ffb7cf'],['#d9edff','#afd3fb'],['#fff0c4','#ffdc8a'],['#def6cf','#b7e39a'],['#eadfff','#cfb9fb'],['#ffe3cf','#ffc49c']];
- const short=n=>n>=1e6?(n/1e4).toFixed(0)+'만':String(n);
-
- function create(o){
-   const {pen,sound,level,first}=o,{TAU,text,round,shade,glow,star,heart,dream,friend,pic}=pen;
-   const m=model(level,HavenPlay.dice(level*131+11)),fx=o.sparks(240);
-   let t=0,shown=m.n,drag=null,act=null,home=[],cam=0,camTo=0,shift=0,wait=0,banner=null,tip=first?'작은 수의 방으로 끌어요!':'',tipT=first?8:0,big=0;
-   const clouds=Array.from({length:7},(_,i)=>({x:Math.random(),y:.06+i*.09,s:.6+Math.random()*.9,v:.004+Math.random()*.008}));
-   // How each room is standing now: falling into place after one slides away.
-   const view=m.towers.map(q=>q.rooms.map((r,i)=>({y:i*RH,vy:0,x:0,gone:false})));
-   home.push({tint:0,y:0});
-   const shout=(s,color='#fff',sec=1.5)=>banner={s,color,t:0,sec};
-   let z=1,ox=0,ground=0,W=400,H=700;
-   function layout(w,h){
-     W=w;H=h;const tall=Math.max(4,...m.towers.map(q=>q.rooms.length));
-     const flat=h<480&&w>h; // a phone on its side gives every pixel of height to the tower
-     z=Math.min(w/400,flat?(h-96)/(tall*RH+64):(h-190)/(tall*RH+80),1.5);ox=w/2;ground=h-(flat?30:Math.max(70,h*.1))
-   }
-   // World: Dream's tower at x=-98, the towers at 98, 98+260, ...
-   const TX=i=>98+i*300,HX=()=>-98+m0*300;let m0=0;
-   const X=x=>ox+(x-cam)*z,Y=y=>ground-y*z;
-   const roomAt=(x,y)=>{
-     if(act)return -1;const rooms=m.tower().rooms;
-     return rooms.findIndex((r,i)=>{if(r.done)return false;const v=view[m.at][i],big=r.t==='boss'?2:1;return Math.abs((x-ox)/z+cam-TX(m.at))<RW*.6&&(ground-y)/z>v.y-6&&(ground-y)/z<v.y+RH*big+6})
-   };
-   const homeY=()=>(home.length-1)*0+lift;let lift=0;
-
-   function go(i){
-     const r=m.tower().rooms[i],at=m.at,from={x:HX(),y:4},to={x:TX(at)-34,y:view[at][i].y+8};
-     const before=m.n,res=m.enter(i);if(!res)return;
-     const ev=m.events.splice(0);
-     if(res==='locked'){sound('invalid');fx.say(TX(at),view[at][i].y,'열쇠가 필요해요',20);wobble=[at,i,.4];return}
-     sound('jump');act={t:0,i,at,r,res,ev,from,to,before,hit:false}
-   }
-   let wobble=null;
-   function impact(){
-     const {at,i,r,res,ev}=act,x=TX(at),y=-(view[at][i].y+40),v=view[at][i];
-     if(res==='bump'){
-       sound('invalid');o.shake(14);fx.burst(x,y,12,{kind:'star',color:['#ffd84a','#fff'],r:8,speed:190});fx.say(x,y-40,'으악!',30,'#fff','#b03050');act.back=true;
-       if(m.hearts)say2('숫자가 더 커야 이겨요!');return
-     }
-     const main=ev[0],color=main.k==='mul'?['#ffd84a','#fff3b0','#ff9cc0']:main.k==='sub'?['#b9a3d0','#8d76ad']:['#ffd84a','#fff','#ff9cc0','#9ad0ff'];
-     o.shake(main.k==='boss'?22:main.k==='foe'?9:4);
-     fx.burst(x,y,main.k==='boss'?70:22,{kind:main.k==='sub'?'dot':'star',color,r:main.k==='boss'?12:8,speed:main.k==='boss'?380:230,up:70});
-     fx.add({kind:'ring',x,y,r:main.k==='boss'?190:92,color:'#fff3b0',life:.5});
-     if(main.k==='mul'){sound('power');sound('twinkle');o.flash(.3);fx.say(x,y-46,'×'+r.v+'!',44,'#ffe14a','#c04a20')}
-     else if(main.k==='sub'){sound('snip');fx.say(x,y-46,'-'+r.v,34,'#d9c6f2','#54407a')}
-     else if(main.k==='key'){sound('gift');fx.say(x,y-46,'찰칵!',30,'#ffe58a')}
-     else if(main.k==='boss'){sound('ignite');sound('curtain');sound('cheer');o.hold(.45);o.flash(.5);fx.say(x,y-60,'+'+short(main.gain),50,'#ffe14a','#c04a20')}
-     else{sound(main.k==='add'?'collect':'beat',main.k==='add'?4:3);sound('pop',Math.min(8,m.won));fx.say(x,y-46,'+'+short(main.gain),30+Math.min(16,m.won),'#fff',main.k==='add'?'#3f8a2c':'#c04a6a')}
-     if(r.who>=0&&main.k!=='add'){fx.burst(x,y-10,7,{kind:'heart',color:'#ff7fa0',r:10,speed:120,up:90,g:40});sound('hello')}
-     v.happy=t;big=.35
-   }
-   const nudge=()=>level<9||m.hearts<HEARTS;
-   const say2=s=>{tip=s;tipT=3.2};
-   function settle(){
-     // The cheered floor flies over and slips in under Dream's tower.
-     const {at,i,r}=act,v=view[at][i];v.gone=true;
-     view[at].forEach((q,k)=>{if(k!==i&&!q.gone&&q.to==null&&q.y>v.y)q.drop=(q.drop||0)+(r.t==='boss'?2:1)*RH});
-     if(r.t!=='key'){home.unshift({tint:(at*2+i)%6,y:0,from:{x:TX(at)-HX(),y:v.y},t:0,who:r.who});lift=-RH}
-     sound('knock');
-     const nx=act.ev.find(e=>e.k==='next');
-     if(nx){wait=.35;act.next=nx.at;shout(m.towers[nx.at].top?'심술 대왕!':'다음 탑으로!',m.towers[nx.at].top?'#ff9ab0':'#ffe58a')}
-     if(m.done?.won){shout('용기 '+short(m.n)+'!','#ffe14a',4);for(let k=0;k<4;k++)setTimeout(()=>{fx.burst(HX()+(Math.random()-.5)*220,-280-Math.random()*200,34,{kind:'paper',color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff'],r:9,speed:260})},k*260)}
-     else if(m.stuck&&nudge())say2('순서를 바꿔 볼까요? 되돌리기!')
-   }
-   function tick(dt){
-     t+=dt;fx.tick(dt);tipT=Math.max(0,tipT-dt);big=Math.max(0,big-dt);
-     if(banner&&(banner.t+=dt)>banner.sec)banner=null;
-     if(wobble&&(wobble[2]-=dt)<=0)wobble=null;
-     shown+=(m.n-shown)*Math.min(1,dt*9);if(act&&!act.hit)shown=act.before;if(Math.abs(m.n-shown)<.6)shown=act&&!act.hit?act.before:m.n;
-     lift+=(0-lift)*Math.min(1,dt*9);
-     for(const f of home)if(f.t!=null&&f.t<1)f.t=Math.min(1,f.t+dt*3.4);
-     for(const q of view)for(const v of q)if(v.drop>0){v.vy+=1500*dt;const d=Math.min(v.drop,v.vy*dt);v.y-=d;v.drop-=d;if(v.drop<=0){v.drop=0;v.vy=0;o.shake(2)}}
-     if(act){
-       act.t+=dt;
-       if(!act.hit&&act.t>=.34){act.hit=true;act.t=0;impact()}
-       else if(act.hit&&!act.set&&act.t>=(act.res==='bump'?.45:.36)){act.set=true;act.t=0;if(act.res==='ok')settle()}
-       else if(act.set&&act.t>=.26){
-         if(act.next!=null){if((wait-=dt)<=0){m0=act.next;act=null}}
-         else act=null
+   const foe=(rooms,lo,hi,q={bombs:0,count:0})=>{const v=Math.max(1,Math.min(n-1,Math.round(n*(lo+dice()*(hi-lo)))));const r={t:'foe',v:v*2**q.bombs,k:foes[L][dice.int(0,2)],who:dice()<.45?who++%8:-1};n+=v;return r};
+   const tower=(size,last)=>{
+     const rooms=[],q={bombs:0,count:0},pool=dice.mix(['add',...(may('mul')?['mul','mul']:[]),...(may('shield')?['shield']:[]),...(may('grow')?['grow']:[]),...(may('box')?['box']:[]),...(may('bomb')?['bomb']:[]),...(may('mirror')?['mirror']:[]),...(may('key')?['cage']:[])]);
+     if(fresh&&!towers.length){const f=fresh==='key'?'cage':fresh;if(!['sub','star'].includes(f)){if(pool.includes(f))pool.splice(pool.indexOf(f),1);pool.unshift(f)}}
+     let gifts=Math.min(size-2,level<3?+(dice()<.7):1+(dice()<.35+level*.01));
+     const put=r=>{rooms.push(r);q.count++};
+     put(foe(rooms,level<3?.35:.55,level<3?.75:.96,q));
+     while(rooms.length<size){
+       const g=gifts>0&&dice()<.7||size-rooms.length<=gifts?pool.shift():null;
+       if(g){
+         gifts--;
+         if(g==='add'){const v=Math.max(2,Math.round(n*(.18+dice()*.3)));put({t:'add',v,pic:dice.int(0,2)});n+=v}
+         else if(g==='mul'){const v=level>=17&&dice()<.3?3:2;put({t:'mul',v});n=Math.min(CAP,n*v)}
+         else if(g==='box'){const x=dice()<.45,v=x?2:Math.max(3,Math.round(n*(.4+dice()*.4)));put({t:'box',op:x?'×':'+',v});n=x?n*2:n+v}
+         else if(g==='cage'&&size-rooms.length>=2){put({t:'key',v:0});const x=dice()<.5&&may('mul'),v=x?2:Math.max(3,Math.round(n*(.35+dice()*.35)));put(x?{t:'mul',v,lock:true}:{t:'add',v,lock:true,who:who++%8});n=x?n*2:n+v}
+         else if(g==='shield'&&size-rooms.length>=2){put({t:'shield',v:0});put({t:'foe',v:Math.round(n*(1.15+dice()*.9)),k:foes[L][dice.int(0,2)],who:-1,big:1})}
+         else if(g==='bomb'&&size-rooms.length>=2){put({t:'bomb',v:0});q.bombs++;put(foe(rooms,.6,.97,q))}
+         else if(g==='mirror'&&n>11&&rev(n)>n*1.15){put({t:'mirror',v:0});n=rev(n)}
+         else if(g==='grow'){const e=Math.max(2,Math.round(n*(.5+dice()*.42))),w=Math.max(1,Math.round(e*.16)),v=e-w*q.count;if(v>0){put({t:'foe',v,grow:w,k:foes[L][dice.int(0,2)],who:-1});n+=e}else put(foe(rooms,.3,.8,q))}
+         else put(foe(rooms,.3,.85,q));
+         continue
        }
+       put(foe(rooms,level<3?.3:.22+dice()*.3,level<3?.7:.97,q))
      }
-     camTo=m0*300;cam+=(camTo-cam)*Math.min(1,dt*4.2)
+     if(may('sub')&&size<5&&dice()<(fresh==='sub'?1:.4))rooms.push({t:'sub',v:Math.max(2,Math.round(n*.22))});
+     return rooms
+   };
+   for(let t=0;t<many;t++)towers.push({rooms:dice.mix(tower(Math.min(5,3+(p.k>3)+(dice()<.25+level*.012?1:0)-(t?0:1)+(level>2?0:0)),false))});
+   if(p.third==='star'){const t=towers[dice.int(0,towers.length-1)];if(t.rooms.length>4)t.rooms=t.rooms.filter(r=>r.t!=='sub');t.rooms.splice(dice.int(0,t.rooms.length),0,{t:'star',v:0})}
+   // On top of it all: a big one, or the chief who comes back.
+   if(p.boss){
+     const helpers=dice.mix(tower(2+(L>1),true)),base=helpers.length,phases=L<1?2:3,rooms=helpers;
+     for(let i=0;i<phases;i++){const v=Math.max(2,Math.round(n*(.62+dice()*.33)));rooms.push({t:'boss',v,k:KINGS[L],phase:i,phases,pre:i?base+i-1:undefined,...(L>2&&i===0?{zap:1}:{}),who:(who+i)%8});n=L>2&&i===0?Math.ceil((n+v)/2):n+v}
+     towers.push({rooms,top:true,boss:true})
+   }else{const v=Math.max(2,Math.round(n*(level<3?.5:.72+dice()*.25)));towers.push({rooms:[{t:'boss',v,k:foes[L][level%3],phase:0,phases:1,who:who%8,elite:1}],top:true});n+=v}
+   return {level,start,towers,max:n}
+ }
+ // How often someone who only avoids the too strong gets to the top.
+ function luck(stage,dice,tries){
+   let won=0;
+   for(let z=0;z<tries;z++){let n=stage.start,ok=true;
+     for(const t of stage.towers){let mask=0,sh=0;const need=t.rooms.reduce((m,r,i)=>SPARE(r)?m:m|1<<i,0);
+       while((mask&need)!==need){const q=about(t.rooms,mask),can=[];t.rooms.forEach((r,i)=>{if(!(mask>>i&1)&&!SPARE(r)&&open(r,mask)){const o=meet(n,sh,r,q);if(o)can.push([i,o])}});if(!can.length){ok=false;break}const [i,o]=dice.pick(can);mask|=1<<i;n=o[0];sh=o[1]}
+       if(!ok)break}
+     won+=ok}
+   return won/tries
+ }
+ function build(level,dice){
+   const p=plan(level),fresh=Object.keys(NEW).find(k=>NEW[k][0]===level),brings=s=>!fresh||s.towers.some(t=>t.rooms.some(r=>r.t===fresh||fresh==='grow'&&r.grow)),aim=level<3?1:Math.max(.05,.80-p.k*.062-p.land*.05);let best=null,gap=9;
+   for(let i=0;i<(level<3?6:p.boss?60:34);i++){
+     const s=draft(level,dice);if(!brings(s)&&i<200||p.third==='star'&&!solve(s.towers,s.start,0,0,0,true).length)continue;
+     const l=luck(s,dice,36),d=Math.abs(l-aim)+(l===0?.2:0);if(d<gap){gap=d;best=s;best.luck=l}
+     if(gap<.05)break
    }
-   function down(x,y){
-     if(act||m.done)return;
-     const hx=X(HX()),hy=Y(40);
-     drag={x,y,grab:Math.abs(x-hx)<RW*z*.62&&y<Y(-20)&&y>Y(RH+40),over:roomAt(x,y),x0:x,y0:y}
+   return best||draft(level,dice)
+ }
+
+ function model(level,dice,skill=[0,0,0,0]){
+   const stage=build(level,dice),P=plan(level);
+   const m={level,plan:P,stage,towers:stage.towers.map(t=>({...t,rooms:t.rooms.map(r=>({...r,done:false}))})),at:0,n:stage.start,sh:0,full:HEARTS+Math.floor(skill[0]/2),hearts:HEARTS+Math.floor(skill[0]/2),free:skill[1],hints:1+skill[2],undos:0,lost:0,star:false,past:[],saved:0,won:0,events:[],done:null,stuck:false,met:new Set()};
+   const tower=()=>m.towers[m.at],mask=()=>tower().rooms.reduce((a,r,i)=>r.done?a|1<<i:a,0);
+   m.tower=tower;m.about=()=>about(tower().rooms,mask());m.worth=r=>worth(r,m.about());m.open=r=>open(r,mask());
+   const through=()=>tower().rooms.every(r=>r.done||SPARE(r));
+   const check=()=>{m.stuck=!m.done&&!solve(m.towers,m.n,m.at,mask(),m.sh).length};
+   m.can=i=>{const r=tower()?.rooms[i];return r&&!r.done&&open(r,mask())?meet(m.n,m.sh,r,m.about()):null};
+   m.enter=i=>{
+     const r=tower()?.rooms[i];if(m.done||!r||r.done||!open(r,mask()))return null;
+     const q=m.about(),z=meet(m.n,m.sh,r,q),v=FOE(r)?worth(r,q):r.v;
+     if(z===undefined){m.events.push({k:'locked',i});return 'locked'}
+     if(z===null){m.hearts--;m.lost++;m.events.push({k:'bump',i,v,n:m.n});if(FOE(r))m.met.add(r.k);if(!m.hearts)m.done={won:false};return 'bump'}
+     m.past.push({at:m.at,i,n:m.n,sh:m.sh,saved:m.saved,star:m.star});
+     const was=m.n,block=FOE(r)&&m.n<=v;m.n=z[0];m.sh=z[1];r.done=true;r.was=v;m.won++;if(FOE(r)){m.met.add(r.k)}else if(r.t==='shield')m.met.add('shield');else if(r.t==='star'){m.star=true;m.met.add('chest1')}
+     if(r.who>=0)m.saved++;
+     m.events.push({k:r.t,i,gain:m.n-was,v,n:m.n,who:r.who,block,op:r.op,zap:r.zap,phase:r.phase,last:r.phase===r.phases-1});
+     if(through()&&(!tower().rooms.some(r=>r.t==='star'&&!r.done)||m.skipStar))onward();
+     check();return 'ok'
+   };
+   const onward=()=>{m.sh=0;m.skipStar=false;if(m.at===m.towers.length-1){m.done={won:true};if(P.boss)m.met.add('crown')}else{m.at++;m.events.push({k:'next',at:m.at})}};
+   // Only a star room (or thorns) is left: walk on without it.
+   m.idle=()=>!m.done&&through();
+   m.onward=()=>{if(m.idle()){onward();check();return true}return false};
+   m.undo=()=>{const p=m.past.pop();if(!p||m.done)return false;m.at=p.at;m.n=p.n;m.sh=p.sh;m.saved=p.saved;m.star=p.star;m.towers[p.at].rooms[p.i].done=false;m.won--;if(m.free>0)m.free--;else m.undos++;m.stuck=false;check();m.events.push({k:'undo',at:p.at,i:p.i});return true};
+   // A next step that still leads to the top; the one that leaves the most.
+   m.best=()=>{
+     let top=-1,pick=-1;const now=mask();
+     tower().rooms.forEach((r,i)=>{if(r.done||!open(r,now)||SPARE(r)&&!(r.t==='star'&&P.third==='star'&&!m.star))return;const z=meet(m.n,m.sh,r,about(tower().rooms,now));if(!z)return;
+       const nm=now|1<<i,all=(nm&tower().rooms.reduce((a,q,j)=>SPARE(q)&&!(q.t==='star'&&P.third==='star')?a:a|1<<j,0)),e=solve(m.towers,z[0],m.at,nm,z[1],P.third==='star'&&!m.star);const v=e.length?Math.max(...e):-1;if(v>top){top=v;pick=i}});
+     if(pick<0&&P.third==='star'&&!m.star){const was=P.third;P.third='';const r=m.best();P.third=was;return r}
+     return pick
+   };
+   m.hint=()=>{if(m.hints<1||m.done)return -1;const i=m.best();if(i>=0)m.hints--;return i};
+   m.marks=()=>[1,+!m.lost,P.third==='star'?+m.star:+!m.undos];
+   check();return m
+ }
+ const sheets=level=>{const L=plan(level).land;return ['pl-dream','pl-pals','pl-tower','pl-kit','pl-snow','pl-mobs','gate-folk',...(L?['pl-bossb']:['gate-big'])]};
+
+ // ------------------------------------------------------------- the picture
+ const RW=196,RH=119;
+ const short=n=>n>=1e6?Math.floor(n/1e4)+'만':String(n);
+ function create(host){
+   const {pen,level,skill,first}=host,{toy,light,lit,text,round}=pen,m=model(level,HavenPlay.dice(level*131+11),skill),P=m.plan,LK=PlayHall.LOOK.tower[P.land],fx=host.sparks(280),D=HavenPlay.dice(level+5);
+   let t=0,shown=m.n,drag=null,act=null,home=[{room:'room50',who:-1,t:1}],cam=0,m0=0,z=1,ox=0,ground=0,W=400,H=700,cols=1,msg=null,big=0,over=null,hintAt=-1,hintT=0,tip='',tipT=0,wob=[],back=null,backKey='',lift=0,quake=0;
+   const view=m.towers.map(q=>q.rooms.map((_,i)=>({x:0,y:i*RH,vy:0,gone:false,hid:q.rooms[i].pre!=null,set:false}))),room=(at,i)=>P.land===2?'room2'+(1+i%2):'room'+P.land+i%2;
+   // The number plates: a glossy pill whose colour says what the number does.
+   const PLATE={foe:['#ff8a9c','#e0406a','#9c1f48'],add:['#a4e86a','#4fb02e','#2f7a1c'],mul:['#ffe066','#ffab1c','#a35f0a'],sub:['#cdb6f2','#8f6bd0','#54379a'],me:['#7fd0ff','#2f8fe6','#1c5aa6']};
+   function tag(c,x,y,s,k,size){
+     const [a,b,e]=PLATE[k];c.font='800 '+size+'px '+pen.FONT;const w=Math.max(size*1.35,c.measureText(s).width+size*.72),h=size*1.28;
+     round(c,x-w/2,y-h/2+3,w,h,h/2);c.fillStyle=e;c.fill();const g=c.createLinearGradient(0,y-h/2,0,y+h/2);g.addColorStop(0,a);g.addColorStop(1,b);round(c,x-w/2,y-h/2,w,h,h/2);c.fillStyle=g;c.fill();c.lineWidth=2.6;c.strokeStyle='#fff';c.stroke();
+     round(c,x-w/2+h*.24,y-h*.38,w-h*.48,h*.26,h*.13);c.fillStyle='#ffffff5c';c.fill();text(c,s,x,y+size*.03,size,'#fff',e,.17)
    }
+   const shout=(txt,color='#ff7a2e',line='#fff')=>msg={txt,t:0,color,line},teach=(s,sec=5)=>{tip=s;tipT=sec};
+   const news=Object.keys(NEW).find(k=>NEW[k][0]===level);if(first&&level===1)teach('나보다 작은 숫자로!',9);else if(news)teach(NEW[news][1],7);
+   const PX=i=>i*(RW*(cols+1)+76)+RW*(cols/2+.5)+26,HX=()=>m0*(RW*(cols+1)+76)-26*0;
+   function layout(w,h){
+     W=w;H=h;const flat=w>h*1.05;if(cols!==(flat?2:1)){cols=flat?2:1;view.forEach((q,at)=>q.forEach(v=>v.set=false))}
+     const tall=Math.max(...m.towers.map(q=>Math.ceil(q.rooms.filter(r=>r.t!=='boss').length/cols)+(q.rooms.some(r=>r.t==='boss')?2:0)));
+     z=Math.min(w/(RW*(cols+1)+(flat?120:62)),(h-(flat?74:206))/(Math.max(flat?2.6:4.4,tall)*RH+(flat?92:112)),flat?1.1:1.35);ground=h-(flat?26:Math.max(76,h*.115));
+     cam+=0;ox=w/2-(RW*(cols+1)+26)*z/2+RW*z/2
+   }
+   // Where every room of a tower wants to be: they fall into the lowest free place.
+   function slots(at){
+     let n=0;const q=m.towers[at],out=[];
+     q.rooms.forEach((r,i)=>{const v=view[at][i];if(v.gone||r.t==='boss')return;out[i]={x:cols>1?(n%2?RW/2:-RW/2):0,y:Math.floor(n/cols)*RH};n++});
+     const rows=Math.ceil(n/cols),b=q.rooms.findIndex((r,i)=>r.t==='boss'&&!view[at][i].gone);if(b>=0)out[b]={x:0,y:rows*RH,boss:true};
+     return {out,rows:rows+(b>=0?2:0),b}
+   }
+   const X=x=>ox+(x-cam)*z,Y=y=>ground-y*z,wx=x=>(x-ox)/z+cam,wy=y=>(ground-y)/z;
+   function roomAt(x,y){
+     if(act||m.done)return -1;const at=m.at,a=wx(x)-PX(at),b=wy(y);let hit=-1;
+     m.tower().rooms.forEach((r,i)=>{const v=view[at][i];if(r.done||v.gone||!m.open(r))return;const w=r.t==='boss'?cols:1,h=r.t==='boss'?2:1;if(Math.abs(a-v.x)<RW*w/2+4&&b>v.y-4&&b<v.y+RH*h+4)hit=i});return hit
+   }
+   const pop=(x,y,n,o={})=>fx.burst(x,y,n,{color:['#ffe14a','#fff','#ff9cc0','#9ad0ff'],speed:230,up:80,r:8,...o});
+   function go(i){
+     if(act||m.done||i<0)return;const r=m.tower().rooms[i],at=m.at,v=view[at][i],before=m.n,res=m.enter(i);hintAt=-1;tipT=Math.min(tipT,.3);if(!res)return;
+     const ev=m.events.splice(0);
+     if(res==='locked'){host.sound('invalid');wob.push({at,i,t:.4});fx.say(PX(at)+v.x,-v.y-60,'열쇠가 필요해요',22,'#ffe58a','#7a4318');return}
+     host.sound('jump');const foe=FOE(r);act={step:'go',t:0,i,at,r,res,ev,before,foe,from:{x:HX()+4,y:10},to:{x:PX(at)+v.x-(r.t==='boss'?56:34),y:v.y+13}}
+   }
+   const spotOf=a=>{const v=view[a.at][a.i];return [PX(a.at)+v.x+(a.r.t==='boss'?24:26),-(v.y+(a.r.t==='boss'?78:46))]};
+   function impact(a){
+     const [x,y]=spotOf(a),e=a.ev[0],r=a.r;
+     if(a.res==='bump'){host.sound('invalid');host.sound('boing');host.shake(15);host.hold(.09);pop(x-26,y,14,{color:['#fff','#ffb0b0']});fx.ring(x-20,y,80,'#ff8f8f');fx.say(x-10,y-60,'으악!',32,'#fff','#c03050');if(m.hearts)teach('숫자가 더 커야 해요!',3);return}
+     big=.5;
+     if(FOE(r)){
+       const boss=r.t==='boss';host.sound(boss?'mallet':'beat');host.sound('pop',Math.min(8,m.won));host.shake(boss?20:10);host.hold(boss?.16:.07);
+       if(e.block){host.sound('stone');pop(x,y,18,{color:['#9ad0ff','#fff']});fx.say(x,y-56,'막았다!',30,'#bfe4ff','#2f5fa8');return}
+       pop(x,y,boss?46:22,{kind:'star',r:boss?12:9,speed:boss?360:250});fx.ring(x,y,boss?200:104,'#fff3b0');lit;fx.add({kind:'light',x,y,life:.2,r:boss?120:74,color:'255,214,110'});
+       fx.say(x,y-(boss?100:52),'+'+short(e.v),(boss?48:32)+Math.min(12,m.won),'#ffe14a','#c04a20');if(e.zap)setTimeout(()=>{host.sound('invalid');host.flash(.4);fx.say(HX(),-150,'÷2',40,'#cfe0ff','#5a4aa8')},420);
+       if(boss){host.flash(e.last?.7:.35);host.sound(e.last?'curtain':'roar');if(e.last){host.sound('cheer');host.hold(.4)}}
+       if(r.who>=0&&(!boss||e.last)){pop(x,y-10,8,{kind:'heart',color:'#ff7fa0',r:10,speed:130,up:100,g:40});host.sound('hello')}
+     }else if(r.t==='mul'||e.op==='×'){host.sound('power');host.sound('twinkle');host.flash(.35);host.shake(6);pop(x,y,30,{kind:'star',r:10});fx.say(x,y-54,'×'+r.v+'!',46,'#ffe14a','#c04a20')}
+     else if(r.t==='add'||r.t==='box'){host.sound('collect');host.sound('gift');pop(x,y,18,{color:['#b6f08a','#fff','#ffe14a']});fx.say(x,y-54,'+'+short(r.v),36,'#fff','#3f8a2c')}
+     else if(r.t==='sub'){host.sound('snip');pop(x,y,10,{color:['#b9a3d0','#8d76ad']});fx.say(x,y-54,'-'+short(r.v),34,'#e4d4fa','#54407a')}
+     else if(r.t==='star'){host.sound('star');host.sound('title');host.flash(.4);pop(x,y,40,{kind:'star',r:11,speed:300});fx.say(x,y-60,'별이다!',36,'#ffe14a','#c04a20')}
+     else if(r.t==='key'){host.sound('gift');pop(x,y,14,{});fx.say(x,y-54,'찰칵!',32,'#ffe58a','#8a4a1a')}
+     else if(r.t==='shield'){host.sound('stone');pop(x,y,14,{color:['#9ad0ff','#fff']});fx.say(x,y-54,'방패!',32,'#bfe4ff','#2f5fa8')}
+     else if(r.t==='bomb'){host.sound('ignite');host.sound('mallet');host.flash(.6);host.shake(24);host.hold(.2);pop(x,y,50,{speed:420,r:12,color:['#ff8f3a','#ffe14a','#fff','#ff5f7a']});fx.ring(x,y,300,'#ffb36b',.7);fx.say(x,y-70,'심술 절반!',36,'#ffe14a','#c04a20')}
+     else if(r.t==='mirror'){host.sound('swap');host.sound('twinkle');host.flash(.3);pop(x,y,22,{color:['#dff4ff','#b9a6ff','#fff']});fx.say(x,y-54,a.before+' → '+m.n,32,'#fff','#6a4ad0')}
+   }
+   function settle(a){
+     // The cheered floor flies over and slips in under Dream's own tower.
+     const v=view[a.at][a.i],r=a.r;v.gone=true;const q=m.towers[a.at];q.rooms.forEach((o,j)=>{if(o.pre===a.i&&view[a.at][j].hid){view[a.at][j].hid=false;view[a.at][j].set=false;view[a.at][j].drop=1}});
+     if(!r.phases||r.phase===r.phases-1||true){home.unshift({room:m.won%2?'room51':'room50',who:r.who>=0&&(r.t!=='boss'||r.phase===r.phases-1)?r.who:-1,from:{x:PX(a.at)+v.x-HX(),y:v.y},t:0,item:r.t});lift=-RH}
+     host.sound('knock');quake=.2;
+     const nx=a.ev.find(e=>e.k==='next');if(nx){a.next=nx.at;shout(m.towers[nx.at].top?(P.boss?'대장이다!':'꼭대기!'):'다음 탑!',m.towers[nx.at].top?'#e0406a':'#ff8f3a')}
+     if(r.t==='boss'&&r.phase<r.phases-1){host.sound('roar');host.shake(14);shout('더 화났어요!','#e0406a')}
+     if(m.done?.won){shout('용기 '+short(m.n)+'!','#ff9a1e');host.sound('win');for(let k=0;k<5;k++)setTimeout(()=>fx.burst(HX()+(Math.random()-.5)*300,-260-Math.random()*240,30,{kind:'paper',color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff','#c9a6ff'],r:9,speed:280,up:60}),k*230)}
+     else if(m.stuck)teach('순서를 바꿔 볼까요?',4);else if(m.idle())teach('별 방에 들를까요?',5)
+   }
+   function tick(dt,_,w,h){
+     t+=dt;layout(w,h);fx.tick(dt);tipT=Math.max(0,tipT-dt);big=Math.max(0,big-dt);hintT=Math.max(0,hintT-dt);quake=Math.max(0,quake-dt);if(msg&&(msg.t+=dt)>1.7)msg=null;for(const q of wob)q.t-=dt;wob=wob.filter(q=>q.t>0);
+     const aim=act&&act.step!=='back'&&act.step!=='slide'?act.before:m.n;shown+=(aim-shown)*Math.min(1,dt*8);if(Math.abs(aim-shown)<.6)shown=aim;lift+=(0-lift)*Math.min(1,dt*9);
+     for(const f of home)if(f.t<1)f.t=Math.min(1,f.t+dt*2.7);
+     m.towers.forEach((q,at)=>{const {out}=slots(at);q.rooms.forEach((r,i)=>{const v=view[at][i],s=out[i];if(!s||v.gone)return;if(!v.set){v.set=true;v.x=s.x;v.y=s.y+(v.drop?620:0);v.vy=0;return}
+       v.x+=(s.x-v.x)*Math.min(1,dt*10);if(v.y>s.y+.5){v.vy+=1900*dt;v.y-=v.vy*dt;if(v.y<=s.y){v.y=s.y;if(v.vy>180){host.shake(Math.min(7,v.vy/90));v.sq=1;for(let k=0;k<6;k++)fx.add({x:PX(at)+v.x+(Math.random()-.5)*RW,y:-v.y,vx:(Math.random()-.5)*130,vy:-30-Math.random()*40,life:.5,r:8,color:'#fff'})}v.vy=0}}else{v.y+=(s.y-v.y)*Math.min(1,dt*10);v.vy=0}v.sq=Math.max(0,(v.sq||0)-dt*4)})});
+     if(act){
+       const a=act;a.t+=dt;
+       if(a.step==='go'&&a.t>=.40){a.step='hit';a.t=0;if(!a.foe)impact(a)}
+       else if(a.step==='hit'&&a.foe&&!a.blow&&a.t>=(a.res==='bump'?.16:.24)){a.blow=true;impact(a)}
+       else if(a.step==='hit'&&a.t>=(a.foe?(a.r.t==='boss'?.86:.62):.42)){a.step='back';a.t=0;if(a.res==='ok')settle(a)}
+       else if(a.step==='back'&&a.t>=.40){if(a.next!=null){a.step='slide';a.t=0}else act=null}
+       else if(a.step==='slide'&&a.t>=.35){m0=a.next;act=null;hintAt=-1}
+     }
+     cam+=(HX()-cam)*Math.min(1,dt*4.4);if(Math.abs(HX()-cam)<.3)cam=HX();
+     if(m.done&&!act&&!over)over=m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장도 웃었어요!':'꼭대기 도착!',wait:1800}:{won:false,met:[...m.met],title:'다시 올라 봐요',line:'작은 숫자부터 차근차근',pic:'dream-dizzy',wait:700}
+   }
+   function down(x,y){if(act||m.done)return;const hx=X(HX());drag={x,y,grab:Math.abs(x-hx)<RW*z*.55&&y<Y(-24)&&y>Y(RH+50),over:roomAt(x,y),x0:x,y0:y}}
    function move(x,y){if(drag){drag.x=x;drag.y=y;if(Math.hypot(x-drag.x0,y-drag.y0)>9)drag.moved=true;drag.over=roomAt(x,y)}}
    function up(x,y){if(!drag)return;const i=roomAt(x,y),ok=drag.grab||!drag.moved;drag=null;if(ok&&i>=0)go(i)}
+   function press(a){
+     if(act)return;
+     if(a==='undo'){const p=m.past[m.past.length-1];if(!m.undo())return;m.events.length=0;host.sound('swish');host.sound('swap');shown=m.n;m0=m.at;home.shift();lift=RH*.4;hintAt=-1;const q=m.towers[p.at];view[p.at][p.i].gone=false;view[p.at][p.i].set=false;view[p.at][p.i].drop=0;q.rooms.forEach((o,j)=>{if(o.pre===p.i)view[p.at][j].hid=true});for(const v of view[p.at])v.vy=0}
+     if(a==='hint'){const i=m.hint();if(i>=0){hintAt=i;hintT=6;host.sound('twinkle')}else{host.sound('invalid');if(m.stuck)teach('되돌려야 해요!',3)}}
+     if(a==='onward'&&m.onward()){m.events.length=0;host.sound('page');if(m.done){shout('꼭대기!','#ff9a1e')}else{m0=m.at;shout(m.towers[m.at].top?(P.boss?'대장이다!':'꼭대기!'):'다음 탑!','#ff8f3a')}}
+   }
 
-   // ---- drawing, room by room
-   function brick(c,x,y,w,h,tint,done){
-     const [a,b]=TINT[tint%6],g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,a);g.addColorStop(1,b);
-     round(c,x,y,w,h,12);c.fillStyle=g;c.fill();c.save();c.clip();
-     c.strokeStyle='#ffffff70';c.lineWidth=2;for(let r=0;r<4;r++){const yy=y+10+r*22;c.beginPath();c.moveTo(x,yy);c.lineTo(x+w,yy);c.stroke();for(let k=0;k<4;k++){const xx=x+(k+(r%2?.5:0))*w/3.4;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx,yy+22);c.stroke()}}
-     // a round window with sky in it
-     c.fillStyle='#ffffffb8';c.beginPath();c.arc(x+w*.5,y+34,21,0,TAU);c.fill();c.fillStyle='#bfe6ff';c.beginPath();c.arc(x+w*.5,y+34,16,0,TAU);c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(x+w*.5-16,y+34);c.lineTo(x+w*.5+16,y+34);c.moveTo(x+w*.5,y+18);c.lineTo(x+w*.5,y+50);c.stroke();
-     c.fillStyle='#c98a55';c.fillRect(x,y+h-13,w,13);c.fillStyle='#e8b27a';c.fillRect(x,y+h-13,w,5);c.restore();
-     c.lineWidth=4;c.strokeStyle='#a86a3c';round(c,x,y,w,h,12);c.stroke()
+   function scene(w,h){
+     const cv=document.createElement('canvas'),q=Math.min(2,devicePixelRatio||1);cv.width=w*q;cv.height=h*q;const c=cv.getContext('2d');c.scale(q,q);
+     const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,LK.sky[0]);g.addColorStop(.75,LK.sky[1]);c.fillStyle=g;c.fillRect(0,0,w,h);lit(c,()=>light(c,w*.8,h*.13,Math.min(w,h)*.42,'255,244,200',.42));
+     if(P.land===4){c.fillStyle='#fff';for(let i=0;i<50;i++){c.globalAlpha=.3+D()*.6;c.beginPath();c.arc(D()*w,D()*h*.6,.7+D()*1.4,0,TAU);c.fill()}c.globalAlpha=1}
+     for(let k=0;k<3;k++){const y=ground-(110-k*46);const e=c.createLinearGradient(0,y-40,0,y+160);e.addColorStop(0,LK.ground[0]);e.addColorStop(1,LK.ground[1]);c.globalAlpha=.5+k*.22;c.fillStyle=e;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=12)c.lineTo(x,y+Math.sin(x/(92+k*30)+k*2+P.land)*(26-k*6));c.lineTo(w,h);c.fill()}
+     c.globalAlpha=1;let ok=true;for(let i=0;i<9;i++){const x=(i+.2+D()*.6)/9*w,y=ground-34+D()*28,n=[['flower0','birch','flower1','mushroom','flower2'],['fish','rock','tent','rock','birch'],['tent','rock','flower1','tent','rock'],['star','crystal','flower2','star','birch'],['crystal','lamp','crystal','rock','lamp']][P.land][i%5],s=(/birch|tent|crystal|lamp/.test(n)?86:52)+D()*26;pen.shade(c,x,y,s*.28,s*.08,.14);if(!toy(c,n,0,x,y,s,{alpha:.95,flip:D()<.5}))ok=false}
+     cv.half=!ok;return cv
    }
-   function roof(c,x,y,w,color='#ff8fae'){
-     c.fillStyle=color;c.strokeStyle='#a8485f';c.lineWidth=4;c.lineJoin='round';c.beginPath();c.moveTo(x-w/2-13,y+3);c.quadraticCurveTo(x-w*.2,y-22,x,y-62);c.quadraticCurveTo(x+w*.2,y-22,x+w/2+13,y+3);c.closePath();c.fill();c.stroke();
-     c.fillStyle='#ffffff4d';for(let i=-2;i<=2;i++){c.beginPath();c.arc(x+i*w*.2,y-6,w*.09,0,Math.PI);c.fill()}
-     const f=Math.sin(t*5)*5;c.strokeStyle='#8a5a34';c.lineWidth=4;c.beginPath();c.moveTo(x,y-60);c.lineTo(x,y-92);c.stroke();c.fillStyle='#ffd23c';c.beginPath();c.moveTo(x,y-92);c.quadraticCurveTo(x+14,y-96+f,x+30,y-84+f*.4);c.quadraticCurveTo(x+14,y-80+f*.6,x,y-72);c.fill()
+   function person(c,r,v,x,y,s,joy){
+     // Whoever lives in the room, how it stands and how it takes a blow.
+     const boss=r.t==='boss',hit=act&&act.r===r&&act.blow&&act.res==='ok',k=r.k,fr=pen.frames(k),wind=act&&act.r===r&&act.res==='bump'&&act.step==='hit',age=hit?act.t-.24:0;
+     let f=t*(boss?5:7)+v.y/50,q={flip:true};if(hit){q.wash=age<.10?'rgba(255,255,255,.85)':'';f=fr>4?fr-1:0;q.rot=Math.min(1.1,age*2.2);x+=age*(boss?46:80);y-=Math.sin(Math.min(1,age*2.4)*Math.PI)*(boss?18:34);q.alpha=1-Math.max(0,age-.34)*4;if(q.alpha<=0)return}
+     else if(wind){f=boss&&fr>5?5:f;x-=Math.sin(Math.min(1,act.t*5)*Math.PI)*34;q.sx=1.08}
+     toy(c,k,f,x,y,s,{...q,sy:1+Math.sin(t*4+v.y)*.02})
    }
-   const grump=(c,x,y,k,s,mood,seed=0)=>pen.grump(c,x,y,k,s,mood,t*4+seed),tag=pen.tag;
-   function room(c,r,v,i,at){
-     const boss=r.t==='boss',h=boss?RH*2:RH,x=TX(at)-RW/2+(wobble&&wobble[0]===at&&wobble[1]===i?Math.sin(t*60)*4:0),y=-v.y-h,hot=drag&&at===m.at&&drag.over===i&&!r.done;
-     brick(c,x,y,RW,h,at*2+i);
-     if(hot){c.lineWidth=6;c.strokeStyle='#fff';round(c,x-2,y-2,RW+4,h+4,14);c.stroke();c.lineWidth=3;c.strokeStyle='#ffb52e';c.stroke()}
-     const cx=TX(at)+28,base=-v.y-13,joy=v.happy&&t-v.happy;
-     if(r.lock&&!m.keys()&&!r.done&&at===m.at){c.fillStyle='#5b3a2a88';round(c,x+4,y+4,RW-8,h-17,9);c.fill();c.fillStyle='#ffc93c';c.strokeStyle='#a86a12';c.lineWidth=3;round(c,cx-52,y+36,38,32,8);c.fill();c.stroke();c.lineWidth=6;c.strokeStyle='#dfe5ef';c.beginPath();c.arc(cx-33,y+36,12,Math.PI,0);c.stroke();c.fillStyle='#8a4a10';c.beginPath();c.arc(cx-33,y+50,4.5,0,TAU);c.fill();tag(c,cx+18,y+50,'×'+r.v,'mul',22);return}
-     if(r.t==='foe'){
-       if(r.who>=0&&joy)friend(c,r.who,cx,base-(joy?Math.abs(Math.sin(joy*12))*14:0),62,{step:joy*8,flip:true});
-       else grump(c,cx,base-(joy?joy*60:0),r.k,1.02,joy,i*2);
-       if(!joy)tag(c,cx,y+17,short(r.v),'foe',24)
-     }else if(boss){
-       const hop=joy?0:Math.sin(t*3)*4;
-       if(!joy){friend(c,r.who,TX(at)-46,base,58);c.strokeStyle='#8794ad';c.lineWidth=4;for(let k=0;k<5;k++){c.beginPath();c.moveTo(TX(at)-72+k*13,base-66);c.lineTo(TX(at)-72+k*13,base);c.stroke()}c.lineWidth=6;c.beginPath();c.moveTo(TX(at)-76,base-66);c.lineTo(TX(at)-16,base-66);c.stroke();grump(c,TX(at)+24,base+hop,5,2,false,1);tag(c,TX(at)+18,y+24,short(r.v),'boss',34)}
-       else{friend(c,r.who,TX(at)-40,base-Math.abs(Math.sin(joy*10))*22,76,{step:joy*9});grump(c,TX(at)+30,base-joy*20,5,1.5,true,1)}
+   function drawRoom(c,r,i,at){
+     const v=view[at][i];if(v.gone||v.hid)return;const boss=r.t==='boss',w=wob.find(q=>q.at===at&&q.i===i),x=PX(at)+v.x+(w?Math.sin(t*60)*5:0),y=-v.y,live=at===m.at,hot=drag&&live&&drag.over===i,hint=live&&hintAt===i&&hintT>0,sq=v.sq||0,name=room(at,i);
+     c.save();if(sq){c.translate(x,y);c.scale(1+sq*.05,1-sq*.07);c.translate(-x,-y)}
+     if(boss)toy(c,name,0,x,y,RW*cols,cols>1?undefined:{sy:2});else toy(c,name,0,x,y,RW);
+     const hw=RW*(boss?cols:1),hh=RH*(boss?2:1);
+     if(hot||hint){const z=m.can(i),good=hint||z;c.lineWidth=8;c.strokeStyle='#fff';round(c,x-hw/2+4,y-hh+3,hw-8,hh-6,14);c.stroke();c.lineWidth=4.5;c.strokeStyle=good?'#6fd04a':'#ff5f7a';c.stroke();if(good)lit(c,()=>light(c,x,y-hh/2,hw*.6,'190,255,140',.28+.1*Math.sin(t*8)))}
+     const cx=x+26,base=y-13,here=act&&act.r===r,joy=here&&act.step!=='go';
+     if(boss){
+       const s=r.elite?168:(k=>k==='g-king'?206:226)(r.k);pen.shade(c,x+34,base,52,11,.26);if(r.who>=0&&!(here&&act.blow)){toy(c,PALS[r.who]+'-cold',t*4,x-58*(cols>1?1.7:1),base,82);toy(c,'cage',0,x-58*(cols>1?1.7:1),base+4,116)}else if(here&&act.blow)toy(c,PALS[r.who]+'-cheer',t*11,x-52*(cols>1?1.7:1),base,92);
+       person(c,r,v,x+34,base,s);
+       if(r.elite)toy(c,'crown',0,x+34,base-s*.62+Math.sin(t*6)*2,58);
+       if(!here||!act.blow){tag(c,x+34,y-hh+24,short(live?m.worth(r):r.v),'foe',32);if(r.phases>1)for(let j=0;j<r.phases;j++)toy(c,'heart',0,x+34+(j-(r.phases-1)/2)*25,y-hh+58,j>=r.phase?27:27,{alpha:j>=r.phase?1:.22});if(r.zap)tag(c,x+34+66,y-hh+30,'÷2','sub',19)}
+     }else if(r.t==='foe'){
+       const s=r.big?122:100;pen.shade(c,cx,base,26,7,.24);
+       if(here&&act.blow&&r.who>=0&&act.t>.42)toy(c,PALS[r.who]+'-cheer',t*11,cx,base,92);else person(c,r,v,cx,base,s*(k=>k[0]==='g'?.92:1)(r.k));
+       if(!(here&&act.blow)){const val=live?m.worth(r):r.v;tag(c,cx,y-RH+21,short(val),'foe',26);if(r.grow){const b=Math.abs(Math.sin(t*4))*4;c.fillStyle='#fff';c.strokeStyle='#e0406a';c.lineWidth=3;c.lineJoin='round';c.beginPath();const ax=cx+44,ay=y-RH+30-b;c.moveTo(ax,ay-13);c.lineTo(ax+10,ay-1);c.lineTo(ax+4,ay-1);c.lineTo(ax+4,ay+8);c.lineTo(ax-4,ay+8);c.lineTo(ax-4,ay-1);c.lineTo(ax-10,ay-1);c.closePath();c.stroke();c.fillStyle='#ff6a8a';c.fill()}}
      }else if(!joy){
-       const bob=Math.sin(t*3+i)*3;
-       if(r.t==='add'){pic(c,'boon0',cx,base-31+bob,56);tag(c,cx,y+17,'+'+short(r.v),'add',23)}
-       else if(r.t==='mul'){glow(c,cx,base-32,46,'rgba(255,225,110,.8)');star(c,cx,base-32+bob,25,'#ffd84a','#ec9a16',Math.sin(t*2)*.2);tag(c,cx,y+17,'×'+r.v,'mul',26)}
-       else if(r.t==='key'){c.save();c.translate(cx,base-28+bob);c.rotate(-.5);c.strokeStyle='#c98a14';c.lineWidth=11;c.beginPath();c.arc(-12,0,9,0,TAU);c.moveTo(-3,0);c.lineTo(22,0);c.moveTo(15,0);c.lineTo(15,9);c.stroke();c.strokeStyle='#ffd84a';c.lineWidth=6;c.beginPath();c.arc(-12,0,9,0,TAU);c.moveTo(-3,0);c.lineTo(22,0);c.moveTo(15,0);c.lineTo(15,8);c.stroke();c.restore()}
-       else if(r.t==='sub'){c.strokeStyle='#6f5792';c.lineWidth=5;c.lineCap='round';for(let k=0;k<4;k++){c.beginPath();c.moveTo(cx-34+k*17,base);c.quadraticCurveTo(cx-44+k*20,base-24,cx-26+k*17,base-36);c.stroke();c.fillStyle='#a893c4';for(let q=0;q<2;q++){c.beginPath();c.moveTo(cx-36+k*17,base-12-q*12);c.lineTo(cx-46+k*17,base-18-q*12);c.lineTo(cx-35+k*17,base-20-q*12);c.fill()}}tag(c,cx,y+17,'-'+short(r.v),'sub',23)}
+       const bob=Math.sin(t*3+i)*3,by=base-4+bob,put=(n,s=78,o)=>{pen.shade(c,cx,base,20,6,.2);toy(c,n,0,cx,by,s,o)};
+       if(r.t==='add'){if(r.lock&&r.who>=0){toy(c,PALS[r.who]+'-idle',t*6,cx,base,84);toy(c,'cage',0,cx,base+3,112)}else put('potion'+(r.pic||0),88);tag(c,cx,y-RH+21,'+'+short(r.v),'add',25)}
+       else if(r.t==='mul'){lit(c,()=>light(c,cx,base-32,58,'255,226,110',.75+.2*Math.sin(t*4)));put('star',88,{rot:Math.sin(t*2)*.16});tag(c,cx,y-RH+21,'×'+r.v,'mul',28)}
+       else if(r.t==='star'){lit(c,()=>light(c,cx,base-30,62,'255,240,150',.7));put('chest1',92);toy(c,'star',0,cx,base-48+bob*1.6,50,{rot:Math.sin(t*3)*.2});tag(c,cx,y-RH+21,'÷2','sub',23)}
+       else if(r.t==='sub'){for(const d of[-24,24])toy(c,'spikes',0,cx+d,base+2,72);tag(c,cx,y-RH+21,'-'+short(r.v),'sub',24)}
+       else if(r.t==='key'){lit(c,()=>light(c,cx,base-26,44,'255,226,110',.6));put('key',72,{rot:Math.sin(t*2.6)*.25})}
+       else if(r.t==='box'){put('mystery',96,{rot:Math.sin(t*7)*.05});tag(c,cx,y-RH+21,'?','mul',26)}
+       else if(r.t==='mirror'){lit(c,()=>light(c,cx,base-30,54,'200,190,255',.6));put('mirror',96);tag(c,cx,y-RH+21,live&&m.n>9?short(rev(m.n)):'↔','me',21)}
+       else if(r.t==='bomb'){put('bomb',92,{rot:Math.sin(t*9)*.06});lit(c,()=>light(c,cx+2,base-72+bob,20+Math.random()*6,'255,190,80',.95))}
+       else if(r.t==='shield')put('shield',84,{rot:Math.sin(t*2)*.1})
      }
+     if(r.lock&&live&&!m.about().keys&&!r.done){toy(c,'lock',0,cx+ (r.who>=0?0:30),base+2,62,{rot:Math.sin(t*3)*.06})}
+     c.restore()
    }
    function draw(c,w,h){
-     layout(w,h);
-     let g=c.createLinearGradient(0,0,0,h);const top=m.towers[m.at]?.top;g.addColorStop(0,top?'#7c6fd6':'#62b8f5');g.addColorStop(.6,top?'#e6a6d8':'#bfe8ff');g.addColorStop(1,'#fff2cf');c.fillStyle=g;c.fillRect(0,0,w,h);
-     c.save();c.translate(w*.78-cam*.04,h*.2);c.rotate(t*.05);c.fillStyle='#ffffff30';for(let i=0;i<12;i++){c.rotate(TAU/12);c.beginPath();c.moveTo(0,0);c.lineTo(h*.9,-h*.09);c.lineTo(h*.9,h*.09);c.fill()}c.restore();
-     c.fillStyle='#ffffffd0';for(const q of clouds){q.x+=q.v*.016;if(q.x>1.25)q.x=-.25;const x=q.x*w-cam*.1*q.s%w,y=q.y*h,s=30*q.s;c.beginPath();c.arc(x,y,s,0,TAU);c.arc(x+s*1.1,y+s*.2,s*.8,0,TAU);c.arc(x-s*1.1,y+s*.25,s*.7,0,TAU);c.fill()}
-     for(const [k,col,par,amp] of[[0,'#a7dca0',.25,54],[1,'#7fcb77',.5,34]]){c.fillStyle=col;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=14)c.lineTo(x,ground-26+k*26-amp*(.5+.5*Math.sin((x+cam*par*z)/(74+k*30)+k*2)));c.lineTo(w,h);c.fill()}
+     layout(w,h);const key=w+'x'+h;if(!back||backKey!==key||back.half&&t-back.t>.5){back=scene(w,h);back.t=t;backKey=key}c.drawImage(back,0,0,w,h);
+     for(let i=0;i<5;i++){const x=(((i*.27+t*.006*(1+i%2)-cam*.00016)%1.3)+1.3)%1.3*w-w*.15,y=h*(.10+i*.055),s=17+i%3*8;c.fillStyle='rgba(255,255,255,'+(P.land===4?.22:.72)+')';for(const [a,b,k] of[[-1,.1,.7],[0,-.25,1],[1,.1,.75]]){c.beginPath();c.arc(x+a*s,y+b*s,s*k,0,TAU);c.fill()}}
      c.save();c.translate(ox,ground);c.scale(z,z);c.translate(-cam,0);
-     const x0=cam-w/z/2-10;c.fillStyle='#8fd45a';c.fillRect(x0,-2,w/z+20,400);c.fillStyle='#b6ea7c';c.fillRect(x0,-2,w/z+20,9);
-     for(let k=Math.floor(x0/46);k<(x0+w/z)/46+1;k++){const a=k*46,q=(k*7919%5+5)%5;for(let e=0;e<5;e++){c.fillStyle=['#fff','#ff9cc0','#ffe06a','#fff','#c9a6ff'][q];c.beginPath();c.arc(a+Math.cos(e*1.257)*5,26+q*9+Math.sin(e*1.257)*5,3.6,0,TAU);c.fill()}c.fillStyle='#ffb52e';c.beginPath();c.arc(a,26+q*9,3,0,TAU);c.fill()}
-     // the towers, with what is still standing
+     const x0=cam-ox/z-20,x1=x0+w/z+40,g=c.createLinearGradient(0,0,0,130);g.addColorStop(0,LK.ground[0]);g.addColorStop(1,LK.ground[1]);c.fillStyle=g;c.fillRect(x0,-8,x1-x0,500);c.fillStyle='#ffffff66';c.fillRect(x0,-8,x1-x0,6);
+     for(let k=Math.floor(x0/58);k<x1/58+1;k++){const a=k*58,q=((k*7919)%5+5)%5;c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(a+q*7,34+q*13,15,4.5,0,0,TAU);c.fill()}
      m.towers.forEach((q,at)=>{
-       if(Math.abs(at-m0)>1.6)return;
-       let peak=0,any=false;q.rooms.forEach((r,i)=>{const v=view[at][i];if(v.gone)return;any=true;peak=Math.max(peak,v.y+(r.t==='boss'?2:1)*RH)});
-       if(!any)return;shade(c,TX(at),3,RW*.62,13,.18);
-       q.rooms.forEach((r,i)=>{if(!view[at][i].gone)room(c,r,view[at][i],i,at)});
-       roof(c,TX(at),-peak,RW,q.top?'#a184ea':'#ff8fae')
+       if(Math.abs(at-m0)>1.2)return;const {rows,b}=slots(at);if(!rows)return;
+       const wide=cols,X0=PX(at);const peak=[0,0];q.rooms.forEach((r,i)=>{const v=view[at][i];if(!v.gone&&!v.hid)for(let j=0;j<wide;j++)if(wide<2||r.t==='boss'||(v.x>0)==!!j)peak[j]=Math.max(peak[j],v.y+(r.t==='boss'?2:1)*RH)});
+       for(let j=0;j<wide;j++)toy(c,'foot'+P.land,0,X0+(wide>1?(j-.5)*RW:0),16,RW*1.2);
+       q.rooms.forEach((r,i)=>{if(r.t!=='boss')drawRoom(c,r,i,at)});if(b>=0)drawRoom(c,q.rooms[b],b,at);
+       for(let j=0;j<wide;j++)if(peak[j])toy(c,'roof'+P.land,0,X0+(wide>1?(j-.5)*RW:0),-peak[j]+4,RW*1.1)
      });
-     // Dream's tower: the floor being stood on is always at the bottom.
-     const hx=HX();shade(c,hx,3,RW*.62,13,.18);
-     const seen=Math.min(home.length,Math.max(3,Math.floor((H-210)/z/RH)));
-     for(let i=seen-1;i>=0;i--){
-       const f=home[i],e=f.t==null?1:1-(1-f.t)**3,x=hx-RW/2+(f.from?f.from.x*(1-e):0),y=i*RH+(i?lift:0)+(f.from?(f.from.y)*(1-e)+Math.sin(e*Math.PI)*40:0);
-       brick(c,x,-y-RH,RW,RH,f.tint);
-       if(i&&f.who>=0)friend(c,f.who,x+RW/2+Math.sin(t*1.6+i)*22,-y-13-Math.abs(Math.sin(t*5+i))*7,54,{step:t*6,flip:Math.cos(t*1.6+i)<0});
-       else if(i){pic(c,['deco0','deco2','goods1','deco1'][i%4],x+RW/2,-y-36,44)}
+     // Dream's own tower: every floor won, the newest at the bottom
+     const hx=HX(),n=Math.min(home.length,Math.ceil((ground/z)/RH)+1);toy(c,'foot0',0,hx,16,RW*1.2);
+     const tall=n>=home.length;if(tall)toy(c,'roof5',0,hx,-(n*RH+Math.min(0,lift))+4,RW*1.1);
+     for(let i=n-1;i>=0;i--){
+       const f=home[i],e=1-(1-f.t)**3,x=hx+(f.from?f.from.x*(1-e):0),y=i*RH+(i?lift:0)+(f.from?f.from.y*(1-e)+Math.sin(e*Math.PI)*64:0);
+       toy(c,f.room,0,x,-y,RW,{rot:f.t<1?Math.sin(e*Math.PI)*-.10:0});
+       if(i&&f.who>=0){const p=x+Math.sin(t*1.1+i)*26,d=Math.cos(t*1.1+i);pen.shade(c,p,-y-13,18,5,.2);if(m.done?.won)toy(c,PALS[f.who]+'-cheer',t*11+i,p,-y-13,84);else toy(c,PALS[f.who]+'-se',t*9+i,p,-y-13,84,{flip:d<0})}
+       else if(i&&f.item&&f.t>=1){const o={mul:'star',add:'potion1',key:'key',shield:'shield',box:'gift',mirror:'mirror',star:'chest1',bomb:'candy',sub:'heart',foe:'mushroom',boss:'crown'}[f.item];toy(c,o,0,x,-y-14,54)}
      }
-     roof(c,hx,-(seen*RH+Math.min(0,lift)),RW,'#6cc7f2');
-     // Dream: standing at home, being dragged, hopping over, or bounced back
-     let x=hx-6,y=-13,pose='rest',dir=1,hopStep=t*7;
-     if(act&&!act.set){
-       if(!act.hit){const k=act.t/.34;x=hx+(TX(act.at)-40-hx)*k;y=-13-act.to.y*k-Math.sin(k*Math.PI)*70;pose='';hopStep=k*9}
-       else{x=TX(act.at)-40+(act.res==='bump'?0:Math.sin(Math.min(1,act.t*9)*Math.PI)*20);y=-act.to.y-5;pose=act.res==='bump'?'':'hello';hopStep=act.t*22}
-     }else if(act&&act.res==='bump'){const k=Math.min(1,act.t/.26);x=TX(act.at)-40+(hx-TX(act.at)+34)*k;y=-(act.to.y+5)*(1-k)-13*k-Math.sin(k*Math.PI)*60;dir=-1;pose='';}
-     else if(act){const k=Math.min(1,act.t/.26);x=TX(act.at)-40+(hx-TX(act.at)+34)*k;y=-(act.to.y+5)*(1-k)-13*k-Math.sin(k*Math.PI)*40;dir=-1;pose=''}
-     else if(drag?.grab&&drag.moved){x=(drag.x-ox)/z+cam;y=(drag.y-ground)/z+36;pose='';hopStep=t*12;
-       c.setLineDash([3,13]);c.lineCap='round';c.lineWidth=7;c.strokeStyle='#fff';c.beginPath();c.moveTo(hx,-46);c.quadraticCurveTo((hx+x)/2,Math.min(-46,y)-70,x,y-40);c.stroke();c.setLineDash([])}
-     else shade(c,x,-12,26,7,.2);
-     dream(c,x,y,112,{dx:dir,dy:.15,step:hopStep,pose});
-     tag(c,x,y-112-(big>0?6:0),short(Math.round(shown)),'me',28+big*26);
-     c.save();fx.draw(c);c.restore();c.restore();
-     if(first&&!m.won&&!act&&!drag){const k=t*.55%1,a=X(hx),b=X(TX(0)),i=m.tower().rooms.reduce((q,r,j,l)=>r.t==='foe'&&r.v<l[q].v?j:q,m.tower().rooms.findIndex(r=>r.t==='foe')),by=Y(view[0][i].y+40);c.globalAlpha=Math.min(1,(1-k)*3);c.fillStyle='#fff';c.strokeStyle='#5b2c0c';c.lineWidth=3;const px=a+(b-a)*k,py=Y(30)+(by-Y(30))*k;c.beginPath();c.arc(px,py,14,0,TAU);c.fill();c.stroke();c.globalAlpha=1}
-     if(banner){const k=Math.min(1,banner.t*5),q=banner.t>banner.sec-.3?(banner.sec-banner.t)/.3:1;c.globalAlpha=Math.max(0,q);text(c,banner.s,w/2,h*.2,Math.min(46,w*.11)*(k<1?.5+k*.65:1),banner.color,'#6a3414',.2);c.globalAlpha=1}
-     if(tipT>0){const s=Math.min(21,w*.052);c.globalAlpha=Math.min(1,tipT*2);c.font='700 '+s+'px '+pen.FONT;const q=c.measureText(tip).width+34,y=h-s*1.7;round(c,w/2-q/2,y-s,q,s*2,s);c.fillStyle='#fffaf0f2';c.fill();text(c,tip,w/2,y+1,s,'#6a3b14',null);c.globalAlpha=1}
+     hero(c,hx);
+     fx.draw(c);c.restore();
+     if(first&&level===1&&!m.won&&!act&&!drag){const k=t*.5%1,i=m.best(),[ax,ay]=where(-1),[bx,by]=where(i),e=k<.7?(1-Math.cos(k/.7*Math.PI))/2:1;c.globalAlpha=k>.85?(1-k)/.15:Math.min(1,k*8);hand(c,ax+(bx-ax)*e+10,ay+(by-ay)*e+16);c.globalAlpha=1}
+     else if(hintAt>=0&&hintT>0){const [x,y]=where(hintAt);hand(c,x+16,y+26+Math.abs(Math.sin(t*5))*9)}
+     if(msg){const k=msg.t,s=pen.pop(Math.min(1,k*4)),a=k>1.3?1-(k-1.3)/.4:1;c.save();c.globalAlpha=Math.max(0,a);c.translate(w/2,h*.25);c.scale(s,s);text(c,msg.txt,0,0,Math.min(46,w*.11),msg.color,msg.line,.24);c.restore()}
+     if(tipT>0){const s=Math.min(20,w*.05);c.globalAlpha=Math.min(1,tipT*2);c.font='700 '+s+'px '+pen.FONT;const q=c.measureText(tip).width+34,y=h-s*(w>h?1.3:1.9);round(c,w/2-q/2,y-s,q,s*2,s);c.fillStyle='#fffaf0f4';c.fill();text(c,tip,w/2,y+1,s,'#6a3b14',null);c.globalAlpha=1}
    }
-   function press(a){
-     if(a!=='undo'||act)return;
-     const p=m.past[m.past.length-1];if(!m.undo())return;m.events.length=0;
-     sound('swish');shown=m.n;m0=m.at;
-     const r=m.towers[p.at].rooms[p.i];if(r.t!=='key')home.shift();lift=0;
-     // Rebuild how that tower stands: whatever is not cheered, in its old order.
-     let y=0;m.towers[p.at].rooms.forEach((q,i)=>{const v=view[p.at][i];v.gone=q.done;v.happy=0;v.drop=0;v.vy=0;if(!q.done){v.y=y;y+=(q.t==='boss'?2:1)*RH}})
+   function hero(c,hx){
+     let x=hx+(0),y=-13,s=118*(1+Math.min(.14,Math.log10(m.n+1)*.028)),name='dream-idle',f=t*7,flip=false,rot=0,wash='';const a=act;
+     if(m.done?.won&&(!a||a.step==='slide')){name='dream-cheer';f=t*11}
+     else if(a){
+       if(a.step==='go'){const k=a.t/.40;x=a.from.x+(a.to.x-a.from.x)*k;y=-a.from.y-(a.to.y-a.from.y)*k-Math.sin(k*Math.PI)*76;name='dream-e';f=k*14;rot=Math.sin(k*Math.PI)*.12;if(Math.random()<.6)fx.add({kind:'star',x,y:y-40,life:.35,r:6,color:'#fff3b0'})}
+       else if(a.step==='hit'){x=a.to.x;y=-a.to.y;if(a.res==='bump'){const k=Math.max(0,a.t-.16);name=k?'dream-hurt':'dream-e';f=k*10;x-=k*60;y-=Math.sin(Math.min(1,k*2.4)*Math.PI)*36}else if(a.foe){name='dream-smash';f=Math.min(9.9,a.t*17);x+=Math.sin(Math.min(1,a.t*3)*Math.PI)*12}else{name='dream-cheer';f=a.t*18;x+=26}}
+       else if(a.step==='back'){const k=Math.min(1,a.t/.40),e=k;x=a.to.x+(hx-a.to.x)*e;y=-a.to.y*(1-e)-13*e-Math.sin(k*Math.PI)*(a.res==='bump'?88:58);if(a.res==='bump'){name='dream-dizzy';f=t*8;rot=-k*TAU}else{name='dream-e';f=k*14;flip=true}}
+       else if(a.step==='slide'){name='dream-e';f=a.t*22;x=hx+a.t*60}
+     }else if(drag?.grab&&drag.moved){x=wx(drag.x);y=-wy(drag.y)+44;name='dream-lift';f=t*9;rot=Math.sin(t*9)*.07;c.setLineDash([3,14]);c.lineCap='round';c.lineWidth=8;c.strokeStyle='#fff';c.beginPath();c.moveTo(hx,-60);c.quadraticCurveTo((hx+x)/2,Math.min(-60,y)-80,x,y-46);c.stroke();c.setLineDash([])}
+     else if(m0!==m.at||Math.abs(cam-HX())>3){name='dream-e';f=t*13}
+     if(y>-20)pen.shade(c,x,-12,25,7,.24);if(m.n>99)lit(c,()=>light(c,x,y-46,64+Math.min(40,Math.log10(m.n)*9),'255,214,90',.34+.1*Math.sin(t*5)));
+     toy(c,name,f,x,y,s,{flip,rot,wash});
+     if(m.sh>0)for(let i=0;i<m.sh;i++)toy(c,'shield',0,x+38+i*16,y-14+Math.sin(t*4+i)*3,46);
+     tag(c,x,y-s*.86-(big>0?Math.sin(big*TAU)*5:0),short(Math.round(shown)),'me',(30+big*26)*(short(Math.round(shown)).length>6?.8:1))
    }
-   // Where a room (or Dream, for -1) stands on the screen.
-   const where=i=>i<0?[X(HX()),Y(40)]:[X(TX(m.at)),Y(view[m.at][i].y+44)];
-   return {model:m,tick,draw,down,move,up,press,where,cancel(){drag=null},
-     get over(){return m.done&&!act&&{...m.done,wait:m.done.won?1300:600,title:m.done.won?'용기 '+short(m.n)+'!':'다시 올라 봐요',line:m.done.won?(m.saved?'친구 '+m.saved+'명을 구했어요':''):'작은 수부터 차근차근',pic:'worried'}},
-     hud:()=>'<span class="plHearts">'+Array.from({length:HEARTS},(_,i)=>'<i class="'+(i<m.hearts?'on':'')+'">♥</i>').join('')+'</span><span class="plSave">탑 '+Math.min(m.at+1,m.towers.length)+' / '+m.towers.length+'</span><button data-play="undo" class="plUndo'+(m.stuck&&nudge()?' ping':'')+'"'+(m.past.length&&!m.done?'':' disabled')+'>↩ 되돌리기</button>'}
+   function hand(c,x,y){c.save();c.translate(x,y);c.rotate(-.35);c.fillStyle='#fff';c.strokeStyle='#7a4318';c.lineWidth=3;c.lineJoin='round';c.beginPath();c.moveTo(-6,0);c.arc(0,-1,6,Math.PI,0);c.lineTo(6,16);c.quadraticCurveTo(20,14,20,24);c.lineTo(18,38);c.quadraticCurveTo(16,46,6,46);c.lineTo(-4,46);c.quadraticCurveTo(-10,44,-14,34);c.lineTo(-20,24);c.quadraticCurveTo(-18,17,-11,22);c.lineTo(-6,27);c.closePath();c.fill();c.stroke();c.restore()}
+   const where=i=>{if(i<0)return [X(HX()),Y(46)];const v=view[m.at][i];return [X(PX(m.at)+v.x),Y(v.y+(m.tower().rooms[i].t==='boss'?RH:50))]};
+   return {model:m,tick,draw,down,move,up,press,where,cancel(){drag=null},get busy(){return !!act},get over(){return over},
+     hud:()=>'<span class="plHearts">'+Array.from({length:m.full},(_,i)=>'<i class="'+(i<m.hearts?'on':'')+'">'+pen.chip('heart',1.2)+'</i>').join('')+'</span><span class="plFloor">'+m.towers.map((q,i)=>'<u class="'+(i<m.at||m.done?.won?'on':i===m.at?'now':'')+(q.top?' top':'')+'"></u>').join('')+'</span>'+
+       (P.third==='star'?'<span class="plHearts"><i class="'+(m.star?'on':'')+'">'+pen.chip('star',1.25)+'</i></span>':'')+
+       '<button data-play="undo" class="plUndo'+(m.stuck?' ping':'')+'"'+(m.past.length&&!m.done?'':' disabled')+' aria-label="되돌리기">'+pen.chip('mirror',1.6)+(m.free>0?'<b>'+m.free+'</b>':'')+'</button><button data-play="hint" class="plUndo"'+(m.hints>0&&!m.done?'':' disabled')+' aria-label="도움말">'+pen.chip('potion1',1.5)+'<b>'+m.hints+'</b></button>'+
+       (m.idle()?'<button data-play="onward" class="plUndo ping" aria-label="다음 탑으로"><b>다음 ›</b></button>':'')}
  }
- return Object.freeze({HEARTS,meet,outcomes,hopeful,build,model,create})
+ return Object.freeze({HEARTS,NEW,PALS,meet,worth,outcomes,solve,luck,plan,goals,sheets,build,model,create})
 })();

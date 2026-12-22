@@ -9,6 +9,9 @@
 // Chasing grumps off makes whatever Dream holds grow, five steps in all.
 // Lengths are in road half-widths: x runs from -1 to 1, z is the way up the
 // bridge with the army at 0 and the gate just behind it.
+// Five lands of ten battles, each with its own weather and its own chief. The
+// chief stands on the bridge and fights: what he is about to hit glows red
+// first. Between the waves Dream picks one of three lucky cards.
 // The record is kept under the key "road" (the first name of this game).
 globalThis.PlayGuard=(()=>{
  'use strict';
@@ -45,6 +48,19 @@ globalThis.PlayGuard=(()=>{
  const HIDE=[[28,'×',2],[14,'×',3],[6,'×',5],[3,'×',10],[1.2,'×',99],[18,'+',.6],[16,'÷',2],[8,'+',-.25],[5.8,'+',0]];
  const TREAT=[[26,'arm'],[22,'×',2],[14,'×',3],[6,'×',5],[2.5,'×',10],[1,'×',99],[13,'+',.7],[5,'bird'],[10.5,'none']];
  const GOLD=[[30,'×',3],[26,'×',5],[14,'×',10],[4,'×',99],[26,'bird']];
+ // Lucky cards: [name, what it does, picture, rare].
+ const CARDS={
+   pals:['군사 두 배','군사 ×2','g-pal0'],might:['매운 불꽃','모든 힘 +25%','g-icon-ball'],quick:['빠른 손','더 빨리 쏘기','g-icon-fan'],twin:['쌍둥이 불','공격이 두 갈래','g-icon-star'],
+   slow:['느릿느릿','심술이가 느려져요','g-icon-snow'],wall:['성문 고치기','성문 +9','shield'],luck:['네잎 클로버','좋은 운 +18%','g-box-luck'],grow:['쑥쑥 불꽃','공격 한 단계','g-icon-fire'],
+   magnet:['군사 자석','멀리서도 줍기','magnet'],arm:['새 공격','무엇이 나올까요?','mystery'],star:['별똥별 밤','물결마다 별똥별','star',1],bird:['꼬마 불새','불새가 도와줘요','g-bird',1],dice:['운명의 주사위','대박 아니면 허탕','g-box-gold',1],mercy:['기적의 북','한 번 다시 일어나요','g-icon-drum',1]
+ };
+ const ROLL=[[30,'×',3],[18,'×',5],[9,'×',10],[3,'×',99],[24,'÷',2],[16,'+',0]];
+ // Who walks in each land, who leads them, and what the chiefs can do.
+ const FOES=[['g-foe0','crab','g-foe1','jelly','g-foe2'],['slime','g-foe1','g-foe2','imp','g-foe3'],['cactus','g-foe3','g-foe0','imp','g-foe4'],['ghost','bat','g-foe4','puff','g-foe1'],['drake','g-foe3','imp','g-foe4','bat']];
+ const CHIEF=['seal','g-king','golem','owl','dragon'],MOVES={seal:['throw','sweep','call'],'g-king':['half','call','throw'],golem:['roll','throw','half'],owl:['gust','sweep','call'],dragon:['half','sweep','throw','call']},HURT=['cold','rock','rock','cold','fire'];
+ const plan=level=>{const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1;return {land,k,boss:k===10,third:k%2?'army':'jackpot',army:nice([60,90,160,260,400][land]*(1+k*.14))}};
+ function goals(level){const p=plan(level);return [p.boss?{pic:CHIEF[p.land],t:'대장 쫓아내기'}:{pic:'g-pal0',t:'성문 지키기'},{pic:'shield',t:'성문 70% 남기기'},p.third==='army'?{pic:'g-pal1',t:'군사 '+p.army+'명 모으기'}:{pic:'g-box-gold',t:'×5 대박 터뜨리기'}]}
+ const sheets=level=>{const L=plan(level).land;return ['gate-folk','gate-big','pl-dream','pl-pals','pl-mobs','pl-snow','pl-kit',...(L===4?['pl-bossb']:L===1?[]:['pl-bossa'])]};
  function draw(dice,list){let r=dice()*list.reduce((a,q)=>a+q[0],0);for(const q of list)if((r-=q[0])<0)return q;return list[0]}
 
  // ---------------------------------------------------------------- the dealer
@@ -52,7 +68,7 @@ globalThis.PlayGuard=(()=>{
  // `par` follows it slowly, so a lucky door is felt for a while, and so is a
  // bad one.
  function dealer(m,level,dice){
-   const hard=Math.min(1,(level-1)/34),f=2.3+hard*1.5,late=3.8+hard*2.5,waves=4+Math.min(4,Math.floor(level/6));
+   const hard=Math.min(1,(level-1)/44),f=(level<4?2.3:3)+hard*2.5,late=(level<4?3.8:4.7)+hard*3.3,waves=m.waves,P=m.plan;let gifts=0,odd=2;
    const bag=['stream','doors','boxes','twin','hide',...(level>1?['arch','snake']:[]),...(level>2?['wheel','runners','three']:[]),...(level>3?['hoops','bombs','giant']:[]),...(level>4?['gold','heart']:[]),...(level>6?['squeeze','wall']:[])];
    let par=Math.log(m.n),wave=0,next=.3,deck=[],last='',phase='waves',dry=0,turn=dice()<.5?-1:1;
    const side=()=>turn=dice()<.72?-turn:turn;
@@ -90,6 +106,9 @@ globalThis.PlayGuard=(()=>{
    const wheels=s=>{const w=wheel();pair(s,w,wheel(w))};
    // A box with another attack on the side where fewer grumps are.
    const gift=(s,wait=1)=>{if(dice()<.8)box(s*.5,.9,wait,{arm:arm()})};
+   // What the land itself does now and then.
+   const twist=[()=>zone('half','cold'),()=>add('gust',1.2,{}),()=>{const s=side();add('rock',.8,{x:s*.5,x0:s*.5-.42,x1:s*.5+.42,hp:nice(can(.9))})},()=>{m.flip=2},()=>zone('sweep','fire')];
+   const zone=(how,kind)=>add('zone',1.4,{how,kind});
    const kinds={
      stream(){const s=side();stream(s,8,each());half(-s,can(2.9)*f,22,.2,2.6);gift(s,2.9);return 5.4},
      doors(){
@@ -129,10 +148,12 @@ globalThis.PlayGuard=(()=>{
          if(!deck.length)deck=dice.mix(bag);
          let k=deck.pop();if(k===last&&deck.length){deck.unshift(k);k=deck.pop()}
          if(!wave&&level<3)k=level<2?'stream':'boxes';
-         m.wave=++wave;const long=kinds[k]();next=m.t+long*(1-hard*.12);last=k;m.events.push({k:'wave',n:wave,kind:k});
+         if(wave&&wave%2===0&&gifts<wave/2){gifts++;m.deal();next=m.t+.1;deck.push(k);return}
+         m.wave=++wave;if(level>2&&--odd<=0){odd=dice()<.5?2:3;twist[P.land]()}if(m.has('star'))add('meteor',1.6,{n:3+2*m.has('star')});const long=kinds[k]();next=m.t+long*(1-hard*.12);last=k;m.events.push({k:'wave',n:wave,kind:k});
          if(wave>1&&dice()<.16)chance();return
        }
        // The last breath before the storm: once in a while the great door.
+       if(gifts*2<wave){gifts=wave;m.deal();next=m.t+.1;return}
        m.wave=waves+1;const s=side(),rare=dice()<(m.n<Math.exp(par)*.8?.3:.2);
        if(rare){
          const v=draw(dice,[[45,99],[30,50],[25,30]])[1];m.great=v;add('sign',.1,{m:v});
@@ -155,14 +176,15 @@ globalThis.PlayGuard=(()=>{
          else if(style<.8){for(let i=0;i<3;i++)shape(['..oo..','.oooo.','oooooo','oooooo'],big(1.9),q*.5,w+i*1.15,.15,.2)}
          else{const hp=Math.max(1,big(6)/60);for(let i=0;i<60;i++)add('foe',w+i*.062,{x:q*(.5+.36*Math.sin(i*.42)),hp:Math.round(hp*100)/100,k:i%5,sp:PACE.foe})}
          if(level>3)for(const y of[1.2,2.4])add('foe',w+y,{x:q*(.3+dice()*.4),hp:Math.max(1,nice(can(.2))),k:0,bomb:1,sp:PACE.foe});
-         arch(q,level>2&&dice()<.5?3:2,w+come-.9,turnT+1.6,3);if(dice()<.6)arch(q,2,w+come-.6,turnT+1.2,4.3);
+         arch(q,level>2&&dice()<.5?3:2,w+come-.9,turnT+1.6,P.boss?1.7:3);if(dice()<.6)arch(q,2,w+come-.6,turnT+1.2,P.boss?2.6:4.3);
          box(-q*.5,.8,w+.6,dice()<.7?{arm:arm()}:{luck:1})
        }
        // Who leads them, and what is special about it.
        const lead=turnT*.75;
-       if(level>5&&dice()<.35)for(const q of[-1,1])add('foe',lead+(q>0?1.2:0),{x:q*.5,hp:Math.max(8,nice(big(4.6))),k:5,sp:PACE.king*1.06,king:1,big:1,twin:1,way:'hop'});
-       else add('foe',lead,{x:0,hp:Math.max(10,nice(big(8.4))),k:5,sp:PACE.king,king:1,big:1,way:level<3?'':dice.pick(['','hop','call','dash'])});
-       arch(s,level<3?3:dice()<.3?5:3,lead+(FAR-SEE)/PACE.king+.4,99,3);next=1e9;phase='end'
+       if(P.boss)add('foe',lead,{x:0,hp:Math.max(40,nice(big(8.4)*(1.9+P.land*.12))),k:5,sp:PACE.king*1.25,king:1,big:1,boss:CHIEF[P.land],hold:3.5});
+       else if(level>5&&dice()<.35)for(const q of[-1,1])add('foe',lead+(q>0?1.2:0),{x:q*.5,hp:Math.max(8,nice(big(4.6))),k:5,sp:PACE.king*1.06,king:1,big:1,twin:1,way:'hop'});
+       else add('foe',lead,{x:0,hp:Math.max(10,nice(big(8.4))),k:5,sp:PACE.king,king:1,big:1,way:level<3?'':dice.pick(['','hop','call','dash']),chief:level%3===0?'g-giant':'g-king'});
+       arch(s,level<3?3:dice()<.3?5:3,lead+(FAR-SEE)/PACE.king+.4,99,P.boss?1.7:3);next=1e9;phase='end'
      }
    }
  }
@@ -182,6 +204,8 @@ globalThis.PlayGuard=(()=>{
          else if(o.t==='ice'&&o.z<SEE&&o.hp<might*eta*1.1+m.n*.6)s+=1.5+(eta<2.5?1.2:0)
        }
      }
+     for(const q of m.zones)if(x>q.x0-w*.6&&x<q.x1+w*.6)s-=q.at-m.t<1.6?2.6:1;
+     for(const o of m.items)if(o.t==='rock'&&o.z<4&&x>o.x0-w*.6&&x<o.x1+w*.6)s-=1.4;
      for(const o of m.foes){
        if(o.z>SEE)continue;const near=Math.abs(o.x-x)<w*.9+(o.big?.3:.1),cost=Math.min(1,(o.king?20:o.big?5:1)/m.gate);
        if(near)s+=Math.min(1.2,o.hp/might)*.55*(1+2/(o.z+1.6))*(o.z>from?1+.3*(many-1):1)+(o.gold?1.4:0)+(o.z<1.6?cost*1.6:cost*.25)
@@ -192,21 +216,45 @@ globalThis.PlayGuard=(()=>{
  }
 
  // ---------------------------------------------------------------- the battle
- function model(level,seed=1){
-   const dice=HavenPlay.dice(level*7919+seed*104729);
-   const m={level,seed,t:0,x:0,to:0,n:5,most:5,arm:'fire',lv:0,ember:0,heat:0,gate:GATE,items:[],foes:[],shots:[],soon:[],stones:[],wave:0,waves:4+Math.min(4,Math.floor(level/6)),beat:0,odd:0,felled:0,mercy:dice()<.3,events:[],done:null,beam:0};
+ function model(level,seed=1,skill=[0,0,0,0]){
+   const dice=HavenPlay.dice(level*7919+seed*104729),P=plan(level),FULLG=GATE+2*skill[0];
+   const m={level,seed,plan:P,t:0,x:0,to:0,n:5+skill[3],most:5+skill[3],full:FULLG,cards:{},offer:null,zones:[],gust:null,flip:0,might:1+.07*skill[1],luck:.06*skill[2],jackpot:false,met:new Set(),arm:'fire',lv:0,ember:0,heat:0,gate:FULLG,items:[],foes:[],shots:[],soon:[],stones:[],wave:0,waves:5+Math.min(3,Math.floor(level/8))+(P.boss?1:0),beat:0,odd:0,felled:0,mercy:dice()<.3,events:[],done:null,beam:0};
    const say=(k,o)=>m.events.push({k,...o});
    m.wide=()=>Math.min(.5,.11+.03*Math.sqrt(m.n));
-   const grow=n=>{m.n=n;m.most=Math.max(m.most,n)};
+   const grow=n=>{if(n>=m.n*4.9&&m.n>1)m.jackpot=true;m.n=n;m.most=Math.max(m.most,n)};
+   m.has=k=>m.cards[k]||0;const pw=()=>power(m.n,m.lv)*m.might;
+   // Good luck: now and then fate rolls twice and keeps the better one.
+   const score=q=>q[1]==='×'?q[2]:q[1]==='÷'?-2:q[1]==='+'?(q[2]>0?1.5:q[2]?-1:0):q[1]==='none'?0:q[1]==='bird'?6:2;
+   const fateful=list=>{const a=draw(dice,list);if(dice()>=m.luck)return a;const b=draw(dice,list);return score(b)>score(a)?b:a};
+   m.deal=()=>{m.offer=dice.mix(Object.keys(CARDS).filter(k=>!(CARDS[k][3]&&dice()<.55)&&!(['twin','magnet','mercy','bird'].includes(k)&&m.has(k))&&!(k==='grow'&&m.lv>=TOP)&&!(k==='wall'&&m.gate>m.full-4)&&m.has(k)<2)).slice(0,3)};
    const deal=dealer(m,level,dice);
    function spawn(q){
      if(q.t==='sign'){say('sign',{m:q.m});return}
      if(q.t==='flood'){m.flood=1;say('flood',{});return}
      if(q.t==='eve'||q.t==='help'){say(q.t,{});return}
+     if(q.t==='gust'){m.gust={dir:m.x>.1?-1:m.x<-.1?1:dice()<.5?-1:1,end:m.t+1.9};say('gust',{dir:m.gust.dir});return}
+     if(q.t==='zone'){aim(q.how,q.kind,1.5);return}
      if(q.t==='meteor'){for(let i=0;i<q.n;i++)m.stones.push({at:m.t+.5+i*.26,x:null});say('meteor',{});return}
      const o={...q,id:m.id=(m.id||0)+1,z:q.z??FAR,sp:q.sp||PACE[q.t]||PACE.gate};if(o.hp)o.all=o.hp;if(q.t==='arch')say('arch',{o});
-     (q.t==='foe'?m.foes:m.items).push(o);if(q.king)say('king',{o});if(q.gold)say('gold',{o})
+     (q.t==='foe'?m.foes:m.items).push(o);if(q.king)say('king',{o});if(q.t==='gate'&&m.flip>0){m.flip--;o.flip=4.6+dice()}if(q.gold)say('gold',{o})
    }
+   // Where it will hit glows first: around the army, over half the bridge, or
+   // everywhere but one third of it.
+   function aim(how,kind,warn=1.35){
+     const put=(x0,x1,w=0)=>m.zones.push({x0:Math.max(-1,x0),x1:Math.min(1,x1),t0:m.t,at:m.t+warn+w,kind}),x=m.x;
+     if(how==='half')x<0?put(-1,-.02):put(.02,1);
+     else if(how==='sweep'){const f=dice.int(0,2);[-1,-.33,.33].forEach((a,i)=>i!==f&&put(a+.01,a+.66))}
+     else put(x-.36,x+.36);
+     say('aim',{kind})
+   }
+   function bleed(p,x){const k=Math.min(m.n-1,Math.ceil(m.n*p));if(k>0)m.n-=k;say('ouch',{k,x})}
+   m.choose=i=>{
+     const k=m.offer?.[i];if(!k)return;m.offer=null;m.cards[k]=m.has(k)+1;const from=m.n;
+     if(k==='pals')grow(after(m.n,'×',2));else if(k==='might')m.might*=1.25;else if(k==='wall'){m.full+=3;m.gate=Math.min(m.full,m.gate+9)}else if(k==='luck')m.luck+=.18;else if(k==='grow'){m.ember=Math.max(m.ember,GROW[m.lv]||0);if(m.lv<TOP)grown()}
+     else if(k==='arm'){let a;do a=draw(dice,KINDS.map(k=>[ARMS[k].luck,k]))[1];while(a===m.arm);take(a)}else if(k==='mercy')m.mercy=1;else if(k==='bird')m.nest=m.t+1.5;
+     else if(k==='dice'){const q={x:m.x,z:1.2},[,op,v]=fateful(ROLL);q.op=op==='+'?null:op;q.v=v;q.none=op==='+';if(q.op)grow(after(m.n,op,v));say('treasure',{o:q,from})}
+     say('card',{card:k,from})
+   };
    function hurt(d){m.sore=(m.sore||0)+d*TRADE;const k=Math.min(m.n-1,Math.floor(m.sore+1e-6));m.sore-=k;m.n-=k}
    function grown(){m.lv++;say('evolve',{lv:m.lv,arm:m.arm})}
    function warm(k){m.ember+=k;while(m.lv<TOP&&m.ember>=GROW[m.lv])grown()}
@@ -217,7 +265,7 @@ globalThis.PlayGuard=(()=>{
    }
    // What a sealed thing turns out to hold.
    function reveal(o,list){
-     let [,op,v]=draw(dice,list);
+     let [,op,v]=fateful(list);
      if(op==='arm'){do v=draw(dice,KINDS.map(k=>[ARMS[k].luck,k]))[1];while(v===m.arm)}
      if(op==='bird'){op='arm';v='bird'}
      if(op==='+')v=v?Math.sign(v)*nice(Math.abs(v)*m.n):0;
@@ -228,17 +276,19 @@ globalThis.PlayGuard=(()=>{
      if(o.op)grow(after(m.n,o.op,o.v));say(o.t,{o,from,good:!o.none});if(o.arm)take(o.arm)
    }
    function fell(o){
-     if(o.gone)return;o.gone=1;m.felled++;say('fell',{o});warm(o.king?0:o.big?5:1);
-     if(o.bomb)boom(o.x,o.z,.8,power(m.n,m.lv)*1.1);
+     if(o.gone)return;o.gone=1;m.felled++;m.met.add(o.boss?o.boss:o.king?'g-king':o.shield?'g-shield':o.big?'g-giant':o.gold?'g-gold':o.bomb?'g-bomb':o.run?'g-run':FOES[P.land][o.k%5]);say('fell',{o});warm(o.king?0:o.big?5:1);
+     if(o.bomb)boom(o.x,o.z,.8,pw()*1.1);
      if(o.gold){const q={t:'crate',x:o.x,z:o.z,gold:1};reveal(q,GOLD);const from=m.n;if(q.op)grow(after(m.n,q.op,q.v));say('treasure',{o:q,from});if(q.arm)take(q.arm)}
      if(o.king&&!m.foes.some(q=>q.king&&!q.gone)){
-       const k=m.gate/GATE;m.done={won:true,stars:k>=.9?3:k>=.5?2:1};for(const q of m.foes)if(!q.gone){q.gone=1;say('fell',{o:q})}
+       m.done={won:true};m.zones.length=0;for(const q of m.foes)if(!q.gone){q.gone=1;say('fell',{o:q})}
      }
    }
    function boom(x,z,r,d){
      say('boom',{x,z,r});for(const o of m.foes)if(!o.gone&&Math.hypot(o.x-x,(o.z-z)*.8)<r+(o.king?.4:0))bite(o,o.king?d*.4:d)
    }
-   const bite=(o,d)=>{if(o.gone)return;o.hp-=d;o.hurt=m.t;if(o.hp<=.001)fell(o)};
+   // A chief cannot be blown away in one breath: he takes only so much a second,
+   // and each of his three tempers counts.
+   const bite=(o,d)=>{if(o.gone||o.back>m.t)return;if(o.boss){if(o.z>6)return;d=Math.min(d,o.room??0);o.room-=d}o.hp-=d;if(o.boss&&(o.rage||0)<2)o.hp=Math.max(o.hp,o.all*(o.rage?.335:.665));o.hurt=m.t;if(o.hp<=.001)fell(o)};
    function knock(o,d,x,part=1){
      if(o.gone)return;
      if(o.hp>0){o.hp-=d;say('hit',{o,x});if(o.hp<=.001)broke(o)}
@@ -248,14 +298,14 @@ globalThis.PlayGuard=(()=>{
    const through=(x,z)=>m.items.reduce((a,o)=>o.t==='arch'&&!o.gone&&o.z<z&&x>=o.x0&&x<o.x1?a*o.v:a,1);
 
    function shoot(dt){
-     m.beat+=dt;if(m.beat<BEAT)return;m.beat-=BEAT;m.odd^=1;
-     const k=Math.min(7,1+Math.floor(Math.sqrt(m.n)/1.9)),d=power(m.n,m.lv)*BEAT/k,w=m.wide()*.88;
+     m.beat+=dt*(1+.25*m.has('quick'));if(m.beat<BEAT)return;m.beat-=BEAT;m.odd^=1;
+     const k=Math.min(7,1+Math.floor(Math.sqrt(m.n)/1.9)),d=pw()*BEAT/k,w=m.wide()*.88;
      for(let i=0;i<k;i++)m.shots.push({x:m.x+(k>1?((i+(m.odd?.25:-.25))/(k-1)*2-1)*w:(m.odd?.05:-.05)),z:.15,vz:FLY,d,part:1/k,r:.14});
    }
    // Dream's own attack goes up the middle.
    function blaze(dt){
-     const a=ARMS[m.arm],L=m.lv;m.heat+=dt;if(m.heat<a.beat)return;m.heat-=a.beat;
-     const d=power(m.n,L)*a.k*a.beat,x=m.x,put=o=>m.shots.push({x,z:.35,vx:0,vz:FLY*.8,d,part:.6,arm:m.arm,r:.17,...o});
+     const a=ARMS[m.arm],L=m.lv;m.heat+=dt*(1+.2*m.has('quick'));if(m.heat<a.beat)return;m.heat-=a.beat;
+     const two=m.has('twin')&&m.arm!=='bolt'&&m.arm!=='beam',d=pw()*a.k*a.beat*(m.has('twin')?two?.74:1.45:1),x=m.x,put=o=>{const q={x,z:.35,vx:0,vz:FLY*.8,d,part:.6,arm:m.arm,r:.17,...o};if(!two){m.shots.push(q);return}for(const s of[-1,1])m.shots.push({...q,x:q.x+s*.17,...(q.x0!=null?{x0:q.x0+s*.3}:{}),...(q.seen?{seen:[]}:{})})};
      say('blaze',{arm:m.arm});
      if(m.arm==='fire')put({r:.17+L*.015});
      else if(m.arm==='fan'){const n=3+L;for(let i=0;i<n;i++)put({vx:(i/(n-1)-.5)*(.5+L*.05),d:d/n,part:.6/n})}
@@ -338,8 +388,15 @@ globalThis.PlayGuard=(()=>{
      if(o.luck)reveal(o,HIDE);const v=Math.round(o.v);o.gone=1;if(o.op)grow(after(m.n,o.op,v));say('gate',{o,from,v,good:m.n>from,even:m.n===from})
    }
    m.step=(dt,to)=>{
-     if(m.done)return;
-     m.t+=dt;deal();if(to!=null)m.to=to;
+     if(m.done||m.offer)return;
+     m.t+=dt;deal();if(m.offer)return;
+     if(m.gust){if(m.t>m.gust.end)m.gust=null;else m.to+=m.gust.dir*.85*dt}
+     for(const q of m.zones)if(m.t>=q.at&&!q.gone){
+       q.gone=1;const w=m.wide()*.45,hit=m.x>q.x0-w&&m.x<q.x1+w;say('zone',{o:q,hit});if(hit)bleed(.2,m.x);
+       if(q.kind==='fire')for(const o of m.foes)if(!o.gone&&!o.king&&o.z<1.4&&o.x>q.x0&&o.x<q.x1){bite(o,pw()*.5);if(m.done)return}
+     }
+     if(m.zones.length)m.zones=m.zones.filter(q=>!q.gone);
+     if(m.nest&&m.t>m.nest){m.nest=m.t+6.5;m.shots.push({x:(dice()-.5)*1.1,z:-.4,vx:0,vz:6,d:pw()*1.6,part:.6,arm:'bird',r:.42,seen:[]});say('nest',{})}if(to!=null)m.to=to;
      let k=0;for(const q of m.soon)if(q.at<=m.t)spawn(q);else m.soon[k++]=q;m.soon.length=k;
      const lim=1-m.wide()*.6;m.to=Math.max(-lim,Math.min(lim,m.to));m.x+=Math.max(-WALK*dt,Math.min(WALK*dt,m.to-m.x));
      shoot(dt);blaze(dt);if(m.done)return;const w=m.wide();
@@ -350,7 +407,7 @@ globalThis.PlayGuard=(()=>{
      // Stars from the sky look for the thickest crowd.
      for(const s of m.stones)if(m.t>=s.at&&!s.gone){
        let best=null;for(let i=0;i<6;i++){const o=m.foes[Math.floor(dice()*m.foes.length)];if(o&&o.z<SEE&&o.z>.6&&!o.king){const c=m.foes.reduce((a,q)=>a+(Math.hypot(q.x-o.x,q.z-o.z)<.7),0);if(!best||c>best[2])best=[o.x,o.z,c]}}
-       s.gone=1;if(best)boom(best[0],best[1],.75,power(m.n,m.lv)*2)
+       s.gone=1;if(best)boom(best[0],best[1],.75,pw()*2)
      }
      if(m.stones.length)m.stones=m.stones.filter(s=>!s.gone);if(m.done)return;
      for(const o of m.items){
@@ -361,16 +418,18 @@ globalThis.PlayGuard=(()=>{
        // Ice that is still standing when it arrives costs one soldier a point.
        if(o.hp>0&&o.z<=.12&&o.z>-.4&&m.x+w*.4>o.x0&&m.x-w*.4<o.x1&&m.n>1){const d=Math.min((m.n-1)/TRADE,Math.ceil(o.hp),Math.ceil(o.all/.45*dt));hurt(d);o.hp-=d;say('lose',{o,d});if(o.hp<=.001)broke(o);continue}
        const was=o.z;o.z-=o.sp*dt;
-       if(o.t==='one'){if(o.z<=.05&&o.z>-.7&&Math.abs(o.x-m.x)<.18+w){o.gone=1;grow(after(m.n,'+',o.v));say('one',{o})}}
+       if(o.t==='one'){if(m.has('magnet')&&o.z<3)o.x+=(m.x-o.x)*Math.min(1,dt*5);if(o.z<=.05&&o.z>-.7&&Math.abs(o.x-m.x)<.18+w){o.gone=1;grow(after(m.n,'+',o.v));say('one',{o})}}
        else if(o.t==='hoop'&&was>0&&o.z<=0){
          if(Math.abs(o.x-m.x)<.2+w*.8){const from=m.n,v=Math.round(o.v);o.gone=1;grow(after(m.n,'+',v));say('hoop',{o,from,v,good:v>=0})}
        }
+       else if(o.t==='gate'&&o.flip&&o.z<=o.flip){o.flip=0;const s=o.x0<0?1:-1;o.x0+=s;o.x1+=s;o.off=-s;o.offT=m.t;if(s>0)say('swap',{o})}
        else if(o.t==='gate'&&was>0&&o.z<=0){
          if(m.x>=o.x0&&(m.x<o.x1||o.x1===1)&&!m.items.some(q=>q!==o&&q.t==='ice'&&!q.gone&&q.x0===o.x0))opened(o);
          else if(o.list||o.luck){// what it would have been
            if(o.list){const q=face(o);o.op=q.op;o.v=q.v;o.list=null}else reveal(o,HIDE)
          }
        }
+       else if(o.t==='rock'&&was>.1&&o.z<=.1){o.gone=1;const hit=m.x>o.x0-w*.4&&m.x<o.x1+w*.4;say('crash',{o,hit});if(hit)bleed(.18,o.x)}
        if(o.z<BACK-.5)o.gone=1
      }
      for(const o of m.foes){
@@ -381,7 +440,8 @@ globalThis.PlayGuard=(()=>{
          if(o.hp<=.001){fell(o);if(m.done)return}
          continue
        }
-       let sp=o.sp*(o.slow>m.t?.45:1);
+       if(o.boss){if(lead(o,dt))return;if(m.done)return}
+       let sp=o.sp*(o.slow>m.t?.45:1)*(o.king?1:1-.14*m.has('slow'));if(o.still)sp=0;
        if(o.way==='hop')o.x+=((o.twin?Math.sign(o.x||1)*.5:0)+Math.sin(m.t*1.1+o.id)*(o.twin?.2:.42)-o.x)*Math.min(1,dt*1.6);
        if(o.way==='dash'&&o.z<6&&!o.ran&&o.hp<o.all*.6){o.ran=m.t+.9;say('dash',{o})}
        if(o.ran>m.t)sp*=3;
@@ -391,7 +451,7 @@ globalThis.PlayGuard=(()=>{
        o.z-=sp*dt;
        if(o.z<=BACK){
          o.gone=1;if(o.gold){say('fled',{o});continue}
-         m.gate=Math.max(0,m.gate-(o.king?GATE:o.big>=1?5:o.big?2:1));say('breach',{o});
+         m.gate=Math.max(0,m.gate-(o.king?m.full:o.big>=1?5:o.big?2:1));say('breach',{o});
          if(!m.gate){
            // Now and then the last beat of the drum turns everything around.
            if(m.mercy&&!o.king){m.mercy=0;m.gate=5;say('mercy',{});for(const q of m.foes)if(!q.gone&&q.z<5){if(q.king)q.z+=1.5;else fell(q);if(m.done)return}break}
@@ -401,6 +461,30 @@ globalThis.PlayGuard=(()=>{
      }
      m.items=m.items.filter(o=>!o.gone);m.foes=m.foes.filter(o=>!o.gone)
    };
+   m.marks=()=>[1,+(m.gate>=m.full*.7),P.third==='army'?+(m.most>=P.army):+m.jackpot];
+   // The chief of a land: he stops halfway, winds up, and hits. Twice he gets
+   // angrier, is thrown back a little, and lets a gift box fall.
+   function lead(o,dt){
+     if(!o.til){o.til=m.t+30;o.next=m.t+3.4;o.rage=0;o.turn=dice.int(0,2)}
+     o.room=Math.min(o.all*.2,(o.room??0)+o.all*.15*dt);
+     const fight=o.z<=o.hold&&m.t<o.til;o.still=fight||o.back>m.t;if(o.back>m.t)o.z+=dt*1.7;
+     o.x+=(Math.sin(m.t*(o.boss==='seal'?1.5:.8)+o.id)*(o.boss==='seal'?.62:.4)-o.x)*Math.min(1,dt*(o.wind>m.t?.2:1.8));
+     const part=o.hp/o.all,want=Math.min(o.rage+1,part<.34?2:part<.67?1:0);
+     if(want>o.rage){
+       o.rage=want;o.back=m.t+.8;o.next=m.t+1;o.mv=null;say('rage',{o});
+       m.soon.push({t:'crate',at:m.t+.5,z:Math.min(SEE,o.z+1),x:-Math.sign(o.x||1)*.5,x0:-Math.sign(o.x||1)*.5-.36,x1:-Math.sign(o.x||1)*.5+.36,hp:nice(pw()*.55),luck:1});
+       for(let i=0;i<8;i++)m.soon.push({t:'foe',at:m.t+.3+i*.09,x:-.84+i*.24,z:o.z+1,hp:Math.max(1,o.all*.006),k:i%5,sp:PACE.foe*1.2})
+     }
+     if(o.mv&&m.t>=o.wind){
+       const mv=o.mv,kind=HURT[P.land];o.mv=null;o.blow=m.t+.45;say('blow',{o,mv});
+       if(mv==='call')for(let i=0;i<5+o.rage*2;i++)m.soon.push({t:'foe',at:m.t+.08*i,x:-.8+1.6*((i*.37)%1),z:o.z+.1,hp:Math.max(1,o.all*.006),k:1,run:1,sp:PACE.run*.85});
+       else if(mv==='roll')for(const s of o.rage>1?[-.66,0,.66].filter((_,i)=>i!==dice.int(0,2)):[Math.sign(m.x||1)*.5])m.soon.push({t:'rock',at:m.t,z:o.z,x:s,x0:s-.3,x1:s+.3,hp:nice(pw()*.8),sp:2.4});
+       else if(mv==='gust'){m.gust={dir:m.x>0?-1:1,end:m.t+1.7};say('gust',{dir:m.gust.dir});aim(m.x>0?'half':'half',kind,1.7)}
+       else aim(mv,kind,1.35-o.rage*.12)
+     }
+     if(o.z<6&&!(o.back>m.t)&&!o.mv&&m.t>=o.next){const l=MOVES[o.boss];o.mv=l[o.turn++%l.length];o.wind=m.t+.75;o.next=m.t+3.1-o.rage*.4;say('wind',{o})}
+     return false
+   }
    return m
  }
 
@@ -429,20 +513,22 @@ globalThis.PlayGuard=(()=>{
  const SHEET=n=>'art/gate-'+n+'.webp?v=1',SHEETS=['folk','big','toys','fx'];
  const warm=()=>SHEETS.map(n=>HavenPlay.pen.picture(SHEET(n)));
  const LOOK=[
-   {sea:[[18,92,178],[84,204,238]],road:[128,128,150],rail:['#ffffff','#8d9cc4'],air:'160,222,255'},
-   {sea:[[70,142,62],[156,212,98]],road:[146,136,126],rail:['#fff8e6','#a88a5e'],air:'226,246,190',field:1},
-   {sea:[[150,60,116],[255,158,124]],road:[142,118,132],rail:['#fff1e0','#b0748a'],air:'255,206,176'},
-   {sea:[[18,24,78],[62,84,176]],road:[88,90,130],rail:['#ffe9a8','#6a6aa8'],air:'110,124,220',night:1}
+   {sea:[[18,92,178],[84,204,238]],road:[132,134,158],rail:['#ffffff','#8d9cc4'],air:'160,222,255',props:['rock','fish','fish','rock','fish']},
+   {sea:[[70,142,62],[156,212,98]],road:[150,138,128],rail:['#fff8e6','#a88a5e'],air:'226,246,190',field:1,props:['flower0','birch','flower1','flower2','mushroom']},
+   {sea:[[186,104,62],[255,192,112]],road:[156,118,118],rail:['#fff1e0','#b9745a'],air:'255,206,160',field:1,props:['tent','rock','cactus','stump','tent']},
+   {sea:[[18,24,78],[62,84,176]],road:[88,90,130],rail:['#ffe9a8','#6a6aa8'],air:'110,124,220',night:1,props:['lamp','crystal','starfir','lamp','crystal']},
+   {sea:[[118,18,14],[255,120,30]],road:[92,70,88],rail:['#ffcf8a','#8a3a4a'],air:'255,130,80',lava:1,props:['crystal','rock','lamp','rock','crystal']}
  ];
  // Every attack has its own colour, which its box, its shots and the bar share.
  const HUE={fire:['#ffb04a','#ff6a1e'],fan:['#ff8a5a','#f03a2f'],ball:['#ff9a3a','#e8501a'],bolt:['#ffe34a','#ffb01e'],beam:['#ff9ae0','#b06cf0'],snow:['#a8e6ff','#3d9fe0'],drum:['#ffcf7a','#e8862a'],star:['#ffe05a','#ffae1e'],love:['#ff9ac0','#ff4a8a'],wind:['#9ff5d8','#28b896'],bird:['#ffd27a','#ff4a6a']};
+ const PALS=['rabbit','bear','chick','fox','cat','puppy','panda','elephant'];
  const count=n=>n>=1e6?(n/1e4).toFixed(0)+'만':String(n).replace(/\B(?=(\d{3})+$)/g,',');
 
  function create(o){
-   const {pen,sound,level,first}=o,{TAU,text,round,star,heart,dream,friend}=pen;
-   const m=model(level,1+Math.floor(Math.random()*9999999)),fx=o.sparks(260),look=LOOK[Math.floor((level-1)/2)%LOOK.length];
+   const {pen,sound,level,first}=o,{TAU,text,round,star,heart}=pen;
+   const m=model(level,1+Math.floor(Math.random()*9999999),o.skill),P=m.plan,fx=o.sparks(260),look=LOOK[P.land],MATES=PALS;
    const stamps=new Map(),pals=[],zaps=[],falls=[],ghosts=[];
-   let zoom=2,t=0,L=null,drag=null,shown=m.n,big=0,banner=null,tip=first?'손가락을 좌우로 밀어요!':'',tipT=first?6:0,chain=0,chainT=0,joy=0,sad=0,land=null,boomT=0,lean=0,hurtT=0,popT=0,flare=0,breach=0,king=null,puffs=0,kick=0,ready=0,wait=0;
+   let zoom=2,t=0,L=null,drag=null,shown=m.n,big=0,banner=null,tip=first?'손가락을 좌우로 밀어요!':'',tipT=first?6:0,chain=0,chainT=0,joy=0,sad=0,land=null,boomT=0,lean=0,hurtT=0,popT=0,flare=0,breach=0,king=null,puffs=0,kick=0,ready=0,wait=0,sore=0,wind=0,over=null;
    const shout=(s,color='#fff',sec=1.1)=>banner={s,color,t:0,sec};
    function layout(w,h){
      if(L&&L.w===w&&L.h===h)return;
@@ -471,6 +557,13 @@ globalThis.PlayGuard=(()=>{
    }
    // Small ones come from a half and a quarter sheet, which is far less work.
    function half(n,im,k){const key='half'+n+k;let q=stamps.get(key);if(q)return q;q=page(im.width*k,im.height*k);const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,q.width,q.height);stamps.set(key,q);return q}
+   // One of the newer toys, kept as a small strip of the size it is seen in.
+   function kin(c,n,f,x,y,h,{col='',flip=false,rot=0}={}){
+     const a=HavenArt.at[n];if(!a)return;const px=h*zoom,z=Math.min(1,px<=64?64/a[8]:px<=128?128/a[8]:1),key='kin'+n+z+col,pitch=a[9]||a[3]+2,k=h/a[8];
+     let q=stamps.get(key);
+     if(!q){const im=pen.picture('art/'+a[0]+'.webp'+(a[0].startsWith('pl-')?'?v=toy1':'?v=1'));if(!im)return;q=page(pitch*a[5]*z,a[4]*z);const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,a[1],a[2],pitch*a[5],a[4],0,0,pitch*a[5]*z,a[4]*z);if(col){const [fill,v]=TINT[col]||[col,1];g.globalCompositeOperation='source-atop';g.globalAlpha=v;g.fillStyle=fill;g.fillRect(0,0,q.width,q.height)}stamps.set(key,q)}
+     f=((Math.floor(f)%a[5])+a[5])%a[5];c.save();c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);c.drawImage(q,f*pitch*z,0,a[3]*z,a[4]*z,-a[6]*k,-a[7]*k,a[3]*k,a[4]*k);c.restore()
+   }
    function toy(c,n,f,x,y,h,foot=.89,col='',wide=1){
      const a=ART[n],w=h*a[3]/a[4]*wide;let im=col?dyed(n,col):pen.picture(SHEET(a[0])),k=1;
      if(im&&!col&&a[0]==='folk'){const z=h*zoom/a[4];if(z<=.53)im=half(a[0],im,k=z<=.265?.25:.5)}
@@ -552,6 +645,7 @@ globalThis.PlayGuard=(()=>{
    }
    function gate(c,q,d,been=0){
      let fade=d<0?Math.max(0,1+d*2):dim(d);if(been)fade*=1-been;if(fade<=.01)return;
+     if(q.off){const k=(m.t-q.offT)/.38;if(k<1){const e=q.off*(1-k*k*(3-2*k));q={...q,x0:q.x0+e,x1:q.x1+e}}}
      const spin=q.list,s=spin?face(q):q,great=q.big&&q.op==='×',kind=q.luck?'luck':great?'gold':isBad(s)?'red':s.op==='×'?'gold':'blue',ht=great?1.15:.68;
      const {u,x,y,w,H}=pane(c,q,d,ht*(1+been*.25),kind,fade);
      if(great){light(x,y-H*.5,u*1.5,'#ffd24a',.55*fade);if(Math.random()<.25)spray(x+(Math.random()-.5)*w,y-H*Math.random(),1,'#fff0a0',u*.5,{g:-u*.6,r:u*.03,dot:1,life:.6})}
@@ -609,14 +703,34 @@ globalThis.PlayGuard=(()=>{
      }else if(q.bomb){
        const g=.5+.5*Math.sin(t*22+q.id),H=u*.66;dark(c,p.x,p.y,u*.18,u*.07,.5);toy(c,'bomb',step,p.x,p.y-hop,H,.89,col);const sx=p.x+H*.12,sy=p.y-hop-H*.70;light(sx,sy,u*(.16+.08*g),'#ff9a2a',.9*a);c.save();c.globalCompositeOperation='lighter';toy(c,'flare',0,sx,sy,u*(.22+.1*g),.5);c.restore();
        if(Math.random()<.22)spray(sx,sy,1,'#ffd86a',u*.9,{r:u*.022,life:.25})
-     }else{dark(c,p.x,p.y,u*.17,u*.065,.5);toy(c,q.shield?'shield':q.run?'run':'foe'+(q.k%5),step,p.x,p.y-hop,u*(hot?.66:.62),.89,col);if(q.shield)label(count(Math.ceil(q.hp)),p.x,p.y-u*.08-hop,u*.17,INK,a)}
+     }else{dark(c,p.x,p.y,u*.17,u*.065,.5);const n=q.shield||q.run?'':FOES[P.land][q.k%5];if(n&&!n.startsWith('g-'))kin(c,n,hot?4:step%4,p.x,p.y-hop,u*(hot?.50:.46),{col});else toy(c,q.shield?'shield':q.run?'run':n.slice(2),step,p.x,p.y-hop,u*(hot?.66:.62),.89,col);if(q.shield)label(count(Math.ceil(q.hp)),p.x,p.y-u*.08-hop,u*.17,INK,a)}
      c.globalAlpha=1
    }
    function boss(c,q,d){
-     const p=at(q.x,d),u=p.u*(q.twin?.72:1),up=joy>0?joy*joy*.32:0,hop=joy?0:Math.abs(Math.sin(t*4))*u*.06,hot=t-(q.hot||-9)<.06,mad=q.ran>m.t,H=u*2.16*(hot?1.02:1);
-     c.save();const a=dim(d)*(joy?Math.max(0,1-Math.max(0,joy-1.2)):1);c.globalAlpha=a;dark(c,p.x,p.y,u*.66,u*.24,.55);if(!joy)light(p.x,p.y-u*.1,u*1.3,mad?'#ff3a5a':'#8a3cff',(mad?.6:.34)*a);
-     c.translate(p.x+(mad?Math.sin(t*60)*u*.02:0),p.y-hop-up*u);if(joy)c.rotate(joy*joy*2.2);toy(c,'king',t*(mad?18:7),0,0,H*Math.max(.35,1-up*.35),.89,hot?'hot':'');c.restore();
-     if(!joy){const y=p.y-u*1.86-hop;c.globalAlpha=a;bar(c,p.x,y,u*1.1,u*.11,q.hp/q.all);label(count(Math.ceil(q.hp)),p.x,y-u*.14,u*.3,INK,a);c.globalAlpha=1}
+     const p=at(q.x,d),u=p.u*(q.twin?.72:1),up=joy>0?joy*joy*.32:0,hop=joy||q.boss?0:Math.abs(Math.sin(t*4))*u*.06,hot=t-(q.hot||-9)<.06,mad=q.ran>m.t||q.rage>1,wind=q.mv&&!joy,blow=q.blow>m.t,back=q.back>m.t,n=q.boss||q.chief||'g-king',a5=pen.frames(n),big_=q.boss?2.35:n==='g-giant'?1.9:2.16,H=u*big_*(hot?1.02:1);
+     c.save();const a=dim(d)*(joy?Math.max(0,1-Math.max(0,joy-1.2)):1);c.globalAlpha=a;dark(c,p.x,p.y,u*.66,u*.24,.55);if(!joy)light(p.x,p.y-u*.1,u*(wind?1.7:1.3),wind||mad?'#ff3a5a':'#8a3cff',(wind?.8:mad?.5:.34)*a);
+     c.translate(p.x+(mad||wind?Math.sin(t*60)*u*.018:0),p.y-hop-up*u);if(joy)c.rotate(joy*joy*2.2);else if(back)c.rotate(Math.sin(t*22)*.10);
+     const k=Math.max(.35,1-up*.35)*H,f=a5>4?joy||back?6:wind?4:blow?5:(q.still?t*5:t*7)%4:t*(mad?16:7),sw=wind?1+.07*Math.sin(t*26):blow?1.12:1;c.scale(sw,2-sw);
+     if(n==='g-king'||n==='g-giant')toy(c,n.slice(2),f,0,0,k*(n==='g-giant'?.92:1),.89,hot?'hot':'');else kin(c,n,f,0,0,k*.80,{col:hot?'hot':'' });
+     if(n==='g-giant')kin(c,'crown',0,0,-k*.70,k*.34);
+     c.restore();
+     if(!joy){const y=Math.max(q.boss?L.flat?88:104:0,p.y-u*(n==='g-giant'?1.6:1.86)-hop);c.globalAlpha=a;bar(c,p.x,y,u*1.1,u*.11,q.hp/q.all);if(q.boss)for(const e of[.335,.67]){c.fillStyle='#fff';c.fillRect(p.x-u*.55+u*1.1*e-u*.008,y,u*.016,u*.11)}label(count(Math.ceil(q.hp)),p.x,y-u*.14,u*.3,INK,a);if(wind)label('!',p.x+u*.72,y+u*.02,u*(.5+.06*Math.sin(t*20)),'#b01d45',a);c.globalAlpha=1}
+   }
+   // What is about to be hit: the stones glow, fuller and fuller.
+   const ZONE={cold:['#8fe6ff','#2f9cf0'],rock:['#ffe08a','#ff8a1e'],fire:['#ffd04a','#ff3a1e']};
+   function zone(c,q){
+     const k=Math.max(0,Math.min(1,(m.t-q.t0)/(q.at-q.t0))),[hi,lo]=ZONE[q.kind],A=at(q.x0+.03,1.15),B=at(q.x1-.03,1.15),C=at(q.x1-.03,-.85),D=at(q.x0+.03,-.85),blink=.5+.5*Math.sin(t*(10+k*22));
+     c.save();c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.lineTo(C.x,C.y);c.lineTo(D.x,D.y);c.closePath();c.fillStyle=lo;c.globalAlpha=.26+.16*blink;c.fill();c.globalAlpha=.95;c.lineWidth=3+2*blink;c.lineJoin='round';c.strokeStyle=hi;c.stroke();c.clip();
+     c.globalAlpha=.55;c.fillStyle=hi;const y=D.y+(A.y-D.y)*k;c.fillRect(0,y,L.w,L.h);c.globalAlpha=.30;c.fillStyle='#fff';for(let i=-3;i<12;i++){const x=D.x+(i+(t*1.6)%1)*34;c.beginPath();c.moveTo(x,D.y);c.lineTo(x+13,D.y);c.lineTo(x+53,A.y);c.lineTo(x+40,A.y);c.fill()}
+     c.restore();const mx=(A.x+B.x+C.x+D.x)/4,my=(A.y+D.y)/2;light(mx,my,(C.x-D.x)*.7,lo,.3+.3*k)
+     label('!',mx,my,Math.min(54,(C.x-D.x)*.5)*(1+.12*blink),q.kind==='cold'?'#1c5fa8':'#a01d1d',.9)
+   }
+   function boulder(c,q,d){
+     const p=at(q.x,d),u=p.u,w=u*(q.x1-q.x0),hot=t-(q.shakeT||-9)<.08;c.globalAlpha=dim(d);dark(c,p.x,p.y,w*.5,w*.2,.6);
+     c.save();c.translate(p.x+(hot?Math.sin(t*80)*u*.02:0),p.y-w*.42-Math.abs(Math.sin(t*9+q.id))*u*.05);c.rotate(Math.sin(t*9+q.id)*.16);const g=c.createRadialGradient(-w*.16,-w*.2,w*.04,0,0,w*.5);g.addColorStop(0,hot?'#fff':'#ffe6cc');g.addColorStop(.5,'#c98f6a');g.addColorStop(1,'#6f4334');c.fillStyle=g;c.beginPath();c.arc(0,0,w*.46,0,TAU);c.fill();
+     const e=(t*2.6+q.id)%1;for(const o of[0,.5]){const y=((e+o)%1-.5)*w*.86,r=Math.sqrt(Math.max(0,.2-(y/w)**2))*w;c.strokeStyle='#5a332860';c.lineWidth=w*.05;c.lineCap='round';c.beginPath();c.moveTo(-r*.7,y);c.quadraticCurveTo(0,y+w*.07,r*.7,y);c.stroke()}
+     c.fillStyle='#3a1f18';for(const e of[-1,1]){c.beginPath();c.arc(e*w*.14,-w*.02,w*.05,0,TAU);c.fill();c.strokeStyle='#3a1f18';c.lineWidth=w*.045;c.beginPath();c.moveTo(e*w*.24,-w*.16);c.lineTo(e*w*.08,-w*.10);c.stroke()}c.restore();
+     label(count(Math.ceil(q.hp)),p.x,p.y-w*1.0,u*.22,'#5a2c1a',dim(d));if(Math.random()<.4)spray(p.x+(Math.random()-.5)*w,p.y,1,'#ffe0c0',u*.8,{r:u*.04,up:u*.4,life:.4});c.globalAlpha=1
    }
 
    // Water or meadow, the road and its rails: worked out dot by dot, once.
@@ -639,7 +753,7 @@ globalThis.PlayGuard=(()=>{
          }else{
            // Two nets of light on the water, one over the other.
            const wx=noise(X*1.7+9,d*1.4)*1.5,wy=noise(X*1.7+31,d*1.4+17)*1.5,n1=1-Math.abs(noise(X*2.6+wx,d*2.2+wy)*2-1),n2=1-Math.abs(noise(X*4.1-wy+50,d*3.4+wx)*2-1),c=Math.pow(n1*n2,3.2),q=Math.min(1,.18+.5*noise(X*.8,d*.6)+.3*far+.25*n1);
-           r=deep[0]+(pale[0]-deep[0])*q;g=deep[1]+(pale[1]-deep[1])*q;b=deep[2]+(pale[2]-deep[2])*q;const l=c*(look.night?.38:.72);r+=(255-r)*l;g+=(255-g)*l;b+=(255-b)*l
+           r=deep[0]+(pale[0]-deep[0])*q;g=deep[1]+(pale[1]-deep[1])*q;b=deep[2]+(pale[2]-deep[2])*q;const l=c*(look.night?.38:look.lava?.95:.72);r+=(255-r)*l;g+=((look.lava?214:255)-g)*l;b+=((look.lava?90:255)-b)*l
          }
          // The bridge throws its shadow to the right.
          if(ax>=1.06){const sh=1-.42*(X>0?step(1.75,1.08,X):step(1.22,1.08,ax));r*=sh;g*=sh;b*=sh}
@@ -649,7 +763,7 @@ globalThis.PlayGuard=(()=>{
      }
      lc.putImageData(im,0,0);const q=page(w*k,h*k),c=q.getContext('2d');c.scale(k,k);c.imageSmoothingQuality='high';c.drawImage(low,0,0,w,h);land=q;
      const poly=(pts,col)=>{c.fillStyle=col;c.beginPath();for(const [x,d,up=0] of pts){const p=at(x,d);c.lineTo(p.x,p.y-p.u*up)}c.closePath();c.fill()},E=16;
-     if(look.field)for(let i=0;i<60;i++){const p=at((i%2?1:-1)*(1.3+((i*37)%50)/22),((i*7.3)%15)-1),e=p.u*.024;for(let n=0;n<5;n++){c.fillStyle=['#fff','#ffe27a','#ffc0d8'][i%3];c.beginPath();c.arc(p.x+Math.cos(n*1.257)*e,p.y+Math.sin(n*1.257)*e*.8,e*.7,0,TAU);c.fill()}c.fillStyle='#ffb52e';c.beginPath();c.arc(p.x,p.y,e*.5,0,TAU);c.fill()}
+     if(P.land===1)for(let i=0;i<60;i++){const p=at((i%2?1:-1)*(1.3+((i*37)%50)/22),((i*7.3)%15)-1),e=p.u*.024;for(let n=0;n<5;n++){c.fillStyle=['#fff','#ffe27a','#ffc0d8'][i%3];c.beginPath();c.arc(p.x+Math.cos(n*1.257)*e,p.y+Math.sin(n*1.257)*e*.8,e*.7,0,TAU);c.fill()}c.fillStyle='#ffb52e';c.beginPath();c.arc(p.x,p.y,e*.5,0,TAU);c.fill()}
      for(let i=-2;i<E;i++)poly([[-.022,i+.2],[.022,i+.2],[.022,i+.75],[-.022,i+.75]],'#ffffffd0');
      for(const s of[-1,1]){
        poly([[s*.945,-2.6],[s*.968,-2.6],[s*.968,E],[s*.945,E]],'#ffffff80');
@@ -660,19 +774,21 @@ globalThis.PlayGuard=(()=>{
        poly([[s*1.045,-2.6,.245],[s*1.085,-2.6,.245],[s*1.085,E,.245],[s*1.045,E,.245]],look.rail[0]);poly([[s*1.045,-2.6,.215],[s*1.085,-2.6,.215],[s*1.085,-2.6,.245],[s*1.085,E,.245],[s*1.045,E,.245],[s*1.045,E,.215]],look.rail[1])
        for(let d=E;d>=-2;d-=1){const p=at(s*1.065,d);dark(c,p.x+p.u*.03,p.y-p.u*.05,p.u*.07,p.u*.03,.5);toy(c,'rail',0,p.x,p.y-p.u*.05,p.u*.54,.83)}
      }
+     // Whatever stands beside the bridge, the far ones first.
+     for(let i=26;i>=0;i--){const n=look.props[(i*7+level)%5],s=i%2?1:-1,x=s*(1.36+((i*37)%50)/36),d=-1+i*.56,p=at(x,d),tall=/birch|starfir|lamp|crystal|tent/.test(n)?.95:/fish/.test(n)?.42:.55;if(p.x<-p.u*.6||p.x>w+p.u*.6)continue;dark(c,p.x+p.u*.04,p.y,p.u*tall*.34,p.u*tall*.13,.4);if(!look.field&&n!=='fish'&&n!=='rock'){c.fillStyle=look.lava?'#5a3040':'#7f8bd0';c.beginPath();c.ellipse(p.x,p.y,p.u*tall*.30,p.u*tall*.13,0,0,TAU);c.fill()}pen.toy(c,n,0,p.x,p.y+p.u*.03,p.u*tall*.95,{flip:i%3===0})}
      // Far air, and corners that fall into shade.
      let g=c.createLinearGradient(0,0,0,h*.42);g.addColorStop(0,'rgba('+look.air+',.42)');g.addColorStop(1,'rgba('+look.air+',0)');c.fillStyle=g;c.fillRect(0,0,w,h);
      g=c.createRadialGradient(w/2,h*.52,Math.min(w,h)*.42,w/2,h*.52,Math.hypot(w,h)*.60);g.addColorStop(0,'#0a0e3000');g.addColorStop(1,'#0a0e3066');c.fillStyle=g;c.fillRect(0,0,w,h)
    }
    // The sun plays on the water; a firefly here and there over a meadow.
    function ripples(c){
-     c.save();c.globalCompositeOperation='lighter';const col=look.field?'#fff3a0':look.night?'#8fb4ff':'#ffffff';
+     c.save();c.globalCompositeOperation='lighter';const col=look.field?'#fff3a0':look.night?'#8fb4ff':look.lava?'#ffb03a':'#ffffff';
      for(let i=0;i<26;i++){const s=i%2?1:-1,k=(t*(.16+(i%5)*.03)+i*.37)%1,p=at(s*(1.28+((i*37)%40)/26)+Math.sin(t*.5+i)*.04,((i*5.3)%12)-1-k*.5);if(p.x<-20||p.x>L.w+20)continue;c.globalAlpha=Math.sin(k*Math.PI)*.8;const r=p.u*(look.field?.05:.10);c.drawImage(halo(col),p.x-r,p.y-r*(look.field?1:.34),r*2,r*(look.field?2:.68))}
      c.restore()
    }
    // The village wall, seen from inside, with the strength of the gate on it.
    function wall(c){
-     const {w,h}=L,hot=breach>0?Math.sin(t*70)*breach*7:0,y=L.wall,k=m.gate/GATE,low=k<.35,pw=Math.max(48,L.R*.40),z=pw/300;
+     const {w,h}=L,hot=breach>0?Math.sin(t*70)*breach*7:0,y=L.wall,k=m.gate/m.full,low=k<.35,pw=Math.max(48,L.R*.40),z=pw/300;
      c.save();c.translate(hot,0);const g=c.createLinearGradient(0,y-pw*.5,0,y-pw*.1);g.addColorStop(0,'#0a0e3000');g.addColorStop(1,'#0a0e3050');c.fillStyle=g;c.fillRect(-20,y-pw*.5,w+40,pw*.62);
      if(ready){const a=ART.wall,im=pen.picture(SHEET(a[0]));if(im)for(let x=w/2-Math.ceil(w/2/pw+.5)*pw;x<w+pw;x+=pw)c.drawImage(im,a[1],a[2],a[3],a[4],x,y-118*z,pw+.6,a[4]*z)}
      const e=c.createLinearGradient(0,y,0,h);e.addColorStop(0,'#5a2c1000');e.addColorStop(1,'#5a2c1090');c.fillStyle=e;c.fillRect(-20,y+4,w+40,h-y+10);
@@ -684,7 +800,9 @@ globalThis.PlayGuard=(()=>{
      const p=at(m.x,LEAD),u=p.u,H=u*.8*(1+flare*.22),hop=joy?Math.abs(Math.sin(t*8))*u*.2:Math.abs(Math.sin(t*7))*u*.025,y=p.y-hop,[a,b]=HUE[m.arm];
      c.save();c.globalCompositeOperation='lighter';c.translate(p.x,p.y);c.scale(1,.46);c.rotate(t*.9);c.globalAlpha=.75+.2*Math.sin(t*6);toy(c,'ring',0,0,0,u*(.82+.05*Math.sin(t*6)+flare*.7),.5,b);c.restore();
      light(p.x,p.y,u*(.60+flare*.8+kick*.3),b,.26+flare*.4+kick*.2);dark(c,p.x,p.y,u*.19,u*.075,.55);
-     if(sad)dream(c,p.x,p.y,H,{pose:'rest',step:t*4});else if(joy>.5)dream(c,p.x,y,H,{pose:'hello',step:t*8});else dream(c,p.x,y,H,{dx:(lean<-.03?-1:1)*.62,dy:-1,step:Math.abs(lean)>.02?t*16:t*7});
+     const S=u*.86*(1+flare*.22),side=Math.abs(lean)>.05;
+     if(sad)pen.toy(c,'dream-dizzy',t*8,p.x,p.y,S);else if(joy>.5)pen.toy(c,'dream-cheer',t*12,p.x,y,S);else if(sore>0)pen.toy(c,'dream-hurt',(1-sore/.5)*5,p.x,y,S);
+     else pen.toy(c,m.arm==='drum'&&kick>.1?'dream-chopn':side?'dream-ne':'dream-n',m.arm==='drum'&&kick>.1?(1-kick)*8:t*(side?16:11),p.x,y,S*(1+kick*.05),{flip:side&&lean<0,sy:1-kick*.05,rot:Math.max(-.14,Math.min(.14,lean*.5))});
      // A little fire on the head, taller with every step.
      if(!sad){
        const z=u*(.30+m.lv*.075)*(1+flare*.8+kick*.12),top=y-H*.755;light(p.x,top-z*.5,z*.9,b,.42);
@@ -757,7 +875,17 @@ globalThis.PlayGuard=(()=>{
    }
    // Every way of hitting looks its own way.
    function burst(x,y,u,r,arm){const h=u*r*2.7;show(arm==='snow'?'cold':'boom',x,y-h*.12,h,.5);ring(x,y,u*r*1.35,arm==='snow'?'#8fd8ff':'#ffb45a',.38);flash(x,y,h*.9,'#fff2c0',.18);spray(x,y,9,arm==='snow'?['#dff6ff','#8fd8ff']:['#ffe27a','#ff9a2a','#ff6a3a'],u*3.4,{r:u*.055,up:u*.8})}
+   const over3=()=>{for(let i=0;i<5;i++)ring(L.w/2,L.h*.5,L.R*(.4+i*.3),['#ffd84a','#ff9cc0','#9ad0ff'][i%3],.4+i*.1,1)};
    const ON={
+     card({card}){flare=.8;o.sound('gift');o.sound('twinkle');const p=at(m.x,.02);ring(p.x,p.y-p.u*.3,p.u*1.4,'#ffd84a',.5);flash(p.x,p.y-p.u*.5,p.u*2,'#ffe89a',.34);spray(p.x,p.y-p.u*.4,24,['#ffe27a','#fff','#ff9cc0'],p.u*3,{r:p.u*.05,up:p.u,dot:1,life:.7});shout(CARDS[card][0]+'!','#ffe14a',1.3);if(card==='pals'||card==='dice')big=1.2;if(CARDS[card][3])over3()},
+     aim(){sound('clock')},ouch({k,x}){sore=.5;o.shake(13);o.hold(.06);sound('stone');const p=at(x??m.x,.1);if(k)fx.say(p.x,p.y-p.u*.9,'−'+count(k),p.u*.4,'#ffd0d8','#a01838');for(let i=0;i<5;i++)show('poof',p.x+(Math.random()-.5)*p.u*.9,p.y-p.u*Math.random()*.4,p.u*.6,.4)},
+     zone({o:q,hit}){const x=(q.x0+q.x1)/2,w=q.x1-q.x0,cold=q.kind==='cold';sound(cold?'splash':q.kind==='fire'?'ignite':'mallet');o.shake(hit?10:6);for(let i=0;i<Math.max(2,w*5);i++){const p=at(q.x0+w*Math.random(),-.6+Math.random()*1.5);show(cold?'cold':'boom',p.x,p.y-p.u*.2,p.u*(.7+Math.random()*.5),.4+Math.random()*.25)}const p=at(x,.1);ring(p.x,p.y,p.u*w*.8,ZONE[q.kind][0],.4);flash(p.x,p.y-p.u*.2,p.u*w*2,ZONE[q.kind][0],.2);spray(p.x,p.y,22,[...ZONE[q.kind],'#fff'],p.u*4,{r:p.u*.06,up:p.u*1.2,life:.6});if(!hit)fx.say(p.x,p.y-p.u*.7,'피했다!',p.u*.28,'#fff','#2f7a1c')},
+     gust({dir}){sound('sweep');shout(dir<0?'← 바람!':'바람! →','#dff6ff',1.2);for(let i=0;i<36;i++)fx.add({kind:'paper',x:dir>0?-Math.random()*L.w*.6:L.w*(1+Math.random()*.6),y:Math.random()*L.h*.9,vx:dir*(L.w*(.7+Math.random()*.5)),vy:20+Math.random()*50,life:1.9,spin:Math.random()*8,r:5+Math.random()*4,color:P.land===3?['#fff','#c9d4ff','#a6b4ff'][i%3]:['#ffb0cc','#fff','#ffd0e0'][i%3]})},
+     rock({o:q}){const [x,y,u]=spot(q,.3);sound('stone');o.shake(6);show('boom',x,y,u*1.2,.45);spray(x,y,20,['#ffe6cc','#c98f6a','#8a5a44'],u*3.4,{r:u*.07,up:u,g:u*6,life:.6});fx.say(x,y-u*.2,'와장창!',u*.3,'#fff','#7a4318')},
+     crash({o:q,hit}){const p=at(q.x,.05);sound('mallet');o.shake(hit?14:5);show('boom',p.x,p.y-p.u*.2,p.u*1.3,.45);spray(p.x,p.y-p.u*.2,16,['#ffe6cc','#c98f6a'],p.u*3,{r:p.u*.06,up:p.u*.8,g:p.u*6,life:.6})},
+     swap({o:q}){sound('swap');const [x,y,u]=spot(q,.4);fx.say(L.w/2,y,'바뀌었다!',u*.32,'#e8d0ff','#4a1a8a')},nest(){sound('chirp')},
+     wind({o:q}){sound('trumpet');q.hot=t},blow({o:q}){const [x,y,u]=spot(q,.4);sound(P.boss&&q.boss==='seal'?'splash':'mallet');o.shake(8);ring(x,y+u*.3,u*1.5,'#ff9ab0',.4)},
+     rage({o:q}){const [x,y,u]=spot(q,.8);sound('ignite');sound('roll');o.shake(20);o.hold(.12);o.flash(.3);shout(q.rage>1?'진짜 화났다!':'화났다!','#ff9ab0',1.2);for(let i=0;i<3;i++)ring(x,y,u*(1+i*.6),i%2?'#fff':'#ff5a7a',.4+i*.12,1);spray(x,y,30,['#ff9ab0','#fff','#ffe14a'],u*4,{r:u*.06,up:u,life:.7});paper(x,y,u,14)},
      one({o:q}){chain=chainT>0?chain+1:1;chainT=.7;sound('pop',Math.min(8,chain));const [x,y,u]=spot(q,.2);flash(x,y,u*.7,'#bfe8ff',.2);ring(x,y,u*.32,'#6fd0ff',.26,1);spray(x,y,4,['#c9f3ff','#6fd0ff'],u*1.6,{r:u*.035,dot:1});big=Math.max(big,.35)},
      gate({o:q,from}){ghosts.push({q,t0:t});const [x,y,u]=spot(q,.45);if((q.was||q.spun)&&!(q.op==='×'&&q.v>=5))o.hold(.12);fate(x,y,u,q,from)},
      turn({o:q}){const [x,y,u]=spot(q,.36);sound('star');ring(x,y,u*.7,'#8fffa0',.36,1);spray(x,y,10,['#c8ffb8','#6fe88a'],u*2,{r:u*.04,dot:1})},
@@ -784,13 +912,13 @@ globalThis.PlayGuard=(()=>{
        if(q.king){o.shake(16);const y=p.y-u*.7;burst(p.x,y,u,1.3);if(m.done?.won&&!joy){joy=.001;king=q;o.hold(.4);o.flash(.6);sound('power');sound('cheer',6);sound('curtain');shout('지켜냈다!','#ffe14a',2.4);for(let i=0;i<4;i++)ring(p.x,y,u*(1.2+i*.8),i%2?'#ffd84a':'#c48aff',.55+i*.18,1);spray(p.x,y,60,['#ffe27a','#fff','#c48aff'],u*6,{r:u*.08,up:u,life:.9});for(let i=0;i<80;i++)fx.add({kind:'paper',x:Math.random()*L.w,y:-20-Math.random()*L.h*.3,vy:150+Math.random()*170,vx:(Math.random()-.5)*50,life:2.6+Math.random(),spin:(Math.random()-.5)*8,r:7,color:['#ff7fa0','#ffd84a','#7fd8ff','#a6ec7c','#c79bff'][i%5]})}else{sound('make');spray(p.x,y,24,['#fff','#ffe58a','#c48aff'],u*4,{r:u*.07,up:u})}return}
        if(q.big){sound('make');o.shake(7);show('boom',p.x,p.y-u*.45,u*1.7,.5);ring(p.x,p.y-u*.1,u*1.0,'#c48aff',.42);spray(p.x,p.y-u*.4,16,['#fff','#ffe58a','#c48aff'],u*3.4,{r:u*.06,up:u*.8});fling(q.shield?'shield':'giant',0,p.x,p.y-u*.5,u*1.2);return}
        if(t-popT>.085){popT=t;sound('pop',1+Math.floor(Math.random()*3))}
-       if(puffs<18){puffs++;const y=p.y-u*.26;show(cold?'cold':'poof',p.x,y,u*.62,.34);if(Math.random()<.6)fling(q.gold?'gold':q.bomb?'bomb':q.run?'run':'foe'+(q.k%5),0,p.x,y,u*.6,cold?'cold':'');spray(p.x,y,3,cold?['#dff6ff','#8fd8ff']:[HUE[m.arm][0],'#fff'],u*2.2,{r:u*.036,up:u*.5,life:.32})}
+       if(puffs<18){puffs++;const y=p.y-u*.26;show(cold?'cold':'poof',p.x,y,u*.62,.34);if(Math.random()<.6)fling(q.gold?'gold':q.bomb?'bomb':q.run?'run':FOES[P.land][q.k%5].replace('g-',''),0,p.x,y,u*.6,cold?'cold':'');spray(p.x,y,3,cold?['#dff6ff','#8fd8ff']:[HUE[m.arm][0],'#fff'],u*2.2,{r:u*.036,up:u*.5,life:.32})}
      },
      lose({o:q}){if(t-hurtT<.09)return;hurtT=t;const p=at(Math.max(-1,Math.min(1,q.x||m.x)),.1),y=p.y-p.u*.2;show('poof',p.x,y,p.u*.6,.32);spray(p.x,y,5,['#fff','#ffb0c4'],p.u*2.4,{r:p.u*.04,up:p.u*.5,life:.35});if(q.big)o.shake(5);sound('swap')},
      breach({o:q}){breach=1;sound('mallet');o.shake(q.big?18:8);const p=at(q.x||0,BACK);show('boom',p.x,L.wall-p.u*.1,p.u*(q.big?1.4:.8),.42);spray(p.x,L.wall,10,['#fff4dc','#e8c391','#ff9a5a'],p.u*2.6,{r:p.u*.05,up:p.u*1.2,g:p.u*4,life:.5})},
      sign({m:v}){shout('×'+v+' 문이 떴다!','#ffe14a',1.5);sound('title')},
      flood(){shout('총공격이다!','#ffc0cc',1.4);sound('roll');o.shake(12)},
-     king(){sound('roll');o.shake(12)},
+     king({o:q}){sound('roll');o.shake(q.boss?20:12);if(q.boss){sound('title');shout('대장이다!','#ff9ab0',1.6)}},
      lost(){sad=.001;o.shake(24);o.flash(.3);sound('mallet');for(let i=0;i<5;i++)show('boom',L.w*(.1+.2*i),L.wall-10,L.R*(.7+Math.random()*.5),.5+Math.random()*.3);for(let i=0;i<30;i++)fx.add({kind:'dot',x:Math.random()*L.w,y:L.wall,vx:(Math.random()-.5)*200,vy:-120-Math.random()*240,g:620,life:1,r:5+Math.random()*7,color:['#fff4dc','#e8c391','#c99464'][i%3]})}
    };
 
@@ -813,10 +941,11 @@ globalThis.PlayGuard=(()=>{
      // Nobody marches before the toys are out of their box.
      if(!ready){wait+=dt;if(warm().every(Boolean)||wait>7){ready=1;land=null}else return}
      if(stick?.x)m.to+=stick.x*2.8*dt;
-     m.step(dt);for(const e of m.events)ON[e.k]?.(e);m.events.length=0;
+     if(!joy&&!sad)m.step(dt);for(const e of m.events)ON[e.k]?.(e);m.events.length=0;
+     if(m.offer&&!o.busy){drag=null;o.pick(m.offer.map(k=>({name:CARDS[k][0],line:CARDS[k][1],pic:CARDS[k][2],rare:!!CARDS[k][3]})),i=>m.choose(i),'행운 카드!')}
      // The wheel of the nearest spinning door ticks as it slows down.
      near=m.items.find(q=>q.list&&q.z<4.5&&m.x>=q.x0&&m.x<q.x1);if(near){const s=near.id+word(face(near));if(s!==seenFace){seenFace=s;sound('tap')}}
-     if(joy)joy+=dt;if(sad)sad+=dt;chainT-=dt;boomT=Math.max(0,boomT-dt);flare=Math.max(0,flare-dt*1.6);breach=Math.max(0,breach-dt*3);kick=Math.max(0,kick-dt*5);
+     if(joy)joy+=dt;if(sad)sad+=dt;chainT-=dt;boomT=Math.max(0,boomT-dt);flare=Math.max(0,flare-dt*1.6);breach=Math.max(0,breach-dt*3);kick=Math.max(0,kick-dt*5);sore=Math.max(0,sore-dt);wind=m.gust?m.gust.dir:0;
      while(ghosts.length&&t-ghosts[0].t0>.3)ghosts.shift();while(zaps.length&&t-zaps[0].t0>.16)zaps.shift();while(falls.length&&t-falls[0].t0>.3)falls.shift();
      crowd(dt);fx.tick(dt);glitter(dt);
      const gap=m.n-shown;shown=Math.abs(gap)<1?m.n:shown+gap*Math.min(1,dt*(gap>0?7:14));
@@ -825,11 +954,12 @@ globalThis.PlayGuard=(()=>{
    function draw(c,w,h){
      layout(w,h);if(!land)scene();c.drawImage(land,0,0,w,h);ripples(c);if(!ready){wall(c);text(c,'준비하고 있어요',w/2,h*.45,Math.min(26,w*.06),'#fff',INK,.2);return}
      c.imageSmoothingQuality='low';zoom=c.getTransform().a;
+     for(const q of m.zones)zone(c,q);
      const items=[];
      for(const q of m.items){
        const d=q.z;if(d<-1.2)continue;
        if(q.t==='gate')items.push({d:d-.01,f:()=>gate(c,q,d)});else if(q.t==='one')items.push({d,f:()=>pick(c,q,d)});
-       else items.push({d:d+.01,f:()=>({ice,crate:gift,arch,hoop})[q.t](c,q,d)})
+       else items.push({d:d+.01,f:()=>({ice,crate:gift,arch,hoop,rock:boulder})[q.t](c,q,d)})
      }
      for(const g of ghosts)items.push({d:0,f:()=>gate(c,g.q,0,Math.min(1,(t-g.t0)/.3))});
      for(const q of m.foes)items.push({d:q.z,f:()=>q.king?boss(c,q,q.z):grunt(c,q,q.z)});
@@ -839,12 +969,12 @@ globalThis.PlayGuard=(()=>{
      pals.forEach((p,i)=>items.push({d:p.z,f(){
        const b=at(p.x,p.z),k=p.s<.02?0:p.s*(1+.35*Math.sin(Math.min(1,p.s)*Math.PI)),hop=Math.abs(Math.sin(t*8+p.a))*b.u*(joy?.16:.02);
        if(!k)return;dark(c,b.x,b.y,b.u*.12*k,b.u*.05*k,.5);
-       if(joy>.5)friend(c,p.k,b.x,b.y-hop,b.u*small*1.24,{step:t*8+p.a,flip:i%2});else toy(c,'pal'+p.k,t*9+p.a,b.x,b.y-hop,b.u*small*k,.9)
+       if(joy>.5)pen.toy(c,MATES[p.k]+'-cheer',t*11+p.a,b.x,b.y-hop,b.u*small*1.16,{flip:i%2});else toy(c,'pal'+p.k,t*9+p.a,b.x,b.y-hop,b.u*small*k,.9)
      }}));
      items.push({d:LEAD-.01,f:()=>captain(c)});items.push({d:LEAD+.02,f:()=>ray(c)});
      items.sort((a,b)=>b.d-a.d);for(const q of items)q.f();c.globalAlpha=1;
      // Toys that were hit fly off, and then everything that shines.
-     for(const q of flung){const k=t-q.t0;c.save();c.globalAlpha=1-(k/.55)**3;c.translate(q.x+q.vx*k,q.y+q.vy*k+q.h*9*k*k);c.rotate(q.spin*k);toy(c,q.n,q.f,0,0,q.h*(1-k*.5),.55,q.col);c.restore()}
+     for(const q of flung){const k=t-q.t0;c.save();c.globalAlpha=1-(k/.55)**3;c.translate(q.x+q.vx*k,q.y+q.vy*k+q.h*9*k*k);c.rotate(q.spin*k);if(ART[q.n])toy(c,q.n,q.f,0,0,q.h*(1-k*.5),.55,q.col);else kin(c,q.n,4,0,q.h*.3,q.h*.72*(1-k*.5),{col:q.col});c.restore()}
      films(c,false);c.save();c.globalCompositeOperation='lighter';films(c,true);glints(c);
      for(const z of zaps){
        const pts=z.pts.map(([x,d])=>{const p=at(x,d);return[p.x,p.y-p.u*.22,p.u]}),k=1-(t-z.t0)/.16;c.lineJoin='round';c.lineCap='round';
@@ -876,11 +1006,11 @@ globalThis.PlayGuard=(()=>{
    const up=x=>{if(drag&&!drag.moved&&L)m.to=(x-L.w/2)/L.R;drag=null};
    const HINT=['다음 판엔 운이 다를 거예요!','선물 상자를 쏘면 공격이 바뀌어요','물음표는 대박 아니면 허탕!','빛나는 문으로 쏘면 불이 늘어요','폭탄 심술이를 먼저 쏴 봐요'];
    return {model:m,tick,draw,down,move,up,cancel(){drag=null},
-     get over(){return m.done&&{...m.done,wait:m.done.won?2300:1100,title:m.done.won?'군사 '+count(m.n)+'명!':'성문이 뚫렸어요',line:m.done.won?'성문 '+m.gate+' / '+GATE:HINT[m.seed%HINT.length],pic:'worried'}},
+     get over(){return over||=m.done&&(m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장을 쫓아냈어요!':'성문을 지켰어요!',line:'군사 '+count(m.most)+'명',wait:2400}:{won:false,met:[...m.met],title:'성문이 뚫렸어요',line:HINT[m.seed%HINT.length],pic:'dream-dizzy',wait:1100})},
      hud(){
        const k=m.lv,part=k>=TOP?1:(m.ember-(GROW[k-1]||0))/(GROW[k]-(GROW[k-1]||0));
        return '<span class="plFire"><i style="width:'+Math.round(100*Math.min(1,part))+'%"></i>'+(ready?'<img src="'+url(m.arm)+'" alt="">':'')+'<b>'+ARMS[m.arm].name+'</b><u>'+(k+1)+'</u></span><span class="plNeed">'+Array.from({length:m.waves+1},(_,i)=>'<i class="'+(i<m.wave-1||m.flood?'on':i===m.wave-1?'now':'')+'"></i>').join('')+'</span>'
      }}
  }
- return Object.freeze({FAR,GATE,GROW,ARMS,ART,nice,after,power,face,pilot,count,model,create,warm})
+ return Object.freeze({FAR,GATE,GROW,ARMS,ART,CARDS,FOES,CHIEF,plan,goals,sheets,nice,after,power,face,pilot,count,model,create,warm})
 })();

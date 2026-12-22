@@ -22,8 +22,8 @@ globalThis.HavenPlay=(()=>{
  const SKILLS={
    snow:[['따뜻한 목도리','scarf','온기 +12%'],['씽씽 장화','boots','걸음 +5%'],['불씨 사랑','g-icon-fire','불씨 힘 +15%'],['든든한 가방','bag','장작 +1']],
    road:[['튼튼한 성문','shield','성문 +2'],['활활 불꽃','g-icon-ball','불꽃 힘 +7%'],['행운의 상자','g-box-luck','좋은 운 +6%'],['용감한 군사','g-pal1','처음 군사 +1']],
-   tower:[['하트 주머니','heart','하트'],['시간 거울','mirror','되돌리기'],['지혜의 별','star','도움말'],['보물 냄새','chest1','재료 +6%']],
-   fair:[['느긋한 손님','clock','기다림 +6%'],['척척 기계','magnet','기계 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','soup','쟁반']]
+   tower:[['하트 주머니','heart','두 번마다 하트 +1'],['시간 거울','mirror','공짜 되돌리기 +1'],['지혜의 별','star','도움말 +1'],['보물 냄새','chest1','재료 +6%']],
+   fair:[['느긋한 손님','clock','기다림 +6%'],['척척 기계','magnet','기계 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','soup','두 번마다 접시 +1']]
  };
  // Everyone and everything there is to meet, a page for each game.
  const BOOK={
