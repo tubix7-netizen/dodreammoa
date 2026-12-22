@@ -3253,6 +3253,8 @@ body.svon nav{display:none}
 #sv .tale-book section>button{display:block;width:100%;margin:0 0 5px;padding:8px 12px;text-align:left;border:0;border-left:2px solid #d8b56c;background:#ab915d17;color:#f1e4c6;font:500 14px/1.5 var(--serif);word-break:keep-all}
 #sv .tale-book section>button:hover{background:#ab915d30}
 #sv .tale-book section>span{display:block;margin:0 0 5px;padding:6px 12px;border-left:2px dashed #cdbb9455;color:#b9bdb2;font-size:13px}
+#sv .tale-book section>button small{display:block;margin-top:2px;color:#e8c988;font-size:12.5px}
+#sv .tale-book .bring span{border-left:2px solid #ffd98c;color:#efe3c6}#sv .tale-book .bring span b{margin-right:.8em;color:#ffe3a1;font-weight:600}
 #sv .tale-book section>i{display:inline-block;width:26px;height:2px;margin:9px 8px 4px 12px;background:#cdbb9433}
 #sv .tale-book .lamps p{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:2px 12px}
 #sv .tale-book .lamps u{display:flex;align-items:center;gap:8px;text-decoration:none;font:500 13px/1.4 var(--serif);color:#f3dfb4}
