@@ -53,8 +53,8 @@ const params=S=>({S,sheet:s=>{view=s},img:id=>id,save(){},render(){},celebrate()
   classicStars:()=>42,goWork:(res,id,stage)=>{assert.equal(res,stage.res);assert.equal(id,stage.id);started=stage}});
 const oldTrail=Array.from({length:36},(_,i)=>i%4);
 function campaign(branch){
-  let S={market:{coins:6},trail:oldTrail.slice()},post=P.create(params(S));
-  let cash=S.market.coins,total=0,dust=0;
+  let S={market:{coins:6},res:{},trail:oldTrail.slice()},post=P.create(params(S));
+  let cash=S.market.coins,total=0,dust=0;const held={};
   const resume=()=>{
     const snapshot=copy(S);
     S=copy(S);post=P.create(params(S));
@@ -101,7 +101,9 @@ function campaign(branch){
     P.record(S,started,result); // Replaying a result cannot pay twice.
     total+=stars;
     if(n>=1080)dust+=stars+(step===4?3:0);
-    cash+=n>=1080?(step===4?600:200):((n+1)%180===0?300:step===4?35:8+step*2);
+    // A few coins and a basket of the letter's own material: coins are shop work.
+    const pay=n>=1080?(step===4?60:20):(n+1)%180===0?60:step===4?8:2+(step>>1),kind=info.letter.res;
+    cash+=pay;held[kind]=(held[kind]||0)+(step===4?30:12);assert.equal(S.res[kind],held[kind]);
     assert.equal(S.market.coins,cash);
     assert.equal(S.post.dust,dust);assert.equal(S.post.stars,total);
     assert.equal(S.post.tries,0);assert.equal(S.post.cleared,n+1);
@@ -178,7 +180,7 @@ for(const [k,pity,weights] of [
 ]){
   const counts=Array(12).fill(0);
   for(let i=0;i<100;i++)for(const alt of [0,1]){
-    const s=state(1081,true,k?25000:3000,k?80:0);
+    const s=state(1081,true,k?25000:6000,k?80:0);
     Object.assign(s.skyTown,pity);
     assert.deepEqual(B.odds(s.skyTown,k),weights);
     const item=draw(s,k,i+.5,alt);

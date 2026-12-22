@@ -24,10 +24,10 @@ assert(T.toggle(S,'pin'));assert.deepEqual(list(T.packed(S)).sort(),['magnet','p
 assert(!T.toggle(S,'wand'),'cannot pack what is not owned');
 // Draws: paid, never repeated, never too big for the bag.
 assert.equal(T.draw(S,.5),null,'no coins, no draw');assert.equal(S.market.coins,0);
-S.market.coins=30;const first=T.draw(S,.99);assert(['bomb','shuffle','brush'].includes(first));assert.equal(S.market.coins,0);
+S.market.coins=120;const first=T.draw(S,.99);assert(['bomb','shuffle','brush'].includes(first));assert.equal(S.market.coins,0);
 assert.equal(T.ticket(S,1),1);T.draw(S,0);assert.equal(T.box(S).tickets,0,'a ticket pays');
 S.market.coins=5000;T.draw(S,.3);
-assert.equal(T.ready(S).length,0);assert.equal(T.draw(S,.3),null,'three-charge tools wait for the bag');assert.equal(S.market.coins,5000-60);
+assert.equal(T.ready(S).length,0);assert.equal(T.draw(S,.3),null,'three-charge tools wait for the bag');assert.equal(S.market.coins,5000-400);
 S.upgrades={tools:1};assert.equal(T.slots(S),3);
 T.draw(S,.9);T.draw(S,.1);assert.equal(T.left(S).length,0);assert.equal(new Set(T.owned(S)).size,9);
 assert.equal(T.ticket(S,1),0,'no tickets once everything is found');assert.equal(T.draw(S),null);

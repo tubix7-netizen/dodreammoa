@@ -128,12 +128,12 @@
    ending:'메마른 땅에 생명나무가 섰어요. 맑은 물이 마을 한가운데로 흐르고, 나무는 달마다 열매를 맺어요. 길을 잃고 지쳐서 왔던 나그네들은 이제 서로의 이웃이 되었어요. 문은 늘 열려 있어요. 오늘도 누군가 이 길을 따라 걸어오고 있으니까요.'
  };
  // Pacing: a gathering puzzle brings home about ninety materials, so the
- // heavenly village takes some thirty puzzles. Scale here, not in each entry.
+ // heavenly village takes some fifty puzzles. Scale here, not in each entry.
  const scale=(c,k)=>Object.fromEntries(Object.entries(c).map(([r,v])=>[r,Math.round(v*k)]));
  // Builders need feeding too: part of every wood and stone bill becomes
  // bread and fruit for the workers, so all six materials stay in use.
- for(const b of Object.values(BUILD))b.cost=b.cost.map(c=>{
-   const o=scale(c,2.3),w=o.wood||0,st=o.stone||0;
+ for(const b of Object.values(BUILD))b.cost=b.cost.map((c,i)=>{
+   const o=scale(c,i===2?4:i||b.level>=4||b.final?3:2.3),w=o.wood||0,st=o.stone||0;
    if(w>=10){o.wood=Math.round(w*.7);o.wheat=(o.wheat||0)+Math.round(w*.3)}
    if(st>=10){o.stone=Math.round(st*.7);o.fruit=(o.fruit||0)+Math.round(st*.3)}
    return o;

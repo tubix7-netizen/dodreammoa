@@ -53,7 +53,7 @@ input,select,textarea{font-family:inherit}
 /* Upgrades */
 .upRow{align-items:center;border-radius:1.3em!important}
 .upRow b{font-size:1.08em}.upRow small{font-size:.98em!important}
-.upRow small em{font-style:normal;color:#3f9a2c}
+.upRow small{word-break:keep-all}.upRow small em{font-style:normal;color:#3f9a2c;white-space:nowrap}
 .upgrades h3{display:flex;align-items:center;justify-content:center;gap:.35em}
 
 /* Tools */
@@ -209,7 +209,7 @@ details.more[open]>summary::after{display:inline-block;transform:rotate(180deg)}
  .tiles.three{grid-template-columns:repeat(6,minmax(0,1fr))}
  .sheetBody:has(>.sites){width:min(94vw,48em)}.sites{grid-template-columns:repeat(6,minmax(0,1fr))}
  .trails{grid-template-columns:repeat(3,minmax(0,1fr))}.trailLink{padding:.35em .6em}.trailLink img{width:2.4em;height:2.4em}.trailLink strong{font-size:.85em}
- .sheetBody:has(>.upgrades){width:min(94vw,48em)}.upgrades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em .6em}.upRow small{font-size:.82em!important}.upRow{gap:.45em;padding:.5em}.upRow>img{width:2.1em;height:2.1em}.upgrades>.mkHead,.upgrades>h3,.upgrades>.mkNote{grid-column:1/-1;margin:0}.upgrades>.upRow{margin:0}
+ .sheetBody:has(>.upgrades){width:min(94vw,48em)}.upgrades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em .6em}.upgrades>.mkOrderLink{grid-column:1/-1;justify-self:center}.upRow small{font-size:.82em!important}.upRow{gap:.45em;padding:.5em}.upRow .mini{padding-inline:.6em}.upRow>img{width:2.1em;height:2.1em}.upgrades>.mkHead,.upgrades>h3,.upgrades>.mkNote{grid-column:1/-1;margin:0}.upgrades>.upRow{margin:0}
  .sheetBody:has(>.levels){width:min(94vw,44em)}.levels{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,auto)}
  .sheetBody:has(>.playHall){width:min(94vw,50em)}.playHall{display:grid;grid-template-columns:1fr 1fr;gap:.55em .65em}.playHall>:is(h2,.mkNote,.plChest){grid-column:1/-1;margin-block:0}.playHall>.plGame{margin:0}
  .frRoll{display:flex;flex-wrap:wrap;justify-content:center}.frRoll>*{flex:0 0 calc((100% - 2em)/5)}

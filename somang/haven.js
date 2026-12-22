@@ -75,7 +75,7 @@
      ['grow','deco4','키우기'],
      ['cast','face-irum','캐릭터',HavenCast.waiting(S)?'<i class="badge">'+HavenCast.waiting(S)+'</i>':''],
      ['folk','guide0','이웃',settled()?'<i class="badge soft">'+settled()+'</i>':''],
-     ['market','goods0','장터','<i class="badge soft">'+img('coin')+(S.market?.coins||0)+'</i>'],
+     ['market','goods0','장터','<i class="badge soft">'+img('coin')+(S.market?.coins||0).toLocaleString('en-US')+'</i>'],
      ['fair','festival1','축제'],
      ['classic','deco11','도전 퍼즐','','journey'],
      ['plans','landmark1','건물 뽑기','','blueprints'],
@@ -693,7 +693,7 @@
    sheet('<div class="talk">'+img(S.heaven&&b.heaven?b.heaven:b.art[Math.min(lv,b.art.length)-1],'face')+'<div><b id="sheetTitle">'+Blueprints.rank(p.b)+b.name+(b.cost.length>1?' · '+lv+'단계':'')+'</b><p>'+b.line+'</p>'+
      '<small class="meta">'+ui('life')+'+'+(b.life*lv)+(make?' '+make+' 시간마다':'')+'</small></div></div>'+(got?'<p class="gotLine"><span>거두었어요</span>'+gainText(got)+'</p>':'')+
      market.button(p)+garden.button(i)+
-     (more?'<h3>'+(lv+1)+'단계로 키우기</h3>'+costChips(b.cost[lv])+'<button class="big green" data-act="upgrade" data-i="'+i+'"'+(canPay(b.cost[lv])?'':' disabled')+'>키우기</button>':'<button class="big green" data-act="close">좋아요</button>'));
+     (more?'<h3>'+(lv+1)+'단계로 키우기'+(market.isShop(p.b)?' <small>상품 값 +'+HavenMarket.RISE*100+'%</small>':'')+'</h3>'+costChips(b.cost[lv])+'<button class="big green" data-act="upgrade" data-i="'+i+'"'+(canPay(b.cost[lv])?'':' disabled')+'>키우기</button>':'<button class="big green" data-act="close">좋아요</button>'));
  }
  function welcomeSheet(i){
    const f=FOLK[i];
@@ -748,7 +748,7 @@
    ].map(topic).join('')+'</div>');
    sheet('<h2 id="sheetTitle">이렇게 놀아요</h2><div class="help">'+[
      [img('hero'),'걷기','왼쪽 스틱이나 화살표 키로 걸어요. 지도에서 갈 곳을 고르면 화살표가 길을 알려 줘요. 건물 앞을 지나면 재료를 거둬요.'],
-     [img('gem-plank'),'퍼즐','셋을 맞추면 재료를 가져와요. 넷은 줄무늬, 다섯은 무지개! 고른 일터의 재료는 두 배예요.'],
+     [img('gem-plank'),'퍼즐','셋을 맞추면 재료를 가져와요. 금화는 가게에서 벌어요. 넷은 줄무늬, 다섯은 무지개! 고른 일터의 재료는 두 배예요.'],
      [img('tool0'),'도구 상자','도구는 편지로 받거나 뽑아요. 퍼즐에는 2개, 도구 주머니를 사면 3개까지 가져가요.'],
      [ui('ticket'),'뽑기권','하루 일거리를 다 하거나, 황무지를 6곳과 18곳 가꾸거나, 마을이 3·5·7단계가 되면 받아요.'],
      [img(resGem('water')),'황무지 가꾸기','물방울이 달린 자리를 누르면 물 2개로 가꿔요. 꽃이 피고 무너진 집도 돌아와요.'],
@@ -780,7 +780,7 @@
  const classicStars=()=>S.trail.reduce((n,x)=>n+x,0);
  const stars=()=>classicStars()+(S.post?.stars||0);
  const pathOffset=id=>12*Math.floor(id/12);
- const firstGift=id=>[12,20,24][pathOffset(id)/12];
+ const firstGift=id=>[20,30,40][pathOffset(id)/12];   // materials of that puzzle
  const unlockedStage=id=>id%12===0||!!S.trail[id-1];
  function trailLink(){
    if(!can('classic'))return '';
@@ -807,7 +807,7 @@
      '<div class="trailGrid">'+nodes+'</div>'+
      '<section><b>'+ (stage.id-offset+1)+'길 · '+stage.name+'</b><strong>'+stage.goal+'</strong><p>'+stage.tip+'</p></section>'+
      '<small>손길 2번을 남기면 ★★, 4번을 남기면 ★★★</small>'+
-     '<button class="big '+(fire?'berry':sky?'blue':'green')+'" data-act="challenge" data-i="'+stage.id+'">'+stage.moves+'번 안에 도전'+(S.trail[stage.id]?'':' · 첫 성공 '+img('coin')+' '+firstGift(stage.id))+'</button></div>');
+     '<button class="big '+(fire?'berry':sky?'blue':'green')+'" data-act="challenge" data-i="'+stage.id+'">'+stage.moves+'번 안에 도전'+(S.trail[stage.id]?'':' · 첫 성공 '+img(resGem(HavenWork.challenges[stage.id].res))+' '+firstGift(stage.id))+'</button></div>');
  }
  // The packing table comes first whenever there is a choice to make or a new
  // tool to show. Closing it leaves Dream in the village.
@@ -843,10 +843,10 @@
      helpers:{moves:HavenUpgrades.level(S,'moves'),tools:HavenUpgrades.level(S,'tools'),sparkle:HavenUpgrades.level(S,'sparkle')+HavenTreasure.gift(S)},
      keep:()=>{save();render()},streak:HavenTreasure.run(S),treasure:HavenTreasure.chests(S,{img,ui,resName,resGem,site:site.res,stage,ready:()=>can('build')}),
      tools:HavenToolbox.packed(S,stage),
-     coins:n=>{S.market.coins+=n;save()},
+     crop:n=>{S.res[site.res]=(S.res[site.res]||0)+n;save();return resName(site.res)+' +'+n},
      partner,stage,img,preview:stage&&post.preview,guest:can('concert')?concert.guest():null,golden:can('concert')&&concert.golden(),
      festivalBonus:(g,r)=>[can('fair')&&fair.bonus(g,r),can('friends')&&friends.reward(g,r)?.line,can('plans')&&Blueprints.reward(S,g,r)].filter(Boolean).join('\n'),
-     rewardText:stage&&!can('market')?'':stage?'금화 +'+stage.post.reward:Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · 금화 '+firstGift(challenge)+'개':'',
+     rewardText:stage?resName(stage.post.letter.res)+' +'+stage.post.pack+(can('market')?' · 금화 +'+stage.post.reward:''):Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · '+resName(site.res)+' +'+firstGift(challenge):'',
      collect:(gains,result)=>{
      const earned=Object.values(gains).reduce((a,b)=>a+b,0);
      fair.round(gains,result);
@@ -863,7 +863,7 @@
        }
      }
      else if(result?.won){
-       if(!S.trail[challenge])S.market.coins+=firstGift(challenge);
+       if(!S.trail[challenge])S.res[site.res]=(S.res[site.res]||0)+firstGift(challenge);
        S.trail[challenge]=Math.max(S.trail[challenge]||0,result.stars);
      }
      if(earned>=24||result?.won)market.newDay();
@@ -872,7 +872,7 @@
      const encore=can("concert")&&concert.encore(result);
      const message=can("thread")&&StarThread.collect(S,result,site.res,resName);
      save();
-     return [message,encore&&encore.name+' 앙코르 · 금화 +5'+(encore.first?' · 금빛 실 +1':'')+(encore.final?' · 황금 불꽃북 획득!':'')].filter(Boolean).join(' / ');
+     return [message,encore&&encore.name+' 앙코르 · 금화 +2'+(encore.first?' · 금빛 실 +1':'')+(encore.final?' · 황금 불꽃북 획득!':'')].filter(Boolean).join(' / ');
      },
      done:(gains,result)=>{
      const n=Object.values(gains).reduce((a,b)=>a+b,0);

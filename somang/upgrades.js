@@ -6,12 +6,12 @@ globalThis.HavenUpgrades=(()=>{
  // `tag` names what grows and `at(level)` is how much, so a row can simply
  // show "손님 1명 → 2명".
  const LIST=[
-   {key:'sign',group:'shop',name:'반짝 간판',art:'deco4',costs:[40,90,180],tag:'손님',at:lv=>(1+lv)+'명'},
-   {key:'shelf',group:'shop',name:'넓은 진열대',art:'goods0',costs:[30,70,150],tag:'만들 때',at:lv=>'+'+lv+'개'},
-   {key:'recipe',group:'shop',name:'비밀 레시피',art:'goods3',costs:[50,110,220],tag:'상품 값',at:lv=>'+'+lv*20+'%'},
-   {key:'moves',group:'puzzle',name:'넉넉한 손길',art:'gem-plank',costs:[30,80,160],tag:'손길',at:lv=>'+'+lv},
-   {key:'tools',group:'puzzle',name:'도구 주머니',art:'tool2',costs:[30,60,100,150,210,280],tag:'도구',at:lv=>(lv?3:2)+'개 · 충전 '+(2+lv)},
-   {key:'sparkle',group:'puzzle',name:'반짝 선물',art:'gem-rainbow',costs:[50,120,240],tag:'특수 조각',at:lv=>'+'+lv}
+   {key:'sign',group:'shop',name:'반짝 간판',art:'deco4',costs:[150,600,2500],tag:'손님',at:lv=>(1+lv)+'명'},
+   {key:'shelf',group:'shop',name:'넓은 진열대',art:'goods0',costs:[120,450,2000],tag:'만들 때',at:lv=>'+'+lv+'개'},
+   {key:'recipe',group:'shop',name:'비밀 레시피',art:'goods3',costs:[200,800,3200],tag:'상품 값',at:lv=>'+'+lv*20+'%'},
+   {key:'moves',group:'puzzle',name:'넉넉한 손길',art:'gem-plank',costs:[100,400,1800],tag:'손길',at:lv=>'+'+lv},
+   {key:'tools',group:'puzzle',name:'도구 주머니',art:'tool2',costs:[80,200,500,1100,2200,3800],tag:'도구',at:lv=>(lv?3:2)+'개 · 충전 '+(2+lv)},
+   {key:'sparkle',group:'puzzle',name:'반짝 선물',art:'gem-rainbow',costs:[180,700,2800],tag:'특수 조각',at:lv=>'+'+lv}
  ].map(u=>({...u,line:lv=>u.tag+' '+u.at(lv)}));
  const byKey=Object.fromEntries(LIST.map(u=>[u.key,u]));
  function level(S,key){
@@ -35,12 +35,13 @@ globalThis.HavenUpgrades=(()=>{
    const row=u=>{
      const lv=level(S,u.key),cost=next(S,u.key),dots=u.costs.map((_,i)=>'<i class="'+(i<lv?'on':'')+'"></i>').join('');
      return '<div class="upRow">'+img(u.art,'','')+'<div><b>'+u.name+' <span class="upDots">'+dots+'</span></b><small>'+u.tag+' '+u.at(lv)+(cost!=null?' → <em>'+u.at(lv+1)+'</em>':'')+'</small></div>'+
-       (cost==null?'<strong>최고 ✓</strong>':'<button class="mini'+(coins>=cost?' green':'')+'" data-act="growBuy" data-key="'+u.key+'"'+(coins>=cost?'':' disabled')+'>'+img('coin','','')+cost+'</button>')+'</div>'
+       (cost==null?'<strong>최고 ✓</strong>':'<button class="mini'+(coins>=cost?' green':'')+'" data-act="growBuy" data-key="'+u.key+'"'+(coins>=cost?'':' disabled')+'>'+img('coin','','')+cost.toLocaleString('en-US')+'</button>')+'</div>'
    };
-   return '<section class="upgrades"><div class="mkHead"><b id="sheetTitle">마을 키우기</b><strong>'+img('coin','mkCoin','')+coins+'</strong></div>'+
+   return '<section class="upgrades"><div class="mkHead"><b id="sheetTitle">마을 키우기</b><strong>'+img('coin','mkCoin','')+coins.toLocaleString('en-US')+'</strong></div>'+
      (note?'<div class="mkNote" role="status">'+note+'</div>':'')+
      '<h3>가게</h3>'+LIST.filter(u=>u.group==='shop').map(row).join('')+
-     '<h3>퍼즐</h3>'+LIST.filter(u=>u.group==='puzzle').map(row).join('')+'</section>'
+     '<h3>퍼즐</h3>'+LIST.filter(u=>u.group==='puzzle').map(row).join('')+
+     (LIST.some(u=>next(S,u.key)>coins)?'<button class="mkOrderLink" data-act="market">'+img('goods0','','')+'가게에서 금화 벌기 ›</button>':'')+'</section>'
  }
  return Object.freeze({LIST,level,next,buy,sheet})
 })();

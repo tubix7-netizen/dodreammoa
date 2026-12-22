@@ -7,7 +7,7 @@
 globalThis.HavenToolbox=(()=>{
  'use strict';
  const STORY={hammer:2,pin:4,cross:6,magnet:8},DRAWN=['bomb','shuffle','brush','clock','wand'];
- const PRICE=[30,45,60,80,100],MAX=3;
+ const PRICE=[120,220,400,650,1000],MAX=3;
  const all=[...Object.keys(STORY),...DRAWN];
  const SAY={hammer:'한 칸을 콕!',pin:'나비가 목표로 날아가요',cross:'가로세로 한 줄씩 펑!',magnet:'같은 색을 모두 펑!',bomb:'둘레 아홉 칸 펑!',
    shuffle:'조각을 다시 섞어요',brush:'이웃 칸을 같은 색으로 칠해요',clock:'손길이 세 번 늘어요',wand:'무지개 조각을 만들어요'};
@@ -88,8 +88,8 @@ globalThis.HavenToolbox=(()=>{
        (news.includes(k)?'<em>새 도구</em>':'')+icon(k)+'<b>'+info.names[k]+'</b><span class="pips">'+'<i></i>'.repeat(info.prices[k])+'</span></button>'
    };
    const about=[focus,taught,bag[0]].find(k=>k&&from.includes(k));
-   const drawing=rest?'<div class="tbDraw"><div><b>도구 뽑기</b><small>'+(waiting?'새 도구가 꼭 나와요':'도구 주머니를 키워요')+'</small></div>'+
-     (waiting?'<button class="mini'+(rich?' green':'')+'" data-act="toolDraw"'+(rich?'':' disabled')+'>'+(b.tickets?ui('ticket')+b.tickets+'장':img('coin')+cost)+'</button>':'<button class="mini" data-act="grow">키우기</button>')+'</div>':'';
+   const drawing=rest?'<div class="tbDraw"><div><b>도구 뽑기</b><small>'+(waiting?rich?'새 도구가 꼭 나와요':'가게에서 금화를 벌어요':'도구 주머니를 키워요')+'</small></div>'+
+     (waiting?'<button class="mini'+(rich?' green':'')+'" data-act="toolDraw"'+(rich?'':' disabled')+'>'+(b.tickets?ui('ticket')+b.tickets+'장':img('coin')+cost.toLocaleString('en-US'))+'</button>':'<button class="mini" data-act="grow">키우기</button>')+'</div>':'';
    return '<section class="toolbox"'+(starting?' data-starting':'')+'><h2 id="sheetTitle">'+(starting?'도구를 골라요':'도구 상자')+'</h2>'+
      (won?'<div class="tbWon" role="status"><i></i>'+icon(won)+'<b>'+info.names[won]+'</b><small>'+SAY[won]+'</small></div>':'')+
      (starting&&goal?'<p class="sub">'+goal+'</p>':'')+

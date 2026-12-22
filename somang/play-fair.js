@@ -39,7 +39,7 @@ globalThis.PlayFair=(()=>{
      say('give',{i,seat});
      if(!g.wants.length){
        g.gone=.01;g.happy=true;m.served++;m.chain++;m.best=Math.max(m.best,m.chain);
-       const pay=Math.max(1,Math.round(g.pay*(1+.2*up.recipe)/15*(g.gold?3:1)*(m.party?2:1)))+(m.chain%10===0?2:0);
+       const pay=Math.max(1,Math.round(g.pay*(1+.2*up.recipe)/6*(g.gold?3:1)*(m.party?2:1)))+(m.chain%10===0?2:0);
        m.coins+=pay;say('pay',{seat,pay,chain:m.chain,gold:g.gold,vip:g.vip});
        if(m.chain&&m.chain%PARTY===0&&!m.party){m.party=6;m.parties++;say('party',{})}
      }

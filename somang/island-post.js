@@ -23,9 +23,10 @@
    const letter=Campaign.read(chapter,step,branch);
    const raw=IslandLevels.make(chapter,step,branch,letter.theme,letter.res);
    const help=Math.floor(post.tries/2);
-   const reward=n>=1080?step===4?600:200:(n+1)%180===0?300:step===4?35:8+step*2;
+   // Coins are earned in the shops. A letter brings a few, and a basket of materials.
+   const reward=n>=1080?step===4?60:20:(n+1)%180===0?60:step===4?8:2+(step>>1),pack=step===4?30:12;
    return {...raw,id:36+n,name:letter.title,moves:raw.moves+help,
-     post:{n,chapter,step,branch,letter,help,reward,tries:post.tries}};
+     post:{n,chapter,step,branch,letter,help,reward,pack,tries:post.tries}};
  }
  function record(S,stage,result){
    const p=S.post,s=stage.post;
@@ -38,6 +39,7 @@
    if(s.n>=1080)p.dust+=score+(s.step===4?3:0);
    p.tries=0;p.cleared++;p.stars+=score;p.marks.push(score);
    S.market.coins+=s.reward;
+   if(S.res)S.res[s.letter.res]=(S.res[s.letter.res]||0)+s.pack;
    if(s.step===4){
      const entry={chapter:s.chapter,branch:p.branch,marks:p.marks};
      if(s.chapter<216)p.archive.push(entry);
@@ -117,7 +119,7 @@
    }
    const can=key=>globalThis.SomangPace?.can(S,key)??true;
    function extras(stage){
-     const {chapter,n,reward,letter:l,step}=stage.post;
+     const {chapter,n,reward,pack,letter:l,step}=stage.post;
      const links=[
        can('album')&&'<button data-act="postbook">'+img('goods2')+'우표첩 '+chapter+(S.embroidery?.thread&&chapter?' ✦':'')+'</button>',
        can('plans')&&'<button data-act="blueprints">건물 뽑기</button>',
@@ -129,7 +131,7 @@
      const bonus=n>=1080?' · 별당 별가루 1개'+(step===4?'에 3개 더':''):step===4?' · 기념우표':'';
      const label=!can('album')?'더보기':links.length===1&&!music?'우표첩과 보상':'우표첩과 더보기';
      return '<details class="parcelExtras"><summary>'+label+'</summary>'+
-       '<p>'+progress+'<br>'+resName(l.res)+' 두 배 수확 · 성공하면 금화 '+reward+'개'+bonus+'</p>'+
+       '<p>'+progress+'<br>'+resName(l.res)+' 두 배 수확 · 성공하면 '+pack+'개 더, 금화 '+reward+'개'+bonus+'</p>'+
        '<nav class="parcelNav">'+links.join('')+'</nav>'+music+'</details>';
    }
    function mission(stage){

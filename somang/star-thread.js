@@ -81,7 +81,7 @@ globalThis.SomangKeepsakes=[];
        S.stats.gathered+=5;
        lines.push('우표 선물 · '+resName(res)+' +5');
      }else{
-       S.market.coins+=5;lines.push('우표 선물 · 금화 +5');
+       S.market.coins+=2;lines.push('우표 선물 · 금화 +2');
      }
    }
    return lines.join('　');
@@ -120,7 +120,7 @@ globalThis.SomangKeepsakes=[];
    const key=primary(S,i),ids=[key,key^1];
    const unlocked=ids.filter(id=>e.stitched.includes(id));
    const next=ids[unlocked.length],price=cost(e);
-   const perk=id=>branch(id)?'일터 재료 +5':'금화 +5';
+   const perk=id=>branch(id)?'일터 재료 +5':'금화 +2';
    const blurbs=unlocked.map(id=>{
      const pinned=e.pinned===id;
      return '<div class="psNote"><b>'+(key===id?'우리의 뒷이야기':'다른 답장을 보냈다면 · '+l.choices[branch(id)])+'</b>'+
@@ -139,7 +139,7 @@ globalThis.SomangKeepsakes=[];
    if(flag.hidden||flag.dataset.code===String(code))return;
    const i=chapter(code),l=(globalThis.Seven?.letter||Campaign.read)(i,4,branch(code));
    flag.dataset.i=i;flag.dataset.code=code;
-   flag.innerHTML=img(l.stamp)+'<b>'+(branch(code)?'재료':'금화')+' +5</b>';
+   flag.innerHTML=img(l.stamp)+'<b>'+(branch(code)?'재료 +5':'금화 +2')+'</b>';
    flag.setAttribute('aria-label',l.island+' 우표 보기 · '+flag.textContent);
  }
  globalThis.StarThread=Object.freeze({init,board,turn,charge,draw,collect,stitch,pin,ribbon,wallet,panel,paint});

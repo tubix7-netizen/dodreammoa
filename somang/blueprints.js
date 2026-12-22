@@ -11,7 +11,7 @@
    ['황금날개 성채','sunkeep','coins'],['노을의 방주','starark','all'],
    ['오로라 대성전','aurora','dust'],['은하수 공중정원','skycastle','both']
  ].map(([name,pic,perk],id)=>({name,pic,perk,id,tier:Math.floor(id/2)}));
- const price=[3000,25000],dust=[0,80];
+ const price=[6000,25000],dust=[0,80];
  const amount=[2,4,7,9,22,35];
  const num=v=>Number.isSafeInteger(v)&&v>0?v:0;
  const fmt=n=>n.toLocaleString('en-US');

@@ -96,7 +96,7 @@
    s.cleared++;
    if(s.cleared%3===0){
      s.guest=unlocked(s)-1;
-     S.market.coins+=75;
+     S.market.coins+=20;
      S.embroidery.thread++;
    }
    return true;
@@ -117,7 +117,7 @@
    if(!g||!r||(!r.won&&!r.harvested)||r.encore!==g.i)return null;
    const first=!(s.encores&(1<<g.i));
    s.encores|=1<<g.i;
-   S.market.coins+=5;
+   S.market.coins+=2;
    if(first)S.embroidery.thread++;
    return {...g,first,final:first&&golden(s)};
  }
@@ -174,8 +174,8 @@
        '<i>'+patterns[l.kind][3]+'</i><span>'+(base+j<state.cleared?'✓ ':j+1+'악장 · ')+patterns[l.kind][0]+'</span>',
        'part'+(base+j===state.cleared?' current':''),base+j,base+j>state.cleared?'disabled':'')).join('');
      const perf=ConcertStage.scene({friend,kind,img,art,playing:show&&finished});
-     const gifts=prize?'<div class="concertGift">첫 공연 선물 · 금화 +75　금빛 실 +1</div>':'';
-     const extra=finished?'<div class="encoreBox"><b>'+(played?'♥':'♡')+' '+name(friend)+'의 앙코르 · '+patterns[kind][0]+'</b><small>이웃을 초대하고 이야기·도전·자유 퍼즐에서 이 모양을 연주하고 완주하면 금화 +5'+(played?'':' · 첫 성공은 금빛 실도 +1')+'</small>'+
+     const gifts=prize?'<div class="concertGift">첫 공연 선물 · 금화 +20　금빛 실 +1</div>':'';
+     const extra=finished?'<div class="encoreBox"><b>'+(played?'♥':'♡')+' '+name(friend)+'의 앙코르 · '+patterns[kind][0]+'</b><small>이웃을 초대하고 이야기·도전·자유 퍼즐에서 이 모양을 연주하고 완주하면 금화 +2'+(played?'':' · 첫 성공은 금빛 실도 +1')+'</small>'+
        (selected?'<strong>✓ 응원하러 갈게요!</strong>':button('invite','응원하러 와 줘!','invitation',group))+'</div>':'';
      const next=group<8?button('group','다음 무대로 ›','big green',group+1):button('post','편지로 돌아가기 ›','big green');
      const main=finished?(show?next:button('watch','공연 다시 보기 ›','big berry',group)):button('play',state.cleared%3?'다음 악장 연주하기 ›':'첫 악장 연주하기 ›','big green',state.cleared);

@@ -11,10 +11,10 @@
    observatory:{n:'별사탕',art:'goods4',cost:{fruit:5,wheat:4,water:3},price:11}
  };
  const PLANS=[
-   ['deco4','풍선 길',2,24,'장터에 풍선을 달아요. 인기 상품의 웃돈이 3에서 6으로 올라요.'],
-   ['festival0','열기구 배달',5,55,'마을에 열기구가 떠요. 주문마다 금화 8개를 더 받아요.'],
-   ['deco6','나눔 샘',9,90,'단골이 물을 길어 줘요. 상품을 만들 때 물이 들지 않아요.'],
-   ['festival1','별빛 축제',14,140,'가게마다 별빛을 밝히고 상품을 한 번에 한 개씩 더 만들어요.']
+   ['deco4','풍선 길',2,120,'장터에 풍선을 달아요. 인기 상품의 웃돈이 3에서 6으로 올라요.'],
+   ['festival0','열기구 배달',5,400,'마을에 열기구가 떠요. 주문마다 금화 8개를 더 받아요.'],
+   ['deco6','나눔 샘',9,1000,'단골이 물을 길어 줘요. 상품을 만들 때 물이 들지 않아요.'],
+   ['festival1','별빛 축제',14,3500,'가게마다 별빛을 밝히고 상품을 한 번에 한 개씩 더 만들어요.']
  ];
  const ORDERS=[
    ['guide0','몽실','첫 손님 도시락','멀리서 온 친구가 빈손으로 돌아가지 않게 챙겨 줄래?'],
@@ -24,6 +24,8 @@
    ['guide0','몽실','감사 잔치','마을을 가꾼 이웃들에게 고맙다고 전하고 싶어.'],
    ['guide1','나루','바닷길 꾸러미','다음 포구에도 우리 마을의 마음을 전해 볼래?']
  ];
+ // Every storey a shop grows adds this much to its prices.
+ const RISE=.25,BUNDLE=30;
  const isShop=id=>Object.hasOwn(GOODS,id);
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  const $=id=>document.getElementById(id);
@@ -44,11 +46,11 @@
    if(m.order&&m.order.customer==null)m.order.customer=m.orders%ORDERS.length;
    const shops=()=>Object.keys(GOODS).filter(k=>placeOf(k)!==-1);
    const count=id=>shelf().stock[id]||0;
-   const coin=n=>img('coin','mkCoin')+n;
+   const coin=n=>img('coin','mkCoin')+(typeof n==='number'?n.toLocaleString('en-US'):n);
    const hot=()=>{const ids=shops();return ids[m.day%ids.length]};
    // Boosts bought in 마을 키우기 (upgrades.js).
    const up=key=>globalThis.HavenUpgrades?.level(S,key)||0;
-   const price=id=>Math.round((GOODS[id].price+(hot()===id?(m.plans[0]?6:3):0))*(1+garden.bonus(placeOf(id))/100)*(1+.2*up('recipe')));
+   const price=id=>Math.round((1+RISE*((S.places[placeOf(id)]?.lv||1)-1))*(GOODS[id].price+(hot()===id?(m.plans[0]?6:3):0))*(1+garden.bonus(placeOf(id))/100)*(1+.2*up('recipe')));
    const salePrice=id=>(shelf().bulk[id]?Math.round(price(id)*.76):price(id))+(S.festival?.lamp===4?2:0);
    const batch=id=>1+(S.places[placeOf(id)]?.lv||1)+Number(!!m.plans[3])+up('shelf');
    function cost(id){
@@ -129,7 +131,7 @@
          (done?'<strong>완성 ✓</strong>':'<button data-mk="plan" data-i="'+i+'"'+(stars()<star||m.coins<c?' disabled':'')+'><span>★ '+star+'</span><span>'+coin(c)+'</span></button>')+'</div>';
      }).join('');
      return rows+'<button class="mkOrderLink" data-act="journey">★ 별 모으러 가기 ›</button>'+
-       '<h3>재료 6개 '+coin(16)+' <small>남은 묶음 '+(2-m.bought)+'</small></h3><div class="mkBuy">'+RES.map(r=>'<button data-mk="buy" data-key="'+r.id+'"'+(m.coins<16||m.bought>=2?' disabled':'')+'>'+img(r.gem)+r.name+'<small>'+S.res[r.id]+'</small></button>').join('')+'</div>';
+       '<h3>재료 6개 '+coin(BUNDLE)+' <small>남은 묶음 '+(2-m.bought)+'</small></h3><div class="mkBuy">'+RES.map(r=>'<button data-mk="buy" data-key="'+r.id+'"'+(m.coins<BUNDLE||m.bought>=2?' disabled':'')+'>'+img(r.gem)+r.name+'<small>'+S.res[r.id]+'</small></button>').join('')+'</div>';
    }
    function commit(note){
      const y=$('sheet').querySelector('.sheetBody')?.scrollTop||0;
@@ -152,8 +154,8 @@
        m.coins-=c;m.plans[i]=true;
        return commit(title+' 완성! 마을에 새 풍경이 생겼어요.');
      }
-     if(mk==='buy'&&RES.some(r=>r.id===key)&&m.coins>=16&&m.bought<2){
-       m.coins-=16;m.bought++;S.res[key]+=6;
+     if(mk==='buy'&&RES.some(r=>r.id===key)&&m.coins>=BUNDLE&&m.bought<2){
+       m.coins-=BUNDLE;m.bought++;S.res[key]+=6;
        return commit(resName(key)+' 6개를 샀어요.');
      }
      if(mk==='deliver'){
@@ -361,5 +363,5 @@
    const shelves=()=>shops().map(id=>({id,art:GOODS[id].art,n:GOODS[id].n,price:price(id)}));
    return {open,openShop,shelves,tag,button,newDay,render:paint,isShop,beforeTravel,near,collect,inTills};
  }
- globalThis.HavenMarket={create};
+ globalThis.HavenMarket={create,RISE};
 })();

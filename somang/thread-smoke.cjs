@@ -75,10 +75,10 @@ for(let i=0;i<216;i++){
     assert.equal(e.pinned,0);
     assert(!T.stitch(S,1));
     T.collect(S,{won:true,thread:true},'wood');
-    assert.equal(S.market.coins,7);
+    assert.equal(S.market.coins,4);
     assert.equal(e.thread,1);
     T.collect(S,{won:false,thread:true},'wood');
-    assert.equal(S.market.coins,7);
+    assert.equal(S.market.coins,4);
     assert.equal(e.thread,1);
     e.thread=3;
   }else{
@@ -97,7 +97,7 @@ for(let i=0;i<216;i++){
 assert.equal(all.size,432);
 assert(T.pin(S,1));
 T.collect(S,{harvested:true},'wood',()=> '나무');
-assert.equal(S.res.wood,6);assert.equal(S.stats.gathered,8);assert.equal(S.market.coins,7);
+assert.equal(S.res.wood,6);assert.equal(S.stats.gathered,8);assert.equal(S.market.coins,4);
 assert.equal(T.collect(S,{won:false},'wood'),'');
 assert.equal(S.res.wood,6);
 assert.deepEqual(T.init(JSON.parse(JSON.stringify(S))),e);

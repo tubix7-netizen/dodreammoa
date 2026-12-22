@@ -105,7 +105,11 @@ const a=P.prize(S,'snow',1,3);assert(a.fresh&&a.daily&&a.coins>0&&a.res.wood>0);
 P.record(S,'snow',1,3);assert.equal(P.next(S,'snow'),2);
 const again=P.prize(S,'snow',1,3);assert(!again.fresh&&!again.daily&&again.coins<a.coins/2);
 day='2026-1-2';assert(P.prize(S,'snow',1,3).daily,'a new day pays double again');
-assert(P.prize(S,'fair',30,3,99999).coins<=105,'the market day cannot flood the purse');
+assert(P.prize(S,'fair',30,3,99999).coins<=270,'the market day cannot flood the purse');
+// Shop work pays in coins, every other game mostly in materials.
+for(const k of ['snow','road','tower'])for(const l of [1,12,30]){
+  const w=P.prize({market:{coins:0},res:{}},k,l,3),got=Object.values(w.res).reduce((x,y)=>x+y);assert(w.coins<=10&&got>=24,k+' '+l+' '+w.coins+' '+got)
+}
 assert.equal(P.prize(S,'tower',5,3).ticket,true);
 P.record(S,'snow',1,1);assert.equal(P.total(S),3,'stars never go down');
 P.record(S,'snow',2,3);P.record(S,'snow',3,3);P.record(S,'tower',1,3);assert.equal(P.total(S),P.STEP);
@@ -121,6 +125,7 @@ T.after(W,{won:false},0,true);assert.equal(T.run(W),0);assert.equal(T.box(W).bes
 W.run={n:'lots',best:-1};assert.equal(T.run(W),0);
 for(let i=0;i<300;i++){
   const list=T.boxes(W,{});assert.equal(list.length,3);
+  assert(list.filter(b=>b.kind==='coin').every(b=>b.n<=4),'a puzzle gives few coins');
   for(const b of list){assert(b.n>0&&Number.isSafeInteger(b.n));assert(T.take(W,b))}
 }
 assert(Object.values(W.res).every(Number.isSafeInteger)&&Number.isSafeInteger(W.market.coins)&&W.tickets<=2);

@@ -650,7 +650,7 @@
  }
  // ---------------------------------------------------------------- surprises
  // Now and then a present lands on the board. Clear its cell by any means
- // and it opens: more moves, a tool charge, drum beats or coins. A chain of
+ // and it opens: more moves, a tool charge, drum beats or materials. A chain of
  // three charges a tool, CHAIN or more gives a move back. Neither appears in
  // the first lessons, and a tool's own chain never pays for the next tool.
  const CHAIN=5;
@@ -670,7 +670,7 @@
  function openGift(){
    const at=$('giftMark'),r=at?.getBoundingClientRect();
    gift=-1;giftWait=3+Math.floor(Math.random()*3);
-   const prizes=[['coin',3]];
+   const prizes=[['crop',3]];
    if(!closingRound){
      prizes.push(['moves',3]);
      if(lesson.tools.length&&kit.charge<cap)prizes.push(['tool',3]);
@@ -682,7 +682,7 @@
    if(kind==='moves'){moves+=2;showMoves();text='손길 +2'}
    else if(kind==='tool'){kit.charge=Math.min(cap,kit.charge+1);drawKit();text='도구 +1칸'}
    else if(kind==='beat'){rhythm=Math.min(DRUM_MAX,rhythm+3);updateMeter();text='불꽃북 +3'}
-   else{opts.coins?.(8);text='금화 +8'}
+   else text=opts.crop?.(6)||'재료 +6';
    if(r){
      plus(r.left+r.width/2,r.top,'선물! '+text,'#e8447a','dbl');
      opts.celebrate(r.left+r.width/2,r.top+r.height/2,46);
@@ -1384,7 +1384,7 @@
      topic('pin','소망나비','2×2로 맞추면 생겨요. 옆으로 옮기면 목표로 날아가요.'),
      topic('prism','별 프리즘','세 번째 연쇄에서 생겨요. 대각선 네 방향이 펑!'),
      topic('cross','합치기','특수 조각끼리 바꾸면 훨씬 크게 터져요.'),
-     topic('gift','선물 상자','상자가 놓인 칸을 터뜨리면 손길, 도구, 불꽃북, 금화 가운데 하나가 나와요.'),
+     topic('gift','선물 상자','상자가 놓인 칸을 터뜨리면 손길, 도구, 불꽃북, 재료 가운데 하나가 나와요.'),
      topic('✦','연쇄 보너스','3연쇄면 도구 한 칸, '+CHAIN+'연쇄면 손길 하나가 돌아와요.'));
    if(lesson.drum)items.push(topic('drum','불꽃북','8칸이 차면 북을 누르고 세 곳을 찍어요. 줄, 대각선, ㄱ자로 찍으면 더 크게 터져요. 판 밖에서 떼면 취소돼요.'+
      (opts.guest?' '+opts.guest.name+'의 앙코르는 '+opts.guest.title+'이에요!':'')));

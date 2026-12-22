@@ -18,16 +18,16 @@ globalThis.HavenTreasure=(()=>{
  }
  // Three boxes: a small, a good and a great one, in any order.
  function boxes(S,{resName,site,stage},luck=Math.random){
-   const n=run(S),coins=(lo,hi)=>lo+Math.floor(luck()*(hi-lo+1)),other=['wood','stone','wheat','fruit','water','flower'][Math.floor(luck()*6)];
+   const n=run(S),amount=(lo,hi)=>lo+Math.floor(luck()*(hi-lo+1)),other=['wood','stone','wheat','fruit','water','flower'][Math.floor(luck()*6)];
    const ticket=HavenToolbox.left(S).length>HavenToolbox.box(S).tickets&&luck()<.12+Math.min(.18,n*.03);
-   const list=[{kind:'coin',n:coins(3,5)},{kind:'res',res:other,n:coins(5,9)},ticket?{kind:'ticket',n:1}:{kind:'coin',n:coins(12,18)+Math.min(12,n*2),big:true}];
+   const list=[{kind:'coin',n:amount(2,4)},{kind:'res',res:other,n:amount(8,12)},ticket?{kind:'ticket',n:1}:{kind:'res',res:site||other,n:amount(20,28)+Math.min(16,n*2),big:true}];
    for(let i=2;i>0;i--){const j=Math.floor(luck()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
    return list
  }
  function take(S,b){
    if(b.kind==='coin'){if(!S.market)return false;S.market.coins+=b.n}
    else if(b.kind==='res')S.res[b.res]=(S.res[b.res]||0)+b.n;
-   else if(!HavenToolbox.ticket(S)){if(!S.market)return false;S.market.coins+=15}
+   else if(!HavenToolbox.ticket(S)){if(!S.market)return false;S.market.coins+=5}
    return true
  }
  // What the puzzle needs to show them: a row of boxes and one choice.

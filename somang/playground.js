@@ -31,17 +31,18 @@ globalThis.HavenPlay=(()=>{
  const total=S=>{const b=box(S);return KINDS.reduce((n,k)=>n+b.stars[k].reduce((a,c)=>a+c,0),0)};
  const chests=S=>Math.max(0,Math.floor(total(S)/STEP)-box(S).chest);
  const next=(S,k)=>Math.min(GAMES[k].last,box(S).best[k]+1);
- // What a win is worth. The first win of a stage pays best, and the first win
- // of the day in each game pays twice.
+ // What a win is worth. The market day is shop work and pays in coins; the
+ // other three bring materials and a few coins. The first win of a stage pays
+ // best, and the first win of the day in each game pays twice.
  function prize(S,k,level,stars,extra=0){
    const b=box(S),fresh=level>b.best[k],daily=!b.got.includes(k);
-   extra=Math.min(extra,40+level);
-   let coins=k==='fair'?(fresh||daily?extra:Math.ceil(extra*.35)):fresh?8+Math.min(22,level*2)+stars*2:3+stars;
+   extra=Math.min(extra,90+level*3);
+   let coins=k==='fair'?(fresh||daily?extra:Math.ceil(extra*.5)):fresh?2+stars:1;
    if(daily)coins=k==='fair'?Math.round(coins*1.5):coins*2;
    const res={};
-   if(k==='snow'){res.wood=(fresh?6:2)+Math.min(8,level);res.water=(fresh?4:2)+Math.min(6,level>>1)}
-   if(k==='road'){res.wheat=(fresh?6:2)+Math.min(8,level);res.flower=(fresh?4:2)+Math.min(6,level>>1)}
-   if(k==='tower'){res.stone=(fresh?6:2)+Math.min(8,level);res.fruit=(fresh?4:2)+Math.min(6,level>>1)}
+   if(k==='snow'){res.wood=(fresh?14:5)+Math.min(16,level);res.water=(fresh?10:4)+Math.min(12,level>>1)}
+   if(k==='road'){res.wheat=(fresh?14:5)+Math.min(16,level);res.flower=(fresh?10:4)+Math.min(12,level>>1)}
+   if(k==='tower'){res.stone=(fresh?14:5)+Math.min(16,level);res.fruit=(fresh?10:4)+Math.min(12,level>>1)}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&level%5===0}
  }
  function record(S,k,level,stars){

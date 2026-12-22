@@ -19,17 +19,17 @@ const {HavenUpgrades:U,HavenData:{RES}}=env;
 
 // Levels: bought in order, capped, never below zero, coins spent once.
 const S={places:[{b:'bakery',lv:1},{home:0},{b:'juice',lv:2}],res:Object.fromEntries(RES.map(r=>[r.id,80])),
-  folk:[{st:'home',at:1}],market:{coins:100}};
+  folk:[{st:'home',at:1}],market:{coins:210}};
 assert.equal(U.level(S,'sign'),0);
-assert.equal(U.next(S,'sign'),40);
+assert.equal(U.next(S,'sign'),150);
 assert(U.buy(S,'sign'));assert.equal(S.market.coins,60);assert.equal(U.level(S,'sign'),1);
-assert(!U.buy(S,'sign'),'90 coins needed for the second sign');assert.equal(S.market.coins,60);
+assert(!U.buy(S,'sign'),'600 coins needed for the second sign');assert.equal(S.market.coins,60);
 S.upgrades.tools=9;assert.equal(U.level(S,'tools'),6,'levels clamp to the list');assert.equal(U.next(S,'tools'),null);
 S.upgrades.moves=-3;assert.equal(U.level(S,'moves'),0);
-S.upgrades={};S.market.coins=5000;
+S.upgrades={};S.market.coins=60000;
 for(const u of U.LIST)while(U.buy(S,u.key));
 for(const u of U.LIST)assert.equal(U.level(S,u.key),u.costs.length);
-assert.equal(S.market.coins,5000-U.LIST.reduce((n,u)=>n+u.costs.reduce((a,b)=>a+b,0),0));
+assert.equal(S.market.coins,60000-U.LIST.reduce((n,u)=>n+u.costs.reduce((a,b)=>a+b,0),0));
 const html=U.sheet(S,()=>'');
 assert(U.LIST.every(u=>html.includes(u.name))&&html.includes('최고 ✓')&&!/undefined|NaN/.test(html));
 
@@ -54,6 +54,11 @@ assert.equal(rich.T.market.stock.bakery,5,'three more per batch with the widest 
 plain.market.newDay();rich.market.newDay();
 const a=plain.T.market.coins,b=rich.T.market.coins;
 assert(a>0&&Math.abs(b/a-1.4)<.15,'two recipe levels sell for 40% more: '+a+' vs '+b);
+// A shop that has grown sells for a quarter more with every storey.
+const tall=shopWith({});tall.T.places[0].lv=3;tall.market.open();tall.make();tall.market.newDay();
+assert(Math.abs(tall.T.market.coins/a-1.5)<.12,'a third storey sells for half more: '+tall.T.market.coins);
+// Each next level costs far more than the one before.
+for(const u of U.LIST)u.costs.forEach((c,i)=>assert(!i||c>=u.costs[i-1]*1.7,u.key));
 // A live sale waits in the till; walking past the counter empties it once.
 const {T,market,got}=plain;
 T.market.till={bakery:17};

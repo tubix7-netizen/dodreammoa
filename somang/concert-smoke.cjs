@@ -26,7 +26,7 @@ for(let i=0;i<27;i++){
   assert(C.complete(S,i,answer));
   assert(!C.complete(S,i,answer));
   assert.equal(s.cleared,i+1);
-  assert.equal(S.market.coins,11+75*Math.floor((i+1)/3));
+  assert.equal(S.market.coins,11+20*Math.floor((i+1)/3));
   assert.equal(S.embroidery.thread,2+Math.floor((i+1)/3));
   if(i%3===2){
     const g=C.guest(s);
@@ -50,7 +50,7 @@ for(let i=0;i<9;i++){
   assert(!C.encore(S,{harvested:true,encore:i}).first);
 }
 assert.equal(s.encores,511);
-assert.equal(S.market.coins,base.market.coins+90);
+assert.equal(S.market.coins,base.market.coins+36);
 assert.equal(S.embroidery.thread,base.embroidery.thread+9);
 assert.deepEqual(S.post,post);
 assert.deepEqual(C.init(copy(S)),s);

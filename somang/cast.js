@@ -7,7 +7,7 @@
 // Saved in S.cast = {now, own:[drawn], tickets, swap:{neighbour: id}}.
 globalThis.HavenCast=(()=>{
  'use strict';
- const LIKE=5,PRICE=[40,50,60,70,80,100,120,150],SURE=4;
+ const LIKE=5,PRICE=[150,250,400,650,1000,1500,2200,3000],SURE=4;
  const folk=(i,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,i,sheet:i<4?'pals':'guests',row:i%4});
  const drawn=(j,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,j,drawn:true,sheet:j<4?'cast0':'cast1',row:j%4});
  const LIST=[
@@ -135,7 +135,7 @@ globalThis.HavenCast=(()=>{
        '<span>'+face(c)+(on?'<em class="ctFlag">'+img0('ui-star.svg')+'</em>':k&&!ok?'<em>'+img0('ui-heart-full.svg')+Math.min(h,LIKE)+'/'+LIKE+'</em>':'')+'</span><b>'+(k?c.name:'?')+'</b></button>';
    };
    const machine=left(S).length?'<button class="ctDraw'+(rich?' ready':'')+'" data-act="castDraw"'+(rich?'':' disabled')+'>'+img0('capsule.svg')+'<span><b>친구 뽑기</b><small>'+b.own.length+' / '+POOL.length+'</small></span><strong>'+
-       (b.tickets?ui('ticket')+b.tickets:img('coin')+cost)+'</strong></button>':
+       (b.tickets?ui('ticket')+b.tickets:img('coin')+cost.toLocaleString('en-US'))+'</strong></button>':
      '<div class="ctDraw all">'+img0('capsule.svg')+'<span><b>모두 모였어요!</b><small>'+POOL.length+' / '+POOL.length+'</small></span></div>';
    return '<section class="cast">'+card+'<div class="ctGrid">'+cell(DREAM)+machine+FOLKS.map(cell).join('')+POOL.map(cell).join('')+'</div></section>';
  }

@@ -6,13 +6,13 @@ globalThis.HavenLedger=(()=>{
  'use strict';
  const JOBS={
    wild:{n:2,coins:12,art:'res:water',text:'황무지 가꾸기',need:S=>HavenWild.cleared(S).length<=HavenWild.spots().length-2},
-   puzzle:{n:2,coins:12,art:'gem-plank',text:'퍼즐 하기',need:()=>true},
-   play:{n:1,coins:12,art:'festival1',text:'놀이터에서 이기기',need:(S,can)=>can('play')},
+   puzzle:{n:2,coins:5,art:'gem-plank',text:'퍼즐 하기',need:()=>true},
+   play:{n:1,coins:8,art:'festival1',text:'놀이터에서 이기기',need:(S,can)=>can('play')},
    harvest:{n:4,coins:8,art:'res:wheat',text:'재료 거두기',need:S=>(S.places||[]).filter(Boolean).length>=2},
-   till:{n:3,coins:12,art:'coin',text:'가게 금고 거두기',need:(S,can)=>can('market')&&selling(S)},
+   till:{n:3,coins:25,art:'coin',text:'가게 금고 거두기',need:(S,can)=>can('market')&&selling(S)},
    hello:{n:4,coins:8,art:'buddy0',text:'이웃과 인사하기',need:S=>(S.folk||[]).some(f=>f.st==='home')},
    raise:{n:1,coins:15,art:'grove1',text:'짓거나 키우기',need:(S,can)=>can('build')},
-   cook:{n:1,coins:12,art:'goods0',text:'상품 만들기',need:(S,can)=>can('market')&&selling(S)}
+   cook:{n:1,coins:20,art:'goods0',text:'상품 만들기',need:(S,can)=>can('market')&&selling(S)}
  };
  const BONUS=20,SHOPS=['bakery','juice','florist','post','carousel','observatory'];
  const selling=S=>(S.places||[]).some(p=>p&&SHOPS.includes(p.b));
