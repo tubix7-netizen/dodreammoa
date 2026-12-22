@@ -111,7 +111,7 @@ export function attach(o) {
   function rebuildWorld(L) {
     disposeTree(world);
     spinning = []; bobbing = []; swings = []; flappers = []; cabins = [];
-    const ctx = {W, D, Z: o.plan.zoom || 1, stage: L.stage, season: L.season, theme: L.theme, night: L.night, colors: L.colors};
+    const ctx = {W, D, Z: o.plan.paint || o.plan.zoom || 1, stage: L.stage, season: L.season, theme: L.theme, night: L.night, colors: L.colors};
     if (L.standing) {
       buildNature(world, L.standing.meadow, ctx);
       const standing = group(world);
@@ -121,7 +121,7 @@ export function attach(o) {
     for (const b of L.water) bake(buildBridge(world, b, ctx));
     for (const f of L.figures) {
       const m = bake(prop(f.patch ? 'oak' : f.kind)), nominal = PROP_WIDTH[f.kind] || 4.6;
-      const k = 2 * f.w / (o.plan.zoom || 1) / nominal * (f.tree ? 1 : .92);
+      const k = 2 * f.w * (o.plan.big || 1) / (o.plan.zoom || 1) / nominal * (f.tree ? 1 : .92);
       m.scale.setScalar(k);
       m.position.set(W(f.x), 0, D(f.y));
       if (!f.tree) m.add(contactShadow(f.kind === 'jetty' ? 0 : (PROP_WIDTH[f.kind] || 4.6) * 1.15, (PROP_WIDTH[f.kind] || 4.6) * .8, .3));
@@ -158,7 +158,11 @@ export function attach(o) {
   }
 
   // ------------------------------------------------------------------ characters
+  // The models were made for a 1.5x map: keep their size on screen at any
+  // zoom, and shrink the little folk as the 2D sprites are shrunk.
+  const FIG = (o.plan.tiny || 1) * 1.5 / (o.plan.zoom || 1), PLAN = (o.plan.big || 1) * 1.5 / (o.plan.zoom || 1);
   const hero = bake(dream());
+  hero.scale.setScalar(FIG);
   hero.add(contactShadow(3.6, 2.8, .38));
   scene.add(hero);
   // Drumming sets the crest alight, as in the painted Dream.
@@ -199,6 +203,7 @@ export function attach(o) {
       const model = bake(kind === 'bird' ? sparrow(el.querySelector('path')?.getAttribute('fill') === '#9babbf')
         : kind.startsWith('plan') ? planModel(kind) : slim(animal(kind, kind === 'sheep' ? 1.05 : .95)));
       if (!kind.startsWith('plan')) model.add(contactShadow(kind === 'bird' ? 1.3 : 3.2, kind === 'bird' ? 1 : 2.5, .34));
+      model.scale.setScalar(kind.startsWith('plan') ? .8 * PLAN : FIG);
       a = {model, kind, x: null, y: null, speed: 0, heading: 0, phase: Math.random() * 6};
       cast.add(model); actors.set(el, a);
     }
@@ -268,7 +273,6 @@ export function attach(o) {
     for (const el of map.querySelectorAll('#visits>img[id^=mkArt]')) {
       const a = actor(el, 'plan' + el.id.slice(5));
       place(a, pct(el.style.left), pct(el.style.top), dt);
-      a.model.scale.setScalar(.8);
     }
     for (const [el, a] of actors) {
       if (!a.seen) { cast.remove(a.model); actors.delete(el); continue; }

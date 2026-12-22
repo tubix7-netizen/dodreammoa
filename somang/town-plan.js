@@ -2,11 +2,16 @@
 // Width is twice height. An address stays in its original save slot and district.
 globalThis.TownPlan=(()=>{
  'use strict';
- // The map is drawn this many times larger than the original 2:1 picture,
- // while Dream, the houses, trees and neighbours keep their size on screen.
- // Addresses keep their percentages, so the village spreads out and the
- // walk from one quarter to the next takes a little journey.
- const zoom=1.5;
+ // The map is drawn this many times larger than the original 2:1 picture
+ // (the camera is close), while every figure divides its width by the same
+ // number. Addresses keep their percentages, so the village spreads out and
+ // the walk from one quarter to the next takes a little journey.
+ // The ground is painted as the 1.5x world (`paint`) and shown `zoom` times
+ // larger, so the camera sits closer and lanes, hedges and flowers grow with
+ // it. On screen, buildings and props are drawn `big` times their old size
+ // and Dream and the neighbours `tiny` times theirs, so the houses tower
+ // over the little ones like a real village.
+ const zoom=2,paint=1.5,big=1.45,tiny=.85;
  const start={x:50,y:62};
  const addresses=[
    [43.3,46.4,1],[56.9,47.7,1],[39,56,1],[62.6,53,1],[47.3,81,1],
@@ -181,7 +186,7 @@ globalThis.TownPlan=(()=>{
  let fixed=[],obstacles=[];
  function occupy(state){
    occupied=state;
-   obstacles=fixed.concat(places.flatMap((p,i)=>p.big&&state[i]?[{x:p.x,y:p.y-1.3/zoom,rx:2.02/zoom,ry:1.85/zoom}]:[]))
+   obstacles=fixed.concat(places.flatMap((p,i)=>p.big&&state[i]?[{x:p.x,y:p.y-1.3*big/zoom,rx:2.02*big/zoom,ry:1.85*big/zoom}]:[]))
  }
  function select(n){
    n=Number.isSafeInteger(n)&&n>=0?n:0;
@@ -231,10 +236,10 @@ globalThis.TownPlan=(()=>{
      first.splice(7,0,...transform([[66.1,51]]))
    }
    fixed=props.filter(p=>p.kind!=='jetty').map(({kind,x,y,w})=>({
-     x,y:y-1.3/zoom,rx:Math.min(2.35,w*.38)/zoom,ry:(kind==='fountain'?2.05:Math.min(2.15,w*.38))/zoom
+     x,y:y-1.3*big/zoom,rx:Math.min(2.35,w*.38)*big/zoom,ry:(kind==='fountain'?2.05:Math.min(2.15,w*.38))*big/zoom
    }));
    occupy(occupied)
  }
  select(0);
- return {zoom,start,places,roads,walks,props,stops,bank,bridges,blocks:()=>obstacles,occupy,select,area,at,get page(){return page}}
+ return {zoom,paint,big,tiny,start,places,roads,walks,props,stops,bank,bridges,blocks:()=>obstacles,occupy,select,area,at,get page(){return page}}
 })();

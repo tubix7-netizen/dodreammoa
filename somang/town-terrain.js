@@ -2,13 +2,17 @@
 // Ground is painted once, with separate depth-sorted cottages and shade trees.
 globalThis.TownTerrain=(()=>{
  'use strict';
- // The canvas keeps its 3000 x 1500 pixels. Painting happens in a world
+ // The canvas has PW x PH pixels. Painting happens in a world
  // `zoom` times larger and is scaled down onto it, so the village spreads
  // out while hedges, fences and flowers keep the size they had beside Dream.
  // Places that frame the old spring (the square, the mosaic) grow with the
  // world, streets a little, so the stalls and the well stay on them.
- const Z=TownPlan.zoom||1,RW=Math.sqrt(Z)*.98,PW=3000,PH=1500;
- const W=PW*Z,H=PH*Z,X=30*Z,Y=15*Z,TAU=2*Math.PI,{bank,places,bridges,props,roads}=TownPlan;
+ // Z is the painted world, ZD the zoom the map is shown at (the camera):
+ // sizes on the map element divide by ZD. Props are drawn BIG times their
+ // old size on screen; their pictures get a little more resolution (ART),
+ // and so does the ground (PW x PH), so a close camera keeps them crisp.
+ const ZD=TownPlan.zoom||1,Z=TownPlan.paint||ZD,BIG=TownPlan.big||1,ART=1.4,ROOM=BIG*Z/ZD,RW=Math.sqrt(Z)*.98,PW=4096,PH=2048;
+ const W=3000*Z,H=1500*Z,X=30*Z,Y=15*Z,TAU=2*Math.PI,{bank,places,bridges,props,roads}=TownPlan;
  const many=n=>Math.round(n*Z*Z);
  const motifs=[
    ['#ea575e','#ffcd55','#3caac2','#fff6d2'],['#8595de','#f09b6d','#fce9bb','#d6648d'],
@@ -416,7 +420,7 @@ globalThis.TownTerrain=(()=>{
      groundPlant(pick(['oak','oak','pine','pine','blossom']),i,y,3.1+rand()*2.8)
    }
    function away(x,y,r){
-     if([...places,...props].some(q=>Math.hypot((x-q.x)*2,y-q.y)<(q.big===false?2.6:4.4)/Z+r))return false;
+     if([...places,...props].some(q=>Math.hypot((x-q.x)*2,y-q.y)<(q.big===false?2.6:4.4)*ROOM/Z+r))return false;
      if(Math.hypot((x-cx/X)*2,y-cy/Y)<14+r)return false;
      const {w,e}=bank(y);
      if(x>w[0]-.3&&x<w[1]+.3||x>e[0]-.3&&x<e[1]+.3)return false;
@@ -520,8 +524,8 @@ globalThis.TownTerrain=(()=>{
    figures.forEach(({kind,x,y,w,tree,gate,patch},i)=>{
      const crafts=JourneyCrafts.heights[kind]?JourneyCrafts:TownCrafts;
      const height=patch?.66:tree?1.42:crafts.heights[kind]/100||1;
-     const art=make(238,Math.ceil(229*height+9));
-     const c=art.getContext('2d');
+     const art=make(Math.round(238*ART),Math.ceil((229*height+9)*ART));
+     const c=art.getContext('2d');c.scale(ART,ART);
      if(tree){
        if(patch)JourneyLand.draw(c,starlit?6:theme,119,art.height-4,229,i+chapter*83,night);
        else TownGroves.draw(c,kind,119,art.height-4,229,stage,season,i);
@@ -529,7 +533,7 @@ globalThis.TownTerrain=(()=>{
      }else crafts.draw(c,kind,119,art.height-4,229,kind==='fountain'&&chapter?Math.max(2,stage):stage,night,awning);
      const prop=document.createElement('div');
      prop.className='streetProp '+kind+(tree&&!patch?' tree':'');
-     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w/Z+'%;z-index:'+Math.round(y*10-1)+';--sway:'+(-(i*.77)%4).toFixed(2)+'s';
+     prop.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w*BIG/ZD+'%;z-index:'+Math.round(y*10-1)+';--sway:'+(-(i*.77)%4).toFixed(2)+'s';
      prop.append(art);
      if(['cottage','cottage2','tower'].includes(kind)&&i%3!==0){
        const trail=document.createElement('i');trail.className='townPuff';trail.style.animationDelay=-i*.85+'s';prop.append(trail)
@@ -541,7 +545,7 @@ globalThis.TownTerrain=(()=>{
        sign.setAttribute('aria-label','광장 · '+letter.name+' 편지');
        prop.append(sign)
      }
-     root.append(prop);scene.push({art,x,y,w});camProps.push({el:prop,x,y,w:w/Z,h:w/Z*height*2})
+     root.append(prop);scene.push({art,x,y,w});camProps.push({el:prop,x,y,w:w*BIG/ZD,h:w*BIG/ZD*height*2})
    });
    const tag=document.createElement('button'),seal=document.createElement('img');
    tag.className=honored?'letterGate honored':'letterGate';tag.type='button';tag.dataset.act='townSpring';
@@ -549,7 +553,7 @@ globalThis.TownTerrain=(()=>{
    // Keep the whole letter sign just above the highest point of the roof.
    const roof=(JourneyCrafts.heights[icon]||TownCrafts.heights[icon])/100;
    if(starlit)pos.x=gate.x;
-   pos.y=Math.min(pos.y,gate.y-gate.w/Z*2*roof-.35/Z)-(honored?1.5/Z:0);
+   pos.y=Math.min(pos.y,gate.y-gate.w*BIG/ZD*2*roof-.35/ZD)-(honored?1.5/ZD:0);
    tag.dataset.x=pos.x;tag.dataset.y=pos.y;
    tag.style.left=pos.x+'%';tag.style.top=pos.y+'%';tag.style.zIndex=Math.round(gate.y*10);
    tag.style.setProperty('--trim',awning[2]);
@@ -563,14 +567,14 @@ globalThis.TownTerrain=(()=>{
      for(let i=0;i<7;i++)award.append(document.createElement('i'));
      tag.append(award)
    }
-   root.append(tag);camProps.push({el:tag,...pos,w:7/Z,h:5/Z})
+   root.append(tag);camProps.push({el:tag,...pos,w:7/ZD,h:5/ZD})
  }
  function preview(canvas){
    if(!ground||!canvas)return;
    const c=canvas.getContext('2d');if(!c)return;
    c.save();c.scale(canvas.width/W,canvas.height/H);c.drawImage(ground,0,0,W,H);
    for(const p of scene.slice().sort((a,b)=>a.y-b.y)){
-     const w=p.w*X/Z,h=w*p.art.height/p.art.width;
+     const w=p.w*BIG*X/ZD,h=w*p.art.height/p.art.width;
      c.drawImage(p.art,p.x*X-w/2,p.y*Y-h,w,h)
    }
    c.restore()

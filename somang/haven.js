@@ -14,7 +14,7 @@
 
  // Lot indices are persistent even after new paths open.
  const PLACES=TownPlan.places;
- document.getElementById('map')?.style.setProperty('--zoom',TownPlan.zoom);
+ {const m=document.getElementById('map');m?.style.setProperty('--zoom',TownPlan.zoom);m?.style.setProperty('--big',TownPlan.big||1);m?.style.setProperty('--tiny',TownPlan.tiny||1)}
  let townAtlas;
  let garden,market,fair,friends,scenery,moon,flight,post,plans,concert;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
