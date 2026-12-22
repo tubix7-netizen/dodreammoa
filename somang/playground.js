@@ -1,63 +1,101 @@
-// 놀이터: the stage every quick game shares. It owns the canvas, the clock,
-// the fingers, the sparks and the prizes; each game (play-snow.js,
-// play-guard.js, play-tower.js, play-fair.js) brings its rules as a plain model that can be
+// 놀이터: the stage every game of the playground shares. It owns the canvas, the
+// clock, the fingers, the sparks, the prizes and what the player has grown:
+// stars for three tasks in every stage, star candy to raise skills with, and
+// stickers of everyone met. play-hall.js is the way in (the plaza, the maps of
+// five lands, skills and stickers); each game (play-snow.js, play-guard.js,
+// play-tower.js, play-fair.js) brings its rules as a plain model that can be
 // played without a screen, plus the drawing of it.
-// Saved in S.play = {best:{snow,road,tower,fair}, stars:{snow:[..],..}, day, got:[], runs, chest}.
+// Saved in S.play = {best:{snow,road,tower,fair}, stars:{snow:[..],..}, marks:{snow:[bits],..},
+//   candy, skill:{snow:[0-5 x4],..}, book:[sticker], page:[kind], day, got:[], runs, chest}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair'];
+ const KINDS=['snow','road','tower','fair'],LAND=10,LANDS=5,LAST=LAND*LANDS;
  const GAMES={
-   snow:{name:'눈나라 모닥불',line:'장작을 모아 친구를 녹여요',pic:'fire',last:30},
-   road:{name:'성문을 지켜라',line:'오늘 운은 어떨까? 군사를 키워요',pic:'delight',last:40},
-   tower:{name:'용기 숫자탑',line:'나보다 작은 수부터!',pic:'landmark0',last:40},
-   fair:{name:'시끌벅적 장날',line:'손님에게 척척 건네요',pic:'shop0',last:30}
+   snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
+   road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
+   tower:{name:'용기 숫자탑',pic:'dream-smash',lands:['꽃밭 탑','바다 탑','사막 탑','구름 탑','용의 탑'],boss:['g-king','queen','sheriff','thunder','dragon'],last:LAST},
+   fair:{name:'시끌벅적 장날',pic:'dream-cook',lands:['빵 가게','주스 가게','꽃집','우체국','장난감 가게'],boss:['bear-cheer','elephant-cheer','rabbit-cheer','penguin-cheer','lion-cheer'],last:LAST}
+ };
+ const land=lv=>Math.min(LANDS-1,Math.floor((lv-1)/LAND)),boss=lv=>lv%LAND===0;
+ // Four skills for each game, raised with star candy.
+ const COST=[2,4,7,11,16];
+ const SKILLS={
+   snow:[['따뜻한 목도리','scarf','온기 +12%'],['씽씽 장화','boots','걸음 +5%'],['불씨 사랑','g-icon-fire','불씨 힘 +15%'],['든든한 가방','bag','장작 +1']],
+   road:[['튼튼한 성문','shield','성문 +2'],['활활 불꽃','g-icon-ball','불꽃 힘 +7%'],['행운의 상자','g-box-luck','좋은 운 +6%'],['용감한 군사','g-pal1','처음 군사 +1']],
+   tower:[['하트 주머니','heart','하트'],['시간 거울','mirror','되돌리기'],['지혜의 별','star','도움말'],['보물 냄새','chest1','재료 +6%']],
+   fair:[['느긋한 손님','clock','기다림 +6%'],['척척 기계','magnet','기계 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','soup','쟁반']]
+ };
+ // Everyone and everything there is to meet, a page for each game.
+ const BOOK={
+   snow:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','imp','puff','bat','snowman','yeti','bigman','seal','owl','golem','frost','soup','star'],
+   road:['g-foe0','g-foe1','g-foe2','g-foe3','g-foe4','g-shield','g-run','g-bomb','g-gold','g-giant','g-king','seal','golem','owl','dragon','g-bird'],
+   tower:['slime','ghost','cactus','crab','jelly','cloud','drake','g-king','queen','sheriff','thunder','dragon','chest1','sword','shield','crown'],
+   fair:['bread0-ok','bread1-ok','bread2-ok','cup01','cup12','cup20','flower0','flower1','flower2','parcel0','parcel1','parcel2','toy0-1','toy1-2','toy2-3','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer']
  };
  const STEP=12; // stars for each chest
  const dayKey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
  const whole=(n,max)=>Number.isSafeInteger(n)&&n>0?Math.min(max,n):0;
+ const bits=n=>(n&1)+(n>>1&1)+(n>>2&1);
 
  // ---------------------------------------------------------------- record
- // Tidied in place, so every caller holds the same object.
+ // Tidied in place, so every caller holds the same object. An older save knows
+ // only how many stars a stage gave: they become its first tasks, and the
+ // candy they would have paid is handed over once.
  function box(S,key=dayKey()){
    const b=S.play&&typeof S.play==='object'?S.play:S.play={};
-   const best={},stars={};
+   const best={},stars={},marks={},skill={},old=!b.marks;
    for(const k of KINDS){
-     stars[k]=(Array.isArray(b.stars?.[k])?b.stars[k]:[]).slice(0,GAMES[k].last).map(n=>whole(n,3));
-     best[k]=Math.min(whole(b.best?.[k],GAMES[k].last),stars[k].length)
+     const was=(Array.isArray(b.stars?.[k])?b.stars[k]:[]).slice(0,LAST).map(n=>whole(n,3));
+     marks[k]=old?was.map(n=>(1<<n)-1):(Array.isArray(b.marks[k])?b.marks[k]:[]).slice(0,LAST).map(n=>whole(n,7));
+     stars[k]=marks[k].map(bits);
+     best[k]=Math.min(whole(b.best?.[k],LAST),stars[k].length);
+     skill[k]=SKILLS[k].map((_,i)=>whole(b.skill?.[k]?.[i],COST.length))
    }
+   const all=KINDS.flatMap(k=>stars[k]).reduce((a,n)=>a+n,0);
    if(b.day!==key){b.day=key;b.got=[]}
-   return Object.assign(b,{best,stars,got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99)})
+   return Object.assign(b,{best,stars,marks,skill,candy:old?all:whole(b.candy,99999),
+     book:Array.isArray(b.book)?[...new Set(b.book)].filter(id=>KINDS.some(k=>BOOK[k].includes(id))):[],page:Array.isArray(b.page)?[...new Set(b.page)].filter(k=>KINDS.includes(k)):[],
+     got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99)})
  }
  const total=S=>{const b=box(S);return KINDS.reduce((n,k)=>n+b.stars[k].reduce((a,c)=>a+c,0),0)};
  const chests=S=>Math.max(0,Math.floor(total(S)/STEP)-box(S).chest);
- const next=(S,k)=>Math.min(GAMES[k].last,box(S).best[k]+1);
+ const next=(S,k)=>Math.min(LAST,box(S).best[k]+1);
  // What a win is worth. The market day is shop work and pays in coins; the
  // other three bring materials and a few coins. The first win of a stage pays
  // best, and the first win of the day in each game pays twice.
  function prize(S,k,level,stars,extra=0){
-   const b=box(S),fresh=level>b.best[k],daily=!b.got.includes(k);
-   extra=Math.min(extra,90+level*3);
+   const b=box(S),fresh=level>b.best[k],daily=!b.got.includes(k),lv=Math.min(level,30);
+   extra=Math.min(extra,90+lv*3);
    let coins=k==='fair'?(fresh||daily?extra:Math.ceil(extra*.5)):fresh?2+stars:1;
    if(daily)coins=k==='fair'?Math.round(coins*1.5):coins*2;
-   const res={};
-   if(k==='snow'){res.wood=(fresh?14:5)+Math.min(16,level);res.water=(fresh?10:4)+Math.min(12,level>>1)}
-   if(k==='road'){res.wheat=(fresh?14:5)+Math.min(16,level);res.flower=(fresh?10:4)+Math.min(12,level>>1)}
-   if(k==='tower'){res.stone=(fresh?14:5)+Math.min(16,level);res.fruit=(fresh?10:4)+Math.min(12,level>>1)}
+   const res={},more=k==='tower'?1+b.skill.tower[3]*.06:1,pay=(r,first,again,top)=>res[r]=Math.round(((fresh?first:again)+top)*(boss(level)&&fresh?1.6:1)*more);
+   if(k==='snow'){pay('wood',14,5,Math.min(16,level));pay('water',10,4,Math.min(12,level>>1))}
+   if(k==='road'){pay('wheat',14,5,Math.min(16,level));pay('flower',10,4,Math.min(12,level>>1))}
+   if(k==='tower'){pay('stone',14,5,Math.min(16,level));pay('fruit',10,4,Math.min(12,level>>1))}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&level%5===0}
  }
- function record(S,k,level,stars){
-   const b=box(S);
-   b.best[k]=Math.max(b.best[k],level);
-   b.stars[k][level-1]=Math.max(b.stars[k][level-1]||0,stars);
-   for(let i=0;i<b.stars[k].length;i++)b.stars[k][i]??=0;
+ // done: the tasks of the stage, as bits. Tasks done on different tries add up.
+ function record(S,k,level,done,met=[]){
+   const b=box(S),was=b.marks[k][level-1]||0,now=was|done|1,fresh=bits(now)-bits(was),first=level>b.best[k];
+   for(let i=0;i<level-1;i++)b.marks[k][i]??=0;
+   b.marks[k][level-1]=now;b.stars[k]=b.marks[k].map(bits);b.best[k]=Math.max(b.best[k],level);
+   const candy=fresh+(first&&boss(level)?3:0);b.candy+=candy;
    if(!b.got.includes(k))b.got.push(k);
+   return {was,now,candy,stickers:stickers(S,k,met)}
  }
- // A chest for every dozen stars: coins, and a tool ticket when there is room.
+ function stickers(S,k,met){const b=box(S),out=[...new Set(met)].filter(id=>BOOK[k].includes(id)&&!b.book.includes(id));b.book.push(...out);return out}
+ const skill=(S,k)=>box(S).skill[k].slice();
+ const price=(S,k,i)=>COST[box(S).skill[k][i]]??0;
+ function raise(S,k,i){const b=box(S),c=price(S,k,i);if(!c||b.candy<c)return false;b.candy-=c;b.skill[k][i]++;return true}
+ // A whole page of stickers is worth ten candies, once.
+ const pageDone=(S,k)=>BOOK[k].every(id=>box(S).book.includes(id));
+ function pagePrize(S,k){const b=box(S);if(b.page.includes(k)||!pageDone(S,k))return 0;b.page.push(k);b.candy+=10;return 10}
+ // A chest for every dozen stars: coins, candy, and a tool ticket when there is room.
  function openChest(S){
    if(!chests(S)||!S.market)return null;
-   const b=box(S);b.chest++;
+   const b=box(S);b.chest++;b.candy+=3;
    const coins=30+Math.min(40,b.chest*5);S.market.coins+=coins;
-   return {coins,ticket:HavenToolbox.ticket(S)}
+   return {coins,candy:3,ticket:HavenToolbox.ticket(S)}
  }
  // Seeded numbers: the same stage is always laid out the same way.
  function dice(seed){
@@ -104,42 +142,10 @@ globalThis.HavenPlay=(()=>{
    c.save();c.translate(x,y);if(flip)c.scale(-1,1);
    c.drawImage(im,f*cell,row*cell,cell,cell,-h/2,-h*.928,h,h);c.restore()
  }
- // The eight neighbours: rabbit, bear, chick, cat, panda, dog, fox, koala.
- function friend(c,k,x,y,h,{flip=false,step=0,alpha=1}={}){
-   const im=picture(k<4?'art/pals.webp':'art/guests.webp');if(!im)return;
-   const cell=im.naturalWidth/8;
-   c.save();c.globalAlpha*=alpha;c.translate(x,y);if(flip)c.scale(-1,1);
-   c.drawImage(im,(Math.floor(step)%8)*cell,(k%4)*cell,cell,cell,-h/2,-h*.95,h,h);c.restore()
- }
  const pic=(c,name,x,y,h,alpha=1)=>{
    const im=picture('art/'+name+(/^(coin|apple|flower|gift|plank|twig|smile|ice)$/.test(name)?'.svg':'.webp'));if(!im)return;
    const w=h*im.naturalWidth/im.naturalHeight;c.save();c.globalAlpha*=alpha;c.drawImage(im,x-w/2,y-h/2,w,h);c.restore()
  };
-
- // Five grumps, one body plan: a puffy cloud, a burr, a stone, a mushroom, a sock of night.
- function grump(c,x,y,k,s,mood,beat=0){
-   const COL=[['#a9b6d8','#7484b4'],['#a7d07a','#6b9c45'],['#c5b8a6','#8f7f6c'],['#ff9d8a','#d85a5a'],['#b79be8','#7a5cc0'],['#7f6bb8','#43307c']][k],bob=Math.sin(beat)*2.4;
-   c.save();c.translate(x,y+bob*.5);c.scale(s*(1+bob*.006),s*(1-bob*.008));
-   const g=c.createRadialGradient(-9,-38,4,0,-24,36);g.addColorStop(0,'#ffffffcc');g.addColorStop(.25,COL[0]);g.addColorStop(1,COL[1]);c.fillStyle=g;c.strokeStyle='#4a3560';c.lineWidth=2.4;c.lineJoin='round';
-   c.beginPath();
-   if(k===0||k===5){for(const [a,b,r] of[[-17,-14,14],[17,-14,14],[-10,-32,15],[11,-31,14],[0,-18,20]]){c.moveTo(a+r,b);c.arc(a,b,r,0,TAU)}c.fill()}
-   else if(k===1){for(let i=0;i<24;i++){const a=i/24*TAU,r=i%2?22:30;c.lineTo(Math.cos(a)*r,-25+Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}
-   else if(k===2){c.moveTo(-26,0);c.lineTo(-29,-24);c.lineTo(-15,-46);c.lineTo(12,-49);c.lineTo(28,-28);c.lineTo(25,0);c.closePath();c.fill();c.stroke()}
-   else if(k===3){c.fillStyle='#fff1dc';round(c,-15,-26,30,27,11);c.fill();c.stroke();c.fillStyle=g;c.beginPath();c.moveTo(-32,-23);c.quadraticCurveTo(-28,-56,0,-56);c.quadraticCurveTo(28,-56,32,-23);c.quadraticCurveTo(0,-14,-32,-23);c.fill();c.stroke();c.fillStyle='#fff';for(const [a,b,r] of[[-14,-39,5],[8,-46,6],[20,-31,4]]){c.beginPath();c.arc(a,b,r,0,TAU);c.fill()}}
-   else{c.moveTo(-23,0);c.quadraticCurveTo(-29,-50,0,-50);c.quadraticCurveTo(29,-50,23,0);for(let i=0;i<3;i++)c.quadraticCurveTo(23-i*15.3-7.6,i%2?5:-9,23-(i+1)*15.3,0);c.closePath();c.fill();c.stroke()}
-   const ey=k===3?-13:-25,q=k===3?.72:1;c.fillStyle='#2f2148';
-   if(mood){c.strokeStyle='#2f2148';c.lineWidth=2.8;c.lineCap='round';for(const s of[-1,1]){c.beginPath();c.arc(s*8*q,ey+1,3.4,Math.PI*1.1,Math.PI*1.9);c.stroke()}c.fillStyle='#ff6f8f';c.beginPath();c.arc(0,ey+6,5*q,0,Math.PI);c.fill();c.fillStyle='#ff8fa899'}
-   else{for(const s of[-1,1]){c.fillStyle='#fff';c.beginPath();c.arc(s*8*q,ey,5*q,0,TAU);c.fill();c.fillStyle='#2f2148';c.beginPath();c.arc(s*7*q,ey+.6,2.8*q,0,TAU);c.fill()}c.strokeStyle='#2f2148';c.lineWidth=3;c.lineCap='round';for(const s of[-1,1]){c.beginPath();c.moveTo(s*14*q,ey-8);c.lineTo(s*4*q,ey-4);c.stroke()}c.lineWidth=2.4;c.beginPath();c.arc(0,ey+12*q,4*q,Math.PI*1.15,Math.PI*1.85);c.stroke();c.fillStyle='#ff8fa866'}
-   for(const s of[-1,1]){c.beginPath();c.ellipse(s*15*q,ey+6,3.6,2.4,0,0,TAU);c.fill()}
-   if(k===5){c.fillStyle='#ffd23c';c.strokeStyle='#c98214';c.lineWidth=1.8;c.beginPath();c.moveTo(-14,-43);c.lineTo(-17,-60);c.lineTo(-7,-52);c.lineTo(0,-64);c.lineTo(7,-52);c.lineTo(17,-60);c.lineTo(14,-43);c.closePath();c.fill();c.stroke()}
-   c.restore()
- }
- function tag(c,x,y,s,kind,size=25){
-   c.font='700 '+size+'px '+FONT;const w=Math.max(42,c.measureText(s).width+20);
-   const col={foe:['#ff7d94','#d63c5e'],boss:['#9b6fe0','#5c34a8'],add:['#8fdc62','#4aa52b'],mul:['#ffcf3f','#f09a1a'],sub:['#a893c4','#6f5792'],me:['#5bb8ff','#2c7fd6']}[kind];
-   const g=c.createLinearGradient(0,y-size*.7,0,y+size*.7);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);
-   round(c,x-w/2,y-size*.72,w,size*1.44,size*.72);c.fillStyle='#fff';c.save();c.shadowColor='#0004';c.shadowBlur=5;c.shadowOffsetY=2;c.fill();c.restore();round(c,x-w/2+3,y-size*.72+3,w-6,size*1.44-6,size*.62);c.fillStyle=g;c.fill();text(c,s,x,y+1,size,'#fff',col[1],.16)
- }
 
  // Sparks, hearts, snow puffs and floating words, all in the game's own space.
  function sparks(limit=220){
@@ -155,6 +161,7 @@ globalThis.HavenPlay=(()=>{
        }
      },
      say(x,y,s,size=24,color='#fff',edge='#7a3b12'){this.add({x,y,vy:-52,life:1.05,kind:'word',s,r:size,color,edge})},
+     ring(x,y,r,color='#fff',life=.55){this.add({x,y,kind:'ring',r,color,life})},
      tick(dt){for(const p of list){p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.turn+=p.spin*dt}list=list.filter(p=>p.age<p.life)},
      draw(c){
        for(const p of list){
@@ -165,52 +172,134 @@ globalThis.HavenPlay=(()=>{
          else if(p.kind==='ring'){c.strokeStyle=p.color;c.lineWidth=p.r*.16*(1-k);c.beginPath();c.arc(p.x,p.y,p.r*(.25+k*1.1),0,TAU);c.stroke()}
          else if(p.kind==='paper'){c.save();c.translate(p.x,p.y);c.rotate(p.turn);c.scale(1,Math.cos(p.turn*2.3));c.fillStyle=p.color;c.fillRect(-p.r*.7,-p.r*.45,p.r*1.4,p.r*.9);c.restore()}
          else if(p.kind==='pic')pic(c,p.s,p.x,p.y,p.r*2);
+         else if(p.kind==='toy')toy(c,p.s,p.f||0,p.x,p.y,p.r*2,{rot:p.turn,sx:1-k*.3,sy:1-k*.3});
+         else if(p.kind==='light')lit(c,()=>light(c,p.x,p.y,p.r*(1-k*.6),p.color,1));
          else{c.fillStyle=p.color;c.beginPath();c.arc(p.x,p.y,p.r*(1-k*.6),0,TAU);c.fill()}
        }
        c.globalAlpha=1
      }
    }
  }
- const pen=Object.freeze({TAU,FONT,text,round,shade,glow,star,heart,dream,friend,pic,picture,grump,tag});
+ // ---------------------------------------------------------------- toys
+ // Strips of photographed toys (play-art.js). (x,y) is where it stands, size
+ // the side of its uncut photo, so friends of one size stay of one size.
+ const ART=globalThis.HavenArt||{sheets:{},at:{}},VER='?v=toy1';
+ const sheetOf=n=>picture('art/'+n+'.webp'+(n.startsWith('pl-')?VER:''));
+ const strips=new Map();
+ // A copy of a strip washed with a colour: a white flash, blue frost.
+ function washed(name,color){
+   const key=name+color;if(strips.has(key))return strips.get(key);
+   const a=ART.at[name],im=sheetOf(a[0]);if(!im)return null;
+   const p=a[9]||a[3]+2,cv=document.createElement('canvas');cv.width=p*a[5];cv.height=a[4];const x=cv.getContext('2d');
+   x.drawImage(im,a[1],a[2],cv.width,a[4],0,0,cv.width,a[4]);x.globalCompositeOperation='source-atop';x.fillStyle=color;x.fillRect(0,0,cv.width,cv.height);
+   if(strips.size>60)strips.delete(strips.keys().next().value);strips.set(key,cv);return cv
+ }
+ function toy(c,name,f,x,y,size,{flip=false,alpha=1,rot=0,sx=1,sy=1,wash='',up=0}={}){
+   const a=ART.at[name];if(!a)return false;
+   const im=wash?washed(name,wash):sheetOf(a[0]);if(!im)return false;
+   const k=size/a[8],n=a[5],p=a[9]||a[3]+2,i=((Math.floor(f)%n)+n)%n;
+   c.save();if(alpha<1)c.globalAlpha*=Math.max(0,alpha);c.translate(x,y);if(rot)c.rotate(rot);c.scale(flip?-sx:sx,sy);
+   c.drawImage(im,wash?i*p:a[1]+i*p,wash?0:a[2],a[3],a[4],-a[6]*k,-(a[7]+up)*k,a[3]*k,a[4]*k);c.restore();return true
+ }
+ const frames=name=>ART.at[name]?.[5]||1;
+ // Dream on the new sheets: the way he goes picks the row.
+ function hero(c,x,y,size,{dx=0,dy=1,t=0,act='',...o}={}){
+   if(act)return toy(c,'dream-'+act,t*frames('dream-'+act),x,y,size,{flip:dx<-.01,...o});
+   const s=Math.atan2(dy,Math.abs(dx)),row=s>1.18?'s':s>.4?'se':s>-.4?'e':s>-1.18?'ne':'n';
+   return toy(c,'dream-'+row,t*8,x,y,size,{flip:dx<-.01&&row!=='s'&&row!=='n',...o})
+ }
+ // Light: soft round glows that add up. Call inside lit(c,()=>{...}).
+ const lights=new Map();
+ function lamp(color){
+   if(!lights.has(color)){const q=document.createElement('canvas');q.width=q.height=96;const x=q.getContext('2d'),g=x.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,'rgba('+color+',1)');g.addColorStop(.25,'rgba('+color+',.55)');g.addColorStop(.6,'rgba('+color+',.14)');g.addColorStop(1,'rgba('+color+',0)');x.fillStyle=g;x.fillRect(0,0,96,96);lights.set(color,q)}
+   return lights.get(color)
+ }
+ function light(c,x,y,r,color='255,190,80',a=1,ry=r){if(r<=0||a<=0)return;const w=c.globalAlpha;c.globalAlpha=w*Math.min(1,a);c.drawImage(lamp(color),x-r,y-ry,r*2,ry*2);c.globalAlpha=w}
+ function lit(c,f){const w=c.globalCompositeOperation;c.globalCompositeOperation='lighter';f();c.globalCompositeOperation=w}
+ // A living toy flame: soft tongues inside one another, and the light they give.
+ function tongue(c,x,y,w,h,t,k){
+   const s=Math.sin(t*7+k)*w*.26,q=Math.sin(t*11+k*2)*w*.12;
+   c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x-w*1.12,y,x-w*1.02+q,y-h*.42,x-w*.34+s*.5,y-h*.62);c.quadraticCurveTo(x+s*.6-w*.06,y-h*.80,x+s,y-h);
+   c.quadraticCurveTo(x+w*.34+s*.6,y-h*.80,x+w*.42+s*.4,y-h*.60);c.bezierCurveTo(x+w*1.06+q,y-h*.40,x+w*1.10,y,x,y);c.closePath()
+ }
+ function fire(c,x,y,r,t,k=1){
+   lit(c,()=>light(c,x,y-r*.7,r*3.1,'255,140,40',.42*k,r*2.7));
+   const h=r*2.5*(1+Math.sin(t*9)*.05);
+   for(const [dx,w,q,f,col] of[[-.52,.50,.62,1,'#ff6a2e'],[.54,.48,.56,3,'#ff6a2e'],[0,.98,1,0,'#ff5a26'],[0,.76,.80,1.3,'#ff9a2a'],[.02,.52,.57,2.2,'#ffd23c'],[0,.27,.33,3.1,'#fff6c8']]){tongue(c,x+dx*r,y,w*r,h*q,t,f);c.fillStyle=col;c.fill()}
+   for(let i=0;i<3;i++){const p=(t*.9+i/3)%1,z=r*.13*(1-p);if(z>.4){c.fillStyle=p<.5?'#ffd23c':'#ff8f3a';c.beginPath();c.arc(x+Math.sin(t*4+i*2)*r*.5,y-h*(.7+p*.7),z,0,TAU);c.fill()}}
+   lit(c,()=>light(c,x,y-r*.7,r*.9,'255,220,120',.35*k))
+ }
+ const ease=(a,b,k)=>a+(b-a)*k,pop=k=>k>=1?1:1+Math.sin(k*Math.PI)*.32*(1-k)-(1-k)**3;
+ // The same toys on the page: a cut-out that may run through its frames.
+ function chip(name,em=3,{run=0,frame=0,cls=''}={}){
+   const a=ART.at[name];if(!a)return '';
+   const k=em/Math.max(a[3],a[4]),[W,H]=ART.sheets[a[0]],p=(a[9]||a[3]+2)*k,q=n=>+n.toFixed(3)+'em';
+   return '<i class="toy '+cls+(run?' run':'')+'" style="width:'+q(a[3]*k)+';height:'+q(a[4]*k)+';background-image:url(art/'+a[0]+'.webp'+(a[0].startsWith('pl-')?VER:'')+');background-size:'+q(W*k)+' '+q(H*k)+';background-position:'+q(-a[1]*k-frame*p)+' '+q(-a[2]*k)+(run?';--to:'+q(-a[1]*k-a[5]*p)+';animation-duration:'+run+'s;animation-timing-function:steps('+a[5]+')':'')+'"></i>'
+ }
+ const need=list=>list.filter(n=>!sheetOf(n));
+ const pen=Object.freeze({TAU,FONT,text,round,shade,glow,star,heart,dream,pic,picture,toy,hero,frames,at:n=>ART.at[n],light,lit,fire,ease,pop,chip});
 
  // ---------------------------------------------------------------- stage
  function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
    const $=id=>document.getElementById(id);
-   const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),c=view.getContext('2d');
+   const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),c=view.getContext('2d');
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair};
-   let game=null,kind='',level=1,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=2,pace=[0,0,0];
-   const open=()=>!root.hidden;
+   let game=null,kind='',level=1,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=2,pace=[0,0,0],waiting=null,choice=null,slow=0;
+   const open=()=>!root.hidden,games=()=>KINDS.filter(k=>k!=='fair'||shops().length);
    function fit(){
      const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(fine,devicePixelRatio||1);
      view.width=Math.round(w*dpr);view.height=Math.round(h*dpr)
    }
+   const warm=list=>need(list);
+   const hall=PlayHall.create({S,P:globalThis.HavenPlay,el:hallBox,ui,img,sound:(n,k)=>sound(n,k),start,leave,save,celebrate,games,open,calm,warm,
+     goals:(k,lv)=>make[k]().goals(lv),openChest(){const got=openChest(S);if(got){save();render()}return got}});
    const host={
      pen,calm,sound:(n,k)=>sound(n,k),
      shake:n=>{if(!calm())shake=Math.max(shake,n)},flash:n=>{if(!calm())flash=Math.max(flash,n)},
      // A held breath on a big moment: the clock almost stops.
      hold:s=>{if(!calm())hold=Math.max(hold,s)},
-     get stick(){return stick},sparks
+     slow:s=>{if(!calm())slow=Math.max(slow,s)},
+     get stick(){return stick},sparks,get busy(){return !!choice},
+     // Three gifts, one hand: the game waits while the player chooses.
+     pick(list,done,title='하나 골라요'){
+       if(choice)return;choice={list,done};finger=null;stick={x:0,y:0};game?.cancel?.();sound('gift');
+       pickBox.innerHTML='<div class="ppRow"><h3>'+title+'</h3>'+list.map((q,i)=>'<button class="ppCard'+(q.rare?' rare':'')+'" data-play="pick" data-i="'+i+'" style="--i:'+i+'"><span>'+chip(q.pic,4.2)+'</span><b>'+q.name+'</b><small>'+q.line+'</small></button>').join('')+'</div>';
+       pickBox.hidden=false;setTimeout(()=>pickBox.querySelector('button')?.focus({preventScroll:true}),350)
+     }
    };
+   function choose(i){const q=choice;if(!q)return;choice=null;pickBox.hidden=true;pickBox.innerHTML='';sound('power');last=performance.now();q.done(i)}
    function readKeys(){
      const x=(keys.has('arrowright')||keys.has('d'))-(keys.has('arrowleft')||keys.has('a')),y=(keys.has('arrowdown')||keys.has('s'))-(keys.has('arrowup')||keys.has('w'));
      const n=Math.hypot(x,y)||1;stick={x:x/n,y:y/n}
    }
+   // While the toys are fetched Dream runs across the screen.
+   function loading(dt){
+     waiting.t+=dt;const left=need(waiting.list),k=1-left.length/Math.max(1,waiting.list.length);waiting.k+=(k-waiting.k)*Math.min(1,dt*6);
+     const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7ccbff');g.addColorStop(1,'#fff1cf');c.fillStyle=g;c.fillRect(0,0,w,h);
+     const W=Math.min(280,w*.7),x=w/2-W/2,y=h*.56;round(c,x,y,W,18,9);c.fillStyle='#fff';c.fill();round(c,x+3,y+3,Math.max(12,(W-6)*waiting.k),12,6);c.fillStyle='#ff9a3e';c.fill();
+     hero(c,x+W*waiting.k,y-3,104,{dx:1,dy:.2,t:waiting.t*1.6});
+     if(!left.length&&waiting.t>.25||waiting.t>12)waiting=null
+   }
    function frame(t){
      raf=requestAnimationFrame(frame);
      let dt=Math.min(.05,(t-last)/1000||0);last=t;
-     if(!game||document.hidden||$('sheet').open)return;
-     if(hold>0){hold-=dt;dt*=.12}
+     if(document.hidden||$('sheet').open)return;
+     c.setTransform(dpr,0,0,dpr,0,0);
+     if(!game){if(hall.mode){hall.tick(dt,w,h);hall.draw(c)}return}
+     if(waiting)return loading(dt);
+     const real=dt;
+     if(hold>0){hold-=dt;dt*=.12}else if(slow>0){slow-=dt;dt*=.4}
      // A phone that cannot keep up gets a slightly coarser picture, never a slower game.
-     if(pace&&dt<.05){
-       pace[0]+=dt;if(++pace[1]>=60){
+     if(pace&&real<.05){
+       pace[0]+=real;if(++pace[1]>=60){
          const now=pace[0]/pace[1],was=pace[2];pace=[0,0,now];
          // It did not help: the phone holds its own pace (saving power), so be sharp again.
          if(was&&fine<2&&now>was*.9){if(now>.024){fine=2;fit()}pace=null}
          else if(now>.024&&dpr>1){fine=Math.max(1,dpr-.35);fit()}else pace[2]=0
        }
      }
-     game.tick(dt,stick,w,h);
-     shake=Math.max(0,shake-dt*26);flash=Math.max(0,flash-dt*2.4);
+     if(!choice)game.tick(dt,stick,w,h);
+     shake=Math.max(0,shake-real*26);flash=Math.max(0,flash-real*2.4);
      c.setTransform(dpr,0,0,dpr,0,0);
      c.save();if(shake>.2)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
      game.draw(c,w,h);c.restore();
@@ -226,7 +315,7 @@ globalThis.HavenPlay=(()=>{
    }
    const at=e=>{const r=view.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
    view.addEventListener('pointerdown',e=>{
-     if(!game||ended||finger)return;e.preventDefault();
+     if(!game||ended||finger||choice||waiting)return;e.preventDefault();
      const [x,y]=at(e);finger={id:e.pointerId,x0:x,y0:y,x,y};
      try{view.setPointerCapture(e.pointerId)}catch{}
      game.down?.(x,y,w,h)
@@ -249,8 +338,8 @@ globalThis.HavenPlay=(()=>{
    addEventListener('keydown',e=>{
      if(!open()||$('sheet').open)return;
      const k=e.key.toLowerCase();
-     if(k==='escape'){e.preventDefault();return leave()}
-     if(!/^(arrow(up|down|left|right)|[wasd])$/.test(k))return;
+     if(k==='escape'){e.preventDefault();return back()}
+     if(!game||!/^(arrow(up|down|left|right)|[wasd])$/.test(k)||choice)return;
      e.preventDefault();keys.add(k);readKeys()
    });
    addEventListener('keyup',e=>{if(keys.delete(e.key.toLowerCase()))readKeys()});
@@ -258,27 +347,37 @@ globalThis.HavenPlay=(()=>{
    if(globalThis.ResizeObserver)new ResizeObserver(()=>{if(open())fit()}).observe(root);
    root.addEventListener('click',e=>{
      const b=e.target.closest('[data-play]');if(!b)return;
-     sound('tap');const a=b.dataset.play;
-     if(a==='quit')leave();
+     const a=b.dataset.play;if(a!=='pick')sound('tap');
+     if(!game&&hall.press(a,b))return;
+     if(a==='quit')back();
+     else if(a==='pick')choose(+b.dataset.i);
      else if(a==='again')start(kind,level);
-     else if(a==='next')start(kind,Math.min(GAMES[kind].last,level+1));
-     else if(a==='hub'){leave();hub()}
+     else if(a==='next')start(kind,Math.min(LAST,level+1));
+     else if(a==='hub')toMap(b.dataset.from);
      else game?.press?.(a,b)
    });
-
+   // One step back: from a game to its map, from the map to the plaza, home.
+   function back(){if(game)toMap();else if(!hall.back())leave()}
+   function show(){
+     closeSheet();$('toast').classList.remove('show');
+     $('village').hidden=true;root.hidden=false;over.hidden=true;over.innerHTML='';pickBox.hidden=true;pickBox.innerHTML='';choice=null;waiting=null;
+     ended=0;hold=slow=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';
+     fit();Sounds.scene('puzzle');cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
+   }
+   function toMap(from=0){const k=kind||'snow';game=null;show();root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&land(next(S,k))===land(+from)?+from:0;hall.map(k,undefined,at)}
+   function hub(note=''){game=null;show();root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
    function start(k,lv=next(S,k)){
      if(!GAMES[k])return;
-     closeSheet();$('toast').classList.remove('show');
-     kind=k;level=Math.max(1,Math.min(next(S,k),lv));ended=0;hold=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';
-     $('village').hidden=true;root.hidden=false;root.dataset.game=k;over.hidden=true;over.innerHTML='';
-     hud.querySelector('.plName').innerHTML='<b>'+GAMES[k].name+'</b><small>'+level+'단계</small>';
+     kind=k;level=Math.max(1,Math.min(next(S,k),lv));show();
+     hall.hide();hallBox.hidden=true;root.dataset.game=k;
+     hud.querySelector('.plName').innerHTML='<b>'+GAMES[k].lands[land(level)]+'</b><small>'+(boss(level)?'대장':level)+'</small>';
      hud.querySelector('.plInfo').innerHTML='';
-     fit();Sounds.scene('puzzle');
-     game=make[k]().create({...host,level,first:!box(S).best[k],shops:shops(),up:upgrade});
-     cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
+     const M=make[k]();
+     game=M.create({...host,level,land:land(level),boss:boss(level),king:GAMES[k].boss[land(level)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade});
+     const list=M.sheets?.(level)||[];if(need(list).length)waiting={list,t:0,k:0}
    }
    function leave(){
-     cancelAnimationFrame(raf);game=null;root.hidden=true;over.hidden=true;$('village').hidden=false;
+     cancelAnimationFrame(raf);game=null;hall.hide();root.hidden=true;over.hidden=true;pickBox.hidden=true;choice=null;$('village').hidden=false;
      Sounds.scene('town',0);render()
    }
    function finish(end){
@@ -286,47 +385,32 @@ globalThis.HavenPlay=(()=>{
        if(!game||!open())return;
        const won=end.won;let body='';
        if(won){
-         const win=prize(S,kind,level,end.stars,end.coins||0);
-         record(S,kind,level,end.stars);
+         const done=(end.marks||[1,0,0]).reduce((a,v,i)=>a|(v?1<<i:0),0)|1,win=prize(S,kind,level,bits(done),end.coins||0),got=record(S,kind,level,done,end.met);
          S.market.coins+=win.coins;
          for(const [r,n] of Object.entries(win.res))S.res[r]=(S.res[r]||0)+n;
          if(win.ticket)award(1,GAMES[kind].name+' '+level+'단계');
          count('play');save();
-         sound(end.stars===3?'win':'finish');celebrate(innerWidth/2,innerHeight*.32,160);
-         body='<div class="plStars">'+[0,1,2].map(i=>'<span class="'+(i<end.stars?'on':'')+'" style="--i:'+i+'">★</span>').join('')+'</div>'+
-           '<h2>'+(end.title||'해냈어요!')+'</h2>'+(end.line?'<p>'+end.line+'</p>':'')+
-           '<div class="plPrize"><span>'+img('coin')+'<b>+'+win.coins+'</b></span>'+Object.entries(win.res).map(([r,n])=>'<span>'+img(resGem(r))+'<b>+'+n+'</b></span>').join('')+(win.ticket?'<span>'+ui('ticket')+'<b>+1</b></span>':'')+'</div>'+
+         sound(bits(done)===3?'win':'finish');celebrate(innerWidth/2,innerHeight*.32,160);
+         const tasks=make[kind]().goals(level);
+         body='<div class="plStars">'+tasks.map((g,i)=>'<span class="'+(got.now>>i&1?'on':'')+(done>>i&1&&!(got.was>>i&1)?' new':'')+'" style="--i:'+i+'">'+chip('star',i===1?4.4:3.6)+'</span>').join('')+'</div>'+
+           '<h2>'+(end.title||'해냈어요!')+'</h2>'+
+           '<ul class="plTasks">'+tasks.map((g,i)=>'<li class="'+(done>>i&1?'on':'')+'" style="--i:'+i+'">'+chip(g.pic,1.7)+'<span>'+g.t+'</span><i></i></li>').join('')+'</ul>'+
+           '<div class="plPrize"><span>'+img('coin')+'<b>+'+win.coins+'</b></span>'+(got.candy?'<span>'+chip('candy',1.6)+'<b>+'+got.candy+'</b></span>':'')+Object.entries(win.res).map(([r,n])=>'<span>'+img(resGem(r))+'<b>+'+n+'</b></span>').join('')+(win.ticket?'<span>'+ui('ticket')+'<b>+1</b></span>':'')+'</div>'+
+           (got.stickers.length?'<div class="plNew">'+got.stickers.slice(0,6).map((id,i)=>'<i style="--i:'+i+'">'+chip(id,2.9,{frame:/cheer/.test(id)?3:0})+'</i>').join('')+'<em>새 스티커!</em></div>':'')+
            (win.daily?'<em class="plDaily">오늘의 첫 승 보너스!</em>':'')+
-           '<div class="plNav">'+(level<GAMES[kind].last?'<button class="big green" data-play="next">다음 단계 ›</button>':'')+'<button class="big amber" data-play="again">한 번 더</button><button class="mini" data-play="hub">놀이터</button></div>'
+           '<div class="plNav">'+(level<LAST?'<button class="big green" data-play="next">다음 ›</button>':'')+'<button class="big amber" data-play="again">한 번 더</button><button class="mini" data-play="hub" data-from="'+level+'">지도</button></div>'
        }else{
-         sound('lose');
-         body='<div class="plSad">'+img(end.pic||'worried')+'</div><h2>'+(end.title||'아까워요!')+'</h2>'+(end.line?'<p>'+end.line+'</p>':'')+
-           '<div class="plNav"><button class="big green" data-play="again">다시 하기</button><button class="mini" data-play="hub">놀이터</button></div>'
+         sound('lose');if(end.met&&stickers(S,kind,end.met).length)save();
+         body='<div class="plSad">'+(chip(end.pic||'dream-dizzy',7,{run:.9})||img('worried'))+'</div><h2>'+(end.title||'아까워요!')+'</h2>'+(end.line?'<p>'+end.line+'</p>':'')+
+           '<div class="plNav"><button class="big green" data-play="again">다시 하기</button><button class="mini" data-play="hub">지도</button></div>'
        }
        over.innerHTML='<div class="plCard'+(won?' won':'')+'">'+body+'</div>';over.hidden=false;
        over.querySelector('.big')?.focus({preventScroll:true})
      },end.wait??700)
    }
-
-   // The hall: one big ticket per game, stars, and the chest they fill.
-   function hub(note=''){
-     // The toys of the gate game are fetched while the player looks around here.
-     globalThis.PlayGuard?.warm?.();
-     const b=box(S),sum=total(S),wait=chests(S),part=wait?STEP:sum%STEP;
-     const cards=KINDS.filter(k=>k!=='fair'||shops().length).map(k=>{
-       const g=GAMES[k],lv=next(S,k),got=b.stars[k].reduce((a,n)=>a+n,0);
-       return '<button class="plGame '+k+'" data-act="playGo" data-key="'+k+'">'+img(g.pic)+'<span><b>'+g.name+'</b><small>'+g.line+'</small><u>'+lv+'단계 · ★ '+got+'</u></span>'+(b.got.includes(k)?'':'<em>×'+(k==='fair'?'1.5':'2')+'</em>')+'</button>'
-     }).join('');
-     sheet('<section class="playHall"><h2 id="sheetTitle">놀이터</h2>'+(note?'<div class="mkNote" role="status">'+note+'</div>':'')+cards+
-       '<div class="plChest'+(wait?' ready':'')+'">'+ui('gift')+'<i><u style="width:'+100*part/STEP+'%"></u></i>'+(wait?'<button class="mini green" data-act="playChest">열기</button>':'<b>★ '+part+' / '+STEP+'</b>')+'</div></section>')
-   }
-   function chest(){
-     const got=openChest(S);if(!got)return;
-     save();sound('gift');celebrate(innerWidth/2,innerHeight*.5,170);render();
-     hub('금화 +'+got.coins+(got.ticket?' · 도구 뽑기권 +1':'')+'!')
-   }
-   return {hub,start,leave,chest,open,waiting:()=>chests(S),fresh:()=>KINDS.some(k=>(k!=='fair'||shops().length)&&!box(S).got.includes(k)),
-     get game(){return game},get level(){return level}}
+   function chest(){const got=openChest(S);if(!got)return;save();sound('gift');celebrate(innerWidth/2,innerHeight*.5,170);render();hub(img('coin')+' +'+got.coins)}
+   return {hub,start,leave,chest,open,map:k=>{kind=k;toMap()},waiting:()=>chests(S),fresh:()=>games().some(k=>!box(S).got.includes(k)),pick:choose,
+     get game(){return game},get level(){return level},get hall(){return hall}}
  }
- return Object.freeze({KINDS,GAMES,STEP,box,total,chests,next,prize,record,openChest,dice,pen,sparks,create})
+ return Object.freeze({KINDS,GAMES,LAND,LANDS,LAST,STEP,COST,SKILLS,BOOK,land,boss,box,total,chests,next,prize,record,stick:stickers,skill,price,raise,pageDone,pagePrize,openChest,dice,pen,sparks,create})
 })();
