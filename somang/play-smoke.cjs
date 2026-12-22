@@ -33,29 +33,33 @@ assert(nights[9]>nights[0]);
 // Standing still is not a way to win.
 {const m=Snow.model(8,P.dice(781));for(let t=0;t<400&&!m.done;t+=1/30){m.step(1/30,{x:0,y:0});m.events.length=0}assert(m.done&&!m.done.won,'an unfed fire goes out')}
 
-// 성문을 지켜라: a sensible captain holds the gate on every stage and the fire
-// grows on the way; standing still, or walking past the +1s, does not hold it.
+// 성문을 지켜라: quick and slow hands hold the gate on every stage and the
+// fire grows on the way; standing still does not hold it.
 function guard(level,steer,pace=.3,dt=1/30){
-  const m=Guard.model(level);let to=0,think=0;const seen={one:0,evolve:0,crowd:0,door:0};
+  const m=Guard.model(level);let to=0,think=0;const seen={one:0,evolve:0,crowd:0,door:0,box:0,arch:0,hoop:0};
   while(!m.done&&m.t<120){
     if((think-=dt)<=0){think=pace;to=steer(m)}
     m.step(dt,to);assert(Number.isSafeInteger(m.n)&&m.n>=1&&Math.abs(m.x)<=1&&m.gate>=0&&m.gate<=Guard.GATE,'guard '+level);
-    seen.crowd=Math.max(seen.crowd,m.foes.length);
-    for(const e of m.events){if(e.k==='one')seen.one++;if(e.k==='evolve')assert.equal(e.tier,++seen.evolve,'the fire grows one step at a time');if(e.k==='gate'&&e.o.big&&e.o.op==='×')seen.door=e.o.v}
+    assert(m.shots.length<400,'shots do not pile up');seen.crowd=Math.max(seen.crowd,m.foes.length);
+    for(const e of m.events){
+      if(e.k==='one')seen.one++;if(e.k==='crate')seen.box++;if(e.k==='pass')seen.arch++;if(e.k==='hoop')seen.hoop++;
+      if(e.k==='evolve')assert.equal(e.tier,++seen.evolve,'the fire grows one step at a time');if(e.k==='gate'&&e.o.big&&e.o.op==='×')seen.door=e.o.v
+    }
     m.events.length=0
   }
   return {m,...seen}
 }
-let slow=0,held=0;const doors=new Set();
+let held=0,hoops=0;const doors=new Set();
 for(let l=1;l<=P.GAMES.road.last;l++){
-  const {m,one,evolve,crowd,door}=guard(l,Guard.pilot);
-  assert(m.done?.won,'guard '+l+' can be held');assert(m.done.stars>=2,'guard '+l+' gate '+m.gate);assert(m.t>25&&m.t<85,'guard '+l+' '+Math.round(m.t)+'s');
+  const {m,one,evolve,crowd,door,box,arch,hoop}=guard(l,Guard.pilot);
+  assert(m.done?.won,'guard '+l+' can be held');assert.equal(m.done.stars,3,'guard '+l+' gate '+m.gate);assert(m.t>25&&m.t<85,'guard '+l+' '+Math.round(m.t)+'s');
   assert.equal(door,Guard.top(l),'guard '+l+' takes the great door');doors.add(door);
-  assert(one>=12&&crowd>=100,'guard '+l+': '+one+' numbers, '+crowd+' at once');assert(evolve>=3,'the fire grows on stage '+l);
-  if(guard(l,Guard.pilot,.5,1/60).m.done?.won)slow++;
+  assert(one>=10&&crowd>=150,'guard '+l+': '+one+' numbers, '+crowd+' at once');assert.equal(evolve,4,'the fire is fully grown on stage '+l);
+  assert(box>=1&&arch>20,'guard '+l+': '+box+' boxes, '+arch+' shots through an arch');hoops+=hoop;
+  assert(guard(l,Guard.pilot,.6,1/60).m.done?.won,'guard '+l+' can be held by a slow hand');
   for(const x of[-.5,0,.5])if(guard(l,()=>x).m.done?.won)held++;
 }
-assert(slow>=32,'a slower hand holds '+slow+' stages');assert.equal(held,0,'nobody holds the gate by standing still');assert(doors.has(99));
+assert(hoops>10);assert.equal(held,0,'nobody holds the gate by standing still');assert(doors.has(99));
 // The same stage is the same battle, and its plan is not used up by playing.
 assert.deepEqual(plain(Guard.model(9).script),plain(Guard.model(9).script));
 assert.equal(Guard.after(7,'×',99),693);assert.equal(Guard.after(3,'+',-9),1);assert.equal(Guard.after(9,'÷',2),5);
