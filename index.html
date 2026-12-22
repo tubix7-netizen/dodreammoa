@@ -324,68 +324,33 @@ html.gtab #gc{touch-action:none}
 /* ===== 게임 고르기 ===== */
 .gsel-back{background:var(--ac2);color:var(--ac);font-weight:700;font-size:13px;padding:7px 12px;border-radius:10px;margin:0 0 8px}
 body.gfull .gsel-back{display:none}
-.gsel-back{font-family:JuaLand,"Noto Sans KR",sans-serif;font-weight:400;font-size:15px;color:#5a2f0e;background:linear-gradient(#f8cf94,#e9b06c);border-radius:13px;box-shadow:0 0 0 2px #a5652b,0 4px 0 1px #7e4a1c}
-.gsel-name{display:flex;align-items:center;gap:8px;font:400 24px/1.2 JuaLand,"Noto Sans KR",sans-serif;color:#5b3517}.gsel-name .gpk-pic{width:46px;margin:0;filter:none}
-/* 하늘 놀이터: three floating islands, a trail of dots, and a wooden sign under each. */
+.gsel-back{font:400 16px/1.2 JuaLand,"Noto Sans KR",sans-serif;color:#2f5f94;background:#d3e9ff;border-radius:99px;padding:9px 16px}
+.gsel-name{display:flex;align-items:center;gap:8px;font:400 24px/1.2 JuaLand,"Noto Sans KR",sans-serif;color:#2f5f94}.gsel-name .gpk-pic{width:46px}
+/* Three flat tiles: a big picture and a name, nothing else. */
 @font-face{font-family:JuaLand;src:url(somang/fonts/jua-portal.woff2?v=1) format("woff2");font-display:swap}
-.games-land{--w:min(94vw,1120px);position:relative;z-index:0;margin:-6px calc(50% - var(--w)/2) 0;font-family:JuaLand,"Noto Sans KR",system-ui,sans-serif;color:#5b3517;word-break:keep-all}
-.gl-sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(#7fcbf8,#bfe8ff 52%,#fff3d6)}
-.gl-sky:before{content:"";position:absolute;right:-70px;top:-80px;width:230px;aspect-ratio:1;border-radius:50%;background:radial-gradient(#ffe98a 0 40%,#ffe98a55 41% 54%,#ffe98a2e 55% 70%,transparent 71%)}
-.gl-sky:after{content:"";position:absolute;left:-40px;right:-40px;bottom:46px;height:110px;background:url(game-art/cloudsea.svg) center bottom/440px 110px repeat-x;animation:glSea 26s linear infinite}
-.gl-sky i{position:absolute;aspect-ratio:160/92;background:url(game-art/cloud.svg) center/contain no-repeat;animation:glDrift 17s ease-in-out infinite alternate}
-.gl-sky i:nth-child(1){width:96px;left:-26px;top:23%}
-.gl-sky i:nth-child(2){width:120px;right:-34px;top:20%;background-image:url(game-art/cloudface.svg);animation-duration:22s}
-.gl-sky i:nth-child(3){width:78px;left:6%;top:51%;animation-duration:13s}
-.gl-sky i:nth-child(4){width:104px;right:3%;top:69%;background-image:url(game-art/cloudface.svg);animation-duration:19s}
-.gl-hi{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:104px;position:relative}
-.gl-hi img{flex:none;width:96px;height:96px;object-fit:contain;transform-origin:50% 95%;animation:glNod 2.6s ease-in-out infinite;filter:drop-shadow(0 5px 3px #2b5f8433)}
-.gl-hi img:last-child{animation-delay:-1.3s}
-.gl-hi h1{position:relative;margin:0 0 44px;padding:9px 15px 10px;border-radius:20px;background:#fffdf6;font-size:clamp(18px,5.200vw,23px);font-weight:400;line-height:1.2;white-space:nowrap;box-shadow:0 0 0 3px #f0c98d,0 6px 0 1px #2b5f841f}
-.gl-hi h1:before,.gl-hi h1:after{content:"";position:absolute;bottom:-7px;width:13px;height:13px;border-radius:0 0 4px;background:#fffdf6;box-shadow:2px 2px 0 1px #f0c98d;clip-path:polygon(110% -10%,130% 130%,-10% 110%);transform:rotate(45deg)}
-.gl-hi h1:before{left:20px}.gl-hi h1:after{right:20px}
-.gl-map{position:relative;display:grid;max-width:440px;margin:2px auto 0}
-.gl-way{position:absolute;z-index:0;overflow:visible;fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-dasharray:.1 17;filter:drop-shadow(0 2px 0 #7bbfe6)}
-.gl-way.a{left:55%;top:17%;width:25%}.gl-way.b{left:22%;top:49%;width:25%}
-.gl-toy{position:absolute;pointer-events:none;object-fit:contain;animation:glBob 6s ease-in-out infinite}
-.gl-toy.balloon{width:27%;right:3%;top:-1%}.gl-toy.rainbow{width:32%;left:1%;top:35.500%;animation-duration:7.500s}.gl-toy.gift{width:20%;right:7%;top:75%;animation-duration:5s}
-.games-land .gpk{position:relative;z-index:1;display:grid;justify-items:center;align-content:start;width:57%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.games-land .gpk-s{justify-self:end;margin-top:-46px}.games-land .gpk-v{margin-top:-46px}
-.gpk-isle{display:block;width:100%;animation:glBob 5s ease-in-out infinite;transition:scale .2s cubic-bezier(.3,1.700,.5,1)}
-.gpk-s .gpk-isle{animation-delay:-1.700s}.gpk-v .gpk-isle{animation-delay:-3.300s}
-.gpk-pic{display:block;width:86%;margin:0 auto;aspect-ratio:1;background:url('game-art/journeys.webp') left center/200% 100% no-repeat;filter:drop-shadow(0 12px 5px #2b5f843d)}
+.games{font-family:JuaLand,"Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+.games h1{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;font-size:25px;font-weight:400;color:#5b3a1e}
+.games h1 img{width:58px;height:58px;object-fit:contain}
+.gpks{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.gpk{--on:#2f5f94;position:relative;display:flex;align-items:center;gap:4px;height:clamp(120px,calc((100vh - 226px)/3),236px);margin:0;padding:0 20px 0 14px;border:0;border-radius:38px;background:#d3e9ff;color:var(--on);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:scale .15s;-webkit-tap-highlight-color:transparent}
+.gpk-s{--on:#94521f;flex-direction:row-reverse;padding:0 14px 0 26px;background:#ffe3bd}
+.gpk-v{--on:#3c7440;background:#d8f1cb}
+.gpk-pic{flex:none;display:block;aspect-ratio:1;background:url('game-art/journeys.webp') left center/200% 100% no-repeat}
+.gpk .gpk-pic{height:94%}
 .gpk-s .gpk-pic{background-position:right center}
 .gpk-v .gpk-pic{background:url('game-art/dream.webp') center bottom/contain no-repeat}
-.gpk-sign{--wood:#e9b06c;position:relative;display:grid;justify-items:center;gap:1px;min-width:172px;margin-top:-4px;padding:8px 16px 10px;border-radius:15px;transform-origin:50% -14px;
-  background:repeating-linear-gradient(177deg,#0000 0 11px,#a9682422 11px 13px),linear-gradient(#f8cf94,var(--wood));box-shadow:inset 0 0 0 2px #fff0cf99,0 0 0 3px #a5652b,0 6px 0 2px #7e4a1c,0 12px 9px #2b5f8433;animation:glSwing 4.500s ease-in-out infinite alternate}
-.gpk-s .gpk-sign{animation-delay:-1.500s}.gpk-v .gpk-sign{animation-delay:-3s}
-.gpk-sign:before,.gpk-sign:after{content:"";position:absolute;top:-17px;width:4px;height:17px;border-radius:3px;background:repeating-linear-gradient(#c98b4a 0 3px,#8f5a27 3px 5px)}
-.gpk-sign:before{left:24px}.gpk-sign:after{right:24px}
-.gpk-sign b{font-size:clamp(17px,4.900vw,21px);font-weight:400;line-height:1.2;color:#5a2f0e;white-space:nowrap;text-shadow:0 1px #ffeac6}
-.gpk-sign small{font-size:13px;line-height:1.300;color:#7c4a1e;white-space:nowrap}
-.gpk-r,.gpk-n{position:absolute;z-index:3;top:2%;left:-3%;display:flex;align-items:center;padding:4px 10px 5px;border-radius:14px;background:#fffdf6;color:#d5486f;font-size:14px;line-height:1.200;white-space:nowrap;box-shadow:0 0 0 2.500px #ffa9bf;rotate:-8deg}
-.gpk-r:after,.gpk-n:after{content:"";position:absolute;left:62%;top:calc(100% - 4px);width:9px;height:9px;background:#fffdf6;box-shadow:2px 2px 0 1px #ffa9bf;clip-path:polygon(110% -10%,130% 130%,-10% 110%);transform:rotate(45deg)}
-.gpk-s .gpk-r,.gpk-s .gpk-n{left:auto;right:-1%;rotate:7deg}.gpk-s .gpk-r:after,.gpk-s .gpk-n:after{left:26%}
-.gpk-r+.gpk-n{display:none}
-.games-land .gpk:active .gpk-isle{scale:.94}
-.games-land .gpk:focus-visible{outline:none}.games-land .gpk:focus-visible .gpk-sign{outline:4px solid #fff;outline-offset:5px}
-@media(hover:hover){.games-land .gpk:hover .gpk-isle{scale:1.060}}
-@media(max-height:700px) and (max-width:699px){.gl-hi{height:98px}.gl-hi img{width:82px;height:82px}.gl-map{max-width:330px}}
+.gpk b{flex:1;font-size:clamp(23px,7.2vw,31px);font-weight:400;line-height:1.24}
+.gpk b span{display:block;white-space:nowrap}
+.gpk-n{position:absolute;width:.36em;height:.36em;margin:.12em 0 0 .06em;border-radius:50%;background:#ff6f91}
+.gpk:active{scale:.97}
+.gpk:focus-visible{outline:4px solid var(--on);outline-offset:3px}
 @media(min-width:700px){
- .gl-hi{height:clamp(92px,21vh,170px)}.gl-hi img{width:clamp(80px,18vh,140px);height:clamp(80px,18vh,140px)}.gl-hi h1{margin-bottom:clamp(36px,8.500vh,72px);font-size:clamp(20px,3.800vh,32px)}
- .gl-map{align-items:start;grid-template-columns:repeat(3,1fr);max-width:none;gap:0 2%;margin-top:clamp(0px,3vh,34px)}
- .games-land .gpk{width:min(100%,49vh);justify-self:center;margin:0}.games-land .gpk-s{justify-self:center;margin-top:clamp(0px,8vh,74px)}
- .gpk-sign b{font-size:clamp(17px,2vw,25px)}.gpk-sign small{font-size:clamp(13px,1.300vw,16px)}
- .gl-way.a{left:29%;top:34%;width:9%}.gl-way.b{left:62%;top:34%;width:9%;transform:scaleY(-1)}
- .gl-toy.balloon{width:clamp(60px,10vw,120px);right:0;top:-24%}.gl-toy.rainbow{width:clamp(80px,14vw,170px);left:-1%;top:-26%}.gl-toy.gift{display:none}
+ .games{--w:min(94vw,1000px);margin:0 calc(50% - var(--w)/2)}
+ .gpks{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+ .gpk,.gpk-s{flex-direction:column;justify-content:center;gap:6px;height:auto;padding:16px 10px 20px;text-align:center}
+ .gpk .gpk-pic{width:min(84%,42vh);height:auto}.gpk b{flex:none;font-size:clamp(20px,2.5vw,28px)}
 }
-@media(min-width:700px) and (max-height:520px){.gl-hi{position:absolute;left:0;right:0;top:0}.games-land{padding-top:58px}.gl-hi{height:74px}.gl-hi img{width:66px;height:66px}.gl-hi h1{margin-bottom:22px;font-size:18px;padding:6px 13px 7px}.gl-toy{display:none}.gpk-sign{padding:5px 12px 7px}.games-land .gpk-s{margin-top:0}}
-@keyframes glBob{50%{translate:0 -8px}}
-@keyframes glSwing{from{rotate:-1.600deg}to{rotate:1.600deg}}
-@keyframes glNod{0%,100%{rotate:-3deg}50%{rotate:4deg}}
-@keyframes glDrift{to{translate:34px 0}}
-@keyframes glSea{to{translate:-440px 0}}
-.gl-sky:after{right:-480px}
-@media(prefers-reduced-motion:reduce){.games-land *,.gl-sky:after{animation:none!important}}
+@media(min-width:700px) and (max-height:520px){.games h1{margin-bottom:6px;font-size:20px}.games h1 img{width:40px;height:40px}.gpk b span{display:inline}.gpk,.gpk-s{padding:10px 8px 13px;border-radius:30px}}
 </style>
 <link rel="stylesheet" href="survival/game.css?v=20261222-4320">
 </head>
@@ -1889,15 +1854,13 @@ const today=()=>new Date().toLocaleDateString("sv-SE");
 const stamp=()=>new Date().toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
 const isAdmin=()=>S.role==="admin";
 
-const LASTTAG='<span class="gpk-r">또 놀자!</span>',NEWTAG='<span class="gpk-n">새로 왔어요</span>';
+const NEWTAG='<i class="gpk-n" role="img" aria-label="새 게임"></i>';
 function openGameList(){
   tab="game";gpick=null;msg=null;render();window.scrollTo(0,0);
 }
 function visitSomang(card){
   S.gsel="somang";S.somangSeen=1;S.havenSeen=1;save();
-  document.querySelectorAll("#app .gpk-r").forEach(b=>b.remove());
   card.querySelector(".gpk-n")?.remove();
-  card.insertAdjacentHTML("afterbegin",LASTTAG);
   try{history.replaceState(null,"",location.pathname+location.search+"#games")}catch(e){}
 }
 /* 로그인 */
@@ -1996,16 +1959,13 @@ function view(){
     <div class="card"><div class="vwrap"><video id="vid" playsinline muted></video><div class="frame"></div></div>
     <button id="cb" class="w ye" style="margin-top:12px" onclick="startCam()">📷 카메라로 스캔 시작</button><div class="mu center" style="margin-top:8px">권한 요청이 뜨면 ‘허용’을 눌러 주세요.</div></div>`;
   if(tab==="game"){
-    const bk=`<button class="gsel-back" onclick="gpPick(null)">← 게임 고르기</button>`,rc=k=>S.gsel===k?LASTTAG:"";
-    if(!gpick)return `<section class="games-land" aria-label="게임 고르기">
-      <div class="gl-sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <header class="gl-hi"><img src="somang/art/hero.webp" alt=""><h1>어디로 놀러 갈까?</h1><img src="somang/art/face-irum.webp" alt=""></header>${m}
-      <div class="gl-map">
-        <svg class="gl-way a" viewBox="0 0 100 90" aria-hidden="true"><path d="M4 6C44 4 78 28 90 84"/></svg><svg class="gl-way b" viewBox="0 0 100 90" aria-hidden="true"><path d="M96 6C56 4 22 28 10 84"/></svg>
-        <img class="gl-toy balloon" src="somang/art/festival0.webp" alt=""><img class="gl-toy rainbow" src="somang/art/deco11.webp" alt=""><img class="gl-toy gift" src="somang/art/deco4.webp" alt="">
-        <button class="gpk gpk-c" type="button" onclick="gpPick('castle')">${rc("castle")}<span class="gpk-isle" aria-hidden="true"><i class="gpk-pic"></i></span><span class="gpk-sign"><b>믿음의 성 지키기</b><small>말씀 카드로 성을 지켜요</small></span></button>
-        <button class="gpk gpk-s" type="button" onclick="gpPick('surv')">${rc("surv")}${S.svSeen?"":NEWTAG}<span class="gpk-isle" aria-hidden="true"><i class="gpk-pic"></i></span><span class="gpk-sign"><b>환난에서 살아남기</b><small>빈 마을을 누비며 살아남아요</small></span></button>
-        <a class="gpk gpk-v" href="./somang/" onclick="visitSomang(this)">${rc("somang")}${S.havenSeen?"":NEWTAG}<span class="gpk-isle" aria-hidden="true"><i class="gpk-pic"></i></span><span class="gpk-sign"><b>드림이의 소망의 마을</b><small>퍼즐을 풀고 마을을 꾸며요</small></span></a>
+    const bk=`<button class="gsel-back" onclick="gpPick(null)">← 게임 고르기</button>`;
+    if(!gpick)return `<section class="games" aria-label="게임 고르기">
+      <h1><img src="somang/art/hero.webp" alt="">어디로 놀러 갈까?</h1>${m}
+      <div class="gpks">
+        <button class="gpk gpk-c" type="button" onclick="gpPick('castle')"><i class="gpk-pic" aria-hidden="true"></i><b><span>믿음의 성 </span><span>지키기</span></b></button>
+        <button class="gpk gpk-s" type="button" onclick="gpPick('surv')"><i class="gpk-pic" aria-hidden="true"></i><b><span>환난에서 </span><span>살아남기${S.svSeen?"":NEWTAG}</span></b></button>
+        <a class="gpk gpk-v" href="./somang/" onclick="visitSomang(this)"><i class="gpk-pic" aria-hidden="true"></i><b><span>드림이의 </span><span>소망의 마을${S.havenSeen?"":NEWTAG}</span></b></a>
       </div>
     </section>`;
     if(gpick==="surv")return `<div id="sv"></div>`;
