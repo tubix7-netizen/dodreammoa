@@ -53,9 +53,9 @@ globalThis.SomangKeepsakes=[];
    }
  }
  // A charge can only be granted by a new link. Show the actual increase when near the cap.
- function charge(pair,link,kit,meter,max){
+ function charge(pair,link,kit,meter,max,cap=2){
    if(!link?.bonus||pair.branch<0||pair.perk)return meter;
-   const tool=pair.branch===1,delta=tool?Math.min(1,2-kit.charge):Math.min(2,max-meter);
+   const tool=pair.branch===1,delta=tool?Math.max(0,Math.min(1,cap-kit.charge)):Math.min(2,max-meter);
    pair.perk=(tool?'도구':'북')+(delta?' +'+delta:' 가득');
    if(tool)kit.charge+=delta;
    return tool?meter:meter+delta;

@@ -68,3 +68,32 @@
  #work .workDone .got span{min-width:3.5em}
 }
 @media(orientation:portrait) and (max-height:680px){#work.freeWork{font-size:13px;gap:.6em}}
+
+/* Five more tools. With more than four the buttons slide in their own strip
+   beside the charge counter. */
+.gearIcon.bomb{background-image:url(art/tool-bomb.svg)}
+.gearIcon.shuffle{background-image:url(art/tool-shuffle.svg)}
+.gearIcon.brush{background-image:url(art/tool-brush.svg)}
+.gearIcon.clock{background-image:url(art/tool-clock.svg)}
+.gearIcon.wand{background-image:url(art/tool-wand.svg)}
+.gearIcon.gift{background-image:url(art/gift.svg)}
+#trailTools>nav{display:flex;flex:4;gap:inherit;min-width:0}
+#trailTools>div>b{flex-wrap:wrap;justify-content:center;max-width:4.6em}
+#trailTools u{text-decoration:none;font-weight:1000}
+#trailTools.many>div{flex:none}
+#trailTools.many>nav{flex:1;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:.32em .3em .3em .12em;margin:-.3em 0;scroll-snap-type:x proximity;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 1.4em),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 1.4em),#0000)}
+#trailTools.many>nav::-webkit-scrollbar{display:none}
+#trailTools.many>nav button{flex:0 0 4.5em;scroll-snap-align:start}
+#trailTools.many>nav button:last-child{margin-right:1.1em}
+/* A present waiting on a cell. */
+#giftMark{position:absolute;z-index:4;width:calc(100%/7);aspect-ratio:1;pointer-events:none;background:url(art/gift.svg) center/72% no-repeat;filter:drop-shadow(0 .14em .12em #40205066)}
+@media(prefers-reduced-motion:no-preference){#giftMark{animation:giftHop 1.5s ease-in-out .6s infinite}}
+@keyframes giftHop{0%,60%,100%{translate:0 0;rotate:0deg}70%{translate:0 -9%;rotate:-6deg}80%{translate:0 0;rotate:5deg}90%{rotate:0deg}}
+/* Tall phones have the room: show the whole box in two rows. */
+@media(orientation:portrait) and (min-height:740px){
+ #trailTools.many>nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;gap:.42em .3em;-webkit-mask-image:none;mask-image:none}
+ #trailTools.many>nav button{min-height:2.9em;font-size:.82em}
+ #trailTools.many>nav button strong{letter-spacing:-.05em}
+ #trailTools.many>nav button:last-child{margin-right:0}
+}

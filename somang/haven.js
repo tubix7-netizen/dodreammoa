@@ -771,6 +771,7 @@
    const partner=can('friends')?friends.partner():null;
    HavenWork.start({site,res:RES,sound,celebrate,challenge,
      helpers:{moves:HavenUpgrades.level(S,'moves'),tools:HavenUpgrades.level(S,'tools'),sparkle:HavenUpgrades.level(S,'sparkle')},
+     coins:n=>{S.market.coins+=n;save()},
      partner,stage,img,preview:stage&&post.preview,guest:can('concert')?concert.guest():null,golden:can('concert')&&concert.golden(),
      festivalBonus:(g,r)=>[can('fair')&&fair.bonus(g,r),can('friends')&&friends.reward(g,r)?.line,can('plans')&&Blueprints.reward(S,g,r)].filter(Boolean).join('\n'),
      rewardText:stage&&!can('market')?'':stage?'금화 +'+stage.post.reward:Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · 금화 '+firstGift(challenge)+'개':'',

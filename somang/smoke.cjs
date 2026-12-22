@@ -58,7 +58,7 @@ function aim(grid,t,shape,n=1){
 // advertised square. A tool must never tick the weather or move the whale.
 const skyStage=W.challenges[35];
 const cloudTest=W.newTask(skyStage,plain,{boost:'tool'});
-assert.equal(cloudTest.charge,2);
+assert.equal(cloudTest.charge,3,'two charges to start, one more from a tool partner');
 const startClouds=cloudTest.left.clouds, startWhale=cloudTest.sky.whale;
 const forecast=cloudTest.sky.forecast;
 assert(forecast>=0&&!cloudTest.sky.clouds.has(forecast));
@@ -110,8 +110,8 @@ for(const stage of W.challenges){
       if(meter===W.DRUM_MAX){
         result=Puzzle.drum(grid,aim(grid,task,beats,3),6,task.rockets);
         meter=0;drumUses++;
-      }else if(task.charge===2||task.charge===1&&left<=2){
-        const cross=task.charge===2;
+      }else if(task.charge>=2||task.charge===1&&left<=2){
+        const cross=task.charge>=2;
         const [target]=aim(grid,task,cross?crosses:cells.map(i=>[i]));
         result=Puzzle.use(grid,target,cross?'cross':'hammer',6,task.rockets);
         task.charge=0;toolUses++;
@@ -147,7 +147,7 @@ for(const stage of W.challenges){
       grid=result.board;W.deliver(task,grid);
       assert.equal(task.ice.reduce((n,m)=>n+m,0),task.left.ice||0);
       assert.equal(task.letters.size,task.left.mail||0);
-      assert(task.charge<=2);
+      assert(task.charge<=4);
       if(!swap)assert.equal(task.charge,charge);
     }
     if(W.taskWon(task)){

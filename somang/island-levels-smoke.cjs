@@ -81,8 +81,8 @@ function play(raw){
     if(!t.path.active&&kit.drum&&meter===W.DRUM_MAX){
       cascade=Puzzle.drum(board,aim(beats,3),6,t.rockets,order);
       meter=0;
-    }else if(!t.path.active&&kit.tools.length&&((kit.tools.includes('cross')&&t.charge===2)||t.charge>=1&&moves<=2)){
-      const wide=kit.tools.includes('cross')&&t.charge===2;
+    }else if(!t.path.active&&kit.tools.length&&((kit.tools.includes('cross')&&t.charge>=2)||t.charge>=1&&moves<=2)){
+      const wide=kit.tools.includes('cross')&&t.charge>=2;
       cascade=Puzzle.use(board,aim(wide?cross:single)[0],wide?'cross':'hammer',6,t.rockets,order);
       t.charge-=wide?2:1;
     }else{

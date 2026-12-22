@@ -252,6 +252,7 @@
       if (tool.kind === 'hammer') mark(tool.i);
       else if(tool.kind==='magnet')before.forEach((tile,j)=>{if(same(before[tool.i],tile))mark(j)});
       else if(tool.kind==='drum')tool.cells.forEach(mark);
+      else if(tool.kind==='bomb')area(tool.i,1,1);
       else cross(tool.i);
     }
     if (combo) {
@@ -488,10 +489,24 @@
   function use(board,index,kind,colors=5,rockets,targets) {
     const n = palette(colors);
     if (kind === 'shuffle') return {swapped:board,steps:[],board:shuffle(board,n),shuffled:true};
-    if (!valid(index) || !['hammer','cross','magnet'].includes(kind)) return null;
+    if (!valid(index) || !['hammer','cross','magnet','bomb'].includes(kind)) return null;
     if (kind==='magnet' && board[index].p==='rainbow') return null;
     return settle(board,n,[],false,{i:index,kind},rockets,targets);
   }
+  // A brush recolours the row of three and the column of three through one
+  // cell to that cell's colour, so the paint itself makes a match. Specials
+  // keep their power and go off with it; a rainbow has no colour to change.
+  function brushCells(i){
+    const c=Math.min(N-3,Math.max(0,x(i)-1)),r=Math.min(N-3,Math.max(0,y(i)-1));
+    return [...new Set([0,1,2].flatMap(k=>[y(i)*N+c+k,(r+k)*N+x(i)]))]
+  }
+  function brush(board,i,colors=5,rockets,targets){
+    if(!valid(i)||board[i].p==='rainbow')return null;
+    const cells=brushCells(i),c=board[i].c;
+    const painted=board.map((t,j)=>cells.includes(j)&&t.p!=='rainbow'?{...t,c}:t);
+    if(!scan(painted).length)return null;
+    return settle(painted,palette(colors),[i],false,null,rockets,targets)
+  }
 
-  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,drum,finale,beatCells,scoreBeat,previewBeat,preview,recommend});
+  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,brush,brushCells,drum,finale,beatCells,scoreBeat,previewBeat,preview,recommend});
 })();

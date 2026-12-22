@@ -110,7 +110,7 @@
    for(const i of stage.ice||[])ice[i]=1;
    for(const i of stage.thick||[])ice[i]=2;
    const letters=new Set((stage.mail||[]).map(i=>grid[i].id));
-   const t={stage,ice,letters,rockets:new Set(stage.rockets||[]),left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:Math.min(cap,(partner?.boost==='tool'?2:1)+help.tools),tool:''};
+   const t={stage,ice,letters,rockets:new Set(stage.rockets||[]),left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:firstCharge(partner),tool:''};
    if(stage.post)t.path=knotPath(stage.post);
    if(stage.clouds){t.sky=CloudSea.start(stage);CloudSea.forecast(t)}
    return t;
@@ -263,15 +263,25 @@
        .filter(([,score])=>score).sort((a,b)=>b[1]-a[1]).map(([i])=>i);
    };
  }
- const prices={hammer:1,pin:1,cross:2,magnet:2};
- const toolNames={hammer:'망치',pin:'나비핀',cross:'번개',magnet:'자석'};
+ const prices={hammer:1,pin:1,cross:2,magnet:2,bomb:2,shuffle:1,brush:2,clock:3,wand:3};
+ const toolNames={hammer:'망치',pin:'나비핀',cross:'번개',magnet:'자석',
+   bomb:'폭죽 상자',shuffle:'바람개비',brush:'무지개 붓',clock:'모래시계',wand:'별지팡이'};
+ // These work on the whole round, not on a cell: press twice, or tap the board.
+ const instant={shuffle:true,clock:true};
+ const CLOCK=3;
  const toolTip={hammer:'한 칸을 콕 찍어 터뜨려요.',pin:'일반 조각에 나비를 붙여요. 옆 조각과 바꾸면 목표로 날아가요!',
-   cross:'한 칸을 눌러 가로와 세로를 비워요.',magnet:'재료를 찍으면 같은 색이 모두 터져요. 무지개는 제외해요.'};
+   cross:'한 칸을 눌러 가로와 세로를 비워요.',magnet:'재료를 찍으면 같은 색이 모두 터져요. 무지개는 제외해요.',
+   bomb:'한 칸을 찍으면 둘레 아홉 칸이 펑! 터져요.',shuffle:'한 번 더 누르면 조각을 모두 새로 섞어요.',
+   brush:'찍은 재료로 가로세로 이웃을 칠해요. 칠한 조각이 바로 터져요!',clock:'한 번 더 누르면 손길이 '+CLOCK+'번 늘어요.',
+   wand:'고른 조각을 무지개 조각으로 바꿔요. 옆 조각과 바꾸면 그 재료가 모두 펑!'};
  let task=null,kit=null,pair=null;
  // 퍼즐 도우미 (upgrades.js): extra moves, a bigger and fuller tool belt and
  // special pieces waiting on the board. Saved levels arrive with start().
- let help={moves:0,tools:0,sparkle:0},cap=2,startMoves=MOVES;
- const unlock={hammer:2,pin:4,cross:6,magnet:8};
+ // The belt holds BELT charges from the start; 도구 주머니 adds one a level.
+ const BELT=4,FIRST=2;
+ let help={moves:0,tools:0,sparkle:0},cap=BELT,startMoves=MOVES;
+ const unlock={hammer:2,pin:4,cross:6,magnet:8,bomb:10,shuffle:12,brush:14,clock:17,wand:20};
+ const firstCharge=partner=>Math.min(cap,FIRST+Number(partner?.boost==='tool')+help.tools);
  function kitFor(stage,state){
    const n=state&&globalThis.SomangPace?.veteran(state)?Infinity:
      stage?.post?.n??(stage?Infinity:state?.post?.cleared??Infinity);
@@ -487,11 +497,12 @@
      '<button data-work="'+k+'" aria-label="'+toolNames[k]+' · 충전 '+cost+' 사용">'+
      '<span class="gearIcon '+k+'"></span><strong>'+toolNames[k]+'</strong><b>'+cost+'</b></button>').join('');
    document.querySelector('.workFoot').insertAdjacentHTML('beforebegin',
-     '<div id="trailTools"><div><b>'+'<i></i>'.repeat(cap)+'</b><small>도구 충전</small></div>'+tools+'</div>');
+     '<div id="trailTools"'+(lesson.tools.length>4?' class="many"':'')+'><div><b>'+'<i></i>'.repeat(cap)+'</b><small>도구 <u></u></small></div><nav>'+tools+'</nav></div>');
    drawKit();
  }
  function drawKit(){
    document.querySelectorAll('#trailTools i').forEach((el,i)=>el.classList.toggle('lit',i<kit.charge));
+   const count=document.querySelector('#trailTools u');if(count)count.textContent=kit.charge+'/'+cap;
    document.querySelectorAll('#trailTools button').forEach(el=>{
      el.disabled=kit.charge<prices[el.dataset.work];
      el.setAttribute('aria-pressed',kit.tool===el.dataset.work?'true':'false');
@@ -557,11 +568,14 @@
    else tip(R.find(r=>r.id===task.stage.res).name+' 조각을 '+Math.ceil(task.left.need/2)+'개 더 맞춰요. 하나에 두 개씩 모여요!');
  }
  function canAim(i){
-   return i>=0&&i<N*N&&!(kit.tool==='magnet'&&board[i].p==='rainbow'||kit.tool==='pin'&&board[i].p);
+   return i>=0&&i<N*N&&!((kit.tool==='magnet'||kit.tool==='brush')&&board[i].p==='rainbow'||(kit.tool==='pin'||kit.tool==='wand')&&board[i].p);
  }
  function inRange(i,j){
    if(!canAim(i))return false;
+   if(instant[kit.tool])return true;
    if(kit.tool==='magnet')return board[i].c===board[j].c&&board[j].p!=='rainbow';
+   if(kit.tool==='bomb')return Math.abs(i%N-j%N)<=1&&Math.abs(Math.floor(i/N)-Math.floor(j/N))<=1;
+   if(kit.tool==='brush')return Puzzle.brushCells(i).includes(j);
    return i===j||kit.tool==='cross'&&(i%N===j%N||Math.floor(i/N)===Math.floor(j/N));
  }
  function markTool(i){
@@ -571,6 +585,7 @@
  function armTool(kind){
    if(!kit||busy||pointer||!lesson.tools.includes(kind)||kit.charge<prices[kind])return;
    if(aiming){aiming=false;marks=[];showMarks();updateMeter()}
+   if(kit.tool===kind&&instant[kind]){fireTool(0);return}
    kit.tool=kit.tool===kind?'':kind;
    clearHint();choose(-1);markTool(-1);drawKit();
    if(task)drawTask();else tip(toolTip[kit.tool]||'세 개를 맞추고 특수 조각을 만들어 봐요!');
@@ -579,14 +594,20 @@
  async function fireTool(i){
    if(!kit||busy||i<0||!kit.tool||kit.charge<prices[kit.tool])return;
    const token=run,kind=kit.tool;
-   if(!canAim(i)){tip(kind==='pin'?'반짝이는 특수 조각 말고 일반 조각을 골라요!':'무지개 말고 재료를 찍어 주세요!');return}
-   const res=kind==='pin'?null:Puzzle.use(board,i,kind,COLORS,task?.rockets,priority(task,R));
-   if(!res&&kind!=='pin')return;
+   if(!canAim(i)){tip(kind==='pin'||kind==='wand'?'반짝이는 특수 조각 말고 일반 조각을 골라요!':'무지개 말고 재료를 찍어 주세요!');return}
+   const placed=kind==='pin'?'butterfly':kind==='wand'?'rainbow':'';
+   const res=placed||kind==='clock'?null:kind==='brush'?Puzzle.brush(board,i,COLORS,task?.rockets,priority(task,R)):
+     Puzzle.use(board,i,kind,COLORS,task?.rockets,priority(task,R));
+   if(!res&&!placed&&kind!=='clock'){if(kind==='brush')tip('무지개가 끼어 있어요. 다른 칸을 칠해 봐요!');return}
    busy=true;clearHint();
    kit.charge-=prices[kind];drawKit();moveTotal=0;
-   if(kind==='pin'){
-     board=board.map((v,j)=>j===i?{...v,p:'butterfly'}:v);
-     layout(board);popPiece(board[i].id,POWER.butterfly);
+   if(kind==='clock'){
+     moves+=CLOCK;showMoves();opts.sound('make');announce('손길 +'+CLOCK+'!',3);
+     await wait(260);
+     if(token!==run)return;
+   }else if(placed){
+     board=board.map((v,j)=>j===i?{...v,p:placed}:v);
+     layout(board);popPiece(board[i].id,POWER[placed]);opts.sound('make');
      await wait(200);
      if(token!==run)return;
    }else{
@@ -602,16 +623,66 @@
        });
        await wait(185);
      }
-     const depth=await cascade(res,token,i);
+     if(kind==='brush'&&!calm.matches){
+       // Show the paint before it bursts.
+       layout(res.swapped,board,120);
+       Puzzle.brushCells(i).forEach((j,k)=>anim($('w'+res.swapped[j].id)?.firstChild,[{transform:'scale(1)'},{transform:'scale(1.25) rotate(8deg)',filter:'brightness(1.6)',offset:.5},{transform:'scale(1)'}],230,'ease-out',k*22));
+       await wait(260);
+       if(token!==run)return;
+     }
+     const depth=await cascade(res,token,instant[kind]?-1:i);
      if(token!==run)return;
      board=res.board;
-     praise(depth,false);
+     if(kind!=='shuffle')praise(depth,false);
    }
    kit.tool='';drawKit();heat(false);
    if(task)await endTurn(res);
-   else{busy=false;hint(false);tip('특수 조각을 만들면 도구가 한 칸 충전돼요!')}
+   else{busy=false;hint(false);tip('특수 조각을 만들거나 3연쇄를 터뜨리면 도구가 충전돼요!')}
+   if(kind==='wand'&&token===run&&!busy)tip('무지개를 옆 조각과 바꿔요. 바꾼 재료가 판에서 모두 터져요!');
    if(kind==='pin'&&token===run&&!busy)tip('나비를 옆 조각과 바꿔요. 특수 조각 옆이라면 함께 터뜨려 보세요!');
  }
+ // ---------------------------------------------------------------- surprises
+ // Now and then a present lands on the board. Clear its cell by any means
+ // and it opens: more moves, a tool charge, drum beats or coins. A chain of
+ // three charges a tool, CHAIN or more gives a move back. Neither appears in
+ // the first lessons, and a tool's own chain never pays for the next tool.
+ const CHAIN=5;
+ let gift=-1,giftWait=2,closingRound=false;
+ function dropGift(){
+   if(lesson.simple||gift>=0||moves<=1||--giftWait>0)return;
+   const cells=board.flatMap((t,i)=>t.p||i<N||i>=N*(N-1)||task?.ice[i]||task?.rockets.has(i)||task?.sky?.clouds.has(i)||
+     task?.path?.cells.includes(i)||pair?.cells?.includes(i)?[]:[i]);
+   if(!cells.length)return;
+   gift=cells[Math.floor(Math.random()*cells.length)];
+   const el=document.createElement('i');el.id='giftMark';el.setAttribute('aria-hidden','true');
+   el.style.cssText='left:'+gift%N*100/N+'%;top:'+Math.floor(gift/N)*100/N+'%';
+   $('board').append(el);opts.sound('make');
+   anim(el,[{transform:'translateY(-260%) rotate(-20deg)',opacity:0},{transform:'translateY(6%) scale(1.12,.88)',opacity:1,offset:.7},{transform:'none'}],460);
+   if(!opts.giftTold){opts.giftTold=true;setTimeout(()=>{if(gift>=0&&!busy)tip('선물 상자가 떨어졌어요! 상자가 있는 칸을 터뜨려 열어 봐요.')},60)}
+ }
+ function openGift(){
+   const at=$('giftMark'),r=at?.getBoundingClientRect();
+   gift=-1;giftWait=3+Math.floor(Math.random()*3);
+   const prizes=[['coin',3]];
+   if(!closingRound){
+     prizes.push(['moves',3]);
+     if(lesson.tools.length&&kit.charge<cap)prizes.push(['tool',3]);
+     if(lesson.drum&&rhythm<DRUM_MAX)prizes.push(['beat',2]);
+   }
+   let n=Math.random()*prizes.reduce((a,p)=>a+p[1],0),kind=prizes[0][0];
+   for(const [k,w] of prizes){kind=k;if((n-=w)<0)break}
+   let text;
+   if(kind==='moves'){moves+=2;showMoves();text='손길 +2'}
+   else if(kind==='tool'){kit.charge=Math.min(cap,kit.charge+1);drawKit();text='도구 +1칸'}
+   else if(kind==='beat'){rhythm=Math.min(DRUM_MAX,rhythm+3);updateMeter();text='불꽃북 +3'}
+   else{opts.coins?.(8);text='금화 +8'}
+   if(r){
+     plus(r.left+r.width/2,r.top,'선물! '+text,'#e8447a','dbl');
+     opts.celebrate(r.left+r.width/2,r.top+r.height/2,46);
+   }
+   at?.remove();opts.sound('cheer',2);
+ }
+ function clearGift(){gift=-1;giftWait=2;$('giftMark')?.remove()}
  function updateTask(res){
    deliver(task,board);
    const bonus=finishAction(task,board,res,R);
@@ -636,7 +707,7 @@
      }
      if(roundOver()){finish();return}
    }
-   busy=false;hint(false);
+   busy=false;dropGift();hint(false);
  }
  function resultInfo(){
    return {id:task.stage.id,won:taskWon(task),stars:rating(task,moves),remaining:moves};
@@ -900,6 +971,7 @@
 
  // ---------------------------------------------------------------- resolve
  function burst(step,depth,origin){
+   if(gift>=0&&(step.removed.includes(gift)||step.made.includes(gift)))openGift();
    roundFired+=step.fired.length;
    roundRockets+=step.rockets.length;
    if(task){
@@ -992,7 +1064,7 @@
  async function cascade(res,token,origin=-1,swap=false,closing=false){
    if(token!==run)return 0;
    const before=pair?.left,link=pair&&StarThread.turn(pair,res.steps,swap);
-   combo=0;let depth=0;
+   combo=0;closingRound=closing;let depth=0;
    for(const step of res.steps){
      if(token!==run)return depth;
      if(closing&&step.fired.length&&!calm.matches){
@@ -1022,11 +1094,20 @@
    }
    if(token!==run)return depth;
    if(link?.bonus){
-     rhythm=StarThread.charge(pair,link,kit,rhythm,DRUM_MAX);
+     rhythm=StarThread.charge(pair,link,kit,rhythm,DRUM_MAX,cap);
      updateMeter();drawKit();StarThread.draw(pair);
      const target=pair.branch===0?$('burstBtn'):pair.branch===1?$('trailTools').firstElementChild:null;
      if(target&&!calm.matches)anim(target,[{filter:'brightness(1)'},{filter:'brightness(1.5) drop-shadow(0 0 .35em gold)',transform:'scale(1.1)'},{filter:'brightness(1)'}],480);
    }else if(pair&&!link&&before!==pair.left)StarThread.draw(pair);
+   if(depth>=3&&!closing&&!lesson.simple&&!kit.tool&&lesson.tools.length&&kit.charge<cap){
+     kit.charge++;drawKit();
+     anim($('trailTools')?.firstElementChild,[{transform:'scale(1)'},{transform:'scale(1.16)',filter:'brightness(1.4)',offset:.4},{transform:'scale(1)'}],420);
+   }
+   if(depth>=CHAIN&&!closing&&!lesson.simple&&!kit.tool){
+     moves++;showMoves();
+     const box=document.querySelector('#work .moves')?.getBoundingClientRect();
+     if(box)plus(box.left+box.width/2,box.bottom+14,depth+'연쇄! 손길 +1','#e07b00','dbl');
+   }
    roundBest=Math.max(roundBest,res.steps.reduce((n,step)=>n+step.removed.length,0));
    if(task?.sky){
      const spread=CloudSea.settle(task,swap);
@@ -1063,7 +1144,7 @@
        const weight=board.map((t,i)=>1+12*!!task?.path?.cells.includes(i)+CloudSea.weight(task?.sky,i)+6*!!task?.rockets.has(i)+5*!!task?.ice[i]+6*!!task?.letters.has(t.id)+
          3*!!(task?.left.need&&R[t.c].id===task.stage.res)+2*!!t.p);
        const scores=weight.map((v,i)=>!canAim(i)?-1:weight.reduce((sum,w,j)=>
-         sum+(inRange(i,j)?w:kit.tool==='pin'&&adjacent(i,j)&&board[j].p?20:0),0));
+         sum+(inRange(i,j)?w:(kit.tool==='pin'||kit.tool==='wand')&&adjacent(i,j)&&board[j].p?20:0),0));
        const i=scores.indexOf(Math.max(...scores));
        markTool(i);$('w'+board[i].id)?.classList.add('hint');
      }
@@ -1105,7 +1186,7 @@
    updateMeter();
    praise(depth,!!duet);heat(false);
    if(task||moves<=0)return endTurn(res);
-   busy=false;
+   busy=false;dropGift();
    if(moves===5)tip('손길이 다섯 번 남았어요. 특수 조각을 터뜨려 한꺼번에 모아 봐요!');
    if(moves===3)tip('마지막 세 번! 손길을 다 쓰면 남은 특수 조각이 차례로 터져요.');
    if(lesson.drum&&rhythm===DRUM_MAX)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
@@ -1302,8 +1383,9 @@
        '<h3>★ 별 잇기 · 선택 목표</h3><div>별이 있는 두 칸을 한 번에 터뜨리거나 첫 별을 켠 뒤 두 수 안에 나머지 별을 켜요. 도구와 불꽃북은 횟수가 줄지 않아요. 두 수를 넘겨도 처음부터 다시 이을 수 있어요.</div>'+
        '<div>별을 잇고 퍼즐을 깨면 금빛 실 한 개! 자유 퍼즐은 스무 수를 모두 써요. 우표첩에서 뒷이야기를 수놓아 보세요.</div>'+
        (pair.branch<0?'':'<div>이번 답장의 선물 · 별을 이으면 '+(pair.branch?'도구 한 칸':'불꽃북 두 칸')+' 충전 (최대치까지)</div>')+
-       list.map(row).join('')+'<h3>손길을 아끼는 도구</h3><div>직접 맞춘 첫 폭발에서 특수 조각을 만들면 한 칸 충전!<br>도구는 손길을 쓰지 않아요. 다시 누르면 취소돼요.</div>'+
-       Object.keys(prices).map(k=>row([k,toolNames[k]+' · '+prices[k]+'칸',toolTip[k]])).join('')+
+       list.map(row).join('')+row(['gift','선물 상자','가끔 판에 떨어져요. 그 칸을 터뜨리면 손길, 도구, 불꽃북, 금화 가운데 하나가 나와요.'])+
+       '<div>한 번에 '+CHAIN+'연쇄를 넘기면 손길이 하나 돌아와요!</div><h3>손길을 아끼는 도구</h3><div>직접 맞춘 첫 폭발에서 특수 조각을 만들거나 3연쇄를 터뜨리면 한 칸 충전!<br>도구는 손길을 쓰지 않아요. 다시 누르면 취소돼요. 도구 칸은 마을 키우기의 도구 주머니로 늘려요.</div>'+
+       lesson.tools.map(k=>row([k,toolNames[k]+' · '+prices[k]+'칸',toolTip[k]])).join('')+
        '<button class="big green">퍼즐로 돌아가기</button>';
    }
    book.querySelector('button').insertAdjacentHTML('beforebegin','<h3>마무리 축복</h3><div>목표를 모두 이루거나 손길을 다 쓰면 판에 남은 특수 조각이 차례로 터져요. 마지막 연쇄로도 목표를 이룰 수 있어요!</div>');
@@ -1311,14 +1393,14 @@
    book.onclose=()=>book.remove();book.showModal();
  }
  function start(o){
-   help={moves:0,tools:0,sparkle:0,...o.helpers};cap=2+help.tools;
+   help={moves:0,tools:0,sparkle:0,...o.helpers};cap=BELT+help.tools;
    run++;opts=o;R=o.res;$('work').scrollTop=$('work').scrollLeft=0;gains={};shown={};moves=MOVES+2*help.moves;combo=0;best=0;picked=0;busy=false;sel=-1;settled=false;
    $('siteName').textContent=o.site.name;$('siteLine').textContent=o.site.line+' · '+R.find(r=>r.id===o.site.res).name+' ×2';
    document.querySelector('#work .moves')?.classList.remove('low');
    $('work').classList.remove('fever');layer().replaceChildren();
    if(!$('cells').children.length)$('cells').innerHTML='<i></i>'.repeat(N*N);
    tip('같은 재료 셋을 한 줄로 맞추면 그만큼 가져가요. 넷이면 줄무늬, 다섯이면 무지개! 실패는 없어요.');
-   pointer=null;encore=-1;
+   pointer=null;encore=-1;clearGift();
    const stage=o.stage||(Number.isInteger(o.challenge)?challenges[o.challenge]:null);
    lesson=kitFor(stage,globalThis.Haven?.state);
    $('work').classList.toggle('learning',lesson.simple);
@@ -1332,7 +1414,7 @@
    updateMeter();
    board=Puzzle.prime(Puzzle.create(COLORS),stage?.id??0);
    task=stage?newTask(stage,board,o.partner):null;
-   kit=task||{charge:Math.min(cap,(o.partner?.boost==='tool'?2:1)+help.tools),tool:''};
+   kit=task||{charge:firstCharge(o.partner),tool:''};
    mountKit();
    $('work').classList.toggle('freeWork',!stage);
    if(stage){moves=stage.moves+help.moves;mountTask()}
