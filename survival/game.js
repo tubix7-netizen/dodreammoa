@@ -151,6 +151,8 @@ salt:{n:"소금",ic:"🧂",c:"m",w:.1,d:"너희는 세상의 소금이니 (마 5
 skin:{n:"가죽부대",ic:"🍶",c:"d",w:.3,cap:5,d:"물을 5번 담을 수 있어요. 오염된 우물물은 정수하거나 끓여야 해요. 강물과 빗물도 탁해요."},
 bottle:{n:"질그릇 물병",ic:"🫙",c:"d",w:.3,cap:3,d:"물을 3번 담을 수 있어요. 탁한 물은 농사나 가열 요리에 먼저 사용해요."},
 purifier:{n:"정화석",ic:"💎",c:"m",w:.1,d:"물통 하나를 정수하는 일회용 돌. 가방에서 물 관리를 여세요. 집의 궤, 회당과 여관에 있어요."},
+bronze:{n:"청동 조각",ic:"🔶",c:"m",w:.3,d:"병기고와 대장간에서 나오는 단단한 쇠붙이예요. 못, 화살촉, 도끼와 톱을 만들어요."},
+linen:{n:"세마포",ic:"🧻",c:"m",w:.1,d:"가늘고 고운 베예요. 창고와 세관에서 찾아요. 붕대와 배낭을 넉넉히 만들 수 있어요."},
 cloth:{n:"베 조각",ic:"🧣",c:"m",w:.1,d:"붕대나 횃불을 만들어요."},
 tunic:{n:"누빈 웃옷",ic:"👕",c:"a",slot:"body",w:.55,def:.05,warm:7,qt:.15,d:"소매와 자락을 몸에 붙게 꿰맸어요. 수색할 때 조용히 움직이기 좋아요."},
 robe:{n:"겉옷",ic:"🧥",c:"a",slot:"body",w:.8,def:.03,warm:17,rain:.56,d:"추위와 비를 막아요. 찢으면 베 조각 3개나 붕대 2개를 얻어요."},
@@ -289,7 +291,15 @@ inn:[["bread",4,1,2],["cheese",3,1,1],["robe",4,1,1],["cloth",4,1,2],["bottle",3
 var lck=new Uint8Array(NT),fl=new Uint8Array(NT),st=new Uint8Array(NT),shp=new Int16Array(NT),bhp=new Int16Array(NT),bid=new Int16Array(NT),oid=new Int16Array(NT),seen=new Uint8Array(NT);
 var BL=[],OB=[],GI=[],EN=[],FG={},RCX=new Int16Array(MH),TF=new Float32Array(NT),PF=new Float32Array(NT);
 var TX0=20,TY0=20,TX1=76,TY1=76,RIVX=86,T0=480;
-var BNAME={house:"집",home:"나의 집",synagogue:"회당",inn:"여관",granary:"곡식 창고",smithy:"대장간",carpenter:"목공소",tower:"망대",farm:"농가",fisher:"어부의 집",shep:"목자의 오두막"};
+var BNAME={house:"집",home:"나의 집",synagogue:"회당",inn:"여관",granary:"곡식 창고",smithy:"대장간",carpenter:"목공소",tower:"망대",farm:"농가",fisher:"어부의 집",shep:"목자의 오두막",
+  warehouse:"창고",armory:"병기고",barracks:"병영",customs:"세관"};
+// The buildings behind the far walls borrow the plan of an older trade.
+var FAR_TRADES={
+  warehouse:{as:"granary",plan:"짐을 쌓아 올린 창고",rooms:["높은 선반","짐 나르는 길","봉인한 짐칸"]},
+  armory:{as:"smithy",plan:"쇠 냄새가 밴 병기고",rooms:["무기 창고","화덕과 모루","손질대"]},
+  barracks:{as:"inn",plan:"침상이 늘어선 병영",rooms:["안쪽 막사","바깥 막사","병사 식당"]},
+  customs:{as:"tower",plan:"저울이 놓인 세관",rooms:["관리의 방","금고","저울 앞"]}
+};
 function I(x,y){return y*MW+x}
 function inb(x,y){return x>=0&&y>=0&&x<MW&&y<MH}
 function isDoorish(s){return s===DOOR||s===DOORO||s===DOORB||s===WIN||s===WINB||s===GATE||s===GATEO||s===GATEB}
@@ -387,7 +397,7 @@ var RUIN_SITES=[
 ];
 var RUIN_BY_ID=Object.create(null);
 RUIN_SITES.forEach(function(site){BNAME[site.id]=site.n;RUIN_BY_ID[site.id]=site});
-function ruinActive(){return !!(MW===200&&G&&G.ev.ruins&&!inCave()&&!lesson)}
+function ruinActive(){return !!(MW>=200&&G&&G.ev.ruins&&!inCave()&&!lesson)}
 function ruinDistricts(){
   return [
     {x:170.5,y:47.5,n:"동쪽 잿빛 장터",desc:"포도원을 지나 동쪽으로. 찢긴 천막 아래로 흰 가루가 날린다."},
@@ -650,7 +660,8 @@ function houseLayout(b,seed,variant){
     down(mid,0,half);across(half,0,mid-1,1);
     across(half,U-1,U)
   }
-  var type=variant>=0?"house":b.type;
+  var type=variant>=0?"house":b.type,post=FAR_TRADES[type];
+  if(post)type=post.as;
   var site=RUIN_BY_ID[type];
   if(site){
     b.ruin=1;
@@ -782,6 +793,7 @@ function houseLayout(b,seed,variant){
       across(half,U-1,U);break
     }
   }
+  if(post){plan.name=post.plan;plan.rooms.forEach(function(r,i){r.n=post.rooms[i]||r.n})}
   // Side entries can lead into a different room. Before cutting a window,
   // check both landing squares, including water and the country boundary.
   var sides=[],used=[],front;
@@ -790,11 +802,11 @@ function houseLayout(b,seed,variant){
     for(var i=1;i<(dx?ih:iw)+1;i++){
       var x=dx?(dx<0?b.x0:b.x1):b.x0+i,y=dy?(dy<0?b.y0:b.y1):b.y0+i;
       var k=I(x,y),step=dx+dy*MW,land=k-step;
-      if(st[land]||st[k+step]||fl[k+step]===WATER||!b.ruin&&x+dx>=97||type==="shep"&&dx<0||type==="fisher"&&dx>0)continue;
+      if(st[land]||st[k+step]||fl[k+step]===WATER||!b.ruin&&!lotHeart&&x+dx>=97||type==="shep"&&dx<0||type==="fisher"&&dx>0)continue;
       var r=houseRoomAt(b,x-dx,y-dy);
       if(!r)continue;
       sides.push({x:x,y:y,k:k,land:land,side:side,r:r,score:rnd()*2.7+
-        (r.kind==="hall"||r.kind==="porch"?2:0)-hyp(x-47.5,y-47.5)*.53})
+        (r.kind==="hall"||r.kind==="porch"?2:0)-hyp(x-(lotHeart?lotHeart.x:47.5),y-(lotHeart?lotHeart.y:47.5))*.53})
     }
   }
   function cut(best,s){
@@ -1142,7 +1154,8 @@ function genMap(seed,resume){
   special.farmC=outside(26,7,32,12,"farm",["chest","bed","jar","shelf","mill","jar"]);
   special.fisher=outside(78,61,82,65,"fisher",["chest","bed","jar","shelf"]);
   special.shep=outside(91,17,95,22,"shep",["chest","holy","bed","jar"]);
-  if(outskirts){
+  if(landWide())homeB.type=homeB.tag="house";
+  else if(outskirts){
     var laneRoll=mulberry(seed^0x0db1e24f);
     var site=[[37,7],[37,85],[6,60]][Math.floor(laneRoll()*3)];
     // The former town dwelling stays furnished as an ordinary house.
@@ -1186,7 +1199,7 @@ function genMap(seed,resume){
   }
   wells.forEach(function(p,j){var q=j?spotNear(p[0],p[1]):p;mkObj("well",q[0],q[1])});
   [[43,43],[45,43],[50,43],[52,43],[43,52],[45,52],[50,52],[52,52],[43,45],[43,50],[52,45],[52,50]].forEach(function(p){if(!okSpot(p[0],p[1]))return;var o=mkObj("stall",p[0],p[1]);o.lt="stall"});
-  if(MW===200){
+  if(MW>=200){
     var stalls=OB.filter(function(o){return o.t==="stall"});
     for(var c=0;c<3&&c<stalls.length;c++)stalls[Math.floor(c*stalls.length/3)].trace=c+1
   }
@@ -1221,7 +1234,7 @@ function genMap(seed,resume){
     var gx=ccx+(ccx<50?2:-2);st[I(gx,ccy)]=0;st[I(gx,ccy+1)]=0;fl[I(ccx,ccy)]=DIRT;mkObj("cavebox",ccx,ccy-1,{lt:"cavebox"})});
   OB=OB.filter(function(o,i){
     var current=oid[I(o.x,o.y)];
-    return (MW===200?current===i:current>=0)||o.t==="stash"
+    return (MW>=200?current===i:current>=0)||o.t==="stash"
   });oid.fill(-1);OB.forEach(function(o,q){oid[I(o.x,o.y)]=q});
   /* 밭에 감추인 보화 (쪽지로 찾아요) */
   for(i=0,j=0;i<400&&j<5;i++){x=ri(5,94);y=ri(5,94);var sk=I(x,y);if(cottageLane(x,y)||st[sk]!==0||bid[sk]>=0||oid[sk]>=0||fl[sk]===WATER||fl[sk]===ROAD||fl[sk]===BRIDGE)continue;if(x>TX0&&x<TX1&&y>TY0&&y<TY1&&rnd()<.7)continue;OB.push({t:"stash",x:x,y:y,inv:[],lt:"stash",hid:1});oid[sk]=OB.length-1;j++}
@@ -1231,9 +1244,10 @@ function genMap(seed,resume){
     for(y=sb.y0;y<=sb.y1;y++)for(x=sb.x0;x<=sb.x1;x++){var kk3=I(x,y);if(!(x===sb.x0||x===sb.x1||y===sb.y0||y===sb.y1))continue;if(st[kk3]===WIN){bhp[kk3]=110;wins.push(kk3)}if(st[kk3]===DOOR){bhp[kk3]=110;lck[kk3]=0}}
     if(wins.length){var ew=pick(wins);st[ew]=WINB;bhp[ew]=0}OB.forEach(function(o){if(o.b===sb.id&&o.inv&&o.t!=="holy")o.lt="safe"})}
   if(openCountry()){makeCountry(seed,halls);markStations()}
-  if(MW===200)furnishRuins(seed,building,furnish)
+  if(MW>=200)furnishRuins(seed,building,furnish);
+  if(landWide())homeB=special.home=landBuild(seed,building,furnish);
   /* 가장자리 가시덤불 */
-  for(y=0;y<MH;y++)for(x=0;x<MW;x++)if(x<3||y<3||x>=MW-3||y>=MH-3){k=I(x,y);st[k]=THICK;if(fl[k]===WATER)fl[k]=WATER}
+  for(y=0;y<MH;y++)for(x=0;x<MW;x++)if(x<3||y<3||x>=MW-3||y>=MH-3){k=I(x,y);if(landWide()&&x>=LANDW-12&&fl[k]===WATER){st[k]=0;continue}st[k]=THICK}
   /* 전리품 */
   OB.forEach(function(o){if(!o.inv)return;var T=LT[o.lt||o.t];if(!T)return;var bb=o.b!==undefined&&BL[o.b],rolls=o.t==="stash"?ri(3,4):o.lt==="safe"?ri(2,4):o.t==="press"?ri(1,2):o.t==="stall"?ri(1,2):o.t==="oven"?(rnd()<.35?1:0):(rnd()<.22?0:ri(1,o.t==="jar"?2:3));if(bb&&bb.lk&&o.t!=="holy")rolls++;
     for(var j=0;j<rolls;j++){var tot=0;T.forEach(function(e){tot+=e[1]});var rr=rnd()*tot;for(var q=0;q<T.length;q++){rr-=T[q][1];if(rr<=0){var e=T[q],n=ri(e[2],e[3]);if(e[0]==="scroll")addTo(o.inv,"scroll",1,{b:ri(0,VS.length-1)});else if(IT[e[0]].sp)addTo(o.inv,e[0],n,{sp:T0+Math.round(IT[e[0]].sp*(.5+rnd()))});else addTo(o.inv,e[0],n);break}}}});
@@ -1269,9 +1283,9 @@ function genMap(seed,resume){
   harbourPrepare(resume);
   // The enclosure uses the ordinary saved tile, object and lock arrays.
   // Never add a new wall or a second hook when restoring a world.
-  if(!resume&&MW===200&&homeB)seedHookStore(seed,homeB);
+  if(!resume&&MW>=200&&homeB)seedHookStore(seed,homeB);
   /* 마을로 가는 길 (성문 쪽으로 몰려오는 무리의 길잡이) */
-  var sd=[];for(y=45;y<=50;y++)for(x=45;x<=50;x++)if(ecost(I(x,y))===1)sd.push(I(x,y));dijk(TF,sd,0,0,MW-1,MH-1,1e8);
+  tideField();
   var sx=48,sy=58;if(homeB){var best=1e9;for(y=homeB.y0+1;y<homeB.y1;y++)for(x=homeB.x0+1;x<homeB.x1;x++){k=I(x,y);if(st[k]!==0)continue;var dd=hyp(x-(homeB.x0+homeB.x1)/2,y-(homeB.y0+homeB.y1)/2);if(dd<best){best=dd;sx=x;sy=y}}}
   return{sx:sx+.5,sy:sy+.5,home:homeB?homeB.id:-1}
 }
@@ -1531,7 +1545,7 @@ function loadGame(o){
   }
   EN=[];o.en.forEach(function(e){if(e[0]==="archer")e[0]="legion";if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[11]&&n.t==="legion"&&BL[e[11].b]&&Array.isArray(e[11].points)){n.watch=e[11];n.s="go";n.fa=e[11].bearing||0}else if(e[7]&&n.t==="legion"){n.raid=e[7];n.s="go";n.hear=0}else if(e[8]){n.post=e[8];n.postX=e[9];n.postY=e[10]}foeRecall(n,e[12])}});
   gritSave();
-  var sd=[];for(var y=45;y<=50;y++)for(var x=45;x<=50;x++)if(ecost(I(x,y))===1)sd.push(I(x,y));dijk(TF,sd,0,0,MW-1,MH-1,1e8);
+  tideField();
   caveLocate();
   if(G.ev.cave.relicUntil!=null){
     if(!G.ev.cave.active&&!G.ev.pin&&G.ev.cave.relicUntil>G.T&&!(codexState().found&8)){
@@ -1574,22 +1588,25 @@ function randType(night,rng){
   if(romanSurface()&&rng()<romanShare(night))return !lesson&&riderDay()&&rng()<.24?"rider":"legion";
   var d=day(),r=rng();if(d>=4&&r<.06+.008*Math.min(d,15))return"brute";r=rng();if(night&&d>=2&&r<.12+.012*Math.min(d,20))return"runner";r=rng();if(d>=3&&r<.1)return"whisper";return"shade"}
 function freeTile(x,y){var k=I(x,y);return inb(x,y)&&!solid(k)&&fl[k]!==WATER&&st[k]!==DOORB&&st[k]!==WINB}
-function cottageGate(b){return b.x1<TX0?3:b.y1<TY0?0:2}
+function cottageGate(b){return landWide()?(b.y0<landHub().y?0:2):b.x1<TX0?3:b.y1<TY0?0:2}
 function initialEnemies(n){
   var roll=mulberry(G.seed^0x6f9b23a1),risk=challenge(),tier=risk==="story"?0:risk==="hard"?2:1;
   var start=[19,17,15][tier];
+  if(landWide())n=Math.min(MAXE,Math.round(n*1.55));
   // Budget all posts before distributing stragglers. Negative post keys
   // use the existing save slots but can never match a timed event's start.
   var made=gateWatch(n,roll),posts=[];
   function guardSite(id,x,y,rich,building){
     var count=(rich?[2,4,5]:[1,2,3])[tier];
+    var ward=building&&townAt((building.x0+building.x1)/2,(building.y0+building.y1)/2);
+    if(ward&&landWide()&&tier)count++;
     var seats=[];
     for(var dy=-6;dy<=6;dy++)for(var dx=-6;dx<=6;dx++){
       var tx=(x|0)+dx,ty=(y|0)+dy,k=I(tx,ty),u=tx+.5,v=ty+.5;
       if(!inb(tx,ty)||st[k]||oid[k]>=0||bid[k]>=0||fl[k]===WATER||TF[k]>=1e8)continue;
       var radius=hyp(u-x,v-y);
       if(radius>6.5||radius<2||hyp(u-P.x,v-P.y)<start)continue;
-      if(building&&(tx<=TX0||tx>=TX1||ty<=TY0||ty>=TY1)&&building.type!=="shep")continue;
+      if(building&&building.type!=="shep"&&(ward?townAt(tx,ty)!==ward:!townAt(tx,ty)))continue;
       var edge=building?Math.max(building.x0-tx,tx-building.x1,building.y0-ty,ty-building.y1):radius-2;
       seats.push({x:u,y:v,rank:Math.abs(edge-1.5)+roll()*3})
     }
@@ -1597,17 +1614,20 @@ function initialEnemies(n){
     posts.push({id:id,x:x,y:y,count:count,seats:seats})
   }
   BL.forEach(function(b){
-    var rich=["tower","smithy","synagogue","shep"].includes(b.type);
+    if(hamletAt(b.x0,b.y0))return;
+    var rich=["tower","smithy","synagogue","shep","armory","barracks","customs","warehouse"].includes(b.type);
     if(!rich&&!b.safe&&!["inn","carpenter","granary"].includes(b.type))return;
     guardSite(-1-b.id,(b.x0+b.x1+1)/2,(b.y0+b.y1+1)/2,rich,b)
   });
   guardSite(-100,48,48,true);
+  walledTowns.slice(1).forEach(function(t,i){guardSite(-190-i,t.cx+.5,t.cy+.5,true)});
   // Use the actual supply carts, even if a flooded campsite shifted.
   var campId=-101;
   OB.forEach(function(o){
     if(o.t!=="campfire"||o.b!=null)return;
     var box=OB[oid[I(o.x-2,o.y-1)]];
     if(!box||!box.inv||!box.inv.length)return;
+    if(landWide()&&HAMLETS.some(function(h){return Math.abs(box.x-h.x)<34&&Math.abs(box.y-h.y)<29})){campId--;return}
     guardSite(campId--,box.x+.5,box.y+.5,box.t==="cart")
   });
   function clear(x,y,gap){
@@ -1628,9 +1648,11 @@ function initialEnemies(n){
     }
   }
   for(var tries=0;made<n&&tries<n*40;tries++){
-    var inside=roll()<.24;
-    var x=inside?TX0+1+Math.floor(roll()*(TX1-TX0-1)):4+Math.floor(roll()*(MW-8));
-    var y=inside?TY0+1+Math.floor(roll()*(TY1-TY0-1)):4+Math.floor(roll()*(MH-8));
+    var inside=roll()<(landWide()?.36:.24),t=TOWNS[0];
+    if(inside&&landWide())t=TOWNS[[0,0,1,1,2][Math.floor(roll()*5)]];
+    var x=inside?t.x0+1+Math.floor(roll()*(t.x1-t.x0-1)):4+Math.floor(roll()*(MW-8));
+    var y=inside?t.y0+1+Math.floor(roll()*(t.y1-t.y0-1)):4+Math.floor(roll()*(MH-8));
+    if(landWide()&&(hamletAt(x,y)===landHub()||hyp(x-P.x,y-P.y)<30))continue;
     var k=I(x,y),u=x+.5,v=y+.5;
     if(st[k]||oid[k]>=0||fl[k]===WATER||TF[k]>=1e8||hyp(u-P.x,v-P.y)<start||!clear(u,v,4))continue;
     var type=randType(false,roll);
@@ -1640,6 +1662,7 @@ function initialEnemies(n){
 function spawnWave(n,msg){if(EN.length>=MAXE)return 0;n=Math.min(n,MAXE-EN.length);var made=0,tries=0;
   while(made<n&&tries<400){tries++;var side=Math.floor(Math.random()*4),x,y,a=4+Math.floor(Math.random()*((side<2?MW:MH)-8));
     if(side===0){x=a;y=4}else if(side===1){x=a;y=MH-5}else if(side===2){x=4;y=a}else{x=MW-5;y=a}
+    var ring=landMuster();if(ring){x=ring[0];y=ring[1]}
     if(!freeTile(x,y)||hyp(x-P.x,y-P.y)<24)continue;var g=Math.min(n-made,3+Math.floor(Math.random()*4)),night=nightK()>.5;
     for(var j=0;j<g*3&&g>0;j++){var ox=x+Math.round(Math.random()*4-2),oy=y+Math.round(Math.random()*4-2);if(!freeTile(ox,oy))continue;spawnE(randType(night),ox+.5,oy+.5,"horde");made++;g--}}
   return made}
@@ -2610,7 +2633,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
     else if(s===ROCK&&cdOk(k+"r"))A.push({lb:"바위 틈 살펴보기",ic:"🪨",fn:rockF(k)});
     else if(s===0&&oid[k]>=0&&OB[oid[k]].t==="stash"){var so=OB[oid[k]];if(so.ruinCache&&so.rev&&!so.dug)A.push({lb:"숨겨 둔 짐 꺼내기",ic:"⛏️",fn:ruinDigF(so)});
       else if(so.rev&&!so.dug)A.push({lb:"땅 파기 · 감추인 보화",ic:"⛏️",fn:digF(so)});else if(so.dug)offerGoods(so,A)}
-    else if(s===0){if(fl[k]===WATER){A.push({lb:"강물 마시기 · 담기",ic:"💧",fn:drinkF(false,k)});var shoal=skyId()==="sShoal";
+    else if(s===0){if(fl[k]===WATER){A.push(seaAt(k)?{lb:"바닷물 · 짜서 마실 수 없어요",ic:"💧",fn:null}:{lb:"강물 마시기 · 담기",ic:"💧",fn:drinkF(false,k)});var shoal=skyId()==="sShoal";
       if(hasTool("net")&&!netReady(k))A.push({lb:"물고기가 흩어졌어요",ic:"🕸️",fn:null});
       else if(hasTool("net"))A.push({lb:shoal?"그물 던지기 · 세 마리":"그물 던지기",ic:"🕸️",fn:fishF(k)});
       else if(shoal&&skyEvent().hand)A.push({lb:"맨손으로 잡기 · "+skyEvent().hand+"회 남음",ic:"🐟",fn:skyHandFish(k)})}
@@ -2722,8 +2745,9 @@ function mountStart(){
   }
   var home=journeyRoom(BL[G.home])||P,origin=countryCell(home);
   // Prefer the abandoned stable. An older map may only have a sheepfold.
-  for(var type of ["stable","shep","farm","home"]){
-    var b=BL.find(function(h){return h.type===type});if(!b)continue;
+  // In the far country it waits by a field in the player's own hamlet.
+  for(var type of landWide()?["farm","shep","stable","home"]:["stable","shep","farm","home"]){
+    var b=BL.find(function(h){return h.type===type&&(!landWide()||type==="stable"||hamletAt(h.x0,h.y0)===landHub())});if(!b)continue;
     var dx=(b.x0+b.x1+1)/2,dy=(b.y0+b.y1+1)/2,choices=[];
     for(var y=b.y0-4;y<=b.y1+4;y++)for(var x=b.x0-4;x<=b.x1+4;x++){
       if(!inb(x,y)||!mountPad(x+.5,y+.5)||st[I(x,y)]||oid[I(x,y)]>=0)continue;
@@ -3344,12 +3368,20 @@ var RC=[
 {id:"quailc",n:1,req:[["quail",1]],st:"cook",t:3,cat:"c"},
 {id:"fishc",n:1,req:[["fish",1]],st:"cook",t:3,cat:"c"},
 {id:"matzo",lean:1,n:1,req:[["bread",1]],st:"cook",t:3,cat:"c",lb:"보리떡 말리기",
- d:"상하기 전에 보리떡 한 개를 불에 말려요. 불씨 1회로 오래 두고 먹을 무교병 한 개를 만듭니다. 포만감 +20."}];
+ d:"상하기 전에 보리떡 한 개를 불에 말려요. 불씨 1회로 오래 두고 먹을 무교병 한 개를 만듭니다. 포만감 +20."},
+// Work in bronze and linen, last so the plain way is always listed first.
+{id:"nails",lb:"청동 못",n:12,req:[["bronze",1]],tool:"hammer",t:3,xp:"carp",nz:7,cat:"t",d:"청동을 두드려 못 열두 개를 만들어요. 망치 소리가 크게 울려요."},
+{id:"arrow",lb:"청동 촉 화살",n:10,req:[["bronze",1],["stick",2]],t:3,cat:"t",d:"청동 조각 하나로 화살촉 열 개를 끼워요."},
+{id:"axe",lb:"청동 도끼",n:1,req:[["bronze",2],["stick",1]],tool:"hammer",t:5,xp:"carp",nz:9,cat:"t",d:"청동 조각 두 개를 벼려 도끼를 만들어요."},
+{id:"saw",lb:"청동 톱",n:1,req:[["bronze",2],["plank",1]],tool:"hammer",t:5,xp:"carp",nz:9,cat:"t",d:"청동 조각 두 개로 이를 세운 톱을 만들어요."},
+{id:"shovel",lb:"청동 삽",n:1,req:[["bronze",1],["stick",1]],tool:"hammer",t:4,xp:"carp",nz:7,cat:"t",d:"보화를 빨리 캘 수 있는 삽이에요."},
+{id:"obandage",lb:"세마포 붕대",n:3,req:[["linen",1],["oil",1]],t:2.4,cat:"h",d:"고운 세마포에 기름을 먹여 붕대 세 개를 만들어요."},
+{id:"pack",lb:"세마포 배낭",n:1,req:[["linen",2],["cloth",2]],t:4,cat:"t",d:"가죽부대를 자르지 않고 배낭을 만들어요."}];
 function nearSt(kind){
   if(kind==="cook")return !!provisionHeat(30);
   return kind==="mill"&&OB.some(function(o){return o.t==="mill"&&lootReach(o.x+.5,o.y+.5,2.2)})
 }
-function nearWater(){var px=P.x|0,py=P.y|0;for(var y=py-1;y<=py+1;y++)for(var x=px-1;x<=px+1;x++){if(!inb(x,y)||!lootReach(x+.5,y+.5,2.2))continue;var k=I(x,y);if(fl[k]===WATER)return true;if(oid[k]>=0&&OB[oid[k]].t==="well"&&!OB[oid[k]].dry&&!wellClosed(OB[oid[k]])&&!wellPoisoned())return true}return false}
+function nearWater(){var px=P.x|0,py=P.y|0;for(var y=py-1;y<=py+1;y++)for(var x=px-1;x<=px+1;x++){if(!inb(x,y)||!lootReach(x+.5,y+.5,2.2))continue;var k=I(x,y);if(fl[k]===WATER&&!seaAt(k))return true;if(oid[k]>=0&&OB[oid[k]].t==="well"&&!OB[oid[k]].dry&&!wellClosed(OB[oid[k]])&&!wellPoisoned())return true}return false}
 function craftStock(id){
   return P.inv.filter(function(it){return it.id===id&&!spoiled(it)}).sort(function(a,b){
     return +!!isEq(a)-+!!isEq(b)||(a.sp||0)-(b.sp||0)||(a.c||0)-(b.c||0);
@@ -3847,6 +3879,7 @@ var drawFloor=(function(){
     // 강 가장자리의 얕은 물과 잔물결
     var edges=[-MW,1,MW,-1],dx=[0,U,0,-U,0],dy=[-U*.5,0,U*.5,0,-U*.5];
     for(var d=0;d<4;d++){
+      if(d===1&&(k+1)%MW===0)continue;
       var neighbor=fl[k+edges[d]];
       if(neighbor!==SAND&&neighbor!==DIRT&&neighbor!==GRASS)continue;
       var ax=x+dx[d],ay=y+dy[d],bx=x+dx[d+1],by=y+dy[d+1];
@@ -3882,7 +3915,7 @@ var drawFloor=(function(){
     q.restore()
   }
   function chunk(a,b){
-    var id=b*64+a,c=chunks.get(id);
+    var id=b*512+a,c=chunks.get(id);
     if(c){chunks.delete(id);chunks.set(id,c);return c}
     if(chunks.size>=cacheLimit){
       var oldest=chunks.keys().next().value;
@@ -3897,7 +3930,7 @@ var drawFloor=(function(){
         var px=(x-y)*U+ox,py=(x+y+1)*U*.5+oy;
         if(px<-U*1.2||py<-U*1.2||px>c.width+U*1.2||py>c.height+U*1.2)continue;
         var k=I(x,y),f=fl[k];
-        if(f===WATER&&(fl[k-1]!==WATER||fl[k+1]!==WATER))f=SHALLOWS;
+        if(f===WATER&&(fl[k-1]!==WATER||x<MW-1&&fl[k+1]!==WATER))f=SHALLOWS;
         ink(q,(hash2(x+5,y+13)*N)|0,f,px,py,U*SIZE/(2*W));
         if(f===SHALLOWS)bank(q,px,py,k);
         if(f===BRIDGE)bridge(q,px,py,k);
@@ -4284,8 +4317,7 @@ function wallStanding(k,x,y,pb,s,b,B,cut){
       }
     }
     if(tall&&!cut&&(x+y)%2===1)box(x+.13,y+.13,x+.87,y+.87,h,h+7*Z,'#bba88b','#907e6d','#6f5c4d');
-    if(s===TWALL&&!cut&&((x===46||x===49)&&(y===TY0||y===TY1)||(y===46||y===49)&&(x===TX0||x===TX1)))
-      cityStandard(px,py-h,x===TX0||x===TX1);
+    if(s===TWALL&&!cut&&gateFlag(x,y))cityStandard(px,py-h,gateFlag(x,y)===2);
     if(cut&&op==='door'||cut&&op==='lock'){
       cx.save();cx.translate(px,py-h);cx.scale(Z*.69,Z*.69);cx.strokeStyle='#ffda8a';cx.lineWidth=1.7;
       cx.strokeRect(-4,-7,8,12);circ(2,0,.95,'#ffdb93');cx.restore()
@@ -4819,7 +4851,7 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   for(i=0;i<FX.length;i++)if(FX[i].k==="flash")drawFX(FX[i]);
   packDraw();
   drawLight(nk);taleColumn();
-  drawWeather(nk);skyDraw();
+  if(x1===MW-1&&landWide())farSea();drawWeather(nk);skyDraw();
   viewEdges(nk);
   if(nk>.3||wxK()==="fog")drawSenses(true);
   if(hiding())nookFrame(hideObject());
@@ -5582,6 +5614,8 @@ var INV_ART=(function(){
   }
   var gold='f1bd64',cream='fff0c8',brown='865236',iron='b4d8d6',slate='557478',wood='ce8d4c';
   paint('bronzeHook','M20 4a5 5 0 1 1 5 7L15 26C9 34 0 26 5 18l4-4 1 9-3-1q0 6 5 1l10-14Zm4 1a2 2 0 1 0 3 2 2 2 0 0 0-3-2',gold,['M6 19l2-2 1 3zM12 24l10-15 1 1-10 15zM21 5q3-6 8-1l-4-1z','M7 28q4 2 8-5l9-13 5-2-4 4-9 14q-4 6-9 2z',cream],brown);
+  paint('bronze','M4 20L9 10L20 6L29 12L27 23L14 28Z','c98a3c',['M9 10L20 6L22 12L12 16Z M12 18l5-2 1 2-5 2z','M12 16L22 12L29 12L27 23L14 28Z','ffd894'],'8d5426');
+  paint('linen','M5 9q11-5 22 0v15q-11 5-22 0Z','e9dfc6',['M7 10q9-3 18 0v2q-9-3-18 0ZM7 16q9-3 18 0v1.5q-9-3-18 0Z','M5 20q11 5 22 0v4q-11 5-22 0ZM22 8l5 1v15l-5 1.6Z','ffffff'],'b9a98a');
   paint('stick goad','M2 26l8-10 2-1 10-11 4-2 3 4-3 3-9 8-2 3-10 10z',wood,['M3 26l8-10 2-1L24 4l2 1L12 18l-8 9zM10 20l1-1 3 3-1 1zm-2 3 1-1 3 3-1 1z','M5 29l10-12L28 5l1 1-12 11-2 3-10 10z',cream],brown);
   paint('staff','M3 27L17 6c6-9 17 0 10 7-5 5-10-3-5-4 1 3 4 1 3-1-1-3-4-2-6 1L6 30z',wood,['M4 27L18 6q4-5 8-1-4-2-7 2L5 28z','M7 21l3-4 3 2-3 4z',cream],brown);
   paint('purifier','M3 13L11 3H22L30 13L16 30Z','62b9bd',['M3 13L11 3L15 4L10 13L16 30ZM14 13L17 4L22 13Z','M30 13L22 13L16 30ZM3 13H10L16 30Z','d6f4e5'],'368086');
@@ -6586,7 +6620,7 @@ function openMap(){
   }
   q.save();q.transform(z,.65*z,-z,.65*z,ox,oy);
   q.lineWidth=.5/z;q.strokeStyle="#cedfc517";q.beginPath();
-  for(var i=-150;i<250;i+=4){q.moveTo(i,-150);q.lineTo(i,250);q.moveTo(-150,i);q.lineTo(250,i)}
+  for(var i=-150;i<=310;i+=4){q.moveTo(i,-150);q.lineTo(i,310);q.moveTo(-150,i);q.lineTo(310,i)}
   q.stroke();
   var colors=["#516c52","#886951","#a7997c","#bcac8b","#a47449","#c6ac71","#417b87","#a38241","#80583c"];
   for(y=0;y<MH;y++)for(x=0;x<MW;x++){
@@ -6606,10 +6640,18 @@ function openMap(){
   }
   OB.forEach(function(o){
     var label=o.t==="stash"&&o.rev&&!o.dug?(o.ruinCache?"숨겨 둔 짐":"보화"):!seen[I(o.x,o.y)]?"":o.t==="well"?wellLabel(o):o.t==="holy"&&o.inv.length?"성물함":(o.t==="npcT"||o.t==="npcW")&&!o.done?"사람":"";
-    if(label)note(o.x+.5,o.y+.5,label,o.t==="well"?"#a5eaff":"#fff4ca",0,3)
+    if(!label)return;
+    var ink=o.t==="well"?"#a5eaff":"#fff4ca";
+    // Seen from high above, wells and shrines are only points of colour.
+    if(landWide()&&z<2.2&&(o.t==="well"||o.t==="holy"))diamond(X(o.x+.5,o.y+.5),Y(o.x+.5,o.y+.5),2.6,ink);
+    else note(o.x+.5,o.y+.5,label,ink,0,3)
   });
   if(!inCave()){
-  [[47.5,TY0],[47.5,TY1],[TX0,47.5],[TX1,47.5]].forEach(function(p){if(seen[I(p[0]|0,p[1]|0)])note(p[0],p[1],"성문","#f4e6cf",0,0)});
+  walledTowns.forEach(function(t){
+    if(z>2.2)[[t.cx+.5,t.y0],[t.cx+.5,t.y1],[t.x0,t.cy+.5],[t.x1,t.cy+.5]].forEach(function(p){if(seen[I(p[0]|0,p[1]|0)])note(p[0],p[1],"성문","#f4e6cf",0,0)});
+    if(landWide()&&seen[I(t.cx,t.cy)])note(t.cx+1,t.cy+1,t.n,"#ffe3a1",0,0)
+  });
+  if(landWide())HAMLETS.forEach(function(h){if(h!==landHub()&&seen[I(h.x,h.y)])note(h.x+.5,h.y+.5,h.n,"#d9e6bb",0,0)});
   if(z>4.5)atlasRooms().forEach(function(p){if(p.n!=="집"&&hyp(p.cx-P.x,p.cy-P.y)>2)note(p.cx,p.cy,p.n,"#d6d8d0",0,0)});
   Object.keys(G.ev.grow||{}).forEach(function(i){var p=G.ev.grow[i],x=i%MW+.5,y=(i/MW|0)+.5;diamond(X(x,y),Y(x,y),4,p.dead?"#c98c6e":p.ripe?"#f4ce63":"#b8dd83")});
   districtMap().concat(settlersMap()).forEach(function(p){note(p.x,p.y,p.label,"#c2dfa7",0,10)});
@@ -6734,6 +6776,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>마당에 짓기</h3><p>V에서 건물을 고르고 <b>터를 잡은 뒤</b> 재료를 나르세요. 한 번에 다 없어도 돼요. 세 단계로 올라가고, 지을수록 목공이 늘어 다음 건물이 열려요. 같은 건물은 하나씩만 지을 수 있어요. 취소하면 아직 쓰지 않은 재료는 모두, 쓴 재료는 절반을 돌려받아요.</p>'+
 '<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
+'<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 성벽마다 무너진 틈이 한 군데씩 있으니 멀리서 살핀 뒤 돌아 들어가세요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 지도에서 <b>가까운 은신처</b>를 누르면 집이나 이미 발견한 가구까지 갈 수 있는 길을 표시합니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지고 <b>지금이 기회예요</b>가 뜨면 문 쪽을 확인한 뒤 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
 '<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 기도하고 말씀을 읽으면 믿음이 자라고 두려움이 가라앉아요. 믿음 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
@@ -7587,7 +7630,7 @@ function streetPass(dt){
   if((crossCheck-=dt)>0)return;
   crossCheck=4;
   var home=BL[G.home];
-  if(P.x>=TX0&&P.x<TX1+1&&P.y>=TY0&&P.y<TY1+1)return;
+  if(townAt(P.x,P.y))return;
   if(roadCurrent()||!home||!streetClear(P.x|0,P.y|0)||hyp(P.x-(home.x0+home.x1)/2,P.y-(home.y0+home.y1)/2)<20)return;
   if(EN.some(function(e){return !e.dead&&hyp(e.x-P.x,e.y-P.y)<10}))return;
   var rand=mulberry(G.seed^Math.imul(day(),0x54d3f183)^countryCell(P));
@@ -7831,7 +7874,7 @@ function navTip(){
 function journeyInfo(){
   var m=selectGoal(),d=m.x!=null?Math.round(hyp(m.x-P.x,m.y-P.y)):0;
   setTxt('svmission',m.title);setTxt('svdesc',m.detail);setTxt('svdistance',d>1?d+' m':'');
-  var loc=bid[I(P.x|0,P.y|0)],b=BL[loc],place=b?BNAME[b.type]:(P.x>TX0&&P.x<TX1&&P.y>TY0&&P.y<TY1?'성읍 골목':countryPlace(P.x,P.y));
+  var loc=bid[I(P.x|0,P.y|0)],b=BL[loc],place=b?BNAME[b.type]:(townAt(P.x,P.y)||{at:countryPlace(P.x,P.y)}).at;
   var inside=houseRoomAt(b,P.x,P.y);
   if(inside)place+=" · "+inside.n;
   setTxt("svplace",lesson?(loc===G.home?"나의 집":"작은 항구"):inCave()?"지하 동굴":place||"성읍");
@@ -7970,7 +8013,7 @@ function routeSnapshot(end){
     surface:packBits(topSeen),depth:world?packBits(seen):d&&d.seen||"",buildings:edges}
 }
 function routeValid(s){
-  return s&&s.v===1&&s.w>0&&s.w<=256&&s.h>0&&s.h<=256&&Array.isArray(s.rows)&&s.rows.length>0&&s.rows.length<=1801&&Array.isArray(s.buildings)
+  return s&&s.v===1&&s.w>0&&s.w<=320&&s.h>0&&s.h<=320&&Array.isArray(s.rows)&&s.rows.length>0&&s.rows.length<=1801&&Array.isArray(s.buildings)
 }
 function routeKeep(r){
   var snap=routeSnapshot(codexState().result||"fallen");
@@ -8364,9 +8407,9 @@ function restPatch(k,terrain,key,minutes){
 function newGame(mode,seed){
   if(seed==null)seed=freshSeed();
   if(lesson)return;
-  var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;G.ev.halls=1;G.ev.fittings=1;G.ev.ruins={seen:{},read:{}};P=newPlayer(st0.sx,st0.sy);
+  var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;G.ev.halls=1;G.ev.fittings=1;G.ev.ruins={seen:{},read:{}};if(landWide())G.ev.land=2;P=newPlayer(st0.sx,st0.sy);
   var sk=give("skin",1);sk.c=3;give("bread",1);P.hot=[null,"skin","bread",null,null,null];
-  startKit();seedStart();seedRansackedTown();ignitionSeed();if(fpActive())fpStartBearing();
+  startKit();seedStart();seedRansackedTown();ignitionSeed();stockTowns();if(fpActive())fpStartBearing();
   var kit=lesson?[]:relicKit();if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
   EN=[];GI=[];FX=[];NZ=[];initialEnemies(Math.round(MODES[mode].init*pressure()));CAMX=P.x;CAMY=P.y;PFT=0;computeVis();
   STATE="play";sessionStart(true);saveGame();showIntro()}
@@ -8436,7 +8479,7 @@ function onHour(h,d){
     if(d>=2&&Math.random()<.35){G.wplan={h:Math.random()<.5?11:17,k:"rain"};setTimeout(function(){toast("🌥️ 아침 하늘이 붉고 흐려요… 오늘은 궂은 날씨가 오겠어요 (마 16:3)")},6000)}
     var n=dawnFade();sfx("dawn");setTimeout(cockCrow,2600);GI=GI.filter(function(g){return g.it.id!=="manna"});
     if(d%7===0)toast("🕯️ "+d+"일째 · 오늘은 안식일 — 만나가 내리지 않아요. 어제 거둔 만나는 괜찮아요","good");
-    else{var cnt2=scarcity()?(scarcity()===2?2:4)*(d%7===6?2:1):d%7===6?30:16,sp=d*DAYMIN+360+(d%7===6?DAYMIN:0);for(var i=0;i<cnt2;i++){var p=outdoorSpot(scarcity()?(i===0?18:38):i<cnt2*.6?14:30,i<cnt2*.6?P.x:47.5,i<cnt2*.6?P.y:47.5);if(p)GI.push({x:p[0],y:p[1],it:{id:"manna",n:scarcity()?1:1+(Math.random()<.3?1:0),sp:sp}})}
+    else{var cnt2=scarcity()?(scarcity()===2?2:4)*(d%7===6?2:1):d%7===6?30:16,sp=d*DAYMIN+360+(d%7===6?DAYMIN:0);for(var i=0;i<cnt2;i++){var p=outdoorSpot(scarcity()?(i===0?18:38):i<cnt2*.6?14:30,i<cnt2*.6?P.x:landHub().x+.5,i<cnt2*.6?P.y:landHub().y+.5);if(p)GI.push({x:p[0],y:p[1],it:{id:"manna",n:scarcity()?1:1+(Math.random()<.3?1:0),sp:sp}})}
       toast("☀️ "+d+"일째 아침 · 땅에 만나가 내렸어요 (출 16:14)"+(d%7===6?" · 오늘은 두 배!":""),"good")}
     if(n>0)setTimeout(function(){toast("🌤️ 아침 햇살에 검은 무리 "+n+"이(가) 흩어졌어요")},1500);
     if(d>1&&md.days&&d<=md.days)setTimeout(function(){toast("🗓️ 환난 "+d+"일째 · 마지막 아침까지 "+(md.days-d+1)+"일")},3000);saveGame()}
@@ -8455,7 +8498,7 @@ function onHour(h,d){
 /* ---------- 여러 사건 ---------- */
 function freeOutSpot(r,cx0,cy0,inside){
   // The expanded map has villages and fishing camps beyond the old 100×100 town.
-  var maxX=scarcity()?MW-5:95,maxY=scarcity()?MH-5:95;
+  var maxX=scarcity()||landWide()?MW-5:95,maxY=scarcity()||landWide()?MH-5:95;
   for(var t=0;t<60;t++){
     var x=Math.floor(cx0+(Math.random()*2-1)*r),y=Math.floor(cy0+(Math.random()*2-1)*r);
     if(!inb(x,y)||x<4||y<4||x>maxX||y>maxY)continue;
@@ -8470,7 +8513,7 @@ function freeOutSpot(r,cx0,cy0,inside){
 }
 function dirName(x,y){var a=Math.atan2(y-P.y,x-P.x),sxv=Math.cos(a)-Math.sin(a),syv=Math.cos(a)+Math.sin(a);if(Math.abs(sxv)>Math.abs(syv)*1.3)return sxv>0?"동쪽(오른쪽)":"서쪽(왼쪽)";return syv>0?"남쪽(아래)":"북쪽(위)"}
 var FORT=[["bitter",4],["hyssop",2],["egg",1.5],["stick",2],["stone",1.4],["honey",.4],["fig",.8],["locust",1]];
-function spawnForage(){GI=GI.filter(function(g){return !g.fg});var tot=0;FORT.forEach(function(f){tot+=f[1]});var count=scarcity()?(scarcity()===2?6:9):16;for(var i=0;i<count;i++){var near=i<count*.56,p=freeOutSpot(near?18:40,near?P.x:50,near?P.y:50,false);if(!p)continue;var k=I(p[0],p[1]);if(p[0]>TX0&&p[0]<TX1&&p[1]>TY0&&p[1]<TY1&&fl[k]!==GRASS)continue;var r=Math.random()*tot,id="bitter";for(var j=0;j<FORT.length;j++){r-=FORT[j][1];if(r<=0){id=FORT[j][0];break}}
+function spawnForage(){GI=GI.filter(function(g){return !g.fg});var tot=0;FORT.forEach(function(f){tot+=f[1]});var count=scarcity()?(scarcity()===2?6:9):16;for(var i=0;i<count;i++){var near=i<count*.56,p=freeOutSpot(near?18:40,near?P.x:landHub().x+3,near?P.y:landHub().y+3,false);if(!p)continue;var k=I(p[0],p[1]);if(townAt(p[0],p[1])&&fl[k]!==GRASS)continue;var r=Math.random()*tot,id="bitter";for(var j=0;j<FORT.length;j++){r-=FORT[j][1];if(r<=0){id=FORT[j][0];break}}
   var it={id:id,n:1};if(IT[id].sp)it.sp=G.T+IT[id].sp;GI.push({x:p[0]+.3+Math.random()*.4,y:p[1]+.3+Math.random()*.4,it:it,fg:1})}}
 var DSND=[["비명 소리","scream"],["북소리","drum"],["무언가 무너지는 소리","crash"],["짐승 울음소리","howl"],["나팔 소리","horn"]];
 // Compare possible meeting places before the person arrives. Walls and
@@ -8716,7 +8759,7 @@ function journeySignal(j,rescue){
     noise(P.x,P.y,24);
     toast("나팔에 놀란 무리가 물러났어요. 더 몰려오기 전에 달려요!","bad");
   }else{
-    var x=j.base.x<47?47.5:48.5,y=j.base.y<47?47.5:48.5;
+    var hub=landHub(),x=j.base.x<hub.x?hub.x+.5:hub.x+1.5,y=j.base.y<hub.y?hub.y+.5:hub.y+1.5;
     noise(x,y,32);
     toast("탈리아가 광장 쪽으로 무리를 유인했어요.","good");
   }
@@ -8768,6 +8811,15 @@ function journeyDispatch(j){
   var spec=JOURNEY_RUNS[j.runs%JOURNEY_RUNS.length];
   var buildings=BL.filter(function(b){return b.type===spec.site&&!b.burnt});
   if(!buildings.length)buildings=BL.filter(function(b){return b.type==="tower"});
+  if(landWide()){
+    // The first two errands stay among the neighbours. After that the
+    // nearest building of the trade is behind a wall, and worth the walk.
+    var away=function(b){return hyp((b.x0+b.x1)/2-j.base.x,(b.y0+b.y1)/2-j.base.y)};
+    var close=j.runs<2?BL.filter(function(b){return b.id!==G.home&&!b.burnt&&!b.ruin&&away(b)<46}):[];
+    if(close.length)buildings=close;
+    buildings.sort(function(a,b){return (a.type===spec.site?0:1)-(b.type===spec.site?0:1)||away(a)-away(b)});
+    if(close.length)buildings.push.apply(buildings,buildings.splice(0,j.runs%buildings.length))
+  }
   var start=I(j.base.x|0,j.base.y|0);
   for(var i=0;i<buildings.length;i++){
     var b=buildings[(i+Math.floor(j.runs/JOURNEY_RUNS.length))%buildings.length];
@@ -14309,7 +14361,11 @@ var sealArt={
   smithy:"M2 6 H18 L15 9 H11 V12 L15 15 H6 L9 12 V9 H5 Z",
   fisher:"M4 6 L4 14 Q12 4 17 10 Q12 16 4 6",
   farm:"M5 4 Q16 6 6 15 Q17 12 16 4 M5 16 L12 9",
-  shep:"M6 16 L10 6 Q14 2 15 8 Q15 11 12 10"
+  shep:"M6 16 L10 6 Q14 2 15 8 Q15 11 12 10",
+  warehouse:"M4 8 L10 4 L16 8 V16 H4 Z M4 11 H16 M10 8 V16",
+  armory:"M10 3 L16 6 Q16 13 10 17 Q4 13 4 6 Z M10 6 V14 M7 9 H13",
+  barracks:"M3 16 L10 4 L17 16 Z M10 4 V2 L14 3 M8 16 L10 11 L12 16",
+  customs:"M10 4 V16 M6 16 H14 M4 7 H16 M4 7 L2 12 H6 Z M16 7 L14 12 H18 Z"
 };
 var seals={};
 function paintedSeal(type,face,x,y,h){
@@ -14940,12 +14996,12 @@ function provisionContext(k,A){
     if(o.t==="campfire"&&A[A.length-1].lb.indexOf("장작 넣기")===0)A.pop();
     A.splice(n?1:0,0,a);
   }
-  else if(!st[k]&&fl[k]===WATER)A[0].lb="강물 긷기 · 탁함"
+  else if(!st[k]&&fl[k]===WATER&&!seaAt(k))A[0].lb="강물 긷기 · 탁함"
 }
 function provisionSource(ref){
   if(typeof ref==="number"){
     var x=ref%MW,y=ref/MW|0;
-    if(!inb(x,y)||fl[ref]!==WATER||!lootReach(x+.5,y+.5,2.2))return null;
+    if(!inb(x,y)||fl[ref]!==WATER||seaAt(ref)||!lootReach(x+.5,y+.5,2.2))return null;
     return {ref:ref,n:"강물",bad:1,left:Infinity}
   }
   if(!provisionBy(ref))return null;
@@ -19352,12 +19408,14 @@ function drawBasket(o,x,y,f,asImage){
 /* Tiles, flood fills and fog all use the same row stride. Switch it only when
    generating or restoring an entire world. Older journeys keep their seed,
    100-column indices, furniture IDs, barricades, stash locations and cave. */
-function openCountry(){return MW===148||MW===200}
+function openCountry(){return MW===148||MW>=200}
 function sizeWorld(resume){
   var wide=!resume||!!(resume.g&&resume.g.ev&&resume.g.ev.openCountry);
-  var ruins=wide&&(!resume||!!resume.g.ev.ruins),width=ruins?200:wide?148:100;
+  var ruins=wide&&(!resume||!!resume.g.ev.ruins);
+  var land=ruins&&(resume?resume.g.ev.land===2:LAND===2),width=land?LANDW:ruins?200:wide?148:100;
+  walledTowns=land?TOWNS:TOWNS.slice(0,1);MAXE=land?270:200;
   if(width===MW)return;
-  MW=width;MH=ruins?196:wide?144:100;NT=MW*MH;
+  MW=width;MH=land?LANDH:ruins?196:wide?144:100;NT=MW*MH;
   fl=new Uint8Array(NT);st=new Uint8Array(NT);shp=new Int16Array(NT);bhp=new Int16Array(NT);
   bid=new Int16Array(NT);oid=new Int16Array(NT);seen=new Uint8Array(NT);lck=new Uint8Array(NT);
   RCX=new Int16Array(MH);TF=new Float32Array(NT);PF=new Float32Array(NT);
@@ -19368,7 +19426,8 @@ function sizeWorld(resume){
   visionLight=new Float32Array(NT);visionKnown=new Float32Array(NT);visionBitmap=null;
 }
 function countryPlace(x,y){
-  if(MW===200){
+  if(MW>=200){
+    var far=landWide()&&landPlace(x,y);if(far)return far;
     if(y>=142)return x<80?"서기관의 언덕":x<99?"무너진 돌다리":"갈대 나루";
     if(x>=146)return y<73?"잿빛 장터":y<133?"잠긴 채석장":"나루 옛길"
   }
@@ -19476,7 +19535,8 @@ function makeCountry(seed,halls){
       fl[k]=r<1.8?(i===1?DIRT:ROAD):r<2.5?DIRT:fl[k]
     })
   });
-  if(MW===200)ruinTerrain(seed,road,lake,plot,reserve);
+  if(MW>=200)ruinTerrain(seed,road,lake,plot,reserve);
+  if(landWide())landTerrain(seed,road,lake,plot,reserve);
   function free(x,y){
     var k=I(x,y);
     return here(x,y)&&!reserve[k]&&fl[k]!==WATER&&!st[k]&&oid[k]<0
@@ -19556,6 +19616,7 @@ function makeCountry(seed,halls){
     for(var i=0;i<4;i++)for(var j=0;j<3;j++)if(rnd()>.16)fruit(p[0]+i*3+dx,p[1]+j*3+dy,kind)
   });
   put("press",68,127);
+  if(landWide())landGoods(seed,put,fruit,camp,free);
   // Seeded clumps leave open meadow between them. Don't grow a wall of
   // scenery on either bank or across a field of harvestable grain.
   function woodland(x,y,k,edge){
@@ -19566,7 +19627,7 @@ function makeCountry(seed,halls){
     else if(v<.24)st[k]=ROCK;
     else if(v<(edge?.56:.41))st[k]=TREE
   }
-  for(var i=0;i<(MW===200?298:134);i++){
+  for(var i=0;i<(landWide()?420:MW===200?298:134);i++){
     var x=4+Math.floor(rnd()*(MW-8)),y=4+Math.floor(rnd()*(MH-8));
     if(!here(x,y)){i--;continue}
     var r=2+Math.floor(rnd()*4);
@@ -19590,6 +19651,433 @@ function makeCountry(seed,halls){
       if(clear)fruit(x,y,kind)
     }
   })
+}
+
+/* 먼 땅. A new journey begins in a hamlet far from every wall. Two more
+   walled towns stand beyond the old country: a port in the east and a hill
+   fort in the south. Older journeys keep their size, their seed stream and
+   their building numbers, so LAND only says what a new journey gets. */
+var LAND=2,LANDW=276,LANDH=256,lotHeart=null;
+var TOWNS=[
+  {id:"old",n:"옛 성읍",at:"성읍 골목",x0:20,y0:20,x1:76,y1:76,cx:47,cy:47},
+  {id:"sea",n:"바닷가 성읍",at:"바닷가 성읍 골목",x0:206,y0:31,x1:255,y1:64,cx:230,cy:47},
+  {id:"fort",n:"산성 요새",at:"산성 요새 안뜰",x0:108,y0:208,x1:144,y1:240,cx:126,cy:224}
+],walledTowns=TOWNS.slice(0,1);
+var HAMLETS=[
+  {id:"vale",n:"골짜기 마을",x:31,y:224,trades:["farm","house","carpenter","house","house","house"]},
+  {id:"cove",n:"바닷가 어촌",x:232,y:152,trades:["house","house","fisher","farm","house","house"]},
+  {id:"palm",n:"오아시스 마을",x:222,y:222,trades:["shep","house","house","farm","house","house"]}
+];
+// Six lots round a green. The two middle ones are deep enough for a home.
+var HAMLET_LOTS=[[-21,-15,-12,-6],[-6,-17,5,-7],[11,-15,20,-6],[-21,6,-12,15],[-6,7,5,17],[11,6,20,15]];
+/* Goods worth a wall. Bronze and linen are never found in the open country. */
+LT.armory=[["bronze",7,1,2],["arrow",7,5,10],["stone",3,4,8],["nails",5,6,12],["bandage",3,1,3],["cloak",2,1,1],["torch",2,1,2],["axe",1.4,1,1],["goad",1,1,1],["flint",2,1,2]];
+LT.wares=[["oil",6,1,3],["salt",4,1,3],["linen",5,1,2],["cloth",4,2,4],["dates",4,2,5],["fishs",3,1,3],["lentil",4,2,4],["flour",4,1,3],["plank",3,2,4],["purifier",2.4,1,2],["skin",2,1,1],["raisins",2,2,4],["net",1,1,1]];
+LT.treasure=[["linen",6,1,3],["bronze",5,1,3],["balm",3,1,1],["obandage",4,1,3],["purifier",4,1,3],["honey",3,1,2],["scroll",2,1,1],["robe",2,1,1],["pack",1.2,1,1],["flint",2,1,3]];
+function landWide(){return MW===LANDW}
+function townAt(x,y){
+  for(var i=0;i<walledTowns.length;i++){
+    var t=walledTowns[i];if(x>t.x0&&x<t.x1&&y>t.y0&&y<t.y1)return t
+  }
+  return null
+}
+function townPaved(x,y){return !!townAt(x,y)}
+// Tiles beside a gate carry the banner of the garrison.
+function gateFlag(x,y){
+  for(var i=0;i<walledTowns.length;i++){
+    var t=walledTowns[i];
+    if((x===t.cx-1||x===t.cx+2)&&(y===t.y0||y===t.y1))return 1;
+    if((y===t.cy-1||y===t.cy+2)&&(x===t.x0||x===t.x1))return 2
+  }
+  return 0
+}
+function landHome(seed){return Math.floor(mulberry(seed^0x2b79d1c3)()*HAMLETS.length)}
+function landHub(){return landWide()&&G?HAMLETS[landHome(G.seed)]:{x:47,y:47}}
+// Water carries on past the last column, so the coast has no black corner.
+function farSea(){
+  // No light map reaches out here. Follow the unseen water beside it.
+  var n=nightK(),mix=function(a,b){return Math.round(a+(b-a)*n)};
+  cx.fillStyle="rgb("+mix(43,9)+","+mix(84,20)+","+mix(90,31)+")";cx.beginPath();
+  [[MW-1.7,-9],[MW+60,-9],[MW+60,MH+9],[MW-1.7,MH+9]].forEach(function(p,i){cx[i?"lineTo":"moveTo"](sx(p[0],p[1]),sy(p[0],p[1]))});
+  cx.closePath();cx.fill()
+}
+// Salt water: good for a net, never for a bottle.
+function seaAt(k){return landWide()&&k%MW>=256&&fl[k]===WATER}
+function hamletAt(x,y){
+  if(!landWide())return null;
+  for(var i=0;i<HAMLETS.length;i++)if(Math.abs(x-HAMLETS[i].x)<=25&&Math.abs(y-HAMLETS[i].y)<=20)return HAMLETS[i];
+  return null
+}
+function landPlace(x,y){
+  var h=hamletAt(x,y);if(h)return h.n;
+  if(y>=196){
+    if(x<90)return "남서쪽 골짜기";
+    if(x<164)return "바위 산지";
+    return x>=258?"바닷가":"모래 언덕"
+  }
+  if(x>=257)return "바닷가";
+  if(x>=200)return y>=78&&y<136?"백향목 숲":y>=136?"바닷가 들녘":"동쪽 들길";
+  return null
+}
+// The hordes drift towards whichever gathering place is closest.
+function tideField(){
+  var seeds=[],x,y,k;
+  if(!landWide()){
+    for(y=45;y<=50;y++)for(x=45;x<=50;x++)if(ecost(I(x,y))===1)seeds.push(I(x,y))
+  }else{
+    walledTowns.forEach(function(t){
+      for(y=t.cy-2;y<=t.cy+3;y++)for(x=t.cx-2;x<=t.cx+3;x++)if(ecost(k=I(x,y))===1)seeds.push(k)
+    });
+    HAMLETS.forEach(function(h){
+      for(y=h.y-2;y<=h.y+2;y++)for(x=h.x-3;x<=h.x+3;x++)if(ecost(k=I(x,y))===1)seeds.push(k)
+    })
+  }
+  dijk(TF,seeds,0,0,MW-1,MH-1,1e8)
+}
+
+/* The shape of the far country. Everything here runs before planting, on a
+   seed stream of its own: water first, then clearings, then the roads. */
+function landTerrain(seed,road,lake,plot,reserve){
+  var rnd=mulberry(seed^0x1f6a2c97),bend=function(n){return Math.round((rnd()*2-1)*(n||3))};
+  var a=rnd()*6.28,b=rnd()*6.28,x,y,k,i;
+  function open(x,y){return x>=3&&y>=3&&x<MW-3&&y<MH-3}
+  // Dunes. Sand with hard ridges, broken off unevenly towards the hills.
+  for(y=186;y<MH-3;y++)for(x=158;x<MW-3;x++){
+    k=I(x,y);if(fl[k]===WATER||fl[k]===BRIDGE)continue;
+    var edge=Math.min(x-160,(y-190)*1.4)+Math.sin(x*.21+a)*4+Math.sin(y*.27+b)*4;
+    if(edge<0)continue;
+    var ridge=Math.sin((x+y*.55)*.34+Math.sin(y*.11+a)*1.8);
+    fl[k]=ridge>.86&&rnd()<.7?DIRT:SAND;st[k]=0
+  }
+  // Bare shoulders of rock under the fort.
+  for(y=198;y<MH-3;y++)for(x=93;x<164;x++){
+    k=I(x,y);if(fl[k]===WATER||Math.abs(x-RCX[y])<5)continue;
+    if(Math.sin(x*.33+b)+Math.cos(y*.29+a)+rnd()*.7>.55)fl[k]=DIRT
+  }
+  lake(247,239,6,4);lake(60+bend(4),240,9,5);lake(12,203,6,5);lake(211,12,7,4);lake(212,176+bend(4),6,6);
+  lake(246,90+bend(4),5,7);
+  // The sea takes the whole eastern edge.
+  for(y=0;y<MH;y++){
+    var shore=Math.round(265+2.1*Math.sin(y*.07+a)+1.4*Math.sin(y*.21+b));
+    for(x=shore-4;x<MW;x++){k=I(x,y);st[k]=0;fl[k]=x>=shore?WATER:x===shore-4&&rnd()<.5?fl[k]:SAND}
+  }
+  function clearing(x0,y0,x1,y1,floor){
+    for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){
+      if(!open(x,y))continue;
+      var k=I(x,y);reserve[k]=1;st[k]=0;fl[k]=floor(x,y)
+    }
+  }
+  TOWNS.slice(1).forEach(function(t){
+    clearing(t.x0-4,t.y0-4,t.x1+4,t.y1+4,function(x,y){return x>=262?SAND:DIRT})
+  });
+  HAMLETS.forEach(function(h){
+    clearing(h.x-24,h.y-19,h.x+24,h.y+19,function(x,y){
+      var dx=Math.abs(x-h.x),dy=Math.abs(y-h.y);
+      if(dx<=9&&dy<=5)return DIRT;
+      return h.id==="palm"?(rnd()<.36?DIRT:SAND):rnd()<.13?DIRT:GRASS
+    })
+  });
+  function track(points,w){road(points,w||1.35)}
+  var vale=HAMLETS[0],cove=HAMLETS[1],palm=HAMLETS[2];
+  // Hamlet lanes: along the green, and up the two gaps between the lots.
+  HAMLETS.forEach(function(h){
+    track([[h.x-23,h.y],[h.x+23,h.y]],1.15);
+    track([[h.x-9,h.y-18],[h.x-9,h.y+18]],.9);track([[h.x+8,h.y-18],[h.x+8,h.y+18]],.9)
+  });
+  // The port road, the forest road and the long way round by the shore.
+  track([[192,44],[199,45+bend(1)],[207,47.5]],1.7);
+  track([[193,23],[204,20+bend(2)],[219,20],[230.5,25],[230.5,31]],1.4);
+  track([[255,47.5],[271,47.5]],1.35);
+  track([[230.5,64],[230.5,72],[222+bend(4),84],[234+bend(3),96],[222+bend(4),110],[232+bend(3),122],[224,130],[cove.x-9,cove.y-18]],1.5);
+  track([[191,98],[204,104+bend(4)],[222,110]],1.1);
+  track([[194,133],[202,141+bend(2)],[cove.x-23,cove.y]],1.4);
+  track([[cove.x+8,cove.y+18],[241,182+bend(3)],[232,192],[palm.x+8,palm.y-18]],1.4);
+  track([[187,148],[196,164+bend(3)],[206,186],[palm.x-9,palm.y-18]],1.1);
+  track([[palm.x-23,palm.y],[186,216+bend(3)],[168,226],[152,224.5],[144,224.5]],1.4);
+  // To the fort from the wharf, and round under its walls.
+  track([[129,191],[127,199],[126.5,208]],1.6);
+  track([[151,190],[156,204],[152,224.5]],1.2);
+  track([[126.5,240],[126.5,247],[104,247],[100,232],[100,224.5],[108,224.5]],1.2);
+  track([[126.5,247],[150,246],[152,224.5]],1.2);
+  // Over the river to the vale, and north again to the scribes' hill.
+  track([[100,224.5],[92,225],[72,225],[62,220+bend(3)],[vale.x+23,vale.y]],1.5);
+  track([[vale.x-9,vale.y-18],[24,199],[29,191]],1.4);
+  track([[53,191],[58,203],[62,220]],1.2);
+  for(y=223;y<=227;y++)for(x=RCX[y]-4;x<=RCX[y]+4;x++){
+    k=I(x,y);reserve[k]=1;
+    if(y>=224&&y<=226)fl[k]=Math.abs(x-RCX[y])<=2?BRIDGE:DIRT
+  }
+  // Cedars stand thick on either side of the forest road.
+  function grow(x,y,tree,rock,bush){
+    k=I(x,y);if(!open(x,y)||reserve[k]||st[k]||fl[k]===WATER||fl[k]===BRIDGE)return;
+    if(fl[k]===SAND&&!rock)return;
+    if(solid(k-1)&&solid(k-MW)||solid(k+1)&&solid(k+MW))return;
+    var v=rnd();
+    if(v<tree)st[k]=TREE;else if(v<tree+rock)st[k]=ROCK;else if(v<tree+rock+bush)st[k]=BUSH
+  }
+  for(y=80;y<136;y++)for(x=201;x<260;x++){
+    var deep=Math.min(x-200,y-79,136-y)/9+Math.sin(x*.4+b)*.3+Math.sin(y*.33+a)*.3;
+    if(deep>.15)grow(x,y,Math.min(.33,.13+deep*.16),.02,.09)
+  }
+  for(i=0;i<74;i++){
+    var u=95+rnd()*70,v=199+rnd()*52,r=2+rnd()*2.6;
+    for(y=Math.ceil(v-r);y<=v+r;y++)for(x=Math.ceil(u-r);x<=u+r;x++)if(hyp(x-u,y-v)<r)grow(x,y,.03,.44,.08)
+  }
+  // Terraces in the vale, one field below another.
+  [[58,206,8,3],[58,212,8,2],[70,214,6,3],[10,212,2,8],[66,234,5,3],[16,247,9,3]].forEach(function(p){
+    plot(p[0],p[1],p[2],p[3],function(x,y,k){if(!reserve[k]&&!st[k]&&fl[k]!==WATER&&rnd()>.06)fl[k]=FIELD})
+  })
+}
+// Things left on the far roads. put() refuses a tile that is taken.
+function landGoods(seed,put,fruit,camp,free){
+  var rnd=mulberry(seed^0x3d10e5b9),bend=function(n){return Math.round((rnd()*2-1)*n)};
+  function near(t,x,y,opt){
+    for(var i=0;i<14;i++){var o=put(t,x+bend(1+i/3),y+bend(1+i/3),opt);if(o)return o}
+  }
+  camp(213+bend(2),100+bend(3),"chest",[["cloak",1],["flint",2],["bandage",2]],false);
+  camp(182+bend(3),204+bend(2),"cart",[["dates",4],["skin",1],["oil",1]],false);
+  camp(70+bend(3),204+bend(2),"wchest",[["arrow",6],["bow",1]],false);
+  camp(208+bend(3),158+bend(2),"bundle",[["net",1],["salt",2]],false);
+  [[205,112],[210,166],[176,232],[90,212],[66,216],[200,30],[160,214]].forEach(function(p){near("well",p[0],p[1])});
+  // A caravan that lay down in the dunes and did not get up.
+  [[190,238],[193,241],[196,237]].forEach(function(p){near("camel",p[0],p[1],{lt:"camel"})});
+  near("bundle",194,239,{lt:"bundle"});near("campfire",192,239,{fuel:0});
+  // Driftwood and cargo along the beach.
+  [80,104,128,174,200,230].forEach(function(y){
+    near(["bundle","logs","barrel","cart"][Math.floor(rnd()*4)],259,y,rnd()<.5?{lt:"bundle"}:null)
+  });
+  [[202,50],[205,140],[224,92],[242,186],[162,222],[98,236],[58,226],[26,204]].forEach(function(p){
+    var cart=rnd()<.6;near(cart?"cart":"bundle",p[0],p[1],{lt:cart?"cart":"bundle"})
+  });
+  near("press",52,206,{lt:"press"});near("press",206,70,{lt:"press"});
+  [[46,204,"olive"],[70,240,"vine"],[8,238,"fig"],[204,66,"olive"],[222,74,"pomeg"],[196,150,"fig"],[238,232,"date"],[252,234,"date"],[246,246,"date"],[180,240,"date"],[206,184,"date"]].forEach(function(p){
+    for(var i=0;i<4;i++)for(var j=0;j<3;j++)if(rnd()>.3)fruit(p[0]+i*3+bend(1),p[1]+j*3+bend(1),p[2])
+  })
+}
+// Raised last, so every older building keeps the number it always had.
+function landBuild(seed,building,furnish){
+  var rnd=mulberry(seed^0x5c1f7a3b),own=landHome(seed),home=null,x,y,k;
+  function pick(a){return a[Math.floor(rnd()*a.length)]}
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+  function raise(x0,y0,x1,y1,type,heart){
+    var list=LAND_ROOMS[type]||LAND_ROOMS.house;
+    lotHeart=heart;
+    var b=building(x0,y0,x1,y1,type,type==="customs"?1:type==="barracks"||type==="armory"||type==="tower"?3:pick([0,2,4]));
+    lotHeart=null;b.tag=type;
+    if(type==="house")list=list.concat(pick(["oven","jar","table"]),pick(["mill","shelf","chest"]));
+    furnish(b,list,LAND_LT[type]);
+    // A step of beaten earth outside every door.
+    for(y=b.y0;y<=b.y1;y++)for(x=b.x0;x<=b.x1;x++)if(st[I(x,y)]===DOOR){
+      var dx=x===b.x0?-1:x===b.x1?1:0,dy=y===b.y0?-1:y===b.y1?1:0;
+      for(var d=1;d<=4;d++){k=I(x+d*dx,y+d*dy);if(st[k]||fl[k]!==GRASS)break;fl[k]=DIRT}
+    }
+    return b
+  }
+  function guarded(b){
+    for(y=b.y0;y<=b.y1;y++)for(x=b.x0;x<=b.x1;x++){
+      k=I(x,y);
+      if(st[k]===DOOR&&(x===b.x0||x===b.x1||y===b.y0||y===b.y1)&&rnd()<.72){lck[k]=rnd()<.5?2:1;b.lk=1}
+    }
+  }
+  TOWNS.slice(1).forEach(function(t){
+    var sea=t.id==="sea";
+    for(y=t.y0;y<=t.y1;y++)for(x=t.x0;x<=t.x1;x++){
+      k=I(x,y);st[k]=0;oid[k]=-1;
+      var wall=x===t.x0||x===t.x1||y===t.y0||y===t.y1,ring=Math.min(x-t.x0,t.x1-x,y-t.y0,t.y1-y)<=2;
+      var main=x>=t.cx-1&&x<=t.cx+2||y>=t.cy-1&&y<=t.cy+2;
+      fl[k]=main?ROAD:ring||!sea?DIRT:rnd()<.4?DIRT:GRASS;
+      if(wall)st[k]=TWALL
+    }
+    for(y=t.cy-3;y<=t.cy+4;y++)for(x=t.cx-5;x<=t.cx+6;x++)fl[I(x,y)]=ROAD;
+    [[t.cx,t.y0],[t.cx+1,t.y0],[t.cx,t.y1],[t.cx+1,t.y1],[t.x0,t.cy],[t.x0,t.cy+1],[t.x1,t.cy],[t.x1,t.cy+1]].forEach(function(p){
+      k=I(p[0],p[1]);st[k]=GATEO;shp[k]=320
+    });
+    var cols=sea?[[209,217],[220,228],[233,241],[244,252]]:[[112,123],[130,141]];
+    var rows=sea?[[34,44],[51,61]]:[[211,221],[228,237]];
+    var types=shuffle(sea?["customs","warehouse","warehouse","armory","inn","tower","house","house"]:["armory","barracks","warehouse","tower"]);
+    rows.forEach(function(r){cols.forEach(function(c){
+      var type=types.pop(),b=raise(c[0],r[0],c[1],r[1],type,{x:t.cx+.5,y:t.cy+.5});
+      if(type!=="house")guarded(b)
+    })});
+    // Kept one step away from the house fronts, so no door opens onto them.
+    mkObj("well",t.cx-3,t.cy-1);
+    if(sea)[[t.cx-4,t.cy+2],[t.cx-2,t.cy+2],[t.cx+4,t.cy+2],[t.cx+4,t.cy-1],[t.cx+6,t.cy-1]].forEach(function(p){
+      if(!st[I(p[0],p[1])])mkObj("stall",p[0],p[1]).lt="wares"
+    });
+    else [[t.cx-4,t.cy+2],[t.cx+4,t.cy-1],[t.cx+4,t.cy+2]].forEach(function(p){mkObj("logs",p[0],p[1]).lt="logs"})
+  });
+  // One stretch of each wall has come down. Nobody stands there.
+  TOWNS.forEach(function(t){
+    for(var n=0;n<120;n++){
+      var side=Math.floor(rnd()*4),alongX=side<2;
+      var at=alongX?t.x0+5+Math.floor(rnd()*(t.x1-t.x0-9)):t.y0+5+Math.floor(rnd()*(t.y1-t.y0-9));
+      if(Math.abs(at-(alongX?t.cx:t.cy))<9)continue;
+      var wx=alongX?at:side===2?t.x0:t.x1,wy=alongX?(side?t.y1:t.y0):at,sx=alongX?0:side===2?-1:1,sy=alongX?(side?1:-1):0;
+      var good=true;
+      for(var d=-2;d<=3;d++)if(d){k=I(wx+sx*d,wy+sy*d);if(st[k]||oid[k]>=0||fl[k]===WATER)good=false}
+      if(!good)continue;
+      k=I(wx,wy);st[k]=0;fl[k]=DIRT;
+      [1,-1].forEach(function(q){
+        var r=I(wx+sx+(alongX?q:0),wy+sy+(alongX?0:q));
+        if(!st[r]&&oid[r]<0&&fl[r]!==WATER&&bid[r]<0)st[r]=ROCK
+      });
+      break
+    }
+  });
+  HAMLETS.forEach(function(h,i){
+    var seat=i===own?rnd()<.5?1:4:-1;
+    HAMLET_LOTS.forEach(function(p,j){
+      var type=j===seat?"home":h.trades[j];
+      var b=raise(h.x+p[0],h.y+p[1],h.x+p[2],h.y+p[3],type,{x:h.x+.5,y:h.y+.5});
+      if(j===seat){home=b;st[I(b.x0-1,b.y0-1)]=st[I(b.x1+1,b.y1+1)]=BUSH}
+      // The first days are lived out of these few cupboards.
+      if(i===own&&type==="farm"){
+        var box=OB.find(function(o){return o.b===b.id&&o.t==="chest"});
+        if(box){addTo(box.inv,"axe",1);addTo(box.inv,"stone",4)}
+      }
+    });
+    mkObj("well",h.x+3,h.y-3);
+    mkObj("campfire",h.x-3,h.y+3,{fuel:0});
+    var kind=["olive","pomeg","date"][i];
+    [[-9,-3],[-10,4],[9,-4],[10,4],[-23,-8],[22,-10],[-23,10],[22,10]].forEach(function(p){
+      k=I(h.x+p[0],h.y+p[1]);
+      if(!st[k]&&oid[k]<0&&bid[k]<0&&rnd()<.75)mkObj("ftree",h.x+p[0],h.y+p[1],{k:kind,rp:0})
+    });
+    for(var n=0;n<26;n++){
+      x=h.x-23+Math.floor(rnd()*47);y=h.y-18+Math.floor(rnd()*37);k=I(x,y);
+      if(st[k]||bid[k]>=0||oid[k]>=0||fl[k]!==GRASS&&fl[k]!==SAND)continue;
+      var beside=false;for(var d=0;d<4;d++)if(isDoorish(st[I(x+D8[d][0],y+D8[d][1])]))beside=true;
+      if(!beside)st[k]=BUSH
+    }
+  });
+  return home
+}
+var LAND_ROOMS={
+  house:["bed","jar","chest","shelf"],home:["bed","chest","shelf","oven","jar","mill"],
+  farm:["chest","bed","jar","jar","shelf","oven","mill"],fisher:["chest","bed","jar","shelf"],shep:["chest","bed","jar","shelf"],
+  carpenter:["carp","logs","table","chest"],inn:["chest","bed","bed","shelf","oven","jar","table","bed"],tower:["wchest","bed","jar","wchest"],
+  warehouse:["chest","jar","jar","jar","shelf","jar","logs","chest"],armory:["wchest","wchest","smith","anvil","chest"],
+  barracks:["bed","bed","bed","wchest","table","jar","shelf","chest"],customs:["holy","chest","scrollbox","table","shelf","chest"]
+};
+var LAND_LT={
+  tower:{wchest:"wchest"},warehouse:{chest:"wares",shelf:"wares",jar:"granary"},armory:{wchest:"armory",chest:"armory",smith:"smith"},
+  barracks:{wchest:"armory"},customs:{chest:"treasure",shelf:"wares"},inn:{shelf:"inn",chest:"inn"}
+};
+// What the garrisons keep. Added after the country has been stripped, so the
+// open land stays bare while a cupboard behind a wall is worth the danger.
+function stockTowns(){
+  if(!landWide()||lesson)return;
+  var r=mulberry(G.seed^0x61b3cf05),mode=challenge(),lean=leanDays();
+  OB.forEach(function(o){
+    if(!o.inv||o.t==="holy"||o.hookStore||o.t==="stash")return;
+    var b=BL[o.b],t=b?townAt((b.x0+b.x1)/2,(b.y0+b.y1)/2):o.t==="stall"&&townAt(o.x,o.y);
+    if(!t)return;
+    var site=b?b.type:"stall",table=/^(armory|barracks|tower|smithy)$/.test(site)?"armory":/^(customs|synagogue)$/.test(site)?"treasure":"wares";
+    var rich=/^(armory|customs|warehouse|barracks|tower|smithy|synagogue)$/.test(site);
+    if(rich&&o.t==="oven"||o.t==="bed")return;
+    var n=rich?(mode==="hard"?1:2):r()<(mode==="hard"?.3:.55)?1:0,T=LT[table],sum=0;
+    T.forEach(function(e){sum+=e[1]});
+    while(n-->0){
+      var roll=r()*sum,row=T[0];
+      for(var i=0;i<T.length;i++){roll-=T[i][1];if(roll<=0){row=T[i];break}}
+      var id=row[0],c=row[2]+Math.floor(r()*(row[3]-row[2]+1)),sp=IT[id].sp;
+      if(IT[id].c==="f"&&closet(o))continue;
+      if(lean&&IT[id].c==="f")c=1;
+      addTo(o.inv,id,c,id==="scroll"?{b:Math.floor(r()*VS.length)}:sp?{sp:T0+(lean?leanShelfLife(id):sp)}:undefined)
+    }
+  })
+}
+// Every gate of every town has its own men, posted there day and night.
+function landWatch(n,rng){
+  var tier=challenge()==="story"?0:challenge()==="hard"?2:1,made=0;
+  G.ev.watchGate=Math.floor(rng()*4);
+  walledTowns.forEach(function(t,ti){
+    [[t.cx+.5,t.y0,0,-1],[t.x1,t.cy+.5,1,0],[t.cx+.5,t.y1,0,1],[t.x0,t.cy+.5,-1,0]].forEach(function(g,side){
+      var men=[1,2,3][tier]-(rng()<.35&&tier?1:0)+(t.id==="fort"&&tier?1:0);
+      for(var i=0;i<12&&men>0&&made<n;i++){
+        var s=(i%2?1:-1)*(1+(i>>2)),f=2+(i%4>>1);
+        var x=Math.floor(g[0]+g[2]*f+(g[2]?0:s))+.5,y=Math.floor(g[1]+g[3]*f+(g[3]?0:s))+.5;
+        if(!freeTile(x|0,y|0)||hyp(P.x-x,P.y-y)<11||EN.some(function(e){return hyp(e.x-x,e.y-y)<1.2}))continue;
+        var e=spawnE("legion",x,y,"wander");
+        e.post=-200-ti*4-side;e.postX=x;e.postY=y;e.fa=Math.atan2(g[3],g[2])+(rng()-.5);made++;men--
+      }
+    })
+  });
+  return made
+}
+// A place out of sight round the player from which a night wave sets out.
+function landMuster(){
+  if(!landWide()||Math.random()<.35)return null;
+  for(var i=0;i<30;i++){
+    var a=Math.random()*6.283,d=42+Math.random()*22,x=Math.floor(P.x+Math.cos(a)*d),y=Math.floor(P.y+Math.sin(a)*d);
+    if(inb(x,y)&&freeTile(x,y)&&TF[I(x,y)]<1e8&&bid[I(x,y)]<0&&!townAt(x,y))return [x,y]
+  }
+  return null
+}
+// Neighbours and small scenes are met where the player lives, not in a square
+// three hours away. A trade the hamlet lacks is taken up by a farm or a house.
+var LAND_YARD={market:[0,1,"마을 우물가"],north:[-9,-20,"마을 북쪽 길"],south:[8,20,"마을 남쪽 길"],west:[-25,0,"마을 서쪽 길"],east:[25,0,"마을 동쪽 길"]};
+var LAND_STAND={smithy:"farm",granary:"farm",carpenter:"farm",shep:"farm",fisher:"farm",tower:"east",synagogue:"house",inn:"house",stairs:"north",dock:"shore"};
+var LAND_WORDS={
+  market:["광장","마을 우물가"],north:["북문 밖","마을 북쪽"],south:["남문( 밖)?","마을 남쪽"],west:["서문 밖","마을 서쪽"],east:["동문 밖","마을 동쪽"],
+  smithy:["대장간","농가"],granary:["곡식 창고","농가"],carpenter:["목공소","농가"],shep:["목자의 오두막","농가"],fisher:["어부의 집","농가"],
+  tower:["망대( 아래)?","마을 어귀"],synagogue:["회당","이웃집"],inn:["여관","이웃집"],stairs:["동굴 계단을","마을 어귀를"],dock:["나루","물가"]
+};
+var landScripts={};
+// The nearest building of a trade, and whether it is close enough to matter.
+function landLot(type){
+  var hub=landHub(),best=null,far=1e9;
+  BL.forEach(function(b){
+    if(b.type!==type||b.burnt||b.ruin||b.id===G.home)return;
+    var d=hyp((b.x0+b.x1)/2-hub.x,(b.y0+b.y1)/2-hub.y);
+    if(d<far){far=d;best=b}
+  });
+  return best&&far<70?best:null
+}
+function landStand(place){
+  if(!landWide()||LAND_YARD[place]||!LAND_STAND[place]||landLot(place))return place;
+  return LAND_STAND[place]
+}
+// The water's edge nearest to the hamlet.
+function landShore(h){
+  var best=null,far=1e9;
+  for(var y=h.y-42;y<=h.y+42;y++)for(var x=h.x-42;x<=h.x+42;x++){
+    if(!inb(x,y)||fl[I(x,y)]!==WATER)continue;
+    var d=hyp(x-h.x,y-h.y);
+    if(d>21&&d<far){far=d;best=[x-h.x,y-h.y,"마을 앞 물가"]}
+  }
+  return best||LAND_YARD.south
+}
+function landErrand(ev,place){
+  if(!landWide())return null;
+  var to=landStand(place),h=landHub(),at=to==="shore"?landShore(h):LAND_YARD[to];
+  return at?[h.x+at[0],h.y+at[1],at[2]]:null
+}
+// The same scene, told with the names of the place where it now happens.
+function landDef(def){
+  if(!def||!G||!landWide())return def;
+  var place=def.at||{forge:"smithy",care:"inn",harvest:"granary",pulse:"synagogue"}[def.id],word=LAND_WORDS[place];
+  if(def.id!=="search"&&(!word||!LAND_YARD[place]&&landStand(place)===place))return def;
+  var key=G.seed+def.id,own=landScripts[key];
+  if(!own){
+    own=landScripts[key]=Object.create(def);
+    var swap=word?function(t){return String(t).replace(new RegExp(word[0],"g"),word[1])}:function(t){return t.replace("북문 동굴로","마을 밖 덤불로")};
+    own.name=swap(def.name);own.hint=swap(def.hint)
+  }
+  return own
+}
+// The walled town a gate or square event belongs to.
+function eventTown(e){return walledTowns[e&&e.town||0]||TOWNS[0]}
+function nearTown(x,y){
+  var best=0,far=1e9;
+  walledTowns.forEach(function(t,i){var d=hyp(x-t.cx,y-t.cy);if(d<far){far=d;best=i}});
+  return best
+}
+// House searches cover the settlement the player lives in.
+function raidGround(){
+  if(!landWide())return {x:48,y:48,gates:[[47,18],[78,47],[48,78],[18,48]],has:function(b){return b.x0>TX0&&b.x1<TX1&&b.y0>TY0&&b.y1<TY1}};
+  var h=landHub();
+  return {x:h.x,y:h.y,gates:[[h.x-9,h.y-18],[h.x+22,h.y],[h.x+8,h.y+18],[h.x-22,h.y]],has:function(b){return hamletAt((b.x0+b.x1)/2,(b.y0+b.y1)/2)===h}}
 }
 
 /* Wayside scenes share the stonework atlas cache. The painted pieces are
@@ -20226,6 +20714,7 @@ function chosenSeed(){
 }
 var sentryGates=["북문","동문","남문","서문"];
 function gateWatch(n,rng){
+  if(landWide())return landWatch(n,rng);
   var side=Math.floor(rng()*4),made=0;
   if(G.ev.outskirts&&side===cottageGate(BL[G.home]))side=(side+1+Math.floor(rng()*3))%4;
   G.ev.watchGate=side;
@@ -20254,7 +20743,8 @@ function fieldReport(){
   var e=G.ev,first=day()===1;
   var line=first?"아침 "+sentryGates[e.watchGate]+"에 로마병 출몰 · "+e.rainHour+"시부터 비":"";
   if(wellPoisoned()||wellWarning())line=wellMessage();
-  if(G.ev.outskirts)line+=(line?"<br>":"")+"망대 · 대장간 · 회당 · 다리 야영지에는 보급품과 경비병이 많아요.";
+  if(landWide())line=(first?e.rainHour+"시부터 비":line)+(first||line?"<br>":"")+"성읍 세 곳은 성문마다 로마병이 지켜요. 청동과 세마포는 성벽 안에만 있어요.";
+  else if(G.ev.outskirts)line+=(line?"<br>":"")+"망대 · 대장간 · 회당 · 다리 야영지에는 보급품과 경비병이 많아요.";
   return '<p class="seed-info">시드 <span>'+G.seed+'</span>'+(line?'<br>'+line:'')+'</p>'
 }
 function goOutside(){
@@ -20378,7 +20868,7 @@ function chronicleDef(id){
     chronicleLookup={};
     townList.concat(skyList,errandList).forEach(function(a){chronicleLookup[a.id]=a})
   }
-  return chronicleLookup[id]
+  return landDef(chronicleLookup[id])
 }
 function chroniclePlan(seed,d,legacy){
   var block=Math.floor((d-1)/40),base=block*40,offset=d-base;
@@ -20559,34 +21049,37 @@ var townList=[
   {id:"harvest",name:"이삭 줍는 사람들",min:3,aid:1,hint:"곡식 창고 안에서 15분간 이삭을 고르면 보리와 무교병을 나눠 받아요."},
   {id:"pulse",name:"꺼지지 않는 기도",min:12,aid:1,hint:"회당 안에서 한 번 기도하면 남은 시간 동안 발소리와 작업 소음이 줄고 마음이 진정됩니다."}
 ];
-function townGate(side){
-  return [{x:47.5,y:20.5},{x:76.5,y:47.5},{x:48.5,y:76.5},{x:20.5,y:48.5}][side]
+function townGate(side,e){
+  var t=eventTown(e);
+  return [{x:t.cx+.5,y:t.y0+.5},{x:t.x1+.5,y:t.cy+.5},{x:t.cx+1.5,y:t.y1+.5},{x:t.x0+.5,y:t.cy+1.5}][side]
 }
 function townSector(){
-  return !inCave()&&P.x>TX0&&P.x<TX1+1&&P.y>TY0&&P.y<TY1+1
+  return !inCave()&&!!townAt(P.x,P.y)
 }
 function townStart(e){
   if(chronicleDef(e.id).scene)return streetLocate(e);
   var rng=mulberry(e.seed),side=e.side=rng()*4|0;
   e.second=(side+1+(rng()*3|0))%4;e.next=0;
-  e.room={forge:"smithy",care:"inn",harvest:"granary",pulse:"synagogue",rest:"home"}[e.id];
+  if(landWide())e.town=nearTown(P.x,P.y);
+  e.room=landStand({forge:"smithy",care:"inn",harvest:"granary",pulse:"synagogue",rest:"home"}[e.id]);
   if(e.room){
-    var surface=raidSurface(),b=surface.BL.find(function(b){return b.type===e.room});
+    var surface=raidSurface(),b=landWide()&&e.room!=="home"?landLot(e.room):surface.BL.find(function(b){return b.type===e.room});
     if(b){
       e.building=b.id;
       var k=raidRoom(surface,b);
       e.point=k<0?{x:(b.x0+b.x1+1)/2,y:(b.y0+b.y1+1)/2}:{x:k%MW+.5,y:(k/MW|0)+.5}
     }
-  }else if(e.id==="horn")e.point={x:47.5,y:47.5};
+  }else if(e.id==="horn")e.point={x:eventTown(e).cx+.5,y:eventTown(e).cy+.5};
   else if(e.id==="march")e.point=harbourSpot();
-  if(e.id==="toll"||e.id==="rush")e.point=townGate(side)
+  if(e.id==="toll"||e.id==="rush")e.point=townGate(side,e)
 }
 function townQuiet(e){
   if(chronicleDef(e.id).scene)return e.collected?e.result:e.point?e.point.at+" · "+chronicleDef(e.id).verb:"지상에서 확인하세요.";
-  if(e.id==="toll")return sentryGates[e.side]+"과 "+sentryGates[e.second]+" 검문 중";
-  if(e.id==="rush")return sentryGates[e.side]+" → "+sentryGates[(e.side+2)%4];
+  var name=landWide()?eventTown(e).n+" ":"";
+  if(e.id==="toll")return name+sentryGates[e.side]+"과 "+sentryGates[e.second]+" 검문 중";
+  if(e.id==="rush")return name+sentryGates[e.side]+" → "+sentryGates[(e.side+2)%4];
   if(e.collected)return "오늘의 몫을 받았습니다.";
-  if(e.id==="forge"||e.id==="harvest")return BNAME[e.room]+" · "+Math.floor(e.work||0)+" / "+(e.id==="forge"?20:15)+"분";
+  if(e.id==="forge"||e.id==="harvest")return (e.room==="house"?"이웃집":BNAME[e.room])+" · "+Math.floor(e.work||0)+" / "+(e.id==="forge"?20:15)+"분";
   if(e.id==="pulse"&&e.prayed)return "기도의 응답 · 소음 감소";
   if(e.id==="whisper"&&e.peace>G.T)return chapterAt(e.peace)+"까지 마음의 평안";
   return ""
@@ -20621,7 +21114,7 @@ function townEnd(e){
       if(!inCave()&&!m.dead&&(m.s==="chase"||visE(m))){
         // Never erase an enemy in the middle of a fight.
         delete m.post;
-        if(m.s!=="chase")hordeGo(m,47.5,17.5,20,0)
+        if(m.s!=="chase")hordeGo(m,eventTown(e).cx+.5,eventTown(e).y0-2.5,20,0)
       }else list.splice(i,1)
     }
   }
@@ -20659,7 +21152,7 @@ function townGift(e,gm){
 function townPrayer(){
   var e=chronicleEvent();if(!e)return;
   if(e.id==="pulse"&&!e.prayed&&!inCave()&&bid[I(P.x|0,P.y|0)]===e.building){
-    e.prayed=1;P.fear=0;toast("회당의 기도 · 발소리와 작업 소음이 줄었어요.","good")
+    e.prayed=1;P.fear=0;toast("기도의 응답 · 발소리와 작업 소음이 줄었어요.","good")
   }
   if(e.id==="whisper"){
     e.peace=G.T+120;toast("두 시간 동안 속삭임이 멎습니다.","good")
@@ -20668,7 +21161,7 @@ function townPrayer(){
 function townVolume(x,y,source){
   if(source||inCave()||!P)return 1;
   if(chronicleIs("loom")&&streetMuffle(x,y))return .45;
-  if(chronicleIs("watch")&&x>=TX0&&x<=TX1&&y>=TY0&&y<=TY1)return 2;
+  if(chronicleIs("watch")&&townAt(x,y))return 2;
   if(chronicleIs("pulse")&&chronicleEvent().prayed)return .47;
   return 1
 }
@@ -20686,14 +21179,15 @@ function townTick(e,dt,gm){
   e.next=G.T+38;
   var troops=challenge()==="story"?2:challenge()==="hard"?5:3+(e.rank>=3?1:0);
   if(e.id==="horn"){
-    noise(47.5,47.5,34);sfxAt("horn",47.5,47.5,1);
-    if(hyp(P.x-47.5,P.y-47.5)<16)FX.push({k:"ring",x:47.5,y:47.5,t:0,max:1,c:"231,190,120",r:8})
+    var hx=eventTown(e).cx+.5,hy=eventTown(e).cy+.5;
+    noise(hx,hy,34);sfxAt("horn",hx,hy,1);
+    if(hyp(P.x-hx,P.y-hy)<16)FX.push({k:"ring",x:hx,y:hy,t:0,max:1,c:"231,190,120",r:8})
   }else if(e.id==="toll"){
-    var other=townGate(e.second);
+    var other=townGate(e.second,e);
     townReinforce(e,e.point,e.point,Math.ceil(troops/2),"legion");
     townReinforce(e,other,other,Math.ceil(troops/2),"legion")
   }else if(e.id==="rush"){
-    townReinforce(e,e.point,townGate((e.side+2)%4),troops+2,"runner")
+    townReinforce(e,e.point,townGate((e.side+2)%4,e),troops+2,"runner")
   }else if(e.id==="march"){
     townReinforce(e,e.point,e.point, troops,"legion")
   }else if(e.id==="curfew"){
@@ -21072,12 +21566,12 @@ function raidStart(ev,rank){
   if(ev.rank==null)ev.rank=rank||0;
   var w=raidSurface(),rng=mulberry(ev.seed^0xf21c91),flip=rng()<.5;
   var teams=new Array(4),r=ev.raid={teams:teams,checked:0,blocked:0,total:0,opened:[]};
-  var gates=[[47,18],[78,47],[48,78],[18,48]];
+  var ground=raidGround(),gates=ground.gates;
   var order=flip?[0,1,3,2]:[3,0,2,1];
   w.BL.forEach(function(b){
     var cottage=G.ev.outskirts&&b.id===G.home;
-    if(b.burnt||!cottage&&(b.x0<=TX0||b.x1>=TX1||b.y0<=TY0||b.y1>=TY1))return;
-    var ward=(b.x0>48?1:0)+(b.y0>48?2:0),side=cottage?cottageGate(b):order[ward],p=gates[side];
+    if(b.burnt||!cottage&&!ground.has(b))return;
+    var ward=(b.x0>ground.x?1:0)+(b.y0>ground.y?2:0),side=cottage?cottageGate(b):order[ward],p=gates[side];
     var t=teams[side]||(teams[side]={route:[],at:0,wait:0});
     var k=raidRoom(w,b);if(k<0)return;
     var cost=hyp(k%MW-p[0],(k/MW|0)-p[1])+rng()*7;
@@ -21128,7 +21622,7 @@ function raidStart(ev,rank){
         }
       }
       teams[e.raid-1].entry=I(x,y);
-      e.fa=Math.atan2(48-y,48-x);e.cd=1;count--
+      e.fa=Math.atan2(ground.y-y,ground.x-x);e.cd=1;count--
     }
   }
 }
@@ -21679,7 +22173,7 @@ var errandList=[
       {text:"북문에 도시락 나누기",time:2,to:"north",goods:[["ration",3],["obandage",2]],effect:"peace",xp:"faith",end:"모두에게 한 조각씩 돌아갔습니다. 여럿이 함께 앉으니 따뜻한 식탁이 됩니다."}]}
 ];
 var errandPlaces={market:[49,46,"광장"],north:[46,16,"북문 밖"],west:[15,48,"서문 밖"],south:[49,81,"남문 밖"],east:[81,48,"동문 밖"]};
-function errandDef(ev){return ev&&errandList.find(function(o){return o.id===ev.id})}
+function errandDef(ev){return ev&&landDef(errandList.find(function(o){return o.id===ev.id}))}
 function errandCurrent(){
   var ev=G&&G.ev.chronicle&&G.ev.chronicle.errand;
   return ev&&!ev.done&&!inCave()&&ev.point&&G.T>=ev.start&&G.T<ev.end?ev:null
@@ -21696,12 +22190,13 @@ function errandStatus(ev){
 function errandFind(ev,place){
   // The visitor stands outside. Keep doors, the cave landing, crops and other
   // interactables clear. Seeded candidates on streets use the normal pathfinder.
-  var rng=mulberry(ev.seed^(ev.stage?0x17418:0x58a28)),a=errandPlaces[place];
+  var rng=mulberry(ev.seed^(ev.stage?0x17418:0x58a28)),a=landErrand(ev,place)||errandPlaces[place];
   if(!a){
-    var b=BL.filter(function(b){return b.type===place});
+    place=landStand(place);
+    var near=landWide()&&landLot(place),b=near?[near]:BL.filter(function(b){return b.type===place});
     if(b.length){
       var lot=b[Math.floor(rng()*b.length)];
-      a=[(lot.x0+lot.x1)>>1,(lot.y0+lot.y1)>>1,BNAME[place]+" 앞"]
+      a=[(lot.x0+lot.x1)>>1,(lot.y0+lot.y1)>>1,(place==="house"?"이웃집":BNAME[place])+" 앞"]
     }else if(place==="dock"){
       var dock=harbourSpot();a=[(dock.x|0)-4,45,"나루터"]
     }else if(place==="stairs"){
@@ -21939,7 +22434,7 @@ function newsMarkers(X,Y,note,diamond){
     })
   }
   if(e&&e.id==="toll")[e.side,e.second].forEach(function(s){
-    var g=townGate(s);note(g.x,g.y,sentryGates[s]+" 검문","#ff906e",0,-9)
+    var g=townGate(s,e);note(g.x,g.y,sentryGates[s]+" 검문","#ff906e",0,-9)
   });
   if(job&&(!G.ev.pin||G.ev.pin.newsKey!=="errand"||G.ev.pin.news!==c.errand.start)){
     diamond(X(job.x,job.y),Y(job.x,job.y),4,"#b6d6a3")
@@ -24481,7 +24976,7 @@ function placeHere(){
   if(inCave())return "지하 동굴";
   var b=BL[bid[I(P.x|0,P.y|0)]];
   if(b)return b.type==="house"?"":BNAME[b.type]||"";
-  return P.x>TX0&&P.x<TX1&&P.y>TY0&&P.y<TY1?"성읍 골목":countryPlace(P.x,P.y)||""
+  return (townAt(P.x,P.y)||{at:countryPlace(P.x,P.y)}).at||""
 }
 function placeFrame(now){
   var c=placeCard;
@@ -26953,7 +27448,7 @@ function fpField(){
   if(!lesson&&performance.now()<fpHintUntil&&!P.act&&!PANEL&&!goods&&!P.hurtT&&!target&&!JS.on&&
     !dangerNear()&&!$s("svtoast").children.length){
     fpText(ROOT.classList.contains("touch")?"왼쪽 드래그로 이동  ·  오른쪽 드래그로 둘러보기":"WASD 이동  ·  드래그 또는 ← → 시선  ·  E 행동",
-      x,CH*(small?.34:.23),"#fff4d5",size)
+      x,CH*(small?.34:.31),"#fff4d5",size)
   }
 }
 function fpEdges(){
@@ -33040,8 +33535,9 @@ function marketModel(id,m){
   function position(k,id,mesh){
     var tx=k%MW,ty=k/MW|0,fx=0,fy=1,flush=false;
     if(id.indexOf("stall")===0){
-      if(Math.abs(tx-47.5)>Math.abs(ty-47.5)){fx=tx<47.5?1:-1;fy=0}
-      else fy=ty<47.5?1:-1
+      var square=townAt(tx,ty)||TOWNS[0],mx=square.cx+.5,my=square.cy+.5;
+      if(Math.abs(tx-mx)>Math.abs(ty-my)){fx=tx<mx?1:-1;fy=0}
+      else fy=ty<my?1:-1
     }else if((st[k]===FURN||id==="bed")&&bid[k]>=0){
       var side=furnitureFront(k),back=st[k-side];
       fx=side===1?1:side===-1?-1:0;

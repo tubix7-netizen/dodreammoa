@@ -5,7 +5,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const saves = new Map();
-const source = fs.readFileSync(path.join(__dirname, "game.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "game.js"), "utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 // A second function of the same name silently replaces the first one.
 const named = [...source.matchAll(/^(?:function|var) (\w+)[(=]/gm)].map(m => m[1]);
 assert.deepEqual(named.filter((n, i) => named.indexOf(n) !== i), []);
@@ -265,7 +265,7 @@ console.log('all combat checks passed');
   console.log("Cave, clothing, testimony, deadlines, ship and three ending records passed");
 
   newGame("d7");EN=[];
-  assert.deepEqual([MW,MH],[200,196]);assert(countryActive());
+  assert.deepEqual([MW,MH],LAND===2?[LANDW,LANDH]:[200,196]);assert(countryActive());
   const town=BL.filter(b=>b.x0>TX0&&b.x1<TX1&&b.y0>TY0&&b.y1<TY1);
   assert(!town.includes(BL[G.home]));
   for(const a of town)for(const b of town)if(a.id<b.id){
@@ -1745,6 +1745,7 @@ console.log('all combat checks passed');
     console.log("Wardrobe, under-bed practice, early exits, pause, quiet door and sentry return passed")
   }
   function testDamagedTown(){
+    const land=LAND;LAND=1; // streets of the older map, which old saves still use
     newGame("d40",2);
     caveEnter(false);assert.equal(journeyHome(G.ev.journey),false);caveLeave();
     spawnWave(MAXE-EN.length);
@@ -1765,6 +1766,7 @@ console.log('all combat checks passed');
     assert(troops.every(e=>next.raid.teams[e.raid-1].route.length));
     raidEnd(next);
     console.log("Underground journey, migration cap and post-fire raids passed")
+    LAND=land;
   }
   function testEvening(){
     reset();
@@ -2268,6 +2270,7 @@ console.log('all combat checks passed');
   // Seed 2 has two squads trying to exchange south gate cells.
   // Their routes must work with the normal crowd collision pass enabled.
   function testRaidLanes(){
+    const land=LAND;LAND=1; // streets of the older map, which old saves still use
     const original=setup,rng=Math.random;
     setup={job:"scout",risk:"hard",trait:"plain",death:"legacy"};
     Math.random=mulberry(2);newGame("d40",2);EN=[];NZ=[];
@@ -2287,6 +2290,7 @@ console.log('all combat checks passed');
     assert(south.every(e=>hyp(e.x-48,e.y-78)>2));
     raidEnd(ev);Math.random=rng;setup=original;
     console.log("Two-lane gate crossing, muster cells and cottage arrival passed")
+    LAND=land;
   }
   testRaidLanes();
   testPatrolSweep();
@@ -2515,6 +2519,7 @@ console.log('all combat checks passed');
   }
   testLandAndLight();
   function testOutskirts(){
+    const land=LAND;LAND=1; // streets of the older map, which old saves still use
     const previous=setup,sides=new Set();
     for(const [seed,risk,minimum,guards] of [[0,"story",19,2],[420,"normal",17,4],
         [1,"hard",15,5],[2,"normal",17,4],[3,"story",19,2],[4294967295,"hard",15,5]]){
@@ -2557,6 +2562,7 @@ console.log('all combat checks passed');
     assert.equal(sides.size,3);
     setup=previous;
     console.log("Outskirts, guard budgets, persistent losses, home supplies and search routes passed")
+    LAND=land;
   }
   testOutskirts();
 

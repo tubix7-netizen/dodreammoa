@@ -4,7 +4,7 @@
 // or pursuing enemy, a lone phrase plays only in a quiet stretch and stops
 // when danger comes, and far-off sounds of the empty town keep their distance.
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
-const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8");
+const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const LEN={"music/day":53,"music/night":53,"music/cave":42.4,"music/dread":62.18,"music/chase":61.18};
 const clock={now:0},starts=[],timers=new Map();let nextId=1;
 const param=v=>({value:v,setTargetAtTime(x){this.value=x},setValueAtTime(x){this.value=x},

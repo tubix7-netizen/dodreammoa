@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8').replace("LAND=2","LAND="+(process.env.LAND||2));
 const root='dm-surv-v2',key=n=>root+'-slot'+n,selected=root+'-selected';
 const disk=new Map(),storage={
   getItem(k){return disk.get(k)??null},
@@ -59,7 +59,7 @@ function snapshot(){return [1,2,3].map(n=>disk.get(key(n)))}
 function full(n){
   const s=JSON.parse(disk.get(key(n)));
   assert(s.v===1&&s.seed&&s.g.ev.camp.crew.length&&Array.isArray(s.p.inv));
-  assert(s.st.length===200*196&&s.ob.length&&s.en.length&&s.seen.length);
+  assert((s.st.length===200*196||s.g.ev.land===2&&s.st.length===276*256)&&s.ob.length&&s.en.length&&s.seen.length);
   return s
 }
 let a=tab();assert.equal(a.active,1);a.press('saveSlots');

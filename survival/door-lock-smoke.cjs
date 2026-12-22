@@ -1,7 +1,7 @@
 // A house door can only be bolted from inside its building. From the street
 // the action is shown but disabled; unlocking and free-standing doors are unchanged.
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
-const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8");
+const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const env={window:{},document:{getElementById:()=>null},setTimeout(){},clearTimeout(){},assert,console,performance};
 function tests(){
   STATE="play";PANEL=null;G=newG(420,"d40");P=newPlayer(10.5,10.5);

@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
-const source = fs.readFileSync(path.join(__dirname,"game.js"),"utf8");
+const source = fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const saves = new Map();
 const worlds = Number(process.argv[2]??12);
 assert(Number.isSafeInteger(worlds)&&worlds>0);

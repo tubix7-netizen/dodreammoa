@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8').replace("LAND=2","LAND="+(process.env.LAND||2));
 const saves=new Map();
 const shell={window:{},document:{getElementById(){return null}},
   assert,console,performance,setTimeout(){},clearTimeout(){},
@@ -57,7 +57,8 @@ function tests(){
   assert.equal(q.status,'paid');assert.equal(bundleRest(),3);
   G.T=q.due;caveEnter(false);bundleResolve();assert(q.closed);nightBook();
   assert(!q.read);assert.match(panel,/지상 계단/);
-  const x=q.x,y=q.y;caveLeave();P.x=x-1;P.y=y;nightBook();
+  const x=q.x|0,y=q.y|0;caveLeave();const near=[[-1,0],[1,0],[0,1],[0,-1]].find(d=>!solid(I(x+d[0],y+d[1]))&&bid[I(x+d[0],y+d[1])]===q.b);
+  P.x=x+near[0]+.5;P.y=y+near[1]+.5;nightBook();
   assert(q.read);assert(panel.includes(BUNDLE_STORIES[0].paid));
   restore();assert(houseBundle().read);
   const old=visit();assert.equal(bundleFind(old),"");

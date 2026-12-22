@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
-const source = fs.readFileSync(path.join(__dirname,"game.js"),"utf8");
+const source = fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const saves = new Map();
 const worlds = Number(process.argv[2]??12);
 assert(Number.isSafeInteger(worlds)&&worlds>0);
@@ -210,7 +210,7 @@ function tests(){
     assert(OB[oid[k]].srch)
   }
   function checkWorld(i){
-    assert.deepEqual([MW,MH,NT],[200,196,39200]);
+    assert.deepEqual([MW,MH,NT],landWide()?[LANDW,LANDH,LANDW*LANDH]:[200,196,39200]);
     assert(ruinActive()&&openCountry()&&countryActive());
     assert(!inCave()&&!roadCurrent());
     const from=countryCell(P),foot=flood(from,false),outside=flood(I(47,47),true);
@@ -236,7 +236,7 @@ function tests(){
     // Seed 535203442 used to leave the fruit tree hidden underneath a
     // cave chest as a second inventory object at the same coordinate.
     for(const [i,o] of OB.entries())assert.equal(oid[countryCell(o)],i,"stale object "+o.t+" at "+o.x+","+o.y);
-    assert.equal(shops.length,12);assert.equal(BL.length,32);
+    assert.equal(shops.length,12);assert.equal(BL.length,landWide()?61:32);
     assert.equal(new Set(shops.map(b=>b.type)).size,12);
     const caches=OB.filter(o=>o.ruinCache);
     assert.equal(caches.length,3);

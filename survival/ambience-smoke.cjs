@@ -1,6 +1,6 @@
 // On-screen stillness changes no resources, actions, hearing or game time.
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
-const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8");
+const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const els={svstl:{dataset:{}},svStill:{textContent:""},svtoast:{childElementCount:0}};
 const env={window:{},document:{getElementById:id=>els[id]},setTimeout(){},clearTimeout(){},assert,console,performance};
 function tests(){

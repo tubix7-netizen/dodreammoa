@@ -3,7 +3,7 @@
 // and no file is left that nothing plays.
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
-const code=fs.readFileSync(path.join(__dirname,"game.js"),"utf8");
+const code=fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const from=code.indexOf("var SV_SFX="),to=code.indexOf("function svURL(");
 const {SV_SFX,SV_FOLEY,list}=vm.runInNewContext(code.slice(from,to)+";({SV_SFX:SV_SFX,SV_FOLEY:SV_FOLEY,list:svList()})");
 const known=new Set(list),root=path.join(__dirname,"audio");

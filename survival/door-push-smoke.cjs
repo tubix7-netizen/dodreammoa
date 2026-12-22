@@ -2,7 +2,7 @@
    collision code as the game, without exporting simulation internals. */
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const assert=require("node:assert/strict"),saves=new Map();
-const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8");
+const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const dom={window:{},document:{getElementById(){return null}},assert,console,performance,
   localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v),removeItem:k=>saves.delete(k)},
   setTimeout(){},clearTimeout(){}};

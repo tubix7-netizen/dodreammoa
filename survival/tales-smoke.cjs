@@ -2,7 +2,7 @@
 // The night of the three bells: fifteen houses with a story, the warm pot of
 // the one who goes ahead, the shelf at home, the dreams and the named lamps.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8'),saves=new Map();
+const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8').replace("LAND=2","LAND="+(process.env.LAND||2)),saves=new Map();
 let now=1000;
 const shell={window:{},document:{getElementById(){return null}},console,performance:{now:()=>now},setTimeout(){},clearTimeout(){},assert,
   localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v),removeItem:k=>saves.delete(k)},pass:ms=>{now+=ms}};

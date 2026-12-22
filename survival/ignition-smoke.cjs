@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict'),worlds=Number(process.argv[2]||4);
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8').replace("LAND=2","LAND="+(process.env.LAND||2));
 const saves=new Map();
 const shell={window:{},document:{getElementById(){return null}},assert,console,performance,worlds,setTimeout(){},clearTimeout(){},
   localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,String(v)),removeItem:k=>saves.delete(k)}};

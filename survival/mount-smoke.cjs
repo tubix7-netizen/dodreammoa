@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8').replace("LAND=2","LAND="+(process.env.LAND||2));
 const saves=new Map();
 const shell={window:{},document:{getElementById(){return null}},
   assert,console,performance,setTimeout(){},clearTimeout(){},
@@ -19,7 +19,7 @@ function tests(){
     const a=mountAnimal();
     assert(a&&!a.tame&&!a.riding&&a.hp<55&&a.food===0);
     assert(mountOpen(a.x,a.y));assert(journeyRoute(countryCell(P),countryCell(a),true));
-    assert.equal(a.site,'stable');
+    assert.ok(landWide()?['farm','shep','stable'].includes(a.site):a.site==='stable');
     mountPin();assert.equal(countryCell(G.ev.pin),countryCell(a));
     assert.match(mountNote(),/붕대/);assert.match(mountNote(),/보리 이삭/);
     return a
@@ -47,7 +47,7 @@ function tests(){
   for(const seed of [1,121,128,3000,98535,12414575,420])fresh(seed);
   const lost=hasSave();delete lost.g.ev.donkey;
   loadGame(lost);sessionStart(false);EN=[];P.inv=[];P.eq={};
-  let a=mountAnimal();assert(a&&a.site==='stable');mountPin();
+  let a=mountAnimal();assert(a&&a.site);mountPin();
   P.x=a.x;P.y=a.y;
   findCtx();assert(nearActions.some(c=>c.fn===mountPanel));
   VIS[countryCell(a)]=VST;

@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8').replace("LAND=2","LAND="+(process.env.LAND||2));
 const worlds=Number(process.argv[2]??12);
 assert(Number.isSafeInteger(worlds)&&worlds>0);
 const saves=new Map();
@@ -48,7 +48,7 @@ function tests(){
           assert(stockAt('fisher','jar','fishs')&&stockAt('fisher','chest','net'),'fishing supplies '+seed);
           assert(stockAt('granary','jar','lentil')&&stockAt('granary','jar',risk==='hard'?'barley':'flour'),'granary '+seed);
           const jars=OB.filter(o=>o.t==='jar'&&BL[o.b]?.type==='house'&&!BL[o.b].safe);
-          const flour=jars.find(o=>contains(o,'flour'));
+          const flour=jars.filter(o=>contains(o,'flour')).sort((a,b)=>hyp(a.x+.5-P.x,a.y+.5-P.y)-hyp(b.x+.5-P.x,b.y+.5-P.y))[0];
           assert(flour&&jars.some(o=>o.b!==flour.b&&contains(o,'lentil')),'separate kitchens '+seed);
           if(jars.some(o=>!BL[o.b].lk)){
             const b=BL[flour.b];let entry=false;
@@ -108,10 +108,10 @@ function tests(){
     const sparse=risk==='normal'||risk==='hard';
     // Camp in a real building outside the old map. Local forage must be
     // reachable on clear land without increasing the original daily budget.
-    const camp=OB.find(o=>o.x>140&&o.y>140&&o.t==='bed');
+    const camp=OB.find(o=>o.x>140&&o.y>140&&o.t==='bed'&&hyp(o.x-landHub().x,o.y-landHub().y)>50);
     assert(camp);P.x=camp.x+.5;P.y=camp.y+.5;spawnForage();
     const local=GI.filter(g=>g.fg&&Math.abs(g.x-P.x)<19&&Math.abs(g.y-P.y)<19);
-    assert.equal(!!local.length,sparse);
+    assert.equal(!!local.length,sparse||landWide());
     assert(GI.length<=(sparse?(risk==='normal'?9:6):16));
     for(const g of local){
       const k=I(g.x|0,g.y|0);

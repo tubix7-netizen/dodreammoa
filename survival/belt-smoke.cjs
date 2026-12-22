@@ -5,7 +5,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const saves = new Map();
-const source = fs.readFileSync(path.join(__dirname, "game.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "game.js"), "utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
 const dom = {window: {}, document: {getElementById(){return null}}, performance, assert, console,
   localStorage: {getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v),removeItem:k=>saves.delete(k)},
   setTimeout(){},clearTimeout(){}};

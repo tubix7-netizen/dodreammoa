@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'game.js'),'utf8').replace("LAND=2","LAND="+(process.env.LAND||2));
 const saves=new Map(),classes=new Set();
 const el={classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)},textContent:'',offsetWidth:0,querySelector:()=>null};
 const shell={window:{},document:{getElementById:id=>id==='svArrive'?el:null},assert,console,performance,classes,el,setTimeout(){},clearTimeout(){},
