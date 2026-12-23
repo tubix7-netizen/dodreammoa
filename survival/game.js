@@ -1425,6 +1425,7 @@ function carryLimit(bag){
   var c=bagLimit()+(trait("strong")?5:0)+(talent("search",1)?3:0);
   if(bag)c+=IT[bag.id].cap||0;
   if(P.eq.belt)c+=IT.belt.cap;
+  if(keyPerk("escape"))c+=4;
   return c
 }
 // The contents are re-tied as one bundle. A belt grants extra space, but
@@ -6867,7 +6868,7 @@ function openMap(){
   Object.keys(G.ev.grow||{}).forEach(function(i){var p=G.ev.grow[i],x=i%MW+.5,y=(i/MW|0)+.5;diamond(X(x,y),Y(x,y),4,p.dead?"#c98c6e":p.ripe?"#f4ce63":"#b8dd83")});
   districtMap().concat(settlersMap()).forEach(function(p){note(p.x,p.y,p.label,"#c2dfa7",0,10)});
   taleErrands().forEach(function(p){diamond(X(p.x,p.y),Y(p.x,p.y),5,"#ffe39a");note(p.x,p.y,p.label,"#ffe39a",0,13)});
-  cluePins().concat(markPins()).forEach(function(p){diamond(X(p.x,p.y),Y(p.x,p.y),7,"#3b2c12");diamond(X(p.x,p.y),Y(p.x,p.y),5,p.id==="tip"?"#cfe3f2":"#ffc94f");note(p.x,p.y,p.label,p.id==="tip"?"#cfe3f2":"#ffd98c",0,13)});
+  cluePins().concat(markPins(),keyPins()).forEach(function(p){diamond(X(p.x,p.y),Y(p.x,p.y),7,"#3b2c12");diamond(X(p.x,p.y),Y(p.x,p.y),5,p.id==="tip"?"#cfe3f2":p.id==="key"?"#ff9a5e":"#ffc94f");note(p.x,p.y,p.label,p.id==="tip"?"#cfe3f2":"#ffd98c",0,13)});
   }
   (G.ev.packs||[]).forEach(function(p){note(p.x,p.y,"유품 "+p.n,"#f4b69f",0,9)});
   aview.tap=function(u,v){
@@ -9244,10 +9245,10 @@ function update(dt){
   var mul=P.sleep?28:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   nightWatchTick();
   if(P.sleep){var n=Math.max(1,Math.ceil(dt*mul/.12)),sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
-  spoorTick(dt);streetPass(dt);taleTick(dt);informerClock();carryTick(dt);boltTick(dt);
+  spoorTick(dt);streetPass(dt);taleTick(dt);keyTick(dt);informerClock();carryTick(dt);boltTick(dt);
   if(!ignitionLean())for(i=OB.length-1;i>=0;i--){var o=OB[i];if(o.t==="campfire"&&o.fuel>0){o.fuel-=gm;if(o.fuel<=0){o.fuel=0}}}
   VT-=dt;if(VT<=0){VT=.07;computeVis()}CTT-=dt;if(CTT<=0){CTT=.07;findCtx()}
-  var md=MODES[G.mode];if(md.days&&G.T>=md.days*DAYMIN+T0&&!G.over)return ending();
+  var md=MODES[G.mode];if(md.days&&G.T>=md.days*DAYMIN+T0&&!G.over&&keyLastLight())return ending();
   updEvents(dt,gm);
   if(G.flashT>0)G.flashT-=dt*2.5;if(wxK()==="rain"&&Math.random()<dt*.006*Math.pow(weatherAir().rain,2)){G.flashT=.5;setTimeout(function(){sfx("thunder")},700)}
   AMBU-=dt;if(AMBU<=0){AMBU=1;ambUpd()}
@@ -9473,6 +9474,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="tales")return taleBook();
   if(a==="taleRead")return taleOpen(k,true);
   if(a==="cluePin")return cluePinGo(k);
+  if(a==="key")return keyAct(k);
   if(a==="markPin")return markPinGo();
   if(a==="markRead")return markRead(k);
   if(a==="taleNext"||a==="taleBack")return PANEL==="tale"&&taleTurn(a==="taleNext"?1:-1);
@@ -10604,7 +10606,7 @@ function growWet(){return wxK()==="rain"}
 function growGoal(k,id){return growKinds[id].h*(fl[k]===FIELD?48:60)}
 function growEnough(k,c){return c.water>=Math.min(DAYMIN,growGoal(k,c.id)-c.done)}
 function growHours(m){return Math.ceil(Math.max(0,m)/60)+"시간"}
-function growYield(k,c){return growKinds[c.id].n+(talent("fora",1)?1:0)+(fl[k]===FIELD?1:0)+(skill("fora")>=3?1:0)-(c.harm?1:0)+(skyId()==="sBloom"?2:0)+(homesteadBuilt("silo")?1:0)}
+function growYield(k,c){return growKinds[c.id].n+(talent("fora",1)?1:0)+(fl[k]===FIELD?1:0)+(skill("fora")>=3?1:0)-(c.harm?1:0)+(skyId()==="sBloom"?2:0)+(homesteadBuilt("silo")?1:0)+(keyPerk("homestead")?1:0)}
 function growState(c){return c.dead?"시듦":c.ripe?"수확 가능":c.water<=0?"물 필요":"자라는 중"}
 function growTick(dt,gm){
   var beds=G.ev.grow;
@@ -16273,6 +16275,7 @@ function missionNeed(m){
   if(m.hp<30)return "건강 "+m.hp+" / 30 · 붕대나 휴식";
   if(m.trust<65)return "신뢰 "+m.trust+" / 65 · 식사와 격려";
   if(day()<=m.arrived)return "다음 날 다시 이야기해 보세요";
+  if(!keyMade("mission"))return "‘길 떠날 꾸러미’가 필요해요";
   if(!finaleOpened())return finaleWait()+" 떠날 수 있어요";
   if(inCave()||!settlersHome())return "집에 돌아가세요";
   if(!settlersNear(m))return "동료 곁으로 다가가세요";
@@ -19561,7 +19564,7 @@ function voyageFind(i){
 function voyageLoad(){
   var v=G.ev.voyage,f=v?v.found:0,water=provisionWater().good,food=[];
   P.inv.forEach(function(it){if(VOYAGE_FOOD.includes(it.id)&&!spoiled(it))for(var i=0;i<(it.n||1)&&food.length<2;i++)food.push(it)});
-  return {token:(f&1)+(f>>1&1),food:food,water:water,ready:f===3&&food.length===2&&water>=2}
+  return {token:(f&1)+(f>>1&1),food:food,water:water,deed:keyMade("escape"),ready:f===3&&food.length===2&&water>=2&&keyMade("escape")}
 }
 function voyagePack(){
   var load=voyageLoad();
@@ -19592,19 +19595,21 @@ function voyageList(){
 function finaleTab(){
   return lesson?"":'<button class="finale-tab" data-a="finales">여정의 결말</button>'
 }
+var finaleFocus="";
 function finaleOpen(){
   if(lesson||!G||G.over)return;
-  var c=codexState(),days=MODES[G.mode].days;
+  var c=codexState(),days=MODES[G.mode].days,focus=finaleFocus||keyState()&&keyState().want||"";
+  // One line for each way out. What it asks for unfolds when it is chosen.
   function card(k,name,description,action,link){
-    return '<section><h4>'+endIcon(k)+name+'</h4><p>'+escH(description)+'</p>'+
-      (action?'<button data-a="'+action+'">'+link+'</button>':voyageList())+'</section>'
+    return '<details'+(focus===k?' open':'')+'><summary>'+endIcon(k)+'<span><b>'+name+'</b><small>'+escH(description)+'</small></span></summary><div>'+
+      keyCard(k)+(action==="voyage"?voyageList():action?'<button data-a="'+action+'">'+link+'</button>':'')+keyWish(k)+'</div></details>'
   }
-  var body=(finaleOpened()?"":'<p class="finale-wait">'+finaleWait()+' 결말을 고를 수 있어요. 준비는 지금부터 해 두세요.</p>')+card("escape","바다 건너편",shipIn()?"상선이 하구에서 기다립니다.":"상선이 "+sailDay()+"일째 아침 8시에 들어옵니다.")+
-    card("catacomb","카타콤에서 살아가기",catacombStatus(),"catOpenPlan","지하 살림 살펴보기")+
-    card("homestead","땅 위에서 살아가기",homesteadStatus(),"homePlan","땅 위 살림 살펴보기")+
-    card("mission","둘이서 떠나는 전도 여행",missionStatus(),"missionPlan","동행 살펴보기")+
-    card("gospel","다음 사람의 손으로",days?"증언 "+codexCount(c)+"/4 · "+(c.placed?"필사 완료":"집에서 필사하기")+" · "+days+"일 생존":"기한이 있는 여정에서 열립니다.","codex","증언 읽기")+
-    '<section><h4>'+endIcon("survive")+'아직 밝아 있는 등불</h4><p>'+(days?"필사본을 남기지 않고 "+days+"일을 버티세요. 지금은 "+day()+"일째입니다.":"기한이 있는 여정에서 열립니다.")+'</p></section>';
+  var body=(finaleOpened()?"":'<p class="finale-wait">'+finaleWait()+' 결말을 고를 수 있어요. 준비는 지금부터 해 두세요.</p>')+card("escape",KEY_ENDS.escape,shipIn()?"상선이 하구에서 기다립니다.":"상선이 "+sailDay()+"일째 아침 8시에 들어옵니다.","voyage")+
+    card("catacomb",KEY_ENDS.catacomb,catacombStatus(),"catOpenPlan","지하 살림 살펴보기")+
+    card("homestead",KEY_ENDS.homestead,homesteadStatus(),"homePlan","땅 위 살림 살펴보기")+
+    card("mission",KEY_ENDS.mission,missionStatus(),"missionPlan","동행 살펴보기")+
+    card("gospel",KEY_ENDS.gospel,days?"증언 "+codexCount(c)+"/4 · "+(c.placed?"필사 완료":"집에서 필사하기")+" · "+days+"일 생존":"기한이 있는 여정에서 열립니다.","codex","증언 읽기")+
+    card("survive",KEY_ENDS.survive,days?"문 앞에 등불을 켜고 "+days+"일을 버티세요. 지금은 "+day()+"일째입니다.":"기한이 있는 여정에서 열립니다.");
   layer("finales",win("C","여정의 결말",day()+"일째",'<div class="sv-finales">'+body+'</div>',
     '<button class="bt" data-a="map">지도 보기</button><button class="bt p" data-a="close">닫기</button>'))
 }
@@ -19683,7 +19688,7 @@ function codexContext(C){
   TESTIMONY.forEach(function(t,i){
     if(codexHere(i))push("증언 줍기 · "+t[0],function(){codexTake(i)},-2.4)
   });
-  if(c.found===15&&!c.placed&&codexInside())push("복음 필사하기",codexLeave,-2);
+  if(c.found===15&&!c.placed&&codexInside()&&keyMade("gospel"))push("복음서 남기기",codexLeave,-2);
   if(G.ev.voyage)G.ev.voyage.sites.forEach(function(p,i){
     if(voyageHere(i))push("마룻바닥 수색 · 승선패",function(){voyageFind(i)},-2.3)
   });
@@ -19703,7 +19708,7 @@ function codexTake(i){
 }
 function codexLeave(){
   var c=codexState();
-  if(c.found!==15||c.placed||!codexInside()||P.sleep||P.act||P.grabT>0)return;
+  if(c.found!==15||c.placed||!keyMade("gospel")||!codexInside()||P.sleep||P.act||P.grabT>0)return;
   walkTarget=null;
   startAct("가정교회에 남길 복음을 옮겨 쓰는 중",4.5,function(){
     if(!codexInside()||c.placed)return;
@@ -19785,7 +19790,7 @@ function codexJournal(){
       (has?'<p>'+t[2]+'</p><small>'+t[3]+'</small>':codexTab(i,i===3?"동굴로":inCave()?"지상으로":c.sites[i].at+' 길 찾기'))+'</section>'
   });
   var days=MODES[G.mode].days;
-  h+='<h4>여섯 갈래의 결말</h4><p>'+codexDeadline()+'</p>'+
+  h+='<h4>여섯 갈래의 결말</h4><p>'+codexDeadline()+'</p>'+(keyState()?'<p>결말마다 꼭 있어야 하는 보물이 있습니다. 이웃의 소문, 이어진 사연, 흔적을 따라 찾고 집에서 하나로 만드세요.</p>':'')+
     (days?'<p><b>진 엔딩</b>　증언 네 장을 모아 집에서 필사본을 남기고 '+days+'일을 버티세요.</p>'+
     '<p><b>생존</b>　필사본을 남기지 않고 '+days+'일을 버티세요.</p>':'<p>무한 모드에서는 필사 이후에도 계속 살아갑니다. 진 엔딩과 생존 엔딩은 40일 생존에서 볼 수 있어요.</p>')+
     '<p><b>탈출</b>　승선패 두 조각, 보존식 두 개, 물 두 모금을 들고 하구의 상선에 오르세요.</p>'+
@@ -24339,6 +24344,7 @@ function catacombStatus(){
   var c=catacombState();
   if(!c.seed)return "안쪽 피신함에서 버섯 종균 찾기";
   if(!c.built)return "입구 피신함에 살림 차리기";
+  if(catacombReady(c)&&!keyMade("catacomb"))return "‘땅속의 일곱 불빛’이 필요해요";
   if(catacombReady(c))return finaleOpened()?"입구 피신함에서 정착 선택":finaleWait()+" 정착할 수 있어요";
   if(catacombHours(c)>=72&&c.picked>=3)return "물 한 모금과 버섯 한 끼 남기기";
   return "지하 "+catacombHours(c)+"/72시간 · 수확 "+Math.min(c.picked,3)+"/3회"
@@ -24373,7 +24379,7 @@ function catacombCan(k,c){
     case "fill":return c.water>0&&!!catacombFlask();
     case "eat":return c.meals>0&&P.hun<100;
     case "sleep":case "wait":return true;
-    case "stay":case "confirm":return catacombReady(c)&&finaleOpened()&&!dangerNear()
+    case "stay":case "confirm":return catacombReady(c)&&keyMade("catacomb")&&finaleOpened()&&!dangerNear()
   }
   return false
 }
@@ -24625,6 +24631,7 @@ function homesteadStatus(){
   var h=homesteadState(),n=homesteadHouses.filter(homesteadBuilt).length;
   if(h.open)return "마을 사람 "+villageFolk().length+"명 · 불 켜진 집 "+(villageFolk().length+1)+"채";
   if(h.since==null)return n<3?"곳간 · 물 저장고 · 닭장 "+n+"/3채 짓기":homesteadBeds()<homesteadGoal.beds?"밭 "+homesteadBeds()+"/"+homesteadGoal.beds+"칸 가꾸기":"집에서 땅 위의 살림 시작하기";
+  if(homesteadDone(h)&&!keyMade("homestead"))return "‘첫 쟁기’가 필요해요";
   if(homesteadDone(h))return finaleOpened()?"집 안에서 결말 선택":finaleWait()+" 정착할 수 있어요";
   if(n<3)return "마당의 건물 "+n+"/3채";
   return homesteadHours(h)+"/72시간 · 거두기 "+Math.min(h.picked,homesteadGoal.picked)+"/"+homesteadGoal.picked+" · 끼니 "+Math.min(h.meals,homesteadGoal.meals)+"/"+homesteadGoal.meals
@@ -24671,7 +24678,7 @@ function homesteadCan(k){
   if(k==="start")return h.since==null&&hearthHome()&&homesteadStarted();
   if(k==="wait")return h.since!=null;
   if(k==="call")return !villageWhy();
-  if(k==="stay"||k==="confirm")return hearthHome()&&homesteadDone(h)&&finaleOpened()&&!dangerNear();
+  if(k==="stay"||k==="confirm")return hearthHome()&&homesteadDone(h)&&keyMade("homestead")&&finaleOpened()&&!dangerNear();
   return false
 }
 function homesteadPicture(id,site){
@@ -24710,6 +24717,7 @@ function homesteadOpen(){
     '<p>'+(begun?'밭과 빗물과 화덕만으로 사흘을 이어 가세요.':'마당에 세 채를 짓고 밭을 가꾸세요. 그다음 <b>남의 궤를 열지 않고</b> 사흘을 살아 내면 땅 위에 정착할 수 있어요.')+'</p>';
   if(!begun||missing)body+='<ul class="hs-list hs-build">'+homesteadHouses.map(house).join("")+'</ul>'+carpenterLine();
   body+='<ul class="hs-list">'+(begun?homesteadList(h):[["beds","barley","자라는 밭",homesteadBeds(),homesteadGoal.beds,"집 앞 풀밭이나 흙길에 씨앗을 심어요."]]).map(meter).join("")+'</ul>';
+  body+=keySlots("homestead");
   if(ready&&!finaleOpened())body+='<p class="finale-wait">'+finaleWait()+' 정착을 고를 수 있어요.</p>';
   if(!inCave())foot='<button class="bt" data-a="grow">텃밭 보기</button>';
   if(missing)foot+=button("build",homesteadHouses.some(function(id){return !homesteadBuilt(id)&&siteOf(id)})?"짓던 터로":"터 잡기",!begun);
@@ -33670,6 +33678,94 @@ function homesteadMesh(id,m){
    What the people of the town left behind. Rigid meshes in tile units like
    the rest of the furniture, shared by both views. "tale:…" stands alone;
    "bench/~…" is the same handful of things laid out on a real table. */
+// The things an ending cannot do without. z is the height they rest on.
+function keyThing(x,K,m,z,fine,n){
+  var i,a,s;
+  function ring(cx0,cy0,cz,r,w,c,t,up){for(i=0;i<8;i++){a=i*.785;if(up)K.rod(cx0+r*Math.cos(a),cy0,cz+r*Math.sin(a),cx0+r*Math.cos(a+.8),cy0,cz+r*Math.sin(a+.8),w,c,t);else K.rod(cx0+r*Math.cos(a),cy0+r*Math.sin(a),cz,cx0+r*Math.cos(a+.8),cy0+r*Math.sin(a+.8),cz,w,c,t)}}
+  function flame(u,v,w,k){K.lump(u,v,w,.016*k,.016*k,.03*k,"#ffb347","");K.lump(u,v,w-.006*k,.01*k,.01*k,.02*k,"#fff0b4","")}
+  function band(px,py,pz,w,d,c){K.box(px,py,pz,w,d,.012,c,"cloth")}
+  if(x==="seal"){
+    m.lathe(0,0,[[z,.1,K.brass,"metal"],[z+.05,.105,"#e6c06a","metal"],[z+.07,.05,K.brass,"metal"],[z+.17,.032,"#c08d3a","metal"],[z+.2,.06,"#f0d084","metal"],[z+.24,.05,K.brass,"metal"],[z+.255,0]],n);
+    K.box(.22,.06,z,.16,.13,.012,K.page,"cloth");K.lump(.22,.06,z+.02,.035,.035,.012,"#a03a2c","");if(fine)K.lines(.22,.1,z+.013,.12,.05,2,"#5b3a22")
+  }else if(x==="chart"){
+    K.box(0,0,z,.52,.36,.012,"#c79a62","cloth");for(s=-1;s<=1;s+=2)K.rod(s*.27,-.2,z+.028,s*.27,.2,z+.028,.028,"#9a6a3c","cloth");
+    K.box(-.1,-.03,z+.013,.2,.2,.003,"#5d7f8c","");K.box(.11,.06,z+.013,.18,.14,.003,"#5d7f8c","");
+    [[-.16,.1],[-.05,.04],[.03,-.05],[.13,.02],[.18,.12]].forEach(function(q,j,l){K.lump(q[0],q[1],z+.02,.014,.014,.008,j===4?"#fff2b0":"#f4d27a","");if(j&&fine)K.rod(l[j-1][0],l[j-1][1],z+.019,q[0],q[1],z+.019,.0035,"#6b3c1e","")})
+  }else if(x==="token"){
+    K.box(0,0,z,.36,.2,.03,"#a06a38");K.box(0,0,z+.03,.32,.16,.006,"#c08c50");K.rod(-.02,-.05,z+.04,-.02,.06,z+.04,.007,K.deep,"");
+    K.box(.02,.02,z+.037,.07,.07,.004,"#f0e2c0","");K.box(0,-.055,z+.037,.18,.02,.004,K.deep,"");K.rod(-.18,.0,z+.02,-.27,.07,z+.01,.008,K.rope,"cloth")
+  }else if(x==="wedge"){
+    m.beam(-.2,0,z+.06,.2,0,z+.035,.06,K.iron,"metal",4,.014);K.box(-.21,0,z+.0,.05,.15,.12,K.steel,"metal");
+    K.lump(-.02,-.05,z+.075,.03,.016,.026,"#7fc4d8","");K.lump(.24,.12,z+.02,.05,.04,.03,"#8f8576","stone");K.lump(.13,.15,z+.02,.035,.03,.02,"#a59a86","stone")
+  }else if(x==="stand"||x==="m-catacomb"){
+    s=x==="stand"?1:1.12;m.lathe(0,0,[[z,.13*s,K.brass,"metal"],[z+.03,.12*s,"#e6c06a","metal"],[z+.05,.04*s,K.brass,"metal"],[z+.3*s,.024*s,"#c08d3a","metal"],[z+.46*s,.02*s,K.brass,"metal"],[z+.46*s,0]],n);
+    for(i=-3;i<=3;i++){
+      a=Math.abs(i);if(x==="stand"&&i===3){K.rod(.05,0,z+.22,.2,0,z+.29,.014,K.brass,"metal");K.lump(.13,0,z+.255,.026,.024,.022,"#d9b36a","cloth");continue}
+      if(i)K.rod(0,0,z+(.14+.07*(3-a))*s,i*.085*s,0,z+.36*s,.013*s,K.brass,"metal");if(i)K.rod(i*.085*s,0,z+.36*s,i*.085*s,0,z+.45*s,.012*s,K.brass,"metal");
+      K.lump(i*.085*s,0,z+.46*s,.028*s,.028*s,.014*s,"#e6c06a","metal");if(x!=="stand")flame(i*.085*s,0,z+.51*s,1.05)
+    }
+  }else if(x==="wick"){
+    m.lathe(0,0,[[z,.13,"#8a6233","cloth"],[z+.11,.17,"#b98a50","cloth"],[z+.12,.14,"#6d4c28","cloth"],[z+.08,0]],n);
+    for(i=0;i<3;i++)ring(.0,.0,z+.1+.022*i,.1-.02*i,.016,i%2?"#efe4c8":"#d8c8a0","cloth");K.rod(.09,.03,z+.12,.25,.12,z+.012,.014,"#efe4c8","cloth");K.lump(.26,.125,z+.012,.012,.012,.012,K.soot,"")
+  }else if(x==="seedjar"){
+    m.lathe(0,0,[[z,.09,K.clay,"clay"],[z+.12,.18,K.slip,"clay"],[z+.26,.17,K.clay,"clay"],[z+.33,.1,K.slip,"clay"],[z+.36,.125,K.clay,"clay"],[z+.355,.095,"#d6b35a",""],[z+.37,0]],n);
+    K.lump(0,0,z+.365,.08,.08,.022,"#e2c06a","");for(i=0;i<(fine?12:6);i++)K.lump(.2+.03*(i%4),-.06+.05*(i%3)+.012*i,z+.008,.014,.009,.008,i%3?"#d6b35a":"#b98a3a","");
+    K.rod(.02,.0,z+.38,.05,.0,z+.47,.007,"#7fa04a","leaf");K.lump(.07,.0,z+.47,.035,.012,.016,"#8fba55","leaf")
+  }else if(x==="share"){
+    m.beam(-.24,0,z+.08,.22,0,z+.05,.09,"#c98d4a","metal",4,.012);K.box(-.14,0,z+.11,.12,.13,.02,"#e0ab66","metal");
+    K.rod(-.25,0,z+.08,-.34,.0,z+.1,.026,K.deep);K.rod(-.05,-.07,z+.1,.1,-.03,z+.085,.007,"#f2cf98","metal");K.rod(-.02,.05,z+.1,.06,.03,z+.09,.006,"#f2cf98","metal")
+  }else if(x==="pulley"){
+    ring(0,0,z+.2,.15,.03,K.oak,"wood",1);ring(0,.045,z+.2,.15,.014,K.pale,"wood",1);ring(0,-.045,z+.2,.15,.014,K.pale,"wood",1);
+    for(i=0;i<4;i++){a=i*1.571+.4;K.rod(0,0,z+.2,.14*Math.cos(a),0,z+.2+.14*Math.sin(a),.014,K.pale)}
+    m.cyl(0,0,z+.2,.03,.02,K.iron,"metal",n);K.rod(-.15,0,z+.18,-.2,.04,z+.02,.014,K.rope,"cloth");K.rod(.15,0,z+.18,.2,-.04,z+.02,.014,K.rope,"cloth");ring(.24,-.08,z+.014,.06,.014,K.rope,"cloth")
+  }else if(x==="road"){
+    K.box(0,0,z,.46,.34,.01,K.page,"cloth");K.rod(-.24,-.18,z+.02,-.24,.18,z+.02,.02,K.flax,"cloth");
+    [[-.15,-.09],[-.08,.03],[.0,-.04],[.06,.08],[.12,-.01],[.18,.1],[.2,-.1]].forEach(function(q,j,l){if(j)K.rod(l[j-1][0],l[j-1][1],z+.014,q[0],q[1],z+.014,.005,"#8a5330","");K.box(q[0],q[1],z+.011,.026,.026,.012,j===6?"#a03a2c":"#7a3e10","")});
+    if(fine){K.rod(-.02,.12,z+.014,.05,.12,z+.014,.004,"#5b3a22","");K.rod(.05,.12,z+.014,.08,.14,z+.014,.004,"#5b3a22","")}
+  }else if(x==="staff"){
+    K.rod(-.34,-.05,z+.03,.3,.06,z+.05,.022,"#8a5a30","bark");K.rod(.3,.06,z+.05,.37,.1,z+.05,.02,"#a06e3c","bark");K.rod(.37,.1,z+.05,.34,.17,z+.05,.018,"#a06e3c","bark");
+    for(i=0;i<3;i++)K.box(.02+.07*i,.012+.012*i,z+.062,.012,.05,.012,"#4a2c1c","");band(-.16,-.02,z+.04,.05,.06,"#b0483c");K.lump(-.12,.06,z+.02,.04,.03,.02,"#b0483c","cloth")
+  }else if(x==="letter"){
+    K.box(0,0,z,.34,.22,.014,K.page,"cloth");K.box(.0,.04,z+.014,.34,.14,.01,"#f5e6bd","cloth");if(fine)K.lines(0,.04,z+.025,.26,.1,4,"#5b3a22",true);
+    K.rod(-.17,-.09,z+.02,.17,-.09,z+.02,.012,K.flax,"cloth");K.rod(.04,-.12,z+.02,.14,-.17,z+.01,.008,"#a03a2c","cloth");K.lump(-.1,-.09,z+.03,.026,.026,.012,"#7a2a22","")
+  }else if(x==="pen"){
+    m.lathe(-.06,.02,[[z,.07,"#3a332e","stone"],[z+.09,.09,"#5a5048","stone"],[z+.11,.06,"#3a332e","stone"],[z+.1,.045,"#15110e",""],[z+.1,0]],n);
+    K.rod(.04,-.06,z+.02,.3,.06,z+.03,.012,"#cfae62","");K.rod(.04,-.06,z+.02,-.0,-.08,z+.014,.012,"#2b2420","",.002);K.rod(.0,.13,z+.02,.24,.16,z+.02,.01,"#b9964e","");
+    K.lump(.2,-.08,z+.014,.05,.04,.012,"#221c18","")
+  }else if(x==="cover"){
+    K.box(-.03,0,z,.36,.28,.03,"#7a4a2c","cloth");K.box(-.03,0,z+.03,.34,.26,.014,"#8f5a36","cloth");for(s=-1;s<=1;s+=2)K.rod(-.03+s*.14,-.11,z+.048,-.03+s*.14,.11,z+.048,.005,"#c99763","");
+    K.rod(.15,0,z+.03,.27,.05,z+.02,.01,K.rope,"cloth");K.rod(.27,.05,z+.02,.31,-.02,z+.012,.01,K.rope,"cloth");K.lump(-.03,0,z+.05,.03,.02,.006,"#c99763","")
+  }else if(x==="lamp"||x==="m-survive"){
+    m.lathe(0,0,[[z,.1,K.clay,"clay"],[z+.05,.17,K.slip,"clay"],[z+.1,.13,K.clay,"clay"],[z+.1,.05,K.soot,""],[z+.07,0]],n);K.rod(.12,0,z+.05,.27,0,z+.08,.05,K.clay,"clay",.034);K.lump(.27,0,z+.1,.034,.03,.014,K.soot,"");
+    ring(-.2,0,z+.06,.05,.018,K.clay,"clay",1);if(fine)K.rod(-.05,-.14,z+.07,.05,-.1,z+.1,.005,"#4a2c1c","");
+    if(x==="lamp"){K.rod(.02,-.15,z+.06,.09,-.12,z+.085,.005,"#4a2c1c","")}else{flame(.28,0,z+.17,2.3);m.lathe(0,0,[[z-.0,.24,"#9b917d","stone"],[z+.012,.24,"#b3a88f","stone"],[z+.012,0]],n)}
+  }else if(x==="horn"){
+    for(i=0;i<8;i++){a=-.4+i*.36;s=.045+.0*i;K.rod(-.02+.17*Math.cos(a),.17*Math.sin(a)-.04,z+.05+.012*i,-.02+.17*Math.cos(a+.36),.17*Math.sin(a+.36)-.04,z+.062+.012*i,.052-.005*i,i%2?"#d9c39a":"#c4a878","clay",.047-.005*i)}
+    ring(.14,-.12,z+.05,.055,.014,"#8a6a3c","clay",1);K.rod(-.19,-.05,z+.13,-.02,.13,z+.13,.008,"#a03a2c","cloth")
+  }else if(x==="flag"){
+    K.box(0,0,z,.4,.26,.02,"#b0a080","cloth");K.box(.02,.01,z+.02,.36,.22,.018,"#d3c49e","cloth");K.box(.02,.01,z+.038,.3,.05,.004,"#8b4a3a","cloth");K.box(-.02,.01,z+.038,.05,.18,.004,"#8b4a3a","cloth");
+    K.rod(-.24,-.16,z+.02,.24,-.16,z+.02,.016,K.oak);if(fine)for(i=0;i<5;i++)K.rod(-.16+.08*i,.13,z+.01,-.16+.08*i+.01,.18,z+.004,.005,"#c2b28c","cloth")
+  }else if(x==="plan"){
+    K.box(0,0,z,.44,.32,.01,"#d9c08c","cloth");for(s=-1;s<=1;s+=2)K.box(s*.1,.02,z+.01,.05,.2,.005,"#5a3a22","");K.box(0,.11,z+.01,.24,.03,.005,"#5a3a22","");
+    K.box(-.035,.0,z+.01,.06,.15,.004,"#a5713c","");K.box(.035,.0,z+.01,.06,.15,.004,"#a5713c","");K.lump(.012,.0,z+.018,.016,.016,.006,"#a03a2c","");K.rod(.012,.0,z+.018,.18,-.12,z+.016,.004,"#a03a2c","");K.rod(.23,-.18,z+.02,.23,.18,z+.02,.02,K.flax,"cloth")
+  }else if(x==="m-escape"){
+    K.box(-.02,.0,z,.36,.26,.012,K.page,"cloth");if(fine)K.lines(-.02,.05,z+.013,.28,.12,4,"#5b3a22",true);K.lump(.08,-.08,z+.02,.045,.045,.014,"#a03a2c","");
+    K.rod(-.24,.17,z+.04,.2,.17,z+.04,.04,"#c79a62","cloth");ring(-.02,.17,z+.04,.043,.01,"#a03a2c","cloth",1);K.box(-.14,-.08,z+.013,.14,.09,.024,"#a06a38");K.box(-.12,-.07,z+.038,.04,.04,.004,"#f0e2c0","")
+  }else if(x==="m-homestead"){
+    m.beam(-.32,0,z+.05,.02,0,z+.11,.05,"#c98d4a","metal",4,.03);K.rod(-.12,0,z+.1,.34,.0,z+.2,.026,K.oak);K.rod(.0,0,z+.12,-.12,.0,z+.42,.022,K.pale);K.rod(-.12,-.08,z+.42,-.12,.08,z+.42,.018,K.oak);
+    ring(.3,.0,z+.2,.045,.012,K.rope,"cloth",1);K.rod(.32,0,z+.17,.4,.08,z+.02,.01,K.rope,"cloth");K.lump(-.3,.06,z+.012,.1,.06,.02,"#6b4a2c","")
+  }else if(x==="m-mission"){
+    K.lump(0,0,z+.1,.16,.13,.11,"#9c7248","cloth");K.lump(.0,.0,z+.21,.06,.05,.04,"#7d5a36","cloth");K.rod(-.05,-.04,z+.21,.05,.05,z+.21,.014,K.rope,"cloth");
+    K.rod(-.34,.14,z+.03,.3,.02,z+.34,.02,"#8a5a30","bark");K.rod(.16,-.12,z+.12,.05,-.14,z+.16,.03,K.page,"cloth");K.lump(.22,-.1,z+.03,.07,.05,.035,"#c98a45","cloth")
+  }else if(x==="m-gospel"){
+    K.box(0,0,z,.36,.28,.02,"#7a4a2c","cloth");K.box(.005,0,z+.02,.33,.255,.06,K.page,"cloth");K.box(0,0,z+.08,.36,.28,.02,"#8f5a36","cloth");K.rod(-.18,-.14,z+.05,-.18,.14,z+.05,.05,"#7a4a2c","cloth");
+    K.rod(-.07,.0,z+.106,.08,.0,z+.106,.006,"#f0d084","metal");K.rod(-.07,.0,z+.106,-.0,.035,z+.106,.006,"#f0d084","metal");K.rod(-.07,.0,z+.106,-.0,-.035,z+.106,.006,"#f0d084","metal");K.rod(.0,.035,z+.106,.09,-.03,z+.106,.006,"#f0d084","metal");K.rod(.0,-.035,z+.106,.09,.03,z+.106,.006,"#f0d084","metal");
+    K.rod(.17,-.06,z+.05,.25,-.09,z+.01,.008,K.rope,"cloth")
+  }else if(x==="m-army"){
+    K.rod(-.12,0,z,-.12,0,z+.72,.018,K.oak);K.rod(-.14,0,z+.66,.26,0,z+.66,.014,K.pale);K.box(.06,0,z+.3,.34,.016,.35,"#efe3c4","cloth");for(s=-1;s<=1;s+=2){K.box(.06,s*.01,z+.46,.26,.012,.05,"#a03a2c","cloth");K.box(.02,s*.01,z+.34,.05,.012,.27,"#a03a2c","cloth")}
+    K.lump(-.12,0,z+.74,.026,.026,.03,K.brass,"metal");ring(-.24,.05,z+.05,.06,.022,"#d9c39a","clay");m.lathe(-.12,0,[[z,.1,"#9b917d","stone"],[z+.05,.07,"#b3a88f","stone"],[z+.05,0]],n)
+  }
+}
 function taleKit(m){
   var fine=m.detail,n=fine?10:6,c4=fine?6:4;
   var K={
@@ -33844,6 +33940,12 @@ function taleMesh(id,m){
   }
   function n8(){return fine?10:6}
   switch(k){
+    case "key":keyThing(part[1],K,m,0,fine,n8());break;
+    case "keep":
+      // An old box with the cloth just off it. What lies there catches the light.
+      K.box(0,0,0,.52,.4,.17,K.deep);for(i=0;i<3;i++)K.box(0,-.13+i*.13,.17,.55,.115,.022,i%2?K.oak:"#99623a");
+      K.box(.02,0,.192,.44,.34,.012,"#7a3b38","cloth");K.lump(-.25,.12,.13,.05,.1,.08,"#7a3b38","cloth");K.lump(.27,-.1,.12,.04,.09,.07,"#8a4a44","cloth");
+      keyThing(part[1],K,m,.205,fine,n8());break;
     case "mark":
       // A flat stone with a fish scratched on it, and the thing itself beside.
       x=part[1];
@@ -35621,6 +35723,19 @@ function marketModel(id,m){
   }
   // The same model as a small picture for the pages of the journal.
   function thingArt(id){var img=thingSprite(id);return img?img.toDataURL():""}
+  // The same without the empty room round it, for small frames.
+  var trimmed=Object.create(null);
+  function thingTrim(id){
+    if(trimmed[id])return trimmed[id];
+    var img=thingSprite(id);if(!img)return "";
+    var w=img.width,h=img.height,c=document.createElement("canvas"),q=c.getContext("2d"),x0=w,y0=h,x1=0,y1=0,d;
+    c.width=w;c.height=h;q.drawImage(img,0,0);d=q.getImageData(0,0,w,h).data;
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++)if(d[(y*w+x)*4+3]>200){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    if(x1<x0)return "";
+    x0=Math.max(0,x0-2);y0=Math.max(0,y0-2);x1=Math.min(w-1,x1+2);y1=Math.min(h-1,y1+3);
+    var o=document.createElement("canvas");o.width=x1-x0+1;o.height=y1-y0+1;o.getContext("2d").drawImage(img,-x0,-y0);
+    return trimmed[id]=o.toDataURL()
+  }
   // Reuse one little z-buffer, sampling the moving rig at sprite cadence.
   var strayFrame=null,packFrame=null;
   function straySprite(p,beast){
@@ -35822,7 +35937,7 @@ function marketModel(id,m){
       glint(.036,.025,"#ff130b");glint(.018,.012,"#ff8970")
     }
   }
-  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoRider:isoRider,isoBack:isoBack,isoProp:isoProp,isoThing:isoThing,thingPreview:thingPreview,thingArt:thingArt,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
+  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoRider:isoRider,isoBack:isoBack,isoProp:isoProp,isoThing:isoThing,thingPreview:thingPreview,thingArt:thingArt,thingTrim:thingTrim,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
 })();
 
 /* First person. All heights and distances are world tiles. The depth buffer is
@@ -38410,7 +38525,7 @@ function taleStart(){
     if(cells.length<4)return;
     taleEye.signs[b.id]=set.map(function(s){return {m:s[0],p:taleSpot(b,cells,s[1],used,hush,!!s[2])}}).filter(function(s){return s.p})
   });
-  nookPlace(T);clueStart();markStart()
+  nookPlace(T);clueStart();markStart();keyStart()
 }
 
 // ---- the pot of the one who goes ahead
@@ -38555,7 +38670,7 @@ function taleDone(row,def){
   P.fear=Math.max(0,P.fear-(def.calm||8));addXP("faith",4);
   G.ev.tales.dream.push(row.t);
   clueSync().forEach(function(id){G.ev.tales.wake.push("@"+id)});
-  var n=G.ev.tales.b.filter(function(r){return r.r}).length,mark={10:"열 집의 사연을 안다. 빈집이 이제 덜 무섭다.",20:"스무 집의 사연을 안다. 골목마다 아는 이름이 있다.",30:"서른 집의 사연을 안다. 이 땅은 비어 있지 않다."}[n];
+  var n=G.ev.tales.b.filter(function(r){return r.r}).length;if(n%4===0)keyHint();var mark={10:"열 집의 사연을 안다. 빈집이 이제 덜 무섭다.",20:"스무 집의 사연을 안다. 골목마다 아는 이름이 있다.",30:"서른 집의 사연을 안다. 이 땅은 비어 있지 않다."}[n];
   if(mark){journalLine(mark);addXP("faith",10);P.fear=Math.max(0,P.fear-12)}
   taleEye.end=row;CTT=HUDT=0;saveGame()
 }
@@ -38625,7 +38740,7 @@ function taleBringTo(row){
 }
 function taleContext(C){
   if(!taleOn()||P.sleep||P.act||G.over)return;
-  clueContext(C);markContext(C);
+  clueContext(C);markContext(C);keyContext(C);
   var b=bid[I(P.x|0,P.y|0)];if(b<0)return;
   if(potNear())C.push({sc:-1.75,a:[{cell:I(G.ev.tales.pot.x|0,G.ev.tales.pot.y|0),lb:"따뜻한 솥",ic:"♨",fn:potOpen}]});
   var row=taleEye.rows&&taleEye.rows[b];if(!row)return;
@@ -38645,7 +38760,7 @@ function taleContext(C){
 function taleTap(x,y,walk){
   if(!taleOn()||P.act||P.sleep||G.over)return false;
   function hit(q,up,r){return q&&VIS[I(q[0]|0,q[1]|0)]===VST&&hyp(sx(q[0],q[1])-x,sy(q[0],q[1])-up*Z-y)<=Math.max(13,r*Z)}
-  if(markTap(x,y,walk)||clueTap(x,y,walk))return true;
+  if(markTap(x,y,walk)||keyTap(x,y,walk)||clueTap(x,y,walk))return true;
   var p=potHot();
   if(p&&hit([p.x,p.y],5,10)){if(potNear())potOpen();else if(walk)walk(p.x,p.y);return true}
   var row=taleEye.rows&&taleEye.rows[bid[I(P.x|0,P.y|0)]];if(!row)return false;
@@ -38738,7 +38853,7 @@ function taleParts(fn,far){
     B=BL[b];if(B.burnt||!near((B.x0+B.x1)/2,(B.y0+B.y1)/2))continue;
     taleEye.signs[b].forEach(function(s){fn("tale:"+s.m,s.p[0],s.p[1],s.p[2],0,+b,1)})
   }
-  clueParts(fn,near);markParts(fn,near);
+  clueParts(fn,near);markParts(fn,near);keyParts(fn,near);
   var pot=potHot(),was=T.pot.was;
   if(pot&&near(pot.x,pot.y))fn("tale:fire",pot.x,pot.y,pot.a,3,pot.b,0);
   if(was&&near(was[0],was[1]))fn("tale:fire",was[0],was[1],was[2],0,was[3],0);
@@ -39018,7 +39133,7 @@ function clueDone(id,quiet){
   var c=clueOf(id),d=CLUES[id];if(!c||c.d)return false;
   c.d=day();chapterCard("이어졌다",d.n,"clue");sfx("bell",.3);journalLine(d.fact);if(!quiet)taleSay(d.done,true);
   addXP("faith",8);P.fear=Math.max(0,P.fear-16);if(d.gift)trailGift(d.gift);
-  clueSync().forEach(function(n){G.ev.tales.wake.push("@"+n)});CTT=HUDT=0;saveGame();return true
+  clueSync().forEach(function(n){G.ev.tales.wake.push("@"+n)});keyHint();CTT=HUDT=0;saveGame();return true
 }
 // Something known that helps by itself: true while the clue is open.
 function clueUse(id){
@@ -39565,12 +39680,12 @@ function markKeep(id){
   sfx("holy");CTT=HUDT=0;
   if(ROOT)layer("verse",'<div class="vcard mark-card">'+markArt(id)+'<div class="r">'+escH((m[1]==="j"?"예수님의 흔적":"사도의 흔적"))+'<b>'+escH(m[2])+'</b></div><p>'+escH(m[5])+'</p><blockquote>“'+escH(m[6])+'” <cite>'+m[3]+'</cite></blockquote>'+
     '<div class="m">믿음 +'+xp+' · 흔적 '+n+' / '+markGoal()+(M.next?' · 다음은 '+taleWay(p[0],p[1],M.at[M.next][0],M.at[M.next][1]):'')+'</div><button class="bt" data-a="close">닫기</button></div>');
-  faithGain(xp);
+  faithGain(xp);if(n%4===0)keyHint();
   if(step)setTimeout(function(){if(G&&!G.over){chapterCard(step[0],step[1],"clue");sfx("bell",.4)}},900);
   saveGame()
 }
-function markCalm(){var n=markFind?markCount():0;return n>=20?.68:n>=5?.86:1}
-function markBreath(){return markFind&&markCount()>=12?1.18:1}
+function markCalm(){var n=markFind?markCount():0;return (n>=20?.68:n>=5?.86:1)*(inCave()?keyPerk("catacomb")?.45:1:keyPerk("survive")&&bid[I(P.x|0,P.y|0)]===G.home?.5:1)}
+function markBreath(){return (markFind&&markCount()>=12?1.18:1)*(keyPerk("mission")?1.15:1)}
 function markContext(C){
   var id=markHere();if(!id)return;var p=markState().at[id];
   C.push({sc:-1.7,a:[{cell:I(p[0]|0,p[1]|0),lb:"흔적 살피기 · "+markOf(id)[2],ic:"✧",fn:function(){markTake(id)}}]})
@@ -39609,5 +39724,236 @@ function markRead(id){
 }
 function markPinGo(){var p=markPins()[0];if(p){pinTo(p.x,p.y,p.label)}}
 
-window.__sv={heart:heart,markTake:markTake,markKeep:markKeep,markBook:markBook,MARKS:MARKS,faithGain:faithGain,taleBook:taleBook,get G(){return G},get P(){return P},get EN(){return EN},get OB(){return OB},get BL(){return BL},get st(){return st},get fl(){return fl},I:I,newGame:beginJourney,attack:attack,give:give,findCtx:findCtx,get CTX(){return CTX},saveGame:saveGame,IN:IN,update:update,get STATE(){return STATE},onHour:onHour,spawnE:spawnE,openBag:openBag,openCraft:openCraft,openPray:openPray,openMap:openMap,openMenu:openMenu,openLoot:openLoot,computeVis:computeVis,get GI(){return GI},draw:draw,closePanel:closePanel,readVerse:readVerse,equipIt:equipIt,die:die,ending:ending,trySleep:trySleep,hud:hud,get FX(){return FX},get lck(){return lck},spawnForage:spawnForage,igniteNear:igniteNear,quake:quake,rollEvents:rollEvents,PF:PF,ecost:ecost,stepField:stepField,updPF:updPF,get bid(){return bid},get shp(){return shp},get bhp(){return bhp},RC:RC,craft:craft,canCraft:canCraft,useIt:itAct,journeyPath:journeyPath,journeyHUD:journeyHUD,findCtxAll:function(){findCtx();return CTX},get TICK(){return 0},doAct:function(){if(P.act){P.act.t=P.act.d}},VS:VS,IT:IT,harpAct:harpAct,prayAct:prayAct,onHourAll:onHour,mkObj:mkObj,showModes:showModes};
+/* ===== 결말의 보물 =====
+   Every ending asks for its own things. They lie in houses, some of them
+   behind walls, and nobody says where until somebody trusts the player or a
+   story comes to its end. Together they become one treasure, and only that
+   opens the way out. Kept as marks of the journey: they weigh nothing. */
+var KEYS=[
+["lamp","survive","어머니의 등잔",["house","inn"],"home","선반 뒤에 금 간 등잔 하나. 바닥에 손톱으로 긁은 글씨. ‘늦어도 괜찮다. 불은 켜 두마.’","집집마다 등잔이 꺼졌는데 한 집만은 끝까지 켜 두었대요. 그 등잔, 아직 거기 있을 거예요."],
+["seal","escape","세관의 인장",["customs","tower","warehouse"],"sea","금고 바닥, 천에 싸인 놋 인장. ‘이걸 찍으면 아무도 이름을 묻지 않소. 나는 너무 늦게 알았소. 요안.’","세관 금고에 인장이 있대요. 그게 찍힌 문서는 병사들도 두말없이 보내 준다더군요."],
+["chart","escape","별자리 해도",["fisher","warehouse","house"],"cove","그물 밑에 가죽 해도가 접혀 있다. 별마다 뱃길이 이어지고 끝에 작은 글씨. ‘겁이 나거든 밝은 별 하나만 봐라.’","바다로 나가려면 별을 읽어야 해요. 어떤 어부가 별로 그린 지도를 그물 밑에 숨겼대요."],
+["wedge","catacomb","샘을 여는 쐐기",["carpenter","smithy","farm"],"vale","돌 쪼는 이의 쇠 쐐기. 손잡이에 물방울이 새겨져 있다. ‘땅속 셋째 모퉁이, 젖은 돌 틈. 세 번 치면 물이 온다.’","땅속에서 물길을 튼 석수가 있었어요. 그 사람 쐐기면 마른 벽에서도 물이 난대요."],
+["stand","catacomb","일곱 가지 등잔대",["synagogue","inn"],"old","벽감 뒤에 작은 등잔대가 서 있다. 가지 하나가 부러졌다. 누가 실로 곱게 감아 두었다.","회당에서 마지막 날 등잔대를 벽 뒤에 숨겼대요. 가지가 하나 부러져서 못 들고 갔다고요."],
+["wick","catacomb","세 겹 심지",["house","inn","shep"],"palm","바구니에 세마포를 꼬아 만든 심지 한 타래. ‘바람 없는 땅속에서도 꺼지지 않게 세 겹으로 꼬았어요.’","땅속에 살러 간 사람들 심지를 꼬아 준 할머니가 있었어요. 마지막 타래는 못 전했다고 들었어요."],
+["seedjar","homestead","묵은 씨앗 항아리",["granary","farm"],"old","재에 묻힌 항아리. 씨앗이 가득하다. 뚜껑 안쪽의 글씨. ‘일곱 해를 잤다. 깨울 사람을 기다린다.’","흉년에도 손대지 않은 씨앗 항아리가 있대요. 재 속에 묻으면 몇 해가 지나도 싹이 난다나요."],
+["share","homestead","칼을 두드린 보습",["armory","smithy","barracks"],"fort","병기고 구석에 보습이 하나 있다. 아직 칼자루 자국이 남았다. ‘이걸 만들고 나는 쫓겨났다. 후회는 없다.’","요새 대장장이가 칼을 녹여 보습을 만들었다가 쫓겨났대요. 그 보습은 아직 병기고에 있고요."],
+["pulley","homestead","우물 도르래",["carpenter","farm","warehouse"],"vale","먼지 쌓인 도르래. 줄을 당기자 삐걱하고 운다. ‘깊은 물도 둘이 당기면 가볍다.’","물 깊은 우물은 맨손으로 못 길어요. 목수가 깎아 둔 도르래가 어딘가 남아 있을 텐데요."],
+["road","mission","물고기 지도",["tower","customs","inn"],"sea","벽돌 하나가 헐겁다. 뒤에서 성읍 일곱을 이은 지도가 나왔다. 이름마다 작은 물고기가 찍혀 있다.","믿는 이들이 사는 성읍을 이은 지도가 있대요. 망루 벽돌 뒤에요. 물고기 그림을 찾으세요."],
+["staff","mission","이름 새긴 지팡이",["shep","inn","house"],"palm","손잡이가 닳아 반들거리는 지팡이. 이름 셋이 새겨져 있고 넷째 자리가 비어 있다.","먼 길 다녀온 사람마다 이름을 새긴 지팡이가 있어요. 마지막 사람이 목자의 집에 맡겼다던데요."],
+["letter","mission","봉하지 않은 편지",["house","synagogue"],"old","받는 이의 자리에 ‘이 편지를 읽는 사람’이라고 적혀 있다. ‘내가 가려던 길을 마저 가 주게.’","누가 편지를 쓰고도 봉하지 않은 채 떠났대요. 읽는 사람이 곧 받는 사람이라면서요."],
+["pen","gospel","갈대 펜과 먹",["warehouse","synagogue","house"],"sea","갈대 펜 두 자루와 그을음 먹. 먹은 아직 마르지 않았다. ‘첫 줄은 떨려도 된다. 다들 그랬다.’","베껴 쓰던 이들의 갈대 펜이 짐칸에 섞여 있대요. 병사들은 그게 뭔지도 모르고 쌓아 뒀고요."],
+["cover","gospel","글자 없는 가죽 표지",["barracks","armory","house"],"fort","빼앗긴 물건 더미 맨 아래 가죽 표지가 있다. 안은 비었다. ‘안에 쓸 말은 네가 모아 오너라.’","책은 빼앗겨 불탔는데 가죽 표지는 남았대요. 요새 막사에서 깔개로 쓴다지 뭐예요."],
+["horn","army","숫양 뿔나팔",["shep","tower"],"palm","벽에 뿔나팔이 걸려 있다. 입을 대자 낮게 운다. ‘성을 두드린 것은 돌이 아니라 이 소리였다.’","옛날에 성벽을 무너뜨린 나팔 이야기 알아요? 목자 하나가 그런 뿔을 벽에 걸어 두고 살았대요."],
+["flag","army","빛바랜 깃발",["warehouse","customs","inn"],"sea","짐 사이에 끼어 있던 깃발. 색은 바랬지만 한 땀도 뜯기지 않았다. 모서리마다 이름이 수놓여 있다.","흩어지기 전날 다 같이 수놓은 깃발이 있어요. 짐 속에 숨겨 바닷가로 보냈는데 아무도 못 찾으러 갔죠."],
+["plan","army","성문 도면",["barracks","armory","tower"],"fort","성문을 그린 도면. 빗장 하나에 붉은 점이 찍혀 있다. ‘여기만은 나무다. 고치라 해도 듣지 않는다.’","성문을 지은 목수가 도면에 붉은 점을 찍어 뒀대요. 거기가 약한 곳이라고요. 막사에 걸려 있다죠."]
+];
+// Together they become one thing. name, what it takes, what is said, what it gives.
+var KEY_MAKES={
+survive:["문 앞의 등불",[["oil",3]],"기름을 가득 붓고 심지를 세웠다. 금 간 자리로도 빛이 새어 나온다. 이제 누가 늦게 오더라도 길을 찾을 것이다.","집 안에서 두려움이 빨리 가라앉아요"],
+escape:["승선 문서",[["cloth",1],["oil",1]],"승선패를 붙이고 인장을 찍고 해도를 말아 묶었다. 이제 이 배는 나를 태운다.","짐을 배처럼 꾸려 4 더 들 수 있어요"],
+catacomb:["땅속의 일곱 불빛",[["linen",1],["oil",2]],"쐐기로 샘을 열고 등잔대를 세웠다. 심지 일곱에 불이 붙자 젖은 벽이 별처럼 반짝였다.","동굴에서 두려움이 훨씬 더디 자라요"],
+homestead:["첫 쟁기",[["plank",3],["nails",4]],"보습을 나무에 물리고 도르래 줄로 당겼다. 땅이 열리고 묵은 씨앗이 들어갔다. 흙냄새가 났다.","거둘 때마다 곡식을 하나 더 얻어요"],
+mission:["길 떠날 꾸러미",[["bread",2],["cloth",2]],"지도를 접어 넣고 편지를 품었다. 지팡이의 넷째 자리에 이름을 새기려다 손을 멈췄다. 함께 갈 사람 것도 비워 둬야 한다.","숨이 덜 차고 더 오래 뛸 수 있어요"],
+gospel:["묶은 복음서",[["cord",1],["cloth",1]],"네 장의 증언을 갈대 펜으로 옮겨 쓰고 가죽 표지로 묶었다. 첫 줄은 조금 떨렸다.","믿음이 크게 자라요"],
+army:["부르심의 깃발",[["linen",2],["cord",2],["bronze",2]],"빛바랜 깃발을 새 장대에 묶고 뿔나팔을 걸었다. 도면은 접어 가슴에 넣었다. 바람이 불자 깃발이 일어섰다.","함께 걷는 이들이 더 용감해져요"]
+};
+var KEY_ENDS={survive:"아직 밝아 있는 등불",escape:"바다 건너편",catacomb:"카타콤에서 살아가기",homestead:"땅 위에서 살아가기",mission:"둘이서 떠나는 전도 여행",gospel:"다음 사람의 손으로",army:"성을 여는 아침"};
+var keyEye={t:0,b:-1,said:-1e9};
+function keyState(){return !lesson&&G&&G.ev?G.ev.keys||null:null}
+function keyOf(id){return KEYS.find(function(k){return k[0]===id})}
+function keyIds(end){var K=keyState();return K?KEYS.filter(function(k){return k[1]===end&&K.at[k[0]]}).map(function(k){return k[0]}):[]}
+function keyHas(id){var K=keyState();return !!(K&&K.got[id])}
+function keyMade(end){var K=keyState();return !K||!!K.made[end]||!keyIds(end).length}
+function keyPerk(end){var K=keyState();return !!(K&&K.made[end])}
+// What an ending already asked for before there were treasures counts too.
+function keyExtra(end){
+  if(end==="escape")return ["token","승선패",G.ev.voyage?(G.ev.voyage.found&1)+(G.ev.voyage.found>>1&1):0,2,"집 두 채의 마룻장 밑"];
+  if(end==="gospel")return ["letter","네 장의 증언",codexCount(codexState()),4,"회당과 동굴"];
+  return null
+}
+function keyFull(end){var x=keyExtra(end);return keyIds(end).every(keyHas)&&(!x||x[2]>=x[3])}
+function keyArt(id){return ROOT&&fpFurniture.thingTrim?'<img alt="" src="'+fpFurniture.thingTrim("tale:key/"+id)+'">':""}
+function keyStart(){
+  keyEye.b=-1;
+  if(lesson||!G||inCave()||!BL.length||G.home==null||!BL[G.home])return;
+  if(G.ev.keys)return;
+  var K=G.ev.keys={at:{},got:{},tip:{},made:{},q:[],want:""},roll=mulberry((G.seed^0x4b1e5)>>>0),reach=markReach(),home=BL[G.home],hx=(home.x0+home.x1+1)/2,hy=(home.y0+home.y1+1)/2;
+  var brief=journeyDays()<20,hub=landHub(),taken={},T=G.ev.tales;
+  KEYS.forEach(function(k,at){
+    // A week holds one thing for each way out, and none for a siege.
+    if(brief&&(k[1]==="army"||KEYS.findIndex(function(q){return q[1]===k[1]})!==at))return;
+    var list=taleHomes().filter(function(b){
+      return !b.prot&&!taken[b.id]&&!waypostAt(b.id)
+    }).map(function(b){
+      var x=(b.x0+b.x1+1)/2,y=(b.y0+b.y1+1)/2,kind=k[3].indexOf(b.type),town=landWide()&&townAt(x,y),ham=hamletAt(x,y),zone=town?town.id:ham?ham.id:"",far=hyp(x-hx,y-hy);
+      var want=k[4]==="home"?hub.id:k[4];
+      return [(kind<0?brief?30:70:kind*7)+(!landWide()||zone===want?0:brief?0:26)+(brief?far*.9:0)+(k[4]==="home"?far/9:0)+roll()*9,b]
+    }).sort(function(a,b){return a[0]-b[0]});
+    for(var i=0;i<Math.min(9,list.length);i++){
+      var b=list[i][1],cells=taleCells(b).filter(function(c){return reach[c.k]}),used=Object.create(null),row=taleEye.rows&&taleEye.rows[b.id];
+      (row?row.p.concat([row.q]):((taleEye.signs||{})[b.id]||[]).map(function(s){return s.p})).forEach(function(q){if(q)used[I(q[0]|0,q[1]|0)]=1});
+      if(T&&T.clue&&T.clue.thread&&T.clue.thread.three)T.clue.thread.three.forEach(function(t){used[I(t[1]|0,t[2]|0)]=1});
+      if(!cells.length)continue;
+      var s=taleSpot(b,cells,"corner",used,roll,false);if(!s)continue;
+      taken[b.id]=1;K.at[k[0]]=[s[0],s[1],s[2],b.id,0];return
+    }
+  });
+  // An older journey far along hears of everything at once.
+  if(G.T>(sailDay()-1)*DAYMIN*.7)KEYS.forEach(function(k){if(K.at[k[0]])K.tip[k[0]]=day()})
+}
+function keyZone(id){var K=keyState(),p=K&&K.at[id];return p&&BL[p[3]]?taleAddress({b:p[3]}):""}
+/* 소문. The next thing worth hearing about: first the way the player has
+   chosen, then whatever is already begun, then whatever is near. */
+function keyRumour(){
+  var K=keyState();if(!K)return null;
+  var list=KEYS.filter(function(k){return K.at[k[0]]&&!K.got[k[0]]&&!K.tip[k[0]]}).map(function(k){
+    var begun=keyIds(k[1]).filter(function(id){return K.got[id]||K.tip[id]}).length,p=K.at[k[0]];
+    return [(k[1]===K.want?-900:0)+(k[0]==="lamp"?-500:0)-(k[1]==="army"?-60:0)-begun*22+hyp(p[0]-P.x,p[1]-P.y)/5,k[0]]
+  }).sort(function(a,b){return a[0]-b[0]});
+  if(!list.length)return null;
+  K.tip[list[0][1]]=day();CTT=0;return list[0][1]
+}
+function keyWord(id){return keyOf(id)[6]}
+function keyNote(id){
+  var k=keyOf(id),p=keyState().at[id];
+  journalLine("‘"+k[2]+"’의 소문을 들었다. "+taleWay(P.x,P.y,p[0],p[1])+", "+keyZone(id)+".")
+}
+// A story, a clue or a trace that leads on. Told at the next quiet moment.
+function keyHint(){var K=keyState(),id=K&&keyRumour();if(id){K.q.push(id);saveGame()}return id}
+function keyTold(id){
+  keyNote(id);var p=keyState().at[id];
+  taleSay("‘"+keyOf(id)[2]+"’ "+taleWay(P.x,P.y,p[0],p[1])+", "+keyZone(id)+"에 있다고 한다.",true);var e=$s("svTale");if(e)e.classList.add("clue");sfx("page",.5)
+}
+function keyHere(){
+  var K=keyState();if(!K||inCave())return null;
+  var b=bid[I(P.x|0,P.y|0)];
+  for(var id in K.at)if(!K.got[id]&&K.at[id][3]===b&&lootReach(K.at[id][0],K.at[id][1],1.9))return id;
+  return null
+}
+function keyTake(id){
+  var K=keyState(),p=K&&K.at[id];if(!p||K.got[id]||P.act||P.sleep||G.over||P.grabT>0)return;
+  walkTarget=null;P.fa=Math.atan2(p[1]-P.y,p[0]-P.x);
+  startAct("덮은 천을 걷는 중",3.4,function(){if(!G.over&&!K.got[id]&&lootReach(p[0],p[1],2.1))keyKeep(id)},{snd:"rustle",si:.7,nz:4})
+}
+function keyKeep(id){
+  var K=keyState(),k=keyOf(id),p=K.at[id];K.got[id]=day();K.tip[id]=K.tip[id]||day();if(!K.want)K.want=k[1];
+  P.fear=Math.max(0,P.fear-20);journalLine("‘"+k[2]+"’"+particle(k[2])+" 찾았다. "+KEY_ENDS[k[1]]+".");
+  FX.push({k:"ring",x:p[0],y:p[1],t:0,max:1.8,c:"255,221,130",r:4});FX.push({k:"flash",x:P.x,y:P.y,t:0,max:.7});
+  keyFanfare(1);CTT=HUDT=0;saveGame();
+  keyReveal(id,KEY_ENDS[k[1]],k[2],k[5],k[1]);
+  // Lifting it is heard. Whoever kept it wants it back.
+  noise(p[0],p[1],11);keyWake(id,true)
+}
+function keyFanfare(big){
+  sfx("holy");setTimeout(function(){sfx("bell",.5)},260);setTimeout(function(){sfx("lvl",.9)},620);if(big>1)setTimeout(function(){sfx("dawn",.8)},1100)
+}
+function keySlots(end){
+  var K=keyState(),x=keyExtra(end),h="";if(!K||!keyIds(end).length)return "";
+  function slot(art,on,know,label){return '<li class="'+(on?"on":know?"know":"")+'">'+(on||know?keyArt(art):"<i></i>")+'<small>'+label+'</small></li>'}
+  if(x)h+=slot(x[0],x[2]>=x[3],true,x[1]+(x[2]>=x[3]?"":" "+x[2]+"/"+x[3]));
+  keyIds(end).forEach(function(id){h+=slot(id,K.got[id],K.tip[id],K.got[id]||K.tip[id]?keyOf(id)[2]:"아직 모름")});
+  return '<ul class="key-slots">'+h+'<li class="sum'+(K.made[end]?" on":"")+'">'+keyArt("m-"+end)+'<small>'+KEY_MAKES[end][0]+'</small></li></ul>'
+}
+function keyReveal(art,small,name,text,end,note){
+  layer("verse",'<div class="treasure'+(note?" whole":"")+'"><i class="tr-rays" aria-hidden="true"></i><div class="tr-art">'+keyArt(art)+'</div><small>'+escH(small)+'</small><h3>'+escH(name)+'</h3><p>'+escH(text)+'</p>'+
+    (note?'<b class="tr-gift">'+escH(note)+'</b>':keySlots(end))+'<button class="bt p" data-a="close">'+(note?"고이 간직하기":"품에 넣기")+'</button></div>')
+}
+// Two or three who watch over it. They stand near before the player arrives.
+function keyWake(id,after){
+  var K=keyState(),p=K.at[id],tier=challenge()==="story"?0:challenge()==="hard"?2:1,n=after?1+(tier>0?1:0):1+tier,made=0;
+  var town=landWide()&&townAt(p[0],p[1]);
+  for(var i=0;i<40&&made<n;i++){
+    var a=Math.random()*6.283,d=after?17+Math.random()*8:5+Math.random()*5,x=Math.floor(p[0]+Math.cos(a)*d)+.5,y=Math.floor(p[1]+Math.sin(a)*d)+.5,k=I(x|0,y|0);
+    if(!inb(x|0,y|0)||!freeTile(x|0,y|0)||bid[k]>=0||VIS[k]===VST||TF[k]>=1e8||hyp(x-P.x,y-P.y)<8)continue;
+    var type=town&&romanSurface()?"legion":!made&&day()>=6&&tier?"brute":randType(nightK()>.5),e=spawnE(type,x,y,after?"go":"wander");
+    if(after){e.tx=P.x;e.ty=P.y;e.gt=12}made++
+  }
+  return made
+}
+function keyTick(dt){
+  var K=keyState();if(!K||inCave())return;
+  keyEye.t-=dt;if(keyEye.t>0)return;keyEye.t=.6;
+  var b=bid[I(P.x|0,P.y|0)];
+  for(var id in K.at){
+    var p=K.at[id];if(K.got[id])continue;
+    if(!p[4]&&hyp(p[0]-P.x,p[1]-P.y)<27){p[4]=1;keyWake(id,false)}
+    if(p[3]===b&&keyEye.b!==b&&VIS[I(p[0]|0,p[1]|0)]===VST){keyEye.b=b;say("저기, 무언가 천에 덮여 있다…");sfx("holy",.25)}
+  }
+  if(b<0)keyEye.b=-1;
+  if(!K.day2&&day()>=(journeyDays()<20?1:2)&&hourF()>=7){K.day2=1;keyHint()}
+  if(!K.all&&finaleOpened()){
+    K.all=1;var late=KEYS.filter(function(k){return K.at[k[0]]&&!K.tip[k[0]]});late.forEach(function(k){K.tip[k[0]]=day()});
+    if(late.length)toast("남은 보물의 소문이 모두 퍼졌어요. ‘여정의 결말’에서 볼 수 있어요.","good")
+  }
+  if(K.q.length&&!PANEL&&!P.act&&!P.sleep&&!dangerNear()&&performance.now()-keyEye.said>7000){keyEye.said=performance.now();keyTold(K.q.shift())}
+}
+function keyMakeWhy(end){
+  var K=keyState();if(!K)return "";
+  if(K.made[end])return "완성";
+  if(!keyFull(end))return "아직 모자라요";
+  if(!settlersHome())return "집에서 만들 수 있어요";
+  var lack=KEY_MAKES[end][1].filter(function(c){return cnt(c[0])<c[1]});
+  if(lack.length)return lack.map(function(c){return IT[c[0]].n+" "+(c[1]-cnt(c[0]))+"개"}).join(" · ")+" 더";
+  if(P.act||P.sleep||dangerNear())return "위험이 지나간 뒤에요";
+  return ""
+}
+function keyMake(end){
+  if(G.over||keyMakeWhy(end))return false;
+  closePanel();startAct(KEY_MAKES[end][0]+" 만드는 중",6,function(){
+    var K=keyState(),row=KEY_MAKES[end];if(G.over||!settlersHome()||row[1].some(function(c){return cnt(c[0])<c[1]}))return;
+    row[1].forEach(function(c){take(c[0],c[1])});WCACHE=invW();K.made[end]=day();
+    P.fear=0;heartEase(40,true);if(end==="gospel")faithGain(30);
+    journalLine("‘"+row[0]+"’"+particle(row[0])+" 완성했다.");FX.push({k:"ring",x:P.x,y:P.y,t:0,max:2.2,c:"255,226,150",r:6});FX.push({k:"flash",x:P.x,y:P.y,t:0,max:1.1});
+    keyFanfare(2);CTT=HUDT=0;saveGame();keyReveal("m-"+end,KEY_ENDS[end],row[0],row[2],end,row[3])
+  },{snd:"craft",si:1});
+  return true
+}
+function keyAct(k){
+  var q=String(k).split(":"),K=keyState();if(!K)return;
+  if(q[0]==="make"){if(!keyMake(q[1]))toast(keyMakeWhy(q[1]),"bad");return}
+  if(q[0]==="want"){K.want=K.want===q[1]?"":q[1];finaleFocus=q[1];sfx("tap");saveGame();return finaleOpen()}
+  if(q[0]==="pin"&&K.at[q[1]]){openMap();pinTo(K.at[q[1]][0],K.at[q[1]][1],keyOf(q[1])[2])}
+}
+// The panel of endings: what is found, what is only heard of, and the making.
+function keyCard(end){
+  var K=keyState();if(!K||!keyIds(end).length)return "";
+  var h=keySlots(end),why=keyMakeWhy(end),known=keyIds(end).filter(function(id){return K.tip[id]&&!K.got[id]});
+  if(K.made[end])return h;
+  h+=known.map(function(id){return '<button data-a="key" data-k="pin:'+id+'">'+keyOf(id)[2]+' · '+keyZone(id)+'</button>'}).join("");
+  if(keyFull(end))h+='<button class="main" data-a="key" data-k="make:'+end+'"'+(why?" disabled":"")+'>하나로 만들기'+(why?" · "+why:"")+'</button>';
+  return h
+}
+function keyWish(end){var K=keyState();return K&&keyIds(end).length&&!K.made[end]?'<button class="wish'+(K.want===end?" on":"")+'" data-a="key" data-k="want:'+end+'">'+(K.want===end?"이 길의 소문을 먼저 들어요":"이 길을 준비하기")+'</button>':""}
+function keyContext(C){
+  var id=keyHere();if(!id)return;var p=keyState().at[id];
+  C.push({sc:-1.9,a:[{cell:I(p[0]|0,p[1]|0),lb:"천을 걷고 살피기",ic:"✧",fn:function(){keyTake(id)}}]})
+}
+function keyTap(x,y,walk){
+  var K=keyState();if(!K||inCave())return false;
+  return Object.keys(K.at).some(function(id){
+    var q=K.at[id];if(K.got[id]||VIS[I(q[0]|0,q[1]|0)]!==VST||hyp(sx(q[0],q[1])-x,sy(q[0],q[1])-7*Z-y)>Math.max(15,9*Z))return false;
+    if(keyHere()===id)keyTake(id);else if(walk)walk(q[0],q[1]);else return false;
+    return true
+  })
+}
+function keyParts(fn,near){
+  var K=keyState();if(!K)return;
+  for(var id in K.at){var p=K.at[id];if(!K.got[id]&&near(p[0],p[1]))fn("tale:keep/"+id,p[0],p[1],p[2],1,p[3],0)}
+}
+function keyPins(){
+  var K=keyState();if(!K||inCave())return [];
+  return KEYS.filter(function(k){return K.at[k[0]]&&K.tip[k[0]]&&!K.got[k[0]]}).map(function(k){var p=K.at[k[0]];return {id:"key",x:p[0],y:p[1],label:k[2]}})
+}
+/* The last morning. Without a light in the window the days simply go on. */
+function keyLastLight(){
+  var c=codexState();if(c.found===15&&c.placed||keyMade("survive"))return true;
+  var K=keyState();if(K.over!==day()){
+    K.over=day();K.tip.lamp=K.tip.lamp||day();
+    toast(keyHas("lamp")?"문 앞에 켤 등불이 아직 없어요. 집에서 ‘문 앞의 등불’을 만드세요.":"문 앞에 켤 등불이 아직 없어요. ‘어머니의 등잔’을 찾아야 여정이 끝나요.","bad");saveGame()
+  }
+  return false
+}
+
+window.__sv={keyKeep:keyKeep,keyMake:keyMake,KEYS:KEYS,keyReveal:keyReveal,heart:heart,markTake:markTake,markKeep:markKeep,markBook:markBook,MARKS:MARKS,faithGain:faithGain,taleBook:taleBook,get G(){return G},get P(){return P},get EN(){return EN},get OB(){return OB},get BL(){return BL},get st(){return st},get fl(){return fl},I:I,newGame:beginJourney,attack:attack,give:give,findCtx:findCtx,get CTX(){return CTX},saveGame:saveGame,IN:IN,update:update,get STATE(){return STATE},onHour:onHour,spawnE:spawnE,openBag:openBag,openCraft:openCraft,openPray:openPray,openMap:openMap,openMenu:openMenu,openLoot:openLoot,computeVis:computeVis,get GI(){return GI},draw:draw,closePanel:closePanel,readVerse:readVerse,equipIt:equipIt,die:die,ending:ending,trySleep:trySleep,hud:hud,get FX(){return FX},get lck(){return lck},spawnForage:spawnForage,igniteNear:igniteNear,quake:quake,rollEvents:rollEvents,PF:PF,ecost:ecost,stepField:stepField,updPF:updPF,get bid(){return bid},get shp(){return shp},get bhp(){return bhp},RC:RC,craft:craft,canCraft:canCraft,useIt:itAct,journeyPath:journeyPath,journeyHUD:journeyHUD,findCtxAll:function(){findCtx();return CTX},get TICK(){return 0},doAct:function(){if(P.act){P.act.t=P.act.d}},VS:VS,IT:IT,harpAct:harpAct,prayAct:prayAct,onHourAll:onHour,mkObj:mkObj,showModes:showModes};
 })();

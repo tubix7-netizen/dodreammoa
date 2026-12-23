@@ -42,7 +42,7 @@ function tests(){
     const o=OB[oid[k]];assert.equal(o.t,'site');assert.equal(o.plan,id);assert.equal(st[k],FURN);return o
   }
   setup={job:'scout',trait:'plain',risk:'normal',death:'legacy'};
-  newGame('d40',420);EN=[];
+  newGame('d40',420);EN=[];G.ev.keys.made.homestead=1;
 
   // Build order: only the hen house is open to an unskilled hand.
   P.xp.carp=0;P.inv=[];

@@ -45,7 +45,7 @@ function tests(){
   }
   for(const risk of ['hard','normal']){
     setup={job:'scout',trait:'plain',risk,death:'legacy'};
-    newGame('d40',420);
+    newGame('d40',420);G.ev.keys.made.catacomb=1;
     for(const id of Object.keys(catacombCost)){
       const qty=OB.flatMap(o=>o.inv||[]).reduce((n,it)=>n+(it.id===id?(it.n||1):0),0);
       assert(qty>=catacombCost[id],risk+' missing '+id)

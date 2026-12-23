@@ -3319,3 +3319,45 @@ body.svon nav{display:none}
 #sv .marks li b{font-weight:500}
 #sv .marks .clue{position:relative;display:block;box-sizing:border-box;width:100%;margin:0 0 5px;padding:8px 12px;border-left:2px solid #ffd98c}
 #sv .marks .clue b{margin-right:.7em;color:#ffe3a1;font-weight:600}
+/* 결말의 보물 */
+#sv .treasure{position:relative;display:grid;justify-items:center;gap:6px;width:min(430px,92%);max-height:94%;margin:auto;padding:18px 20px 20px;overflow:hidden;background:#0d0b08e6;box-shadow:0 0 0 200vmax #0d0b08e6;color:#f7ebcd;text-align:center;word-break:keep-all;font:15px/1.6 var(--serif);animation:trIn .5s ease-out}
+#sv .treasure>*{position:relative}
+#sv .treasure .tr-rays{position:absolute;left:50%;top:112px;width:620px;height:620px;margin:-310px 0 0 -310px;background:repeating-conic-gradient(#ffdc8a30 0 9deg,#ffdc8a00 9deg 22.5deg);-webkit-mask:radial-gradient(#000 12%,#0000 66%);mask:radial-gradient(#000 12%,#0000 66%);animation:trTurn 26s linear infinite}
+#sv .treasure .tr-art{display:grid;place-items:center;height:190px;animation:trPop .8s cubic-bezier(.2,1.6,.4,1) .12s both}
+#sv .treasure .tr-art img{width:190px;height:150px;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 0 20px #ffd98a90) drop-shadow(0 12px 10px #0009)}
+#sv .treasure.whole .tr-art{height:210px}#sv .treasure.whole .tr-art img{width:220px;height:180px;filter:drop-shadow(0 0 30px #ffe6a8) drop-shadow(0 12px 10px #0009)}
+#sv .treasure>small{color:#e8c987;font-size:13px}
+#sv .treasure h3{margin:0;font:600 25px/1.35 var(--serif);color:#fff3d2;text-shadow:0 0 18px #ffce7088}
+#sv .treasure p{margin:2px 0 4px;max-width:24em;color:#eadfc6}
+#sv .treasure .tr-gift{padding:6px 14px;border:solid #ffdc8a60;border-width:1px 0;font-weight:600;color:#ffe3a1}
+#sv .treasure .bt{margin-top:6px}
+#sv .key-slots{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:9px 0 6px;padding:0;list-style:none}
+#sv .key-slots li{display:grid;justify-items:center;align-content:center;gap:2px;width:78px;min-height:76px;padding:5px 3px;box-sizing:border-box;border-radius:8px;background:#0003;border:1px solid #e8d2a020;color:#a9a48f}
+#sv .key-slots li img{width:54px;height:42px;object-fit:contain}
+#sv .key-slots li.know img{filter:brightness(.42) sepia(.5);opacity:.9}
+#sv .key-slots li.on{color:#f6e3b4;border-color:#ffdc8a70;background:#ffdc8a14}
+#sv .key-slots li.on img{filter:drop-shadow(0 3px 4px #0008)}
+#sv .key-slots li>i{width:10px;height:10px;margin:16px 0 17px;transform:rotate(45deg);border:1.5px solid #cdbb9450}
+#sv .key-slots li small{font:500 11.5px/1.3 var(--serif);word-break:keep-all;text-align:center}
+#sv .key-slots .sum{position:relative;margin-left:14px;width:92px}
+#sv .key-slots .sum:before{content:"";position:absolute;left:-14px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid #e8d2a080;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#sv .key-slots .sum:not(.on) img{filter:brightness(.38) sepia(.5);opacity:.85}
+#sv .sv-finales .key-slots{justify-content:flex-start}
+#sv .sv-finales button.main{color:#2b1b0a;background:#ffd98c;border-color:#ffe6ae;font-weight:600}
+#sv .sv-finales button.main:disabled{color:#cfc6ae;background:#d6c09118;border-color:#d6c09140;font-weight:400}
+#sv .sv-finales button.wish.on{color:#ffe3a1;border-color:#ffd98c}
+@keyframes trIn{from{opacity:0}}
+@keyframes trPop{from{opacity:0;transform:scale(.3) translateY(40px)}}
+@keyframes trTurn{to{transform:rotate(1turn)}}
+@media(max-height:430px){#sv .treasure{gap:3px;padding:8px 14px}#sv .treasure .tr-art{height:92px}#sv .treasure .tr-art img,#sv .treasure.whole .tr-art img{height:92px;width:130px}#sv .treasure.whole .tr-art{height:92px}#sv .treasure .tr-rays{top:54px}#sv .treasure h3{font-size:20px}#sv .key-slots li{min-height:58px}#sv .key-slots li img{height:30px}}
+@media(prefers-reduced-motion:reduce){#sv .treasure,#sv .treasure *{animation:none}}
+#sv .sv-finales details{border-bottom:1px solid #b8c7be32}
+#sv .sv-finales summary{display:flex;gap:11px;align-items:center;min-height:44px;padding:9px 2px;color:#f2d6a2;cursor:pointer;list-style:none}
+#sv .sv-finales summary::-webkit-details-marker{display:none}
+#sv .sv-finales summary span{flex:1;min-width:0}
+#sv .sv-finales summary b{display:block;font:600 16.5px/1.4 var(--serif)}
+#sv .sv-finales summary small{display:block;color:#c5c2b4;font:13px/1.45 system-ui}
+#sv .sv-finales summary:after{content:"";width:8px;height:8px;margin:0 6px 4px;border:solid #d6c091a0;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .18s}
+#sv .sv-finales details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+#sv .sv-finales details>div{padding:0 2px 13px 35px}
+@media(max-width:560px){#sv .sv-finales details>div{padding-left:2px}}

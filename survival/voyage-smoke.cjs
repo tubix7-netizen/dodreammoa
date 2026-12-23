@@ -18,7 +18,7 @@ function tests(){
   OPT.snd=0;OPT.tipDone=1;Math.random=mulberry(426);
   function fresh(seed,mode='d40',risk='normal'){
     closePanel();setup={job:'scout',risk,trait:'plain',death:'legacy',view:'quarter'};
-    newGame(mode,seed);assert.equal(G.seed,seed);
+    newGame(mode,seed);assert.equal(G.seed,seed);G.ev.keys.made.escape=1;
     EN=[];GI=[];P.inv=[];P.eq={};P.act=null
   }
   function resume(sv=hasSave()){

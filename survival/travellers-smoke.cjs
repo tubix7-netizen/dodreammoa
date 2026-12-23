@@ -17,7 +17,7 @@ function tests(){
   OPT.snd=0;OPT.tipDone=1;Math.random=mulberry(452);
   setup={job:'scout',risk:'normal',trait:'plain',death:'legacy'};
   function fresh(seed,mode='d40'){
-    newGame(mode,seed);
+    newGame(mode,seed);G.ev.keys.made.mission=1;
     // The first companion of the earlier versions, waiting from the start.
     delete G.ev.guestDay;G.ev.camp=null;settlersStart(false);G.ev.camp.crew.unshift(G.ev.camp.crew.splice(G.seed%3,1)[0]);G.ev.camp.arrivals=G.ev.camp.crew.splice(1);G.ev.camp.nextArrival=11;
     EN=[];GI=[];P.inv=[];P.eq={};P.act=null;PANEL=null;
