@@ -222,7 +222,7 @@ globalThis.PlayFair=(()=>{
    };
    return m
  }
- const sheets=level=>['pl-dream','pl-pals','pl-guests','pl-newbies','pl-fair','pl-snow','pl-kit','pl-mobs','pl-shop'+plan(level).shop];
+ const sheets=level=>['pl-dream','pl-pals','pl-guests','pl-newbies','pl-fair','pl-snow','pl-kit','pl-mobs','tex-planks','pl-shop'+plan(level).shop];
 
  // ------------------------------------------------------------- the picture
  function create(host){
@@ -260,7 +260,7 @@ globalThis.PlayFair=(()=>{
      const keys=[...(S.fruit||S.base).map((_,i)=>'a'+i),...(S.part||[]).map((_,i)=>'b'+i)],tops=Array.from({length:P.xs},(_,i)=>'x'+i);
      const grid=(list,x,y,W,H)=>list.forEach((id,i)=>{const g=8,q=Math.min(W/list.length,150),x0=x+(W-q*list.length)/2;b.push({id,x:x0+i*q+g/2,y,w:q-g,h:H})});
      if(flat){
-       const X=w*.46,W=w*.53,bh=h*.15;L.plate=i=>[X+W*(i+.5)/n,L.cy+h*.062];L.ps=Math.min(100,W/n*.94,h*.24);grid(keys,X,h-2*bh-20,W,bh);grid(tops,X,h-bh-10,W,bh);
+       const X=w*.46,W=w*.53,bh=h*.15;L.plate=i=>[X+W*(i+.5)/n,L.cy+h*.034];L.ps=Math.min(100,W/n*.94,h*.24);grid(keys,X,h-2*bh-20,W,bh);grid(tops,X,h-bh-10,W,bh);
        L.work={x:w*(key==='post'?.13:.18),y:h*.79,s:Math.min(176,h*.39)};L.me={x:w*.405,y:h*.955}
      }else{
        const bh=Math.min(82,h*.092),y=h-2*bh-26;L.plate=i=>[w*.02+w*.74*(i+.5)/n,L.cy+h*.060];L.ps=Math.min(126,w*.74/n*.94,h*.145);grid(keys,6,y,w-12,bh);grid(tops,6,h-bh-13,w-12,bh);
@@ -418,23 +418,18 @@ globalThis.PlayFair=(()=>{
      if(q&&q.b==null){const W=s*.94,X=x+s*.06,Y=y-s*.50,k=m.swing(),ok=Math.abs(k)<.36;round(c,X-W/2-5,Y-5,W+10,28,14);c.fillStyle='#fff';c.fill();round(c,X-W/2,Y,W,18,9);c.fillStyle='#f4dfb4';c.fill();round(c,X-W*.18,Y,W*.36,18,7);c.fillStyle='#6fd04a';c.fill();c.save();c.translate(X+k*W*.46,Y+9);c.fillStyle='#7a3f1a';c.beginPath();c.arc(0,0,13,0,TAU);c.fill();c.fillStyle=ok?'#ffe14a':'#fff';c.beginPath();c.arc(0,0,8.5,0,TAU);c.fill();c.restore();for(let i=0;i<2;i++)pen.star(c,X+(i-.5)*22,Y+38,8,(q.coat||0)>i*.9+.1?'#ffd84a':'#fff',(q.coat||0)>i*.9+.1?'#e08a12':'#cbb08a')}
    }
    function draw(c,w,h){
-     layout(w,h);const wall=pen.picture('art/pl-shop'+P.shop+'.webp?v=toy1');
+     layout(w,h);const wall=pen.picture('art/pl-shop'+P.shop+'.webp'+pen.VER);
      // The room, its floor and the counter stand still: painted once.
-     const ch=L.flat?h*.145:h*.125,room=host.layer('room',w+'|'+h+'|'+!!wall,c=>{
-       c.fillStyle=TINT[0];c.fillRect(0,0,w,h);
-       if(wall){const H=Math.max(L.cy*1.16,w*wall.height/wall.width),W=H*wall.width/wall.height;c.drawImage(wall,w/2-W/2,L.cy*1.07-H,W,H)}
-       const g0=c.createLinearGradient(0,0,0,L.cy);g0.addColorStop(0,'rgba(255,255,255,0)');g0.addColorStop(1,'rgba(255,250,235,.26)');c.fillStyle=g0;c.fillRect(0,0,w,L.cy+20);
-       lit(c,()=>{for(let i=0;i<3;i++)light(c,w*(.17+i*.33),h*.02,Math.min(w,h)*.42,'255,226,150',.34)});
-       // the kitchen floor, then the counter
-       const TS=Math.max(38,w/10);let gf=c.createLinearGradient(0,L.cy+ch,0,h);gf.addColorStop(0,TINT[0]);gf.addColorStop(1,'#fffaf0');c.fillStyle=gf;c.fillRect(0,L.cy,w,h-L.cy);c.fillStyle=TINT[1]+'2e';for(let y=0,j=0;L.cy+ch+y<h;y+=TS*.62,j++)for(let i=j%2;i*TS<w;i+=2)c.fillRect(i*TS,L.cy+ch+y,TS,TS*.62);
-       let g=c.createLinearGradient(0,L.cy,0,L.cy+ch);g.addColorStop(0,'#fff6e2');g.addColorStop(1,'#f6d3a0');c.fillStyle='#b9762f44';c.fillRect(0,L.cy+ch,w,10);c.fillStyle=g;c.fillRect(0,L.cy,w,ch);c.fillStyle='#fff';c.fillRect(0,L.cy,w,5);c.fillStyle=TINT[1];c.fillRect(0,L.cy+ch-9,w,9);
-       for(let i=0;i<Math.ceil(w/40);i++){c.fillStyle=i%2?'#fff':TINT[1];c.beginPath();c.moveTo(i*40,L.cy+ch);c.lineTo(i*40+40,L.cy+ch);c.arc(i*40+20,L.cy+ch,20,0,Math.PI);c.fill()}
+     const ch=L.flat?h*.145:h*.125,wood=!!PlayDepth.tex(pen,'planks'),room=host.layer('room',w+'|'+h+'|'+!!wall+wood,c=>{
+       PlayDepth.shop(pen,c,w,h,L,ch,TINT,wall);
        return !!wall
      });
      c.drawImage(room,0,0,w,h);
      if(rays>.02){c.save();c.globalAlpha=rays*.42;c.translate(w/2,L.cy);c.rotate(t*.35);for(let i=0;i<16;i++){c.fillStyle=['#ffe14a','#ff8fb5','#8fe0ff','#b7f08a'][i%4];c.beginPath();c.moveTo(0,0);c.arc(0,0,Math.hypot(w,h),i*TAU/16,(i+.55)*TAU/16);c.fill()}c.restore()}
      // bunting
      for(let i=0;i<12;i++){const x=w*(i+.5)/12,y=(L.flat?52:106)+Math.sin((i+.5)/12*Math.PI)*22+Math.sin(t*3+i)*2,z=Math.min(17,w/30);c.fillStyle=['#ff7fa0','#ffd23c','#7fd6ff','#9be05f','#c29bff'][i%5];c.beginPath();c.moveTo(x-z,y);c.lineTo(x+z,y);c.lineTo(x,y+z*1.7);c.fill()}
+     // dust that shines in the sun from the window
+     if(!host.calm())lit(c,()=>{for(let i=0;i<9;i++){const k=(t*(.03+i%3*.012)+i*.217)%1,x=w*(.46-.34*k+Math.sin(t*.7+i*2)*.03+(i%4-1.5)*.05),y=L.cy*(.44+.52*k);light(c,x,y,2.6+i%3*1.4,'255,246,200',.85*Math.sin(k*Math.PI))}});
      m.seats.forEach((g,i)=>{if(g&&!g.boss)person(c,g,i)});m.seats.forEach((g,i)=>{if(g?.boss)person(c,g,i)});
      // the counter once more, over the feet of the guests
      {const z=room.width/w,y=Math.floor(L.cy*z),H=(rays>.02?h:L.cy+ch+44)*z-y|0;c.drawImage(room,0,y,room.width,H,0,y/z,w,H/z)}
@@ -442,7 +437,7 @@ globalThis.PlayFair=(()=>{
      // plates on the counter
      m.plates.forEach((q,i)=>{
        const [x,y]=L.plate(i),z=L.ps,sel=i===m.sel&&q,fit=q&&!fly.some(f=>f.to===i)&&m.fits(q),b=1+jig(i,.2)+(fit?Math.sin(t*8)*.035:0);
-       c.fillStyle='#a9713a40';c.beginPath();c.ellipse(x,y+z*.27,z*.44,z*.15,0,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.ellipse(x,y+z*.22,z*.44,z*.155,0,0,TAU);c.fill();c.lineWidth=3;c.strokeStyle=sel?'#ff8f3a':TINT[1]+'90';c.beginPath();c.ellipse(x,y+z*.22,z*.36,z*.115,0,0,TAU);c.stroke();
+       lay(c,PlayDepth.plate(pen,sel?'#ff8f3a':PlayDepth.mix(TINT[1],'#ffffff',.3)),x,y+z*.21,z*.0052);
        if(fit||tip==='p'+i)lit(c,()=>light(c,x,y,z*.62,'255,232,120',.8+.2*Math.sin(t*8)));
        if(q&&!fly.some(f=>f.to===i)){onPlate(c,q,x,y-(fit?Math.abs(Math.sin(t*6))*5:0),z*b);
          if(fit){const X=x+z*.32,Y=y-z*.24;c.fillStyle='#fff';c.beginPath();c.arc(X,Y,15,0,TAU);c.fill();c.fillStyle='#6cc644';c.beginPath();c.arc(X,Y,12,0,TAU);c.fill();c.strokeStyle='#fff';c.lineWidth=3.6;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(X-5,Y);c.lineTo(X-1,Y+4.4);c.lineTo(X+6,Y-4.4);c.stroke()}

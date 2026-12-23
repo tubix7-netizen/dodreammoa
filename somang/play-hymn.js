@@ -142,7 +142,7 @@ globalThis.PlayHymn=(()=>{
      q.third==='all'?{pic:'crown',t:'하나도 안 놓치기'}:q.third==='drops'?{pic:'shield',t:'놓치기 '+q.drops+'번까지'}:q.third==='beats'?{pic:'g-box-drum',t:'연타 '+q.beats+'번 치기'}:{pic:'star',t:'최고! '+q.neat+'% 넘기'}]
  };
  const guests=lv=>{const D=P.dice(lv*13+5);return D.mix(PALS).slice(0,6)};
- const sheets=lv=>['pl-dream','pl-pals','pl-crew','pl-guests','pl-newbies','pl-kit',...(P.boss(lv)?['pl-bossa','pl-bossb','gate-big']:[])];
+ const sheets=lv=>['pl-dream','pl-pals','pl-crew','pl-guests','pl-newbies','pl-kit','pl-land','pl-snow','tex-planks',['storybook-wide','bay','storybook-wide','storybook-wide','sky'][P.land(lv)],...(P.boss(lv)?['pl-bossa','pl-bossb','gate-big']:[])];
 
  // ---------------------------------------------------------------- the rules
  // Time is told from outside (the music leads). hit(side,t): side d or k.
@@ -242,7 +242,7 @@ globalThis.PlayHymn=(()=>{
    const S=globalThis.Sounds?.track,fx=host.sparks(170),folk=guests(lv);
    let t=0,mark=0,clock=0,seen=0,started=false,ready=0,silent=false,rest=0,over=null,W=0,H=0,G=null,parts={},lag=readLag(),errs=[];
    const TOP=host.top||0;let passed=!TOP;                      // the best score so far
-   let hand=[0,0],arm=0,armT=9,drumT=[9,9,9,9],ring=9,ringK='',word=null,flying=[],thump=0,pop=9,flame=0,bolt=0,cards=1,joy=0,lost=0,tapCount=0,shown=0,note=null;
+   let drawnT=0,hand=[0,0],arm=0,armT=9,drumT=[9,9,9,9],ring=9,ringK='',word=null,flying=[],thump=0,pop=9,flame=0,bolt=0,cards=1,joy=0,lost=0,tapCount=0,shown=0,note=null;
    const calm=host.calm();tasting++;
    // The music is fetched while Dream runs across the screen. No sound at all? Then the drums play alone.
    if(S)Promise.resolve(S.load(pathOf(lv),c0.at)).then(ok=>{silent=!ok;ready=1},()=>{silent=true;ready=1});else{silent=true;ready=1}
@@ -276,45 +276,11 @@ globalThis.PlayHymn=(()=>{
    }
    function paintAll(){
      const D=P.dice(L*31+7),dpr=Math.min(2,devicePixelRatio||1);
-     // the stage: sky, hills, curtain and boards
-     {
-       const h=G.ly,q=sheet(W*dpr,h*dpr),c=q.getContext('2d');c.scale(dpr,dpr);
-       let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,look.sky[0]);g.addColorStop(1,look.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,h);
-       const cx=W/2,cy=G.floor-h*.22;c.save();c.translate(cx,cy);for(let i=0;i<18;i++){c.fillStyle='rgba('+look.ray+','+(look.ray2*(i%2?.5:1)).toFixed(2)+')';c.beginPath();c.moveTo(0,0);c.arc(0,0,Math.hypot(W,h),i/18*TAU,(i+.5)/18*TAU);c.fill()}c.restore();
-       if(L<2)for(let i=0;i<5;i++){const x=D()*W,y=h*(.12+D()*.32),r=15+D()*18;c.fillStyle='rgba(255,255,255,.7)';for(const [a,b,k] of[[-1,.1,.7],[0,-.25,1],[1,.1,.75]]){c.beginPath();c.arc(x+a*r,y+b*r,r*k,0,TAU);c.fill()}}
-       else for(let i=0;i<46;i++){c.fillStyle='rgba(255,250,220,'+(.2+D()*.7).toFixed(2)+')';c.beginPath();c.arc(D()*W,D()*h*.6,.7+D()*1.4,0,TAU);c.fill()}
-       for(let i=0;i<2;i++){const y=G.floor-(1-i)*h*.09-h*.10;g=c.createLinearGradient(0,y,0,h);g.addColorStop(0,look.hill[0]);g.addColorStop(1,look.hill[1]);c.fillStyle=g;c.globalAlpha=i?1:.75;c.beginPath();c.moveTo(0,h);for(let x=0;x<=W+12;x+=12)c.lineTo(x,y+Math.sin(x/W*(5+i*2)+i*2+L)*h*.035);c.lineTo(W,h);c.fill()}c.globalAlpha=1;
-       g=c.createLinearGradient(0,G.floor-h*.11,0,h);g.addColorStop(0,look.floor[0]);g.addColorStop(1,look.floor[1]);c.fillStyle=g;c.beginPath();c.ellipse(cx,h,W*.78,h-G.floor+h*.12,0,Math.PI,TAU);c.fill();
-       c.save();c.clip();c.strokeStyle='rgba(90,40,20,.16)';c.lineWidth=2;for(let i=-9;i<=9;i++){c.beginPath();c.moveTo(cx+i*W*.05,G.floor-h*.12);c.lineTo(cx+i*W*.16,h);c.stroke()}c.restore();
-       c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=3;c.beginPath();c.ellipse(cx,h,W*.78,h-G.floor+h*.12,0,Math.PI,TAU);c.stroke();
-       // red curtains at both sides
-       for(const side of [-1,1]){
-         const x=side<0?0:W,ww=Math.min(W*.13,64);
-         for(let i=0;i<4;i++){const a=x+side*-1*0,x1=x-side*ww*(i/4),x2=x-side*ww*((i+1)/4);g=c.createLinearGradient(x1,0,x2,0);g.addColorStop(0,'#f2546a');g.addColorStop(.5,'#c62c50');g.addColorStop(1,'#8c1a3e');c.fillStyle=g;c.beginPath();c.moveTo(x1,0);c.lineTo(x2,0);c.quadraticCurveTo(x2-side*4,h*.5,x2+side*ww*.12*(i+1)*.5,G.floor-6-i*5);c.lineTo(x1,G.floor-i*5);c.fill()}
-       }
-       parts.stage=q
-     }
-     // the lane
-     {
-       const q=sheet(W*dpr,(G.lane+20)*dpr),c=q.getContext('2d');c.scale(dpr,dpr);
-       const g=c.createLinearGradient(0,10,0,G.lane+10);g.addColorStop(0,'#ffffff30');g.addColorStop(.12,'#0000');g.addColorStop(.88,'#0000');g.addColorStop(1,'#0004');
-       c.fillStyle='rgba(30,10,40,.25)';c.fillRect(0,14,W,G.lane+4);c.fillStyle='#fff6e2';c.fillRect(0,5,W,G.lane+10);c.fillStyle='#f0a53e';c.fillRect(0,8,W,G.lane+4);c.fillStyle=look.lane;c.fillRect(0,11,W,G.lane-2);c.fillStyle=g;c.fillRect(0,11,W,G.lane-2);
-       parts.lane=q
-     }
-     // the big drum, seen from a little above
-     {
-       const R=G.r,q=sheet((R*2+40)*dpr,(R*2+40)*dpr),c=q.getContext('2d');c.scale(dpr,dpr);c.translate(R+20,R+20);c.scale(1,.94);
-       c.fillStyle='rgba(40,10,30,.28)';c.beginPath();c.ellipse(0,R*.10,R*1.03,R*1.0,0,0,TAU);c.fill();
-       let g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#e2503a');g.addColorStop(1,'#8c1e22');c.fillStyle=g;c.beginPath();c.arc(0,R*.05,R,0,TAU);c.fill();
-       g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#9be4ff');g.addColorStop(.5,'#46b0f0');g.addColorStop(1,'#2272bc');c.fillStyle=g;c.beginPath();c.arc(0,0,R*.97,0,TAU);c.fill();
-       c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=R*.02;c.beginPath();c.arc(0,0,R*.93,Math.PI*1.08,Math.PI*1.92);c.stroke();
-       for(let i=0;i<22;i++){const a=i/22*TAU,x=Math.cos(a)*R*.855,y=Math.sin(a)*R*.855,r=R*.038;c.fillStyle='rgba(20,40,90,.35)';c.beginPath();c.arc(x,y+r*.4,r,0,TAU);c.fill();const k=c.createRadialGradient(x-r*.3,y-r*.4,0,x,y,r);k.addColorStop(0,'#fff6cc');k.addColorStop(1,'#eea62a');c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
-       c.fillStyle='#c98a3a';c.beginPath();c.arc(0,R*.02,R*.745,0,TAU);c.fill();
-       g=c.createRadialGradient(0,-R*.2,R*.1,0,0,R*.74);g.addColorStop(0,'#fffdf2');g.addColorStop(.7,'#ffeec6');g.addColorStop(1,'#f6cf8e');c.fillStyle=g;c.beginPath();c.arc(0,0,R*.72,0,TAU);c.fill();
-       // three hearts chasing each other in the middle
-       c.save();for(let i=0;i<3;i++){c.save();c.rotate(i/3*TAU);c.translate(0,-R*.23);pen.heart(c,0,0,R*.17,['#ff8a8a','#ffc04a','#7cc8f4'][i]);c.restore()}c.restore();
-       parts.drum=q
-     }
+     // the stage, the lane and the big drum, seen from a little above
+     const WOOD=[['tulips','hydra','sunflowers'],['agave','reef','tulips'],['cloudlet','hydra','cloudlet'],['hydra','lampost','glowshroom'],['crystal','glowshroom','lampost']][L];
+     {const h=G.ly,q=sheet(W*dpr,h*dpr),c=q.getContext('2d');c.scale(dpr,dpr);parts.whole=PlayDepth.stage(pen,c,W,h,G,look,L,WOOD);parts.stage=q}
+     {const q=sheet(W*dpr,(G.lane+20)*dpr),c=q.getContext('2d');c.scale(dpr,dpr);PlayDepth.lane(c,W,G.lane,look.lane);parts.lane=q}
+     {const R=G.r,q=sheet((R*2+40)*dpr,(R*2+40)*dpr),c=q.getContext('2d');c.scale(dpr,dpr);c.translate(R+20,R+20);c.scale(1,.94);PlayDepth.drum(pen,c,R);parts.drum=q}
      parts.d=face('d',G.dot);parts.k=face('k',G.dot);parts.D=face('d',G.big,1);parts.K=face('k',G.big,1);parts.r=face('r',G.dot);
      // light that lies over the drum when it is struck: skin and rim, left and right
      parts.hit=[0,1,2,3].map(i=>{
@@ -480,7 +446,8 @@ globalThis.PlayHymn=(()=>{
    function draw(c,w,h){
      if(!G)place(w,h);
      // Stage, floor and the drum at rest stand still: painted once.
-     c.drawImage(host.layer('stage',parts,c=>{c.drawImage(parts.stage,0,0,W,G.ly);const top=G.ly+G.lane/2+8,g=c.createLinearGradient(0,top,0,H),q=G.r*2+40;g.addColorStop(0,'#ffe9bf');g.addColorStop(1,'#f3b878');c.fillStyle=g;c.fillRect(0,top-8,W,H-top+8);c.drawImage(parts.drum,G.cx-q/2,G.cy-q/2,q,q)}),0,0,W,H);
+     if(!parts.whole&&clock-drawnT>.5){drawnT=clock;parts={};paintAll()}
+     c.drawImage(host.layer('stage',parts,c=>{const top=G.ly+G.lane/2+2,q=G.r*2+40;PlayDepth.boards(pen,c,W,top,H,G,look,[['tulips','hydra','sunflowers','mushrooms'],['lampost','lampost','urns','tulips'],['lampost','lampost','hydra','hydra'],['lampost','lampost','glowshroom','hydra'],['lampost','lampost','crystal','glowshroom']][L]);c.drawImage(parts.stage,0,0,W,G.ly);c.drawImage(parts.drum,G.cx-q/2,G.cy-q/2,q,q)}),0,0,w,h);
      if(L===4&&!calm){const q=Math.max(bolt,Math.sin(clock*.9)>.995?.5:0);if(q>0){c.fillStyle='rgba(190,210,255,'+(.4*q)+')';c.fillRect(0,0,W,G.ly);c.strokeStyle='rgba(255,255,230,'+q+')';c.lineWidth=4;c.beginPath();let x=W*(.2+.6*((m.good*.37)%1)),y=0;c.moveTo(x,y);while(y<G.floor-60){x+=(((y*7+m.good*13)%29)-14)*1.7;y+=26;c.lineTo(x,y)}c.stroke()}}
      if(!calm)fall(c);
      garland(c);people(c);

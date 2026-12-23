@@ -178,14 +178,14 @@ globalThis.PlayTower=(()=>{
    m.marks=()=>[1,+!m.lost,P.third==='star'?+m.star:+!m.undos];
    check();return m
  }
- const sheets=level=>{const L=plan(level).land;return ['pl-dream','pl-pals','pl-tower','pl-kit','pl-snow','pl-mobs','gate-folk',...(L?['pl-bossb']:['gate-big'])]};
+ const sheets=level=>{const L=plan(level).land;return ['pl-dream','pl-pals','pl-tower','pl-kit','pl-snow','pl-land','pl-mobs','gate-folk',...[['storybook','storybook-wide','bay'],['bay','desert'],['desert'],['storybook','storybook-wide'],['storybook','storybook-wide','sky']][L],...(L?['pl-bossb']:['gate-big'])]};
 
  // ------------------------------------------------------------- the picture
  const RW=196,RH=119;
  const short=n=>n>=1e6?Math.floor(n/1e4)+'만':String(n);
  function create(host){
    const {pen,level,skill,first}=host,{toy,light,lit,text,round,lay,stamp,jelly}=pen,m=model(level,HavenPlay.dice(host.seed??level*131+11),skill,host.opt),P=m.plan,LK=PlayHall.LOOK.tower[P.land],fx=host.sparks(280),D=HavenPlay.dice(level+5);
-   let t=0,shown=m.n,drag=null,act=null,home=[{room:'room50',who:-1,t:1}],cam=0,m0=0,z=1,ox=0,ground=0,W=400,H=700,cols=1,msg=null,big=0,over=null,hintAt=-1,hintT=0,ghosts=[],tickT=0,ticks=0,landT=-9,wonT=-9,tip='',tipT=0,wob=[],back=null,backKey='',lift=0,quake=0;
+   let t=0,shown=m.n,drag=null,act=null,home=[{room:'room50',who:-1,t:1}],cam=0,m0=0,z=1,ox=0,ground=0,W=400,H=700,cols=1,msg=null,big=0,over=null,hintAt=-1,hintT=0,ghosts=[],tickT=0,ticks=0,landT=-9,wonT=-9,tip='',tipT=0,wob=[],lift=0,quake=0;
    const view=m.towers.map(q=>q.rooms.map((_,i)=>({x:0,y:i*RH,vy:0,gone:false,hid:q.rooms[i].pre!=null,set:false}))),room=(at,i)=>P.land===2?'room2'+(1+i%2):'room'+P.land+i%2;
    // The number plates: a glossy pill whose colour says what the number does.
    const PLATE={foe:['#ff8a9c','#e0406a','#9c1f48'],add:['#a4e86a','#4fb02e','#2f7a1c'],mul:['#ffe066','#ffab1c','#a35f0a'],sub:['#cdb6f2','#8f6bd0','#54379a'],me:['#7fd0ff','#2f8fe6','#1c5aa6']};
@@ -293,14 +293,17 @@ globalThis.PlayTower=(()=>{
      if(a==='onward'&&m.onward()){m.events.length=0;host.sound('page');if(m.done){shout('꼭대기!','#ff9a1e')}else{m0=m.at;shout(m.towers[m.at].top?(P.boss?'대장이다!':'꼭대기!'):'다음 탑!','#ff8f3a')}}
    }
 
-   function scene(w,h){
-     const cv=document.createElement('canvas'),q=Math.min(2,devicePixelRatio||1);cv.width=w*q;cv.height=h*q;const c=cv.getContext('2d');c.scale(q,q);
-     const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,LK.sky[0]);g.addColorStop(.75,LK.sky[1]);c.fillStyle=g;c.fillRect(0,0,w,h);lit(c,()=>light(c,w*.8,h*.13,Math.min(w,h)*.42,'255,244,200',.42));
-     if(P.land===4){c.fillStyle='#fff';for(let i=0;i<50;i++){c.globalAlpha=.3+D()*.6;c.beginPath();c.arc(D()*w,D()*h*.6,.7+D()*1.4,0,TAU);c.fill()}c.globalAlpha=1}
-     for(let k=0;k<3;k++){const y=ground-(110-k*46);const e=c.createLinearGradient(0,y-40,0,y+160);e.addColorStop(0,LK.ground[0]);e.addColorStop(1,LK.ground[1]);c.globalAlpha=.5+k*.22;c.fillStyle=e;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=12)c.lineTo(x,y+Math.sin(x/(92+k*30)+k*2+P.land)*(26-k*6));c.lineTo(w,h);c.fill()}
-     c.globalAlpha=1;let ok=true;for(let i=0;i<9;i++){const x=(i+.2+D()*.6)/9*w,y=ground-34+D()*28,n=[['flower0','birch','flower1','mushroom','flower2'],['fish','rock','tent','rock','birch'],['tent','rock','flower1','tent','rock'],['star','crystal','flower2','star','birch'],['crystal','lamp','crystal','rock','lamp']][P.land][i%5],s=(/birch|tent|crystal|lamp/.test(n)?86:52)+D()*26;pen.shade(c,x,y,s*.28,s*.08,.14);if(!toy(c,n,0,x,y,s,{alpha:.95,flip:D()<.5}))ok=false}
-     cv.half=!ok;return cv
+   // The land behind: laid down as one picture while the view stands still.
+   const land=PlayDepth.tower(pen,P.land,LK),KIND=['room0','room1','room2','room3','room4','room5'];let held='';
+   const span=()=>(m.towers.length-1)*(RW*(cols+1)+76)*z;
+   function view_(c,w,h){
+     const move=cam*z,x0=cam-ox/z-20,A=land.ready(w,h,ground,span());land.paint(c,move);
+     c.save();c.translate(ox,ground);c.scale(z,z);c.translate(-cam,0);land.floor(c,x0,x0+w/z+40,(h-ground)/z,[HX(),...m.towers.map((_,i)=>PX(i)),]);c.restore();return A.ok
    }
+   const wall=(c,name,x,y,w,sx=1)=>lay(c,PlayDepth.side(pen,KIND.findIndex(k=>name.startsWith(k)),RH),x+w/2+5,y-RH/2,1,sx);
+   // A whole room with its shade, its light and its side wall: painted once.
+   const whole=name=>stamp('whole'+name,RW+44,RH+44,c=>{wall(c,name,0,RH/2,RW);toy(c,name,0,0,RH/2,RW);inside(c,name,0,RH/2)},Math.min(2,1.1*z*2));
+   const inside=(c,name,x,y,k=1,kx=1)=>{const l=+name[4],o=+name[5];lay(c,PlayDepth.inner(pen,l,l===2?o-1:o,RW,RH),x,y-RH*k/2,kx,k)};
    function person(c,r,v,x,y,s,joy){
      // Whoever lives in the room, how it stands and how it takes a blow.
      const boss=r.t==='boss',hit=act&&act.r===r&&act.blow&&act.res==='ok',k=r.k,fr=pen.frames(k),wind=act&&act.r===r&&act.res==='bump'&&act.step==='hit',age=hit?act.t-.24:0;
@@ -313,7 +316,7 @@ globalThis.PlayTower=(()=>{
    function drawRoom(c,r,i,at){
      const v=view[at][i];if(v.gone||v.hid)return;const boss=r.t==='boss',w=wob.find(q=>q.at===at&&q.i===i),x=PX(at)+v.x+(w?Math.sin(t*60)*5:0),y=-v.y,live=at===m.at,hot=drag&&live&&drag.over===i,hint=live&&hintAt===i&&hintT>0,sq=v.sq?jelly((1-v.sq)/1.7,.11):0,name=room(at,i);
      c.save();if(sq){c.translate(x,y);c.scale(1+sq*.7,1-sq);c.translate(-x,-y)}
-     if(boss)toy(c,name,0,x,y,RW*cols,cols>1?undefined:{sy:2});else toy(c,name,0,x,y,RW);
+     if(boss){toy(c,name,0,x,y,RW*cols,cols>1?undefined:{sy:2});inside(c,name,x,y,2,cols)}else lay(c,whole(name),x,y-RH/2);
      const hw=RW*(boss?cols:1),hh=RH*(boss?2:1);
      if(hot||hint){const z=m.can(i),good=hint||z;c.lineWidth=8;c.strokeStyle='#fff';round(c,x-hw/2+4,y-hh+3,hw-8,hh-6,14);c.stroke();c.lineWidth=4.5;c.strokeStyle=good?'#6fd04a':'#ff5f7a';c.stroke();if(good)lit(c,()=>light(c,x,y-hh/2,hw*.6,'190,255,140',.28+.1*Math.sin(t*8)))}
      const cx=x+26,base=y-13,here=act&&act.r===r,joy=here&&act.step!=='go';
@@ -342,15 +345,15 @@ globalThis.PlayTower=(()=>{
      c.restore()
    }
    function draw(c,w,h){
-     layout(w,h);const key=w+'x'+h;if(!back||backKey!==key||back.half&&t-back.t>.5){back=scene(w,h);back.t=t;backKey=key}c.drawImage(host.layer('sky',back,c=>c.drawImage(back,0,0,w,h)),0,0,w,h);
-     for(let i=0;i<5;i++){const x=(((i*.27+t*.006*(1+i%2)-cam*.00016)%1.3)+1.3)%1.3*w-w*.15,y=h*(.10+i*.055),s=17+i%3*8;lay(c,stamp('cloud'+(P.land===4),84,70,c=>{c.fillStyle='rgba(255,255,255,'+(P.land===4?.22:.72)+')';for(const [a,b,k] of[[-1,.1,.7],[0,-.25,1],[1,.1,.75]]){c.beginPath();c.arc(a*20,b*20,20*k,0,TAU);c.fill()}}),x,y,s/20)}
+     layout(w,h);const key=w+'x'+h;const now=key+'|'+Math.round(cam*z*2)+'|'+Math.round(ground)+'|'+m0;if(now===held)c.drawImage(host.layer('land',now,c=>view_(c,w,h)),0,0,w,h);else view_(c,w,h);held=now;
+     if(P.land<3)for(let i=0;i<3;i++){const x=(((i*.43+t*.006*(1+i%2)-cam*.00016)%1.4)+1.4)%1.4*w-w*.2;c.globalAlpha=.86;toy(c,'cloudlet',0,x,h*(.17+i*.055),62+i%2*34)}c.globalAlpha=1;alive(c,w,h);
      c.save();c.translate(ox,ground);c.scale(z,z);c.translate(-cam,0);
-     const x0=cam-ox/z-20,x1=x0+w/z+40,g=c.createLinearGradient(0,0,0,130);g.addColorStop(0,LK.ground[0]);g.addColorStop(1,LK.ground[1]);c.fillStyle=g;c.fillRect(x0,-8,x1-x0,500);c.fillStyle='#ffffff66';c.fillRect(x0,-8,x1-x0,6);
-     for(let k=Math.floor(x0/58);k<x1/58+1;k++){const a=k*58,q=((k*7919)%5+5)%5;c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(a+q*7,34+q*13,15,4.5,0,0,TAU);c.fill()}
+     
      m.towers.forEach((q,at)=>{
        if(Math.abs(at-m0)>1.2)return;const {rows,b}=slots(at);if(!rows)return;
        const wide=cols,X0=PX(at);const peak=[0,0];q.rooms.forEach((r,i)=>{const v=view[at][i];if(!v.gone&&!v.hid)for(let j=0;j<wide;j++)if(wide<2||r.t==='boss'||(v.x>0)==!!j)peak[j]=Math.max(peak[j],v.y+(r.t==='boss'?2:1)*RH)});
        for(let j=0;j<wide;j++)toy(c,'foot'+P.land,0,X0+(wide>1?(j-.5)*RW:0),16,RW*1.2);
+       q.rooms.forEach((r,i)=>{const v=view[at][i];if(v.gone||v.hid)return;const n=room(at,i),big=r.t==='boss';if(big)for(let j=0;j<2;j++)wall(c,n,X0+v.x,-v.y-j*RH,RW*cols)});
        q.rooms.forEach((r,i)=>{if(r.t!=='boss')drawRoom(c,r,i,at)});if(b>=0)drawRoom(c,q.rooms[b],b,at);
        for(let j=0;j<wide;j++)if(peak[j])toy(c,'roof'+P.land,0,X0+(wide>1?(j-.5)*RW:0),-peak[j]+4,RW*1.1)
      });
@@ -359,16 +362,28 @@ globalThis.PlayTower=(()=>{
      const tall=n>=home.length;if(tall)toy(c,'roof5',0,hx,-(n*RH+Math.min(0,lift))+4,RW*1.1);
      for(let i=n-1;i>=0;i--){
        const f=home[i],e=1-(1-f.t)**3,x=hx+(f.from?f.from.x*(1-e):0),y=i*RH+(i?lift:0)+(f.from?f.from.y*(1-e)+Math.sin(e*Math.PI)*64:0);
-       const j=f.t<1?0:jelly(t-wonT-.3-i*.05,.09);toy(c,f.room,0,x,-y,RW,{rot:f.t<1?Math.sin(e*Math.PI)*-.10:0,sx:1+j*.6,sy:1-j});
+       const j=f.t<1?0:jelly(t-wonT-.3-i*.05,.09);if(f.t<1)toy(c,f.room,0,x,-y,RW,{rot:Math.sin(e*Math.PI)*-.10});else lay(c,whole(f.room),x,-y-RH/2*(1-j),1+j*.6,1-j);
        if(i&&f.who>=0){const p=x+Math.sin(t*1.1+i)*26,d=Math.cos(t*1.1+i);pen.shade(c,p,-y-13,18,5,.2);if(m.done?.won)toy(c,PALS[f.who]+'-cheer',t*11+i,p,-y-13,84);else toy(c,PALS[f.who]+'-se',t*9+i,p,-y-13,84,{flip:d<0})}
        else if(i&&f.item&&f.t>=1){const o={mul:'star',add:'potion1',key:'key',shield:'shield',box:'gift',mirror:'mirror',star:'chest1',bomb:'candy',sub:'heart',foe:'mushroom',boss:'crown'}[f.item];toy(c,o,0,x,-y-14,54)}
      }
      hero(c,hx);
-     fx.draw(c);c.restore();
+     fx.draw(c);c.restore();land.front(c,cam*z);
      if(first&&level===1&&!m.won&&!act&&!drag){const k=t*.5%1,i=m.best(),[ax,ay]=where(-1),[bx,by]=where(i),e=k<.7?(1-Math.cos(k/.7*Math.PI))/2:1;c.globalAlpha=k>.85?(1-k)/.15:Math.min(1,k*8);hand(c,ax+(bx-ax)*e+10,ay+(by-ay)*e+16);c.globalAlpha=1}
      else if(hintAt>=0&&hintT>0){const [x,y]=where(hintAt);hand(c,x+16,y+26+Math.abs(Math.sin(t*5))*9)}
      if(msg){const k=msg.t,s=pen.pop(Math.min(1,k*4)),a=k>1.3?1-(k-1.3)/.4:1;c.save();c.globalAlpha=Math.max(0,a);c.translate(w/2,h*.25);c.scale(s,s);text(c,msg.txt,0,0,Math.min(46,w*.11),msg.color,msg.line,.24);c.restore()}
      if(tipT>0){const s=Math.min(20,w*.05);c.globalAlpha=Math.min(1,tipT*2);c.font='700 '+s+'px '+pen.FONT;const q=c.measureText(tip).width+34,y=h-s*(w>h?1.3:1.9);round(c,w/2-q/2,y-s,q,s*2,s);c.fillStyle='#fffaf0f4';c.fill();text(c,tip,w/2,y+1,s,'#6a3b14',null);c.globalAlpha=1}
+   }
+   // Small lives in the air: butterflies, bubbles, sand, stars, embers.
+   function alive(c,w,h){
+     if(host.calm())return;const L=P.land;
+     for(let i=0;i<(L===0?4:9);i++){
+       const a=i*2.4,k=(t*(.05+i%4*.014)+i*.273)%1;
+       if(L===0){const x=w*(.5+.46*Math.sin(t*.21+a)),y=ground-44-60*Math.abs(Math.sin(t*.34+a*1.7))-i*22,f=Math.abs(Math.sin(t*9+a));lay(c,stamp('fly'+i%3,26,20,c=>{const [p,q]=[['#ffb0d0','#f0609a'],['#ffe27a','#f0a02e'],['#a8dcff','#4f9cf0']][i%3];for(const s of[-1,1]){PlayDepth.ball(c,s*5.4,-2.6,5,'#ffffff',p,q);PlayDepth.ball(c,s*4,3.4,3.4,'#ffffff',p,q)}c.fillStyle='#6a3b2a';c.beginPath();c.ellipse(0,0,1.3,5,0,0,TAU);c.fill()}),x,y,.25+f*.8,1)}
+       else if(L===4)lit(c,()=>light(c,w*((i*.37+Math.sin(t*.4+a)*.03)%1),ground-k*h*.6,4+i%3*2,'255,150,200',.8*(1-k)));
+       else if(L===3)lit(c,()=>light(c,w*((i*.37)%1),h*(.14+(i*.17)%.5),5+7*Math.max(0,Math.sin(t*2+a)),'255,250,220',.9*Math.max(0,Math.sin(t*2+a))));
+       else if(L===1)lay(c,stamp('bub',22,22,c=>{const g=c.createRadialGradient(-3,-3,1,0,0,10);g.addColorStop(0,'rgba(255,255,255,.1)');g.addColorStop(.8,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,.8)');c.fillStyle=g;c.beginPath();c.arc(0,0,10,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.ellipse(-4,-4.6,2.6,1.6,-.7,0,TAU);c.fill()}),w*(((i*.37)%1)+Math.sin(t+a)*.02),ground-k*h*.55,.4+i%3*.25);
+       else{c.globalAlpha=.5*Math.sin(k*Math.PI);pen.spot(c,w*((k*1.3+i*.13)%1.1),ground-14-(i*31)%110-Math.sin(k*9)*6,2+i%3,'#fff0c8',1.4);c.globalAlpha=1}
+     }
    }
    function hero(c,hx){
      let x=hx+(0),y=-13,s=118*(1+Math.min(.14,Math.log10(m.n+1)*.028)),name='dream-idle',f=t*7,flip=false,rot=0,wash='',j=jelly(t-landT,.2)+Math.sin(t*4)*.012;const a=act;

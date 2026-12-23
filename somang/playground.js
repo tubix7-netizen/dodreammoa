@@ -286,8 +286,8 @@ globalThis.HavenPlay=(()=>{
  // ---------------------------------------------------------------- toys
  // Strips of photographed toys (play-art.js). (x,y) is where it stands, size
  // the side of its uncut photo, so friends of one size stay of one size.
- const ART=globalThis.HavenArt||{sheets:{},at:{}},VER='?v=toy2';
- const sheetOf=n=>picture('art/'+n+'.webp'+(n.startsWith('pl-')?VER:''));
+ const ART=globalThis.HavenArt||{sheets:{},at:{}},VER='?v=toy3';
+ const sheetOf=n=>picture('art/'+n+'.webp'+(/^(pl|gate)-/.test(n)?VER:''));
  const strips=new Map();
  // A copy of a strip washed with a colour: a white flash, blue frost.
  function washed(name,color){
@@ -357,14 +357,14 @@ globalThis.HavenPlay=(()=>{
    return '<i class="toy '+cls+(run?' run':'')+'" style="width:'+q(a[3]*k)+';height:'+q(a[4]*k)+';background-image:url(art/'+a[0]+'.webp'+(a[0].startsWith('pl-')?VER:'')+');background-size:'+q(W*k)+' '+q(H*k)+';background-position:'+q(-a[1]*k-frame*p)+' '+q(-a[2]*k)+(run?';--to:'+q(-a[1]*k-a[5]*p)+';animation-duration:'+run+'s;animation-timing-function:steps('+a[5]+')':'')+'"></i>'
  }
  const need=list=>list.filter(n=>!sheetOf(n));
- const pen=Object.freeze({TAU,FONT,text,round,shade,glow,star,heart,dream,pic,picture,toy,hero,frames,at:n=>ART.at[n],light,lit,fire,ease,pop,jelly,stamp,lay,spot,chip});
+ const pen=Object.freeze({VER,TAU,FONT,text,round,shade,glow,star,heart,dream,pic,picture,toy,hero,frames,at:n=>ART.at[n],light,lit,fire,ease,pop,jelly,stamp,lay,spot,chip});
 
  // ---------------------------------------------------------------- stage
  function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),c=view.getContext('2d',{alpha:false});
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn};
-   let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
+   let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>k!=='fair'||shops().length);
    // About a million dots are plenty for a hand-held screen, and far lighter.
    const best=()=>Math.max(1.5,Math.min(2,Math.sqrt(1.05e6/(w*h))));
@@ -427,10 +427,16 @@ globalThis.HavenPlay=(()=>{
      // A phone that cannot keep up gets a slightly coarser picture, never a slower game.
      if(pace&&gone<.25&&!choice){
        pace[0]+=gone;if(++pace[1]>=20){
-         // Coarser step by step while it is slow. If even the coarsest did not
-         // help, the phone holds its own pace (saving power): be sharp again.
+         // Coarser step by step while it is slow. A phone that holds a steady
+         // pace of its own (saving power, about 30 a second) gains nothing by
+         // that: be sharp again, but only for as long as it keeps that pace.
          const now=pace[0]/pace[1],was=pace[2]||now;pace=[0,0,now>.022?was:0];
-         if(now>.022){if(dpr>1){fine=Math.max(1,dpr-.36);fit()}else{if(fine<best()&&now>was*.86){fine=best();fit()}pace=null}}
+         if(now>.022){
+           if(capped){if(now>.042){fine=1;fit();pace=null}}
+           else if(dpr>1){fine=Math.max(1,dpr-.36);fit()}
+           else if(fine<best()&&now<.037&&now>was*.86){capped=true;fine=best();fit()}
+           else pace=null
+         }
        }
      }
      if(!choice)game.tick(dt,stick,w,h);
