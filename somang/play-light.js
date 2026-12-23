@@ -36,7 +36,7 @@ globalThis.PlayLight=(()=>{
    f=vec4(heat(c,h)*a,a*.92)*A;}
   else if(K==2){float m=fbm(p*.17+vec2(s,s*1.7)+vec2(0.,t*.03)),m2=fbm(p*.33+vec2(s*2.3,s)-vec2(t*.02,0.));
    float d=r+(m-.5)*.9;float a=smoothstep(.98,.42,d)*smoothstep(k*1.1-.3,k*1.1+.18,m2*.8+.2);
-   vec2 e=vec2(-.02,-.03);float lit=clamp((fbm(p*.17+vec2(s,s*1.7)+vec2(0.,t*.03)+e)-m)*5.+.62-p.y*.28-p.x*.14,.25,1.15);
+   vec2 e=vec2(-.02,-.03);float q=smoothstep(.35,.85,dot(c,vec3(.33)));float lit=clamp((fbm(p*.17+vec2(s,s*1.7)+vec2(0.,t*.03)+e)-m)*mix(5.,1.8,q)+mix(.62,.84,q)-(p.y*.28+p.x*.14)*(1.-.6*q),mix(.25,.62,q),1.15);
    f=vec4(c*lit*a,a)*A;}
   else if(K==3){float x=abs(p.x),y=p.y*.5+.5;float w=mix(1.,.12,y);float g=smoothstep(w,0.,x)*smoothstep(1.,.55,y)*smoothstep(0.,.07,y);float q=smoothstep(w*.42,0.,x)*smoothstep(.8,.1,y);f=vec4(c*g*1.1+vec3(q)*.95,min(1.,g*.55+q*.4))*A;}
   else if(K==4){float R=.90,w=mix(.26,.035,k);float m=n(vec2(atan(p.y,p.x)*.32+s,k*.3));float d=abs(r-R+(m-.5)*.05);float g=smoothstep(w,0.,d);float q=smoothstep(w*.28,0.,d);float inn=smoothstep(R,R-.55,r)*.0+smoothstep(0.,R,r)*step(r,R)*.16;f=vec4(c*(g+inn)+vec3(q*.75),g*.28+q*.3)*A*(1.-k*k);}

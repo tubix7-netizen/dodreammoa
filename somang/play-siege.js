@@ -4,7 +4,7 @@
 // play-guard.js; without the graphics card that file draws its flat picture.
 globalThis.PlaySiege=(()=>{
  'use strict';
- const BIN='art/gate3d.bin?v=war1',BACK=-.95,DEEP=9,TAU=Math.PI*2;
+ const BIN='art/gate3d.bin?v=war2',BACK=-.95,DEEP=9,TAU=Math.PI*2;
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2);
  const dir=(x,y,z)=>{const l=Math.hypot(x,y,z);return [x/l,y/l,z/l]},mul=(a,k)=>a.map(v=>v*k);
  // Five lands, five hours of the day.
@@ -25,12 +25,7 @@ globalThis.PlaySiege=(()=>{
  const LORD={seal:['warlord',.74],'g-king':['king',.68],golem:['golem',.80],owl:['owl',.72],dragon:['dragon',.70],'g-giant':['brute',.80]};
  const PALS=['pal-rabbit','pal-bear','pal-fox','pal-cat'];
 
- // One field for every battle; it is kept with the light it belongs to.
- function field(light){
-   if(light.field!==undefined)return light.field;
-   let f=null;try{f=globalThis.PlayField&&globalThis.DecompressionStream?PlayField.create(light.gl,light.noise):null}catch(e){console.warn(e.message)}
-   light.again=()=>{light.field=undefined;light.war=(light.war||0)+1};light.field=f;if(f)f.coming=f.load(BIN).catch(e=>{console.warn(e.message);f.lost=true});return f
- }
+ const field=light=>globalThis.PlayField?PlayField.of(light,[BIN]):null;
 
  function create(o){
    const {m,P,at,light,air,K,hue,fx,count,word,face,text,FONT,flat}=o;let F=field(light),kept=light.war||0;if(!F)return null;
@@ -127,7 +122,7 @@ globalThis.PlaySiege=(()=>{
    }
 
    const war={
-     get ready(){return F.ready},get lost(){return F.lost},
+     get ready(){return F.got([BIN])},get lost(){return F.lost},
      missile(n,x,z,o_){F.add(n,x,o_.h??.36,z,o_)},lampAt(x,y,z,r,col,a){F.lamp(x,y,z,r,lin(col),a)},
      // Whoever falls is thrown back and burns away to embers.
      fell(q,way=1){
@@ -136,7 +131,7 @@ globalThis.PlaySiege=(()=>{
      },
      tick(dt){t+=dt;for(const q of dead){q.t+=dt;q.vy-=9*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.y<0){q.y=0;q.vy*=-.3;q.vx*=.6;q.vz*=.6;q.vr*=.4}q.r+=q.vr*dt;q.side+=q.vs*dt}dead=dead.filter(q=>q.t<q.life)},
      draw(c,w,h,S){
-       L=S.L;if((light.war||0)!==kept){kept=light.war;F=field(light);laid=false}if(!F?.ready)return false;if(!laid)lay();
+       L=S.L;if((light.war||0)!==kept){kept=light.war;F=field(light);laid=false}if(!F?.got([BIN]))return false;if(!laid)lay();
        const T=c.getTransform(),dpr=S.dpr,cam={x:(T.a*w/2+T.e)/dpr,y:(T.d*L.hy+T.f)/dpr,R:L.R*T.a/dpr,deep:DEEP,up:(L.cy-L.hy)/L.R,w,h};F.begin(cam);light.at(c);light.soft=.42;
        const top=light.words(c);
        // the dark gate far off, awake

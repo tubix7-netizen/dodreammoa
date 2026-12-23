@@ -298,6 +298,8 @@ globalThis.PlaySnow=(()=>{
    // be picked up may shine out of the snow.
    const litter=Array.from({length:210},(_,i)=>{const a=wob()*T,d=70+Math.sqrt(wob())*(R+90);return {x:Math.cos(a)*d,y:Math.sin(a)*d*.94,k:[0,1,5,3,4,1,6][i%7],s:.8+wob()*.5}}),gear=Array.from({length:4},(_,i)=>{const a=wob()*T,d=250+wob()*330;return {x:Math.cos(a)*d,y:Math.sin(a)*d*.94,k:'sled',f:wob()<.5}}).filter(q=>[...m.trees,...m.rocks,...m.pads,...m.pals].every(p=>hyp(p.x-q.x,p.y-q.y)>66)&&m.ice.every(p=>hyp(p.x-q.x,p.y-q.y)>150));
    const flakes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),v:.05+Math.random()*.11,r:1+Math.random()*2.6}));
+   // In three dimensions (play-frost.js), if this device can.
+   const war=host.light&&globalThis.PlayFrost?PlayFrost.create({m,P,R,light:host.light,fx,FONT:pen.FONT,pen,flowers,wobble:(q,a)=>wobble(q,a),cheer:()=>cheer,glow:()=>glow,reach:()=>smooth,jump:()=>jelly(t-fedT,.2),job:k=>JOB[k],calm:()=>host.calm()}):null,deep=()=>war&&!war.lost&&!!host.light;let waited=0;
    const shout=(txt,color='#ff7a2e',line='#fff')=>msg={txt,t:0,color,line};
    const pop=(x,y,n,{colors=['#ffd84a','#ff9ac0','#fff','#8fd8ff'],v=230,...o}={})=>fx.burst(x,y,n,{color:colors,speed:v,up:90,...o});
    function heard(){
@@ -324,7 +326,7 @@ globalThis.PlaySnow=(()=>{
        else if(k==='hit'){fx.impact(e.x,e.y-(e.big?64:28),e.big?52:24,{color:'#ff9a3e',n:.7,way:-Math.PI/2});if(t-smackT>.07){smackT=t;host.sound('knock');if(e.big){host.kick((Math.random()-.5)*5,-2);host.buzz(9)}}}
        else if(k==='pop'){fx.add({kind:'light',x:e.x,y:e.y,life:.28,r:e.big?60:40,color:'255,180,70'});pop(e.x,e.y,4,{colors:['#ffd23c','#ff8f3a'],v:110,life:.4,r:4})}
        else if(k==='cannon'){host.sound('knock');pop(e.x,e.y-50,6,{colors:['#fff','#ffd23c'],v:90,life:.4})}
-       else if(k==='down'){host.hold(.045);host.punch(.014);host.buzz(14);fx.impact(e.x,e.y-34,50,{color:'#ffd23c',chunk:['#ffffff','#cfe9ff'],floor:e.y+6,dust:'#eef6ff'});host.sound('invalid',.5);host.sound('splash');spins.push({kind:e.kind,x:e.x,y:e.y,t:0});pop(e.x,e.y-34,16,{colors:['#fff','#cfe9ff','#ffd84a'],v:190,up:110});fx.say(e.x,e.y-80,'훠이!',20,'#5a7ad8','#fff')}
+       else if(k==='down'){host.hold(.045);host.punch(.014);host.buzz(14);fx.impact(e.x,e.y-34,50,{color:'#ffd23c',chunk:['#ffffff','#cfe9ff'],floor:e.y+6,dust:'#eef6ff'});host.sound('invalid',.5);host.sound('splash');if(deep())war.fell(e);else spins.push({kind:e.kind,x:e.x,y:e.y,t:0});pop(e.x,e.y-34,16,{colors:['#fff','#cfe9ff','#ffd84a'],v:190,up:110});fx.say(e.x,e.y-80,'훠이!',20,'#5a7ad8','#fff')}
        else if(k==='hurt'){host.sound('jump');hitT=t;host.shake(9);host.hold(.05);host.buzz(28);fx.impact(e.x,e.y-44,44,{color:'#7ab8ff',chunk:['#ffffff','#cfe9ff'],floor:e.y+6})}
        else if(k==='snowhit')pop(e.x,e.y,8,{colors:['#fff','#dff0ff'],v:110,life:.5});
        else if(k==='faint'){host.sound('lose');host.shake(10);shout('꽁꽁…','#5a9ae8')}else if(k==='wake'){host.sound('hello');shout('다시 힘내요!','#ff8f3a')}
@@ -339,7 +341,7 @@ globalThis.PlaySnow=(()=>{
        else if(k==='drum'){host.sound('beat');for(let i=0;i<3;i++)fx.add({kind:'wave',x:e.x,y:e.y-20,r:120+i*60,life:.4+i*.12,color:'#ffa04a'});fx.dust(e.x,e.y,120,'#ffffff',12);host.punch(.022);host.kick(0,3);host.buzz(16)}
        else if(k==='boss'){host.sound('roll');host.shake(16);host.flash(.4);shout('대장 등장!','#e0406a')}
        else if(k==='blow'){host.shake(e.ice?4:11);if(e.ice){host.sound('glide');pop(e.x,e.y-20,12,{colors:['#dff4ff','#9ad4ff','#fff'],v:170,up:120})}else{host.sound('stone');host.kick(0,6);host.buzz(24);fx.add({kind:'wave',x:e.x,y:e.y,r:e.r*1.3,flat:.7,life:.45,color:'#bfe0ff'});fx.dust(e.x,e.y,e.r,'#f2f8ff',14);pop(e.x,e.y,16,{colors:['#fff','#dff0ff'],v:230,up:80})}}
-       else if(k==='fell'){host.sound('win');host.punch(.08);host.buzz(80);fx.impact(e.x,e.y-70,150,{color:'#ff8fb5',chunk:['#ffd84a','#ff9ac0','#ffffff','#9ad4ff'],floor:e.y+10,n:1.6});fx.rays(e.x,e.y-70,300,'#fff0b0',1.6);host.hold(.4);host.shake(20);host.flash(.8);spins.push({kind:e.kind,x:e.x,y:e.y,t:0,big:1});for(let i=0;i<3;i++)pop(e.x+(i-1)*50,e.y-90,34,{v:360,up:220,life:1.4})}
+       else if(k==='fell'){host.sound('win');host.punch(.08);host.buzz(80);fx.impact(e.x,e.y-70,150,{color:'#ff8fb5',chunk:['#ffd84a','#ff9ac0','#ffffff','#9ad4ff'],floor:e.y+10,n:1.6});fx.rays(e.x,e.y-70,300,'#fff0b0',1.6);host.hold(.4);host.shake(20);host.flash(.8);if(deep())war.fell(e);else spins.push({kind:e.kind,x:e.x,y:e.y,t:0,big:1});for(let i=0;i<3;i++)pop(e.x+(i-1)*50,e.y-90,34,{v:360,up:220,life:1.4})}
        else if(k==='spring'){host.sound('curtain');host.flash(.6);cheer=9;fx.ring(0,0,R,'#ffd0e4',1.6)}
        else if(k==='out'){host.sound('sweep');for(let i=0;i<20;i++)fx.add({kind:'puff',x:(Math.random()-.5)*40,y:-30,vx:(Math.random()-.5)*30,vy:-50-Math.random()*50,g:0,life:1.6,r:20,color:'#8f94a8'})}
      }
@@ -347,7 +349,7 @@ globalThis.PlaySnow=(()=>{
    }
    function tick(dt,stick,w,h){
      t+=dt;W=w;H=h;K=Math.min(w/430,h/410);K=Math.max(K,h/1050);
-     m.step(dt,stick);heard();
+     m.step(dt,stick);heard();war?.tick(dt);
      if(m.offer&&!host.busy)host.pick(m.offer.map(k=>({name:CARDS[k][0],line:CARDS[k][1],pic:CARDS[k][2],rare:k==='orbit'||k==='drum'})),i=>m.choose(i),'선물 하나 골라요');
      smooth+=((m.done?.won?smooth:m.warm())-smooth)*Math.min(1,dt*2.4);if(m.done?.won)smooth=Math.max(smooth,m.spring**1.6*(R+260));
      cheer=Math.max(0,cheer-dt);glow=Math.max(0,glow-dt*2.4);
@@ -493,6 +495,7 @@ globalThis.PlaySnow=(()=>{
      const X=w/2-cx*K,Y=h*.52-cy*K;for(let y=Y-Math.ceil((Y+24)/step)*step;y<h+24;y+=step)for(let x=X-Math.ceil((X+24)/step)*step;x<w+24;x+=step)c.drawImage(slab,Math.round(x*d)/d,Math.round(y*d)/d,S/d,S/d)
    }
    function draw(c,w,h){
+     if(deep()&&war.draw(c,w,h,{K,cx,cy,t,prints,litter,gear,flakes,dpr:host.dpr,poor:host.poor})){front(host.light.words(c),w,h);return}
      if(!tile)ground();
      floor(c,w,h);
      c.save();c.translate(w/2,h*.52);c.scale(K,K);c.translate(-cx,-cy);
@@ -563,7 +566,8 @@ globalThis.PlaySnow=(()=>{
      // how warm Dream is, beside the head
      if(!m.done){const me=m.me,x=px(me.x),y=py(me.y)-126*K;if(me.warm<97){const W0=52;pen.round(c,x-W0/2-3,y-3,W0+6,14,8);c.fillStyle='#fff';c.fill();pen.round(c,x-W0/2,y,Math.max(8,W0*me.warm/100),8,5);c.fillStyle=me.warm<30?'#5ab0ff':'#ff9a3e';c.fill()}
        if(me.logs>=m.cap())pen.tag?.(c,x,y-16,'가득!','#8a5a2a')}
-     if(m.boss&&!m.done){const b=m.boss,W0=Math.min(300,w*.62),x=w/2,y=h>w?112:70;pen.round(c,x-W0/2-4,y-4,W0+8,24,13);c.fillStyle='#fff';c.fill();pen.round(c,x-W0/2,y,W0,16,8);c.fillStyle='#e6d8ea';c.fill();pen.round(c,x-W0/2,y,Math.max(14,W0*b.hp/b.full),16,8);c.fillStyle='#e0406a';c.fill();toy(c,b.kind,0,x-W0/2-4,y+26,62)}
+     if(m.boss&&!m.done&&deep()){const b=m.boss,W0=Math.min(280,w*.6),x=w/2,y=h>w?142:92,n=HavenPlay.count?.(Math.ceil(b.hp))||Math.ceil(b.hp).toLocaleString();c.fillStyle='#070a18d8';c.beginPath();c.roundRect(x-W0/2-3,y-3,W0+6,20,10);c.fill();const g=c.createLinearGradient(0,y,0,y+14);g.addColorStop(0,'#ff8a7a');g.addColorStop(1,'#c0102c');c.fillStyle=g;c.beginPath();c.roundRect(x-W0/2,y,Math.max(14,W0*b.hp/b.full),14,7);c.fill();pen.text(c,n,x,y-13,24,'#ffe0d8','#2a0408',.2)}
+     else if(m.boss&&!m.done){const b=m.boss,W0=Math.min(300,w*.62),x=w/2,y=h>w?112:70;pen.round(c,x-W0/2-4,y-4,W0+8,24,13);c.fillStyle='#fff';c.fill();pen.round(c,x-W0/2,y,W0,16,8);c.fillStyle='#e6d8ea';c.fill();pen.round(c,x-W0/2,y,Math.max(14,W0*b.hp/b.full),16,8);c.fillStyle='#e0406a';c.fill();toy(c,b.kind,0,x-W0/2-4,y+26,62)}
      // arrows for what is out of sight
      const mark=(X,Y,name,col)=>{const x=px(X),y=py(Y);if(x>20&&x<w-20&&y>70&&y<h-20)return;const a=Math.atan2(y-h/2,x-w/2),r=Math.min((w/2-38)/Math.max(.01,Math.abs(Math.cos(a))),(h/2-64)/Math.max(.01,Math.abs(Math.sin(a)))),ax=w/2+Math.cos(a)*r,ay=h/2+Math.sin(a)*r;c.fillStyle=col;c.beginPath();c.moveTo(ax+Math.cos(a)*31,ay+Math.sin(a)*31);c.lineTo(ax+Math.cos(a+.62)*22,ay+Math.sin(a+.62)*22);c.lineTo(ax+Math.cos(a-.62)*22,ay+Math.sin(a-.62)*22);c.fill();c.beginPath();c.arc(ax,ay,22,0,T);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(ax,ay,18,0,T);c.fill();if(name==='fire')pen.fire(c,ax,ay+9,8,t);else toy(c,name,0,ax,ay+14,34)};
      if(!m.done){mark(0,0,'fire','#ff7a2e');for(const p of m.pals)if(!p.free)mark(p.x,p.y-30,p.kind+'-idle','#7ab8ff');if(m.boss)mark(m.boss.x,m.boss.y-60,m.boss.kind,'#e0406a');for(const f of m.foes)if(!f.boss&&f.log)mark(f.x,f.y,'log','#8a5ad8')}
@@ -576,7 +580,7 @@ globalThis.PlaySnow=(()=>{
      const a=third(),k=m.fire>=m.top?1:m.fed/m.need();
      return '<span class="plPip">'+pen.chip('camp2',1.7)+'<i class="steps">'+Array.from({length:m.top},(_,i)=>'<u style="--k:'+(i<m.fire?100:i===m.fire?Math.round(k*100):0)+'%"></u>').join('')+'</i></span><span>'+pen.chip('rabbit-cheer',1.8,{frame:3})+'<b>'+m.pals.filter(p=>p.free).length+'/'+m.pals.length+'</b></span><span>'+a[0]+'<b>'+a[1]+'</b></span>'
    }
-   return {stick:true,model:m,tick,draw,hud,get over(){return over}}
+   return {ready:()=>!deep()||war.ready||(waited+=.016)>20,get mood(){return deep()&&war.ready?war.mood:undefined},stick:true,model:m,tick,draw,hud,get over(){return over}}
  }
- return Object.freeze({model,create,goals,sheets,plan,pilot,CARDS,PALS})
+ return Object.freeze({LIT:true,model,create,goals,sheets,plan,pilot,CARDS,PALS})
 })();
