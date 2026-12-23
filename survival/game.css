@@ -3373,3 +3373,23 @@ body.svon nav{display:none}
 #sv .treasure .tr-more{margin:-4px 0 0;color:#cdbf9b}
 #sv #svpan .host-choices button b{flex:none;white-space:nowrap}
 #sv #svpan .host-choices button small{line-height:1.45;word-break:keep-all}
+
+/* 성을 여는 아침: what is still missing, and one line for the day itself. */
+#sv .siege-needs{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:0 18px;margin:8px 0 4px;padding:0;list-style:none}
+#sv .siege-needs li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:#c5c2b4;border-bottom:1px dotted #d6c09138;font:13.5px/1.5 system-ui}
+#sv .siege-needs b{color:#e8b98a;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#sv .siege-needs .on,#sv .siege-needs .on b{color:#ffdf9a}
+#sv #svSiege{display:none}
+#sv #svSiege.on{
+  position:absolute;z-index:5;pointer-events:none;left:50%;top:calc(var(--st,0px) + 74px);transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;padding:5px 13px;box-sizing:border-box;max-width:46%;white-space:nowrap;
+  color:#ffedc9;font:600 14px/1.4 "Noto Serif KR","Batang",serif;background:#0d1417d0;border:1px solid #d6c09150;border-radius:999px
+}
+#sv #svSiege em{color:#ffb39a;font-style:normal;font-size:13px}
+#sv #svSiege u{display:block;width:104px;height:7px;overflow:hidden;background:#3a1714;border-radius:9px;text-decoration:none}
+#sv #svSiege u i{display:block;height:100%;background:linear-gradient(#ff8a63,#c93a2a);border-radius:9px}
+#sv #svSiege span{display:flex;gap:4px}
+#sv #svSiege span i{position:relative;width:9px;height:16px;overflow:hidden;background:#2a3030;border-radius:3px 3px 5px 5px}
+#sv #svSiege span i::after{content:"";position:absolute;inset:auto 0 0;height:var(--h);background:var(--c)}
+#sv #svSiege span i.down{background:#7c241c}#sv #svSiege span i.down::after{height:0}
+@media(max-width:560px){#sv #svSiege.on{top:calc(var(--st,0px) + 128px);max-width:92%}}
