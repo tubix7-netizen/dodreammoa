@@ -3,6 +3,9 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert').strict,{perform
 const source=fs.readFileSync(__dirname+'/game.js','utf8'),saves=new Map();
 const shell={window:{},document:{getElementById(){return null}},assert,console,performance,setTimeout(){},clearTimeout(){},
   localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v),removeItem:k=>saves.delete(k)}};
+// A phone held upright shows the game turned: only the game's own height counts, never the page's.
+const css=fs.readFileSync(__dirname+'/game.css','utf8');
+assert(!/@media[^{]*height/.test(css),'height rules must be @container');assert(/#sv \.treasure \.bt\{position:sticky/.test(css),'the way out of a found treasure stays in sight');
 function tests(){
   let html='',said=[];
   showIntro=openMap=()=>{};toast=t=>said.push(t);say=()=>{};layer=(p,m)=>{PANEL=p;html=m};closePanel=()=>{PANEL=null};taleSay=t=>said.push(t);
