@@ -11,12 +11,12 @@
   // The playground's games have a scene each, shared with their maps. While a
   // hymn is played on the drum the scene is 'quiet': the hymn is the music.
   const LISTS = {
-    town: [['village', 100.65], ['field', 117.25], ['boat', 98.5], ['horizon', 103], ['citadel', 120.95]],
-    puzzle: [['ukulele', 98.7], ['spring', 136.4], ['icecream', 84.75]],
-    snow: [['jungle', 106.3], ['snow', 87.45]],
-    road: [['pirates', 95.75], ['convoy', 97.55]],
-    tower: [['storm', 83.8], ['myths', 83.3]],
-    fair: [['store', 135.7], ['picnic', 93.55], ['diner', 130.55]],
+    town: [['whistle', 121.45], ['strum', 134.4], ['yippee', 128.4], ['walk', 110.91], ['bunny', 161.5]],
+    puzzle: [['icecream', 84.75], ['kitty', 103.75], ['shopping', 89.25]],
+    snow: [['christmas', 99.2], ['puppy', 97.7]],
+    road: [['convoy', 97.55], ['break', 100.55]],
+    tower: [['glouglou', 74.25], ['poupi', 55.98]],
+    fair: [['diner', 130.55], ['truck', 49.8], ['tarantella', 53.43]],
     hymn: [['joyful', 49.50], ['beautiful', 51.80]]
   };
   const turn = Object.fromEntries(Object.keys(LISTS).map(k => [k, 0]));

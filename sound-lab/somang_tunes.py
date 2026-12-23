@@ -20,24 +20,25 @@ SR = 44100
 LUFS = -20.0
 # name: (scene, file, start, end near this second or None for the whole song, rest after it)
 F = 'ss/freemusicarchive.org/'
+# Cute comes first: bright songs in a major key that bounce along, never solemn ones.
 TUNES = {
-    'village': ('town', F + 'Komiku - Le Grand Village.mp3', 0, None, 1.6),
-    'field': ('town', F + 'Komiku - Champ de tournesol.mp3', 0, None, 1.6),
-    'boat': ('town', F + 'Komiku - Barque sur le lac.mp3', 0, 94, 1.6),
-    'horizon': ('town', F + "Komiku - Fouler l'horizon.mp3", 0, None, 1.6),
-    'citadel': ('town', F + 'Komiku - La Citadelle.mp3', 0, 119, 1.6),
-    'ukulele': ('puzzle', 'fpd/Zoned/Monplaisir - Relaxing Ukulele - 02 Sincere Love.mp3', 0, None, .8),
-    'spring': ('puzzle', F + 'HoliznaCC0 - Spring At Last.mp3', 0, None, .8),
-    'icecream': ('puzzle', F + 'Loyalty Freak Music - Ice Cream with you.mp3', 0, 84, .4),
-    'jungle': ('snow', F + 'Komiku - Frozen Jungle.mp3', 0, 104, .4),
-    'snow': ('snow', F + 'HoliznaCC0 - First Snow.mp3.mp3', 0, 84, .4),
-    'pirates': ('road', F + 'Komiku - Pirates libertaires.mp3', 32, 128, .4),
-    'convoy': ('road', F + 'Loyalty Freak Music - Hug Convoy.mp3', 0, 96, .4),
-    'storm': ('tower', F + "Komiku - L'orage et l'aventure.mp3", 4, 88, .4),
-    'myths': ('tower', F + 'Komiku - Every myths are true stories.mp3', 0, 81, .4),
-    'store': ('fair', F + "Komiku - I got 99 broadswords but this one isn't one (store's theme).mp3", 0, None, .4),
-    'picnic': ('fair', F + 'Loyalty Freak Music - Go to the Picnic.mp3', 0, 92, .4),
-    'diner': ('fair', F + 'Komiku - In the restaurant.mp3', 0, 126, .4),
+    'whistle': ('town', 'fpd/Upbeat/Happy Whistling Ukulele.mp3', 0, None, 1.2),
+    'strum': ('town', 'fpd/Upbeat/Ukulele Song.mp3', 0, None, 1.2),
+    'yippee': ('town', F + 'Loyalty Freak Music - Yippee !.mp3', 0, None, 1.2),
+    'walk': ('town', F + 'Komiku - Time for the walk of the day.mp3', 0, None, 1.2),
+    'bunny': ('town', 'fpd/Comedy/My Giant Bunny Friend.mp3', 0, None, 1.2),
+    'icecream': ('puzzle', F + 'Loyalty Freak Music - Ice Cream with you.mp3', 0, 84, 0.4),
+    'kitty': ('puzzle', F + 'Holizna4KidsMusic - Grumpy Cat Instrumental.mp3', 0, 104, 0.4),
+    'shopping': ('puzzle', F + 'Komiku - Shopping List.mp3', 0, None, 0.4),
+    'christmas': ('snow', F + 'TRG Banks - Christmas Town.mp3', 0, 96, 0.4),
+    'puppy': ('snow', F + 'HoliznaCC0 - Puppy Love.mp3', 0, 100, 0.4),
+    'convoy': ('road', F + 'Loyalty Freak Music - Hug Convoy.mp3', 0, 96, 0.4),
+    'break': ('road', F + 'Loyalty Freak Music - Take A Break.mp3', 0, 96, 0.4),
+    'glouglou': ('tower', F + 'Komiku - Glouglou.mp3', 0, None, 0.4),
+    'poupi': ('tower', F + 'Komiku - SUPER POUPI.mp3', 0, None, 0.4),
+    'diner': ('fair', F + 'Komiku - In the restaurant.mp3', 0, 126, 0.4),
+    'truck': ('fair', 'fpd/Miscellaneous/Improved Ice Cream Truck.mp3', 0, None, 0.4),
+    'tarantella': ('fair', 'fpd/World/Village Tarantella.mp3', 0, None, 0.4),
 }
 
 
