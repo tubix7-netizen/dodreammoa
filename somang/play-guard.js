@@ -574,7 +574,7 @@ globalThis.PlayGuard=(()=>{
    function kin(c,n,f,x,y,h,{col='',flip=false,rot=0}={}){
      const a=HavenArt.at[n];if(!a)return;const px=h*zoom,z=Math.min(1,px<=64?64/a[8]:px<=128?128/a[8]:1),key='kin'+n+z+col,pitch=a[9]||a[3]+2,k=h/a[8];
      let q=stamps.get(key);
-     if(!q){const im=pen.picture('art/'+a[0]+'.webp'+(a[0].startsWith('pl-')?'?v=toy1':'?v=1'));if(!im)return;q=page(pitch*a[5]*z,a[4]*z);const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,a[1],a[2],pitch*a[5],a[4],0,0,pitch*a[5]*z,a[4]*z);if(col){const [fill,v]=TINT[col]||[col,1];g.globalCompositeOperation='source-atop';g.globalAlpha=v;g.fillStyle=fill;g.fillRect(0,0,q.width,q.height)}stamps.set(key,q)}
+     if(!q){const im=pen.picture('art/'+a[0]+'.webp'+(a[0].startsWith('pl-')?'?v=toy2':'?v=1'));if(!im)return;q=page(pitch*a[5]*z,a[4]*z);const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,a[1],a[2],pitch*a[5],a[4],0,0,pitch*a[5]*z,a[4]*z);if(col){const [fill,v]=TINT[col]||[col,1];g.globalCompositeOperation='source-atop';g.globalAlpha=v;g.fillStyle=fill;g.fillRect(0,0,q.width,q.height)}stamps.set(key,q)}
      f=((Math.floor(f)%a[5])+a[5])%a[5];c.save();c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);c.drawImage(q,f*pitch*z,0,a[3]*z,a[4]*z,-a[6]*k,-a[7]*k,a[3]*k,a[4]*k);c.restore()
    }
    function toy(c,n,f,x,y,h,foot=.89,col='',wide=1){

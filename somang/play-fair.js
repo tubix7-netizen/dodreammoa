@@ -17,7 +17,7 @@ globalThis.PlayFair=(()=>{
    {id:'post',key:'post',base:['parcel0','parcel1','parcel2'],tops:['ribbon','wings','smile']},
    {id:'carousel',key:'toy',base:['toy0-0','toy1-0','toy2-0'],part:['red','blue','yellow'],tops:['bow','medal','key']}
  ];
- const WHO=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','irum','lion','penguin','frog','pig','turtle','unicorn','haebom','horse'],CHIEF=['bear','elephant','rabbit','penguin','lion'];
+ const WHO=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','irum','lion','penguin','frog','pig','turtle','unicorn','haebom','horse','haenaem'],CHIEF=['bear','elephant','rabbit','penguin','lion'];
  // Halfway through the day a gift for the shop, one of three.
  const BOONS={hand:['빠른 손','기계 +20%','magnet'],calm:['느긋한 노래','기다림 +25%','clock'],tip:['반짝 동전','팁 +40%','g-coin'],time:['해가 천천히','시간 +10초','star'],plate:['접시 하나 더','접시 +1','soup'],glass:['눈금 안경','완벽이 쉬워져요','g-icon-star'],party:['깜짝 잔치','지금 바로 잔치!','drum',1],dice:['운명의 상자','팁 두 배 아니면 꽝','mystery',1]};
  // opt: treasures (play-gear.js), how much busier the road is, a twist.

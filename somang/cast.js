@@ -1,5 +1,5 @@
 // 캐릭터 — who walks the village. Dream is there from the start. A neighbour
-// who has grown fond of Dream will swap places for a while, and ten more
+// who has grown fond of Dream will swap places for a while, and eleven more
 // friends come out of the capsule draw (coins or tickets, sometimes nobody at
 // all, never the same one twice; 이룸이 within the first four). A drawn friend may also move into
 // a neighbour's place. Everyone has one thing only they can do: the round
@@ -7,7 +7,7 @@
 // Saved in S.cast = {now, own:[drawn], tickets, miss, swap:{neighbour: id}}.
 globalThis.HavenCast=(()=>{
  'use strict';
- const LIKE=5,PRICE=[150,250,400,650,1000,1500,2200,3000,4000,5200],SURE=4,BASE=.4,TICKETS=9;
+ const LIKE=5,PRICE=[150,250,400,650,1000,1500,2200,3000,4000,5200,6600],SURE=4,BASE=.4,TICKETS=9;
  const folk=(i,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,i,sheet:i<4?'pals':'guests',row:i%4});
  const drawn=(j,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,j,drawn:true,sheet:j<4?'cast0':j<8?'cast1':'cast2',row:j<8?j%4:j-7});
  const LIST=[
@@ -29,7 +29,8 @@ globalThis.HavenCast=(()=>{
    drawn(6,'turtle','꼬북','거북이','shell','등껍질 뱅글','빙그르르!','#cdeec0'),
    drawn(7,'unicorn','유니','유니콘','bow','무지개 발구르기','히히힝!','#e7d6ff'),
    drawn(8,'haebom','해봄이','해녀','dive','풍덩 물질','호오이!','#ffd3c9'),
-   drawn(9,'horse','홀스','파란 말','trot','신나는 말춤','다그닥 다그닥!','#c4e6ff')
+   drawn(9,'horse','홀스','파란 말','trot','신나는 말춤','다그닥 다그닥!','#c4e6ff'),
+   drawn(10,'haenaem','해냄이','아기 천사','fly','포르르 날기','해냈다!','#cfe0ff')
  ];
  const POOL=LIST.filter(c=>c.drawn),FOLKS=LIST.filter(c=>c.i>=0),DREAM=LIST[0];
  const get=id=>LIST.find(c=>c.id===id)||null;
@@ -110,7 +111,7 @@ globalThis.HavenCast=(()=>{
    if(b.now!=='dream'&&!(get(b.now).i>=0)&&lives(S,b.now)<0)out.unshift(DREAM);
    return out;
  }
- const art=n=>'art/'+n+'.webp?v=3';
+ const art=n=>'art/'+n+'.webp?v=4';
  const file=n=>n.includes('cast')?art(n):'art/'+n+'.webp';
  const css=c=>'--sheet:url('+file(c.sheet)+');--rest:url('+file('rest'+c.sheet)+');--row:'+c.row;
  const sprite=(c,cls='')=>'<i aria-hidden="true" class="sprite'+(cls?' '+cls:'')+'" style="'+css(c)+'"></i>';
@@ -196,7 +197,8 @@ globalThis.HavenCast=(()=>{
    shell:{ms:1700,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['boing'],['roll',null,220]],fx:[['leaf',6,.2,'ring'],['puff',5,.4,'low'],['star',6,.8,'out']]},
    bow:{ms:1700,quiet:true,seq:[0,1,2,3,4,5,6,3,4,5,6,7],sound:[['neigh'],['twinkle',null,300]],arc:true,fx:[['star',8,.3,'out'],['heart',6,.55,'up'],['spark',8,.7,'ring']]},
    dive:{ms:2600,quiet:true,seq:[0,1,1,2,2,3,4,3,4,3,4,2,5,6,5,6,7],sound:[['jump'],['splash',null,440],['glide',null,900],['glide',null,1300],['whistle',null,1880]],keys:up([0,'0 0','1.05 .94'],[.06,'0 0'],[.09,'0 -30%'],[.145,'0 0'],[.30,'0 0'],[.38,'2% 1%'],[.50,'-2% 0'],[.62,'0 0'],[.71,'0 0','.98 1.03'],[.80,'0 0'],[.94,'0 0'],[1,'0 0']),fx:[['sea',10,.18,'fountain'],['foam',5,.34,'up'],['foam',5,.5,'up'],['sea',8,.70,'fountain'],['star',7,.76,'out']]},
-   trot:{ms:1900,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['neigh'],...[320,460,600,740,1000,1140,1280,1420].map((at,k)=>['knock',null,at])],fx:[['puff',4,.2,'low'],['note',4,.35,'up'],['puff',4,.55,'low'],['note',4,.7,'up'],['star',7,.85,'out']]}
+   trot:{ms:1900,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['neigh'],...[320,460,600,740,1000,1140,1280,1420].map((at,k)=>['knock',null,at])],fx:[['puff',4,.2,'low'],['note',4,.35,'up'],['puff',4,.55,'low'],['note',4,.7,'up'],['star',7,.85,'out']]},
+   fly:{ms:2600,quiet:true,seq:[0,1,2,1,2,1,2,3,4,3,4,5,6,5,6,1,2,7],sound:[['jump'],['swish',null,260],['swish',null,620],['glide',null,900],['twinkle',null,1250],['settle',null,2420]],keys:up([0,'0 0','1.04 .95'],[.07,'0 0','1.05 .92'],[.22,'-4% -40%','.98 1.03','-4deg'],[.38,'5% -66%','1 1','5deg'],[.54,'-5% -74%','1 1','-5deg'],[.70,'4% -58%','1 1','4deg'],[.90,'0 0'],[.94,'0 0','1.06 .93'],[1,'0 0']),fx:[['plume',6,.12,'fall'],['plume',6,.38,'fall'],['star',8,.5,'ring'],['plume',5,.62,'fall'],['star',8,.9,'out']]}
  };
  const STAR='M12 1.800l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.500l-6.300 3.600 1.500-7.100L1.800 9.200 9 8.400z';
  const PETAL='M12 22C4 16 4 7 12 2c8 5 8 14 0 20z',HEART='M12 21C5 16 2 12.500 2 8.500 2 5 4.500 3 7.200 3 9.200 3 11 4.200 12 6c1-1.800 2.800-3 4.800-3C19.500 3 22 5 22 8.500 22 12.500 19 16 12 21z';
@@ -204,7 +206,7 @@ globalThis.HavenCast=(()=>{
    star:[STAR,['#ffd23f','#ffb020','#fff1a0']],spark:[STAR,['#fff6c8','#ffe27a','#ffffff']],heart:[HEART,['#ff4f86','#ff86ab','#ff6b5c']],
    petal:[PETAL,['#ff9ec2','#ffd0df','#ffc24d']],petalY:[PETAL,['#ffd02e']],petalG:[PETAL,['#57c04a']],petalB:[PETAL,['#3b8cf0']],petalR:[PETAL,['#f2503f']],
    sea:['M12 2c5 7 8 10.500 8 14a8 8 0 0 1-16 0c0-3.500 3-7 8-14z',['#4fb7ff','#8fd8ff','#c9f1ff']],foam:['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z',['#d6f5ff','#8fd8ff']],
-   feather:[PETAL,['#ffe27a','#fff3b8']],leaf:[PETAL,['#7cc94c','#a6dc6a']],drop:['M12 2c5 7 8 10.500 8 14a8 8 0 0 1-16 0c0-3.500 3-7 8-14z',['#ff7d8f','#ffc24d','#7ed56a','#4fb7ff','#b58cff']],
+   plume:[PETAL,['#ffffff','#eaf3ff','#fff1c4']],feather:[PETAL,['#ffe27a','#fff3b8']],leaf:[PETAL,['#7cc94c','#a6dc6a']],drop:['M12 2c5 7 8 10.500 8 14a8 8 0 0 1-16 0c0-3.500 3-7 8-14z',['#ff7d8f','#ffc24d','#7ed56a','#4fb7ff','#b58cff']],
    puff:['M7 19a5 5 0 1 1 1-9.900A5 5 0 0 1 17.500 9 5 5 0 0 1 17 19z',['#fff8e6','#ffeccb']],snow:['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',['#ffffff','#dff3ff','#bfe6ff']],bubble:['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',['#ffc2d5','#ffe0ea','#ffa9c6']],
    note:['M9 3l10-2v13.500a3.500 3 0 1 1-2.500-2.900V6L11.500 7v9.500A3.500 3 0 1 1 9 13.600z',['#ff8a1f','#3cb4ff','#9a6bff']],zzz:['M3 2h18v5L11 17h10v5H3v-5L13 7H3z',['#5f86ea']]
  };

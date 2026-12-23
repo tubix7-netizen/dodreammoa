@@ -22,7 +22,7 @@ globalThis.PlayHymn=(()=>{
  ];
  // Christmas songs bring snow onto the stage.
  const CAROL=new Set(['silent','noel','joy','come','hark','jingle','angels']);
- const PALS=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','penguin','lion','irum','unicorn','frog','pig','turtle','haebom','horse'];
+ const PALS=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','penguin','lion','irum','unicorn','frog','pig','turtle','haebom','horse','haenaem'];
 
  // ---------------------------------------------------------------- the notes
  const memo=new Map();
