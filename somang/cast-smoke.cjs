@@ -6,8 +6,8 @@ const ctx=vm.createContext({console,matchMedia:()=>({matches:false})});
 for(const f of ['luck.js','cast.js'])vm.runInContext(fs.readFileSync(at(f),'utf8'),ctx);
 const C=ctx.HavenCast,plain=v=>JSON.parse(JSON.stringify(v));
 const save=(o={})=>({level:1,folk:Array.from({length:8},()=>({st:'home'})),friends:{entries:Array.from({length:9},()=>({hearts:0}))},market:{coins:0},...o});
-assert.equal(C.LIST.length,17);assert.equal(new Set(C.LIST.map(c=>c.id)).size,17);
-assert.equal(C.POOL.length,8);assert.equal(C.PRICE.length,8);
+assert.equal(C.LIST.length,19);assert.equal(new Set(C.LIST.map(c=>c.id)).size,19);
+assert.equal(C.POOL.length,10);assert.equal(C.PRICE.length,10);
 // everybody has pictures, an own trick, and only Dream has the drum
 for(const c of C.LIST){
   const files=[c.sheet+'.webp','rest'+c.sheet+'.webp'];
@@ -18,7 +18,7 @@ for(const c of C.LIST){
   if(c===C.DREAM){assert.equal(c.icon,'drum');assert(!skin.act);continue}
   assert.notEqual(c.icon,'drum');assert(skin.act.ms>500&&skin.act.sound.length);
 }
-assert.equal(new Set(C.LIST.map(c=>c.icon)).size,17,'two characters share a trick');
+assert.equal(new Set(C.LIST.map(c=>c.icon)).size,19,'two characters share a trick');
 const sound=fs.readFileSync(at('sound.js'),'utf8');
 for(const a of Object.values(C.ACTS))for(const [name] of a.sound)assert(sound.includes("'"+name+"'"),'no sound '+name);
 // nobody but Dream at the start; a village that has grown gets more tickets
@@ -30,7 +30,7 @@ assert(C.draw(S,.99,0));assert.equal(C.waiting(S),0);assert(!C.canDraw(S));asser
 S.market.coins=C.price(S);assert(C.canDraw(S));C.draw(S,.99,0);assert.equal(S.market.coins,0);
 S.market.coins=1e5;let paid=0;
 while(C.left(S).length){const p=C.price(S),was=S.market.coins;assert(C.draw(S,Math.random(),0));paid+=p;assert.equal(was-S.market.coins,p)}
-assert.equal(new Set(S.cast.own).size,8);assert.equal(C.draw(S),null);assert.equal(C.price(S),null);assert(!C.canDraw(S));
+assert.equal(new Set(S.cast.own).size,10);assert.equal(C.draw(S),null);assert.equal(C.price(S),null);assert(!C.canDraw(S));
 assert.equal(C.ticket(S),0,'a ticket with nobody left to meet');
 // an empty capsule: paid for, something silly inside, better luck next time, and never for ever
 {const q=save({market:{coins:1e6},res:{}});C.init(q);const base=C.chance(q),had=q.cast.tickets,o=C.draw(q,.5,.999);
@@ -66,6 +66,6 @@ for(const cast of [null,7,[],{own:'irum',swap:'x'}]){const q=save({cast});C.init
 // the sheet
 const tools={img:k=>'<img src="'+k+'">',ui:k=>'<i>'+k+'</i>'};
 const html=C.sheet(N,{...tools,focus:'irum'});
-assert.equal((html.match(/class="ctCell/g)||[]).length,17);assert.match(html,/이룸이/);
+assert.equal((html.match(/class="ctCell/g)||[]).length,19);assert.match(html,/이룸이/);
 assert(!C.sheet(save(),tools).includes('이룸이'),'the name of an unmet friend is a surprise');
-console.log('Characters passed: 17 friends, 16 own tricks, draw and prices, 이룸이 within four, neighbours by affection, swapped places and saves.');
+console.log('Characters passed: 19 friends, 18 own tricks, draw and prices, 이룸이 within four, neighbours by affection, swapped places and saves.');

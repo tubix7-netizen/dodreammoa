@@ -22,7 +22,7 @@ globalThis.PlayHymn=(()=>{
  ];
  // Christmas songs bring snow onto the stage.
  const CAROL=new Set(['silent','noel','joy','come','hark','jingle','angels']);
- const PALS=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','penguin','lion','irum','unicorn','frog','pig','turtle'];
+ const PALS=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','penguin','lion','irum','unicorn','frog','pig','turtle','haebom','horse'];
 
  // ---------------------------------------------------------------- the notes
  const memo=new Map();
@@ -142,7 +142,7 @@ globalThis.PlayHymn=(()=>{
      q.third==='all'?{pic:'crown',t:'하나도 안 놓치기'}:q.third==='drops'?{pic:'shield',t:'놓치기 '+q.drops+'번까지'}:q.third==='beats'?{pic:'g-box-drum',t:'연타 '+q.beats+'번 치기'}:{pic:'star',t:'최고! '+q.neat+'% 넘기'}]
  };
  const guests=lv=>{const D=P.dice(lv*13+5);return D.mix(PALS).slice(0,6)};
- const sheets=lv=>['pl-dream','pl-pals','pl-crew','pl-guests','pl-kit',...(P.boss(lv)?['pl-bossa','pl-bossb','gate-big']:[])];
+ const sheets=lv=>['pl-dream','pl-pals','pl-crew','pl-guests','pl-newbies','pl-kit',...(P.boss(lv)?['pl-bossa','pl-bossb','gate-big']:[])];
 
  // ---------------------------------------------------------------- the rules
  // Time is told from outside (the music leads). hit(side,t): side d or k.

@@ -1,5 +1,5 @@
 // 캐릭터 — who walks the village. Dream is there from the start. A neighbour
-// who has grown fond of Dream will swap places for a while, and eight more
+// who has grown fond of Dream will swap places for a while, and ten more
 // friends come out of the capsule draw (coins or tickets, sometimes nobody at
 // all, never the same one twice; 이룸이 within the first four). A drawn friend may also move into
 // a neighbour's place. Everyone has one thing only they can do: the round
@@ -7,9 +7,9 @@
 // Saved in S.cast = {now, own:[drawn], tickets, miss, swap:{neighbour: id}}.
 globalThis.HavenCast=(()=>{
  'use strict';
- const LIKE=5,PRICE=[150,250,400,650,1000,1500,2200,3000],SURE=4,BASE=.4,TICKETS=9;
+ const LIKE=5,PRICE=[150,250,400,650,1000,1500,2200,3000,4000,5200],SURE=4,BASE=.4,TICKETS=9;
  const folk=(i,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,i,sheet:i<4?'pals':'guests',row:i%4});
- const drawn=(j,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,j,drawn:true,sheet:j<4?'cast0':'cast1',row:j%4});
+ const drawn=(j,id,name,kind,icon,does,say,hue)=>({id,name,kind,icon,does,say,hue,j,drawn:true,sheet:j<4?'cast0':j<8?'cast1':'cast2',row:j<8?j%4:j-7});
  const LIST=[
    {id:'dream',name:'드림이',kind:'북 치는 친구',icon:'drum',does:'둥둥 북 치기',say:'준비완료!',hue:'#ffd9b0',sheet:'cast2',row:0},
    folk(0,'bunny','토실','토끼','hop','깡충깡충','폴짝!','#ffd6e2'),
@@ -27,7 +27,9 @@ globalThis.HavenCast=(()=>{
    drawn(4,'frog','개굴','개구리','leap','높이 폴짝','개굴!','#d2f2b8'),
    drawn(5,'pig','꿀꿀','돼지','puff','빵빵 둥실','두둥실!','#ffd3df'),
    drawn(6,'turtle','꼬북','거북이','shell','등껍질 뱅글','빙그르르!','#cdeec0'),
-   drawn(7,'unicorn','유니','유니콘','bow','무지개 발구르기','히히힝!','#e7d6ff')
+   drawn(7,'unicorn','유니','유니콘','bow','무지개 발구르기','히히힝!','#e7d6ff'),
+   drawn(8,'haebom','해봄이','해녀','dive','풍덩 물질','호오이!','#ffd3c9'),
+   drawn(9,'horse','홀스','파란 말','trot','신나는 말춤','다그닥 다그닥!','#c4e6ff')
  ];
  const POOL=LIST.filter(c=>c.drawn),FOLKS=LIST.filter(c=>c.i>=0),DREAM=LIST[0];
  const get=id=>LIST.find(c=>c.id===id)||null;
@@ -108,7 +110,7 @@ globalThis.HavenCast=(()=>{
    if(b.now!=='dream'&&!(get(b.now).i>=0)&&lives(S,b.now)<0)out.unshift(DREAM);
    return out;
  }
- const art=n=>'art/'+n+'.webp?v=1';
+ const art=n=>'art/'+n+'.webp?v=2';
  const file=n=>n.includes('cast')?art(n):'art/'+n+'.webp';
  const css=c=>'--sheet:url('+file(c.sheet)+');--rest:url('+file('rest'+c.sheet)+');--row:'+c.row;
  const sprite=(c,cls='')=>'<i aria-hidden="true" class="sprite'+(cls?' '+cls:'')+'" style="'+css(c)+'"></i>';
@@ -192,7 +194,9 @@ globalThis.HavenCast=(()=>{
    leap:{ms:1300,quiet:true,sound:[['croak'],['jump',null,300],['splash',null,960]],keys:up([0,'0 0'],[.24,'0 0'],[.5,'0 -92%'],[.75,'0 0'],[1,'0 0']),fx:[['leaf',5,.12,'low'],['drop',9,.75,'low']]},
    puff:{ms:2200,quiet:true,seq:[0,1,2,3,4,5,3,4,5,3,4,5,6,7],sound:[['oink'],['whistle',null,300],['pop',null,1900]],keys:up([0,'0 0'],[.3,'0 -20%','1 1','-4deg'],[.5,'0 -46%','1 1','5deg'],[.7,'0 -38%','1 1','-4deg'],[.9,'0 0'],[1,'0 0']),fx:[['bubble',5,.3,'up'],['bubble',5,.55,'up'],['heart',5,.75,'out']]},
    shell:{ms:1700,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['boing'],['roll',null,220]],fx:[['leaf',6,.2,'ring'],['puff',5,.4,'low'],['star',6,.8,'out']]},
-   bow:{ms:1700,quiet:true,seq:[0,1,2,3,4,5,6,3,4,5,6,7],sound:[['neigh'],['twinkle',null,300]],arc:true,fx:[['star',8,.3,'out'],['heart',6,.55,'up'],['spark',8,.7,'ring']]}
+   bow:{ms:1700,quiet:true,seq:[0,1,2,3,4,5,6,3,4,5,6,7],sound:[['neigh'],['twinkle',null,300]],arc:true,fx:[['star',8,.3,'out'],['heart',6,.55,'up'],['spark',8,.7,'ring']]},
+   dive:{ms:2300,quiet:true,seq:[0,1,2,3,4,2,3,4,2,3,4,5,6,5,6,7],sound:[['jump'],['splash',null,300],['glide',null,700],['whistle',null,1560]],keys:up([0,'0 0'],[.1,'0 -34%'],[.2,'0 6%'],[.4,'0 12%'],[.62,'0 8%'],[.7,'0 -22%','.96 1.06'],[.8,'0 0','1.08 .92'],[1,'0 0']),fx:[['drop',9,.16,'low'],['bubble',6,.34,'up'],['bubble',5,.5,'up'],['drop',9,.68,'fountain'],['star',7,.76,'out']]},
+   trot:{ms:1900,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['neigh'],...[320,460,600,740,1000,1140,1280,1420].map((at,k)=>['knock',null,at])],fx:[['puff',4,.2,'low'],['note',4,.35,'up'],['puff',4,.55,'low'],['note',4,.7,'up'],['star',7,.85,'out']]}
  };
  const STAR='M12 1.800l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.500l-6.300 3.600 1.500-7.100L1.800 9.200 9 8.400z';
  const PETAL='M12 22C4 16 4 7 12 2c8 5 8 14 0 20z',HEART='M12 21C5 16 2 12.500 2 8.500 2 5 4.500 3 7.200 3 9.200 3 11 4.200 12 6c1-1.800 2.800-3 4.800-3C19.500 3 22 5 22 8.500 22 12.500 19 16 12 21z';

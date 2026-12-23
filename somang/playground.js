@@ -36,7 +36,7 @@ globalThis.HavenPlay=(()=>{
    road:['g-foe0','g-foe1','g-foe2','g-foe3','g-foe4','g-shield','g-run','g-bomb','g-gold','g-giant','g-king','seal','golem','owl','dragon','g-bird'],
    tower:['slime','ghost','cactus','crab','jelly','cloud','drake','g-king','queen','sheriff','thunder','dragon','chest1','sword','shield','crown'],
    fair:['bread0-ok','bread1-ok','bread2-ok','cup01','cup12','cup20','flower0','flower1','flower2','parcel0','parcel1','parcel2','toy0-1','toy1-2','toy2-3','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer'],
-   hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','g-king','bigman','golem','dragon','thunder']
+   hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','haebom-cheer','horse-cheer','g-king','bigman','golem','dragon','thunder']
  };
  const STEP=12; // stars for each chest
  const dayKey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
