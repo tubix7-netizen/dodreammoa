@@ -20,9 +20,10 @@ globalThis.PlayTower=(()=>{
  const about=(rooms,mask)=>{let keys=0,bombs=0;rooms.forEach((r,i)=>{if(mask>>i&1){if(r.t==='key')keys++;if(r.t==='bomb')bombs++}});return {keys,bombs,count:bits(mask)}};
  const worth=(r,q)=>Math.max(1,Math.ceil((r.v+(r.grow||0)*q.count)/2**q.bombs));
  // One room: [number, shields] afterwards, null when it is too strong, undefined while shut.
- function meet(n,sh,r,q){
+ // edge: how much stronger a grump may be for a sharp sword, and for a chief.
+ function meet(n,sh,r,q,edge=DULL){
    if(r.lock&&!q.keys)return undefined;
-   if(FOE(r)){const v=worth(r,q);if(n>v){const s=Math.min(CAP,n+v);return [r.zap?Math.ceil(s/2):s,sh]}return sh>0&&r.t==='foe'?[n,sh-1]:null}
+   if(FOE(r)){const v=worth(r,q);if(n*(1+(r.t==='boss'?edge.boss:edge.foe))>v){const s=Math.min(CAP,n+v);return [r.zap?Math.ceil(s/2):s,sh]}return sh>0&&(r.t==='foe'||edge.guard)?[n,sh-1]:null}
    if(r.t==='add')return [Math.min(CAP,n+r.v),sh];
    if(r.t==='mul')return [Math.min(CAP,n*r.v),sh];
    if(r.t==='box')return [Math.min(CAP,r.op==='×'?n*r.v:n+r.v),sh];
@@ -32,19 +33,21 @@ globalThis.PlayTower=(()=>{
    if(r.t==='mirror')return [Math.max(1,rev(n)),sh];
    return [n,sh]
  }
+ const DULL={foe:0,boss:0,guard:false};
  const open=(r,mask)=>r.pre==null||mask>>r.pre&1;
  // Every number a tower can be left with, from what is done and held now.
- function outcomes(rooms,from,mask0=0,sh0=0,star=false){
+ function outcomes(rooms,from,mask0=0,sh0=0,star=false,edge=DULL){
    const ends=new Set(),need=rooms.reduce((m,r,i)=>r.t==='sub'||r.t==='star'&&!star?m:m|1<<i,0),layers=Array.from({length:rooms.length+1},()=>new Map()),at=(mask,sh)=>{const L=layers[bits(mask)],k=mask*8+sh;if(!L.has(k))L.set(k,new Set());return L.get(k)};
    const s0=at(mask0,sh0);for(const n of from)s0.add(n);
    for(const L of layers)for(const [k,set] of L){
      const mask=k>>3,sh=k&7,q=about(rooms,mask);if((mask&need)===need)for(const n of set)ends.add(n);
-     rooms.forEach((r,i)=>{if(mask>>i&1||!open(r,mask))return;for(const n of set){const z=meet(n,sh,r,q);if(z)at(mask|1<<i,Math.min(3,z[1])).add(z[0])}})
+     rooms.forEach((r,i)=>{if(mask>>i&1||!open(r,mask))return;for(const n of set){const z=meet(n,sh,r,q,edge);if(z)at(mask|1<<i,Math.min(3,z[1])).add(z[0])}})
    }
    return ends
  }
  const trim=(s,n=260)=>{const l=[...s];return l.length>n?l.sort((a,b)=>b-a).slice(0,n):l};
- function solve(towers,from,at=0,mask=0,sh=0,star=false){let now=[from];for(let i=at;i<towers.length;i++){now=trim(outcomes(towers[i].rooms,now,i===at?mask:0,i===at?sh:0,star));if(!now.length)return []}return now}
+ // `more` tells what a treasure adds at the foot of every further tower.
+ function solve(towers,from,at=0,mask=0,sh=0,star=false,edge=DULL,more=null){let now=[from];for(let i=at;i<towers.length;i++){if(more&&i>at)now=[...new Set(now.map(n=>more.n(n)))];now=trim(outcomes(towers[i].rooms,now,i===at?mask:0,i===at?sh:more?more.sh(i):0,star,edge));if(!now.length)return []}return now}
 
  // ------------------------------------------------------------- the stages
  const plan=level=>{const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1;return {land,k,boss:k===10,third:level>=8&&k%2===0?'star':'undo'}};
@@ -112,40 +115,66 @@ globalThis.PlayTower=(()=>{
    return best||draft(level,dice)
  }
 
- function model(level,dice,skill=[0,0,0,0]){
-   const stage=build(level,dice),P=plan(level);
-   const m={level,plan:P,stage,towers:stage.towers.map(t=>({...t,rooms:t.rooms.map(r=>({...r,done:false}))})),at:0,n:stage.start,sh:0,full:HEARTS+Math.floor(skill[0]/2),hearts:HEARTS+Math.floor(skill[0]/2),free:skill[1],hints:1+skill[2],undos:0,lost:0,star:false,past:[],saved:0,won:0,events:[],done:null,stuck:false,met:new Set()};
+ // Between two towers Dream may choose one of three gifts.
+ const BOONS={apple:['꿀 사과','용기 +12%','g-heart'],heart:['하트 하나','하트 +1','heart'],mirror:['거울 조각','되돌리기 +1','mirror'],lamp:['작은 등불','도움말 +1','lamp'],shield:['새 방패','방패 하나 들고 가기','shield'],dice:['운명의 상자','용기 두 배 아니면 꽝','mystery',1],sword:['날 선 칼','조금 센 심술이도 거뜬','sword',1]};
+ // opt: treasures (play-gear.js), how much stronger the grumps are, a twist.
+ function model(level,dice,skill=[0,0,0,0],opt={}){
+   const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'';
+   const stage=build(level,dice),P=plan(level),edge={foe:gv('sword'),boss:gw('sword')?gv('sword')+(gw('sword')>1?.05:0):0,guard:gw('crown')>0};
+   if(gw('sword')>1)edge.foe+=.05;
+   let start=stage.start;const guards=Math.floor(gv('crown')),more={n:n=>Math.min(CAP,Math.round(n*(1+.04*gw('potion')))),sh:i=>i<guards?gw('crown')>1?2:1:0};
+   // Stronger grumps, but only as far as there still is a way up: for this
+   // climber, and for one as well equipped as such a floor expects. Whoever
+   // has more than that has room for mistakes. A twist that would shut the way
+   // is left out.
+   const wants=P.third==='star',way=(t,n=start)=>solve(t,n,0,0,more.sh(0),false,edge,more).length&&(!wants||solve(t,n,0,0,more.sh(0),true,edge,more).length),fairly=t=>{const n=Math.round(stage.start*(1+Math.min(.9,rise*.28))),e={foe:Math.min(.25,rise*.08),boss:Math.min(.12,rise*.04),guard:false};return solve(t,n,0,0,0,false,e).length&&(!wants||solve(t,n,0,0,0,true,e).length)};
+   if(G.potion){const n=Math.max(start+1,Math.round(start*(1+gv('potion'))));start=[n,n+1,n+2,n+3].find(q=>way(stage.towers,q))||start}
+   const harder=(r,g)=>stage.towers.map(t=>({...t,rooms:t.rooms.map(q=>FOE(q)?{...q,v:Math.max(1,Math.round(q.v*(1+r))),...(g&&q.t==='foe'&&!q.grow?{grow:Math.max(1,Math.round(q.v*.07))}:{})}:q)}));
+   let floors=stage.towers;
+   if(rise||tw==='grow')search:for(const g of tw==='grow'?[1,0]:[0])for(let r=Math.min(3,rise);r>=0;r-=Math.max(.02,rise/12)){const t=harder(r,g);if(fairly(t)&&way(t)){floors=t;stage.rose=r;stage.grew=g;break search}}
+   const HEART=(tw==='care'?1:HEARTS+Math.floor(skill[0]/2))+Math.floor(gv('heart'));
+   const m={level,plan:P,stage,towers:floors.map(t=>({...t,rooms:t.rooms.map(r=>({...r,done:false}))})),at:0,n:start,sh:more.sh(0),full:HEART,hearts:HEART,free:skill[1]+Math.floor(gv('mirror'))+(opt.far?Math.max(0,3-Math.ceil(opt.far/20)):0),strict:!!opt.far,hints:1+skill[2]+Math.floor(gv('lamp'))+(tw==='care'?1:0),twist:tw,gear:G,lives:gw('heart'),offer:null,edge,undos:0,lost:0,star:false,past:[],saved:0,won:0,events:[],done:null,stuck:false,met:new Set()};
    const tower=()=>m.towers[m.at],mask=()=>tower().rooms.reduce((a,r,i)=>r.done?a|1<<i:a,0);
    m.tower=tower;m.about=()=>about(tower().rooms,mask());m.worth=r=>worth(r,m.about());m.open=r=>open(r,mask());
    const through=()=>tower().rooms.every(r=>r.done||SPARE(r));
-   const check=()=>{m.stuck=!m.done&&!solve(m.towers,m.n,m.at,mask(),m.sh).length};
-   m.can=i=>{const r=tower()?.rooms[i];return r&&!r.done&&open(r,mask())?meet(m.n,m.sh,r,m.about()):null};
+   // High on the endless road steps back are counted, and with none left a shut way is the end.
+   const check=()=>{m.stuck=!m.done&&!solve(m.towers,m.n,m.at,mask(),m.sh,false,edge,more).length;if(m.stuck&&m.strict&&m.free<1){if(m.lives>0){m.lives--;m.free+=2;m.events.push({k:'again'})}else m.done={won:false,shut:true}}};
+   m.can=i=>{const r=tower()?.rooms[i];return r&&!r.done&&open(r,mask())?meet(m.n,m.sh,r,m.about(),edge):null};
    m.enter=i=>{
-     const r=tower()?.rooms[i];if(m.done||!r||r.done||!open(r,mask()))return null;
-     const q=m.about(),z=meet(m.n,m.sh,r,q),v=FOE(r)?worth(r,q):r.v;
+     const r=tower()?.rooms[i];if(m.done||m.offer||!r||r.done||!open(r,mask()))return null;
+     const q=m.about(),z=meet(m.n,m.sh,r,q,edge),v=FOE(r)?worth(r,q):r.v;
      if(z===undefined){m.events.push({k:'locked',i});return 'locked'}
-     if(z===null){m.hearts--;m.lost++;m.events.push({k:'bump',i,v,n:m.n});if(FOE(r))m.met.add(r.k);if(!m.hearts)m.done={won:false};return 'bump'}
+     if(z===null){m.hearts--;m.lost++;m.events.push({k:'bump',i,v,n:m.n});if(FOE(r))m.met.add(r.k);if(gw('lamp')&&!m.lit){m.lit=1;m.hints++}if(!m.hearts){if(m.lives>0){m.lives--;m.hearts=Math.min(m.full,2);m.events.push({k:'again'})}else m.done={won:false}}return 'bump'}
      m.past.push({at:m.at,i,n:m.n,sh:m.sh,saved:m.saved,star:m.star});
-     const was=m.n,block=FOE(r)&&m.n<=v;m.n=z[0];m.sh=z[1];r.done=true;r.was=v;m.won++;if(FOE(r)){m.met.add(r.k)}else if(r.t==='shield')m.met.add('shield');else if(r.t==='star'){m.star=true;m.met.add('chest1')}
+     const was=m.n,block=FOE(r)&&z[1]<m.sh;m.n=z[0];m.sh=z[1];r.done=true;r.was=v;m.won++;if(FOE(r)){m.met.add(r.k)}else if(r.t==='shield')m.met.add('shield');else if(r.t==='star'){m.star=true;m.met.add('chest1')}
      if(r.who>=0)m.saved++;
      m.events.push({k:r.t,i,gain:m.n-was,v,n:m.n,who:r.who,block,op:r.op,zap:r.zap,phase:r.phase,last:r.phase===r.phases-1});
      if(through()&&(!tower().rooms.some(r=>r.t==='star'&&!r.done)||m.skipStar))onward();
      check();return 'ok'
    };
-   const onward=()=>{m.sh=0;m.skipStar=false;if(m.at===m.towers.length-1){m.done={won:true};if(P.boss)m.met.add('crown')}else{m.at++;m.events.push({k:'next',at:m.at})}};
+   const onward=()=>{m.sh=0;m.skipStar=false;if(m.at===m.towers.length-1){m.done={won:true};if(P.boss)m.met.add('crown')}else{m.at++;m.n=more.n(m.n);m.sh=more.sh(m.at);if(gw('lamp')>1)m.hints++;m.events.push({k:'next',at:m.at});if(level>3)m.offer=dice.mix(Object.keys(BOONS).filter(k=>!(BOONS[k][3]&&dice()<.5)&&!(k==='heart'&&m.hearts>=m.full+2))).slice(0,3)}};
+   // More courage must never shut the way (a mirror could turn it into less).
+   const lift=n=>{for(let d=0;d<8;d++){const q=Math.min(CAP,n+d);if(solve(m.towers,q,m.at,mask(),m.sh,false,edge,more).length){m.n=q;return}}};
+   m.choose=i=>{
+     const k=m.offer?.[i];if(!k)return;m.offer=null;m.past.length=0;const from=m.n;let good=true;
+     if(k==='apple')lift(Math.max(m.n+1,Math.round(m.n*1.12)));else if(k==='heart'){m.hearts++;m.full=Math.max(m.full,m.hearts)}else if(k==='mirror')m.free++;else if(k==='lamp')m.hints++;else if(k==='shield')m.sh=Math.min(3,m.sh+1);
+     else if(k==='sword'){edge.foe+=.06;edge.boss+=.03}else if(k==='dice'){good=dice()<.5;if(good)lift(m.n*2)}
+     check();m.events.push({k:'boon',boon:k,good,from,n:m.n})
+   };
    // Only a star room (or thorns) is left: walk on without it.
    m.idle=()=>!m.done&&through();
    m.onward=()=>{if(m.idle()){onward();check();return true}return false};
-   m.undo=()=>{const p=m.past.pop();if(!p||m.done)return false;m.at=p.at;m.n=p.n;m.sh=p.sh;m.saved=p.saved;m.star=p.star;m.towers[p.at].rooms[p.i].done=false;m.won--;if(m.free>0)m.free--;else m.undos++;m.stuck=false;check();m.events.push({k:'undo',at:p.at,i:p.i});return true};
+   m.undo=()=>{const p=m.past.pop();if(!p||m.done)return false;m.at=p.at;m.n=p.n;m.sh=p.sh;m.saved=p.saved;m.star=p.star;m.towers[p.at].rooms[p.i].done=false;m.won--;if(m.free>0)m.free--;else m.undos++;if(gw('mirror')&&m.hearts<m.full)m.hearts=Math.min(m.full,m.hearts+gw('mirror'));m.stuck=false;check();m.events.push({k:'undo',at:p.at,i:p.i});return true};
    // A next step that still leads to the top; the one that leaves the most.
    m.best=()=>{
      let top=-1,pick=-1;const now=mask();
-     tower().rooms.forEach((r,i)=>{if(r.done||!open(r,now)||SPARE(r)&&!(r.t==='star'&&P.third==='star'&&!m.star))return;const z=meet(m.n,m.sh,r,about(tower().rooms,now));if(!z)return;
-       const nm=now|1<<i,all=(nm&tower().rooms.reduce((a,q,j)=>SPARE(q)&&!(q.t==='star'&&P.third==='star')?a:a|1<<j,0)),e=solve(m.towers,z[0],m.at,nm,z[1],P.third==='star'&&!m.star);const v=e.length?Math.max(...e):-1;if(v>top){top=v;pick=i}});
+     tower().rooms.forEach((r,i)=>{if(r.done||!open(r,now)||SPARE(r)&&!(r.t==='star'&&P.third==='star'&&!m.star))return;const z=meet(m.n,m.sh,r,about(tower().rooms,now),edge);if(!z)return;
+       const nm=now|1<<i,all=(nm&tower().rooms.reduce((a,q,j)=>SPARE(q)&&!(q.t==='star'&&P.third==='star')?a:a|1<<j,0)),e=solve(m.towers,z[0],m.at,nm,z[1],P.third==='star'&&!m.star,edge,more);const v=e.length?Math.max(...e):-1;if(v>top){top=v;pick=i}});
      if(pick<0&&P.third==='star'&&!m.star){const was=P.third;P.third='';const r=m.best();P.third=was;return r}
      return pick
    };
    m.hint=()=>{if(m.hints<1||m.done)return -1;const i=m.best();if(i>=0)m.hints--;return i};
+   m.part=()=>{let a=0,b=0;m.towers.forEach(t=>t.rooms.forEach(r=>{b++;a+=r.done}));return a/b};
    m.marks=()=>[1,+!m.lost,P.third==='star'?+m.star:+!m.undos];
    check();return m
  }
@@ -155,7 +184,7 @@ globalThis.PlayTower=(()=>{
  const RW=196,RH=119;
  const short=n=>n>=1e6?Math.floor(n/1e4)+'만':String(n);
  function create(host){
-   const {pen,level,skill,first}=host,{toy,light,lit,text,round}=pen,m=model(level,HavenPlay.dice(level*131+11),skill),P=m.plan,LK=PlayHall.LOOK.tower[P.land],fx=host.sparks(280),D=HavenPlay.dice(level+5);
+   const {pen,level,skill,first}=host,{toy,light,lit,text,round}=pen,m=model(level,HavenPlay.dice(host.seed??level*131+11),skill,host.opt),P=m.plan,LK=PlayHall.LOOK.tower[P.land],fx=host.sparks(280),D=HavenPlay.dice(level+5);
    let t=0,shown=m.n,drag=null,act=null,home=[{room:'room50',who:-1,t:1}],cam=0,m0=0,z=1,ox=0,ground=0,W=400,H=700,cols=1,msg=null,big=0,over=null,hintAt=-1,hintT=0,tip='',tipT=0,wob=[],back=null,backKey='',lift=0,quake=0;
    const view=m.towers.map(q=>q.rooms.map((_,i)=>({x:0,y:i*RH,vy:0,gone:false,hid:q.rooms[i].pre!=null,set:false}))),room=(at,i)=>P.land===2?'room2'+(1+i%2):'room'+P.land+i%2;
    // The number plates: a glossy pill whose colour says what the number does.
@@ -166,7 +195,7 @@ globalThis.PlayTower=(()=>{
      round(c,x-w/2+h*.24,y-h*.38,w-h*.48,h*.26,h*.13);c.fillStyle='#ffffff5c';c.fill();text(c,s,x,y+size*.03,size,'#fff',e,.17)
    }
    const shout=(txt,color='#ff7a2e',line='#fff')=>msg={txt,t:0,color,line},teach=(s,sec=5)=>{tip=s;tipT=sec};
-   const news=Object.keys(NEW).find(k=>NEW[k][0]===level);if(first&&level===1)teach('나보다 작은 숫자로!',9);else if(news)teach(NEW[news][1],7);
+   const news=host.opt?.rise&&host.seed?null:Object.keys(NEW).find(k=>NEW[k][0]===level);if(first&&level===1)teach('나보다 작은 숫자로!',9);else if(news)teach(NEW[news][1],7);
    const PX=i=>i*(RW*(cols+1)+76)+RW*(cols/2+.5)+26,HX=()=>m0*(RW*(cols+1)+76)-26*0;
    function layout(w,h){
      W=w;H=h;const flat=w>h*1.05;if(cols!==(flat?2:1)){cols=flat?2:1;view.forEach((q,at)=>q.forEach(v=>v.set=false))}
@@ -183,11 +212,14 @@ globalThis.PlayTower=(()=>{
    }
    const X=x=>ox+(x-cam)*z,Y=y=>ground-y*z,wx=x=>(x-ox)/z+cam,wy=y=>(ground-y)/z;
    function roomAt(x,y){
-     if(act||m.done)return -1;const at=m.at,a=wx(x)-PX(at),b=wy(y);let hit=-1;
+     if(m.done)return -1;const at=m.at,a=wx(x)-PX(at),b=wy(y);let hit=-1;
      m.tower().rooms.forEach((r,i)=>{const v=view[at][i];if(r.done||v.gone||!m.open(r))return;const w=r.t==='boss'?cols:1,h=r.t==='boss'?2:1;if(Math.abs(a-v.x)<RW*w/2+4&&b>v.y-4&&b<v.y+RH*h+4)hit=i});return hit
    }
    const pop=(x,y,n,o={})=>fx.burst(x,y,n,{color:['#ffe14a','#fff','#ff9cc0','#9ad0ff'],speed:230,up:80,r:8,...o});
+   // A tap made while Dream is still busy waits its turn.
+   let want=null;
    function go(i){
+     if(act&&!m.done&&i>=0){want={at:m.at,i};return}
      if(act||m.done||i<0)return;const r=m.tower().rooms[i],at=m.at,v=view[at][i],before=m.n,res=m.enter(i);hintAt=-1;tipT=Math.min(tipT,.3);if(!res)return;
      const ev=m.events.splice(0);
      if(res==='locked'){host.sound('invalid');wob.push({at,i,t:.4});fx.say(PX(at)+v.x,-v.y-60,'열쇠가 필요해요',22,'#ffe58a','#7a4318');return}
@@ -196,7 +228,7 @@ globalThis.PlayTower=(()=>{
    const spotOf=a=>{const v=view[a.at][a.i];return [PX(a.at)+v.x+(a.r.t==='boss'?24:26),-(v.y+(a.r.t==='boss'?78:46))]};
    function impact(a){
      const [x,y]=spotOf(a),e=a.ev[0],r=a.r;
-     if(a.res==='bump'){host.sound('invalid');host.sound('boing');host.shake(15);host.hold(.09);pop(x-26,y,14,{color:['#fff','#ffb0b0']});fx.ring(x-20,y,80,'#ff8f8f');fx.say(x-10,y-60,'으악!',32,'#fff','#c03050');if(m.hearts)teach('숫자가 더 커야 해요!',3);return}
+     if(a.res==='bump'){host.sound('invalid');host.sound('boing');host.shake(15);host.hold(.09);pop(x-26,y,14,{color:['#fff','#ffb0b0']});fx.ring(x-20,y,80,'#ff8f8f');fx.say(x-10,y-60,'으악!',32,'#fff','#c03050');if(a.ev.some(e=>e.k==='again')){host.sound('power');host.flash(.5);shout('용의 심장!','#e0406a');pop(HX(),-60,40,{kind:'heart',color:'#ff7fa0',r:12})}else if(m.hearts)teach('숫자가 더 커야 해요!',3);return}
      big=.5;
      if(FOE(r)){
        const boss=r.t==='boss';host.sound(boss?'mallet':'beat');host.sound('pop',Math.min(8,m.won));host.shake(boss?20:10);host.hold(boss?.16:.07);
@@ -224,24 +256,28 @@ globalThis.PlayTower=(()=>{
      if(m.done?.won){shout('용기 '+short(m.n)+'!','#ff9a1e');host.sound('win');for(let k=0;k<5;k++)setTimeout(()=>fx.burst(HX()+(Math.random()-.5)*300,-260-Math.random()*240,30,{kind:'paper',color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff','#c9a6ff'],r:9,speed:280,up:60}),k*230)}
      else if(m.stuck)teach('순서를 바꿔 볼까요?',4);else if(m.idle())teach('별 방에 들를까요?',5)
    }
+   const cheerFor=()=>{for(const e of m.events.splice(0)){if(e.k!=='boon')continue;shown=e.from;big=.5;host.sound(e.good?'power':'invalid');if(!e.good){shout('꽝!','#8a5ad8');continue}host.sound('twinkle');host.flash(.3);pop(HX(),-70,30,{kind:'star',r:10});if(e.n>e.from)fx.say(HX(),-150,'+'+short(e.n-e.from),42,'#ffe14a','#c04a20')}};
    function tick(dt,_,w,h){
+     if(m.offer&&!act&&!host.busy)host.pick(m.offer.map(k=>({name:BOONS[k][0],line:BOONS[k][1],pic:BOONS[k][2],rare:!!BOONS[k][3]})),i=>{m.choose(i);cheerFor()},'선물 하나 골라요');
      t+=dt;layout(w,h);fx.tick(dt);tipT=Math.max(0,tipT-dt);big=Math.max(0,big-dt);hintT=Math.max(0,hintT-dt);quake=Math.max(0,quake-dt);if(msg&&(msg.t+=dt)>1.7)msg=null;for(const q of wob)q.t-=dt;wob=wob.filter(q=>q.t>0);
      const aim=act&&act.step!=='back'&&act.step!=='slide'?act.before:m.n;shown+=(aim-shown)*Math.min(1,dt*8);if(Math.abs(aim-shown)<.6)shown=aim;lift+=(0-lift)*Math.min(1,dt*9);
      for(const f of home)if(f.t<1)f.t=Math.min(1,f.t+dt*2.7);
      m.towers.forEach((q,at)=>{const {out}=slots(at);q.rooms.forEach((r,i)=>{const v=view[at][i],s=out[i];if(!s||v.gone)return;if(!v.set){v.set=true;v.x=s.x;v.y=s.y+(v.drop?620:0);v.vy=0;return}
        v.x+=(s.x-v.x)*Math.min(1,dt*10);if(v.y>s.y+.5){v.vy+=1900*dt;v.y-=v.vy*dt;if(v.y<=s.y){v.y=s.y;if(v.vy>180){host.shake(Math.min(7,v.vy/90));v.sq=1;for(let k=0;k<6;k++)fx.add({x:PX(at)+v.x+(Math.random()-.5)*RW,y:-v.y,vx:(Math.random()-.5)*130,vy:-30-Math.random()*40,life:.5,r:8,color:'#fff'})}v.vy=0}}else{v.y+=(s.y-v.y)*Math.min(1,dt*10);v.vy=0}v.sq=Math.max(0,(v.sq||0)-dt*4)})});
      if(act){
-       const a=act;a.t+=dt;
+       // Dream walks light; only the blows keep their weight.
+       const a=act;a.t+=dt*(a.step==='hit'?a.r.t==='boss'?1.15:1.5:1.75);
        if(a.step==='go'&&a.t>=.40){a.step='hit';a.t=0;if(!a.foe)impact(a)}
        else if(a.step==='hit'&&a.foe&&!a.blow&&a.t>=(a.res==='bump'?.16:.24)){a.blow=true;impact(a)}
        else if(a.step==='hit'&&a.t>=(a.foe?(a.r.t==='boss'?.86:.62):.42)){a.step='back';a.t=0;if(a.res==='ok')settle(a)}
        else if(a.step==='back'&&a.t>=.40){if(a.next!=null){a.step='slide';a.t=0}else act=null}
        else if(a.step==='slide'&&a.t>=.35){m0=a.next;act=null;hintAt=-1}
      }
+     if(!act&&want){const q=want;want=null;if(q.at===m.at&&!m.done&&!m.offer&&m.tower().rooms[q.i]&&!m.tower().rooms[q.i].done)go(q.i)}
      cam+=(HX()-cam)*Math.min(1,dt*4.4);if(Math.abs(HX()-cam)<.3)cam=HX();
-     if(m.done&&!act&&!over)over=m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장도 웃었어요!':'꼭대기 도착!',wait:1800}:{won:false,met:[...m.met],title:'다시 올라 봐요',line:'작은 숫자부터 차근차근',pic:'dream-dizzy',wait:700}
+     if(m.done&&!act&&!over)over=m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장도 웃었어요!':'꼭대기 도착!',wait:1800}:{won:false,met:[...m.met],title:m.done.shut?'길이 막혔어요':'다시 올라 봐요',part:m.part(),line:m.done.shut?'되돌리기가 모자랐어요':'작은 숫자부터 차근차근',pic:'dream-dizzy',wait:700}
    }
-   function down(x,y){if(act||m.done)return;const hx=X(HX());drag={x,y,grab:Math.abs(x-hx)<RW*z*.55&&y<Y(-24)&&y>Y(RH+50),over:roomAt(x,y),x0:x,y0:y}}
+   function down(x,y){if(m.done)return;const hx=X(HX());drag={x,y,grab:Math.abs(x-hx)<RW*z*.55&&y<Y(-24)&&y>Y(RH+50),over:roomAt(x,y),x0:x,y0:y}}
    function move(x,y){if(drag){drag.x=x;drag.y=y;if(Math.hypot(x-drag.x0,y-drag.y0)>9)drag.moved=true;drag.over=roomAt(x,y)}}
    function up(x,y){if(!drag)return;const i=roomAt(x,y),ok=drag.grab||!drag.moved;drag=null;if(ok&&i>=0)go(i)}
    function press(a){
@@ -281,7 +317,7 @@ globalThis.PlayTower=(()=>{
      }else if(r.t==='foe'){
        const s=r.big?122:100;pen.shade(c,cx,base,26,7,.24);
        if(here&&act.blow&&r.who>=0&&act.t>.42)toy(c,PALS[r.who]+'-cheer',t*11,cx,base,92);else person(c,r,v,cx,base,s*(k=>k[0]==='g'?.92:1)(r.k));
-       if(!(here&&act.blow)){const val=live?m.worth(r):r.v;tag(c,cx,y-RH+21,short(val),'foe',26);if(r.grow){const b=Math.abs(Math.sin(t*4))*4;c.fillStyle='#fff';c.strokeStyle='#e0406a';c.lineWidth=3;c.lineJoin='round';c.beginPath();const ax=cx+44,ay=y-RH+30-b;c.moveTo(ax,ay-13);c.lineTo(ax+10,ay-1);c.lineTo(ax+4,ay-1);c.lineTo(ax+4,ay+8);c.lineTo(ax-4,ay+8);c.lineTo(ax-4,ay-1);c.lineTo(ax-10,ay-1);c.closePath();c.stroke();c.fillStyle='#ff6a8a';c.fill()}}
+       if(!(here&&act.blow)){const val=live?m.worth(r):r.v;if(m.twist==='veil'){const ok=live&&m.can(i);toy(c,'mystery',0,cx,base-s*.60,40);tag(c,cx,y-RH+21,'?',live?ok?'add':'foe':'sub',26)}else tag(c,cx,y-RH+21,short(val),'foe',26);if(r.grow){const b=Math.abs(Math.sin(t*4))*4;c.fillStyle='#fff';c.strokeStyle='#e0406a';c.lineWidth=3;c.lineJoin='round';c.beginPath();const ax=cx+44,ay=y-RH+30-b;c.moveTo(ax,ay-13);c.lineTo(ax+10,ay-1);c.lineTo(ax+4,ay-1);c.lineTo(ax+4,ay+8);c.lineTo(ax-4,ay+8);c.lineTo(ax-4,ay-1);c.lineTo(ax-10,ay-1);c.closePath();c.stroke();c.fillStyle='#ff6a8a';c.fill()}}
      }else if(!joy){
        const bob=Math.sin(t*3+i)*3,by=base-4+bob,put=(n,s=78,o)=>{pen.shade(c,cx,base,20,6,.2);toy(c,n,0,cx,by,s,o)};
        if(r.t==='add'){if(r.lock&&r.who>=0){toy(c,PALS[r.who]+'-idle',t*6,cx,base,84);toy(c,'cage',0,cx,base+3,112)}else put('potion'+(r.pic||0),88);tag(c,cx,y-RH+21,'+'+short(r.v),'add',25)}
@@ -346,8 +382,8 @@ globalThis.PlayTower=(()=>{
    return {model:m,tick,draw,down,move,up,press,where,cancel(){drag=null},get busy(){return !!act},get over(){return over},
      hud:()=>'<span class="plHearts">'+Array.from({length:m.full},(_,i)=>'<i class="'+(i<m.hearts?'on':'')+'">'+pen.chip('heart',1.2)+'</i>').join('')+'</span><span class="plFloor">'+m.towers.map((q,i)=>'<u class="'+(i<m.at||m.done?.won?'on':i===m.at?'now':'')+(q.top?' top':'')+'"></u>').join('')+'</span>'+
        (P.third==='star'?'<span class="plHearts"><i class="'+(m.star?'on':'')+'">'+pen.chip('star',1.25)+'</i></span>':'')+
-       '<button data-play="undo" class="plUndo'+(m.stuck?' ping':'')+'"'+(m.past.length&&!m.done?'':' disabled')+' aria-label="되돌리기">'+pen.chip('mirror',1.6)+(m.free>0?'<b>'+m.free+'</b>':'')+'</button><button data-play="hint" class="plUndo"'+(m.hints>0&&!m.done?'':' disabled')+' aria-label="도움말">'+pen.chip('potion1',1.5)+'<b>'+m.hints+'</b></button>'+
+       '<button data-play="undo" class="plUndo'+(m.stuck?' ping':'')+'"'+(m.past.length&&!m.done&&!(m.strict&&m.free<1)?'':' disabled')+' aria-label="되돌리기">'+pen.chip('mirror',1.6)+(m.free>0?'<b>'+m.free+'</b>':'')+'</button><button data-play="hint" class="plUndo"'+(m.hints>0&&!m.done?'':' disabled')+' aria-label="도움말">'+pen.chip('potion1',1.5)+'<b>'+m.hints+'</b></button>'+
        (m.idle()?'<button data-play="onward" class="plUndo ping" aria-label="다음 탑으로"><b>다음 ›</b></button>':'')}
  }
- return Object.freeze({HEARTS,NEW,PALS,meet,worth,outcomes,solve,luck,plan,goals,sheets,build,model,create})
+ return Object.freeze({HEARTS,NEW,BOONS,PALS,meet,worth,outcomes,solve,luck,plan,goals,sheets,build,model,create})
 })();

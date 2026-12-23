@@ -434,6 +434,10 @@
       case 'buddy': clip('buddy', 0, .78); break;
       case 'roll': clip('roll', 0, .8); break;
       case 'ignite': clip('ignite', 0, .8); break;
+      case 'fever':
+        clip('ignite', 0, .85); clip('beat3', 0, .9); clip('beat2', .16, .8); clip('beat3', .32, .95);
+        [67,71,74,79,83,86,91].forEach((p, i) => tone(p, .06 + i * .05, .3));
+        break;
       case 'tap': clip('tap', 0, .7); break;
       case 'swap': clip('swap', 0, .6); break;
       case 'invalid': clip('invalid', 0, .6); break;

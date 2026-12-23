@@ -215,6 +215,10 @@
     const extra=reach.filter(i=>!covered.has(i));
     return {kind,cells:[...covered,...extra],extra,focus,title};
   }
+  // One stroke of the drum in a fever: a cell and its four neighbours.
+  function beat(board,i,colors=5,rockets,targets){
+    return valid(i)?settle(board,palette(colors),[],false,{kind:'drum',cells:beatCells(i)},rockets,targets):null;
+  }
   // All three beats land before gravity, preserving targets and firing each power once.
   function drum(board,marks,colors=5,rockets,targets){
     const beat=scoreBeat(marks);
@@ -508,5 +512,5 @@
     return settle(painted,palette(colors),[i],false,null,rockets,targets)
   }
 
-  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,brush,brushCells,drum,finale,beatCells,scoreBeat,previewBeat,preview,recommend});
+  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,brush,brushCells,beat,drum,finale,beatCells,scoreBeat,previewBeat,preview,recommend});
 })();

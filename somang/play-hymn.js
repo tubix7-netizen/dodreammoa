@@ -146,10 +146,10 @@ globalThis.PlayHymn=(()=>{
 
  // ---------------------------------------------------------------- the rules
  // Time is told from outside (the music leads). hit(side,t): side d or k.
- function model(lv,skill=[0,0,0,0]){
+ function model(lv){
    const c=chart(lv),F=c.flavor,T=tasks(lv);
-   const wide=1+.05*skill[0],good=F.win[0]*wide,fair=F.win[1]*wide,warm=1+.06*skill[1];
-   const m={chart:c,tasks:T,t:0,next:0,heart:0,clear:F.clear,score:0,combo:0,best:0,good:0,ok:0,miss:0,beats:0,shields:skill[2],fever:0,fevers:0,done:null,events:[],good_:good,fair_:fair,met:new Set(guests(lv).slice(0,2).map(n=>n+'-cheer'))};
+   const [good,fair]=F.win;
+   const m={chart:c,tasks:T,t:0,next:0,heart:0,clear:F.clear,score:0,combo:0,best:0,good:0,ok:0,miss:0,beats:0,fever:0,fevers:0,done:null,events:[],good_:good,fair_:fair,met:new Set(guests(lv).slice(0,2).map(n=>n+'-cheer'))};
    const notes=m.notes=c.notes.map((n,i)=>({...n,i,st:0,n:0}));          // st: 0 coming, 1 hit, 2 missed
    const share=100/(c.total*.8);
    let head=0,pair=null;
@@ -157,14 +157,14 @@ globalThis.PlayHymn=(()=>{
    const worth=()=>(1+Math.min(10,Math.floor(m.combo/10))*.1)*(m.fever>0?1.5:1);
    function land(n,mark,side,off){
      n.st=1;n.at=m.t;const full=mark==='good';m[mark]++;m.combo++;m.best=Math.max(m.best,m.combo);
-     m.heart=Math.min(100,m.heart+share*warm*(full?1:.5)*(m.fever>0?1.15:1));
+     m.heart=Math.min(100,m.heart+share*(full?1:.5)*(m.fever>0?1.15:1));
      m.score+=Math.round((full?100:50)*(n.big?2:1)*worth());
-     if(m.combo%F.hot===0){m.fever=7*(1+.1*skill[3]);m.fevers++;say('fever')}
+     if(m.combo%F.hot===0){m.fever=7;m.fevers++;say('fever')}
      say('hit',n,{mark,side,off});if(n.big)pair={side,t:m.t,n}
    }
    function lose(n,early){
      n.st=2;m.miss++;
-     if(m.shields>0){m.shields--;say('guard',n)}else{if(m.combo>=10)say('break',n,{was:m.combo});m.combo=0;m.fever=0}
+     if(m.combo>=10)say('break',n,{was:m.combo});m.combo=0;m.fever=0;
      m.heart=Math.max(0,m.heart-share*F.loss);say('miss',n,{early})
    }
    m.to=t=>{
@@ -213,8 +213,8 @@ globalThis.PlayHymn=(()=>{
    return m
  }
  // A drummer for the tests: how far its strokes stray, how often it slips, how fast its hands are.
- function pilot(lv,seed,{stray=.03,slip=.03,fast=9,skill}={}){
-   const m=model(lv,skill),D=P.dice(seed*31+lv),g=()=>(D()+D()+D()-1.5)*1.15,acts=[];let last=-9;
+ function pilot(lv,seed,{stray=.03,slip=.03,fast=9}={}){
+   const m=model(lv),D=P.dice(seed*31+lv),g=()=>(D()+D()+D()-1.5)*1.15,acts=[];let last=-9;
    for(const n of m.notes){
      if(n.end){for(let t=n.t+.02;t<n.end;t+=1/Math.min(fast,m.chart.flavor.bell*1.25))acts.push([t,'d'])}
      else if(D()>slip){let t=n.t+g()*stray;if(t-last<1/fast)t=last+1/fast;last=t;acts.push([t,D()<slip*.5?(n.k==='d'?'k':'d'):n.k]);if(n.big&&D()<.6)acts.push([t+.02,n.k])}
@@ -238,9 +238,10 @@ globalThis.PlayHymn=(()=>{
  const pathOf=lv=>'hymn/'+idOf(lv);
 
  function create(host){
-   const {pen,level:lv,land:L}=host,c0=chart(lv),m=model(lv,host.skill),F=c0.flavor,look=LOOKS[L],snow=CAROL.has(track(lv).tune),king=host.boss?host.king:'';
+   const {pen,level:lv,land:L}=host,c0=chart(lv),m=model(lv),F=c0.flavor,look=LOOKS[L],snow=CAROL.has(track(lv).tune),king=host.boss?host.king:'';
    const S=globalThis.Sounds?.track,fx=host.sparks(170),folk=guests(lv);
    let t=0,mark=0,clock=0,seen=0,started=false,ready=0,silent=false,rest=0,over=null,W=0,H=0,G=null,parts={},lag=readLag(),errs=[];
+   const TOP=host.top||0;let passed=!TOP;                      // the best score so far
    let hand=[0,0],arm=0,armT=9,drumT=[9,9,9,9],ring=9,ringK='',word=null,flying=[],thump=0,pop=9,flame=0,bolt=0,cards=1,joy=0,lost=0,tapCount=0,shown=0,note=null;
    const calm=host.calm();tasting++;
    // The music is fetched while Dream runs across the screen. No sound at all? Then the drums play alone.
@@ -349,7 +350,6 @@ globalThis.PlayHymn=(()=>{
        else if(e.k==='ring'){host.sound('dongdong');host.shake(8);host.flash(.35);if(!calm)fx.burst(x+G.big,y,26,{kind:'star',color:['#ffd84a','#fff','#ff9ed2','#8fe0ff'],r:11,speed:420});word={s:'댕!',c:'#ffe45e',e:'#a8600e',t:0};joy=1}
        else if(e.k==='fever'){flame=1;host.sound('ignite');host.flash(.4);note={s:'신바람!',t:0,hot:1};if(!calm)fx.burst(W/2,G.floor-60,26,{kind:'star',color:['#ff6a2e','#ffc52e','#fff3b4'],r:10,speed:380,up:80})}
        else if(e.k==='miss'){word={s:'앗!',c:'#cfd3ff',e:'#4a4a86',t:0};lost=1}
-       else if(e.k==='guard')fx.say(G.x0,G.ly-G.lane*.4,'휴~',20,'#c9ffb0','#2c7a3a');
        else if(e.k==='bellout')word={s:'앗!',c:'#cfd3ff',e:'#4a4a86',t:0}
      }
      m.events.length=0
@@ -366,6 +366,7 @@ globalThis.PlayHymn=(()=>{
        t+=dt;const a=S.time(),d=a-t;if(Math.abs(d)>.07)t=Math.max(t-.05,a);else t+=d*.12
      }else t+=dt;
      if(!rest)m.to(t-lag-.0);events();
+     if(!passed&&m.score>TOP){passed=true;note={s:'새 기록!',t:0,hot:1};host.sound('bonus');host.flash(.35);if(!calm)fx.burst(W/2,G.floor-60,30,{kind:'star',color:['#ffe14a','#ff9cc4','#fff'],r:10,speed:340,up:120})}
      fx.tick(dt);for(let i=0;i<4;i++)drumT[i]+=dt;armT+=dt;ring+=dt;pop+=dt;thump=Math.max(0,thump-dt*7);if(word&&(word.t+=dt)>.42)word=null;if(note&&(note.t+=dt)>1.25)note=null;
      flame+=((m.fever>0?1:0)-flame)*Math.min(1,dt*5);bolt=Math.max(0,bolt-dt*2.6);joy=Math.max(0,joy-dt*1.6);lost=Math.max(0,lost-dt*2.2);shown+=(m.heart-shown)*Math.min(1,dt*7);
      for(const f of flying)f.t+=dt*2.3;flying=flying.filter(f=>f.t<1);
@@ -373,7 +374,7 @@ globalThis.PlayHymn=(()=>{
      if(m.done&&!over){
        const won=m.done.won,all=won&&!m.miss;try{localStorage.setItem(KEY,lag.toFixed(4))}catch{}
        if(won){host.flash(.5);for(let i=0;i<3;i++)fx.burst(W*(.2+.3*i),G.floor-70,16,{kind:'paper',color:['#ff7fae','#ffd84a','#7ad07a','#7ab8ff','#c08cff'],r:9,speed:330,up:160,life:1.6});host.sound('cheer',5)}
-       over={won,marks:m.marks(),met:[...m.met],coins:0,wait:won?1600:900,title:all?'하나도 안 놓쳤어요!':won?['참 잘했어요!','신나게 쳤어요!','손이 불났어요!','북이 타올라요!','천둥을 이겼어요!'][L]:'조금만 더!',pic:'dream-dizzy'}
+       over={won,score:m.score,marks:m.marks(),met:[...m.met],coins:0,wait:won?1600:900,title:all?'하나도 안 놓쳤어요!':won?['참 잘했어요!','신나게 쳤어요!','손이 불났어요!','북이 타올라요!','천둥을 이겼어요!'][L]:'조금만 더!',pic:'dream-dizzy'}
      }
    }
    const side=(x,y)=>{const d=Math.hypot(x-G.cx,(y-G.cy)/.94);return d<G.r*.735?'d':'k'};
@@ -502,7 +503,7 @@ globalThis.PlayHymn=(()=>{
      down(x,y,w,h,id,stamp){if(G)strike(side(x,y),x>G.cx?1:0,stamp??performance.now())},
      key(k,again,stamp){const q={f:['d',0],j:['d',1],d:['k',0],k:['k',1],' ':['d',1],arrowleft:['d',0],arrowright:['d',1],arrowup:['k',0],arrowdown:['k',1]}[k];if(!q)return false;if(!again&&G)strike(q[0],q[1],stamp??performance.now());return true},
      stop(){S?.stop(.15)},pause(){if(!silent)S.stop(0)},
-     hud(){return '<span>'+pen.chip('star',1.5)+'<b>'+m.score.toLocaleString('ko')+'</b></span>'+(m.shields?'<span>'+pen.chip('shield',1.5)+'<b>'+m.shields+'</b></span>':'')},
+     hud(){return '<span class="plClock plBest'+(passed&&TOP?' new':'')+'"><i style="width:'+(TOP?Math.min(100,Math.round(100*m.score/TOP)):100)+'%"></i><b>'+m.score.toLocaleString('ko')+'</b></span>'+(TOP?'<span>'+pen.chip('crown',1.5)+'<b>'+Math.max(TOP,m.score).toLocaleString('ko')+'</b></span>':'')},
      get over(){return over}}
  }
  // A taste of the song while its card is open: the refrain, softly.

@@ -80,7 +80,7 @@
      if(n===3){
        if(raw.ice)s.ice=raw.ice.slice(0,5);
        else s.mail=raw.mail.slice(0,3);
-       s.tip='불꽃북이 차면 세 곳을 골라 한꺼번에 터뜨려요!';
+       s.tip='불꽃북이 가득 차면 톡! 피버타임이 시작돼요.';
      }
      if(n===4){
        s.need=20;
@@ -296,112 +296,94 @@
      simple:n<8,first:stage?.post?.n===0,focusGoal:!!stage?.post&&n<8};
  }
  let lesson=kitFor(null,null);
- // Build the beat meter with normal swaps. Player-aimed hits can start
- // chains. Only the one-off star link can recharge tools from an aimed hit.
- let rhythm=2,aiming=false,marks=[],encore=-1,roundFired=0,roundRockets=0,roundBest=0;
+ // 불꽃북: normal swaps fill it. Full, one press starts a fever. For a few
+ // seconds every tap on the board is a stroke of the drum that costs no move,
+ // and three strokes together end it.
+ const FEVER=5,FEVER_TIME=9;
+ let rhythm=2,fever=null,next=null,encore=-1,roundFired=0,roundRockets=0,roundBest=0;
  function updateMeter(){
-   const el=$('burstBtn'),full=lesson.drum&&rhythm===DRUM_MAX;
-   el.style.setProperty('--energy',(rhythm/DRUM_MAX*100)+'%');
-   el.classList.toggle('ready',full);
-   el.setAttribute('aria-pressed',String(aiming));
-   el.querySelector('small').textContent=aiming?'취소':full?'준비 완료!':rhythm+' / '+DRUM_MAX;
-   el.setAttribute('aria-label',aiming?'불꽃북 취소':full?'불꽃북으로 세 곳 터뜨리기':'불꽃북 충전 '+rhythm+' / '+DRUM_MAX);
+   const el=$('burstBtn'),full=lesson.drum&&rhythm===DRUM_MAX&&!fever;
+   el.style.setProperty('--energy',(fever?Math.max(0,fever.time/FEVER_TIME):rhythm/DRUM_MAX)*100+'%');
+   el.classList.toggle('ready',full);el.classList.toggle('onFire',!!fever);
+   el.querySelector('small').textContent=fever?fever.left+'번':full?'톡!':rhythm+' / '+DRUM_MAX;
+   el.setAttribute('aria-label',full?'불꽃북 · 누르면 피버타임':'불꽃북 충전 '+rhythm+' / '+DRUM_MAX);
  }
- function showMarks(focus=-1){
-   const cells=$('cells').children;
-   const spread=new Set(marks.flatMap(Puzzle.beatCells)),over=new Set(Puzzle.beatCells(focus));
-   const map=$('beatMap'),trio=[...marks,focus],beat=aiming&&Puzzle.scoreBeat(trio);
-   const forecast=beat&&Puzzle.previewBeat(board,trio,COLORS,task?.rockets,priority(task,R));
-   const icons=[];
-   for(let i=0;i<cells.length;i++){
-     const n=marks.indexOf(i),el=cells[i];
-     el.classList.toggle('inBeat',spread.has(i));
-     el.classList.toggle('beatPreview',over.has(i));
-     if(n===-1)delete el.dataset.beat;
-     else el.dataset.beat=n+1;
-     if(!aiming||n>=0)continue;
-     const pos='left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%';
-     if(beat&&forecast.hit.has(i)){
-       icons.push('<i class="beatHit '+(beat.extra.includes(i)?'shapeHit':!beat.cells.includes(i)?'powerHit':'')+'" style="'+pos+'"></i>');
-     }else if(!beat&&marks.length===2){
-       const option=Puzzle.scoreBeat([...marks,i]);
-       if(option.kind!=='free')icons.push('<i class="beatOption '+option.kind+'" style="'+pos+'"><b>'+HavenConcert.patterns[option.kind][3]+'</b></i>');
-     }
+ // The strokes still in hand and the time to spend them, over the board.
+ function drawFever(){
+   let map=document.querySelector('.feverBar');
+   if(!fever){map?.remove();$('beatMap').replaceChildren();return}
+   if(!map){
+     map=document.createElement('div');map.className='feverBar';map.innerHTML='<span>'+'<b></b>'.repeat(FEVER)+'</span><i></i>';
+     document.querySelector('.boardWrap').append(map);
+     anim(map,[{transform:'translate(-50%,-50%) scale(.3)'},{transform:'translate(-50%,-50%) scale(1.15)',offset:.6},{transform:'translate(-50%,-50%)'}],320)
    }
-   if(focus>=0&&!marks.includes(focus)){
-     icons.push('<i class="beatFocus" style="left:'+focus%N*100/N+'%;top:'+Math.floor(focus/N)*100/N+'%"><b>'+(marks.length+1)+'</b></i>');
+   map.querySelectorAll('b').forEach((el,i)=>el.classList.toggle('used',i>=fever.left));
+   map.querySelector('i').style.transform='scaleX('+Math.max(0,fever.time/FEVER_TIME)+')';
+   updateMeter()
+ }
+ // What is worth hitting now: visible goals and special pieces, never future drops.
+ const worth=()=>board.map((t,i)=>1+12*!!task?.path?.cells.includes(i)+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
+   7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res)+
+   (pair&&!pair.done&&pair.first!==i&&pair.cells.includes(i)?6:0));
+ // A stroke is felt at once, also while the last one is still bursting.
+ function stroke(i){
+   if(!fever?.on||fever.queue.length>=fever.left)return;
+   fever.queue.push(i);opts.sound('beat',1+(fever.left+fever.queue.length)%3);
+   if(calm.matches)return;
+   const el=document.createElement('u');el.className='stroke';el.style.cssText='left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%';
+   $('beatMap').append(el);once(el,[{transform:'scale(.5)',opacity:1},{transform:'scale(2.3)',opacity:0}],300);
+   anim($('board'),[{transform:'scale(1)'},{transform:'scale(.985)',offset:.3},{transform:'scale(1)'}],130)
+ }
+ async function startFever(){
+   if(busy||pointer||!opts||!lesson.drum||fever||moves<=0)return;
+   if(rhythm<DRUM_MAX){tip('조각을 맞추면 북이 차요. 가득 차면 톡! 피버타임이에요.');return}
+   clearHint();choose(-1);markTool(-1);next=null;busy=true;moveTotal=0;kit.tool='drum';drawKit();
+   const token=run;fever={left:FEVER,time:FEVER_TIME,queue:[],on:false};
+   $('work').classList.add('feverTime');heat(true);drawFever();
+   opts.sound('fever');announce('피버타임!',4,900);flash('#ffb52e',.55);tip('판을 마구 두드려요! 손길은 줄지 않아요.');
+   await wait(260);
+   if(token!==run)return;
+   fever.on=true;let last=performance.now(),res=null;
+   while(fever.left>0&&(fever.time>0||fever.queue.length)&&!(task&&taskWon(task))){
+     const t=performance.now();
+     if(!fever.queue.length){fever.time-=Math.min(.1,(t-last)/1000);last=t;drawFever();await new Promise(ok=>setTimeout(ok,30));if(token!==run)return;continue}
+     const i=fever.queue.shift();fever.left--;drawFever();moveTotal=0;
+     res=Puzzle.beat(board,i,COLORS,task?.rockets,priority(task,R));
+     const depth=await cascade(res,token,i);
+     if(token!==run)return;
+     board=res.board;praise(depth,false);if(task)updateTask(res);
+     last=performance.now()
    }
-   map.innerHTML=icons.join('');
-   if(!aiming)return;
-   if(beat){
-     const tag=opts.guest?.kind===beat.kind?'♥ ':'';
-     tip(tag+beat.title+' · 첫 폭발 '+forecast.hit.size+'칸'+(forecast.rockets.length?' · 폭죽 '+forecast.rockets.length+'발':'')+'! 손을 떼면 발사해요.');
-   }else describeBeat();
+   fever.on=false;fever.left=0;fever.time=0;fever.queue=[];drawFever();
+   if(!(task&&taskWon(task))){res=await lastStrokes(token);if(token!==run)return}
+   fever=null;rhythm=0;drawFever();updateMeter();$('work').classList.remove('feverTime');heat(false);
+   kit.tool='';drawKit();
+   if(task)return endTurn(res);
+   busy=false;hint(false);tip('피버타임 끝! 조각을 맞춰서 북을 또 채워 봐요.')
  }
- function describeBeat(){
-   const request=opts.guest&&encore<0?opts.guest.name+'의 앙코르 · '+HavenConcert.patterns[opts.guest.kind][1]+'! ':'';
-   if(marks.length===2)tip('마지막 칸을 누른 채 움직여 봐요. 손을 떼면 펑!');
-   else tip(request||'일자·대각선·ㄱ자로 세 곳을 찍으면 더 크게 터져요!');
- }
- function toggleBeat(){
-   if(busy||pointer||!opts||!lesson.drum)return;
-   if(rhythm<DRUM_MAX){
-     tip('조각을 맞추면 +1, 연쇄와 특수 조각으로 최대 +3! 8칸이 차면 세 곳을 터뜨려요.');
-     return;
+ // Three strokes at once to finish with, in the shape that hits the most. An
+ // invited neighbour plays along, and the shape is the one they love.
+ async function lastStrokes(token){
+   const guest=opts.guest&&encore<0?opts.guest:null,values=worth(),marks=[];
+   while(marks.length<3)marks.push(HavenConcert.suggest(marks,values,guest?.kind));
+   const beat=Puzzle.scoreBeat(marks),res=Puzzle.drum(board,marks,COLORS,task?.rockets,priority(task,R)),rect=$('board').getBoundingClientRect();
+   if(guest)encore=guest.i;moveTotal=0;
+   if(!calm.matches){
+     const banner=document.createElement('div');
+     banner.className='beatRibbon '+beat.kind;
+     banner.innerHTML=(opts.img?.(guest?guest.face:'drum')||'')+'<span>'+(guest?'♥ ':'')+beat.title+'!</span>';
+     $('work').append(banner);
+     banner.style.top=rect.top+rect.height*(beat.focus<21 ? .81 : .16)+'px';
+     banner.style.left=rect.left+rect.width/2+'px';
+     once(banner,[{opacity:0,transform:'translate(-50%,-50%) scale(.45) rotate(-11deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.18},{opacity:1,transform:'translate(-50%,-54%)',offset:.68},{opacity:0,transform:'translate(-50%,-95%) scale(.9)'}],900);
+     Juice.concert?.({rect,marks:marks.slice(),...beat});
+     Juice.salvo?.({rect,marks:marks.slice(),size:rect.width/N,finale:false})
    }
-   clearHint();choose(-1);marks=[];aiming=!aiming;
-   kit.tool='';markTool(-1);drawKit();if(task)drawTask();
-   showMarks();updateMeter();
-   if(!aiming){if(!task)tip('특수 조각 두 개의 자리를 바꿔 보세요!');hint(false)}
- }
- function beatHint(){
-   // Pick a footprint with visible objectives, never future drops. Keep an
-   // invited neighbour's request if the marks so far still allow that shape.
-   const values=board.map((t,i)=>1+12*!!task?.path?.cells.includes(i)+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
-     7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res)+
-     (pair&&!pair.done&&pair.first!==i&&pair.cells.includes(i)?6:0));
-   const i=HavenConcert.suggest(marks,values,encore<0?opts.guest?.kind:'');
-   showMarks(i);
-   tip('반짝이는 '+(marks.length+1)+'번 자리를 찍어 봐요.'+(marks.length===2?' '+Puzzle.scoreBeat([...marks,i]).title+'!':''));
- }
- async function targetBeat(i){
-   if(!aiming||busy||i<0)return;
-   const idx=marks.indexOf(i);
-   if(idx<0)marks.push(i);else marks.splice(idx,1);
-   showMarks();
-   if(marks.length<3)return;
-   const beat=Puzzle.scoreBeat(marks);
-   const token=run,res=Puzzle.drum(board,marks,COLORS,task?.rockets,priority(task,R));
-   if(!res)return;
-   busy=true;aiming=false;rhythm=0;moveTotal=0;
-   kit.tool='drum';
-   updateMeter();heat(true);tip('둥! 둥! 둥! 손길은 그대로예요.');
-   const rect=$('board').getBoundingClientRect();
-   $('beatMap').replaceChildren();
-   if(beat.kind!=='free'){
-     const g=opts.guest?.kind===beat.kind?opts.guest:null;
-     if(g)encore=g.i;
-     tip(g?g.name+' · '+g.cheer:beat.title+'! '+HavenConcert.patterns[beat.kind][2]);
-     if(!calm.matches){
-       const banner=document.createElement('div');
-       banner.className='beatRibbon '+beat.kind;
-       banner.innerHTML=(opts.img?.(g?g.face:'drum')||'')+'<span>'+(g?'♥ ':'')+beat.title+'!</span>';
-       $('work').append(banner);
-       banner.style.top=rect.top+rect.height*(beat.focus<21 ? .81 : .16)+'px';
-       banner.style.left=rect.left+rect.width/2+'px';
-       once(banner,[{opacity:0,transform:'translate(-50%,-50%) scale(.45) rotate(-11deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.18},{opacity:1,transform:'translate(-50%,-54%)',offset:.68},{opacity:0,transform:'translate(-50%,-95%) scale(.85)'}],960);
-       Juice.concert?.({rect,marks:marks.slice(),...beat});
-     }
-   }
-   if(!calm.matches)Juice.salvo?.({rect,marks:marks.slice(),size:rect.width/N,finale:false});
-   await wait(280);
+   opts.sound('beat',3);await wait(280);
    if(run!==token)return;
-   marks=[];showMarks();
    const depth=await cascade(res,token,beat.focus);
    if(run!==token)return;
-   board=res.board;heat(false);praise(depth,false);
-   kit.tool='';if(task)return endTurn(res);
-   busy=false;hint(false);tip('다시 연쇄를 이어서 불꽃북을 채워 봐요!');
+   board=res.board;praise(depth,false);return res
  }
 
  function taskIcon(k){
@@ -560,7 +542,7 @@
    else if(taskWon(task))tip(task.scene?arrival():'모두 해냈어요! 모은 재료를 가지고 마을로 돌아가요.');
    else if(task.path?.active)tip(knotTip());
    else if(lesson.tools.length&&moves<=2&&task.charge)tip('도구는 손길을 쓰지 않아요. 마지막 손길 전에 써 보세요!');
-   else if(lesson.drum&&rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
+   else if(lesson.drum&&rhythm===DRUM_MAX&&moves>0)tip('불꽃북이 가득 찼어요! 북을 톡 누르면 피버타임!');
    else if(pair?.left)tip('남은 별을 '+pair.left+'수 안에 맞혀요! 망치와 불꽃북도 쓸 수 있어요.');
    else if(moves===startMoves)tip((task.stage.post?.help?'응원 +'+task.stage.post.help+'! ':'')+task.stage.tip);
    else if(task.path&&allGoals(task))tip(knotAction()+' 준비 중…');
@@ -593,7 +575,6 @@
    if(!kit||busy||pointer||!lesson.tools.includes(kind))return;
    if(prices[kind]>cap){tip(toolNames[kind]+' · 도구 칸이 '+prices[kind]+'개여야 써요. 마을 키우기에서 도구 주머니를 사 봐요!');return}
    if(kit.charge<prices[kind])return;
-   if(aiming){aiming=false;marks=[];showMarks();updateMeter()}
    if(kit.tool===kind&&instant[kind]){fireTool(0);return}
    kit.tool=kit.tool===kind?'':kind;
    clearHint();choose(-1);markTool(-1);drawKit();
@@ -717,7 +698,7 @@
      }
      if(roundOver()){finish();return}
    }
-   busy=false;dropGift();hint(false);
+   dropGift();if(!ready())hint(false);
  }
  function resultInfo(){
    return {id:task.stage.id,won:taskWon(task),stars:rating(task,moves+spare),remaining:moves+spare};
@@ -1094,9 +1075,9 @@
        else StarThread.draw(pair);
        if(!calm.matches)try{Juice.link({rect:$('board').getBoundingClientRect(),...link})}catch{}
      }
-     await wait(step.fired.some(f=>f.p==='butterfly')?310:step.rockets.length>=3||step.fired.length>=2?210:Math.max(116,163-7*depth));
+     await wait(step.fired.some(f=>f.p==='butterfly')?280:step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
      if(token!==run)return depth;
-     const dt=Math.max(170,215-6*depth);layout(step.after,step.before,dt);
+     const dt=fever?135:Math.max(145,178-6*depth);layout(step.after,step.before,dt);
      if(step.made.length){
        opts.sound('make');
        step.made.slice(0,3).forEach(i=>{const id=step.before[i].id;popPiece(id,POWER[step.after.find(t=>t.id===id)?.p])});
@@ -1148,7 +1129,6 @@
  function hint(now){
    clearHint();
    if(busy)return;
-   if(aiming){if(now)beatHint();return}
    if(kit?.tool){
      if(now){
        // Estimate only the visible strike. Do not inspect future drops.
@@ -1176,18 +1156,18 @@
    if(!res){
      opts.sound('invalid');
      const tmp=prev.slice();[tmp[a],tmp[b]]=[tmp[b],tmp[a]];
-     layout(tmp,prev,100);await wait(100);layout(prev,tmp,110);await wait(110);
-     busy=false;hint(false);return;
+     layout(tmp,prev,80);await wait(80);layout(prev,tmp,90);await wait(90);
+     if(!ready())hint(false);return;
    }
    if(lesson.first)$('work').classList.remove('firstSwap');
    moves--;showMoves();if(!moves)tip(LAST_TIP);opts.sound('swap');
-   layout(res.swapped,prev,120);squash(a,b);await wait(120);
+   layout(res.swapped,prev,95);squash(a,b);await wait(95);
    const duet=res.steps[0]?.duet;
    if(duet){
      opts.sound('duet',duet.rainbow?2:1);heat(true);
      announce(duet.title||'합주!',duet.rainbow?4:3);flash(duet.rainbow?'#fff6d0':'#ffffff',duet.rainbow?.75:.5);
      if(!calm.matches)try{Juice.duet({rect:$('board').getBoundingClientRect(),a:duet.a,b:duet.b,marks:duet.marks,rainbow:duet.rainbow})}catch{}
-     await wait(duet.rainbow?420:240);
+     await wait(duet.rainbow?360:200);
    }
    moveTotal=0;
    const depth=await cascade(res,token,b,true);
@@ -1197,11 +1177,11 @@
    updateMeter();
    praise(depth,!!duet);heat(false);
    if(task||moves<=0)return endTurn(res);
-   busy=false;dropGift();
+   dropGift();
    if(moves===5)tip('손길이 다섯 번 남았어요. 특수 조각을 터뜨려 한꺼번에 모아 봐요!');
    if(moves===3)tip('마지막 세 번! 손길을 다 쓰면 남은 특수 조각이 차례로 터져요.');
-   if(lesson.drum&&rhythm===DRUM_MAX)tip('불꽃북이 찼어요! 세 칸을 일자·대각선·ㄱ자로 찍어 봐요!');
-   hint(false);
+   if(lesson.drum&&rhythm===DRUM_MAX)tip('불꽃북이 가득 찼어요! 북을 톡 누르면 피버타임!');
+   if(!ready())hint(false);
  }
  // Explicitly leaving a puzzle goes straight to finish(), never here.
  async function finale(token){
@@ -1370,7 +1350,7 @@
    if(!settled||!document.querySelector('.workDone'))return;
    const result={...(task?resultInfo():{won:false,stars:0}),retry:action==='retry',next:action==='next',stamp:action==='stamp',
      burst:roundBest,fired:roundFired,combo:best,rockets:roundRockets};
-   marks=[];aiming=false;showMarks();
+   fever=null;next=null;drawFever();$('work').classList.remove('feverTime');
    $('comboText').getAnimations?.().forEach(a=>a.cancel());
    unmountTask();pair=null;$('threadMarks').replaceChildren();
    const box=document.querySelector('.workDone');box&&box.remove();
@@ -1387,32 +1367,35 @@
  }
  function onDown(e){
    if(party)hurry=true;
-   if(busy||pointer||moves<=0||e.button>0)return;
+   if(fever){const i=cellAt(e);e.preventDefault();if(i>=0)stroke(i);return}
+   // A swap made while the last one is still bursting waits its turn.
+   if(busy&&(party||settled||!opts||document.querySelector('.workDone'))||pointer||moves<=0||e.button>0)return;
    const i=cellAt(e);if(i<0)return;
-   e.preventDefault();clearHint();
+   e.preventDefault();if(!busy)clearHint();
    pointer={id:e.pointerId,i,x:e.clientX,y:e.clientY,done:false};
-   if(aiming){pointer.last=i;showMarks(i)}else if(kit?.tool)markTool(i);
+   if(kit?.tool&&!busy)markTool(i);
    try{$('board').setPointerCapture(e.pointerId)}catch{}
  }
  function onMove(e){
    const p=pointer;if(!p||p.id!==e.pointerId||p.done)return;
-   if(aiming){
-     const i=cellAt(e);
-     if(p.last!==i){p.last=i;showMarks(i)}
-     return;
-   }
-   if(kit?.tool){markTool(cellAt(e));return}
+   if(kit?.tool){if(!busy)markTool(cellAt(e));return}
    const dx=e.clientX-p.x,dy=e.clientY-p.y,s=$('board').getBoundingClientRect().width/N;
-   if(Math.max(Math.abs(dx),Math.abs(dy))<s*.32)return;
+   if(Math.max(Math.abs(dx),Math.abs(dy))<s*.24)return;
    p.done=true;
    const j=Math.abs(dx)>Math.abs(dy)?(dx>0&&p.i%N<N-1?p.i+1:dx<0&&p.i%N>0?p.i-1:-1):(dy>0&&p.i<N*(N-1)?p.i+N:dy<0&&p.i>=N?p.i-N:-1);
-   if(j>=0)play(p.i,j);
+   if(j<0)return;
+   if(busy)next=[p.i,j,performance.now()];else play(p.i,j);
+ }
+ // The turn is over: go straight on with a swap that was waiting.
+ function ready(){
+   busy=false;const n=next;next=null;
+   if(n&&!kit?.tool&&performance.now()-n[2]<900&&moves>0){play(n[0],n[1]);return true}
+   return false
  }
  function onUp(e){
    const p=pointer;if(!p||p.id!==e.pointerId)return;
    pointer=null;
    if(p.done||busy)return;
-   if(aiming){const i=cellAt(e);if(i>=0)targetBeat(i);else showMarks();return}
    if(kit?.tool){markTool(-1);fireTool(cellAt(e));return}
    if(sel>=0&&adjacent(sel,p.i))play(sel,p.i);
    else{opts.sound('tap');choose(sel===p.i?-1:p.i);hint(false)}
@@ -1426,13 +1409,13 @@
  B.addEventListener('pointerdown',onDown);B.addEventListener('pointermove',onMove);
  B.addEventListener('pointerup',onUp);
  for(const type of ['pointercancel','lostpointercapture'])B.addEventListener(type,e=>{
-   if(pointer?.id===e.pointerId){pointer=null;if(aiming)showMarks();else markTool(-1)}
+   if(pointer?.id===e.pointerId){pointer=null;markTool(-1)}
  });
  document.addEventListener('click',e=>{
    const b=e.target.closest('[data-work]');if(!b)return;
    const a=b.dataset.work;
    if(a==='hint'){opts?.sound('tap');hint(true)}
-   else if(a==='beat')toggleBeat();
+   else if(a==='beat')startFever();
    else if(a==='quit')quit();
    else if(a==='home'||a==='retry'||a==='next'||a==='stamp')home(a);
    else if(a==='guide')guide();
@@ -1453,8 +1436,8 @@
      topic('cross','합치기','특수 조각끼리 바꾸면 훨씬 크게 터져요.'),
      topic('gift','선물 상자','상자가 놓인 칸을 터뜨리면 손길, 도구, 불꽃북, 재료 가운데 하나가 나와요.'),
      topic('✦','연쇄 보너스','3연쇄면 도구 한 칸, '+CHAIN+'연쇄면 손길 하나가 돌아와요.'));
-   if(lesson.drum)items.push(topic('drum','불꽃북','8칸이 차면 북을 누르고 세 곳을 찍어요. 줄, 대각선, ㄱ자로 찍으면 더 크게 터져요. 판 밖에서 떼면 취소돼요.'+
-     (opts.guest?' '+opts.guest.name+'의 앙코르는 '+opts.guest.title+'이에요!':'')));
+   if(lesson.drum)items.push(topic('drum','불꽃북','조각을 맞추면 북이 차요. 가득 차면 톡! 피버타임에는 판을 두드리는 곳마다 터지고, 손길은 줄지 않아요.'+
+     (opts.guest?' 마지막엔 '+opts.guest.name+'도 함께 쳐요!':'')));
    if(lesson.thread)items.push(topic('★','별 잇기','첫 별을 켜고 두 수 안에 다음 별을 켜요. 판을 깨면 금빛 실을 받아요. 놓쳐도 다시 이을 수 있어요.'+
      (pair&&pair.branch>=0?' 이번 선물은 '+(pair.branch?'도구 한 칸':'불꽃북 두 칸')+' 충전!':'')));
    items.push(topic('finale','마무리 축복','목표를 이루거나 손길을 다 쓰면 남은 특수 조각이 모두 터져요.'+
@@ -1487,7 +1470,7 @@
    const streak=lesson.simple?0:o.streak||0;$('work').dataset.run=Math.min(5,streak);
    $('runBadge').hidden=streak<2;$('runBadge').innerHTML='<b>'+streak+'</b>연승';
    $('burstBtn').classList.toggle('goldenDrum',!!o.golden);
-   rhythm=(o.partner?.boost==='beat'?4:2)+Number(!stage&&!!o.golden);aiming=false;marks=[];roundFired=roundRockets=roundBest=0;
+   rhythm=(o.partner?.boost==='beat'?4:2)+Number(!stage&&!!o.golden);fever=null;next=null;$('work').classList.remove('feverTime');drawFever();roundFired=roundRockets=roundBest=0;
    updateMeter();
    board=Puzzle.prime(Puzzle.create(COLORS),stage?.id??0);
    task=stage?newTask(stage,board,o.partner):null;

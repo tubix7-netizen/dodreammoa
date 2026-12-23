@@ -102,14 +102,16 @@ for(const stage of W.challenges){
   assert.equal(Puzzle.resolve(primed,a,b,6,new Set(stage.rockets)).steps[0].removed.length,preview.hit.size);
   let wins=0;
   for(let game=0;game<20;game++){
-    let grid=Puzzle.prime(Puzzle.create(6),stage.id),left=stage.moves,meter=2;
+    let grid=Puzzle.prime(Puzzle.create(6),stage.id),left=stage.moves,meter=2,fever=0;
     const task=W.newTask(stage,grid);
     assert.equal(W.rating(task,left),0);
     while(left>0&&!W.taskWon(task)){
       let result,swap=false;
       if(meter===W.DRUM_MAX){
-        result=Puzzle.drum(grid,aim(grid,task,beats,3),6,task.rockets);
-        meter=0;drumUses++;
+        // A fever: single strokes at the best cells; the closing three below.
+        fever=fever||5;const [hit]=aim(grid,task,beats);
+        result=--fever?Puzzle.beat(grid,hit,6,task.rockets):Puzzle.drum(grid,aim(grid,task,beats,3),6,task.rockets);
+        if(!fever){meter=0;drumUses++}
       }else if(task.charge>=2||task.charge===1&&left<=2){
         const cross=task.charge>=2;
         const [target]=aim(grid,task,cross?crosses:cells.map(i=>[i]));

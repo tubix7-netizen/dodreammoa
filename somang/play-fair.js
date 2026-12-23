@@ -18,12 +18,16 @@ globalThis.PlayFair=(()=>{
    {id:'carousel',key:'toy',base:['toy0-0','toy1-0','toy2-0'],part:['red','blue','yellow'],tops:['bow','medal','key']}
  ];
  const WHO=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','irum','lion','penguin','frog','pig','turtle','unicorn'],CHIEF=['bear','elephant','rabbit','penguin','lion'];
- function plan(level,skill=[0,0,0,0],up={}){
+ // Halfway through the day a gift for the shop, one of three.
+ const BOONS={hand:['빠른 손','기계 +20%','magnet'],calm:['느긋한 노래','기다림 +25%','clock'],tip:['반짝 동전','팁 +40%','g-coin'],time:['해가 천천히','시간 +10초','star'],plate:['접시 하나 더','접시 +1','soup'],glass:['눈금 안경','완벽이 쉬워져요','g-icon-star'],party:['깜짝 잔치','지금 바로 잔치!','drum',1],dice:['운명의 상자','팁 두 배 아니면 꽝','mystery',1]};
+ // opt: treasures (play-gear.js), how much busier the road is, a twist.
+ function plan(level,skill=[0,0,0,0],up={},opt={}){
+   const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'';
    const shop=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10;
-   return {shop,k,boss,time:boss?100:58+k*2,goal:boss?1:5+Math.floor(k*.5+shop*.35),chief:boss?4+Math.floor(shop*.5):0,
-     seats:k<3?2:3+(k>7),patience:(30-k*.7-shop*.8)*(1+skill[0]*.06)+(up.sign||0)*1.5,gap:Math.max(3.3,6.6-k*.26-shop*.16),
-     xs:k<2?0:k<3?1:k<5?2:3,mix:Math.min(1,.15+k*.09+shop*.06),two:k>5?.18+k*.02:0,plates:2+Math.floor(skill[3]/2),ovens:k<3?2:3,
-     speed:(1+skill[1]*.06)*(1+(up.shelf||0)*.05),perfect:boss?8:3+Math.floor(k*.7),third:boss?'party':['all','chain','party'][(level+shop)%3],chain:5+Math.floor(k/3)}
+   return {shop,k,boss,time:boss?100+Math.min(4,Math.round(rise))*7:58+k*2,goal:boss?1:5+Math.floor(k*.5+shop*.35)+Math.min(6,Math.round(rise*1.8))+(tw==='crowd'?3:0),chief:boss?4+Math.floor(shop*.5)+Math.min(4,Math.round(rise)):0,
+     seats:k<3?2:3+(k>7),patience:((30-k*.7-shop*.8)*(1+skill[0]*.06)*(1+gv('cloud'))+(up.sign||0)*1.5)/(1+rise*.38)*(tw==='gold'?.8:tw==='pair'?1.35:1),gap:Math.max(2.2,Math.max(3.3,6.6-k*.26-shop*.16)/(1+rise*.12)*(tw==='crowd'?.72:tw==='pair'?1.25:1)),
+     xs:k<2?0:k<3?1:k<5?2:3,mix:Math.min(1,.15+k*.09+shop*.06),two:Math.min(.92,tw==='pair'?.85:(k>5?.18+k*.02:0)+rise*.26),three:Math.min(.6,Math.max(0,rise-.8)*.3),plates:2+Math.floor(skill[3]/2)+gw('magnet'),ovens:k<3?2:3,
+     speed:(1+skill[1]*.06)*(1+(up.shelf||0)*.05)*(1+gv('magnet')),perfect:boss?8:3+Math.floor(k*.7),third:boss?'party':['all','chain','party'][(level+shop)%3],chain:5+Math.floor(k/3)}
  }
  function goals(level){
    const p=plan(level);
@@ -31,10 +35,11 @@ globalThis.PlayFair=(()=>{
  }
  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]),sorted=l=>l.slice().sort();
 
- function model(level,dice,skill=[0,0,0,0],up={},own=false){
-   const P=plan(level,skill,up),S=SHOPS[P.shop],key=S.key;
+ function model(level,dice,skill=[0,0,0,0],up={},own=false,opt={}){
+   const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'';
+   const P=plan(level,skill,up,opt),S=SHOPS[P.shop],key=S.key;let ease=1+gv('clock');const NEED=PARTY-gw('drum'),every=tw==='gold'?2:5-gw('coin');
    const m={level,plan:P,shop:P.shop,key,t:0,left:P.time,seats:Array(P.seats).fill(null),plates:Array(P.plates).fill(null),ovens:Array(key==='bread'?P.ovens:0).fill(null),sel:0,
-     next:.5,came:0,served:0,lost:0,coins:0,chain:0,best:0,perfects:0,party:0,parties:0,thief:null,thiefIn:16+dice()*8,dial:0,beat:0,pour:null,events:[],done:null,met:new Set(),chief:null};
+     next:.5,came:0,served:0,lost:0,coins:0,chain:0,best:0,perfects:0,party:0,parties:0,thief:null,thiefIn:tw==='imp'?6:16+dice()*8,offer:null,gifted:false,cards:{},twist:tw,gear:G,stay:gw('cloud'),pardon:gw('clock')*2-(gw('clock')>0),helpIn:gv('helper'),need:NEED,dial:0,beat:0,pour:null,events:[],done:null,met:new Set(),chief:null};
    const say=(k,o)=>m.events.push({k,...o});
    function order(){
      const o={a:dice.int(0,2),b:null,list:[],x:0};
@@ -61,13 +66,14 @@ globalThis.PlayFair=(()=>{
    m.fits=q=>q&&wants().find(w=>match(q,w.o));
    const spare=()=>m.plates.findIndex(p=>!p);
    function put(q){const i=spare();if(i<0)return -1;m.plates[i]={a:0,b:null,list:[],x:0,q:0,born:m.t,...q};m.sel=i;return i}
-   const good=(at,q)=>{q.q++;m.perfects++;m.chain++;m.best=Math.max(m.best,m.chain);say('perfect',{at,n:m.chain});if(m.chain%PARTY===0&&!m.party){m.party=7;m.parties++;say('party',{})}};
-   const poor=()=>{m.chain=0};
+   const good=(at,q)=>{q.q++;m.perfects++;m.chain++;m.best=Math.max(m.best,m.chain);say('perfect',{at,n:m.chain});if(m.chain%NEED===0&&!m.party)feast()};
+   const feast=()=>{m.party=7*(1+gv('drum'));m.parties++;say('party',{})};
+   const poor=()=>{if(m.pardon>0&&m.chain>1){m.pardon--;say('pardon',{});return}m.chain=0};
    const now=()=>m.plates[m.sel];
    function guest(){
      const free=m.seats.map((q,i)=>q||P.boss&&i===1&&!m.chief?-1:i).filter(i=>i>=0);if(!free.length)return;
      const seat=dice.pick(free),here=m.seats.filter(Boolean).map(g=>g.who),who=dice.pick(WHO.filter(w=>!here.includes(w)&&(!P.boss||w!==CHIEF[P.shop])));
-     m.came++;const gold=level>2&&m.came%5===0,n=dice()<P.two?2:1;
+     m.came++;const gold=(level>2||every<5)&&m.came%every===0,n=dice()<P.two?P.three&&dice()<P.three?3:2:1;
      m.seats[seat]={who,orders:Array.from({length:n},order),all:n,wait:1,age:0,gold,pay:0,gone:0};m.met.add(who+'-cheer');say('come',{seat,gold})
    }
    function chief(){
@@ -77,7 +83,7 @@ globalThis.PlayFair=(()=>{
    function serve(i){
      const q=m.plates[i],w=m.fits(q);if(!w)return false;
      const g=w.g,seat=w.s;g.orders.splice(g.orders.indexOf(w.o),1);m.plates[i]=null;
-     const n=(2.1+[0,1,2].filter(b=>q.x>>b&1).length*.55+(key==='flower'?.6:0))*(q.q?1.4:1)*(g.gold?2.4:1)*(g.boss?1.7:1)*(m.party?2:1)*(1+(up.recipe||0)*.12)*(1+skill[2]*.06)*(own?1.15:1)*(.5+level*.01),pay=Math.max(1,Math.round(n));
+     const n=(2.1+[0,1,2].filter(b=>q.x>>b&1).length*.55+(key==='flower'?.6:0))*(q.q?1.4:1)*(g.gold?2.4:1)*(g.boss?1.7:1)*(m.party?2:1)*(1+(up.recipe||0)*.12)*(1+skill[2]*.06)*(1+gv('coin'))*(1+.4*(m.cards.tip||0))*(m.cards.dice?2:1)*(1+Math.min(1,rise*.4))*(own?1.15:1)*(.5+level*.01),pay=Math.max(1,Math.round(n));
      m.coins+=pay;g.pay+=pay;g.wait=Math.min(1,g.wait+.35);m.met.add(name(q));say('serve',{i,seat,pay,q,perfect:q.q>0});
      if(g.boss&&g.queue.length){g.orders.push(g.queue.shift());g.wait=1;say('more',{seat})}
      if(!g.orders.length){g.gone=.01;g.happy=true;m.served++;say('happy',{seat,gold:g.gold,boss:g.boss});if(g.boss)close(true)}
@@ -89,7 +95,7 @@ globalThis.PlayFair=(()=>{
    // choice, x.. toppings, s.. the machine, p.. a plate, g.. a guest.
    m.tap=id=>{
      if(m.done)return null;const k=id[0],i=+id.slice(1),q=now();
-     if(k==='t'){if(!m.thief)return null;const at=m.thief;m.thief=null;m.thiefIn=20+dice()*12;if(at.item){const j=spare();if(j>=0)m.plates[j]=at.item}m.coins+=3;say('shoo',{x:at.x});return 'ok'}
+     if(k==='t'){if(!m.thief)return null;const at=m.thief;m.thief=null;m.thiefIn=(tw==='imp'?7:20)+dice()*12*(tw==='imp'?.4:1);if(at.item){const j=spare();if(j>=0)m.plates[j]=at.item}m.coins+=3;say('shoo',{x:at.x});return 'ok'}
      if(k==='g'){const g=m.seats[i];if(!g||g.gone)return null;const j=m.plates.findIndex(p=>p&&g.orders.some(o=>match(p,o)));return j>=0?serve(j)&&'ok':(say('no',{id}),null)}
      if(k==='p'){
        const p=m.plates[i];if(!p)return null;if(serve(i))return 'ok';
@@ -110,7 +116,7 @@ globalThis.PlayFair=(()=>{
        if(key==='flower'){if(q.list.length<3||q.b!=null){say('no',{id});return null}q.b=i;q.ring=.001;say('wrap',{i:m.sel,b:i});return 'ok'}
        if(key==='toy'){
          if(q.b!=null){say('no',{id});return null}
-         const hit=Math.abs(m.swing())<.36;if(q.wet!==i+1){q.wet=i+1;q.coat=0;q.fine=0}
+         const hit=Math.abs(m.swing())<.36*ease;if(q.wet!==i+1){q.wet=i+1;q.coat=0;q.fine=0}
          q.coat+=hit?1:.55;q.fine+=hit?1:0;say('paint',{i:m.sel,b:i+1,hit});if(q.coat>=1.99||q.coat>1.5&&q.fine){q.b=i+1;if(q.fine>1)good(m.sel,q);else poor();say('made',{i:m.sel})}else if(q.coat>=1.6){q.b=i+1;poor();say('made',{i:m.sel})}
          return 'ok'
        }
@@ -125,17 +131,17 @@ globalThis.PlayFair=(()=>{
          const o=m.ovens[i];if(!o)return null;
          if(o.t>=1.3){m.ovens[i]=null;poor();say('burnt',{o:i});return 'toss'}
          if(o.t<.62){say('early',{o:i});return null}
-         const j=put({a:o.a});if(j<0){say('no',{id});return null}m.ovens[i]=null;say('out',{o:i,i:j});if(o.t<=.9)good(j,now());else poor();return 'ok'
+         const j=put({a:o.a});if(j<0){say('no',{id});return null}m.ovens[i]=null;say('out',{o:i,i:j});if(o.t<=.62+.28*ease)good(j,now());else poor();return 'ok'
        }
        if(key==='flower'&&q?.ring)return tie(q);
        if(key==='post'){
          if(!q){say('no',{id});return null}if(m.press>0)return null;
-         const f=m.dial%1;q.b=Math.floor(m.dial)%3;m.press=.32;say('stamp',{i:m.sel,b:q.b});if(wants().some(w=>toward(q,w.o)&&w.o.b===q.b)&&f>.12&&f<.88&&!q.again)good(m.sel,q);else if(!wants().some(w=>w.o.a===q.a&&w.o.b===q.b))poor();q.again=1;return 'ok'
+         const f=m.dial%1;q.b=Math.floor(m.dial)%3;m.press=.32;say('stamp',{i:m.sel,b:q.b});if(wants().some(w=>toward(q,w.o)&&w.o.b===q.b)&&f>.12/ease&&f<1-.12/ease&&!q.again)good(m.sel,q);else if(!wants().some(w=>w.o.a===q.a&&w.o.b===q.b))poor();q.again=1;return 'ok'
        }
      }
      return null
    };
-   function tie(q){const f=q.ring%1;q.tied=true;q.ring=0;say('tie',{i:m.sel});if(f>.6&&f<.92)good(m.sel,q);else poor();return 'ok'}
+   function tie(q){const f=q.ring%1;q.tied=true;q.ring=0;say('tie',{i:m.sel});if(f>.76-.16*ease&&f<Math.min(.995,.76+.16*ease))good(m.sel,q);else poor();return 'ok'}
    // Juice runs as long as a fruit is held.
    m.hold=(i,on)=>{
      if(key!=='juice'||m.done)return;
@@ -144,7 +150,7 @@ globalThis.PlayFair=(()=>{
      else if(m.pour){
        const q=m.pour,f=q.fill;m.pour=null;
        if(f<.8){say('early',{});return}
-       q.fill=0;q.list.push(q.with);q.fine=(q.fine||0)+(f>.9&&f<=1.09?1:0);say('level',{i:m.sel,fine:f>.9});
+       q.fill=0;q.list.push(q.with);q.fine=(q.fine||0)+(f>1-.1*ease&&f<=1+.09*ease?1:0);say('level',{i:m.sel,fine:f>1-.1*ease});
        if(q.list.length===2){if(q.fine===2)good(m.sel,q);else poor()}
      }
    };
@@ -155,6 +161,9 @@ globalThis.PlayFair=(()=>{
    }
    m.step=dt=>{
      if(m.done){for(const g of m.seats)if(g){g.age+=dt;if(g.gone)g.gone+=dt}return}
+     if(m.offer)return;
+     if(!m.gifted&&level>3&&m.left<P.time*.55&&!m.pour){m.gifted=true;m.offer=dice.mix(Object.keys(BOONS).filter(k=>!(BOONS[k][3]&&dice()<.5))).slice(0,3);return}
+     if(G.helper&&(m.helpIn-=dt)<=0){m.helpIn=gv('helper');for(let i=0;i<=gw('helper');i++)m.help()}
      m.t+=dt;m.left=Math.max(0,m.left-dt);const fast=m.party>0?1.6:1;
      if(m.party>0){m.party=Math.max(0,m.party-dt);if(!m.party)say('partyend',{})}
      m.ovens.forEach((o,i)=>{if(!o)return;const was=o.t;o.t+=dt/(3.6/P.speed)*(o.t<.62?fast:1);if(was<.62&&o.t>=.62)say('golden',{o:i});if(was<1.3&&o.t>=1.3)say('smoke',{o:i})});
@@ -165,15 +174,29 @@ globalThis.PlayFair=(()=>{
        if(!g)return;g.age+=dt;
        if(g.gone){g.gone+=dt;if(g.gone>1.15)m.seats[i]=null;return}
        if(g.age>.8)g.wait-=dt/(P.patience*(g.boss?2.2:1+.45*(g.all-1))*(m.party?3:1));
+       if(g.wait<=0&&m.stay>0){m.stay--;g.wait=.4;say('stay',{seat:i})}
        if(g.wait<=0){if(g.boss){close(false);return}g.gone=.01;m.lost++;say('leave',{seat:i})}
      });
      if(P.boss&&!m.chief&&m.t>5)chief();
      if((m.next-=dt)<=0&&m.left>7){guest();const rush=m.left<P.time*.42&&m.left>P.time*.18;if(rush&&!m.rush){m.rush=1;say('rush',{})}m.next=P.gap*(m.party?.55:rush?.7:1)*(P.boss?1.5:1)*(.8+dice()*.4)}
      // a naughty grump after a finished piece
      if(P.k>4&&!m.thief&&(m.thiefIn-=dt)<=0){const i=m.plates.findIndex(p=>p&&ready(p));if(i>=0){m.thief={t:0,i,x:-.12,item:null};say('thief',{})}else m.thiefIn=2}
-     if(m.thief){const h=m.thief;h.t+=dt;h.x=h.t<2.6?-.12+h.t/2.6:1-(h.t-2.6)/1.1;if(h.t>2.6&&!h.item&&!h.took){h.took=1;h.item=m.plates[h.i];m.plates[h.i]=null;if(h.item)say('stolen',{i:h.i})}if(h.t>3.9){m.thief=null;m.thiefIn=20+dice()*12}}
+     if(m.thief){const h=m.thief;h.t+=dt;h.x=h.t<2.6?-.12+h.t/2.6:1-(h.t-2.6)/1.1;if(h.t>2.6&&!h.item&&!h.took){h.took=1;h.item=m.plates[h.i];m.plates[h.i]=null;if(h.item)say('stolen',{i:h.i})}if(h.t>3.9){m.thief=null;m.thiefIn=(tw==='imp'?7:20)+dice()*12*(tw==='imp'?.4:1)}}
      if(!m.left){if(P.boss)close(false);else if(m.seats.every(g=>!g||g.gone)||(m.over=(m.over||0)+dt)>4)close(m.served>=P.goal)}
    };
+   m.choose=i=>{
+     const k=m.offer?.[i];if(!k)return;m.offer=null;m.cards[k]=1;let good=true;
+     if(k==='hand')P.speed*=1.2;else if(k==='calm')P.patience*=1.25;else if(k==='time'){m.left+=10;P.time+=10}else if(k==='plate'){P.plates++;m.plates.push(null)}else if(k==='glass')ease*=1.35;else if(k==='party')feast();
+     else if(k==='dice'){good=dice()<.5;if(!good)m.cards.dice=0}
+     say('boon',{boon:k,good})
+   };
+   // The little helper does whatever is next, and does it well.
+   m.help=()=>{
+     if(m.done||m.pour)return;let a=m.advice();const q=now();
+     if(a===''&&q){if(key==='flower'&&q.ring)q.ring=.76;else if(key==='post'){const w=wants().find(w=>toward(q,w.o));if(!w)return;m.dial=w.o.b+.5;m.press=0}else if(key==='toy')m.beat=Math.round(m.beat);else return;a=key==='toy'?'b'+((wants().find(w=>toward(q,w.o))?.o.b||1)-1):'s0'}
+     if(!a)return;if(key==='juice'&&a[0]==='a'){m.hold(+a[1],true);if(m.pour){m.pour.fill=1;m.hold(+a[1],false)}}else m.tap(a);say('help',{id:a})
+   };
+   m.part=()=>P.boss?m.chief?Math.min(1,1-(m.chief.queue.length+m.chief.orders.length)/P.chief):.1:Math.min(1,m.served/P.goal);
    m.marks=()=>[1,+(m.perfects>=P.perfect),P.third==='all'?+!m.lost:P.third==='chain'?+(m.best>=P.chain):+(m.parties>0)];
    // What a sensible shopkeeper would touch next; lights the way on early days.
    m.advice=()=>{
@@ -204,10 +227,10 @@ globalThis.PlayFair=(()=>{
  // ------------------------------------------------------------- the picture
  function create(host){
    const {pen,level,skill,first}=host,{toy,light,lit,round,text}=pen;
-   const up=Object.fromEntries(['sign','shelf','recipe'].map(k=>[k,host.up?.(k)||0])),P=plan(level,skill,up),S=SHOPS[P.shop],key=S.key;
-   const m=model(level,HavenPlay.dice(level*61+17),skill,up,!!host.shops?.some(s=>s.id===S.id)),fx=host.sparks(260);
+   const up=Object.fromEntries(['sign','shelf','recipe'].map(k=>[k,host.up?.(k)||0])),S=SHOPS[plan(level).shop],key=S.key;
+   const m=model(level,HavenPlay.dice(host.seed??level*61+17),skill,up,!!host.shops?.some(s=>s.id===S.id),host.opt),P=m.plan,fx=host.sparks(260);
    const TINT=[['#ffd9a0','#ff9d4a','#d9661e'],['#dccbff','#a583f4','#7a52d8'],['#c9f0bd','#7ccf74','#3f9a4c'],['#c4dfff','#6fa8f2','#3f73cf'],['#ffe9a0','#ffc33c','#de8a12']][P.shop];
-   let t=0,L=null,over=null,msg=null,act={k:'idle',t:0},idle=0,tip=null,shown=0,rays=0,held=null,squash={},fly=[],shakeId={},topple={};
+   let t=0,L=null,over=null,msg=null,act={k:'idle',t:0},idle=0,tip=null,shown=0,rays=0,held=null,squash={},fly=[],shakeId={},topple={},hop=null;
    const shout=(txt,color='#ff7a2e',line='#fff')=>msg={txt,t:0,color,line},FULL={bread:160,juice:176,flower:184,post:168,toy:168}[key];
    const TOP={bread:(q,i)=>'btop'+q.a+'-'+i,juice:(q,i)=>'jtop'+i,flower:(q,i)=>'ftop'+i,post:(q,i)=>'ptop'+i+'-'+q.a,toy:(q,i)=>'ttop'+i+'-'+q.a}[key];
    // One piece of ware, laid together from its parts.
@@ -283,6 +306,10 @@ globalThis.PlayFair=(()=>{
        else if(k==='rush'){host.sound('clock');shout('손님이 몰려와요!','#ff5f8a')}
        else if(k==='party'){host.sound('power');host.sound('curtain');host.shake(12);host.flash(.55);host.hold(.2);shout('잔치다!','#ffb52e');play('cheer',2);for(let i=0;i<64;i++)fx.add({kind:'paper',x:Math.random()*L.w,y:-20-Math.random()*180,vy:180+Math.random()*130,vx:(Math.random()-.5)*60,life:2.4,r:9,spin:5,color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff','#c9a6ff'][i%5]})}
        else if(k==='partyend')host.sound('settle');
+       else if(k==='boon'){if(!e.good){host.sound('invalid');shout('꽝!','#8a5ad8')}else if(e.boon!=='party'){host.sound('power');host.flash(.3);shout(BOONS[e.boon][0]+'!','#ff8f3a');fx.burst(L.w/2,L.h*.3,26,{kind:'star',color:['#ffe14a','#ff9ac0','#fff'],r:9,speed:260,up:100})}}
+       else if(k==='stay'){host.sound('hello');fx.say(L.seat(e.seat),L.cy-L.s,'조금만 더!',22,'#5a7ad8','#fff')}
+       else if(k==='pardon'){host.sound('twinkle');fx.say(L.w/2,L.cy-20,'괜찮아요!',26,'#ffe14a','#b0531a')}
+       else if(k==='help'){host.sound('chirp');const [x,y]=spot(e.id);hop={x,y,t:0};fx.burst(x,y,14,{kind:'star',color:['#ffe14a','#fff','#9ae08a'],r:8,speed:170,up:70})}
        else if(k==='thief'){host.sound('trumpet');shout('장난꾸러기를 톡!','#5a7ad8')}else if(k==='stolen'){host.sound('invalid');host.shake(5)}
        else if(k==='shoo'){host.sound('jump');host.sound('bonus');const x=L.w*(.1+.8*e.x),y=L.cy+30;fx.burst(x,y,18,{colors:0,color:['#fff','#9ad0ff','#ffe14a'],r:8,speed:260,up:120});fly.push({imp:1,x,y,a:x+140,b:-120,t:0,s:110,spin:1});fx.say(x,y-60,'훠이! +3',24,'#5a7ad8','#fff')}
        else if(k==='won'){host.sound('cheer');host.flash(.5);play('cheer',9);for(let i=0;i<4;i++)fx.burst(L.w*(.2+i*.2),L.h*.3,16,{kind:'star',color:['#ffe14a','#ff9ac0','#fff'],r:9,speed:300,up:120})}
@@ -290,12 +317,14 @@ globalThis.PlayFair=(()=>{
      m.events.length=0
    }
    function tick(dt,_,w,h){
+     if(m.offer&&!host.busy){host.pick(m.offer.map(k=>({name:BOONS[k][0],line:BOONS[k][1],pic:BOONS[k][2],rare:!!BOONS[k][3]})),i=>{m.choose(i);L=null},'가게에 온 선물!')}
      t+=dt;layout(w,h);m.step(dt);heard();idle+=dt;fx.tick(dt);act.t+=dt;if(act.t>(act.sec??1e9))act={k:'idle',t:0};
      if(msg&&(msg.t+=dt)>1.6)msg=null;shown+=(m.coins-shown)*Math.min(1,dt*8);rays+=((m.party>0?1:0)-rays)*Math.min(1,dt*4);
      for(const k in squash)squash[k]=Math.max(0,squash[k]-dt*3);for(const k in shakeId)shakeId[k]=Math.max(0,shakeId[k]-dt);
+     if(hop&&(hop.t+=dt*1.1)>=1)hop=null;
      for(const f of fly)f.t+=dt*(f.spin?1.2:2.8);for(let i=fly.length-1;i>=0;i--)if(fly[i].t>=1){fly[i].end?.();fly.splice(i,1)}
      tip=(P.k<4||idle>4.5||first)&&!m.done?m.advice():null;
-     if(m.done&&!over)over=m.done.won?{won:true,marks:m.marks(),coins:m.coins,met:[...m.met],title:P.boss?'최고의 가게!':'장사 잘했다!',wait:1900}:{won:false,met:[...m.met],title:P.boss?'대장 손님이 갔어요':'조금만 더!',line:P.boss?'':'손님 '+m.served+' / '+P.goal+'명',pic:'dream-hurt',wait:900}
+     if(m.done&&!over)over=m.done.won?{won:true,marks:m.marks(),coins:m.coins,met:[...m.met],title:P.boss?'최고의 가게!':'장사 잘했다!',wait:1900}:{won:false,met:[...m.met],title:P.boss?'대장 손님이 갔어요':'조금만 더!',part:m.part(),line:P.boss?'':'손님 '+m.served+' / '+P.goal+'명',pic:'dream-hurt',wait:900}
    }
    function hit(x,y){
      if(!L)return null;
@@ -324,7 +353,7 @@ globalThis.PlayFair=(()=>{
    // A topping on its button: cut out of its big photo, centred.
    function top(c,i,X,Y,s){const n={bread:'btop'+(i===1?1:0)+'-'+i,juice:'jtop'+i,flower:'ftop'+i,post:'ptop'+i+'-'+(i===0?0:1),toy:'ttop'+i+'-0'}[key],a=pen.at(n);if(!a)return;const k=Math.min(s*.92/Math.max(a[3],a[4]*1.05),1.9);toy(c,n,0,X+(a[6]-a[3]/2)*k,Y+(a[7]-a[4]/2)*k,a[8]*k)}
    function bubble(c,g,i){
-     const n=g.orders.length,z=(L.flat?70:Math.min(86,L.w/P.seats*(n>1?.62:.84)))*(g.boss?1.16:1)*(n>1&&L.flat?.86:1),bw=n*z*.92+14,bh=z*.98+16,X=L.flat?L.seat(i)+L.s*(g.boss?.46:.33)+bw/2:cl(L.seat(i),bw/2+5,L.w-bw/2-5),Y=L.flat?Math.max(54,L.cy-L.s*.62-bh/2)+Math.sin(t*2.6+i)*2:L.cy-L.s*.80-bh+Math.sin(t*2.6+i)*2.5,low=g.wait<.32,q=pen.pop(cl((g.age-.6)*3.4,0,1));if(q<=0)return;
+     const n=g.orders.length,z=(L.flat?70:Math.min(86,L.w/P.seats*(n>2?.44:n>1?.62:.84)))*(g.boss?1.16:1)*(L.flat?n>2?.68:n>1?.86:1:1),bw=n*z*.92+14,bh=z*.98+16,X=L.flat?L.seat(i)+L.s*(g.boss?.46:.33)+bw/2:cl(L.seat(i),bw/2+5,L.w-bw/2-5),Y=L.flat?Math.max(54,L.cy-L.s*.62-bh/2)+Math.sin(t*2.6+i)*2:L.cy-L.s*.80-bh+Math.sin(t*2.6+i)*2.5,low=g.wait<.32,q=pen.pop(cl((g.age-.6)*3.4,0,1));if(q<=0)return;
      c.save();c.translate(X,Y+bh);c.scale(q,q);c.translate(-X,-Y-bh);if(low)c.translate(Math.sin(t*38)*1.6,0);
      c.shadowColor='#4a2a1240';c.shadowBlur=9;c.shadowOffsetY=3;round(c,X-bw/2,Y,bw,bh,20);c.fillStyle=g.gold?'#fff6cf':'#fff';c.fill();c.shadowColor='transparent';c.beginPath();const tx=cl(L.seat(i),X-bw/2+22,X+bw/2-22);if(L.flat){c.moveTo(X-bw/2+2,Y+bh*.45);c.lineTo(X-bw/2+2,Y+bh*.45+17);c.lineTo(X-bw/2-11,Y+bh*.45+13)}else{c.moveTo(tx-9,Y+bh-2);c.lineTo(tx+9,Y+bh-2);c.lineTo(tx,Y+bh+12)}c.fill();
      if(low||g.gold||g.boss){c.lineWidth=3.5;c.strokeStyle=low?'#ff6a7f':g.boss?'#ff8fc4':'#ffcf3c';round(c,X-bw/2,Y,bw,bh,20);c.stroke()}
@@ -413,6 +442,9 @@ globalThis.PlayFair=(()=>{
      for(const q of L.keys)if(!q.big)button(c,q);
      if(m.thief){const q=m.thief,X=w*(.1+.8*q.x),Y=L.cy+44-Math.abs(Math.sin(t*11))*14;pen.shade(c,X,L.cy+46,22,7,.22);if(q.item)ware(c,q.item,X,Y-64,62);toy(c,'imp',t*11,X,Y,104,{flip:q.t>2.6});c.strokeStyle='#ff5f7a';c.lineWidth=4;c.beginPath();c.arc(X,Y-34,40+Math.sin(t*9)*5,0,TAU);c.stroke()}
      for(const q of fly){const k=q.t,X=q.x+(q.a-q.x)*k,Y=q.y+(q.b-q.y)*k-Math.sin(k*Math.PI)*70,z=q.s*(q.end?1-.45*k:1);c.save();c.translate(X,Y);if(q.spin)c.rotate(k*9);if(q.imp)toy(c,'imp',4,0,30,q.s*(1-k*.4));else ware(c,q.q,0,0,z);c.restore();if(!q.spin&&Math.random()<.5)fx.add({kind:'star',x:X,y:Y,life:.4,r:6,color:'#ffe9a0'})}
+     // The little helper hops over to whatever it is doing.
+     if(hop){const k=hop.t,X=hop.x+(L.me.x-46-hop.x)*(k<.5?0:(k-.5)*2),Y=hop.y+(L.me.y-hop.y)*(k<.5?0:(k-.5)*2)-Math.abs(Math.sin(k*Math.PI*3))*26;pen.shade(c,X,Y+8,16,5,.18);toy(c,'chick-work',t*12,X,Y+8,74)}
+     else if(m.gear.helper){const X=L.me.x-46,Y=L.me.y+4;pen.shade(c,X,Y,15,4,.2);toy(c,'chick-idle',t*6,X,Y,66)}
      fx.draw(c);
      if(tip&&(P.k<3||idle>4.5)){const [x,y]=spot(tip),j=Math.abs(Math.sin(t*5))*10;hand(c,x+14,y+18+j)}
      if(msg){const k=msg.t,s=pen.pop(Math.min(1,k*4)),a=k>1.2?1-(k-1.2)/.4:1;c.save();c.globalAlpha=Math.max(0,a);c.translate(w*(L.flat?.5:.40),L.cy+h*.062);c.scale(s,s);text(c,msg.txt,0,0,Math.min(40,w*.088),msg.color,msg.line,.24);c.restore()}

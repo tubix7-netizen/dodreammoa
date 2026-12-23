@@ -32,16 +32,20 @@ globalThis.PlaySnow=(()=>{
      {soup:{pic:'soup',t:'수프 두 번 끓이기'},star:{pic:'star',t:'숨은 별 3개 찾기'},warm:{pic:'scarf',t:'한 번도 안 얼기'}}[p.third]]
  }
 
- function model(level,dice,skill=[0,0,0,0]){
-   const P=plan(level),L=LAND[P.land],hard=(level-1)/49;
+ // opt: the treasures carried along (play-gear.js), how much stronger the grumps
+ // of this road are, and the twist of the night.
+ function model(level,dice,skill=[0,0,0,0],opt={}){
+   const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'';
+   const P=plan(level),L=LAND[P.land],hard=opt.hard??(level-1)/49;
    const m={level,plan:P,land:P.land,t:0,fire:0,top:P.boss?4:P.k<3&&!P.land?3:4,fed:0,fuel:62,events:[],done:null,offer:null,cards:{},
      me:{x:0,y:86,dx:0,dy:1,vx:0,vy:0,go:0,walk:0,warm:100,logs:0,food:0,chop:0,hit:0,hurt:0,faint:0,shot:.5},
      trees:[],logs:[],foods:[],pads:[],pals:[],foes:[],shots:[],balls:[],zones:[],stars:[],rocks:[],ice:[],boss:null,storm:0,stormIn:34-hard*8,gust:{x:0,y:0,t:0},
      soups:0,buff:0,froze:0,found:0,downs:0,met:new Set(),spring:0,drumT:4,spawnIn:P.k<2&&!P.land?16:9,tend:0};
    const say=(k,o)=>m.events.push({k,...o}),card=k=>m.cards[k]||0;
-   m.need=()=>Math.round((P.k<3&&!P.land?[4,7,9][m.fire]:[6,9,12,15][m.fire]||15)+hard*4);
+   m.need=()=>Math.round(((P.k<3&&!P.land?[4,7,9][m.fire]:[6,9,12,15][m.fire]||15)+hard*4+Math.min(8,rise*3))*(tw==='wood'?1.8:1));
    m.warm=()=>(118+m.fire*46+Math.min(1,m.fed/m.need())*30)*(1+card('glow')*.12)*(.8+.2*Math.min(1,m.fuel/40));
-   m.cap=()=>5+skill[3]+card('bag')*3;
+   m.cap=()=>5+skill[3]+card('bag')*3+(tw==='wood'?4:0);
+   if(G.orbit)m.cards.orbit=1+gw('orbit');m.spare=gw('scarf');m.bloomIn=9;m.twist=tw;m.gear=G;
    m.lamps=()=>m.pads.filter(p=>p.kind==='lamp'&&p.done);
    m.cosy=(x,y)=>hyp(x,y)<m.warm()||m.lamps().some(p=>hyp(p.x-x,p.y-y)<105);
    const max=100;
@@ -62,7 +66,7 @@ globalThis.PlaySnow=(()=>{
      for(let i=0;i<9;i++){const q=put(150,R-90,18);if(q)m.foods.push({x:q.x,y:q.y,kind:dice.pick(L.ice?['fish','berry','carrot']:['carrot','mushroom','berry']),t:0})}
    }
    const hurt=(n,x,y)=>{
-     const me=m.me;if(me.hurt>0||me.faint>0||m.done)return;me.warm-=n;me.hurt=.75;const d=hyp(me.x-x,me.y-y)||1;me.vx+=(me.x-x)/d*210;me.vy+=(me.y-y)/d*210;say('hurt',{x:me.x,y:me.y})
+     const me=m.me;if(me.hurt>0||me.faint>0||m.done)return;me.warm-=n;me.hurt=.9;const d=hyp(me.x-x,me.y-y)||1;me.vx+=(me.x-x)/d*260;me.vy+=(me.y-y)/d*260;say('hurt',{x:me.x,y:me.y})
    };
    const chill=n=>{m.fuel=Math.max(0,m.fuel-n);say('chill',{n})};
    function wound(f,n,x,y){
@@ -75,9 +79,9 @@ globalThis.PlaySnow=(()=>{
    function win(){if(m.done)return;m.done={won:true};m.zones.length=m.balls.length=0;for(const f of m.foes)if(!f.gone){f.gone=true;say('down',{x:f.x,y:f.y,kind:f.kind})}say('spring',{})}
    function spawn(kind,near){
      const a=dice()*TAU,d=near||Math.min(R+30,m.warm()+300),f={kind,x:Math.cos(a)*d,y:Math.sin(a)*d*.94,...FOES[kind],t:dice()*9,ouch:0,wait:0,dx:0,mode:'come'};
-     f.hp=f.full=Math.round(f.hp*(1+hard*1.2));m.foes.push(f);m.met.add(kind);say('foe',{kind,x:f.x,y:f.y});return f
+     f.hp=f.full=Math.max(1,Math.round(f.hp*(1+hard*1.2)*(1+rise)*(tw==='giant'?2.3:tw==='crowd'?.5:1)));if(tw==='giant'){f.s*=1.34;f.r*=1.25;f.v*=.9}else if(tw==='crowd'){f.s*=.82;f.v*=1.08}m.foes.push(f);m.met.add(kind);say('foe',{kind,x:f.x,y:f.y});return f
    }
-   function bring(){const kind=['bigman','seal','owl','golem','frost'][P.land],a=-Math.PI/2+(dice()-.5)*.8,q=BOSS[kind],hp=Math.round(q.hp*(1+hard*.5));
+   function bring(){const kind=['bigman','seal','owl','golem','frost'][P.land],a=-Math.PI/2+(dice()-.5)*.8,q=BOSS[kind],hp=Math.round(q.hp*(1+hard*.5)*(1+rise));
      m.boss={kind,boss:true,x:Math.cos(a)*(m.warm()+210),y:Math.sin(a)*(m.warm()+210),hp,full:hp,v:q.v,r:78,s:q.s,t:0,ouch:0,wait:2.2,dx:0,mode:'come',n:0,wind:0,blow:0,run:null};m.foes.push(m.boss);m.met.add(kind);say('boss',{kind})}
    function grow(){
      m.fed-=m.need();m.fed=Math.max(0,m.fed);m.fire++;m.fuel=Math.min(100,m.fuel+26);say('step',{fire:m.fire});
@@ -146,7 +150,7 @@ globalThis.PlaySnow=(()=>{
    }
    function cut(tree,by){
      tree.hp--;tree.shake=.35;say('chop',{x:tree.x,y:tree.y,me:by===m.me,last:tree.hp<=0});
-     const n=1+(tree.hp<=0?1:0);for(let i=0;i<n;i++){const a=dice()*TAU;m.logs.push({x:tree.x+Math.cos(a)*12,y:tree.y+8,vx:Math.cos(a)*70,vy:Math.abs(Math.sin(a))*50+18,t:0})}
+     const n=(1+(tree.hp<=0?1+(by===m.me?gw('axe'):0):0))*(tw==='wood'?2:1);for(let i=0;i<n;i++){const a=dice()*TAU;m.logs.push({x:tree.x+Math.cos(a)*12,y:tree.y+8,vx:Math.cos(a)*70,vy:Math.abs(Math.sin(a))*50+18,t:0})}
      if(tree.hp<=0){tree.down=24-hard*4;tree.fall=.0001;tree.side=by.x<tree.x?1:-1}
    }
    m.step=(dt,stick)=>{
@@ -155,16 +159,17 @@ globalThis.PlaySnow=(()=>{
      if(m.offer)return;
      m.buff=Math.max(0,m.buff-dt);
      // the storm comes and goes
-     if(m.storm>0){m.storm-=dt;if(m.storm<=0){say('calm',{});m.stormIn=27-hard*7}}
+     if(tw==='storm'){if(!m.storm&&m.t>5)say('storm',{});m.storm=m.t>5?9:0}
+     else if(m.storm>0){m.storm-=dt;if(m.storm<=0){say('calm',{});m.stormIn=27-hard*7}}
      else if(level>1&&!m.boss&&(m.stormIn-=dt)<=0){m.storm=7.5+hard*3;say('storm',{})}
      if(L.wind&&m.gust.t<=0&&!m.boss&&dice()<dt*.075){const a=dice()*TAU;m.gust={x:Math.cos(a)*92,y:Math.sin(a)*92,t:2.4};say('gust',{})}
      m.gust.t=Math.max(0,m.gust.t-dt);
      m.tending=false;
      // Dream walks; on ice he glides
-     const slip=m.ice.some(i=>((me.x-i.x)/i.rx)**2+((me.y-i.y)/i.ry)**2<1),v=168*(1+skill[1]*.05)*(1+card('boots')*.12)*(m.buff>0?1.15:1)*(1-.02*Math.min(12,me.logs));
-     const want=me.faint>0?{x:0,y:0}:stick,k=Math.min(1,dt*(slip?1.5:13));me.slip=slip;
+     const slip=!gw('boots')&&m.ice.some(i=>((me.x-i.x)/i.rx)**2+((me.y-i.y)/i.ry)**2<1),v=202*(1+skill[1]*.05)*(1+gv('boots'))*(1+card('boots')*.12)*(m.buff>0?1.15:1)*(1-.01*Math.min(12,me.logs));
+     const want=me.faint>0?{x:0,y:0}:stick,k=Math.min(1,dt*(slip?2.6:hyp(stick.x,stick.y)>.1?21:17));me.slip=slip;
      me.vx+=(want.x*v*(slip?1.25:1)-me.vx)*k;me.vy+=(want.y*v*(slip?1.25:1)-me.vy)*k;
-     const px=me.x,py=me.y,push=m.gust.t>0&&!m.cosy(me.x,me.y)?1:0;
+     const px=me.x,py=me.y,push=m.gust.t>0&&gw('boots')<2&&!m.cosy(me.x,me.y)?1:0;
      me.x+=(me.vx+m.gust.x*push)*dt;me.y+=(me.vy+m.gust.y*push)*dt;
      const far=hyp(me.x,me.y);if(far>R){me.x*=R/far;me.y*=R/far}
      const solid=(x,y,r)=>{const dx=me.x-x,dy=(me.y-y)*1.3,d=hyp(dx,dy);if(d<r&&d>.01){me.x=x+dx/d*r;me.y=y+dy/d*r/1.3}};
@@ -174,15 +179,16 @@ globalThis.PlaySnow=(()=>{
      const cosy=m.cosy(me.x,me.y);me.cosy=cosy;me.hurt=Math.max(0,me.hurt-dt);
      if(me.faint>0){me.faint-=dt;if(me.faint<=0){me.x=0;me.y=80;me.warm=55;say('wake',{})}}
      else{
-       const drain=(3.1+hard*1.5)*(m.storm>0?1.9:1)*(1-card('scarf')*.22)/(1+skill[0]*.12)*(m.buff>0?.45:1);
+       const drain=(3.1+hard*1.5+Math.min(2.4,rise*.8))*(m.storm>0?tw==='storm'?1.45:1.9:1)*(1-card('scarf')*.22)*(1-gv('scarf'))/(1+skill[0]*.12)*(m.buff>0?.45:1);
        me.warm=cosy?Math.min(max,me.warm+34*dt):me.warm-drain*dt;
+       if(me.warm<=0&&m.spare>0){m.spare--;me.warm=48;say('spare',{x:me.x,y:me.y})}
        if(me.warm<=0){me.warm=0;me.faint=2.2;m.froze++;for(let i=0;i<me.logs;i++)m.logs.push({x:me.x+(dice()-.5)*40,y:me.y+(dice()-.5)*30,vx:0,vy:0,t:0});me.logs=0;chill(8);say('faint',{x:me.x,y:me.y})}
      }
      if(me.faint<=0){
        // chop when standing by a tree
        let near=null,best=78;for(const t of m.trees)if(!t.down){const d=hyp(t.x-me.x,(t.y-me.y)*1.2);if(d<best){best=d;near=t}}
        me.tree=near;me.hit=Math.max(0,me.hit-dt);
-       if(near&&!me.go&&me.logs<m.cap()){me.dx=(near.x-me.x)/(best||1);me.dy=(near.y-me.y)/(best||1);me.chop+=dt*(1+card('axe')*.3)/.52;if(me.chop%1>=.6&&!me.cut){me.cut=1;cut(near,me)}if(me.chop>=1){me.chop-=1;me.cut=0}}
+       if(near&&!me.go&&me.logs<m.cap()){me.dx=(near.x-me.x)/(best||1);me.dy=(near.y-me.y)/(best||1);me.chop+=dt*(1+card('axe')*.3)*(1+gv('axe'))/.42;if(me.chop%1>=.6&&!me.cut){me.cut=1;cut(near,me)}if(me.chop>=1){me.chop-=1;me.cut=0}}
        else{me.chop=0;me.cut=0}
        for(let i=m.logs.length-1;i>=0&&me.logs<m.cap();i--){const l=m.logs[i];if(l.t>.32&&hyp(l.x-me.x,l.y-me.y)<66){m.logs.splice(i,1);me.logs++;say('pick',{x:l.x,y:l.y})}}
        for(let i=m.foods.length-1;i>=0;i--){const l=m.foods[i];if(me.food<6&&hyp(l.x-me.x,l.y-me.y)<44){m.foods.splice(i,1);me.food++;say('food',{x:l.x,y:l.y,kind:l.kind})}}
@@ -190,8 +196,8 @@ globalThis.PlaySnow=(()=>{
        // hand over what the back carries: the fire, the building spots
        me.give=(me.give||0)-dt;
        if(me.logs&&me.give<=0){
-         if(hyp(me.x,me.y)<82){me.logs--;me.give=.11;feed();say('feed',{x:me.x,y:me.y})}
-         else{const p=m.pads.find(p=>!p.done&&m.fire>=p.at&&hyp(p.x-me.x,p.y-me.y)<46);if(p){me.logs--;me.give=.16;p.have++;say('put',{x:p.x,y:p.y});if(p.have>=p.need){p.done=true;say('built',{x:p.x,y:p.y,kind:p.kind})}}}
+         if(hyp(me.x,me.y)<82){me.logs--;me.give=.07;feed();say('feed',{x:me.x,y:me.y})}
+         else{const p=m.pads.find(p=>!p.done&&m.fire>=p.at&&hyp(p.x-me.x,p.y-me.y)<46);if(p){me.logs--;me.give=.09;p.have++;say('put',{x:p.x,y:p.y});if(p.have>=p.need){p.done=true;say('built',{x:p.x,y:p.y,kind:p.kind})}}}
        }
        const pot=m.pads.find(p=>p.kind==='pot');
        if(me.food&&pot.done&&hyp(pot.x-me.x,pot.y-me.y)<74&&me.give<=0){me.food--;me.give=.16;pot.food++;say('drop',{x:pot.x,y:pot.y})}
@@ -199,10 +205,16 @@ globalThis.PlaySnow=(()=>{
        me.shot-=dt*(1+card('quick')*.25);
        if(me.shot<=0){
          const list=m.foes.filter(f=>!f.gone&&hyp(f.x-me.x,f.y-me.y)<(f.boss?300:235)).sort((a,b)=>hyp(a.x-me.x,a.y-me.y)-hyp(b.x-me.x,b.y-me.y));
-         if(list.length){me.shot=.62;const n=1+card('twin');for(let i=0;i<n;i++)m.shots.push({x:me.x,y:me.y-62,tx:list[i%list.length],v:370,n:(1+skill[2]*.15)*(1+card('big')*.4),big:card('big'),t:0,off:(i-(n-1)/2)*.5});if(!cosy)me.warm=Math.max(1,me.warm-.4);say('shot',{x:me.x,y:me.y-62})}
+         if(list.length){me.shot=.62;const n=1+card('twin')+gw('ember');for(let i=0;i<n;i++)m.shots.push({x:me.x,y:me.y-62,tx:list[i%list.length],v:370,n:(1+skill[2]*.15)*(1+gv('ember'))*(1+card('big')*.4),big:card('big'),t:0,off:(i-(n-1)/2)*.5});if(!cosy)me.warm=Math.max(1,me.warm-.4);say('shot',{x:me.x,y:me.y-62})}
        }
-       if(card('orbit'))for(const f of m.foes)if(!f.gone){f.spun=(f.spun||0)-dt;const n=card('orbit')+1;for(let i=0;i<n;i++){const a=m.t*3.4+i/n*TAU;if(f.spun<=0&&hyp(me.x+Math.cos(a)*78-f.x,me.y-24+Math.sin(a)*58-f.y+20)<f.r+14){f.spun=.45;wound(f,1.2,me.x,me.y)}}}
+       if(card('orbit'))for(const f of m.foes)if(!f.gone){f.spun=(f.spun||0)-dt;const n=card('orbit')+1;for(let i=0;i<n;i++){const a=m.t*3.4+i/n*TAU;if(f.spun<=0&&hyp(me.x+Math.cos(a)*78-f.x,me.y-24+Math.sin(a)*58-f.y+20)<f.r+14){f.spun=.45;wound(f,1.2*(1+gv('orbit')),me.x,me.y)}}}
        if(card('drum')&&(m.drumT-=dt)<=0){m.drumT=5.4-card('drum');say('drum',{x:me.x,y:me.y});for(const f of m.foes)if(!f.gone&&hyp(f.x-me.x,f.y-me.y)<190){const d=hyp(f.x-me.x,f.y-me.y)||1;if(!f.boss){f.x+=(f.x-me.x)/d*80;f.y+=(f.y-me.y)/d*80}wound(f,1.5,me.x,me.y)}}
+     }
+     // The flower of spring: every now and then a warm wind blows out of the fire.
+     if(G.bloom&&(m.bloomIn-=dt)<=0){
+       const r=m.warm()+70,n=3*(1+gv('bloom'));m.bloomIn=11;say('bloom',{r});
+       for(const f of m.foes)if(!f.gone&&hyp(f.x,f.y)<r){const d=hyp(f.x,f.y)||1;if(!f.boss){f.x+=f.x/d*90;f.y+=f.y/d*90}wound(f,n,0,0)}
+       if(gw('bloom'))m.fuel=Math.min(100,m.fuel+5);if(gw('bloom')>1&&me.faint<=0)me.warm=Math.min(max,me.warm+30)
      }
      for(const l of m.logs){l.t+=dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.vx*=1-Math.min(1,dt*6);l.vy*=1-Math.min(1,dt*6)}
      for(const t of m.trees){t.shake=Math.max(0,t.shake-dt);if(t.down>0){t.fall=Math.min(1,t.fall+dt*1.7);t.down-=dt;if(t.down<=0){t.down=0;t.hp=3;t.fall=0;t.born=.6}}else if(t.born>0)t.born-=dt}
@@ -223,7 +235,7 @@ globalThis.PlaySnow=(()=>{
      // grumps
      m.spawnIn-=dt;
      if(m.spawnIn<=0){
-       const alive=m.foes.filter(f=>!f.gone).length,room=(m.boss?4:5+Math.round(hard*6))-alive;m.spawnIn=(m.boss?9:9.5-hard*4)*(m.storm>0?.7:1);
+       const alive=m.foes.filter(f=>!f.gone).length,room=(m.boss?4:5+Math.round(hard*6))+(tw==='crowd'?6:tw==='giant'?-2:0)-alive;m.spawnIn=(m.boss?9:9.5-hard*4)*(m.storm>0&&tw!=='storm'?.7:1)*(tw==='crowd'?.6:1);
        const n=Math.min(room,1+(dice()<.3+hard)+(m.fire>1&&dice()<.4+hard?1:0)),list=L.foes.slice(0,level<4?1:level<7?2:9);for(let i=0;i<n;i++)spawn(dice.pick(list))
      }
      for(const f of m.foes){
@@ -245,9 +257,11 @@ globalThis.PlaySnow=(()=>{
      for(let i=m.zones.length-1;i>=0;i--){const z=m.zones[i];z.t+=dt;if(z.t>=z.T){m.zones.splice(i,1);if(z.by?.gone)continue;if(z.by){z.by.blow=.45;if(z.run)z.by.run={a:z.a,len:z.len,v:620}}strike(z)}}
      // from its second step the fire spits an ember of its own now and then
      if(m.fire>1&&(m.spit=(m.spit||0)-dt)<=0){const f=m.foes.filter(f=>hyp(f.x,f.y)<m.warm()+60).sort((a,b)=>hyp(a.x,a.y)-hyp(b.x,b.y))[0];if(f){m.spit=1.7-m.fire*.12;m.shots.push({x:0,y:-50,tx:f,v:360,n:1+m.fire*.35+hard,big:1,t:0});say('spit',{x:0,y:-50})}}
-     m.fuel-=(1.05+hard*.4+(m.storm>0?.7:0))*(m.tending?.68:1)*dt;
+     m.fuel-=(1.05+hard*.4+Math.min(.6,rise*.18)+(m.storm>0?tw==='storm'?.35:.7:0))*(m.tending?.68:1)*dt;
      if(m.fuel<=0&&!m.done){m.fuel=0;m.done={won:false};say('out',{})}
    };
+   // How far a night came, for what a lost one leaves behind.
+   m.part=()=>Math.min(1,(m.fire+Math.min(1,m.fed/m.need()))/(m.top+(P.boss?1:0))+(m.boss?.2*(1-m.boss.hp/m.boss.full):0));
    m.marks=()=>[1,m.pals.every(p=>p.free)?1:0,P.third==='soup'?+(m.soups>=2):P.third==='star'?+(m.found>=3):+(m.froze===0)];
    return m
  }
@@ -273,7 +287,7 @@ globalThis.PlaySnow=(()=>{
 
  // ------------------------------------------------------------- the picture
  function create(host){
-   const {pen,level,skill}=host,P=plan(level),L=LAND[P.land],dice=HavenPlay.dice(level*31+7),m=model(level,dice,skill),fx=host.sparks(260),{toy,light,lit,TAU:T}=pen,wob=HavenPlay.dice(level+900);
+   const {pen,level,skill}=host,P=plan(level),L=LAND[P.land],dice=HavenPlay.dice(host.seed??level*31+7),m=model(level,dice,skill,host.opt),fx=host.sparks(260),{toy,light,lit,TAU:T}=pen,wob=HavenPlay.dice(level+900);
    let W=1,H=1,K=1,cx=0,cy=0,t=0,tile=null,dark=null,over=null,smooth=m.warm(),cheer=0,msg=null,tipT=0,puffT=0,glow=0;
    const flowers=Array.from({length:150},()=>{const a=wob()*T,d=60+Math.sqrt(wob())*(R+30);return {x:Math.cos(a)*d,y:Math.sin(a)*d*.94,k:Math.floor(wob()*4),s:.8+wob()*.5,h:0,d}}),tufts=Array.from({length:90},()=>{const a=wob()*T,d=Math.sqrt(wob())*(R+120);return {x:Math.cos(a)*d,y:Math.sin(a)*d,r:16+wob()*42,k:wob()}}),prints=[],spins=[];
    const flakes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),v:.05+Math.random()*.11,r:1+Math.random()*2.6}));
@@ -289,6 +303,8 @@ globalThis.PlaySnow=(()=>{
        else if(k==='put')host.sound('stone');
        else if(k==='built'){host.sound('make');host.shake(5);pop(e.x,e.y-40,26,{});fx.ring(e.x,e.y-20,90,'#ffd84a');shout({pot:'냄비 완성!',cannon:'불씨 대포!',lamp:'등불 반짝!'}[e.kind],'#53b63a')}
        else if(k==='step'){host.sound('power');host.sound('cheer');host.flash(.45);host.shake(8);host.slow(.35);cheer=1.3;fx.ring(0,-10,smooth+90,'#fff3a0',.9);fx.ring(0,-10,smooth+40,'#a9ec6a',.7);pop(0,-60,46,{colors:['#ffd84a','#ff9ac0','#fff','#a9ec6a'],v:330,up:180,life:1.2});shout(e.fire>=m.top?(P.boss?'':'봄이 와요!'):'봄이 넓어져요!','#53b63a')}
+       else if(k==='bloom'){host.sound('glide');host.sound('twinkle');fx.ring(0,-10,e.r,'#ffc2dc',.9);fx.ring(0,-10,e.r*.7,'#fff3a0',.7);for(let i=0;i<22;i++){const a=i/22*T;fx.add({kind:'heart',x:Math.cos(a)*50,y:Math.sin(a)*44-20,vx:Math.cos(a)*e.r*.9,vy:Math.sin(a)*e.r*.85,g:0,life:.95,r:7+i%3*2,color:['#ff9cc4','#ffd0e4','#fff0a0'][i%3]})}}
+       else if(k==='spare'){host.sound('power');host.flash(.3);pop(e.x,e.y-50,26,{colors:['#ffb36b','#ffe14a','#fff']});shout('목도리가 지켰어요!','#ff7a2e')}
        else if(k==='card'){host.sound('bonus');pop(m.me.x,m.me.y-60,24,{});fx.ring(m.me.x,m.me.y-50,80,'#ff9ac0')}
        else if(k==='rub')host.sound('glide');
        else if(k==='thaw'){host.sound('buddy');host.sound('hello');host.flash(.2);pop(e.x,e.y-50,30,{colors:['#dff4ff','#9ad4ff','#fff'],v:240,up:120});for(let i=0;i<7;i++)fx.add({kind:'heart',x:e.x+(Math.random()-.5)*50,y:e.y-70,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,life:1.2,r:7,color:'#ff7fae'});shout('고마워!','#f25f99')}
@@ -328,7 +344,7 @@ globalThis.PlaySnow=(()=>{
      for(const p of prints)p.t+=dt;for(const s of spins)s.t+=dt;while(spins.length&&spins[0].t>1.4)spins.shift();
      for(const f of flowers)f.h+=((f.d<smooth-16?1:0)-f.h)*Math.min(1,dt*5);
      if(msg&&(msg.t+=dt)>1.5)msg=null;fx.tick(dt);
-     if(m.done&&!over)over=m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장을 물리쳤어요!':'봄이 왔어요!',wait:2700}:{won:false,met:[...m.met],title:'불이 꺼졌어요',line:'장작을 조금 더 자주!',pic:'dream-cold',wait:1300}
+     if(m.done&&!over)over=m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장을 물리쳤어요!':'봄이 왔어요!',wait:2700}:{won:false,met:[...m.met],title:'불이 꺼졌어요',part:m.part(),line:'장작을 조금 더 자주!',pic:'dream-cold',wait:1300}
    }
    // The snow, painted once as a tile that repeats.
    function ground(){

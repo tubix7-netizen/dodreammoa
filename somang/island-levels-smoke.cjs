@@ -71,7 +71,7 @@ const lengths={};
 function play(raw){
   const stage=W.storyStage(raw),kit=W.kitFor(stage);
   let turns=0,played=0,phase=-1;
-  let board=Puzzle.prime(Puzzle.create(6),stage.id),moves=stage.moves,meter=2;
+  let board=Puzzle.prime(Puzzle.create(6),stage.id),moves=stage.moves,meter=2,fever=0;
   const t=W.newTask(stage,board),pair=kit.thread&&StarThread.board(stage,board,t);
   while(moves>0&&!W.taskWon(t)){
     const {aim,order}=targets(t,board);
@@ -79,8 +79,9 @@ function play(raw){
     played++;
     assert(played<125,'finite puzzle');
     if(!t.path.active&&kit.drum&&meter===W.DRUM_MAX){
-      cascade=Puzzle.drum(board,aim(beats,3),6,t.rockets,order);
-      meter=0;
+      fever=fever||5;
+      cascade=--fever?Puzzle.beat(board,aim(beats)[0],6,t.rockets,order):Puzzle.drum(board,aim(beats,3),6,t.rockets,order);
+      if(!fever)meter=0;
     }else if(!t.path.active&&kit.tools.length&&((kit.tools.includes('cross')&&t.charge>=2)||t.charge>=1&&moves<=2)){
       const wide=kit.tools.includes('cross')&&t.charge>=2;
       cascade=Puzzle.use(board,aim(wide?cross:single)[0],wide?'cross':'hammer',6,t.rockets,order);

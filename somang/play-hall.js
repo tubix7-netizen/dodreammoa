@@ -1,6 +1,8 @@
 // The way into the playground: the plaza with its five games, the maps of
-// their five lands (nine stages and a boss each), the card of a stage with its
-// three tasks, the skills that star candy raises, and the book of stickers.
+// their five lands (nine stages and a boss each) and of the endless road
+// behind them, the card of a stage with its three tasks, the workshop where
+// treasures are forged and skills raised, the capsule machine, and the book
+// of stickers.
 // It draws on the playground's own canvas and keeps its buttons in #playHall.
 globalThis.PlayHall=(()=>{
  'use strict';
@@ -33,23 +35,32 @@ globalThis.PlayHall=(()=>{
      L(['#2a1a52','#d2543e'],['#8c3f52','#5a2444'],['#ffd98a','#f0702e'],['g-box-fire','crystal','drum','lamp','g-box-drum'],'ember'),
      L(['#15123c','#6a4fc0'],['#5b55b0','#332c78'],['#e4f4ff','#7aa8f0'],['crystal','g-box-bolt','drum','starfir','crystal'],'spark')]
  };
+ // The endless road, high above every land.
+ const STARS=L(['#171452','#8a5fd8'],['#a99bf2','#6d62cc'],['#fff3c4','#ffb93c'],['cloud','starfir','star','cloud','crystal','lamp'],'spark');
  const BIG=/^(fir|birch|starfir|crystal|pillar|candyfir|tent)/,SMALL=/^(fish|star|potion|fruit|mushroom|stump|gift|flower|g-box|bread|cup|parcel|toy)/;
  const TAU=Math.PI*2;
 
  function create({S,P,el,ui,img,sound,start,leave,save,celebrate,games,open,openChest,calm,goals,warm,taste,title}){
-   const pen=P.pen,{chip}=pen,$=q=>el.querySelector(q);
-   let mode='',kind='snow',page=0,t=0,back=null,backKey='',walk=1,aim=1,bits=[],pick=0,panel='',tab='snow',W=1,H=1,cheer=0;
-   const box=()=>P.box(S),wide=()=>W>H*1.05;
+   const pen=P.pen,{chip}=pen,$=q=>el.querySelector(q),Gear=HavenGear,IC=Gear.ICON;
+   let mode='',kind='snow',page=0,t=0,back=null,backKey='',walk=1,aim=1,bits=[],pick=0,panel='',tab='snow',side='gear',mark=0,busy=0,W=1,H=1,cheer=0;
+   const box=()=>P.box(S),wide=()=>W>H*1.05,grows=k=>Gear.GAMES.includes(k),deep=()=>page>=P.LANDS;
+   // The first stage of the page, less one; the endless road shows its newest ten.
+   const low=()=>deep()?P.LAST+Math.floor(Gear.far(S,kind)/P.LAND)*P.LAND:page*P.LAND;
+   const chiefOf=()=>P.GAMES[kind].boss[deep()?((low()-P.LAST)/P.LAND)%P.LANDS:page];
+   const shut=()=>deep()?!Gear.farOpen(S,kind):page>openTo();
+   const num=n=>n>=1e6?(n/1e4).toFixed(0)+'만':n.toLocaleString('ko'),flame=k=>'<span class="phPill power">'+IC.power()+'<b>'+Gear.power(S,k)+'</b></span>';
 
    // ------------------------------------------------------------- the frame
-   const bar=()=>{const b=box(),n=mode==='map'?b.stars[kind].reduce((a,c)=>a+c,0):P.total(S);return '<div class="phTop"><button class="iconBtn" data-play="back" aria-label="뒤로">↩</button><h2 id="playTitle">'+(mode==='map'?P.GAMES[kind].name:'놀이터')+'</h2><span class="phPill">'+chip('star',1.5)+'<b>'+n+'</b></span><span class="phPill candy">'+chip('candy',1.7)+'<b>'+b.candy+'</b></span></div>'};
+   const bar=()=>{const b=box(),n=mode==='map'?b.stars[kind].reduce((a,c)=>a+c,0):P.total(S);return '<div class="phTop"><button class="iconBtn" data-play="back" aria-label="뒤로">↩</button><h2 id="playTitle">'+(mode==='map'?P.GAMES[kind].name:'놀이터')+'</h2><span class="phPill">'+chip('star',1.5)+'<b>'+n+'</b></span>'+(mode!=='map'?'<span class="phPill candy">'+chip('candy',1.7)+'<b>'+b.candy+'</b></span>':grows(kind)?flame(kind):'<span class="phPill">'+chip('crown',1.6)+'<b>'+num(P.scores(S))+'</b></span>')+'</div>'};
    const can=k=>P.SKILLS[k].some((_,i)=>P.price(S,k,i)&&box().candy>=P.price(S,k,i));
+   const pics={chip,ui,img},way=()=>'<button class="phWay" data-play="way" aria-label="선물길과 부탁">'+PlayTrail.road(S,pics)+(PlayTrail.gold(S)?'<b>황금 판!</b>':'')+'</button>';
    const feet=()=>{
-     const wait=P.chests(S),part=wait?P.STEP:P.total(S)%P.STEP;
-     return '<div class="phFoot">'+
-       '<button class="phTool'+(can(mode==='map'?kind:tab)?' new':'')+'" data-play="skills">'+chip('potion1',2.3)+'<b>재주</b></button>'+
+     const wait=P.chests(S),part=wait?P.STEP:P.total(S)%P.STEP,ball=Gear.box(S).ball,k=mode==='map'?kind:'',list=k&&grows(k)?[k]:games().filter(grows),up=list.some(k=>can(k)||Gear.ready(S,k));
+     return way()+'<div class="phFoot">'+(mode==='map'&&!grows(kind)?'':
+       '<button class="phTool'+(up?' new':'')+'" data-play="grow">'+chip('sword',2.4)+'<b>키우기</b></button>'+
+       '<button class="phTool'+(ball?' new':'')+'" data-play="draw">'+IC.ball()+'<b>뽑기</b>'+(ball?'<em>'+ball+'</em>':'')+'</button>')+
        '<button class="phTool'+(P.KINDS.some(k=>P.pageDone(S,k)&&!box().page.includes(k))?' new':'')+'" data-play="book">'+chip('rabbit-cheer',2.5,{frame:3})+'<b>스티커</b></button>'+
-       '<button class="phTool chest'+(wait?' new':'')+'" data-play="chest"'+(wait?'':' disabled')+'>'+chip(wait?'chest1':'chest',2.5)+'<b>'+(wait?'열기!':'★ '+part+'/'+P.STEP)+'</b><u style="width:'+100*part/P.STEP+'%"></u></button></div>'
+       '<button class="phTool chest'+(wait?' new':'')+'" data-play="chest"'+(wait?'':' disabled')+'>'+chip(wait?'chest1':'chest',2.3)+'<b>'+(wait?'열기!':part+'/'+P.STEP)+'</b><u style="width:'+100*part/P.STEP+'%"></u></button></div>'
    };
    function plaza(note=''){
      mode='plaza';panel='';back=null;
@@ -59,22 +70,22 @@ globalThis.PlayHall=(()=>{
        const g=P.GAMES[k],got=b.stars[k].reduce((a,n)=>a+n,0),q=P.land(P.next(S,k));
        const art={snow:chip('dream-chop',7.4,{run:.95,cls:'a'})+chip('fir0',5.6,{cls:'b'})+chip('camp1',3.4,{cls:'c'}),road:chip('g-king',8.4,{run:.7,cls:'a'})+chip('g-box-luck',3.3,{cls:'b'})+chip('g-foe1',3.6,{run:.5,cls:'c'}),
          tower:chip('dream-smash',7.8,{run:1,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('chest1',3.2,{cls:'c'}),fair:chip('dream-cook',7,{run:.9,cls:'a'})+chip('bread0-ok',3.9,{cls:'b'})+chip('cup12',4.2,{cls:'c'}),hymn:'<i class="toy a beats"></i>'+chip('bear-cheer',4.8,{run:.9,cls:'b'})+chip('rabbit-cheer',4.6,{run:.9,cls:'c'})}[k];
-       return '<button class="phGame '+k+'" data-play="map" data-key="'+k+'"><span class="art">'+art+'</span><b>'+g.name+'</b><small>'+g.lands[q]+'</small><i class="phBar"><u style="width:'+Math.round(100*got/(g.last*3))+'%"></u></i>'+(b.got.includes(k)?'':'<em>오늘 ×'+(k==='fair'?'1.5':'2')+'</em>')+'</button>'
+       return '<button class="phGame '+k+'" data-play="map" data-key="'+k+'"><span class="art">'+art+'</span><b>'+g.name+'</b><small>'+(k==='hymn'?chip('crown',1.3)+' '+num(P.scores(S)):Gear.far(S,k)?'별길 '+Gear.far(S,k)+'층':g.lands[q])+'</small><i class="phBar"><u style="width:'+Math.round(100*got/(g.last*3))+'%"></u></i>'+(b.got.includes(k)?'':'<em>오늘 ×'+(k==='fair'?'1.5':'2')+'</em>')+'</button>'
      }).join('')+'</div>'+feet()+(note?'<div class="phNote" role="status">'+note+'</div>':'');
      warm(['pl-dream','pl-snow','pl-kit','pl-fair','pl-mobs','gate-big','gate-folk','gate-toys'])
    }
    function map(k,p=P.land(P.next(S,k)),from=0){
-     if(from)p=P.land(from);
+     if(from)p=from>P.LAST?P.LANDS:P.land(from);
      mode='map';kind=tab=k;page=p;panel='';pick=0;aim=P.nextIn(S,k,page);walk=from||aim;if(from)cheer=.01;
-     warm(['pl-dream','pl-snow','pl-kit','pl-mobs','pl-pals','pl-fair','pl-bossa','pl-bossb','gate-folk','gate-big','gate-toys','pl-shop'+page].filter((n,i)=>i<8||k!=='snow'||n==='pl-bossa'));
+     warm(['pl-dream','pl-snow','pl-kit','pl-mobs','pl-pals','pl-fair','pl-bossa','pl-bossb','gate-folk','gate-big','gate-toys','pl-shop'+page%5].filter((n,i)=>i<8||k!=='snow'||n==='pl-bossa'));
      frame()
    }
    const openTo=()=>P.openTo(S,kind);
    function frame(){
-     const g=P.GAMES[kind],top=openTo();
+     const g=P.GAMES[kind],end=P.LANDS-(grows(kind)?0:1),name=i=>i<P.LANDS?g.lands[i]:'끝없는 별길';
      el.className='map '+kind;
-     el.innerHTML=bar()+'<div class="phLand"><button class="phArrow" data-play="land" data-to="'+(page-1)+'" aria-label="앞 나라"'+(page?'':' disabled')+'>‹</button><b>'+g.lands[page]+'</b><button class="phArrow" data-play="land" data-to="'+(page+1)+'" aria-label="다음 나라"'+(page<P.LANDS-1?'':' disabled')+'>›</button></div>'+
-       '<div class="phSpots"></div>'+(page>top?'<div class="phLock">'+chip('lock',4.4)+'<b>'+g.lands[page-1]+' 대장을 이기면 열려요</b></div>':'')+feet();
+     el.innerHTML=bar()+'<div class="phLand'+(deep()?' deep':'')+'"><button class="phArrow" data-play="land" data-to="'+(page-1)+'" aria-label="앞 나라"'+(page?'':' disabled')+'>‹</button><b>'+name(page)+'</b><button class="phArrow" data-play="land" data-to="'+(page+1)+'" aria-label="다음 나라"'+(page<end?'':' disabled')+'>›</button>'+(grows(kind)&&!deep()&&Gear.farOpen(S,kind)?'<button class="phFar" data-play="land" data-to="'+P.LANDS+'" aria-label="끝없는 별길">'+chip('star',1.9)+'</button>':'')+'</div>'+
+       '<div class="phSpots"></div>'+(shut()?'<div class="phLock">'+chip('lock',4.4)+'<b>'+g.lands[deep()?0:page-1]+' 대장을 이기면 열려요</b></div>':'')+feet();
      place()
    }
    // Where the ten stages lie: a road that winds up the picture, or across it.
@@ -89,37 +100,108 @@ globalThis.PlayHall=(()=>{
    }
    function place(){
      const q=$('.phSpots');if(!q)return;const at=spots();
-     q.innerHTML=at.map(([x,y],i)=>{const lv=page*P.LAND+i+1,on=P.may(S,kind,lv);return '<button data-play="stage" data-lv="'+lv+'" style="left:'+x+'px;top:'+y+'px" aria-label="'+lv+'단계"'+(on?'':' disabled')+(i===9?' class="boss"':'')+'></button>'}).join('')
+     q.innerHTML=at.map(([x,y],i)=>{const lv=low()+i+1,on=P.may(S,kind,lv);return '<button data-play="stage" data-lv="'+lv+'" style="left:'+x+'px;top:'+y+'px" aria-label="'+(deep()?lv-P.LAST+'층':lv+'단계')+'"'+(on?'':' disabled')+(i===9?' class="boss"':'')+'></button>'}).join('')
    }
    function stage(lv){
-     pick=lv;panel='stage';const b=box(),mark=b.marks[kind][lv-1]||0,king=P.boss(lv),fresh=!P.did(S,kind,lv);taste(kind,lv);
-     card('<div class="phStage'+(king?' king':'')+'"><div class="phFace">'+(king?chip(P.GAMES[kind].boss[page],8.2,{run:1.1}):'<b>'+lv+'</b>')+'</div><h3>'+(title(kind,lv)||(king?'대장이 나타났어요!':P.GAMES[kind].lands[page]))+'</h3><ul>'+
-       goals(kind,lv).map((g,i)=>'<li class="'+(mark>>i&1?'on':'')+'">'+chip(g.pic,2.2)+'<span>'+g.t+'</span>'+chip('star',1.9,{cls:'st'})+'</li>').join('')+'</ul>'+
+     pick=lv;panel='stage';const b=box(),mark=b.marks[kind][lv-1]||0,king=P.boss(lv),fresh=!P.did(S,kind,lv),st=Gear.plan(S,kind,lv),tw=st.twist&&Gear.TWIST[kind][st.twist],mine=grows(kind)?Gear.power(S,kind):0,top=kind==='hymn'?b.top[lv-1]:0;taste(kind,lv);
+     card('<div class="phStage'+(king?' king':'')+'"><div class="phFace">'+(king?chip(chiefOf(),8.2,{run:1.1}):'<b>'+(st.far||lv)+'</b>')+'</div><h3>'+(title(kind,lv)||(king?'대장이 나타났어요!':st.far?'별길 '+st.far+'층':P.GAMES[kind].lands[page]))+'</h3>'+
+       (tw?'<div class="phTwist">'+chip(tw[1],2.6)+'<span><b>'+tw[0]+'</b><small>'+tw[2]+'</small></span></div>':'')+
+       (top?'<div class="phTop1">'+chip('crown',2)+'<b>'+top.toLocaleString('ko')+'</b></div>':'')+
+       (st.rec?'<button class="phNeed '+(mine>=st.rec?'ok':mine>=st.rec*.7?'mid':'low')+'" data-play="grow">'+IC.power()+'<b>'+mine+'</b><i>권장 '+st.rec+'</i></button>':'')+'<ul>'+
+       goals(kind,lv).map((g,i)=>'<li class="'+(mark>>i&1?'on':'')+'">'+chip(g.pic,2.2)+'<span>'+g.t+'</span>'+(st.far?'':chip('star',1.9,{cls:'st'}))+'</li>').join('')+'</ul>'+
        '<button class="big green" data-play="go" data-lv="'+lv+'">'+(fresh?'시작!':'다시 놀기')+'</button></div>')
    }
    function card(html){let q=$('.phCard');if(!q){q=document.createElement('div');q.className='phCard';el.append(q)}q.innerHTML='<div class="phBox" role="dialog" aria-modal="true"><button class="phX" data-play="shut" aria-label="닫기">×</button>'+html+'</div>';q.querySelector('.big,.phTab.on')?.focus({preventScroll:true})}
-   const tabs=act=>'<div class="phTabs">'+games().map(k=>'<button class="phTab '+k+(k===tab?' on':'')+'" data-play="'+act+'" data-key="'+k+'" aria-label="'+P.GAMES[k].name+'">'+chip({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'bread0-ok',hymn:'drum'}[k],2.2)+'</button>').join('')+'</div>';
+   const tabs=(act,all=false)=>'<div class="phTabs">'+games().filter(k=>all||grows(k)).map(k=>'<button class="phTab '+k+(k===tab?' on':'')+'" data-play="'+act+'" data-key="'+k+'" aria-label="'+P.GAMES[k].name+'">'+chip({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'bread0-ok',hymn:'drum'}[k],2.2)+'</button>').join('')+'</div>';
+   // The workshop: treasures on one side, skills on the other.
+   const swapSide=()=>'<div class="phSide">'+[['gear','보물'],['skill','재주']].map(([id,name])=>'<button class="'+(id===side?'on':'')+'" data-play="side" data-key="'+id+'">'+name+'</button>').join('')+'</div>';
+   const coins=()=>{const b=box(),g=Gear.box(S);return '<div class="phCoins">'+flame(tab)+(side==='gear'?'<span class="phPill dust">'+IC.dust()+'<b>'+g.dust+'</b></span>':'<span class="phPill candy">'+chip('candy',1.7)+'<b>'+b.candy+'</b></span>')+'</div>'};
+   const grow=up=>side==='gear'?gear():skills(up);
+   // How a treasure looks: its colour tells how rare it is, its glow how strong.
+   const tile=(k,i,cls='',act='')=>{const g=Gear.GEAR[k][i],b=Gear.box(S),v=b.lv[k][i],on=b.on[k].includes(g.id);return '<'+(act?'button data-play="'+act+'" data-i="'+i+'"':'i')+' class="pgTile r'+g.rare+(v?'':' none')+(on?' worn':'')+(v>10?' w2':v>5?' w1':'')+(cls?' '+cls:'')+'" aria-label="'+(v?g.name+' +'+(v-1):'아직 없는 보물')+'"><span>'+chip(g.pic,3.1)+'</span>'+(v?'<b>+'+(v-1)+'</b>':'<b>?</b>')+(on?'<u></u>':'')+'</'+(act?'button':'i')+'>'};
+   function gear(note=''){
+     panel='grow';const b=Gear.box(S),list=Gear.GEAR[tab];if(!b.lv[tab][mark]){const i=b.lv[tab].findIndex(v=>v);if(i>=0&&!note)mark=i}
+     const g=list[mark],v=b.lv[tab][mark],lv=v-1,on=b.on[tab].includes(g.id),price=Gear.cost(lv),top=lv>=Gear.TOP,room=Gear.slots(S,tab);
+     card('<h3>키우기</h3>'+tabs('grow')+swapSide()+coins()+'<div class="pgSlots">'+Array.from({length:4},(_,i)=>{const id=b.on[tab][i],j=list.findIndex(q=>q.id===id);return i>=room?'<i class="pgSlot shut">'+chip('lock',1.7)+'</i>':j>=0?'<button class="pgSlot r'+list[j].rare+'" data-play="look" data-i="'+j+'" aria-label="'+list[j].name+'">'+chip(list[j].pic,2)+'</button>':'<i class="pgSlot"></i>'}).join('')+'</div>'+
+       '<div class="pgGrid">'+list.map((_,i)=>tile(tab,i,i===mark?'on':'','look')).join('')+'</div>'+
+       (v?'<div class="pgInfo r'+g.rare+'"><div class="pgStage"><i class="pgDream"></i><i class="pgAnvil"></i><span class="pgPiece">'+chip(g.pic,3.4)+'</span></div><div class="pgText"><h4><small>'+Gear.RARE[g.rare].name+'</small>'+g.name+' <b>+'+lv+'</b></h4><p>'+g.line(Gear.value(g,lv))+(top?'':'<em>'+arrow(g,lv)+'</em>')+'</p>'+
+         g.wake.map((w,i)=>'<p class="pgWake'+(lv>=(i+1)*5?' on':'')+'"><i>+'+(i+1)*5+'</i>'+w+'</p>').join('')+'</div></div>'+
+         '<div class="pgGo"><button class="mini'+(on?' off':'')+'" data-play="wear" data-i="'+mark+'">'+(on?'빼기':'차기')+'</button>'+(top?'<button class="big green" disabled>끝까지!</button>':'<button class="big amber" data-play="forge"'+(b.dust<price?' disabled':'')+'>두드리기 '+IC.dust()+price+HavenLuck.odds(Gear.odds(S,tab,mark))+'</button>')+'</div>'
+        :'<div class="pgInfo none"><p>뽑기에서 나와요</p></div><div class="pgGo"><button class="big amber" data-play="draw">뽑으러 가기</button></div>'))
+   }
+   // What the next step brings, as a number after an arrow.
+   const arrow=(g,lv)=>{const now=g.line(Gear.value(g,lv)),next=g.line(Gear.value(g,lv+1)),n=next.match(/[\d.]+%?/)?.[0];return next===now?'':' › '+n};
+   function forge(){
+     if(busy)return;const r=Gear.forge(S,tab,mark);if(!r){sound('invalid');return}
+     const wish=PlayTrail.tell(S,'forge');save();setTimeout(()=>glad(wish),calm()?60:900);busy=1;const q=$('.pgInfo'),go=$('.pgGo'),quick=calm();go.querySelectorAll('button').forEach(b=>b.disabled=true);q.classList.add('hit');
+     if(!quick)[60,300,540].forEach((ms,i)=>setTimeout(()=>sound(i<2?'beat':'mallet',i),ms));
+     setTimeout(()=>{
+       busy=0;if(panel!=='grow'||!q.isConnected)return;gear();const z=$('.pgInfo'),a=$('.pgPiece'),box=a.getBoundingClientRect();
+       if(r.ok){z.classList.add(r.woke?'woke':'good');sound(r.woke?'title':'power');sound('twinkle');celebrate(box.left+box.width/2,box.top+box.height/2,r.woke?170:70);say(z,r.woke?'깨어났어요!':'+'+r.lv+'!','good')}
+       else{z.classList.add('bad');sound('invalid');say(z,'미끌! 다음엔 더 잘 돼요','bad')}
+     },quick?60:760)
+   }
+   function say(at,text,cls){const q=document.createElement('div');q.className='pgSay '+cls;q.textContent=text;q.addEventListener('animationend',()=>q.remove());at.append(q)}
+   // The capsule machine: pull the lever, a ball rolls out, and it may be empty.
+   function draw(got=null){
+     panel='draw';const b=Gear.box(S),odds=HavenLuck.odds(Gear.chance(S)),list=Gear.GEAR[tab],wait=P.chests(S);
+     const again='<button class="big amber" data-play="pull"'+(b.ball?'':' disabled')+'>'+(got?'한 번 더 ':'뽑기 ')+IC.ball()+'1'+(got?'':odds)+'</button>';
+     let body;
+     if(got){
+       const g=got.won?list[got.i]:null;
+       body='<div class="pgShow '+(got.won?'won r'+g.rare:'miss')+'"><div class="pgOut">'+(got.won?'<i class="ctRays"></i>':'<i class="lkPuff"></i>')+'<i class="ctBall"><i></i><i></i></i><div class="lkToy">'+(got.won?chip(g.pic,6):'<img src="art/miss-'+got.toy.id+'.svg" alt="">')+'</div></div>'+
+         '<h4>'+(got.won?'<small>'+Gear.RARE[g.rare].name+'</small>'+g.name+(got.fresh?' <em>새 보물!</em>':' <b>+'+got.lv+'</b>'):'꽝!')+'</h4><p>'+(got.won?got.dust?IC.dust()+' +'+got.dust:got.woke?g.wake[got.lv>=10?1:0]:g.line(Gear.value(g,got.lv)):got.toy.name+' · 다음엔 '+odds)+'</p></div>'
+     }else body='<div class="pgMachine '+tab+'"><div class="pgGlass">'+Array.from({length:13},(_,i)=>'<i style="--x:'+(9+(i*37%79))+'%;--y:'+(i<5?6:i<10?26:45)+'%;--c:'+['#ff8fc4','#8fd0ff','#ffd84a','#a9ec6a','#c9a6ff'][i%5]+';--d:'+(i*.13).toFixed(2)+'s"></i>').join('')+'</div><div class="pgSlotHole"></div><div class="pgKnob"></div></div>'+
+       '<div class="pgGrid mini">'+list.map((_,i)=>tile(tab,i)).join('')+'</div>';
+     card('<h3>보물 뽑기</h3>'+tabs('draw')+'<div class="phCoins"><span class="phPill ball">'+IC.ball()+'<b>'+b.ball+'</b></span><span class="phPill dust">'+IC.dust()+'<b>'+b.dust+'</b></span></div>'+body+
+       '<div class="pgGo">'+again+(got?'<button class="mini" data-play="grow">키우기</button>':'<button class="mini swap" data-play="swap"'+(b.dust<Gear.SWAP?' disabled':'')+'>'+IC.dust()+Gear.SWAP+' › '+IC.ball()+'1</button>')+'</div>')
+   }
+   function pull(){
+     if(busy)return;const got=Gear.draw(S,tab);if(!got){sound('invalid');return}
+     const wish=PlayTrail.tell(S,'pull');save();setTimeout(()=>glad(wish),calm()?60:1500);busy=1;if(got.won)mark=got.i;$('.pgMachine')?.classList.add('go');$('.pgShow')?.classList.add('gone');sound('clock');if(!calm())setTimeout(()=>sound('pop'),420);
+     setTimeout(()=>{busy=0;if(panel!=='draw')return;draw(got);setTimeout(()=>{
+       if(panel!=='draw')return;if(!got.won){sound('invalid');return}
+       const r=Gear.GEAR[tab][got.i].rare;sound(r>1?'title':'gift');sound('twinkle');const q=$('.pgOut')?.getBoundingClientRect();if(q)celebrate(q.left+q.width/2,q.top+q.height/2,[70,100,150,220][r])},calm()?0:520)},calm()?40:$('.pgMachine')?700:260)
+   }
    function skills(up=-1){
-     panel='skills';const b=box();
-     card('<h3>재주 키우기</h3>'+tabs('skills')+'<div class="phPill candy big">'+chip('candy',2)+'<b>'+b.candy+'</b></div><div class="phSkills">'+P.SKILLS[tab].map(([name,pic,line],i)=>{
+     panel='grow';const b=box();
+     card('<h3>키우기</h3>'+tabs('grow')+swapSide()+coins()+'<div class="phSkills">'+P.SKILLS[tab].map(([name,pic,line],i)=>{
        const lv=b.skill[tab][i],c=P.price(S,tab,i);
        return '<div class="phSkill'+(i===up?' up':'')+'">'+chip(pic,2.8)+'<span><b>'+name+'</b><small>'+line+'</small><i>'+P.COST.map((_,j)=>'<u class="'+(j<lv?'on':'')+'"></u>').join('')+'</i></span>'+(c?'<button class="mini green" data-play="raise" data-i="'+i+'"'+(b.candy<c?' disabled':'')+'>'+chip('candy',1.4)+c+'</button>':'<em>끝까지!</em>')+'</div>'
      }).join('')+'</div>')
    }
    function book(){
      panel='book';const b=box(),list=P.BOOK[tab],have=list.filter(id=>b.book.includes(id)).length,ready=P.pageDone(S,tab)&&!b.page.includes(tab);
-     card('<h3>스티커북</h3>'+tabs('book')+'<div class="phStick">'+list.map((id,i)=>{const on=b.book.includes(id);return '<i class="'+(on?'on':'')+'" style="--r:'+((i*37%11)-5)+'deg">'+chip(id,3.3,{frame:/cheer/.test(id)?3:0})+'</i>'}).join('')+'</div>'+
+     card('<h3>스티커북</h3>'+tabs('book',true)+'<div class="phStick">'+list.map((id,i)=>{const on=b.book.includes(id);return '<i class="'+(on?'on':'')+'" style="--r:'+((i*37%11)-5)+'deg">'+chip(id,3.3,{frame:/cheer/.test(id)?3:0})+'</i>'}).join('')+'</div>'+
        (ready?'<button class="big green" data-play="page">'+chip('candy',1.6)+' 10개 받기</button>':'<p class="phSum">'+have+' / '+list.length+'</p>'))
    }
+   // The road of gifts and the three wishes beside it.
+   function trail(){panel='way';card('<h3>선물길</h3><div class="plWay">'+PlayTrail.road(S,pics)+'</div><p class="pwSay">한 판 놀면 한 칸! 별 셋이나 다른 놀이면 한 칸 더</p>'+PlayTrail.wishes(S,pics))}
+   // A wish came true at the workshop or the machine.
+   function glad(list){
+     for(const q of list){const n=document.createElement('div');n.className='phNote';n.innerHTML=chip(q.pic,1.6)+' '+q.line+' '+PlayTrail.bag(q.pay,pics);el.append(n);setTimeout(()=>n.remove(),2600);sound('gift')}
+     if(list.length)save()
+   }
    function press(a,b){
-     if(a==='back'||a==='shut'||a==='land'||a==='skills'||a==='book')taste(kind,0);
+     if(busy&&a!=='shut'&&a!=='back')return true;
+     if(/^(back|shut|land|grow|draw|book)$/.test(a))taste(kind,0);
      if(a==='back'){if(mode==='map')plaza();else leave();return true}
      if(a==='shut'){$('.phCard')?.remove();panel='';if(mode==='map')frame();else plaza();return true}
      if(a==='map'){sound('page');map(b.dataset.key);return true}
-     if(a==='land'){sound('page');page=Math.max(0,Math.min(P.LANDS-1,+b.dataset.to));aim=P.nextIn(S,kind,page);walk=aim;back=null;frame();return true}
+     if(a==='land'){sound('page');page=Math.max(0,Math.min(P.LANDS-(grows(kind)?0:1),+b.dataset.to));aim=P.nextIn(S,kind,page);walk=aim;back=null;frame();return true}
      if(a==='stage'){sound('pop');stage(+b.dataset.lv);return true}
      if(a==='go'){start(kind,+b.dataset.lv);return true}
-     if(a==='skills'){if(b.dataset.key)tab=b.dataset.key;else if(mode==='map')tab=kind;skills();return true}
+     if(a==='grow'||a==='draw'){
+       if(b.dataset.key){tab=b.dataset.key;mark=0}else if(mode==='map'&&!panel.match(/grow|draw/)){if(tab!==kind)mark=0;tab=kind}else if(!grows(tab))tab=games().find(grows);
+       a==='grow'?grow():draw();return true
+     }
+     if(a==='side'){side=b.dataset.key;grow();return true}
+     if(a==='look'){mark=+b.dataset.i;gear();return true}
+     if(a==='wear'){if(Gear.wear(S,tab,+b.dataset.i)){save();sound('swap');gear()}return true}
+     if(a==='way'){sound('page');trail();return true}
+     if(a==='forge'){forge();return true}
+     if(a==='pull'){pull();return true}
+     if(a==='swap'){if(Gear.swap(S)){save();sound('collect');draw()}else sound('invalid');return true}
      if(a==='book'){if(b.dataset.key)tab=b.dataset.key;else if(mode==='map')tab=kind;book();return true}
      if(a==='raise'){const i=+b.dataset.i;if(P.raise(S,tab,i)){save();sound('power');const r=b.getBoundingClientRect();celebrate(r.left+r.width/2,r.top,70);skills(i)}else sound('invalid');return true}
      if(a==='page'){const n=P.pagePrize(S,tab);if(n){save();sound('gift');celebrate(innerWidth/2,innerHeight*.4,150)}book();return true}
@@ -131,7 +213,7 @@ globalThis.PlayHall=(()=>{
    function line(c,at){c.beginPath();c.moveTo(...at[0]);for(let i=1;i<at.length;i++){const [a,b]=at[i-1],[x,y]=at[i];if(wide()){const m=(a+x)/2;c.bezierCurveTo(m,b,m,y,x,y)}else{const m=(b+y)/2;c.bezierCurveTo(a,m,x,m,x,y)}}}
    function paint(look){
      const cv=document.createElement('canvas'),q=Math.min(2,devicePixelRatio||1);cv.width=W*q;cv.height=H*q;const c=cv.getContext('2d');c.scale(q,q);
-     const D=P.dice(P.KINDS.indexOf(kind)*50+page*7+3),g=c.createLinearGradient(0,0,0,H*.5);g.addColorStop(0,look.sky[0]);g.addColorStop(1,look.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+     const D=P.dice(P.KINDS.indexOf(kind)*50+page*7+3+(deep()?low():0)),g=c.createLinearGradient(0,0,0,H*.5);g.addColorStop(0,look.sky[0]);g.addColorStop(1,look.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
      const top=H*(wide()?.34:.24);
      pen.lit(c,()=>{pen.light(c,W*.78,top*.55,Math.max(W,H)*.34,'255,240,190',.55)});
      if(look.far){const im=pen.picture('art/'+look.far+'.webp');if(im){const h=Math.max(top*1.25,W*im.height/im.width),w=h*im.width/im.height;c.drawImage(im,W/2-w/2,top*1.16-h,w,h)}}
@@ -165,27 +247,28 @@ globalThis.PlayHall=(()=>{
      c.fillStyle='#fff';c.beginPath();c.ellipse(0,6,r+5,r*.86+5,0,0,TAU);c.fill();c.fillStyle=col[2];c.beginPath();c.ellipse(0,6,r,r*.86,0,0,TAU);c.fill();
      const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);c.fillStyle=g;c.beginPath();c.ellipse(0,0,r,r*.86,0,0,TAU);c.fill();
      c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(-r*.3,-r*.42,r*.42,r*.18,-.35,0,TAU);c.fill();
-     if(!on)pen.toy(c,'lock',0,0,r*.55,r*1.75);else if(!king)pen.text(c,String(lv),0,1,22,'#fff',col[2],.22);
+     if(!on)pen.toy(c,'lock',0,0,r*.55,r*1.75);else if(!king)pen.text(c,String(lv>P.LAST?lv-P.LAST:lv),0,1,lv>P.LAST+99?17:22,'#fff',col[2],.22);
      c.restore();
-     if(on){const n=b.stars[kind][lv-1]||0;if(done)for(let i=0;i<3;i++)pen.star(c,x+(i-1)*17,y+r*.86+(i===1?15:11),8,i<n?'#ffd84a':'#fff3',i<n?'#e08a12':'#6b5a8a55')}
+     const tw=Gear.stage(kind,lv).twist;if(tw&&on&&!king){const X=x+r*.95,Y=y-r*.72;c.fillStyle='#fff';c.beginPath();c.arc(X,Y,15,0,TAU);c.fill();c.fillStyle='#d9ccff';c.beginPath();c.arc(X,Y,13,0,TAU);c.fill();const n=Gear.TWIST[kind][tw][1],a=pen.at(n);if(a){const s=21*a[8]/Math.max(a[3],a[4]);pen.toy(c,n,0,X,Y+10.5,s)}}
+     if(on&&lv<=P.LAST){const n=b.stars[kind][lv-1]||0;if(done)for(let i=0;i<3;i++)pen.star(c,x+(i-1)*17,y+r*.86+(i===1?15:11),8,i<n?'#ffd84a':'#fff3',i<n?'#e08a12':'#6b5a8a55')}
    }
    function drawMap(c){
-     const look=LOOK[kind][page],key=kind+page+W+'x'+H;
+     const look=deep()?STARS:LOOK[kind][page],first=low(),key=kind+page+first+W+'x'+H;
      if(!back||backKey!==key||back.half&&t-(back.at||0)>.4){back=paint(look);back.at=t;backKey=key}
      c.drawImage(back,0,0,W,H);
-     const at=spots(),b=box(),low=page*P.LAND,todo=[];
-     for(let i=P.LAND-1;i>=0;i--)node(c,at[i][0],at[i][1],low+i+1,b);
-     const chief=P.GAMES[kind].boss[page],[bx,by]=at[9],beaten=P.did(S,kind,low+P.LAND),far=!P.may(S,kind,low+P.LAND),s=wide()?118:Math.min(132,by-22-H*.128);
+     const at=spots(),b=box(),open=!shut();
+     for(let i=P.LAND-1;i>=0;i--)node(c,at[i][0],at[i][1],first+i+1,b);
+     const chief=chiefOf(),[bx,by]=at[9],beaten=P.did(S,kind,first+P.LAND),far=!P.may(S,kind,first+P.LAND),s=wide()?118:Math.min(132,by-22-H*.128);
      const top=by-(wide()?20:22);
      pen.shade(c,bx,top+3,s*.27,s*.07,.2);
      if(beaten||/cheer/.test(chief))pen.toy(c,chief,/cheer/.test(chief)?t*8:P.pen.frames(chief)-1,bx,top,s);else pen.toy(c,chief,t*5,bx,top-Math.abs(Math.sin(t*2.5))*4,s,{wash:far?'rgba(66,60,120,.5)':''});
      // Dream waits at the newest stage, or runs on to it after a win.
-     if(page<=openTo()){
-       const w=Math.max(low+1,Math.min(low+P.LAND,walk)),i=Math.floor(w)-low-1,k=w%1,A=at[i],B=at[Math.min(P.LAND-1,i+1)],x=A[0]+(B[0]-A[0])*k,y=A[1]+(B[1]-A[1])*k,go=walk<aim;
+     if(open){
+       const w=Math.max(first+1,Math.min(first+P.LAND,walk)),i=Math.floor(w)-first-1,k=w%1,A=at[i],B=at[Math.min(P.LAND-1,i+1)],x=A[0]+(B[0]-A[0])*k,y=A[1]+(B[1]-A[1])*k,go=walk<aim;
        if(P.boss(Math.round(w))&&!go){pen.shade(c,x-56,y+4,17,5,.2);pen.hero(c,x-56,y+4,88,{act:beaten?'cheer':'idle',t:t*.8%1})}
        else{pen.shade(c,x,y-18,18,5,.24);pen.hero(c,x,y-17-(go?Math.abs(Math.sin(k*Math.PI*2))*7:0),86,go?{dx:B[0]-A[0],dy:B[1]-A[1],t:t*1.7}:{act:cheer>0&&cheer<1.3?'cheer':'idle',t:cheer>0&&cheer<1.3?cheer/1.3:t*.5%1})}
      }
-     if(page>openTo()){c.fillStyle='rgba(50,40,90,.34)';c.fillRect(0,0,W,H)}
+     if(!open){c.fillStyle='rgba(50,40,90,.34)';c.fillRect(0,0,W,H)}
      weather(c,look.fall)
    }
    function weather(c,f){

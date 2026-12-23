@@ -403,6 +403,7 @@
      if(blockedT>.5){blockedT=-4;o.blocked?.(side)}
    }
    // ------------------------------------------------------------ loop
+   let run=0;   // 0-1: warmed up to a dash after a moment at full tilt
    function tick(now){
      raf=0;
      const dt=Math.min(.05,last?(now-last)/1000:0);last=now;
@@ -423,10 +424,11 @@
          const m=Math.hypot(pad.vx,pad.vy);
          if(m>.12){
            const scale=1/Math.max(1,m);
-           speed=SPEED*(.4+.65*Math.min(1,m));
+           run=Math.min(1,m)>.85?Math.min(1,run+dt*1.6):Math.max(0,run-dt*4);
+           speed=SPEED*(.55+.62*Math.min(1,m*1.35)+.28*run);
            steer(pad.vx*scale,pad.vy*scale,speed*dt,dt);
          }
-       }
+       }else run=0;
      }
      if(aim&&!o.frozen())point(now);
      const ux=(x-px)*2,uy=y-py,moving=!!(ux||uy);
@@ -633,7 +635,7 @@
    }
 
    // ------------------------------------------------------------ input
-   const R=34;  // how far the knob travels, in px
+   const R=28;  // how far the knob travels, in px
    function mapPoint(e){
      const r=map.getBoundingClientRect();
      return {x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};
@@ -650,7 +652,7 @@
      if(!joy||joy.id!==e.pointerId)return;
      const dx=e.clientX-joy.sx,dy=e.clientY-joy.sy,d=Math.hypot(dx,dy);
      if(!joy.on){
-       if(!joy.held&&d<11)return;
+       if(!joy.held&&d<7)return;
        joy.on=true;stick.classList.add('on');
        if(!joy.held){
          try{map.setPointerCapture(e.pointerId)}catch{}

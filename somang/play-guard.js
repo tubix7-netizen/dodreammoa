@@ -16,7 +16,7 @@
 // The record is kept under the key "road" (the first name of this game).
 globalThis.PlayGuard=(()=>{
  'use strict';
- const FAR=12.4,SEE=8.4,FLY=11.5,BEAT=.16,FULL=9999999,WALK=3.8,GATE=20,BACK=-.95;
+ const FAR=12.4,SEE=8.4,FLY=11.5,BEAT=.16,FULL=9999999,WALK=6.2,GATE=20,BACK=-.95;
  // Grumps chased off before the attack grows a step.
  const GROW=[26,95,200,340],TOP=GROW.length;
  const PACE={one:2.2,gate:1.9,ice:1.4,foe:1.3,run:2.5,giant:.95,king:.82};
@@ -69,7 +69,7 @@ globalThis.PlayGuard=(()=>{
  // `par` follows it slowly, so a lucky door is felt for a while, and so is a
  // bad one.
  function dealer(m,level,dice){
-   const hard=Math.min(1,(level-1)/44),f=(level<4?2.3:3)+hard*2.1,late=(level<4?3.8:4.6)+hard*2.6,waves=m.waves,P=m.plan,mid=Math.ceil(waves/2);let gifts=0,odd=2;
+   const hard=m.hard??Math.min(1,(level-1)/44),up=1+m.rise,f=((level<4?2.3:3)+hard*2.1)*up,late=((level<4?3.8:4.6)+hard*2.6)*up,waves=m.waves,P=m.plan,mid=Math.ceil(waves/2);let gifts=0,odd=2;
    const bag=['stream','doors','boxes','twin','hide',...(level>1?['arch','snake']:[]),...(level>2?['wheel','runners','three']:[]),...(level>3?['hoops','bombs','giant']:[]),...(level>4?['gold','heart']:[]),...(level>6?['squeeze','wall']:[])];
    let par=Math.log(m.n),wave=0,next=.3,deck=[],last='',phase='waves',dry=0,turn=dice()<.5?-1:1;
    const side=()=>turn=dice()<.72?-turn:turn;
@@ -150,7 +150,7 @@ globalThis.PlayGuard=(()=>{
          let k=deck.pop();if(k===last&&deck.length){deck.unshift(k);k=deck.pop()}
          if(!wave&&level<3)k=level<2?'stream':'boxes';
          if(wave===mid&&!gifts){gifts=1;m.deal();next=m.t+.1;deck.push(k);return}
-         m.wave=++wave;if(level>2&&--odd<=0){odd=dice()<.5?2:3;twist[P.land]()}if(m.has('star'))add('meteor',1.6,{n:3+2*m.has('star')});const long=kinds[k]();next=m.t+long*(1-hard*.12);last=k;m.events.push({k:'wave',n:wave,kind:k});
+         m.wave=++wave;if(level>2&&--odd<=0){odd=dice()<.5?2:3;twist[P.land]()}if(m.has('star'))add('meteor',1.6,{n:3+2*m.has('star')});const long=kinds[k]();if(m.twist==='gold'&&k!=='gold')add('foe',.8,{x:0,hp:nice(can(1.1)),k:3,gold:1,sp:1.15});m.waved();next=m.t+long*(1-hard*.12);last=k;m.events.push({k:'wave',n:wave,kind:k});
          if(wave>1&&dice()<.16)chance();return
        }
        // The last breath before the storm: once in a while the great door.
@@ -217,12 +217,18 @@ globalThis.PlayGuard=(()=>{
  }
 
  // ---------------------------------------------------------------- the battle
- function model(level,seed=1,skill=[0,0,0,0]){
-   const dice=HavenPlay.dice(level*7919+seed*104729),P=plan(level),FULLG=GATE+2*skill[0];
-   const m={level,seed,plan:P,t:0,x:0,to:0,n:5+skill[3],most:5+skill[3],full:FULLG,cards:{},offer:null,zones:[],gust:null,flip:0,might:1+.07*skill[1],luck:.06*skill[2],jackpot:false,met:new Set(),arm:'fire',lv:0,ember:0,heat:0,gate:FULLG,items:[],foes:[],shots:[],soon:[],stones:[],wave:0,waves:5+Math.min(3,Math.floor(level/8))+(P.boss?1:0),beat:0,odd:0,felled:0,mercy:dice()<.3,events:[],done:null,beam:0};
+ // opt: treasures (play-gear.js), how much stronger the grumps are, a twist.
+ function model(level,seed=1,skill=[0,0,0,0],opt={}){
+   const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'';
+   const dice=HavenPlay.dice(level*7919+seed*104729),P=plan(level),FULLG=GATE+2*skill[0]+Math.floor(gv('oak')),START=(5+skill[3]+Math.floor(gv('horn')))/(tw==='spark'?2:1)|0;
+   const m={level,seed,plan:P,t:0,x:0,to:0,n:START,most:START,rise,hard:opt.hard,twist:tw,gear:G,block:gw('clover'),lives:gw('egg'),full:FULLG,cards:{},offer:null,zones:[],gust:null,flip:0,might:(1+.07*skill[1])*(1+gv('orb')),luck:.06*skill[2]+gv('clover'),jackpot:false,met:new Set(),arm:'fire',lv:0,ember:0,heat:0,gate:FULLG,items:[],foes:[],shots:[],soon:[],stones:[],wave:0,waves:5+Math.min(3,Math.floor(level/8))+(P.boss?1:0),beat:0,odd:0,felled:0,mercy:dice()<.3,events:[],done:null,beam:0};
    const say=(k,o)=>m.events.push({k,...o});
    m.wide=()=>Math.min(.5,.11+.03*Math.sqrt(m.n));
    const grow=n=>{if(n>=m.n*4.9&&m.n>1)m.jackpot=true;m.n=n;m.most=Math.max(m.most,n)};
+   const spark=Math.min(TOP,gw('orb')+(tw==='spark'?2:0));if(spark){m.lv=spark;m.ember=GROW[spark-1]}
+   if(G.comet)m.cards.star=1+gw('comet');if(G.egg)m.nest=6;
+   // A new wave: the treasures that speak up every time.
+   m.waved=()=>{if(gw('oak'))m.gate=Math.min(m.full,m.gate+gw('oak'));if(gw('horn')){const k=Math.max(1,Math.round(m.n*.05*gw('horn')));grow(after(m.n,'+',k));say('horn',{k})}};
    m.has=k=>m.cards[k]||0;const pw=()=>power(m.n,m.lv)*m.might;
    // Good luck: now and then fate rolls twice and keeps the better one.
    const score=q=>q[1]==='×'?q[2]:q[1]==='÷'?-2:q[1]==='+'?(q[2]>0?1.5:q[2]?-1:0):q[1]==='none'?0:q[1]==='bird'?6:2;
@@ -236,6 +242,8 @@ globalThis.PlayGuard=(()=>{
      if(q.t==='gust'){m.gust={dir:m.x>.1?-1:m.x<-.1?1:dice()<.5?-1:1,end:m.t+1.9};say('gust',{dir:m.gust.dir});return}
      if(q.t==='zone'){aim(q.how,q.kind,1.5);return}
      if(q.t==='meteor'){for(let i=0;i<q.n;i++)m.stones.push({at:m.t+.5+i*.26,x:null});say('meteor',{});return}
+     if(tw==='hide'&&q.t==='gate'&&!q.big){q={...q,luck:1};delete q.op;delete q.list}
+     if(tw==='rush'&&q.t==='foe'&&!q.king)q={...q,sp:(q.sp||PACE.foe)*1.28,hp:Math.max(.3,q.hp*.86)};
      const o={...q,id:m.id=(m.id||0)+1,z:q.z??FAR,sp:q.sp||PACE[q.t]||PACE.gate};if(o.hp)o.all=o.hp;if(q.t==='arch')say('arch',{o});
      (q.t==='foe'?m.foes:m.items).push(o);if(q.king)say('king',{o});if(q.t==='gate'&&m.flip>0){m.flip--;o.flip=4.6+dice()}if(q.gold)say('gold',{o})
    }
@@ -252,7 +260,7 @@ globalThis.PlayGuard=(()=>{
    m.choose=i=>{
      const k=m.offer?.[i];if(!k)return;m.offer=null;m.cards[k]=m.has(k)+1;const from=m.n;
      if(k==='pals')grow(after(m.n,'×',2));else if(k==='might')m.might*=1.25;else if(k==='wall'){m.full+=3;m.gate=Math.min(m.full,m.gate+9)}else if(k==='luck')m.luck+=.18;else if(k==='grow'){m.ember=Math.max(m.ember,GROW[m.lv]||0);if(m.lv<TOP)grown()}
-     else if(k==='arm'){let a;do a=draw(dice,KINDS.map(k=>[ARMS[k].luck,k]))[1];while(a===m.arm);take(a)}else if(k==='mercy')m.mercy=1;else if(k==='bird')m.nest=m.t+1.5;
+     else if(k==='arm'){let a;do a=draw(dice,KINDS.map(k=>[ARMS[k].luck,k]))[1];while(a===m.arm);take(a)}else if(k==='mercy')m.mercy=1;else if(k==='bird'){m.nest=m.t+1.5;m.flock=1}
      else if(k==='dice'){const q={x:m.x,z:1.2},[,op,v]=fateful(ROLL);q.op=op==='+'?null:op;q.v=v;q.none=op==='+';if(q.op)grow(after(m.n,op,v));say('treasure',{o:q,from})}
      say('card',{card:k,from})
    };
@@ -386,7 +394,10 @@ globalThis.PlayGuard=(()=>{
    }
    function opened(o){
      const from=m.n;if(o.list){const q=face(o);o.op=q.op;o.v=q.v;o.spun=1;o.list=null}
-     if(o.luck)reveal(o,HIDE);const v=Math.round(o.v);o.gone=1;if(o.op)grow(after(m.n,o.op,v));say('gate',{o,from,v,good:m.n>from,even:m.n===from})
+     if(o.luck)reveal(o,HIDE);
+     // A bad door that a four-leaf clover turns away.
+     if(m.block>0&&(o.op==='÷'||o.op==='+'&&o.v<0)){m.block--;o.gone=1;o.op='+';o.v=0;say('block',{o});return}
+     const v=Math.round(o.v);o.gone=1;if(o.op)grow(after(m.n,o.op,v));say('gate',{o,from,v,good:m.n>from,even:m.n===from})
    }
    m.step=(dt,to)=>{
      if(m.done||m.offer)return;
@@ -397,7 +408,7 @@ globalThis.PlayGuard=(()=>{
        if(q.kind==='fire')for(const o of m.foes)if(!o.gone&&!o.king&&o.z<1.4&&o.x>q.x0&&o.x<q.x1){bite(o,pw()*.5);if(m.done)return}
      }
      if(m.zones.length)m.zones=m.zones.filter(q=>!q.gone);
-     if(m.nest&&m.t>m.nest){m.nest=m.t+6.5;m.shots.push({x:(dice()-.5)*1.1,z:-.4,vx:0,vz:6,d:pw()*1.6,part:.6,arm:'bird',r:.42,seen:[]});say('nest',{})}if(to!=null)m.to=to;
+     if(m.nest&&m.t>m.nest){m.nest=m.t+(m.flock?6.5:11);m.shots.push({x:(dice()-.5)*1.1,z:-.4,vx:0,vz:6,d:pw()*1.6*(1+gv('egg')),part:.6,arm:'bird',r:.42,seen:[]});say('nest',{})}if(to!=null)m.to=to;
      let k=0;for(const q of m.soon)if(q.at<=m.t)spawn(q);else m.soon[k++]=q;m.soon.length=k;
      const lim=1-m.wide()*.6;m.to=Math.max(-lim,Math.min(lim,m.to));m.x+=Math.max(-WALK*dt,Math.min(WALK*dt,m.to-m.x));
      shoot(dt);blaze(dt);if(m.done)return;const w=m.wide();
@@ -408,7 +419,7 @@ globalThis.PlayGuard=(()=>{
      // Stars from the sky look for the thickest crowd.
      for(const s of m.stones)if(m.t>=s.at&&!s.gone){
        let best=null;for(let i=0;i<6;i++){const o=m.foes[Math.floor(dice()*m.foes.length)];if(o&&o.z<SEE&&o.z>.6&&!o.king){const c=m.foes.reduce((a,q)=>a+(Math.hypot(q.x-o.x,q.z-o.z)<.7),0);if(!best||c>best[2])best=[o.x,o.z,c]}}
-       s.gone=1;if(best)boom(best[0],best[1],.75,pw()*2)
+       s.gone=1;if(best)boom(best[0],best[1],.75,pw()*2*(1+gv('comet')))
      }
      if(m.stones.length)m.stones=m.stones.filter(s=>!s.gone);if(m.done)return;
      for(const o of m.items){
@@ -455,13 +466,14 @@ globalThis.PlayGuard=(()=>{
          m.gate=Math.max(0,m.gate-(o.king?m.full:o.big>=1?5:o.big?2:1));say('breach',{o});
          if(!m.gate){
            // Now and then the last beat of the drum turns everything around.
-           if(m.mercy&&!o.king){m.mercy=0;m.gate=5;say('mercy',{});for(const q of m.foes)if(!q.gone&&q.z<5){if(q.king)q.z+=1.5;else fell(q);if(m.done)return}break}
+           if((m.mercy||m.lives>0)&&!o.king){if(m.lives>0)m.lives--;else m.mercy=0;m.gate=5;say('mercy',{});for(const q of m.foes)if(!q.gone&&q.z<5){if(q.king)q.z+=1.5;else fell(q);if(m.done)return}break}
            m.done={won:false};say('lost',{});return
          }
        }
      }
      m.items=m.items.filter(o=>!o.gone);m.foes=m.foes.filter(o=>!o.gone)
    };
+   m.part=()=>Math.min(1,(m.wave-1)/m.waves*.75+(m.flood?.2:0));
    m.marks=()=>[1,+(m.gate>=m.full*.7),P.third==='army'?+(m.most>=P.army):+m.jackpot];
    // The chief of a land: he stops halfway, winds up, and hits. Twice he gets
    // angrier, is thrown back a little, and lets a gift box fall.
@@ -527,7 +539,7 @@ globalThis.PlayGuard=(()=>{
 
  function create(o){
    const {pen,sound,level,first}=o,{TAU,text,round,star,heart}=pen;
-   const m=model(level,1+Math.floor(Math.random()*9999999),o.skill),P=m.plan,fx=o.sparks(260),look=LOOK[P.land],MATES=PALS;
+   const m=model(level,1+Math.floor(Math.random()*9999999),o.skill,o.opt),P=m.plan,fx=o.sparks(260),look=LOOK[P.land],MATES=PALS;
    const stamps=new Map(),pals=[],zaps=[],falls=[],ghosts=[];
    let zoom=2,t=0,L=null,drag=null,shown=m.n,big=0,banner=null,tip=first?'손가락을 좌우로 밀어요!':'',tipT=first?6:0,chain=0,chainT=0,joy=0,sad=0,land=null,boomT=0,lean=0,hurtT=0,popT=0,flare=0,breach=0,king=null,puffs=0,kick=0,ready=0,wait=0,sore=0,wind=0,over=null;
    const shout=(s,color='#fff',sec=1.1)=>banner={s,color,t:0,sec};
@@ -906,6 +918,8 @@ globalThis.PlayGuard=(()=>{
      treasure({o:q,from}){const [x,y,u]=spot(q,.3);paper(x,y,u,20);ring(x,y,u*1.2,'#ffd84a',.5);flash(x,y,u*2.2,'#ffe89a',.34);spray(x,y,30,['#ffe27a','#fff','#ffb03a'],u*4,{r:u*.055,up:u*1.4,g:u*5,dot:1,life:.8});if(q.op)fate(x,y,u,q,from)},
      fled(){sound('swish');fx.say(L.w/2,L.wall-20,'놓쳤다!',L.R*.18,'#fff','#8a5a00')},
      meteor(){sound('twinkle');shout('별똥별!','#fff3b0',1.2)},help(){sound('hello');shout('지원군이다!','#bfe6ff',1.2)},eve(){sound('roll');shout('운을 믿어 봐요!','#e8d0ff',1.3)},
+     horn({k}){fx.say(L.w/2,at(m.x,.02).y-60,'+'+count(k),24,'#bfe4ff','#1c5aa6');sound('trumpet')},
+     block({o:q}){sound('stone');sound('twinkle');const [x,y,u]=spot(q,.4);fx.say(x,y,'막았다!',u*.34,'#d6ff9e','#2c7a1f')},
      mercy(){flare=1;o.hold(.35);o.flash(.6);o.shake(20);sound('power');sound('beat',3);sound('cheer',5);shout('기적의 북소리!','#ffe14a',1.8);const p=at(m.x,.02);for(let i=0;i<4;i++)ring(p.x,p.y,p.u*(1.2+i*.9),i%2?'#ffffff':'#ffd84a',.5+i*.16);flash(p.x,p.y-p.u*.4,p.u*4,'#fff0b0',.5);spray(p.x,p.y-p.u*.3,50,['#ffe27a','#fff','#ffb03a'],p.u*6,{r:p.u*.07,up:p.u,life:.8})},
      dash(){sound('roll');o.shake(10)},call(){sound('swish')},
      fell({o:q}){
@@ -941,7 +955,7 @@ globalThis.PlayGuard=(()=>{
      layout(w,h);t+=dt;puffs=Math.max(0,puffs-dt*60);
      // Nobody marches before the toys are out of their box.
      if(!ready){wait+=dt;if(warm().every(Boolean)||wait>7){ready=1;land=null}else return}
-     if(stick?.x)m.to+=stick.x*2.8*dt;
+     if(stick?.x)m.to+=stick.x*3.9*dt;
      if(!joy&&!sad)m.step(dt);for(const e of m.events)ON[e.k]?.(e);m.events.length=0;
      if(m.offer&&!o.busy){drag=null;o.pick(m.offer.map(k=>({name:CARDS[k][0],line:CARDS[k][1],pic:CARDS[k][2],rare:!!CARDS[k][3]})),i=>m.choose(i),'행운 카드!')}
      // The wheel of the nearest spinning door ticks as it slows down.
@@ -998,8 +1012,8 @@ globalThis.PlayGuard=(()=>{
    }
    const down=x=>{drag={x0:x,from:m.to,moved:false}};
    function move(x){
-     if(!drag||!L)return;const lim=1-m.wide()*.6;let to=drag.from+(x-drag.x0)/(L.R*.8);
-     if(Math.abs(x-drag.x0)>7)drag.moved=true;if(!drag.moved)return;
+     if(!drag||!L)return;const lim=1-m.wide()*.6;let to=drag.from+(x-drag.x0)/(L.R*.66);
+     if(Math.abs(x-drag.x0)>3)drag.moved=true;if(!drag.moved)return;
      // Past the edge, turning back answers at once.
      if(Math.abs(to)>lim){to=Math.sign(to)*lim;drag.from=to;drag.x0=x}m.to=to
    }
@@ -1007,7 +1021,7 @@ globalThis.PlayGuard=(()=>{
    const up=x=>{if(drag&&!drag.moved&&L)m.to=(x-L.w/2)/L.R;drag=null};
    const HINT=['다음 판엔 운이 다를 거예요!','선물 상자를 쏘면 공격이 바뀌어요','물음표는 대박 아니면 허탕!','빛나는 문으로 쏘면 불이 늘어요','폭탄 심술이를 먼저 쏴 봐요'];
    return {model:m,tick,draw,down,move,up,cancel(){drag=null},
-     get over(){return over||=m.done&&(m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장을 쫓아냈어요!':'성문을 지켰어요!',line:'군사 '+count(m.most)+'명',wait:2400}:{won:false,met:[...m.met],title:'성문이 뚫렸어요',line:HINT[m.seed%HINT.length],pic:'dream-dizzy',wait:1100})},
+     get over(){return over||=m.done&&(m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?'대장을 쫓아냈어요!':'성문을 지켰어요!',line:'군사 '+count(m.most)+'명',wait:2400}:{won:false,met:[...m.met],title:'성문이 뚫렸어요',part:m.part(),line:HINT[m.seed%HINT.length],pic:'dream-dizzy',wait:1100})},
      hud(){
        const k=m.lv,part=k>=TOP?1:(m.ember-(GROW[k-1]||0))/(GROW[k]-(GROW[k-1]||0));
        return '<span class="plFire"><i style="width:'+Math.round(100*Math.min(1,part))+'%"></i>'+(ready?'<img src="'+url(m.arm)+'" alt="">':'')+'<b>'+ARMS[m.arm].name+'</b><u>'+(k+1)+'</u></span><span class="plNeed">'+Array.from({length:m.waves+1},(_,i)=>'<i class="'+(i<m.wave-1||m.flood?'on':i===m.wave-1?'now':'')+'"></i>').join('')+'</span>'
