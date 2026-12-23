@@ -185,7 +185,7 @@ globalThis.PlayTower=(()=>{
  const short=n=>n>=1e6?Math.floor(n/1e4)+'만':String(n);
  function create(host){
    const {pen,level,skill,first}=host,{toy,light,lit,text,round,lay,stamp,jelly}=pen,m=model(level,HavenPlay.dice(host.seed??level*131+11),skill,host.opt),P=m.plan,LK=PlayHall.LOOK.tower[P.land],fx=host.sparks(280),D=HavenPlay.dice(level+5);
-   let t=0,shown=m.n,drag=null,act=null,home=[{room:'room50',who:-1,t:1}],cam=0,m0=0,z=1,ox=0,ground=0,W=400,H=700,cols=1,msg=null,big=0,over=null,hintAt=-1,hintT=0,landT=-9,wonT=-9,tip='',tipT=0,wob=[],back=null,backKey='',lift=0,quake=0;
+   let t=0,shown=m.n,drag=null,act=null,home=[{room:'room50',who:-1,t:1}],cam=0,m0=0,z=1,ox=0,ground=0,W=400,H=700,cols=1,msg=null,big=0,over=null,hintAt=-1,hintT=0,ghosts=[],tickT=0,ticks=0,landT=-9,wonT=-9,tip='',tipT=0,wob=[],back=null,backKey='',lift=0,quake=0;
    const view=m.towers.map(q=>q.rooms.map((_,i)=>({x:0,y:i*RH,vy:0,gone:false,hid:q.rooms[i].pre!=null,set:false}))),room=(at,i)=>P.land===2?'room2'+(1+i%2):'room'+P.land+i%2;
    // The number plates: a glossy pill whose colour says what the number does.
    const PLATE={foe:['#ff8a9c','#e0406a','#9c1f48'],add:['#a4e86a','#4fb02e','#2f7a1c'],mul:['#ffe066','#ffab1c','#a35f0a'],sub:['#cdb6f2','#8f6bd0','#54379a'],me:['#7fd0ff','#2f8fe6','#1c5aa6']};
@@ -231,22 +231,22 @@ globalThis.PlayTower=(()=>{
    const spotOf=a=>{const v=view[a.at][a.i];return [PX(a.at)+v.x+(a.r.t==='boss'?24:26),-(v.y+(a.r.t==='boss'?78:46))]};
    function impact(a){
      const [x,y]=spotOf(a),e=a.ev[0],r=a.r;
-     if(a.res==='bump'){host.sound('invalid');host.sound('boing');host.shake(15);host.hold(.09);pop(x-26,y,14,{color:['#fff','#ffb0b0']});fx.ring(x-20,y,80,'#ff8f8f');fx.say(x-10,y-60,'으악!',32,'#fff','#c03050');if(a.ev.some(e=>e.k==='again')){host.sound('power');host.flash(.5);shout('용의 심장!','#e0406a');pop(HX(),-60,40,{kind:'heart',color:'#ff7fa0',r:12})}else if(m.hearts)teach('숫자가 더 커야 해요!',3);return}
+     if(a.res==='bump'){host.kick(-7,0);host.buzz(40);fx.impact(x-24,y,66,{color:'#ff6a7a',way:Math.PI,floor:-view[a.at][a.i].y-12,dust:'#ffffff'});host.sound('invalid');host.sound('boing');host.shake(15);host.hold(.09);pop(x-26,y,14,{color:['#fff','#ffb0b0']});fx.ring(x-20,y,80,'#ff8f8f');fx.say(x-10,y-60,'으악!',32,'#fff','#c03050');if(a.ev.some(e=>e.k==='again')){host.sound('power');host.flash(.5);shout('용의 심장!','#e0406a');pop(HX(),-60,40,{kind:'heart',color:'#ff7fa0',r:12})}else if(m.hearts)teach('숫자가 더 커야 해요!',3);return}
      big=.5;
      if(FOE(r)){
-       const boss=r.t==='boss';host.sound(boss?'mallet':'beat');host.sound('pop',Math.min(8,m.won));host.shake(boss?20:10);host.hold(boss?.16:.07);
+       const boss=r.t==='boss';host.sound(boss?'mallet':'beat');host.sound('pop',Math.min(8,m.won));host.shake(boss?16:6);host.hold(boss?.17:.09);host.punch(boss?.075:.035);host.kick(boss?9:5,-1);host.buzz(boss?50:22);
        if(e.block){host.sound('stone');pop(x,y,18,{color:['#9ad0ff','#fff']});fx.say(x,y-56,'막았다!',30,'#bfe4ff','#2f5fa8');return}
-       pop(x,y,boss?46:22,{kind:'star',r:boss?12:9,speed:boss?360:250});fx.ring(x,y,boss?200:104,'#fff3b0');lit;fx.add({kind:'light',x,y,life:.2,r:boss?120:74,color:'255,214,110'});
+       pop(x,y,boss?46:22,{kind:'star',r:boss?12:9,speed:boss?360:250});fx.impact(x,y,boss?120:70,{color:'#ff8a3e',way:-.2,chunk:['#ffd9a0','#f0a060','#ffffff'],floor:-view[a.at][a.i].y-12,n:1.3,dust:'#fff4e0'});fx.sweep(x-34,y+4,boss?96:64,-.1,1);if(boss)fx.rays(x,y,230,'#ffe27a',.9);
        fx.say(x,y-(boss?100:52),'+'+short(e.v),(boss?48:32)+Math.min(12,m.won),'#ffe14a','#c04a20');if(e.zap)setTimeout(()=>{host.sound('invalid');host.flash(.4);fx.say(HX(),-150,'÷2',40,'#cfe0ff','#5a4aa8')},420);
        if(boss){host.flash(e.last?.7:.35);host.sound(e.last?'curtain':'roar');if(e.last){host.sound('cheer');host.hold(.4)}}
        if(r.who>=0&&(!boss||e.last)){pop(x,y-10,8,{kind:'heart',color:'#ff7fa0',r:10,speed:130,up:100,g:40});host.sound('hello')}
-     }else if(r.t==='mul'||e.op==='×'){host.sound('power');host.sound('twinkle');host.flash(.35);host.shake(6);pop(x,y,30,{kind:'star',r:10});fx.say(x,y-54,'×'+r.v+'!',46,'#ffe14a','#c04a20')}
-     else if(r.t==='add'||r.t==='box'){host.sound('collect');host.sound('gift');pop(x,y,18,{color:['#b6f08a','#fff','#ffe14a']});fx.say(x,y-54,'+'+short(r.v),36,'#fff','#3f8a2c')}
-     else if(r.t==='sub'){host.sound('snip');pop(x,y,10,{color:['#b9a3d0','#8d76ad']});fx.say(x,y-54,'-'+short(r.v),34,'#e4d4fa','#54407a')}
-     else if(r.t==='star'){host.sound('star');host.sound('title');host.flash(.4);pop(x,y,40,{kind:'star',r:11,speed:300});fx.say(x,y-60,'별이다!',36,'#ffe14a','#c04a20')}
+     }else if(r.t==='mul'||e.op==='×'){host.sound('power');host.sound('twinkle');host.flash(.35);host.punch(.05);host.buzz(26);fx.impact(x,y,80,{color:'#ffc63e',n:1.4});fx.rays(x,y,190,'#ffe27a',.9);host.shake(6);pop(x,y,30,{kind:'star',r:10});fx.say(x,y-54,'×'+r.v+'!',46,'#ffe14a','#c04a20')}
+     else if(r.t==='add'||r.t==='box'){host.sound('collect');host.sound('gift');host.punch(.02);host.buzz(12);fx.impact(x,y,48,{color:'#7fdc5a'});pop(x,y,18,{color:['#b6f08a','#fff','#ffe14a']});fx.say(x,y-54,'+'+short(r.v),36,'#fff','#3f8a2c')}
+     else if(r.t==='sub'){host.sound('snip');host.kick(0,4);host.buzz(20);fx.impact(x,y,40,{color:'#b48af0'});pop(x,y,10,{color:['#b9a3d0','#8d76ad']});fx.say(x,y-54,'-'+short(r.v),34,'#e4d4fa','#54407a')}
+     else if(r.t==='star'){host.sound('star');host.sound('title');host.punch(.05);host.buzz(30);fx.impact(x,y,90,{color:'#ffd23c',n:1.5});fx.rays(x,y,220,'#fff0a0',1.2);host.flash(.4);pop(x,y,40,{kind:'star',r:11,speed:300});fx.say(x,y-60,'별이다!',36,'#ffe14a','#c04a20')}
      else if(r.t==='key'){host.sound('gift');pop(x,y,14,{});fx.say(x,y-54,'찰칵!',32,'#ffe58a','#8a4a1a')}
      else if(r.t==='shield'){host.sound('stone');pop(x,y,14,{color:['#9ad0ff','#fff']});fx.say(x,y-54,'방패!',32,'#bfe4ff','#2f5fa8')}
-     else if(r.t==='bomb'){host.sound('ignite');host.sound('mallet');host.flash(.6);host.shake(24);host.hold(.2);pop(x,y,50,{speed:420,r:12,color:['#ff8f3a','#ffe14a','#fff','#ff5f7a']});fx.ring(x,y,300,'#ffb36b',.7);fx.say(x,y-70,'심술 절반!',36,'#ffe14a','#c04a20')}
+     else if(r.t==='bomb'){host.sound('ignite');host.sound('mallet');host.flash(.6);host.shake(24);host.punch(.09);host.buzz(70);fx.impact(x,y,170,{color:'#ff7a2e',chunk:['#ff8f3a','#ffe14a','#5a3a4a'],floor:-view[a.at][a.i].y-12,n:1.8,dust:'#6a5a6a'});host.hold(.2);pop(x,y,50,{speed:420,r:12,color:['#ff8f3a','#ffe14a','#fff','#ff5f7a']});fx.ring(x,y,300,'#ffb36b',.7);fx.say(x,y-70,'심술 절반!',36,'#ffe14a','#c04a20')}
      else if(r.t==='mirror'){host.sound('swap');host.sound('twinkle');host.flash(.3);pop(x,y,22,{color:['#dff4ff','#b9a6ff','#fff']});fx.say(x,y-54,a.before+' → '+m.n,32,'#fff','#6a4ad0')}
    }
    function settle(a){
@@ -264,14 +264,17 @@ globalThis.PlayTower=(()=>{
      if(m.offer&&!act&&!host.busy)host.pick(m.offer.map(k=>({name:BOONS[k][0],line:BOONS[k][1],pic:BOONS[k][2],rare:!!BOONS[k][3]})),i=>{m.choose(i);cheerFor()},'선물 하나 골라요');
      t+=dt;layout(w,h);fx.tick(dt);tipT=Math.max(0,tipT-dt);big=Math.max(0,big-dt);hintT=Math.max(0,hintT-dt);quake=Math.max(0,quake-dt);if(msg&&(msg.t+=dt)>1.7)msg=null;for(const q of wob)q.t-=dt;wob=wob.filter(q=>q.t>0);
      const aim=act&&act.step!=='back'&&act.step!=='slide'?act.before:m.n;shown+=(aim-shown)*Math.min(1,dt*8);if(Math.abs(aim-shown)<.6)shown=aim;lift+=(0-lift)*Math.min(1,dt*9);
-     for(const f of home)if(f.t<1)f.t=Math.min(1,f.t+dt*2.7);
+     for(const f of home)if(f.t<1){f.t=Math.min(1,f.t+dt*2.7);if(f.t>=1&&f.from){const x=HX();host.sound('stone');host.sound('make');host.kick(0,6);host.buzz(24);wonT=t-.3;fx.dust(x,2,RW*.42,'#fff6e6',12);fx.add({kind:'wave',x,y:-6,r:RW*.8,flat:.35,life:.4,color:'#ffe0a0'})}}
+     // The number runs up with a rattle that climbs.
+     if(Math.abs((act&&act.step!=='back'&&act.step!=='slide'?act.before:m.n)-shown)>1&&t-tickT>.055){tickT=t;ticks++;host.sound('pop',Math.min(8,ticks))}else if(t-tickT>.4)ticks=0;
      m.towers.forEach((q,at)=>{const {out}=slots(at);q.rooms.forEach((r,i)=>{const v=view[at][i],s=out[i];if(!s||v.gone)return;if(!v.set){v.set=true;v.x=s.x;v.y=s.y+(v.drop?620:0);v.vy=0;return}
-       v.x+=(s.x-v.x)*Math.min(1,dt*10);if(v.y>s.y+.5){v.vy+=1900*dt;v.y-=v.vy*dt;if(v.y<=s.y){v.y=s.y;if(v.vy>180){host.shake(Math.min(7,v.vy/90));v.sq=1;for(let k=0;k<6;k++)fx.add({x:PX(at)+v.x+(Math.random()-.5)*RW,y:-v.y,vx:(Math.random()-.5)*130,vy:-30-Math.random()*40,life:.5,r:8,color:'#fff'})}v.vy=0}}else{v.y+=(s.y-v.y)*Math.min(1,dt*10);v.vy=0}v.sq=Math.max(0,(v.sq||0)-dt*1.7)})});
+       v.x+=(s.x-v.x)*Math.min(1,dt*10);if(v.y>s.y+.5){v.vy+=1900*dt;v.y-=v.vy*dt;if(v.y<=s.y){v.y=s.y;if(v.vy>180){host.kick(0,Math.min(5,v.vy/130));host.sound('knock');v.sq=1;fx.dust(PX(at)+v.x,-v.y,RW*.55,'#ffffff',8)}v.vy=0}}else{v.y+=(s.y-v.y)*Math.min(1,dt*10);v.vy=0}v.sq=Math.max(0,(v.sq||0)-dt*1.7)})});
      if(act){
        // Dream walks light; only the blows keep their weight.
        const a=act;a.t+=dt*(a.step==='hit'?a.r.t==='boss'?1.15:1.5:1.75);
        if(a.step==='go'&&a.t>=.40){a.step='hit';a.t=0;landT=t;if(!a.foe)impact(a)}
-       else if(a.step==='hit'&&a.foe&&!a.blow&&a.t>=(a.res==='bump'?.16:.24)){a.blow=true;impact(a)}
+       if(a.step==='hit'&&a.foe&&a.res==='ok'&&!a.blow){const n=a.t>.15?2:a.t>.07?1:0;if(n>(a.raps||0)){a.raps=n;const [x,y]=spotOf(a);host.sound('knock');host.kick(n>1?-2.4:2.4,0);host.hold(.02);fx.impact(x+(n>1?14:-14),y+(n>1?16:-16),a.r.t==='boss'?52:32,{color:'#ffc63e',n:.6});fx.sweep(x-26,y,46,n>1?.4:-.5,n>1?-1:1)}}
+       if(a.step==='hit'&&a.foe&&!a.blow&&a.t>=(a.res==='bump'?.16:.24)){a.blow=true;impact(a)}
        else if(a.step==='hit'&&a.t>=(a.foe?(a.r.t==='boss'?.86:.62):.42)){a.step='back';a.t=0;if(a.res==='ok')settle(a)}
        else if(a.step==='back'&&a.t>=.40){landT=t;host.sound('pop',2);if(a.next!=null){a.step='slide';a.t=0}else act=null}
        else if(a.step==='slide'&&a.t>=.35){m0=a.next;act=null;hintAt=-1}
@@ -302,6 +305,8 @@ globalThis.PlayTower=(()=>{
      // Whoever lives in the room, how it stands and how it takes a blow.
      const boss=r.t==='boss',hit=act&&act.r===r&&act.blow&&act.res==='ok',k=r.k,fr=pen.frames(k),wind=act&&act.r===r&&act.res==='bump'&&act.step==='hit',age=hit?act.t-.24:0;
      let f=t*(boss?5:7)+v.y/50,q={flip:true};if(hit){q.wash=age<.10?'rgba(255,255,255,.85)':'';q.sx=1-jelly(age,.3);q.sq=1+jelly(age,.3);f=fr>4?fr-1:0;q.rot=Math.min(1.1,age*2.2);x+=age*(boss?46:80);y-=Math.sin(Math.min(1,age*2.4)*Math.PI)*(boss?18:34);q.alpha=1-Math.max(0,age-.34)*4;if(q.alpha<=0)return}
+     else if(act&&act.r===r&&act.step==='go'&&act.res==='ok'){x+=Math.sin(t*75)*2.6;q.sx=1.07;q.sq=.92}
+     else if(act&&act.r===r&&act.raps&&!act.blow){x+=act.raps*5;q.wash=act.t%.08<.05?'rgba(255,255,255,.75)':'';q.sx=1.14;q.sq=.88}
      else if(wind){f=boss&&fr>5?5:f;x-=Math.sin(Math.min(1,act.t*5)*Math.PI)*34;q.sx=1.08}
      toy(c,k,f,x,y,s,{...q,sy:(q.sq||1)*(1+Math.sin(t*4+v.y)*.025)})
    }
@@ -376,6 +381,8 @@ globalThis.PlayTower=(()=>{
      }else if(drag?.grab&&drag.moved){x=wx(drag.x);y=-wy(drag.y)+44;name='dream-lift';f=t*9;rot=Math.sin(t*9)*.07;c.setLineDash([3,14]);c.lineCap='round';c.lineWidth=8;c.strokeStyle='#fff';c.beginPath();c.moveTo(hx,-60);c.quadraticCurveTo((hx+x)/2,Math.min(-60,y)-80,x,y-46);c.stroke();c.setLineDash([])}
      else if(m0!==m.at||Math.abs(cam-HX())>3){name='dream-e';f=t*13}
      if(y>-20)pen.shade(c,x,-12,25,7,.24);if(m.n>99)lit(c,()=>light(c,x,y-46,64+Math.min(40,Math.log10(m.n)*9),'255,214,90',.34+.1*Math.sin(t*5)));
+     if(a&&(a.step==='go'||a.step==='back')&&!host.calm()){for(const g of ghosts){const k=(t-g.t)/.16;if(k<1)toy(c,g.n,g.f,g.x,g.y,s,{flip,rot:g.r,alpha:.34*(1-k),wash:'rgba(255,214,90,.8)'})}if(!ghosts.length||t-ghosts[ghosts.length-1].t>.035)ghosts.push({x,y,n:name,f,r:rot,t});while(ghosts.length>5)ghosts.shift()}else ghosts.length=0;
+     if(m.n>99&&Math.random()<.16)fx.add({kind:'streak',x:x+(Math.random()-.5)*60,y:y-10,vx:0,vy:-120-Math.random()*90,life:.5,r:12,color:'#ffc63e'});
      toy(c,name,f,x,y,s,{flip,rot,wash,sx:1+j,sy:1-j});
      if(m.sh>0)for(let i=0;i<m.sh;i++)toy(c,'shield',0,x+38+i*16,y-14+Math.sin(t*4+i)*3,46);
      tag(c,x,y-s*.86-(big>0?Math.sin(big*TAU)*5:0),short(Math.round(shown)),'me',30*(big>0?1+.12*big+Math.abs(jelly(.5-big,.62)):1)*(short(Math.round(shown)).length>6?.8:1))

@@ -329,7 +329,10 @@ globalThis.PlayHymn=(()=>{
    const now=p=>t+Math.max(-.1,Math.min(.12,(p-mark)/1000));
    function strike(side,right,stamp){
      hand[right]=1;drumT[(side==='d'?0:2)+right]=0;arm=right;armT=0;thump=1;tapCount++;
-     host.sound(side==='d'?'don':'ka');
+     host.sound(side==='d'?'don':'ka');host.buzz(side==='d'?9:5);
+     if(G&&!calm){const s=right?1:-1,R=G.r,sx=side==='d'?s*R*.3:s*R*.8,sy=side==='d'?-R*.05:-R*.3,col=side==='d'?'#ff8a4a':'#5fb8ff';
+       fx.add({kind:'wave',x:G.cx+sx,y:Math.min(H-20,G.cy+sy),r:R*(side==='d'?.62:.4),life:.3,color:col});
+       for(let i=0;i<5;i++){const a=-Math.PI/2+(Math.random()-.5)*1.9,v=R*(2.4+Math.random()*2);fx.add({kind:'streak',x:G.cx+sx,y:Math.min(H-20,G.cy+sy),vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:6,life:.26,r:R*.16,color:col})}}
      if(!started||rest>0||m.done||over)return;
      const p=performance.now(),q=now(Math.abs(p-stamp)<1000?stamp:p),res=m.hit(side,q-lag);
      events(right)
@@ -341,14 +344,15 @@ globalThis.PlayHymn=(()=>{
          const good=e.mark==='good',big=e.n.big;ring=0;ringK=good?'good':'ok';word={s:good?'최고!':'좋아!',c:good?'#ffe45e':'#fff',e:good?'#c2541a':'#7a7a9c',t:0};pop=0;
          flying.push({k:big?e.n.k.toUpperCase():e.n.k,t:0,x,y});if(flying.length>10)flying.shift();
          if(!calm)fx.burst(x,y,good?(big?16:7):3,{kind:good?'star':'dot',color:e.n.k==='d'?['#ffd84a','#ff8a5a','#fff']:['#ffd84a','#8fe0ff','#fff'],r:big?9:6,speed:big?300:210});
+         if(!calm){const col=e.n.k==='d'?'#ff8a3e':'#4fa8ff';fx.impact(x,y,G.lane*(big?.8:good?.5:.3),{color:col,n:big?1.5:good?.8:.4});if(big){host.punch(.03);host.kick(0,5);host.buzz(24);fx.rays(x,y,G.lane*1.9,'#fff0a0',.6)}else if(good)host.kick(0,1.2)}
          if(good)fx.ring(x,y,G.lane*(big?.95:.6),e.n.k==='d'?'#ffb05a':'#8fe0ff',.35);
          if(big){host.sound(e.side==='d'?'donbig':'kabig');host.shake(5);joy=1;if(L===4)bolt=1}
          if(!e.n.end&&e.off!=null&&e.mark==='good'){errs.push(e.off);if(errs.length>=14){const a=errs.slice().sort((p,q)=>p-q),d=a[7];lag=Math.max(-.12,Math.min(.16,lag+d*.35));errs=[]}}
-         if(m.combo&&m.combo%50===0){note={s:m.combo+' 콤보!',t:0};host.sound('cheer',Math.min(5,m.combo/50))}
+         if(m.combo&&m.combo%50===0){note={s:m.combo+' 콤보!',t:0};host.sound('cheer',Math.min(5,m.combo/50));host.punch(.03);if(!calm){fx.rays(W/2,G.floor-60,W*.5,'#ffe27a',1);for(let i=0;i<20;i++)fx.add({kind:'paper',x:Math.random()*W,y:-10-Math.random()*60,vy:150+Math.random()*120,vx:(Math.random()-.5)*60,life:1.8,r:8,spin:5,color:['#ff7fae','#ffd84a','#7ad07a','#7ab8ff'][i%4]})}}
        }else if(e.k==='both'){fx.ring(x,y,G.lane*1.2,'#fff',.4);fx.say(x+20,y-G.lane*.5,'×2',22,'#ffe45e','#b0541a')}
-       else if(e.k==='beat'){ring=0;ringK='good';pop=0;if(!calm)fx.burst(x,y,2,{kind:'star',color:['#ffd84a','#ff9a3e'],r:6,speed:260});if(e.n.k==='r')flying.push({k:'r',t:0,x,y})}
-       else if(e.k==='ring'){host.sound('dongdong');host.shake(8);host.flash(.35);if(!calm)fx.burst(x+G.big,y,26,{kind:'star',color:['#ffd84a','#fff','#ff9ed2','#8fe0ff'],r:11,speed:420});word={s:'댕!',c:'#ffe45e',e:'#a8600e',t:0};joy=1}
-       else if(e.k==='fever'){flame=1;host.sound('ignite');host.flash(.4);note={s:'신바람!',t:0,hot:1};if(!calm)fx.burst(W/2,G.floor-60,26,{kind:'star',color:['#ff6a2e','#ffc52e','#fff3b4'],r:10,speed:380,up:80})}
+       else if(e.k==='beat'){if(!calm)fx.impact(x+(Math.random()-.5)*20,y+(Math.random()-.5)*20,G.lane*.42,{color:'#ffb52e',n:.5});host.kick((Math.random()-.5)*3,1.5);ring=0;ringK='good';pop=0;if(!calm)fx.burst(x,y,2,{kind:'star',color:['#ffd84a','#ff9a3e'],r:6,speed:260});if(e.n.k==='r')flying.push({k:'r',t:0,x,y})}
+       else if(e.k==='ring'){host.sound('dongdong');host.punch(.05);host.buzz(50);fx.impact(x+G.big,y,G.lane*1.2,{color:'#ffc63e',n:1.8});fx.rays(x+G.big,y,G.lane*2.6,'#fff0a0',1);host.shake(5);host.flash(.35);if(!calm)fx.burst(x+G.big,y,26,{kind:'star',color:['#ffd84a','#fff','#ff9ed2','#8fe0ff'],r:11,speed:420});word={s:'댕!',c:'#ffe45e',e:'#a8600e',t:0};joy=1}
+       else if(e.k==='fever'){flame=1;host.sound('ignite');host.punch(.05);host.buzz(40);if(!calm)fx.rays(W/2,G.floor-60,Math.max(W,H)*.4,'#ffc65a',1.4);host.flash(.4);note={s:'신바람!',t:0,hot:1};if(!calm)fx.burst(W/2,G.floor-60,26,{kind:'star',color:['#ff6a2e','#ffc52e','#fff3b4'],r:10,speed:380,up:80})}
        else if(e.k==='miss'){word={s:'앗!',c:'#cfd3ff',e:'#4a4a86',t:0};lost=1}
        else if(e.k==='bellout')word={s:'앗!',c:'#cfd3ff',e:'#4a4a86',t:0}
      }
