@@ -110,7 +110,7 @@ globalThis.HavenCast=(()=>{
    if(b.now!=='dream'&&!(get(b.now).i>=0)&&lives(S,b.now)<0)out.unshift(DREAM);
    return out;
  }
- const art=n=>'art/'+n+'.webp?v=2';
+ const art=n=>'art/'+n+'.webp?v=3';
  const file=n=>n.includes('cast')?art(n):'art/'+n+'.webp';
  const css=c=>'--sheet:url('+file(c.sheet)+');--rest:url('+file('rest'+c.sheet)+');--row:'+c.row;
  const sprite=(c,cls='')=>'<i aria-hidden="true" class="sprite'+(cls?' '+cls:'')+'" style="'+css(c)+'"></i>';
@@ -195,7 +195,7 @@ globalThis.HavenCast=(()=>{
    puff:{ms:2200,quiet:true,seq:[0,1,2,3,4,5,3,4,5,3,4,5,6,7],sound:[['oink'],['whistle',null,300],['pop',null,1900]],keys:up([0,'0 0'],[.3,'0 -20%','1 1','-4deg'],[.5,'0 -46%','1 1','5deg'],[.7,'0 -38%','1 1','-4deg'],[.9,'0 0'],[1,'0 0']),fx:[['bubble',5,.3,'up'],['bubble',5,.55,'up'],['heart',5,.75,'out']]},
    shell:{ms:1700,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['boing'],['roll',null,220]],fx:[['leaf',6,.2,'ring'],['puff',5,.4,'low'],['star',6,.8,'out']]},
    bow:{ms:1700,quiet:true,seq:[0,1,2,3,4,5,6,3,4,5,6,7],sound:[['neigh'],['twinkle',null,300]],arc:true,fx:[['star',8,.3,'out'],['heart',6,.55,'up'],['spark',8,.7,'ring']]},
-   dive:{ms:2300,quiet:true,seq:[0,1,2,3,4,2,3,4,2,3,4,5,6,5,6,7],sound:[['jump'],['splash',null,300],['glide',null,700],['whistle',null,1560]],keys:up([0,'0 0'],[.1,'0 -34%'],[.2,'0 6%'],[.4,'0 12%'],[.62,'0 8%'],[.7,'0 -22%','.96 1.06'],[.8,'0 0','1.08 .92'],[1,'0 0']),fx:[['drop',9,.16,'low'],['bubble',6,.34,'up'],['bubble',5,.5,'up'],['drop',9,.68,'fountain'],['star',7,.76,'out']]},
+   dive:{ms:2600,quiet:true,seq:[0,1,1,2,2,3,4,3,4,3,4,2,5,6,5,6,7],sound:[['jump'],['splash',null,440],['glide',null,900],['glide',null,1300],['whistle',null,1880]],keys:up([0,'0 0','1.05 .94'],[.06,'0 0'],[.09,'0 -30%'],[.145,'0 0'],[.30,'0 0'],[.38,'2% 1%'],[.50,'-2% 0'],[.62,'0 0'],[.71,'0 0','.98 1.03'],[.80,'0 0'],[.94,'0 0'],[1,'0 0']),fx:[['sea',10,.18,'fountain'],['foam',5,.34,'up'],['foam',5,.5,'up'],['sea',8,.70,'fountain'],['star',7,.76,'out']]},
    trot:{ms:1900,seq:[0,1,2,3,4,5,6,1,2,3,4,5,6,7],sound:[['neigh'],...[320,460,600,740,1000,1140,1280,1420].map((at,k)=>['knock',null,at])],fx:[['puff',4,.2,'low'],['note',4,.35,'up'],['puff',4,.55,'low'],['note',4,.7,'up'],['star',7,.85,'out']]}
  };
  const STAR='M12 1.800l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.500l-6.300 3.600 1.500-7.100L1.800 9.200 9 8.400z';
@@ -203,6 +203,7 @@ globalThis.HavenCast=(()=>{
  const SHAPE={
    star:[STAR,['#ffd23f','#ffb020','#fff1a0']],spark:[STAR,['#fff6c8','#ffe27a','#ffffff']],heart:[HEART,['#ff4f86','#ff86ab','#ff6b5c']],
    petal:[PETAL,['#ff9ec2','#ffd0df','#ffc24d']],petalY:[PETAL,['#ffd02e']],petalG:[PETAL,['#57c04a']],petalB:[PETAL,['#3b8cf0']],petalR:[PETAL,['#f2503f']],
+   sea:['M12 2c5 7 8 10.500 8 14a8 8 0 0 1-16 0c0-3.500 3-7 8-14z',['#4fb7ff','#8fd8ff','#c9f1ff']],foam:['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z',['#d6f5ff','#8fd8ff']],
    feather:[PETAL,['#ffe27a','#fff3b8']],leaf:[PETAL,['#7cc94c','#a6dc6a']],drop:['M12 2c5 7 8 10.500 8 14a8 8 0 0 1-16 0c0-3.500 3-7 8-14z',['#ff7d8f','#ffc24d','#7ed56a','#4fb7ff','#b58cff']],
    puff:['M7 19a5 5 0 1 1 1-9.900A5 5 0 0 1 17.500 9 5 5 0 0 1 17 19z',['#fff8e6','#ffeccb']],snow:['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',['#ffffff','#dff3ff','#bfe6ff']],bubble:['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',['#ffc2d5','#ffe0ea','#ffa9c6']],
    note:['M9 3l10-2v13.500a3.500 3 0 1 1-2.500-2.900V6L11.500 7v9.500A3.500 3 0 1 1 9 13.600z',['#ff8a1f','#3cb4ff','#9a6bff']],zzz:['M3 2h18v5L11 17h10v5H3v-5L13 7H3z',['#5f86ea']]
