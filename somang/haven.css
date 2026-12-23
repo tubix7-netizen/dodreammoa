@@ -97,10 +97,10 @@ button.who.shepherd{pointer-events:auto}
 .heroSay.on{opacity:1;transform:translate(-50%,0) scale(1)}
 /* one press, one beat: the ring fills towards sixteen, or follows a trick */
 @property --ring{syntax:'<angle>';inherits:true;initial-value:0turn}
-#drumBtn{position:absolute;right:calc(14px + var(--safeR));bottom:14px;z-index:5;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;
+#drumBtn{position:absolute;right:calc(100px + var(--safeR));bottom:14px;z-index:5;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   background:radial-gradient(#fffdf4 0 56%,#0000 57%),conic-gradient(#ff8a3c var(--ring),#ffe3a8 0);box-shadow:0 0 0 3px #fff,0 .3em 0 2px #d9973c,0 .5em .9em #5a331e55}
-#drumBtn img{width:70px;height:70px;pointer-events:none}
+#drumBtn img{width:42px;height:42px;pointer-events:none}
 #drumBtn:active{translate:0 .16em}
 #drumBtn.hit img{animation:drumHit .16s ease-out}
 @keyframes drumHit{0%{scale:1.14 .8}60%{scale:.95 1.08}100%{scale:1}}
@@ -173,6 +173,7 @@ button.who{pointer-events:auto;padding:0}
 @keyframes face{0%,49.9%{transform:scaleX(1)}50%,100%{transform:scaleX(-1)}}
 /* From the very top: the playground, then the ledger; the harvest comes and
    goes last, so nothing leaves a gap. Notices appear to the left of them. */
+#map .walker.indoor{visibility:hidden}
 #sideBar{position:absolute;right:calc(10px + var(--safeR));top:12px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 #sideBar>button{pointer-events:auto}
 @media(orientation:landscape){#sideBar{top:10px}}

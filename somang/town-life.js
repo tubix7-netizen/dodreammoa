@@ -141,6 +141,7 @@
   function paint(S){
     const next=document.getElementById('map'),plan=globalThis.TownPlan;
     if(!next||!plan)return;
+    if(town&&page!==plan.page)for(const p of locals)if(p.visit)globalThis.HavenVisits?.leave(p);
     const arrived=town!==S||next!==map||page!==plan.page;
     if(arrived){
       endChat();gap=0;previous=null;
@@ -194,12 +195,22 @@
       if(arrived)for(const a of el.getAnimations?.()||[])if(!a.animationName)a.cancel()
     }
   }
+  // Off to somebody's door (visits.js), or inside: no strolling, no chats.
+  function away(p,dt){
+    const V=globalThis.HavenVisits;
+    if(!V||quiet.matches||!api||p===chat?.a||p===chat?.b||p.el.classList.contains('groove'))return !!p.visit;
+    p.home=p.i;const out=V.detour(p,dt,()=>p.pts[p.step]);
+    if(out&&!p.visit){p.rest=0;show(p)}
+    return out
+  }
+  // Whoever lives here is at home when Dream comes in.
+  function host(i,door){const p=locals.find(p=>p.i===i);if(!p||!globalThis.HavenVisits)return;if(chat&&(p===chat.a||p===chat.b))endChat();p.trip=null;HavenVisits.host(p,door)}
   function tick(x,y){
     if(!map||(!api&&quiet.matches))return;
     const now=performance.now(),dt=Math.max(0,Math.min(.32,(now-(last||now))/1000));
     last=now;
     if(map.classList.contains('dancing'))return;
-    const visible=locals.filter(p=>!p.el.classList.contains('shopping')&&!p.el.classList.contains('frAway'));
+    const visible=locals.filter(p=>!p.el.classList.contains('shopping')&&!p.el.classList.contains('frAway')&&!away(p,dt));
     for(const p of visible){
       p.cool=Math.max(0,p.cool-dt);
       if(!quiet.matches&&p!==chat?.a&&p!==chat?.b)stroll(p,dt);
@@ -210,5 +221,5 @@
     for(const p of visible)show(p);
     if(!quiet.matches)for(const bird of birds)scatter(bird,{x,y},dt);
   }
-  globalThis.TownLife={connect,paint,tick};
+  globalThis.TownLife={connect,paint,tick,host};
 })();

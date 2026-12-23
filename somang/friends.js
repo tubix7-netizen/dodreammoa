@@ -404,7 +404,7 @@
      }
      companion.classList.toggle('frBest',records[i].hearts===CAP&&!!keepsake(i));
    }
-   return {open,render,beforeTravel,partner,total,reward,onRound,hear,tune};
+   return {open,warm:(i,n)=>{const added=addHearts(i,n);if(added)save();return added},render,beforeTravel,partner,total,reward,onRound,hear,tune};
  }
  globalThis.HavenFriends=Object.freeze({create});
 })();

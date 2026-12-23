@@ -1613,7 +1613,7 @@ console.log('all combat checks passed');
   testFirstPerson();
   function testDualLook(){
     const gain=OPT.turnTouch;
-    OPT.turnTouch=1;
+    OPT.turnTouch=1;OPT.lookDrag=1;
     for(const hz of [30,60,120]){
       reset("d40");PANEL=null;STATE="play";resetControls();
       G.ev.survivor={view:"first",risk:"normal"};
@@ -1638,6 +1638,23 @@ console.log('all combat checks passed');
       resetControls();fpStep(1/hz);
       assert(!fpDrag&&Math.abs(P.fa-.74)<1e-6)
     }
+    OPT.lookDrag=0;
+    // The stick under the right thumb: the same turn at every frame rate,
+    // on for as long as it is held, back at once, still when it is let go.
+    const turns=[30,60,120].map(hz=>{
+      reset("d40");PANEL=null;STATE="play";resetControls();G.ev.survivor={view:"first",risk:"normal"};
+      const d=fpDrag={id:14,x:200,y:100,dx:0,dy:0,mouse:false};P.fa=0;fpPitch=0;
+      fpSampleLook(d,[203,102]);fpStep(1/hz);assert(!d.moved&&P.fa===0);
+      fpSampleLook(d,[320,100]);assert(d.x===276&&d.px===44);
+      let sum=0,was=P.fa;for(let i=0;i<hz/2;i++){fpStep(1/hz);sum+=angD(P.fa,was);was=P.fa}
+      assert(sum>2&&sum<3.3&&fpPitch===0,"half a second turns to look back: "+sum);
+      fpSampleLook(d,[260,100]);fpStep(1/hz);assert(angD(P.fa,was)<0,"turning back answers at once");
+      fpDrag=null;was=P.fa;fpStep(1/hz);assert.equal(P.fa,was);
+      const left=hand.touch={id:11,left:true,x:60,y:150};moveStick(left,[60,141]);assert(IN.jy<0,"nine pixels walk");
+      moveStick(left,[60,110]);assert(IN.jy<-.99);moveStick(left,[60,60]);assert(left.y<110);moveStick(left,[60,115]);assert(IN.jy>0,"and turn round");
+      resetControls();return sum
+    });
+    assert(Math.max(...turns)-Math.min(...turns)<.15);
     OPT.turnTouch=gain;fpPitch=0
   }
   testDualLook();

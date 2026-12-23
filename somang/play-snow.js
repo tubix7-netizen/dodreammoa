@@ -123,7 +123,7 @@ globalThis.PlaySnow=(()=>{
      }
      p.go=0;if(p.glad>0){p.glad-=dt;return}
      if(p.cold>0){p.cold-=dt*(m.cosy(p.x,p.y)?2.5:1);return}
-     const v=(96+(m.buff>0?34:0))*(1+card('crew')*.35),job=JOB[p.kind],walk=(x,y,stop)=>{const dx=x-p.x,dy=y-p.y,d=hyp(dx,dy);if(d<=stop)return true;p.x+=dx/d*v*dt;p.y+=dy/d*v*dt;p.dx=dx/d;p.dy=dy/d;p.walk+=v*dt;p.go=1;return false};
+     const v=(128+(m.buff>0?40:0))*(1+card('crew')*.35),job=JOB[p.kind],walk=(x,y,stop)=>{const dx=x-p.x,dy=y-p.y,d=hyp(dx,dy);if(d<=stop)return true;p.x+=dx/d*v*dt;p.y+=dy/d*v*dt;p.dx=dx/d;p.dy=dy/d;p.walk+=v*dt;p.go=1;return false};
      const pace=dt*(1+card('crew')*.35)*(m.buff>0?1.4:1),reach=m.warm()+190,idle=i=>walk(Math.cos(i*1.9+.6)*88,Math.sin(i*1.9+.6)*74,6);
      p.work=Math.max(0,p.work-dt);
      if(job==='chop'){
@@ -166,8 +166,8 @@ globalThis.PlaySnow=(()=>{
      m.gust.t=Math.max(0,m.gust.t-dt);
      m.tending=false;
      // Dream walks; on ice he glides
-     const slip=!gw('boots')&&m.ice.some(i=>((me.x-i.x)/i.rx)**2+((me.y-i.y)/i.ry)**2<1),v=202*(1+skill[1]*.05)*(1+gv('boots'))*(1+card('boots')*.12)*(m.buff>0?1.15:1)*(1-.01*Math.min(12,me.logs));
-     const want=me.faint>0?{x:0,y:0}:stick,k=Math.min(1,dt*(slip?2.6:hyp(stick.x,stick.y)>.1?21:17));me.slip=slip;
+     const slip=!gw('boots')&&m.ice.some(i=>((me.x-i.x)/i.rx)**2+((me.y-i.y)/i.ry)**2<1),v=292*(1+skill[1]*.05)*(1+gv('boots'))*(1+card('boots')*.12)*(m.buff>0?1.15:1)*(1-.01*Math.min(12,me.logs));
+     const want=me.faint>0?{x:0,y:0}:stick,k=Math.min(1,dt*(slip?2.6:hyp(stick.x,stick.y)>.1?30:24));me.slip=slip;
      me.vx+=(want.x*v*(slip?1.25:1)-me.vx)*k;me.vy+=(want.y*v*(slip?1.25:1)-me.vy)*k;
      const px=me.x,py=me.y,push=m.gust.t>0&&gw('boots')<2&&!m.cosy(me.x,me.y)?1:0;
      me.x+=(me.vx+m.gust.x*push)*dt;me.y+=(me.vy+m.gust.y*push)*dt;
@@ -372,22 +372,22 @@ globalThis.PlaySnow=(()=>{
      toy(c,name,0,x-(txt?15:0),y-15,40);if(txt)pen.text(c,txt,x+13,y-21,17,'#8a4a1c')
    }
    function dream(c){
-     const me=m.me,s=116,p=me.hurt>0&&Math.floor(me.hurt*14)%2;
-     pen.shade(c,me.x,me.y,24,8,.24);
+     const me=m.me,s=84,p=me.hurt>0&&Math.floor(me.hurt*14)%2;
+     pen.shade(c,me.x,me.y,18,6,.24);
      if(m.cards.orbit&&!m.done)lit(c,()=>{const n=m.cards.orbit+1;for(let i=0;i<n;i++)for(let j=0;j<5;j++){const a=m.t*3.4+i/n*T-j*.13;light(c,me.x+Math.cos(a)*78,me.y-40+Math.sin(a)*58,(26-j*4),j<2?'255,220,110':'255,120,40',.9-j*.17)}});
-     const pack=()=>{const n=Math.min(12,me.logs),b=me.go?Math.sin(me.walk/11)*2:0;for(let i=0;i<n;i++)toy(c,'log',0,me.x-(me.dx<0?-1:1)*(Math.abs(me.dx)>.4?19:0)+(i%2?3:-3),me.y-30-Math.floor(i/2)*9+b+(i%2)*3,44,{rot:.05*(i%3-1)})};
+     const pack=()=>{const n=Math.min(12,me.logs),b=me.go?Math.sin(me.walk/11)*2:0;for(let i=0;i<n;i++)toy(c,'log',0,me.x-(me.dx<0?-1:1)*(Math.abs(me.dx)>.4?14:0)+(i%2?2:-2),me.y-22-Math.floor(i/2)*7+b+(i%2)*2,33,{rot:.05*(i%3-1)})};
      const back=me.dy<-.35;if(!back&&me.logs)pack();
      if(m.done?.won||cheer>0&&!me.go)toy(c,'dream-cheer',t*11,me.x,me.y,s);
      else if(m.done)toy(c,'dream-cold',t*9,me.x,me.y,s);
      else if(me.faint>0)toy(c,'dream-dizzy',t*8,me.x,me.y,s,{alpha:Math.min(1,me.faint*2)});
      else if(me.hurt>.35)toy(c,'dream-hurt',(1-me.hurt/.75)*8,me.x,me.y,s,{flip:me.dx<0});
      else if(me.chop>0&&me.tree)toy(c,me.dy<-.75?'dream-chopn':'dream-chop',me.chop*8,me.x,me.y,s,{flip:me.tree.x<me.x});
-     else if(me.go)pen.hero(c,me.x,me.y,s,{dx:me.dx,dy:me.dy,t:me.slip?t*.6:me.walk/100,wash:p?'rgba(255,255,255,.6)':''});
+     else if(me.go)pen.hero(c,me.x,me.y,s,{dx:me.dx,dy:me.dy,t:me.slip?t*.6:me.walk/108,wash:p?'rgba(255,255,255,.6)':''});
      else if(me.warm<26)toy(c,'dream-cold',t*10,me.x,me.y,s,{flip:me.dx<0});
      else toy(c,'dream-idle',t*7,me.x,me.y,s,{flip:me.dx<0});
      if(back&&me.logs)pack();
      // the little flame on the head burns as high as the warmth
-     if(me.faint<=0&&me.warm>8)pen.fire(c,me.x+(me.go?me.dx*7:0),me.y-80,7+me.warm*.045,t+9,.55+me.warm*.004)
+     if(me.faint<=0&&me.warm>8)pen.fire(c,me.x+(me.go?me.dx*5:0),me.y-58,5+me.warm*.034,t+9,.55+me.warm*.004)
    }
    function tree(c,q){
      const s=(q.kind==='birch'?172:184)*q.s;
@@ -409,10 +409,10 @@ globalThis.PlaySnow=(()=>{
      else if(p.food%3)for(let i=0;i<3;i++){c.fillStyle=i<p.food%3?'#ff8f3a':'#fff9';c.beginPath();c.arc(p.x+(i-1)*15,p.y-84,5,0,T);c.fill()}
    }
    function pal(c,p){
-     const s=108,k=p.kind;
+     const s=80,k=p.kind;
      if(!p.free){const j=p.rub?Math.sin(t*46)*2:0;pen.shade(c,p.x,p.y,32,10,.2);toy(c,k+'-cold',t*3,p.x+j,p.y-10,86,{wash:'rgba(130,190,255,.35)'});toy(c,'iceblock',0,p.x+j,p.y,132,{alpha:.92-p.thaw*.5});if(p.thaw>0)ring(c,p.x,p.y-122,15,p.thaw,'#ff8f3a');else if(hyp(p.x-m.me.x,p.y-m.me.y)<330)bubble(c,p.x,p.y-104+Math.sin(t*4)*4,'heart');return}
      pen.shade(c,p.x,p.y,22,7,.2);
-     if(p.load)for(let i=0;i<p.load;i++)toy(c,'log',0,p.x-(p.dx<0?-1:1)*17,p.y-28-i*9,42);
+     if(p.load)for(let i=0;i<p.load;i++)toy(c,'log',0,p.x-(p.dx<0?-1:1)*13,p.y-21-i*7,32);
      if(m.done?.won||p.glad>0||cheer>0&&!p.go)toy(c,k+'-cheer',t*10+p.x,p.x,p.y,s);
      else if(p.cold>0||m.done)toy(c,k+'-cold',t*9,p.x,p.y,s,{wash:'rgba(130,190,255,.3)'});
      else if(p.go)toy(c,k+(p.dy<-.4?'-ne':'-se'),p.walk/11,p.x,p.y,s,{flip:p.dx<0});

@@ -403,6 +403,10 @@
      if(blockedT>.5){blockedT=-4;o.blocked?.(side)}
    }
    // ------------------------------------------------------------ loop
+   function input(){
+     const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+     return joy&&joy.on?joy:kx||ky?{vx:kx,vy:ky}:null
+   }
    let run=0;   // 0-1: warmed up to a dash after a moment at full tilt
    function tick(now){
      raf=0;
@@ -410,12 +414,11 @@
      if(!o.visible()){last=0;setTimeout(()=>{if(!raf)raf=requestAnimationFrame(tick)},300);return}
      const px=x,py=y;
      let speed=SPEED;
-     const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
-     const pad=joy&&joy.on?joy:kx||ky?{vx:kx,vy:ky}:null;
+     const pad=o.inside?.()?null:input();
      // Nobody walks while doing their own thing. Between two strokes, and out
      // of Dream's own happy tune, the stick puts the drum away first.
      if(drumming&&pad&&Math.hypot(pad.vx,pad.vy)>.12&&(solo||now-lastStroke>HOLD))drum(false);
-     if(!o.frozen()&&!drumming&&!trick&&now>busy){
+     if(!o.frozen()&&!o.inside?.()&&!drumming&&!trick&&now>busy){
        if(escape){
          const f=Math.min(1,dt*SPEED/Math.max(1e-8,dist({x,y},escape)));
          x+=(escape.x-x)*f;y+=(escape.y-y)*f;
@@ -641,10 +644,10 @@
      return {x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};
    }
    // The first finger that lands keeps the stick; another one may drum.
-   function take(e,held){
+   function take(e,held,host=map){
      if(joy||o.frozen()||e.button>0)return;
      const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-     joy={id:e.pointerId,sx:held?cx:e.clientX,sy:held?cy:e.clientY,cx,cy,vx:0,vy:0,on:false,held};
+     joy={id:e.pointerId,sx:held?cx:e.clientX,sy:held?cy:e.clientY,cx,cy,vx:0,vy:0,on:false,held,host};
      stick.classList.remove('hint');
      if(held){try{stick.setPointerCapture(e.pointerId)}catch{}push(e)}
    }
@@ -655,7 +658,7 @@
        if(!joy.held&&d<7)return;
        joy.on=true;stick.classList.add('on');
        if(!joy.held){
-         try{map.setPointerCapture(e.pointerId)}catch{}
+         try{joy.host.setPointerCapture(e.pointerId)}catch{}
          stick.style.translate=(joy.sx-joy.cx)+'px '+(joy.sy-joy.cy)+'px';
        }
      }
@@ -694,10 +697,13 @@
    for(const host of [map,stick])host.addEventListener('lostpointercapture',e=>{
      if(e.target===host&&joy?.on&&joy.id===e.pointerId)cancelInput();
    });
+   // A room indoors takes the finger just as the ground does.
+   function hold(host){host.addEventListener('pointerdown',e=>take(e,false,host));host.addEventListener('pointermove',push)}
    function cancelInput(){keys={};rest()}
    const KEYS={ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,w:1,a:1,s:1,d:1};
    addEventListener('keydown',e=>{
      if(e.key===' '&&o.visible()&&!o.frozen()&&!e.target.closest?.('button,a,input,textarea')){e.preventDefault();if(!e.repeat)o.drumKey?.();return}
+     if((e.key==='e'||e.key==='E'||e.key==='Enter')&&o.visible()&&!o.frozen()&&!e.target.closest?.('button,a,input,textarea')){e.preventDefault();if(!e.repeat)o.touchKey?.();return}
      if(!KEYS[e.key]||!o.visible()||o.frozen()||e.target.closest?.('input,textarea'))return;
      keys[e.key]=true;e.preventDefault();wake();
    });
@@ -707,7 +713,7 @@
    document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()});
 
    placeAt(x,y);wear(o.skin?.());
-   return {wear,act,get who(){return skin.id},get acting(){return trick?(performance.now()-trick.t)/skin.act.ms:0},get skin(){return skin},
+   return {wear,act,hold,get pad(){return input()},get who(){return skin.id},get acting(){return trick?(performance.now()-trick.t)/skin.act.ms:0},get skin(){return skin},
      centre,refresh,settle,cancelInput,guide,hello,cheer,hop,heart,placeAt,drum,stroke,hammer,rejoice,say,reach:REACH,get aim(){return aim&&{x:aim.x,y:aim.y,turn:parseFloat(arrow.style.getPropertyValue('--turn'))||0}},get drumming(){return drumming},get x(){return x},get y(){return y}};
  }
  globalThis.HavenHero={

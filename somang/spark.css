@@ -131,7 +131,8 @@
 @keyframes tbPop{from{transform:scale(.1) rotate(-40deg)}60%{transform:scale(1.2) rotate(8deg)}to{transform:none}}
 /* 뚝딱 터 (site.js): ground, materials, a scaffold, and the building rising
    behind it from the bottom up as Dream hammers. */
-#map .lot.stSite{width:calc(5.5%*var(--big,1)/var(--zoom,1));transform:translate(-50%,-92%)}
+#map .lot.stSite.home{--wide:1.3}
+#map .lot.stSite{width:calc(var(--wide,1.18)*5.5%*var(--big,1)/var(--zoom,1));transform:translate(-50%,-92%)}
 #map .lot.stSite.landmark{width:calc(6.8%*var(--big,1)/var(--zoom,1))}
 #map .lot.stSite.tree{width:calc(8%*var(--big,1)/var(--zoom,1));filter:none}
 #map .lot.stSite.small{width:calc(3.1%*var(--big,1)/var(--zoom,1))}
@@ -154,14 +155,12 @@
 .stBar{height:.8em;border-radius:1em;background:#f2dfb8;overflow:hidden;margin-top:.5em}
 .stBar i{display:block;height:100%;border-radius:1em;background:linear-gradient(#8be36f,#4dbb45)}
 /* the round button is the mallet beside a site */
-#drumBtn .malletPic{display:none}
-#drumBtn.toBuild img:not(.malletPic){display:none}
-#drumBtn.toBuild .malletPic{display:block;width:66px;height:66px;transform-origin:22% 88%}
-#drumBtn.toBuild{animation:stCall 1.1s ease-in-out infinite;background:radial-gradient(#fffdf4 0 56%,#0000 57%),conic-gradient(#57c84d var(--ring),#ffe3a8 0)}
-#drumBtn.toBuild.hit .malletPic{animation:stSwing .2s ease-out}
+#actBtn.toBuild img{width:58px;height:58px;margin-top:-4px;transform-origin:22% 88%}
+#actBtn.toBuild{animation:stCall 1.1s ease-in-out infinite;background:radial-gradient(#fffdf4 0 56%,#0000 57%),conic-gradient(#57c84d var(--ring),#ffe3a8 0)}
+#actBtn.toBuild.hit img{animation:stSwing .2s ease-out}
 @keyframes stCall{50%{box-shadow:0 0 0 3px #fff,0 0 0 9px #ffd95a88,0 .3em 0 2px #d9973c,0 .5em .9em #5a331e55}}
 @keyframes stSwing{0%{rotate:-34deg}55%{rotate:22deg}100%{rotate:0deg}}
 #hero .mal{position:absolute;inset:0;transform:scaleX(var(--mside,1));pointer-events:none}
 #hero .mal[hidden]{display:none}
 #hero .mal b{position:absolute;left:52%;top:20%;width:46%;height:46%;background:url(art/tool0.webp) center/contain no-repeat;transform-origin:16% 92%;rotate:-12deg;filter:drop-shadow(0 .15em .1em #3a2a1055)}
-@media(prefers-reduced-motion:reduce){.stRing,#drumBtn.toBuild{animation:none}}
+@media(prefers-reduced-motion:reduce){.stRing,#actBtn.toBuild{animation:none}}

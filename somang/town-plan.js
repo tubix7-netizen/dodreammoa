@@ -81,7 +81,7 @@ globalThis.TownPlan=(()=>{
    ['cottage2',93.6,46.4,5.4],['cottage',83.4,61.7,4.6],['cottage2',90.6,71.7,5.1],
    ['bakeryCart',94.6,62.7,3.2],['cottage',82.7,87,5.5],['jetty',74,56.5,6.4],
    ['jetty',24.7,86.4,5.9],['fountain',50,55,5.6]
- ].map(([kind,x,y,w])=>({kind,x,y,w}));
+ ].map(([kind,x,y,w])=>({kind,x,y,w:/^cottage/.test(kind)?w*1.2:w}));
  const stops=[
    ['두레박 광장',50,62,1,'옛 우물 앞에서 몽실이를 만나요.','grove1'],
    ['종탑 우체길',50,40,1,'푸른 지붕 그늘로 편지가 모여요.','goods2'],
@@ -189,7 +189,7 @@ globalThis.TownPlan=(()=>{
  let fixed=[],obstacles=[];
  function occupy(state){
    occupied=state;
-   obstacles=fixed.concat(places.flatMap((p,i)=>p.big&&state[i]?[{x:p.x,y:p.y-1.3*girth/zoom,rx:2.02*girth/zoom,ry:1.85*girth/zoom}]:[]))
+   obstacles=fixed.concat(places.flatMap((p,i)=>p.big&&state[i]?[{x:p.x,y:p.y-1.42*girth/zoom,rx:2.2*girth/zoom,ry:1.97*girth/zoom}]:[]))
  }
  function select(n){
    n=Number.isSafeInteger(n)&&n>=0?n:0;

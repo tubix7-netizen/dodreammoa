@@ -47,7 +47,7 @@ globalThis.TownCrowd=(()=>{
    el.innerHTML=friend?HavenCast.sprite(friend):'<i class="sprite" style="--sheet:url(art/'+sheet+'.webp);--rest:url(art/rest'+sheet+'.webp);--row:'+row+'"></i>';
    host.append(el);
    const order=doors.map((d,k)=>doors[(k*3+i)%doors.length]);
-   return {el,q,doors:order,stop:0,path:null,at:0,x:order[0].x,y:order[0].y,rest:(i%3)*1.1,face:1,speed:(3+(i%4)*.35)/(TownPlan.zoom||1)};
+   return {el,q,look:(i*5+q*3)%8,friend,doors:order,stop:0,path:null,at:0,x:order[0].x,y:order[0].y,rest:(i%3)*1.1,face:1,speed:(3+(i%4)*.35)/(TownPlan.zoom||1)};
  }
  function paint(S){
    map=document.getElementById('map');host=document.getElementById('crowd');
@@ -57,6 +57,7 @@ globalThis.TownCrowd=(()=>{
    const next=TownPlan.page+':'+friends.map(c=>c.id)+':'+quarters.map(q=>q.stars+'/'+q.doors.map(d=>d.i).join('.')).join('|');
    if(next===key)return;
    key=next;
+   for(const p of people)if(p.visit)HavenVisits.leave(p);
    host.replaceChildren();people=[];
    let n=0;
    // Friends keep to the homes nearest the square, or to the well at first.
@@ -84,11 +85,19 @@ globalThis.TownCrowd=(()=>{
  }
  function walk(p,dt){
    if(p.el.classList.contains('groove'))return;
+   const V=globalThis.HavenVisits;
+   if(V){
+     V.live(p,dt);const was=p.visit;
+     if(V.stay(p,dt))return;
+     if(was){p.path=null;p.goal=null;p.rest=.6;return}
+   }
    if(p.rest>0){p.rest-=dt;return}
+   // A door that suits them, or else the next one on their round.
+   if(!p.path&&V&&(p.goal=V.pick(p))){const way=V.route(p,V.front(p.goal));if(way){p.path=way;p.at=0}else p.goal=null}
    if(!p.path){p.path=route(p);p.at=0;if(!p.path){p.stop++;p.rest=2;return}}
    p.at+=dt*p.speed;
    const end=p.path.at(-1);
-   if(p.at>=end.at){p.x=end.x;p.y=end.y;p.path=null;p.stop=(p.stop+1)%p.doors.length;p.rest=1.6+(p.stop%3)*.9;return}
+   if(p.at>=end.at){p.x=end.x;p.y=end.y;p.path=null;const goal=p.goal;p.goal=null;if(goal&&V.inside(goal.key).length<V.ROOM){V.enter(p,goal);return}p.stop=(p.stop+1)%p.doors.length;p.rest=1.6+(p.stop%3)*.9;return}
    for(let i=1;i<p.path.length;i++){
      const a=p.path[i-1],b=p.path[i];
      if(p.at<=b.at){
@@ -118,6 +127,10 @@ globalThis.TownCrowd=(()=>{
    if(shown===-1)shown=k;
    else if(here!==shown&&now-since>700){shown=here;announce(here)}
  }
+ // Somebody from around here drops by while Dream is inside.
+ function invite(door,n,V=globalThis.HavenVisits){
+   people.filter(p=>!p.visit).sort((a,b)=>Math.hypot((a.x-door.x)*2,a.y-door.y)-Math.hypot((b.x-door.x)*2,b.y-door.y)).slice(0,n).forEach((p,i)=>setTimeout(()=>{if(!p.visit&&p.el.isConnected&&V.inside(door.key).length<V.ROOM){p.path=p.goal=null;V.enter(p,door,14+Math.random()*16)}},1200+i*3300))
+ }
  function reset(){here=shown=-1;key=''}
- return {QUARTERS,quarterAt,survey,paint,tick,reset};
+ return {QUARTERS,quarterAt,survey,paint,tick,invite,reset};
 })();

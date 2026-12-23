@@ -6986,7 +6986,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>함께 사는 사람들</h3><p>동료는 쉽게 따라나서지 않아요. 마음을 열고, 며칠 <b>밥을 함께 먹고</b>, <b>잃어버린 것</b>을 찾아 주고, <b>하룻밤 집을 지켜</b> 준 다음, 마음속 물음에 <b>신약 말씀</b>으로 답해야 해요. 집을 지키는 이웃들도 잃어버린 것이 있어요. 믿는 사이가 되면 보물의 소문도 들려줘요.</p><p>함께 살게 되면 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>로마병을 아는 사람은 멀리서도 병사를 알아보고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p><p>이웃 곁에서 <b>부탁하기</b>를 누르면 세 가지를 고를 수 있어요. <b>따라오기</b>는 나와 똑같이 걷고 뛰고 숨어요. <b>이 집에 머물기</b>는 내가 들어가 있는 집에서 지내게 해요. 어느 빈집이든 함께 들어가 누르세요. 밖에서는 그 자리에서 기다려요. <b>자유롭게 지내기</b>는 빈집을 구해 스스로 살아가요. 적은 이웃의 모습과 발소리도 알아차리니 위험한 길에는 두고 가세요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
-'<h3>1인칭으로 걷기</h3><p>여정 준비 또는 일시 정지에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 화면 왼쪽을 끌어 걷고 오른쪽을 끌어 둘러보세요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활과 물매는 공격 버튼을 꾹 눌러 겨누고, 원이 맞으면 떼세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
+'<h3>1인칭으로 걷기</h3><p>여정 준비 또는 일시 정지에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 화면 왼쪽을 누르면 걷는 스틱이, 오른쪽을 누르면 둘러보는 스틱이 나타나요. 누른 채 밀고 있으면 계속 돌아봐요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활과 물매는 공격 버튼을 꾹 눌러 겨누고, 원이 맞으면 떼세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
 '<h3>로마병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• <b>로마병</b>은 칼을 두 번 이어서 휘둘러요. 한 발 물러서거나 첫 칼을 밀쳐서 막으세요. <b>기병</b>은 아주 빠르지만 집 안에는 못 들어와요. <b>화살이나 물매</b>로만 말에서 떨어뜨릴 수 있어요. 로마병은 죽지 않고 기절만 해요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
 '<h3>활과 물매</h3><p>• 공격 버튼을 <b>꾹 누르면</b> 보이는 적을 바로 잡아 겨눠요. 바깥 원이 줄어들어 조준점과 맞으면 <b>지금!</b>이 떠요. 그때 손을 떼면 쏩니다. 맞는 순간 바로 떼면 더 아파요.<br>• 원이 맞기 전에 떼면 쏘지 않고 거둬요. 걷거나 맞으면 원이 늦게 줄어요.<br>• 누른 채 다른 적 쪽으로 끌면 대상을 바꿔요. 물매는 베 2장으로 만들고, 매끄러운 돌은 강가에서 주워요.</p>'+
 '<h3>앞잡이와 옥</h3><p>• 보라색 두건을 쓴 <b>앞잡이</b>는 싸우지 않아요. 나를 보면 소리치고 병사에게 달려가 알려요. 그러면 <b>나를 본 자리</b>로 수색대가 와요. 지도에 붉은 원이 뜨면 그 근처를 피하세요.<br>• 달려가기 전에 두 번 밀치면 기절해요. 곁에서 <b>앞잡이 업기</b>를 누르거나 따라오는 이웃에게 부탁하세요. 업은 사람은 뛰거나 싸울 수 없어요. 아무 데나 내려놓으면 깨어나 달아나요.<br>• <b>옥</b>은 집 마당에 직접 지어요(V). 두 사람까지 가둘 수 있고 한 사람에게 <b>하루 한 끼</b>를 줘야 해요. 사흘 굶기면 달아나 집을 알려요. 사흘을 먹이면 마음이 열려서, 풀어 줄 때 병사들이 선 자리를 알려 줍니다.</p>'+
@@ -9427,6 +9427,9 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="lessonQuit"&&lesson&&PANEL==="menu")return exitLesson();
   if(a==="lessonRestart"&&lesson&&PANEL==="menu")return startLesson(fpActive()?"first":"quarter",lesson.quick);
   if(a==="titleSound"){OPT.snd=OPT.snd?0:1;saveOpt();titleSoundState();return}
+  if(a==="lookDrag"&&PANEL==="menu"&&fpActive()){
+    OPT.lookDrag=+k?1:0;fpReset();saveOpt();openMenu();return
+  }
   if(a==="turnTouch"&&PANEL==="menu"&&fpActive()){
     OPT.turnTouch=clamp(+k|0,0,2);saveOpt();openMenu();return
   }
@@ -13115,9 +13118,10 @@ function doNearby(index){
 // A touch starts on the canvas as a possible tap. Only a left-side drag
 // beyond the dead zone becomes movement. The pad itself never takes focus.
 function moveStick(t,p){
+  var first=fpActive(),dead=first?8:14,rim=first?34:42;
   var dx=p[0]-t.x,dy=p[1]-t.y,d=hyp(dx,dy);
   t.last=p;
-  if(d>(t.left?14:8))t.moved=true;
+  if(d>(t.left?dead:8))t.moved=true;
   if(!t.left||lens.pinch||hiding()||!canChangeView())return;
   if(t.rest){
     if(hyp(p[0]-t.rest[0],p[1]-t.rest[1])<=14)return;
@@ -13125,14 +13129,20 @@ function moveStick(t,p){
   }
   // A small amount of thumb drift should neither start a walk nor
   // restart it after centering. Stop coasting even during a sprint.
-  if(JS.on&&JS.id===t.id&&d<=11){stopStick();return}
-  if(!JS.on&&d<=14)return;
+  if(JS.on&&JS.id===t.id&&d<=dead-3){stopStick();return}
+  if(!JS.on&&d<=dead)return;
   if(!JS.on){
     JS.on=true;JS.id=t.id;JS.ox=t.x;JS.oy=t.y;
     fpHintUntil=0
   }
   if(JS.id!==t.id)return;
-  var gain=(.106+.894*clamp((d-11)/31,0,1))/d;
+  // In first person the pad follows a thumb that slides past its rim, so
+  // turning round takes a flick and not the whole way back.
+  if(first&&d>rim+8){
+    t.x=JS.ox=p[0]-dx/d*(rim+8);t.y=JS.oy=p[1]-dy/d*(rim+8);dx=p[0]-t.x;dy=p[1]-t.y;d=rim+8;
+    var base=$s("svstick");if(base&&!base.hidden)base.style.transform="translate("+JS.ox+"px,"+JS.oy+"px)"
+  }
+  var gain=(first?.24+.76*clamp((d-5)/(rim-5),0,1):.106+.894*clamp((d-11)/31,0,1))/d;
   IN.jx=dx*gain;IN.jy=dy*gain;
   var pad=$s("svstick");
   if(pad){
@@ -13558,7 +13568,7 @@ function hudLayout(){
     '<div id="svfind" hidden role="dialog" aria-label="수색 결과와 내 가방"></div>'+
     '<div class="cxb"><button id="svmore" hidden data-a="actions" aria-label="주변 행동"><span id="svextra"></span><kbd>Tab</kbd></button><button id="svctx2" data-a="ctx2"></button><button class="main" id="svctx1" data-a="ctx1"></button></div>'+
     '<div class="ab"><button class="snk" id="svsneak" data-a="sneak" aria-label="살금">'+ico("sneak")+'</button><button class="run" id="svrun" data-a="run" aria-label="달리기">'+ico("run")+'</button><button class="shv" data-a="shove" aria-label="밀치기">'+ico("hand")+'</button><button class="atk" id="svatk" data-a="atk" aria-label="밀치기"><span id="svstance">'+ico("hand")+'</span>'+'<em id="svatki"></em></button></div>'+
-    '<div class="jsh" id="svstick" hidden aria-hidden="true"><i></i></div><button class="field-help" data-a="help" id="svkeys"></button></div>'
+    '<div class="jsh" id="svstick" hidden aria-hidden="true"><i></i></div><div class="jsh" id="svlook" hidden aria-hidden="true"><i></i></div><button class="field-help" data-a="help" id="svkeys"></button></div>'
 }
 function hudDetail(){
   if(!ROOT)return;
@@ -13851,7 +13861,7 @@ var stepTrace=(function(){
   function floor(r,co,si,f,hz){
     streetImprints(r,co,si,f,hz);
     var t=history.get(P);
-    if(!t||!t.marks.length||OPT.low||fpAir.still||fpAir.cave||fpBudget.level===2||doorPeeking())return;
+    if(!t||!t.marks.length||OPT.low||fpAir.still||fpAir.cave||fpBudget.level>=2||doorPeeking())return;
     for(var i=0;i<t.marks.length;i++){
       var m=t.marks[i];if(VIS[m.k]!==VST||solid(m.k))continue;
       stamp(r,co,si,f,hz,m,null);
@@ -13916,6 +13926,8 @@ function footwork(dt,handful){
   P.plant=Math.max(push*.85,contact*(P.combo===3?1:.73));
   var speed=P.sneak?1.68:sprint?6.92:jogging?5.05:3.12;
   if(rider)speed=jogging?7.45:4.92;
+  // The same pace looks slower from behind the eyes than from above.
+  else if(fpActive()&&!dest&&!P.sneak&&!sprint)speed*=jogging?1.06:1.12;
   if(laden)speed*=.76;
   speed*=clamp((mag-.07)*1.27,.12,1)*legs*skyStepWind(wx,wy);
   if(focused){
@@ -28553,7 +28565,7 @@ function harborMark(){
    with the isometric camera. Only how we look, steer and project is different. */
 var journeyViews={
   quarter:["쿼터뷰","위에서 골목과 주변의 움직임을 살핍니다."],
-  first:["1인칭","눈앞의 길만 보입니다. 화면을 끌어 뒤를 확인하세요."]
+  first:["1인칭","눈앞의 길만 보입니다. 오른쪽을 눌러 스틱으로 둘러보세요."]
 };
 var fpX=0,fpY=0,fpAngle=0,fpPitch=0,fpTurn=0,fpDrag=null,fpHintUntil=0;
 function fpActive(){return !!(P&&G&&profile().view==="first")}
@@ -28571,7 +28583,7 @@ function fpStartBearing(){
     if(dist>best){best=dist;P.fa=a}
   }
 }
-function fpReset(){fpTurn=0;fpDrag=null}
+function fpReset(){fpTurn=0;fpDrag=null;fpPaintPad()}
 function fpLook(dx,dy){
   if(!fpActive()||PANEL||G.over||P.sleep)return;
   var speed=fightFocused()?.72:1;
@@ -28600,11 +28612,47 @@ function fpTouchGain(){
 // Never extrapolate past the fingertip or carry momentum into a new stroke.
 function fpSampleLook(d,p){
   var dx=p[0]-d.x,dy=p[1]-d.y;
+  if(fpLookPad(d)){fpPushLook(d,dx,dy,p);return}
   if(!d.moved&&dx*dx+dy*dy<=9)return;
   d.moved=true;d.x=p[0];d.y=p[1];fpHintUntil=0;
   d.dx+=dx;d.dy+=dy
 }
+// The right thumb has a stick too: it appears where the screen is pressed and
+// the view keeps turning for as long as it is pushed. Past the rim the stick
+// comes along, so turning back answers at once. Dragging stays as an option.
+var LOOK_R=44;
+function fpLookPad(d){return !OPT.lookDrag&&d&&!d.mouse}
+function fpPushLook(d,dx,dy,p){
+  var len=hyp(dx,dy);
+  if(!d.moved&&len<=5)return;
+  d.moved=true;fpHintUntil=0;
+  if(len>LOOK_R){
+    d.x=p[0]-dx/len*LOOK_R;d.y=p[1]-dy/len*LOOK_R;
+    dx*=LOOK_R/len;dy*=LOOK_R/len
+  }
+  d.px=dx;d.py=dy
+}
+function fpTurnLook(d,dt){
+  if(!d.moved)return;
+  var len=hyp(d.px||0,d.py||0),n=clamp((len-4)/(LOOK_R-6),0,1);
+  // Held at the rim the turn gathers speed: a glance back takes half a second.
+  d.full=n>.9?(d.full||0)+dt:0;
+  if(!n)return;
+  var gain=fpTouchGain(),rate=n*(.42+.58*n),x=d.px/len,y=d.py/len;
+  // Turning sideways should not make the horizon creep.
+  if(Math.abs(x)>Math.abs(y)*2.2)y*=.25;
+  fpLook(x*rate*gain*(1+.5*clamp(d.full/.3,0,1))*3.9*dt*CW/3.7,y*rate*gain*.95*dt*CH/.89)
+}
+function fpPaintPad(){
+  var pad=$s("svlook"),d=fpDrag;if(!pad)return;
+  var on=!!(d&&d.moved&&fpLookPad(d)&&fpActive()&&!PANEL);
+  if(pad.hidden===on)pad.hidden=!on;
+  if(!on)return;
+  pad.style.transform="translate("+d.x+"px,"+d.y+"px)";
+  pad.firstElementChild.style.transform="translate("+(d.px||0)*.68+"px,"+(d.py||0)*.68+"px)"
+}
 function fpDrainLook(d,dt,finish){
+  if(fpLookPad(d)){if(!finish)fpTurnLook(d,dt);return}
   if(!d.moved||!d.dx&&!d.dy)return;
   // A small, time-based filter damps irregular input delivery. Limit its
   // lag on flicks and settle exactly on release, including sub-pixel motion.
@@ -28619,6 +28667,9 @@ function fpTouchSetting(){
   var selected=OPT.turnTouch===0?0:OPT.turnTouch===2?2:1;
   return '<div class="opt"><span>터치 시점 감도</span><div class="seg">'+["느리게","보통","빠르게"].map(function(label,i){
     return '<button class="bt'+(selected===i?' on':'')+'" data-a="turnTouch" data-k="'+i+'" aria-pressed="'+(selected===i)+'">'+label+'</button>'
+  }).join("")+'</div></div><div class="opt"><span>오른쪽 시점 돌리기</span><div class="seg">'+["스틱","끌기"].map(function(label,i){
+    var on=(OPT.lookDrag?1:0)===i;
+    return '<button class="bt'+(on?' on':'')+'" data-a="lookDrag" data-k="'+i+'" aria-pressed="'+on+'">'+label+'</button>'
   }).join("")+'</div></div>'
 }
 // Scale only the 3D buffers on consistently slow phones. Keep the UI
@@ -28627,9 +28678,9 @@ var fpBudget={level:0,slow:0,fast:0};
 function fpBudgetTick(raw){
   var b=fpBudget;
   if(raw<=0||raw>.19||OPT.low||!ROOT.classList.contains("touch"))return;
-  b.slow=clamp(b.slow+(raw>.026?raw:-raw*1.6),0,1.3);
+  b.slow=clamp(b.slow+(raw>.0215?raw:-raw*1.6),0,1);
   b.fast=raw<.019?b.fast+raw:Math.max(0,b.fast-raw*4);
-  if(b.level<2&&b.slow>1.2){b.level++;b.slow=b.fast=0}
+  if(b.level<3&&b.slow>.7){b.level++;b.slow=b.fast=0}
   if(b.level&&b.fast>6.5){b.level--;b.slow=b.fast=0}
 }
 function fpStep(dt){
@@ -28638,6 +28689,7 @@ function fpStep(dt){
     if(lostContact(d))fpDrag=null;
     else fpDrainLook(d,dt,false)
   }
+  fpPaintPad();
   if(fpTurn&&!P.sleep){
     P.fa=angD(P.fa+fpTurn*dt*(fightFocused()?1.57:2.45),0);
     CTT=0;waitSpeed=1
@@ -37312,7 +37364,7 @@ function fpWorld(){
   var still=!!(stillView&&stillView.matches),low=OPT.low,weather=weatherAir(),cave=inCave(),a=fpAir;
   var inside=bid[I(fpX|0,fpY|0)]>=0||cave,daylight=amb();
   var w=Math.round(clamp(CW/(low?2.55:1.67),low?246:340,low?390:738));
-  if(!low&&fpBudget.level)w=Math.max(280,Math.round(w*(fpBudget.level===1?.88:.76)));
+  if(!low&&fpBudget.level)w=Math.max(280,Math.round(w*[1,.88,.76,.64][fpBudget.level]));
   var h=Math.max(96,Math.round(w*CH/CW));
   if(!fpRoom||fpRoom.w!==w||fpRoom.h!==h){
     fpRoom={w:w,h:h,wallQ:new Float32Array(w),main:fpPanel(w,h),front:fpPanel(w,h),frames:[],count:0,

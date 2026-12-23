@@ -474,7 +474,7 @@
      const counter=market.tag(p);
      const lvTag=p.lv>1?'<small class="lvTag">'+p.lv+'</small>':'';
      // Each level makes the building a little larger.
-     const grow=1+.06*Math.min(2,(p.lv||1)-1);
+     const grow=(p.home!=null?1.3:pl.big&&!cls?1.18:1)*(1+.06*Math.min(2,(p.lv||1)-1));
      h.push('<button class="lot built'+cls+(q?' raising':'')+'" style="'+style+';--grow:'+grow+(q?';--done:'+q.n/q.need:'')+'" data-act="place" data-i="'+i+'" data-x="'+pl.x+'" data-y="'+pl.y+'" aria-label="'+name+'"><i class="bldShade" style="--pic:url('+art(pic)+')"></i>'+img(pic,'bld')+bubble+counter+lvTag+(q?sites.over(q):'')+'</button>');
    });
    // The shepherd and whoever is waiting or visiting. Dream is walked by the player.
@@ -779,7 +779,7 @@
      [img('goods2'),'편지','아래 금빛 버튼으로 이야기를 이어 가요.']
    ].map(topic).join('')+'</div>');
    sheet('<h2 id="sheetTitle">이렇게 놀아요</h2><div class="help">'+[
-     [img('hero'),'걷기','왼쪽 스틱이나 화살표 키로 걸어요. 지도에서 갈 곳을 고르면 화살표가 길을 알려 줘요. 건물 앞을 지나면 재료를 거둬요.'],
+     [img('hero'),'걷기','왼쪽 스틱이나 화살표 키로 걸어요. 이웃이나 문 앞에서 손 단추(E 키)를 누르면 이야기하고 집에도 들어가요. 지도에서 갈 곳을 고르면 화살표가 길을 알려 줘요. 건물 앞을 지나면 재료를 거둬요.'],
      [img('gem-plank'),'퍼즐','셋을 맞추면 재료를 가져와요. 금화는 가게에서 벌어요. 넷은 줄무늬, 다섯은 무지개! 고른 일터의 재료는 두 배예요.'],
      [img('tool0'),'도구 상자','도구는 편지로 받거나 뽑아요. 퍼즐에는 2개, 도구 주머니를 사면 3개까지 가져가요.'],
      [ui('ticket'),'뽑기권','꽝이 나와도 다음엔 더 잘 나와요. 하루 일거리를 다 하거나, 황무지를 6곳과 18곳 가꾸거나, 마을이 3·5·7단계가 되면 받아요.'],
@@ -873,7 +873,7 @@
      return toolSheet()
    }
    packing=null;
-   hero?.cancelInput();
+   house?.leave(true);hero?.cancelInput();
    closeSheet();clearTimeout(toastTimer);$('toast').classList.remove('show');hero?.drum(false);
    const site=SITES.find(s=>s.res===res)||SITES[0];
    $('village').hidden=true;$('work').hidden=false;
@@ -1090,8 +1090,10 @@
  const greeted={};
  function heroTick(x,y,moving){
    if(!S||dlg.open)return;
+   if(house?.inside){TownLife.tick(x,y);TownCrowd.tick(x,y);return}
    sing(moving);
    if(can('build'))sites.tick(x,y);
+   touch?.look();
    TownLife.tick(x,y);
    TownCrowd.tick(x,y);
    TownTerrain.tick(x,y);
@@ -1111,7 +1113,7 @@
    }
    // Neighbours out for a walk light up when Dream passes.
    const near=4.4*.8*2*(TownPlan.tiny||1)/(TownPlan.zoom||1),now=Date.now();
-   document.querySelectorAll('#walkers .walker:not(.shopping):not(.frAway)').forEach(w=>{
+   document.querySelectorAll('#walkers .walker:not(.shopping):not(.frAway):not(.indoor)').forEach(w=>{
      const k=w.dataset.i;if(greeted[k]>now)return;
      const at=w.sight;if(!at||Math.hypot((at.x-x)*2,at.y-y)>near)return;
      greeted[k]=now+9000;sound('chirp');count('hello');
@@ -1134,7 +1136,7 @@
  function strike(){
    if(!S||!hero||$('village').hidden)return;
    const b=$('drumBtn');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');
-   if(sites.near&&sites.press())return;
+   if(house?.inside)return house.drum(strike.k=(strike.k||0)+1);
    if(HavenCast.who(S)===HavenCast.DREAM)hero.stroke();else hero.act();
  }
  // A trick makes everybody nearby hop three times. Hearts come from the drum only.
@@ -1154,7 +1156,7 @@
    if(b.dataset.who!==c.id){
      b.dataset.who=c.id;b.style.setProperty('--hue',c.hue);
      b.querySelector('img').src=HavenCast.button(c);
-     if(!sites.near)b.setAttribute('aria-label',c.name+' '+c.does);
+     b.setAttribute('aria-label',c.name+' '+c.does);
    }
    go.hidden=!can('cast');
    const n=HavenCast.waiting(S),key=c.id+n;
@@ -1191,10 +1193,10 @@
  // Everyone on the map, as [element, friend number or -1].
  function neighbours(){
    const out=[],add=(q,who)=>document.querySelectorAll(q).forEach(el=>out.push([el,who(el)]));
-   add('#walkers .walker:not(.shopping):not(.frAway)',el=>+el.dataset.i);
+   add('#walkers .walker:not(.shopping):not(.frAway):not(.indoor)',el=>+el.dataset.i);
    add('#map:not(.frSheepAway) .shepherd',()=>8);
    add('#map .frPal:not(.frReturn)',el=>+el.dataset.pal);
-   add('#crowd .walker,#map .traveller,#map .visitor,#visits .mkVisitor',()=>-1);
+   add('#crowd .walker:not(.indoor),#map .traveller,#map .visitor,#visits .mkVisitor',()=>-1);
    return out;
  }
  // The sway is danced to its end, so nobody stops with a jerk.
@@ -1247,6 +1249,36 @@
    mood=0;sangAt=now;
  }
  const pokes=['안녕!','아멘!','준비완료!','오늘도 힘내요!'];let pokeN=0;
+ // ------------------------------------------------------------- the hand key
+ let house=null,touch=null;
+ const KIND_WORDS=['안녕! 산책하기 좋은 날이야.','꽃길로 걸으면 기분이 좋아져.','어디 가? 나도 거기 가 봤어!','빵 냄새 나는 쪽으로 가 볼까?','우물가에서 만나자!','오늘도 마을이 반짝반짝해.','집에 놀러 와. 문은 열려 있어!','아까 나비를 따라갔었어.'];
+ function indoors(){
+   house=HavenHouse.create({S,BUILD,FOLK,PLACES,hero:()=>hero,sound:(n,k)=>sound(n,k),calm:()=>calm.matches,save,render,resName,
+     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,friend:()=>friends.partner()?S.friends.with:null,home:i=>S.folk[i]?.st==='home',
+     talk:i=>friends.open(i),place:i=>placeSheet(i),changed:()=>touch?.look(),
+     // The first visit of a day warms the heart of whoever lives there.
+     visit:i=>{const h=HavenHouse.init(S),day=HavenHouse.today(),key='v'+i;if(h.day!==day){h.day=day;h.got=[]}if(h.got.includes(key))return 0;h.got.push(key);const n=friends.warm(i,1);save();return n},
+     guests:key=>HavenVisits.inside(key).map(p=>({p,who:p.i??null,skin:p.i!=null?HavenCast.skin(HavenCast.look(S,p.i)):p.friend?HavenCast.skin(p.friend):HavenCast.skin(HavenCast.FOLKS[p.look]),line:p.look||0})),
+     came:d=>{if(d.who!=null)TownLife.host(d.who,d);TownCrowd.invite(d,d.shop?2:1)},
+     left:d=>{HavenVisits.release(d.key);const f=HavenVisits.front(d),at=HavenHero.route(f,f,S.level)[0]||f;hero.placeAt(at.x,at.y);render();save()}});
+   let at=0,near=[];
+   HavenVisits.bind({level:()=>S.level,calm:()=>calm.matches,hidden:()=>!!house.inside||$('village').hidden,
+     doors:()=>{const n=performance.now();if(n-at>1500){at=n;near=house.doors()}return near},
+     nod:d=>{if(d.lot!=null)document.querySelector('#lots .lot[data-i="'+d.lot+'"]:not(.away) .bld')?.animate?.([{scale:'1 1'},{scale:'1.04 .96'},{scale:'.98 1.03'},{scale:'1 1'}],{duration:260})}});
+   touch=HavenTouch.create({hero:()=>hero,room:()=>house,site:()=>sites.near,build:()=>sites.press(),busy:()=>dlg.open,unlock:()=>Sounds.unlock(),toast,
+     people:()=>[...document.querySelectorAll('#lots .who')].map(el=>[el,'w'+el.dataset.act+el.dataset.i]).concat(
+       [...document.querySelectorAll('#walkers .walker:not(.shopping):not(.frAway):not(.indoor)')].map(el=>[el,+el.dataset.i]),
+       [...document.querySelectorAll('#crowd .walker:not(.indoor)')].map((el,k)=>[el,'c'+k])),
+     doors:()=>house.doors(),house:i=>{const p=S.places[i];return p&&(p.home!=null||HavenHouse.SHOPS.includes(p.b))},
+     enter:d=>house.enter(d),
+     talk:(el,i)=>{
+       if(typeof i==='number'){sound('hello');friends.open(i);return true}
+       if(el.dataset.act){hero.hello();el.click();return true}
+       if(el.querySelector('.walkSay'))return true;
+       const b=document.createElement('b');b.className='walkSay';b.textContent=KIND_WORDS[(touch.said=(touch.said||0)+1)%KIND_WORDS.length];el.append(b);sound('chirp');setTimeout(()=>b.remove(),2600);return true
+     },
+     idle:()=>{if(friends.partner()&&S.friends.with>=0&&S.friends.with<8)friends.open(S.friends.with);else hero.hop()}})
+ }
  function heroPoke(){
    const p=S.post;
    const first=['파닥파닥…?','내가 녹여 줄게!','누가 울고 있지?',p.branch?'깃털이 간지러워!':'쿵쿵, 들렸어!','옆에 앉자!','발자국이다!'];
@@ -1268,7 +1300,7 @@
    if(error){closeSheet();report(error);return false}
    const before=TownJourney.info(S,page);
    clearTimeout(toastTimer);$('toast').classList.remove('show');
-   hero?.cancelInput();hero?.drum(false);
+   house?.leave(true);hero?.cancelInput();hero?.drum(false);
    market.beforeTravel();friends.beforeTravel();scenery.beforeTravel();
    closeSheet();
    TownJourney.move(S,page);
@@ -1354,8 +1386,9 @@
    S.level=levelOf(life());
    render();centre();
    if(!hero)hero=HavenHero.create({map:$('map'),wrap:$('mapWrap'),level:()=>S?S.level:1,
-     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:(n,k)=>sound(n,k),skin:()=>HavenCast.skin(HavenCast.who(S)),acted,blocked:heroBlocked,tick:heroTick,
+     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:(n,k)=>sound(n,k),inside:()=>!!house?.inside,touchKey:()=>touch?.press(),skin:()=>HavenCast.skin(HavenCast.who(S)),acted,blocked:heroBlocked,tick:heroTick,
      stick:$('stick'),drumChange,beat:drumBeat,drumKey:strike,poke:heroPoke});
+   indoors();
    HavenSight.attach({map:$('map'),wrap:$('mapWrap'),village:$('village')});
    hero.refresh();friends.render();fair.paint();paintTunes();
    view3d(!flatView());
@@ -1419,5 +1452,5 @@
    Sounds.unlock();Sounds.settings(titleSound,titleSound)};
  document.addEventListener('pointerdown',()=>{Sounds.unlock()},{passive:true,once:false});
  Sounds.scene('town',0);Sounds.settings(true,true);
- globalThis.Haven={get state(){return S},get play(){return play},get hero(){return hero},get sites(){return sites},render,advance,life,nextGoal};
+ globalThis.Haven={get state(){return S},get play(){return play},get hero(){return hero},get sites(){return sites},get house(){return house},get touch(){return touch},render,advance,life,nextGoal};
 })();

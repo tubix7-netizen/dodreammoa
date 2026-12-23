@@ -1,0 +1,30 @@
+/* the hand button (touch.js): what is near, in a picture and a word */
+#actBtn{position:absolute;right:calc(14px + var(--safeR));bottom:14px;z-index:5;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fffaf0c4;box-shadow:0 0 0 3px #fffc,0 .2em .6em #5a331e33;transition:background .15s}
+#actBtn img{width:48px;height:48px;pointer-events:none;opacity:.55;transition:opacity .15s}
+#actBtn b{display:none;position:absolute;left:50%;bottom:-6px;translate:-50% 0;padding:.12em .7em .16em;border-radius:1em;background:#ff7a9c;color:#fff;font-weight:400;font-size:14px;line-height:1.3;white-space:nowrap;box-shadow:0 0 0 2px #fff;pointer-events:none}
+#actBtn.on{background:radial-gradient(#fffdf4 0 60%,#ffe3a8 61%);box-shadow:0 0 0 3px #fff,0 .3em 0 2px #ef8aa5,0 .5em .9em #5a331e55}
+#actBtn.on img{opacity:1;margin-top:-8px}
+#actBtn.on b{display:block}
+#actBtn:active{translate:0 .16em}
+#actBtn.hit img{animation:drumHit .16s ease-out}
+/* the sign over whatever the button would touch */
+.actMark{position:absolute;z-index:1200;width:34px;height:34px;margin:-40px 0 0 -17px;border-radius:50%;background:var(--pic) center/24px no-repeat,#fffdf6;box-shadow:0 0 0 2px #fff,0 0 0 4px #ff9ab5,0 .3em .5em #5a331e44;pointer-events:none;animation:actBob .7s ease-in-out infinite alternate}
+.actMark:after{content:"";position:absolute;left:50%;top:100%;margin:1px 0 0 -5px;border:5px solid transparent;border-top:7px solid #ff9ab5}
+.actMark[hidden]{display:none}
+@keyframes actBob{to{transform:translateY(-6px)}}
+/* indoors (house.js) */
+#room{position:absolute;inset:0;z-index:3;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;background:#ffe9cc}
+#room[hidden]{display:none}
+#room canvas{display:block;width:100%;height:100%}
+#roomName{position:absolute;left:50%;top:10px;translate:-50% 0;padding:.3em 1em .36em;border-radius:1.2em;background:#fffdf6;color:#5b2c0c;font-weight:400;font-size:clamp(14px,2dvh,18px);white-space:nowrap;box-shadow:0 .15em .4em #5a331e33;pointer-events:none}
+#room .actMark{left:0;top:0;z-index:2}
+.roomSay{position:absolute;left:0;top:0;z-index:3;transform:translate(-50%,calc(-100% - 8px)) scale(.4);transform-origin:50% 100%;opacity:0;width:max-content;max-width:min(15em,76%);padding:.42em .9em .46em;border-radius:1.2em;background:#fffdf6;color:#5b2c0c;font-weight:400;font-size:clamp(14px,1.9dvh,17px);line-height:1.3;text-align:center;word-break:keep-all;text-wrap:balance;box-shadow:0 .15em .5em #5a331e44;pointer-events:none;transition:opacity .15s,transform .18s cubic-bezier(.3,1.6,.6,1)}
+.roomSay.on{opacity:1;transform:translate(-50%,calc(-100% - 8px)) scale(1)}
+.indoors>#mapWrap{visibility:hidden}.indoors>#sideBar,.indoors>#fairBtn,.indoors>#threadFlag{display:none}
+.indoors>.fxSky,.indoors>.fxRays{visibility:hidden}
+.indoors #actBtn:not(.on){visibility:hidden}
+@media(max-height:420px){#actBtn{width:68px;height:68px;bottom:10px}#actBtn img{width:42px;height:42px}#drumBtn{width:50px;height:50px;right:calc(90px + var(--safeR));bottom:10px}#drumBtn img{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.actMark{animation:none}.roomSay{transition:none}}
+.walkSay{position:absolute;left:50%;bottom:104%;translate:-50% 0;z-index:3;width:max-content;max-width:11em;padding:.36em .85em .42em;border-radius:1.1em;background:#fffdf6;color:#5b2c0c;font-weight:400;font-size:clamp(13px,1.7dvh,16px);line-height:1.3;text-align:center;word-break:keep-all;text-wrap:balance;box-shadow:0 .15em .4em #5a331e44;pointer-events:none}
+.indoors>#townAtlas{display:none}

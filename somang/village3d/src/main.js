@@ -311,6 +311,7 @@ export function attach(o) {
       if (el.classList.contains('townRest')) a.speed *= .5;
     }
     for (const el of map.querySelectorAll('#crowd .walker')) {
+      if (!visible(el)) continue;
       const a = actor(el, el.dataset.kind || 'bear');
       walk(a, pct(el.style.left), pct(el.style.top), dt);
       if (el.classList.contains('townRest')) a.speed *= .3;

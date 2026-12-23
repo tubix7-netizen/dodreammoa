@@ -76,7 +76,7 @@ function tests(){
   // hoofbeats when mounted. Standing still never generates a hoofbeat.
   for(let first of [false,true])for(let fps of [20,60,120]){
     profile().view=first?'first':'quarter';
-    clearStreet();a.riding=false;move(fps,1);assert(Math.abs(P.x-52.5-3.12)<1e-4);
+    clearStreet();a.riding=false;move(fps,1);assert(Math.abs(P.x-52.5-3.12*(first?1.12:1))<1e-4);
     clearStreet();footwork(1/fps,0);assert(!NZ.length);
     move(fps,1);assert(Math.abs(P.x-52.5-4.92)<1e-4);
     assert(NZ.some(n=>n.hoof&&n[2]>6));assert(a.food<80);assert.equal(a.x,P.x);

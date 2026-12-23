@@ -50,7 +50,7 @@ globalThis.HavenSite=(()=>{
    function tick(x,y){
      const q=here().filter(q=>close(q,x,y)).sort((a,b)=>gap(a,x,y)-gap(b,x,y))[0]||null;
      if(q===near)return;
-     near=q;$('drumBtn').classList.toggle('toBuild',!!q);$('drumBtn').setAttribute('aria-label',q?name(q):o.label());
+     near=q;$('actBtn').classList.toggle('toBuild',!!q);
      if(q){
        progress(q);const key=q.town+':'+q.at;
        if(greeted!==key){greeted=key;o.hero().say(q.up?'더 멋지게 지어 볼까?':'여기에 뚝딱!',1500)}
@@ -58,7 +58,7 @@ globalThis.HavenSite=(()=>{
    }
    const gap=(q,x,y)=>Math.hypot((PLACES[q.at].x-x)*2,PLACES[q.at].y+2-y);
    function progress(q){
-     $('drumBtn').style.setProperty('--ring',q.n/q.need+'turn');
+     $('actBtn').style.setProperty('--ring',q.n/q.need+'turn');
      node(q)?.style.setProperty('--done',q.n/q.need)
    }
    function strike(){
@@ -93,7 +93,7 @@ globalThis.HavenSite=(()=>{
    function finish(q){
      if(!S.sites.includes(q))return;
      S.sites.splice(S.sites.indexOf(q),1);near=null;release();
-     $('drumBtn').classList.remove('toBuild');$('drumBtn').setAttribute('aria-label',o.label());$('drumBtn').style.setProperty('--ring','0turn');
+     $('actBtn').classList.remove('toBuild');$('actBtn').style.setProperty('--ring','0turn');
      o.done(q)
    }
    // Held down, the mallet keeps going.
@@ -109,7 +109,7 @@ globalThis.HavenSite=(()=>{
    function clear(i){
      const q=at(i);if(!q)return;
      for(const [k,v] of Object.entries(q.cost))S.res[k]=(S.res[k]||0)+v;
-     S.sites.splice(S.sites.indexOf(q),1);if(near===q){near=null;release();$('drumBtn').classList.remove('toBuild')}
+     S.sites.splice(S.sites.indexOf(q),1);if(near===q){near=null;release();$('actBtn').classList.remove('toBuild')}
      o.save();o.closeSheet();o.render();o.sound('sweep');o.toast('재료를 모두 돌려받았어요')
    }
    addEventListener('pointerup',release,true);addEventListener('pointercancel',release,true);addEventListener('blur',release);
