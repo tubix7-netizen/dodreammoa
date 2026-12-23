@@ -273,7 +273,10 @@
    // Drumming: the sheet's mallets land on cells 0 and 6, so a stroke plays
    // half of the twelve-frame cycle. The drum comes out with the first stroke
    // and is put away after a short rest; the count lasts a little longer.
-   const AWAY=1300,LOST=3800,HOLD=560;
+   const AWAY=1300,LOST=3800,HIT=230,ONE=430;
+   // With the stick held, the feet wait for as long as the player keeps the
+   // beat going, then leave gently; a new push of the stick leaves at once.
+   let restFor=ONE,leant=null,ease=1;
    let drumming=false,strokeT=0,half=0,strokes=0,lastStroke=0,lastOwn=-LOST,solo=null;
    // Another character's trick while it lasts: {t, move, timers}.
    let trick=null;
@@ -407,6 +410,10 @@
      const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
      return joy&&joy.on?joy:kx||ky?{vx:kx,vy:ky}:null
    }
+   function fresh(p){
+     if(!leant)return true;
+     return (p.vx*leant.vx+p.vy*leant.vy)<.64*Math.hypot(p.vx,p.vy)*Math.hypot(leant.vx,leant.vy);
+   }
    let run=0;   // 0-1: warmed up to a dash after a moment at full tilt
    function tick(now){
      raf=0;
@@ -417,7 +424,7 @@
      const pad=o.inside?.()?null:input();
      // Nobody walks while doing their own thing. Between two strokes, and out
      // of Dream's own happy tune, the stick puts the drum away first.
-     if(drumming&&pad&&Math.hypot(pad.vx,pad.vy)>.12&&(solo||now-lastStroke>HOLD))drum(false);
+     if(drumming&&pad&&Math.hypot(pad.vx,pad.vy)>.12&&(solo||now-lastStroke>(fresh(pad)?HIT:restFor))){drum(false);ease=0;run=0}
      if(!o.frozen()&&!o.inside?.()&&!drumming&&!trick&&now>busy){
        if(escape){
          const f=Math.min(1,dt*SPEED/Math.max(1e-8,dist({x,y},escape)));
@@ -429,6 +436,7 @@
            const scale=1/Math.max(1,m);
            run=Math.min(1,m)>.85?Math.min(1,run+dt*1.6):Math.max(0,run-dt*4);
            speed=SPEED*(.55+.62*Math.min(1,m*1.35)+.28*run);
+           ease=Math.min(1,ease+dt*6);speed*=.3+.7*ease;
            steer(pad.vx*scale,pad.vy*scale,speed*dt,dt);
          }
        }else run=0;
@@ -550,10 +558,13 @@
      if(skin.act||!o.visible()||o.frozen())return;
      const now=performance.now();
      if(own){
+       // Two strokes make a beat: wait a little longer than the gap between them.
+       const gap=now-lastOwn;restFor=gap<1000?clamp(ONE,gap*1.5,1200):ONE;
        solo=null;
        if(now-lastOwn>LOST)strokes=0;
        lastOwn=now;strokes++;
      }
+     const p=input();leant=p&&Math.hypot(p.vx,p.vy)>.12?{vx:p.vx,vy:p.vy}:null;
      drum(true);
      half=half?0:6;strokeT=lastStroke=now;
      const n=document.createElement('b'),k=half?strokes:strokes+2;

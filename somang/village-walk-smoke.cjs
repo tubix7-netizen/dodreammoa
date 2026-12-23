@@ -134,9 +134,20 @@ step(6);const on=hero.x;assert(on>T.start.x);
 hero.stroke();const spot={x:hero.x,y:hero.y};step(12);near(hero,spot);assert(hero.drumming);
 hero.stroke();step(24);near(hero,spot);assert(hero.drumming);
 step(30);assert(hero.x>spot.x,'the walk did not go on');assert(!hero.drumming);
-page.fire('pointerup',hold);still(12);
+// A steady beat with the stick held never lurches, however slow; a new push leaves at once.
+for(const gap of [12,20,28,45]){
+  home();stick.fire('pointerdown',hold);stick.fire('pointermove',{...hold,clientX:104});step(12);
+  hero.stroke();step(gap);hero.stroke();const at={x:hero.x,y:hero.y};
+  for(let i=0;i<5;i++){step(gap);near(hero,at);hero.stroke()}
+  step(90);assert(hero.x!==at.x||hero.y!==at.y,'the walk did not go on')
+}
+home();stick.fire('pointerdown',hold);stick.fire('pointermove',{...hold,clientX:104});step(12);
+hero.stroke();{const at=hero.x;step(6);stick.fire('pointermove',{...hold,clientX:36});step(12);assert(hero.x<at,'a new push must be obeyed')}
+stick.fire('pointermove',{...hold,clientX:104});
+page.fire('pointerup',hold);still(12);step(400);
+strokes=[];
 for(let i=0;i<3;i++){step(8);hero.stroke()}
-assert.deepEqual(strokes.map(q=>q[0]),[1,2,3,4,5]);assert(strokes.every(q=>q[1]));
+assert.deepEqual(strokes.map(q=>q[0]),[1,2,3]);assert(strokes.every(q=>q[1]));
 step(300);assert(!hero.drumming,'the drum was not put away');
 // Happy: Dream drums unasked, and it is not counted as the player's.
 strokes=[];assert(hero.rejoice());step(400);
