@@ -1,6 +1,7 @@
 /* 놀이터: the hall in the satchel, and the frame around every quick game. */
 #play{position:absolute;inset:0;z-index:20;overflow:hidden;background:#bfe3f5;touch-action:none}
 #playView{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.playOver2{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}.playOver2[hidden]{display:none}
 #playHud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:auto 1fr;gap:.45em .6em;align-items:center;padding:calc(var(--safeT) + .55em) calc(var(--safeR) + .6em) .4em calc(var(--safeL) + .6em);pointer-events:none}
 #playHud>*{pointer-events:auto}
 #playHud .iconBtn{width:2.6em;height:2.6em;font-size:1.15em}

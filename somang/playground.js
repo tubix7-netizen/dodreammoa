@@ -218,6 +218,8 @@ globalThis.HavenPlay=(()=>{
  let rich=1;   // a phone that struggles gets fewer splinters, never a smaller blow
 
  // Sparks, hearts, snow puffs and floating words, all in the game's own space.
+ // The graphics card's light (play-light.js), while a game that uses it is on.
+ let LIGHT=null;
  function sparks(limit=220){
    let list=[];
    return {
@@ -258,11 +260,27 @@ globalThis.HavenPlay=(()=>{
        list=list.filter(p=>p.age<p.life);for(const f of done)f()
      },
      draw(c){
-       let glows=0;
+       let glows=0;const G=LIGHT,K=G?.KIND,top=G?G.words(c):c;if(G)G.at(c);
        for(const p of list){
-         if(p.age<0)continue;if(GLOWING[p.kind]){glows++;continue}
-         const k=p.age/p.life,a=k<.7?1:1-(k-.7)/.3;c.globalAlpha=a;
-         if(p.kind==='word'){text(c,p.s,p.x,p.y,p.r*Math.max(.3,pop(Math.min(1,k*2.2))),p.color,p.edge,.26)}
+         if(p.age<0)continue;const k=p.age/p.life,a=k<.7?1:1-(k-.7)/.3;
+         // With the graphics card at hand all that shines, smokes or shakes is its work.
+         if(G){
+           const z=p.seed??=Math.random()*9;let mine=true;
+           if(p.kind==='light'){const q='#'+p.color.split(',').map(v=>(+v).toString(16).padStart(2,'0')).join('');G.put(K.GLOW,p.x,p.y,p.r,p.r,0,k,q,.55*(1-k));G.lamp(p.x,p.y,p.r*1.7,q,.8*(1-k))}
+           else if(p.kind==='bang'){G.put(K.BLAST,p.x,p.y,p.r*1.15,p.r*1.15,p.turn,k,p.color,1,z);G.put(K.GLINT,p.x,p.y,p.r*1.9*(1-k*.5),p.r*1.9*(1-k*.5),p.turn*.2,k,p.color,1-k);G.lamp(p.x,p.y,p.r*2.6,p.color,1-k)}
+           else if(p.kind==='wave'||p.kind==='ring'){const e=1-(1-k)**2.6,q=p.r*(.2+e*.95);G.put(K.RING,p.x,p.y,q,q*(p.flat||1),0,k,p.color,.85,z);if(p.kind==='wave')G.quake(p.x,p.y,q*.9,.010*(1-k)*Math.min(1,p.r/110))}
+           else if(p.kind==='rays')G.put(K.RAYS,p.x,p.y,p.r*1.15*pop(Math.min(1,k*3)),p.r*1.15*pop(Math.min(1,k*3)),p.turn,k,p.color,(1-k)*.9,z);
+           else if(p.kind==='streak'){const q=Math.atan2(p.vy,p.vx)+Math.PI/2;G.put(K.STREAK,p.x,p.y,p.r*.12,p.r*(1.1-k*.6),q,k,p.color,1-k*k)}
+           else if(p.kind==='swipe')G.put(K.SLASH,p.x,p.y,p.r*1.15*(p.s<0?-1:1),p.r*1.15,p.turn+Math.PI/2,k,p.color,1);
+           else if(p.kind==='cloud'||p.kind==='puff')G.put(K.SMOKE,p.x,p.y,p.r*(1.5+k*1.6),p.r*(1.3+k*1.3),p.turn,k,p.color,.80*a,z);
+           else if(p.kind==='star')G.put(K.GLINT,p.x,p.y,p.r*2.1*(1-k*.4),p.r*2.1*(1-k*.4),p.turn*.3,k,p.color,a);
+           else if(p.kind==='dot'){const q=Math.hypot(p.vx,p.vy);G.put(K.MOTE,p.x,p.y,p.r*1.7*(1-k*.6),p.r*1.7*(1-k*.6)*(1+Math.min(1.6,q*.005)),Math.atan2(p.vy,p.vx)+Math.PI/2,k,p.color,a)}
+           else mine=false;
+           if(mine)continue
+         }
+         if(GLOWING[p.kind]){glows++;continue}
+         c.globalAlpha=a;
+         if(p.kind==='word'){if(G)top.globalAlpha=a;text(top,p.s,p.x,p.y,p.r*Math.max(.3,pop(Math.min(1,k*2.2))),p.color,p.edge,.26)}
          else if(p.kind==='star'){const z=p.r*(1-k*.5)/20;c.translate(p.x,p.y);c.rotate(p.turn);lay(c,stamp('star'+p.color,42,42,g=>star(g,0,0,20,p.color,null)),0,0,z);c.rotate(-p.turn);c.translate(-p.x,-p.y)}
          else if(p.kind==='heart')lay(c,stamp('heart'+p.color,52,44,g=>heart(g,0,0,18,p.color)),p.x,p.y,p.r*(1-k*.3)/18);
          else if(p.kind==='ring'){c.strokeStyle=p.color;c.lineWidth=p.r*.16*(1-k);c.beginPath();c.arc(p.x,p.y,p.r*(.25+k*1.1),0,TAU);c.stroke()}
@@ -367,7 +385,8 @@ globalThis.HavenPlay=(()=>{
  // ---------------------------------------------------------------- stage
  function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
    const $=id=>document.getElementById(id);
-   const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),c=view.getContext('2d',{alpha:false});
+   const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),glass=$('playGlass'),words=$('playWords'),c=view.getContext('2d',{alpha:false});
+   let L=null,noLight=!globalThis.PlayLight,drags=0;
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn};
    let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>k!=='fair'||shops().length);
@@ -397,7 +416,7 @@ globalThis.HavenPlay=(()=>{
        return q.cv
      },
      get dpr(){return dpr},
-     get stick(){return stick},sparks,get busy(){return !!choice},
+     get stick(){return stick},sparks,get light(){return LIGHT},get busy(){return !!choice},
      // Three gifts, one hand: the game waits while the player chooses.
      pick(list,done,title='하나 골라요'){
        if(choice)return;choice={list,done};finger=null;stick={x:0,y:0};game?.cancel?.();sound('gift');
@@ -430,14 +449,16 @@ globalThis.HavenPlay=(()=>{
      const real=dt;
      if(hold>0){hold-=dt*1.35;dt*=.16}else if(slow>0){slow-=dt;dt*=.4}
      // A phone that cannot keep up gets a slightly coarser picture, never a slower game.
-     if(pace&&gone<.25&&!choice){
-       pace[0]+=gone;if(++pace[1]>=20){
+     if(pace&&gone<(LIGHT?1.2:.25)&&!choice){
+       pace[0]+=gone;if(++pace[1]>=20||pace[0]>1.8&&pace[1]>5){
          // Coarser step by step while it is slow. A phone that holds a steady
          // pace of its own (saving power, about 30 a second) gains nothing by
          // that: be sharp again, but only for as long as it keeps that pace.
          const now=pace[0]/pace[1],was=pace[2]||now;pace=[0,0,now>.022?was:0];
-         if(now>.022){
-           if(capped){if(now>.042){fine=1;fit();pace=null}}
+         // Hopelessly slow with the light on: go straight to the plain picture.
+         if(now>.085&&LIGHT&&!glass.dataset.keep){if(++drags>1){noLight=true;drags=0}pace=[0,0,0]}
+         else if(drags=0,now>.022){
+           if(capped){if(now>.042){fine=1;fit();pace=null;if(now>.055&&!glass.dataset.keep)noLight=true}}
            else if(dpr>1){fine=Math.max(1,dpr-.36);fit()}
            else if(fine<best()&&now<.037&&now>was*.86){capped=true;fine=best();fit()}
            else pace=null
@@ -450,17 +471,20 @@ globalThis.HavenPlay=(()=>{
      for(let i=0;i<3;i++){const q=real/3;punchV+=(-420*punch-19*punchV)*q;punch+=punchV*q;kickVX+=(-520*kickX-20*kickVX)*q;kickX+=kickVX*q;kickVY+=(-520*kickY-20*kickVY)*q;kickY+=kickVY*q}
      shake=Math.max(0,shake-real*26);flash=Math.max(0,flash-real*2.4);
      c.setTransform(dpr,0,0,dpr,0,0);
+     const shine=LIGHT=game.mood&&!noLight&&L?.ok?L:null;if(shine)shine.begin(w,h,dpr,dt);if(glass.hidden===!!shine){glass.hidden=words.hidden=!shine}
      c.save();
      // Leaning never shows the edge of the picture: it is drawn a little larger.
      const jx=kickX+(shake>.2?Math.sin(t*.083)*shake*.5:0),jy=kickY+(shake>.2?Math.cos(t*.107)*shake*.5:0);
      if(Math.abs(jx)+Math.abs(jy)>.25||Math.abs(punch)>.0012){const z=Math.max(1+punch,1+2*Math.abs(jx)/w,1+2*Math.abs(jy)/h);c.translate(w/2+jx,h/2+jy);c.scale(z,z);c.translate(-w/2,-h/2)}
      game.draw(c,w,h);c.restore();
-     if(flash>0){c.fillStyle='rgba(255,250,225,'+Math.min(.22,flash*.5)+')';c.fillRect(0,0,w,h)}
-     if(finger&&game.stick)drawStick();
+     if(shine&&!shine.end(game.mood(flash)))glass.hidden=words.hidden=true;
+     const over_=shine?shine.words(c):c;
+     if(flash>0&&!shine){c.fillStyle='rgba(255,250,225,'+Math.min(.22,flash*.5)+')';c.fillRect(0,0,w,h)}
+     if(finger&&game.stick)drawStick(over_);
      const s=t-hudT>110||game.over?game.hud?.()||'':hudText;if(s!==hudText){hudT=t;hudText=s;hud.querySelector('.plInfo').innerHTML=s}
      if(game.over&&!ended){ended=1;finish(game.over)}
    }
-   function drawStick(){
+   function drawStick(c){
      const {x0,y0,x,y}=finger,d=Math.hypot(x-x0,y-y0)||1,k=Math.min(1,46/d);
      c.fillStyle='#ffffff2e';c.strokeStyle='#ffffff8c';c.lineWidth=3;c.beginPath();c.arc(x0,y0,48,0,TAU);c.fill();c.stroke();
      c.fillStyle='#ffffffc8';c.beginPath();c.arc(x0+(x-x0)*k,y0+(y-y0)*k,21,0,TAU);c.fill()
@@ -519,7 +543,7 @@ globalThis.HavenPlay=(()=>{
    function show(){
      closeSheet();$('toast').classList.remove('show');
      $('village').hidden=true;root.hidden=false;over.hidden=true;over.innerHTML='';pickBox.hidden=true;pickBox.innerHTML='';choice=null;waiting=null;
-     ended=0;hold=slow=punch=punchV=kickX=kickY=kickVX=kickVY=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';hudT=0;layers.clear();if(pace)pace=[0,0,0];
+     glass.hidden=words.hidden=true;LIGHT=null;ended=0;hold=slow=punch=punchV=kickX=kickY=kickVX=kickVY=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';hudT=0;layers.clear();if(pace)pace=[0,0,0];
      fit();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
    }
    function toMap(from=0){const k=kind||'snow',deep=!!game&&far(k,level);game?.stop?.();game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&(deep||GAMES[k].free||land(next(S,k))===land(+from))?+from:0;hall.map(k,deep?LANDS:undefined,at)}
@@ -531,7 +555,8 @@ globalThis.HavenPlay=(()=>{
      hud.querySelector('.plName').innerHTML='<b>'+(st.far?'별길':k==='hymn'?PlayHymn.title(level):GAMES[k].lands[land(level)])+'</b><small>'+(st.far?st.far+'층':k==='hymn'?PlayHymn.hard(level):boss(level)?'대장':level)+'</small>';
      hud.querySelector('.plInfo').innerHTML='';
      const M=make[k]();
-     game=M.create({...host,level:st.base,land:land(st.base,k),boss:boss(level,k),king:GAMES[k].boss[land(st.base,k)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade,
+     if(M.LIT&&!noLight&&!L){L=PlayLight.create(view,glass,words);noLight=!L}LIGHT=M.LIT&&L?.ok&&!noLight?L:null;
+     game=M.create({...host,get light(){return LIGHT},get poor(){return fine<.8},get stick(){return stick},get dpr(){return dpr},get busy(){return !!choice},level:st.base,land:land(st.base,k),boss:boss(level,k),king:GAMES[k].boss[land(st.base,k)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade,
        seed:st.far?st.far*977+KINDS.indexOf(k)*31+5:undefined,top:k==='hymn'?box(S).top[level-1]:0,opt:{gear:HavenGear.GAMES.includes(k)?HavenGear.stats(S,k):{},rise:st.rise,hard:st.hard??undefined,twist:st.twist,far:st.far}});
      // What is special here, told in one glance.
      hud.querySelector('.plTwist')?.remove();
