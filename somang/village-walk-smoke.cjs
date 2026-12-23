@@ -153,7 +153,7 @@ for(const c of C.LIST.slice(1)){
   // Their feet stay put for as long as the trick lasts, then the walk goes on.
   const k={key:'ArrowRight',target:map},at={x:hero.x,y:hero.y};
   page.fire('keydown',k);step(20);near(hero,at);assert(hero.acting);
-  step(Math.ceil(c.icon==='nap'?190:130));assert(!hero.acting&&hero.x>at.x,c.id+' stays stuck');page.fire('keyup',k);home();
+  step(Math.ceil((C.ACTS[c.icon].ms-330)/16)+25);assert(!hero.acting&&hero.x>at.x,c.id+' stays stuck');page.fire('keyup',k);home();
   assert.deepEqual(tricks,[true]);step(400);
   assert(hero.rejoice());assert.deepEqual(tricks,[true,false]);step(400)
 }
