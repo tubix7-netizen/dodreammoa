@@ -277,3 +277,29 @@
 /* Whatever is pressed gives a little and springs back. */
 #play button{transition:scale .34s cubic-bezier(.3,2.4,.5,1)}#play button:active:not(:disabled){scale:1.05 .9;transition-duration:.06s}
 @media (prefers-reduced-motion:reduce){#play button{transition:none}#play button:active:not(:disabled){scale:none}}
+
+/* The record shelf of the hymn drum (play-disc.js) */
+#playHall.disc{gap:.5em}
+.pdShelf{display:flex;justify-content:center;align-items:center;gap:.4em;flex:none}
+.pdShelf button{height:2.4em;padding:0 1.1em;border-radius:1.3em;background:#ffffff26;color:#fff;font-size:1em;box-shadow:inset 0 0 0 .11em #ffffff4d}
+.pdShelf .on{background:#fff;color:#5a3aa8}.pdShelf .mix{display:grid;place-items:center;width:2.6em;padding:0}
+.pdTurn{flex:1 1 auto;min-height:9em;margin:0 -.7em;pointer-events:auto;touch-action:none;cursor:grab;outline:none}.pdTurn:active{cursor:grabbing}
+.pdInfo{flex:none;display:flex;flex-direction:column;align-items:center;text-align:center}
+.pdInfo h3{margin:0;font-size:1.75em;line-height:1.2;color:#fff;text-shadow:0 .08em .2em #1c0e52b0;word-break:keep-all}.pdInfo h3 em{margin-left:.4em;padding:.1em .5em .14em;border-radius:.7em;background:#ff4f8a;font-style:normal;font-size:.5em;vertical-align:.3em;text-shadow:none}
+.pdBy{margin:.15em 0 .7em;font-size:.95em;color:#e6dcff}
+.pdFlav{display:flex;gap:.55em;margin-bottom:.75em}
+.pdFlav button{position:relative;display:grid;place-content:center;width:3.75em;height:4em;border-radius:1.2em;background:#1d114fa6;color:#fff;box-shadow:inset 0 0 0 .14em var(--c);transition:transform .16s}
+.pdFlav b{font-size:1.6em;line-height:1.05}.pdFlav small{font-size:.86em;color:#ffffffd0}
+.pdFlav .on{background:var(--c);transform:translateY(-.25em) scale(1.08);box-shadow:0 0 0 .16em #fff,0 .35em .8em #1a0a4a80}.pdFlav .on small{color:#fff}
+.pdFlav i,.plRank{font-style:normal;color:#fff;-webkit-text-stroke:.16em #5a2a8a;paint-order:stroke fill}
+.pdFlav i{position:absolute;right:-.12em;top:-.42em;font-size:1.35em;line-height:1}
+.rS{color:#ffe14a!important}.rA{color:#ff9cc4!important}.rB{color:#8fdcff!important}.rC{color:#e4ddff!important}
+.pdBest{display:flex;align-items:center;gap:.4em;min-height:2em;margin-bottom:.7em;font-size:1.1em}.pdBest b{font-size:1.2em}.pdBest span{display:flex;gap:.1em;margin-left:.5em}.pdBest .off{filter:brightness(0) opacity(.35)}
+.pdInfo .big{min-width:11em;margin:0 0 .3em!important}
+.plRank{display:block;margin:-.1em 0 -.05em;font-size:4em;line-height:1;text-align:center;animation:plPop .4s cubic-bezier(.3,1.6,.5,1)}
+@media (orientation:landscape) and (max-height:520px){
+ #playHall.disc{display:grid;grid-template:auto auto 1fr/minmax(0,1fr) 21em;gap:.3em 1em}
+ #playHall.disc .phTop{grid-column:1/-1}.pdShelf{grid-area:2/2}.pdTurn{grid-area:2/1/4/2;min-height:0;margin:0}.pdInfo{grid-area:3/2;align-self:center}
+ .pdInfo h3{font-size:1.45em}.pdBy{margin-bottom:.45em}.pdFlav{margin-bottom:.45em;gap:.4em}.pdFlav button{height:3.4em}.pdBest{margin-bottom:.35em}.plRank{font-size:2.6em}
+}
+@media (prefers-reduced-motion:reduce){.plRank{animation:none}}

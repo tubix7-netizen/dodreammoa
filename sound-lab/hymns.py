@@ -87,7 +87,33 @@ add(4, [('fount', 'rock', 168, 0), ('sweet', 'dance', 150, 0), ('hail', 'rock', 
 add(5, [('sheaves', 'storm', 160, 2), ('hail', 'storm', 172, 0), ('sunshine', 'storm', 166, 0), ('hark', 'storm', 176, 0),
         ('angels', 'storm', 168, 0), ('praise', 'storm', 210, 0), ('glory', 'storm', 170, 0), ('joy', 'storm', 190, 0),
         ('joyful', 'storm', 192, 0), ('fortress', 'storm', 184, 2)])
-WANT = {1: 56, 2: 58, 3: 58, 4: 60, 5: 62}
+# The second shelf: every song once for gentle hands and once for hot ones.
+add(6, [('holy', 'pop', 104, 0), ('jesus', 'toy', 116, 0), ('hundred', 'gospel', 104, 0), ('slane', 'waltz', 116, 0), ('saints', 'march', 184, 0), ('kum', 'gospel', 92, 0),
+        ('bells', 'toy', 168, 0), ('green', 'waltz', 138, 0), ('kings', 'waltz', 156, 0), ('jesu', 'waltz', 204, 0), ('merry', 'pop', 126, 0), ('michael', 'pop', 112, 0)])
+add(7, [('holy', 'rock', 150, 0), ('jesus', 'dance', 150, 0), ('hundred', 'storm', 156, 0), ('slane', 'rock', 156, 0), ('saints', 'fest', 200, 0), ('kum', 'dance', 134, 0),
+        ('bells', 'storm', 196, 0), ('green', 'rock', 190, 0), ('kings', 'dance', 186, 0), ('jesu', 'storm', 222, 0), ('merry', 'storm', 180, 0), ('michael', 'rock', 144, 0)])
+
+
+def more():
+    """Levels beyond the first fifty, so that every disc can be played in all five flavours:
+    [(track, flavour, rank)]. Saves count on this order: only ever add at the end."""
+    out, order = [], list(dict.fromkeys(c['tune'] for c in T.values()))
+    for n, k in enumerate(order):
+        mine = [id for id, c in T.items() if c['tune'] == k]
+        first = {int(id[0]) for id in mine if id[0] in '12345'}
+        for f in range(1, 6):
+            if f in first:
+                continue
+            gentle = [id for id in mine if id[0] in '126'] or mine
+            hot = [id for id in mine if id[0] in '3457'] or mine
+            pick = gentle[0] if f < 3 else hot[0] if f == 3 else hot[-1]
+            new = mine[0][0] in '67'
+            rank = (n * 7) % 9 if f < 5 else 8 + (n * 5) % 9 if new else 2 + (n * 5) % 8
+            out.append((pick, f, rank))
+    return out
+
+
+WANT = {6: 56, 7: 64, 1: 56, 2: 58, 3: 58, 4: 60, 5: 62}
 
 
 def form(id):
@@ -98,7 +124,7 @@ def form(id):
     m, (_, _, nb) = t['m'], tune(c['tune'])
     land = int(id[0])
     want = (86 if id == '510' else WANT[land]) * c['bpm'] / 60 / m   # bars that fit; the last song is a long one
-    hot = land >= 3
+    hot = land in (3, 4, 5, 7)
     intro = 4 if (hot or nb <= 21) else 2
     if m == 3 and not hot:
         intro = 4
@@ -760,7 +786,7 @@ def songs():
                           form=[[b, k, fr, n, e] for b, k, fr, n, e, _ in plan])
     head = '/* Written by sound-lab/hymns.py. The tunes are old hymns in the public domain;\n   n: "start,length,pitch" in twelfths of a beat from the first downbeat. */\n'
     with open(os.path.join(HERE, '..', 'somang', 'hymn-songs.js'), 'w') as fp:
-        fp.write(head + 'globalThis.HymnSongs=' + json.dumps(dict(tunes=tunes, tracks=tracks), ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + ';\n')
+        fp.write(head + 'globalThis.HymnSongs=' + json.dumps(dict(tunes=tunes, tracks=tracks, more=[list(q) for q in more()]), ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + ';\n')
 
 
 if __name__ == '__main__':

@@ -43,6 +43,7 @@ globalThis.PlayHall=(()=>{
  function create({S,P,el,ui,img,sound,start,leave,save,celebrate,games,open,openChest,calm,goals,warm,taste,title}){
    const pen=P.pen,{chip}=pen,$=q=>el.querySelector(q),Gear=HavenGear,IC=Gear.ICON;
    let mode='',kind='snow',page=0,t=0,back=null,backKey='',walk=1,aim=1,bits=[],pick=0,panel='',tab='snow',side='gear',mark=0,busy=0,W=1,H=1,cheer=0;
+   const disc=globalThis.PlayHymn&&globalThis.PlayDisc?PlayDisc.create({S,P,el,sound,save,calm,head:()=>bar()}):null,songs=()=>kind==='hymn'&&mode==='map'&&disc;
    const box=()=>P.box(S),wide=()=>W>H*1.05,grows=k=>Gear.GAMES.includes(k),deep=()=>page>=P.LANDS;
    // The first stage of the page, less one; the endless road shows its newest ten.
    const low=()=>deep()?P.LAST+Math.floor(Gear.far(S,kind)/P.LAND)*P.LAND:page*P.LAND;
@@ -76,7 +77,7 @@ globalThis.PlayHall=(()=>{
    }
    function map(k,p=P.land(P.next(S,k)),from=0){
      if(from)p=from>P.LAST?P.LANDS:P.land(from);
-     mode='map';kind=tab=k;page=p;panel='';pick=0;aim=P.nextIn(S,k,page);walk=from||aim;if(from)cheer=.01;
+     mode='map';kind=tab=k;panel='';pick=0;if(songs()){warm(['pl-kit','gate-toys']);disc.size(W,H);disc.open(from);return}page=p;aim=P.nextIn(S,k,page);walk=from||aim;if(from)cheer=.01;
      warm(['pl-dream','pl-snow','pl-kit','pl-mobs','pl-pals','pl-fair','pl-bossa','pl-bossb','gate-folk','gate-big','gate-toys','pl-shop'+page%5].filter((n,i)=>i<8||k!=='snow'||n==='pl-bossa'));
      frame()
    }
@@ -194,7 +195,8 @@ globalThis.PlayHall=(()=>{
      if(busy&&a!=='shut'&&a!=='back')return true;
      if(/^(back|shut|land|grow|draw|book)$/.test(a))taste(kind,0);
      if(a==='back'){if(mode==='map')plaza();else leave();return true}
-     if(a==='shut'){$('.phCard')?.remove();panel='';if(mode==='map')frame();else plaza();return true}
+     if(a==='shut'){$('.phCard')?.remove();panel='';if(songs())disc.open();else if(mode==='map')frame();else plaza();return true}
+     if(songs()&&disc.press(a,b))return true;
      if(a==='map'){sound('page');map(b.dataset.key);return true}
      if(a==='land'){sound('page');page=Math.max(0,Math.min(P.LANDS-(grows(kind)?0:1),+b.dataset.to));aim=P.nextIn(S,kind,page);walk=aim;back=null;frame();return true}
      if(a==='stage'){sound('pop');stage(+b.dataset.lv);return true}
@@ -299,11 +301,11 @@ globalThis.PlayHall=(()=>{
      weather(c,'petal')
    }
    return {
-     plaza,map,press,get mode(){return mode},get kind(){return kind},get page(){return page},
-     tick(dt,w,h){t+=dt;if(w!==W||h!==H){W=w;H=h;back=null;if(mode==='map')place()}if(walk<aim)walk=Math.min(aim,walk+dt*1.1);else if(cheer>0)cheer+=dt},
-     draw(c){mode==='map'?drawMap(c):drawPlaza(c)},
+     plaza,map,press,disc,get mode(){return mode},get kind(){return kind},get page(){return page},
+     tick(dt,w,h){t+=dt;if(songs()){if(w!==W||h!==H){W=w;H=h;disc.size(w,h)}disc.tick(dt);return}if(w!==W||h!==H){W=w;H=h;back=null;if(mode==='map')place()}if(walk<aim)walk=Math.min(aim,walk+dt*1.1);else if(cheer>0)cheer+=dt},
+     draw(c){songs()?disc.draw(c):mode==='map'?drawMap(c):drawPlaza(c)},
      back(){return panel?(press('shut'),true):mode==='map'?(plaza(),true):false},
-     size(w,h){W=w;H=h},
+     size(w,h){W=w;H=h;disc?.size(w,h)},
      hide(){mode='';panel='';el.innerHTML='';back=null}
    }
  }

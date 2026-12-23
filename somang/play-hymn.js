@@ -8,7 +8,10 @@
 globalThis.PlayHymn=(()=>{
  'use strict';
  const P=globalThis.HavenPlay,SONG=globalThis.HymnSongs||{tracks:{},tunes:{}},{LAND}=P,TAU=Math.PI*2;
- const idOf=lv=>String(P.land(lv)+1)+String((lv-1)%LAND+1).padStart(2,'0');
+ // The first fifty levels are five flavours of ten songs. The rest (SONG.more:
+ // track, flavour, rank) complete every song, so each one can be had in all five.
+ const more=lv=>lv>P.LAST?SONG.more[lv-P.LAST-1]:null,landOf=lv=>P.land(lv,'hymn'),rankOf=lv=>more(lv)?.[2]??(lv-1)%LAND,kingOf=lv=>P.boss(lv,'hymn');
+ const idOf=lv=>more(lv)?.[0]??String(landOf(lv)+1)+String((lv-1)%LAND+1).padStart(2,'0');
  const track=lv=>SONG.tracks[idOf(lv)],tune=lv=>SONG.tunes[track(lv).tune];
  // For each flavour: notes a second (first and last stage), the good and the
  // fair window in seconds, how full the heart must be, how long a note can be
@@ -21,7 +24,7 @@ globalThis.PlayHymn=(()=>{
    {den:[7.1,9.9],win:[.046,.088],clear:74,see:.96,bell:10,hot:60,loss:2.4}
  ];
  // Christmas songs bring snow onto the stage.
- const CAROL=new Set(['silent','noel','joy','come','hark','jingle','angels']);
+ const CAROL=new Set(['silent','noel','joy','come','hark','jingle','angels','bells','green','kings','merry']);
  const PALS=['rabbit','bear','chick','cat','panda','puppy','fox','elephant','penguin','lion','irum','unicorn','frog','pig','turtle','haebom','horse','haenaem'];
 
  // ---------------------------------------------------------------- the notes
@@ -40,10 +43,10 @@ globalThis.PlayHymn=(()=>{
  }
  function chart(lv){
    if(memo.has(lv))return memo.get(lv);
-   const T=track(lv),L=P.land(lv),i=(lv-1)%LAND,F=FLAVOR[L],D=P.dice(lv*97+11),spb=60/T.bpm,U=tune(lv),m=U.m,step=spb/4;
+   const T=track(lv),L=landOf(lv),i=rankOf(lv),F=FLAVOR[L],D=P.dice(lv*97+11),spb=60/T.bpm,U=tune(lv),m=U.m,step=spb/4;
    const u={...U,list:U.n.split(' ').map(s=>s.split(',').map(Number)).map(([b,d,p])=>[b/12,d/12,p])};
    const den=F.den[0]+(F.den[1]-F.den[0])*(i/9),sec=b=>T.at+(m+b)*spb,put=[];   // put: {b, k, big, end, need}
-   const least=[.40,.23,.165,.084,.068][L];                     // the smallest gap a hand is asked for
+   const least=[.40,.23,.165,.084,.067][L];                     // the smallest gap a hand is asked for
    // Every flavour has its own handwriting: how a run of quick notes is coloured.
    const RUNS=[['dd'],['dd','kk','ddd'],['ddd','ddk','dkd','kkd','kdd'],['ddkk','dkkd','ddkd','dddk','kddk','dkdk'],['dkdk','kddk','dkkd','ddkd','kkdk','dkddkd','ddkkdk','kdkddk']][L];
    const motif=Array.from({length:m*8},()=>D());                // two bars that come back all through the track
@@ -95,7 +98,7 @@ globalThis.PlayHymn=(()=>{
        for(let j=has.length-1;j>=0;j--)if(has[j]!==n&&has[j].p==null&&Math.abs(has[j].b-n.b)*spb<[0,0,.32,.24,.15][L])has.splice(j,1)
      }
      // High notes ask for the rim, low ones for the skin; the same pitch keeps its colour.
-     const tones=own.map(n=>n.p).sort((a,b)=>a-b),cut=tones[Math.floor(tones.length*(L===0?(i<2?.9:.78-.02*i):L===1?.62:.55))]??99,low=tones[0];
+     const tones=own.map(n=>n.p).sort((a,b)=>a-b),cut=tones[Math.floor(tones.length*(L===0?(i<2?(lv>P.LAST?.6:.9):.78-.02*i):L===1?.62:.55))]??99,low=tones[0];
      let run=[];
      const paint=()=>{
        if(run.length>=3){
@@ -131,7 +134,7 @@ globalThis.PlayHymn=(()=>{
 
  // ---------------------------------------------------------------- the tasks
  const tasks=lv=>{
-   const c=chart(lv),L=c.land,i=(lv-1)%LAND,king=P.boss(lv);
+   const c=chart(lv),L=c.land,i=rankOf(lv),king=kingOf(lv);
    const run=Math.max(10,Math.round(c.total*[.34,.32,.28,.24,.2][L]/5)*5),neat=[60,62,60,56,52][L]+(king?8:0),drops=Math.max(2,Math.round(c.total*[.06,.07,.08,.09,.1][L]));
    const beats=c.notes.reduce((n,q)=>n+(q.k==='b'?q.need:q.k==='r'?Math.max(2,Math.round((q.end-q.t)*[2.4,3.4,4.6,6,7][L])):0),0);
    return {run,neat,drops,beats,third:king?(L<2?'all':'neat'):i%3===1?'drops':i%3===2&&beats>=8?'beats':'neat'}
@@ -142,7 +145,7 @@ globalThis.PlayHymn=(()=>{
      q.third==='all'?{pic:'crown',t:'하나도 안 놓치기'}:q.third==='drops'?{pic:'shield',t:'놓치기 '+q.drops+'번까지'}:q.third==='beats'?{pic:'g-box-drum',t:'연타 '+q.beats+'번 치기'}:{pic:'star',t:'최고! '+q.neat+'% 넘기'}]
  };
  const guests=lv=>{const D=P.dice(lv*13+5);return D.mix(PALS).slice(0,6)};
- const sheets=lv=>['pl-dream','pl-pals','pl-crew','pl-guests','pl-newbies','pl-kit','pl-land','pl-snow','tex-planks',['storybook-wide','bay','storybook-wide','storybook-wide','sky'][P.land(lv)],...(P.boss(lv)?['pl-bossa','pl-bossb','gate-big']:[])];
+ const sheets=lv=>['pl-dream','pl-pals','pl-crew','pl-guests','pl-newbies','pl-kit','pl-land','pl-snow','tex-planks',['storybook-wide','bay','storybook-wide','storybook-wide','sky'][landOf(lv)],...(kingOf(lv)?['pl-bossa','pl-bossb','gate-big']:[])];
 
  // ---------------------------------------------------------------- the rules
  // Time is told from outside (the music leads). hit(side,t): side d or k.
@@ -178,7 +181,7 @@ globalThis.PlayHymn=(()=>{
      }
      if(!m.done&&t>=Math.min(c.length-.2,notes[notes.length-1].t+1.6)){
        const won=m.heart>=F.clear;m.done={won};if(won)for(const g of guests(lv))m.met.add(g+'-cheer');
-       if(won&&P.boss(lv))m.met.add(P.GAMES.hymn.boss[c.land])
+       if(won&&kingOf(lv))m.met.add(P.GAMES.hymn.boss[c.land])
      }
    };
    m.hit=(side,t)=>{
@@ -212,6 +215,18 @@ globalThis.PlayHymn=(()=>{
    m.marks=()=>[1,m.best>=T.run?1:0,(T.third==='all'?m.miss===0:T.third==='drops'?m.miss<=T.drops:T.third==='beats'?m.beats>=T.beats:m.neat()>=T.neat)?1:0];
    return m
  }
+ // ---------------------------------------------------------------- the discs
+ // Every song once, the newest first, with its level in each flavour.
+ let shelf=null;
+ function discs(){
+   if(shelf)return shelf;const by=new Map();
+   for(let lv=1;lv<=P.GAMES.hymn.last;lv++){const k=track(lv).tune,d=by.get(k)||{tune:k,name:SONG.tunes[k].name,by:SONG.tunes[k].by,levels:[]};d.levels[landOf(lv)]??=lv;by.set(k,d)}
+   const list=[...by.values()],old=list.filter(d=>d.levels.some(l=>l<=P.LAST));return shelf=[...list.filter(d=>!old.includes(d)),...old]
+ }
+ // How hard it is, 1 to 20, told by how many strokes a second it wants.
+ const hard=lv=>Math.max(1,Math.min(20,Math.round(chart(lv).rate*1.85-.6)));
+ // The score of a perfect drummer, to grade the others by.
+ const peak=new Map(),most=lv=>{if(!peak.has(lv))peak.set(lv,Math.max(1,pilot(lv,1,{stray:0,slip:0,fast:15}).score));return peak.get(lv)};
  // A drummer for the tests: how far its strokes stray, how often it slips, how fast its hands are.
  function pilot(lv,seed,{stray=.03,slip=.03,fast=9}={}){
    const m=model(lv),D=P.dice(seed*31+lv),g=()=>(D()+D()+D()-1.5)*1.15,acts=[];let last=-9;
@@ -484,5 +499,5 @@ globalThis.PlayHymn=(()=>{
    const c=chart(lv),f=c.form.filter(q=>q[1]==='verse'),from=(f[f.length-1]||f[0])[0];
    Promise.resolve(S.load(pathOf(lv),c.at)).then(ok=>{if(ok&&my===tasting)S.start(from-.02,{soft:true,fade:.4,length:14})})
  }
- return Object.freeze({title:lv=>tune(lv).name,FLAVOR,PALS,idOf,chart,tasks,goals,sheets,guests,model,pilot,create,taste})
+ return Object.freeze({discs,hard,most,title:lv=>tune(lv).name,FLAVOR,PALS,idOf,chart,tasks,goals,sheets,guests,model,pilot,create,taste})
 })();

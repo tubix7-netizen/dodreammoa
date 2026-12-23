@@ -12,15 +12,18 @@
 //   spot: the land of the hymn drum played last, top:[best score of each song], gear: see play-gear.js}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair','hymn'],LAND=10,LANDS=5,LAST=LAND*LANDS;
+ const KINDS=['snow','road','tower','fair','hymn'],LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
  const GAMES={
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
    tower:{name:'용기 숫자탑',pic:'dream-smash',lands:['꽃밭 탑','바다 탑','사막 탑','구름 탑','용의 탑'],boss:['g-king','queen','sheriff','thunder','dragon'],last:LAST},
    fair:{name:'시끌벅적 장날',pic:'dream-cook',lands:['빵 가게','주스 가게','꽃집','우체국','장난감 가게'],boss:['bear-cheer','elephant-cheer','rabbit-cheer','penguin-cheer','lion-cheer'],last:LAST},
-   hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:LAST,free:true}
+   hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:SONGS,free:true}
  };
- const land=lv=>Math.min(LANDS-1,Math.floor((lv-1)/LAND)),boss=lv=>lv%LAND===0;
+ // Songs beyond the fiftieth know their flavour from the song list.
+ const more=(lv,k)=>k==='hymn'&&lv>LAST?globalThis.HymnSongs?.more?.[lv-LAST-1]:null;
+ const land=(lv,k)=>{const q=more(lv,k);return q?q[1]-1:Math.min(LANDS-1,Math.floor((lv-1)/LAND))},boss=(lv,k)=>k==='hymn'&&lv>LAST?(more(lv,k)?.[1]===LANDS):lv%LAND===0;
+ const far=(k,lv)=>lv>LAST&&!GAMES[k].free;
  // Four skills for each game, raised with star candy.
  const COST=[2,4,7,11,16];
  const SKILLS={
@@ -53,50 +56,50 @@ globalThis.HavenPlay=(()=>{
    const back=(Array.isArray(b.skill?.hymn)?b.skill.hymn:[]).slice(0,4).reduce((a,v)=>a+COST.slice(0,whole(v,COST.length)).reduce((x,y)=>x+y,0),0);
    const best={},stars={},marks={},skill={},old=!b.marks;
    for(const k of KINDS){
-     const was=(Array.isArray(b.stars?.[k])?b.stars[k]:[]).slice(0,LAST).map(n=>whole(n,3));
-     marks[k]=old?was.map(n=>(1<<n)-1):(Array.isArray(b.marks[k])?b.marks[k]:[]).slice(0,LAST).map(n=>whole(n,7));
+     const was=(Array.isArray(b.stars?.[k])?b.stars[k]:[]).slice(0,GAMES[k].last).map(n=>whole(n,3));
+     marks[k]=old?was.map(n=>(1<<n)-1):(Array.isArray(b.marks[k])?b.marks[k]:[]).slice(0,GAMES[k].last).map(n=>whole(n,7));
      stars[k]=marks[k].map(bits);
-     best[k]=Math.min(whole(b.best?.[k],LAST),stars[k].length);
+     best[k]=Math.min(whole(b.best?.[k],GAMES[k].last),stars[k].length);
      skill[k]=SKILLS[k].map((_,i)=>whole(b.skill?.[k]?.[i],COST.length))
    }
    const all=KINDS.flatMap(k=>stars[k]).reduce((a,n)=>a+n,0);
    if(b.day!==key){b.day=key;b.got=[]}
-   return Object.assign(b,{best,stars,marks,skill,candy:Math.min(99999,(old?all:whole(b.candy,99999))+back),top:Array.from({length:LAST},(_,i)=>whole(Array.isArray(b.top)?b.top[i]:0,1e8)),
+   return Object.assign(b,{best,stars,marks,skill,candy:Math.min(99999,(old?all:whole(b.candy,99999))+back),song:whole(b.song,SONGS),top:Array.from({length:SONGS},(_,i)=>whole(Array.isArray(b.top)?b.top[i]:0,1e8)),
      book:Array.isArray(b.book)?[...new Set(b.book)].filter(id=>KINDS.some(k=>BOOK[k].includes(id))):[],page:Array.isArray(b.page)?[...new Set(b.page)].filter(k=>KINDS.includes(k)):[],
      got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99),spot:Math.min(LANDS-1,whole(b.spot,LANDS))})
  }
  const total=S=>{const b=box(S);return KINDS.reduce((n,k)=>n+b.stars[k].reduce((a,c)=>a+c,0),0)};
  const chests=S=>Math.max(0,Math.floor(total(S)/STEP)-box(S).chest);
- // Most games open one stage after another. In a free game every land is open
- // from the first day, and stages open one by one inside each land.
+ // Most games open one stage after another. In a free game everything is open
+ // from the first day.
  // Stages beyond the last are the floors of the endless road.
- const did=(S,k,lv)=>lv>LAST?lv-LAST<=HavenGear.far(S,k):GAMES[k].free?(box(S).marks[k][lv-1]||0)>0:lv<=box(S).best[k];
+ const did=(S,k,lv)=>far(k,lv)?lv-LAST<=HavenGear.far(S,k):GAMES[k].free?(box(S).marks[k][lv-1]||0)>0:lv<=box(S).best[k];
  const nextIn=(S,k,page)=>{
    if(page>=LANDS)return LAST+HavenGear.far(S,k)+1;
    const top=(page+1)*LAND;if(!GAMES[k].free)return Math.min(LAST,box(S).best[k]+1,top);
    for(let lv=top-LAND+1;lv<top;lv++)if(!did(S,k,lv))return lv;return top
  };
- const may=(S,k,lv)=>lv>LAST?Number.isInteger(lv)&&HavenGear.farOpen(S,k)&&lv<=LAST+HavenGear.far(S,k)+1:lv>=1&&(GAMES[k].free?did(S,k,lv)||lv<=nextIn(S,k,land(lv)):lv<=box(S).best[k]+1);
- const next=(S,k)=>GAMES[k].free?nextIn(S,k,box(S).spot):Math.min(LAST,box(S).best[k]+1);
+ const may=(S,k,lv)=>GAMES[k].free?Number.isInteger(lv)&&lv>=1&&lv<=GAMES[k].last:lv>LAST?Number.isInteger(lv)&&HavenGear.farOpen(S,k)&&lv<=LAST+HavenGear.far(S,k)+1:lv>=1&&lv<=box(S).best[k]+1;
+ const next=(S,k)=>GAMES[k].free?box(S).song||1:Math.min(LAST,box(S).best[k]+1);
  const openTo=(S,k)=>GAMES[k].free?LANDS-1:land(next(S,k));
  // What a win is worth. The market day is shop work and pays in coins; the
  // other three bring materials and a few coins. The first win of a stage pays
  // best, and the first win of the day in each game pays twice.
  function prize(S,k,level,stars,extra=0){
-   const b=box(S),fresh=!did(S,k,level),daily=!b.got.includes(k),lv=Math.min(level,30);
+   const b=box(S),fresh=!did(S,k,level),daily=!b.got.includes(k),lv=Math.min(level,30),song=k==='hymn',deep=song?land(level,k)*10+5:level;
    extra=Math.min(extra,90+lv*3);
-   const floor=level>LAST;let coins=k==='fair'?(fresh||daily?extra:Math.ceil(extra*.5)):fresh?2+stars:1;
+   const floor=far(k,level);let coins=k==='fair'?(fresh||daily?extra:Math.ceil(extra*.5)):fresh?2+stars:1;
    if(daily)coins=k==='fair'?Math.round(coins*1.5):coins*2;
-   const res={},more=k==='tower'?1+b.skill.tower[3]*.06:1,pay=(r,first,again,top)=>res[r]=Math.round(((fresh?first:again)+top)*(boss(level)&&fresh?1.6:1)*more);
+   const res={},more=k==='tower'?1+b.skill.tower[3]*.06:1,pay=(r,first,again,top)=>res[r]=Math.round(((fresh?first:again)+top)*(boss(level,k)&&fresh?1.6:1)*more);
    if(k==='snow'){pay('wood',14,5,Math.min(16,level));pay('water',10,4,Math.min(12,level>>1))}
    if(k==='road'){pay('wheat',14,5,Math.min(16,level));pay('flower',10,4,Math.min(12,level>>1))}
    if(k==='tower'){pay('stone',14,5,Math.min(16,level));pay('fruit',10,4,Math.min(12,level>>1))}
-   if(k==='hymn'){pay('fruit',14,5,Math.min(16,level));pay('wheat',10,4,Math.min(12,level>>1))}
-   return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&level%(floor?10:5)===0}
+   if(k==='hymn'){pay('fruit',14,5,Math.min(16,deep));pay('wheat',10,4,Math.min(12,deep>>1))}
+   return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&(!song||deep>30)&&level%(floor?10:5)===0}
  }
  // done: the tasks of the stage, as bits. Tasks done on different tries add up.
  function record(S,k,level,done,met=[]){
-   if(level>LAST){
+   if(far(k,level)){
      const b=box(S),far=HavenGear.box(S).far,first=level-LAST>far[k],candy=first?boss(level)?4:1:0;
      far[k]=Math.max(far[k],level-LAST);b.candy+=candy;if(!b.got.includes(k))b.got.push(k);
      return {was:0,now:done|1,candy,first,stickers:stickers(S,k,met)}
@@ -104,7 +107,7 @@ globalThis.HavenPlay=(()=>{
    const b=box(S),was=b.marks[k][level-1]||0,now=was|done|1,fresh=bits(now)-bits(was),first=!did(S,k,level);
    for(let i=0;i<level-1;i++)b.marks[k][i]??=0;
    b.marks[k][level-1]=now;b.stars[k]=b.marks[k].map(bits);b.best[k]=Math.max(b.best[k],level);
-   const candy=fresh+(first&&boss(level)?3:0);b.candy+=candy;
+   const candy=fresh+(first&&boss(level,k)?3:0);b.candy+=candy;
    if(!b.got.includes(k))b.got.push(k);
    return {was,now,candy,first,stickers:stickers(S,k,met)}
  }
@@ -356,7 +359,7 @@ globalThis.HavenPlay=(()=>{
  function chip(name,em=3,{run=0,frame=0,cls=''}={}){
    const a=ART.at[name];if(!a)return '';
    const k=em/Math.max(a[3],a[4]),[W,H]=ART.sheets[a[0]],p=(a[9]||a[3]+2)*k,q=n=>+n.toFixed(3)+'em';
-   return '<i class="toy '+cls+(run?' run':'')+'" style="width:'+q(a[3]*k)+';height:'+q(a[4]*k)+';background-image:url(art/'+a[0]+'.webp'+(a[0].startsWith('pl-')?VER:'')+');background-size:'+q(W*k)+' '+q(H*k)+';background-position:'+q(-a[1]*k-frame*p)+' '+q(-a[2]*k)+(run?';--to:'+q(-a[1]*k-a[5]*p)+';animation-duration:'+run+'s;animation-timing-function:steps('+a[5]+')':'')+'"></i>'
+   return '<i class="toy '+cls+(run?' run':'')+'" style="width:'+q(a[3]*k)+';height:'+q(a[4]*k)+';background-image:url(art/'+a[0]+'.webp'+(/^(pl|gate)-/.test(a[0])?VER:'')+');background-size:'+q(W*k)+' '+q(H*k)+';background-position:'+q(-a[1]*k-frame*p)+' '+q(-a[2]*k)+(run?';--to:'+q(-a[1]*k-a[5]*p)+';animation-duration:'+run+'s;animation-timing-function:steps('+a[5]+')':'')+'"></i>'
  }
  const need=list=>list.filter(n=>!sheetOf(n));
  const pen=Object.freeze({VER,TAU,FONT,text,round,shade,glow,star,heart,dream,pic,picture,toy,hero,frames,at:n=>ART.at[n],light,lit,fire,ease,pop,jelly,stamp,lay,spot,chip});
@@ -519,16 +522,16 @@ globalThis.HavenPlay=(()=>{
      ended=0;hold=slow=punch=punchV=kickX=kickY=kickVX=kickVY=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';hudT=0;layers.clear();if(pace)pace=[0,0,0];
      fit();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
    }
-   function toMap(from=0){const k=kind||'snow',deep=!!game&&level>LAST;game?.stop?.();game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&(deep||GAMES[k].free||land(next(S,k))===land(+from))?+from:0;hall.map(k,deep?LANDS:undefined,at)}
+   function toMap(from=0){const k=kind||'snow',deep=!!game&&far(k,level);game?.stop?.();game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&(deep||GAMES[k].free||land(next(S,k))===land(+from))?+from:0;hall.map(k,deep?LANDS:undefined,at)}
    function hub(note=''){game?.stop?.();game=null;show();Sounds.scene('town');root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
    function start(k,lv=next(S,k)){
      if(!GAMES[k])return;
-     game?.stop?.();kind=k;level=may(S,k,lv)?lv:next(S,k);if(GAMES[k].free)box(S).spot=land(level);const st=plan=HavenGear.plan(S,k,level);golden=PlayTrail.gold(S);show();Sounds.scene(k==='hymn'?'quiet':k);
+     game?.stop?.();kind=k;level=may(S,k,lv)?lv:next(S,k);if(GAMES[k].free){box(S).spot=land(level,k);box(S).song=level;save()}const st=plan=HavenGear.plan(S,k,level);golden=PlayTrail.gold(S);show();Sounds.scene(k==='hymn'?'quiet':k);
      hall.hide();hallBox.hidden=true;root.dataset.game=k;
-     hud.querySelector('.plName').innerHTML='<b>'+(st.far?'별길':GAMES[k].lands[land(level)])+'</b><small>'+(st.far?st.far+'층':boss(level)?'대장':level)+'</small>';
+     hud.querySelector('.plName').innerHTML='<b>'+(st.far?'별길':k==='hymn'?PlayHymn.title(level):GAMES[k].lands[land(level)])+'</b><small>'+(st.far?st.far+'층':k==='hymn'?PlayHymn.hard(level):boss(level)?'대장':level)+'</small>';
      hud.querySelector('.plInfo').innerHTML='';
      const M=make[k]();
-     game=M.create({...host,level:st.base,land:land(st.base),boss:boss(level),king:GAMES[k].boss[land(st.base)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade,
+     game=M.create({...host,level:st.base,land:land(st.base,k),boss:boss(level,k),king:GAMES[k].boss[land(st.base,k)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade,
        seed:st.far?st.far*977+KINDS.indexOf(k)*31+5:undefined,top:k==='hymn'?box(S).top[level-1]:0,opt:{gear:HavenGear.GAMES.includes(k)?HavenGear.stats(S,k):{},rise:st.rise,hard:st.hard??undefined,twist:st.twist,far:st.far}});
      // What is special here, told in one glance.
      hud.querySelector('.plTwist')?.remove();
@@ -548,32 +551,32 @@ globalThis.HavenPlay=(()=>{
        if(!game||!open())return;
        const won=end.won;let body='';
        if(won){
-         const far=level>LAST,gear=HavenGear.gain(S,kind,{won:true,level,fresh:!did(S,kind,level),daily:!box(S).got.includes(kind),gold:golden,twist:!!plan.twist}),song=kind==='hymn',old=song?box(S).top[level-1]:0,top=song?score(S,level,end.score):null;
+         const deep=far(kind,level),gear=HavenGear.gain(S,kind,{won:true,level,fresh:!did(S,kind,level),daily:!box(S).got.includes(kind),gold:golden,twist:!!plan.twist}),song=kind==='hymn',old=song?box(S).top[level-1]:0,top=song?score(S,level,end.score):null;
          const done=(end.marks||[1,0,0]).reduce((a,v,i)=>a|(v?1<<i:0),0)|1,win=prize(S,kind,level,bits(done),end.coins||0),got=record(S,kind,level,done,end.met);
          if(golden)win.coins*=2;S.market.coins+=win.coins;
          for(const [r,n] of Object.entries(win.res))S.res[r]=(S.res[r]||0)+n;
-         if(win.ticket)award(1,GAMES[kind].name+' '+(far?'별길 '+(level-LAST)+'층':level+'단계'));
+         if(win.ticket)award(1,GAMES[kind].name+' '+(deep?'별길 '+(level-LAST)+'층':level+'단계'));
          const three=bits(done)===3,way=PlayTrail.walk(S,kind,{won,three}),asks=PlayTrail.after(S,kind,{won,three,fresh:got.first,twist:!!plan.twist,turn:way.turn});
          count('play');save();
          sound(bits(done)===3?'win':'finish');celebrate(innerWidth/2,innerHeight*.32,160);
          const tasks=make[kind]().goals(HavenGear.stage(kind,level).base);
          body='<div class="plStars">'+tasks.map((g,i)=>'<span class="'+(got.now>>i&1?'on':'')+(done>>i&1&&!(got.was>>i&1)?' new':'')+'" style="--i:'+i+'">'+chip('star',i===1?4.4:3.6)+'</span>').join('')+'</div>'+
            '<h2>'+(end.title||'해냈어요!')+'</h2>'+
-           (song?'<div class="plScore'+(top!==null?' new':'')+'"><b>'+end.score.toLocaleString('ko')+'</b><small>'+(top===null?'최고 '+old.toLocaleString('ko'):top?'새 기록! +'+(end.score-top).toLocaleString('ko'):'첫 기록!')+'</small></div>':'')+
-           (far&&got.first?'<em class="plDaily">최고 '+(level-LAST)+'층!</em>':'')+
+           (song?'<i class="plRank r'+PlayDisc.grade(end.score/PlayHymn.most(level))+'">'+PlayDisc.grade(end.score/PlayHymn.most(level))+'</i><div class="plScore'+(top!==null?' new':'')+'"><b>'+end.score.toLocaleString('ko')+'</b><small>'+(top===null?'최고 '+old.toLocaleString('ko'):top?'새 기록! +'+(end.score-top).toLocaleString('ko'):'첫 기록!')+'</small></div>':'')+
+           (deep&&got.first?'<em class="plDaily">최고 '+(level-LAST)+'층!</em>':'')+
            '<ul class="plTasks">'+tasks.map((g,i)=>'<li class="'+(done>>i&1?'on':'')+'" style="--i:'+i+'">'+chip(g.pic,1.7)+'<span>'+g.t+'</span><i></i></li>').join('')+'</ul>'+
            '<div class="plPrize">'+loot(gear)+'<span>'+img('coin')+'<b>+'+win.coins+'</b></span>'+(got.candy?'<span>'+chip('candy',1.6)+'<b>+'+got.candy+'</b></span>':'')+Object.entries(win.res).map(([r,n])=>'<span>'+img(resGem(r))+'<b>+'+n+'</b></span>').join('')+(win.ticket?'<span>'+ui('ticket')+'<b>+1</b></span>':'')+'</div>'+
            (got.stickers.length?'<div class="plNew">'+got.stickers.slice(0,6).map((id,i)=>'<i style="--i:'+i+'">'+chip(id,2.9,{frame:/cheer/.test(id)?3:0})+'</i>').join('')+'<em>새 스티커!</em></div>':'')+
            (win.daily?'<em class="plDaily">오늘의 첫 승 보너스!</em>':'')+
            road(way,asks)+
-           '<div class="plNav">'+(level<LAST||HavenGear.farOpen(S,kind)?'<button class="big green" data-play="next">'+(level===LAST?'별길로 ›':'다음 ›')+'</button>':'')+'<button class="big amber" data-play="again">한 번 더</button><button class="mini" data-play="hub" data-from="'+level+'">지도</button></div>'
+           '<div class="plNav">'+(song?'<button class="big green" data-play="hub" data-from="'+level+'">다른 곡</button>':level<LAST||HavenGear.farOpen(S,kind)?'<button class="big green" data-play="next">'+(level===LAST?'별길로 ›':'다음 ›')+'</button>':'')+'<button class="big amber" data-play="again">한 번 더</button>'+(song?'':'<button class="mini" data-play="hub" data-from="'+level+'">지도</button>')+'</div>'
        }else{
          sound('lose');const gear=HavenGear.gain(S,kind,{won:false,level,part:end.part,gold:golden,twist:!!plan.twist}),way=PlayTrail.walk(S,kind),asks=PlayTrail.after(S,kind,{won,turn:way.turn}),song=kind==='hymn',old=song?box(S).top[level-1]:0,top=song&&end.score?score(S,level,end.score):null,strong=!song&&(HavenGear.ready(S,kind)||HavenGear.box(S).ball>0||SKILLS[kind].some((_,i)=>price(S,kind,i)&&box(S).candy>=price(S,kind,i)));
          if(end.met)stickers(S,kind,end.met);save();
          body='<div class="plSad">'+(chip(end.pic||'dream-dizzy',7,{run:.9})||img('worried'))+'</div><h2>'+(end.title||'아까워요!')+'</h2>'+(end.line?'<p>'+end.line+'</p>':'')+
            (song?'<div class="plScore'+(top!==null?' new':'')+'"><b>'+(end.score||0).toLocaleString('ko')+'</b><small>'+(top===null?'최고 '+old.toLocaleString('ko'):top?'새 기록! +'+(end.score-top).toLocaleString('ko'):'첫 기록!')+'</small></div>':'')+
            (end.part!=null?'<div class="plPart" aria-label="'+Math.round(end.part*100)+'%까지 왔어요"><i style="width:'+Math.round(end.part*100)+'%"></i></div>':'')+(gear.dust?'<div class="plPrize">'+loot(gear)+'</div>':'')+road(way,asks)+
-           '<div class="plNav">'+(strong?'<button class="big amber" data-play="grow">키우기</button>':'')+'<button class="big green" data-play="again">다시 하기</button><button class="mini" data-play="hub">지도</button></div>'
+           '<div class="plNav">'+(strong?'<button class="big amber" data-play="grow">키우기</button>':'')+'<button class="big green" data-play="again">다시 하기</button><button class="mini" data-play="hub"'+(song?' data-from="'+level+'">다른 곡':'>지도')+'</button></div>'
        }
        over.innerHTML='<div class="plCard'+(won?' won':'')+'">'+body+'</div>';over.hidden=false;
        over.querySelector('.big')?.focus({preventScroll:true})
