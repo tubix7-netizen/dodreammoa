@@ -147,7 +147,7 @@ function tests(){
   G.T=quiet.tie.mad+1;at(day()+1,10);hostKnock(quiet);assert(P.act);finish();assert(html.includes(escH(hostRow(quiet).peace)));
 
   /* 함께 살기. A companion comes along; the others stay neighbours. */
-  const mate=c.crew[0];reset(mate,2);mate.trust=80;at(day()+1,11);give('bread',2);stand(mate,true);P.x=mate.x+.8;P.y=mate.y;hostOpen(0);pick(/함께 살아요/);pick(/함께 가기/);
+  const mate=c.crew[0];reset(mate,2);mate.trust=80;mate.bond={s:5};at(day()+1,11);give('bread',2);stand(mate,true);P.x=mate.x+.8;P.y=mate.y;hostOpen(0);pick(/함께 살아요/);pick(/함께 가기/);
   assert.equal(mate.state,'follow');assert(!mate.tie&&!hostIs(mate));assert.equal(hostName(mate),settlerTypes[mate.id].name);
   // Friends sleep over, strangers do not.
   settlersOpen(1);assert(html.includes('camp-host'));settlersOpen(4);assert(html.includes('camp-host'));

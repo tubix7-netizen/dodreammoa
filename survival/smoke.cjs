@@ -239,11 +239,12 @@ console.log('all combat checks passed');
     loadGame(hasSave());sessionStart(false);assert(inCave());
     assert.equal(codexCount(codexState()),4);assert.equal(P.x,target.x);
     caveLeave();assert(!inCave());assert.deepEqual(st,surface);
-    moveToTile(c.home);codexLeave();finishTask();
+    moveToTile(c.home);codexLeave();assert(!P.act,'nothing to bind the pages in');G.ev.keys.made.gospel=1;codexLeave();finishTask();
     assert(codexState().placed);saveGame();loadGame(hasSave());sessionStart(false);
     assert(codexState().placed);
   }
   function deadline(){
+    G.ev.keys.made.survive=1;
     EN=EN.filter(e=>e.post<0);G.T=MODES[G.mode].days*DAYMIN+T0-.01;
     G.lh=G.T/60|0;update(1/60);assert.equal(G.over,2);
   }
@@ -267,6 +268,7 @@ console.log('all combat checks passed');
   PANEL="embark";codexCastOff();assert(!P.act&&!G.over);
   G.ev.voyage.sites.forEach((p,i)=>{moveToTile(p);voyageFind(i);finishTask()});
   give("matzo",2);give("bottle",1,{c:2});moveToTile(harbourSpot());
+  PANEL="embark";codexCastOff();assert(!P.act,"the papers are missing");G.ev.keys.made.escape=1;
   PANEL="embark";codexCastOff();finishTask();assert.equal(codexState().result,"escape");
   assert.equal(hasSave().g.ev.testimony.result,"escape");
   for(const key of ["gospel","survive","escape"])assert.equal(getRec().outcomes[key],1);
@@ -2002,7 +2004,7 @@ console.log('all combat checks passed');
     assert(h.trimmed&&h.rows.length<=1800);
     G.T=Math.max(G.T,(sailDay()-1)*DAYMIN+T0);
     moveToTile(harbourSpot());G.ev.voyage.found=3;give("ration",2);give("skin",1,{c:3});
-    setRec({});ending("escape");ending("escape");
+    setRec({});ending("escape");assert(!G.over);G.ev.keys.made.escape=1;ending("escape");ending("escape");
     let r=getRec();assert(routeValid(r.trip));assert.equal(r.trip.end,"escape");
     assert.equal(r.trip.rows.at(-1)[2],20);assert.equal(r.outcomes.escape,1);
     let old=r.trip.rows.length;G.T++;routeRemember(21);

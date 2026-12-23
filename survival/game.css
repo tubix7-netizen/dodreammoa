@@ -3361,3 +3361,15 @@ body.svon nav{display:none}
 #sv .sv-finales details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
 #sv .sv-finales details>div{padding:0 2px 13px 35px}
 @media(max-width:560px){#sv .sv-finales details>div{padding-left:2px}}
+
+/* 마음을 얻는 길 */
+#sv .bond-steps{display:flex;gap:4px;margin:12px 0 4px;padding:0;list-style:none}
+#sv .bond-steps li{flex:1;display:flex;flex-direction:column;gap:6px;align-items:center;color:#8d8a7d;font:500 11.5px/1.2 var(--serif);white-space:nowrap}
+#sv .bond-steps i{width:100%;height:3px;border-radius:2px;background:#ffffff1c}
+#sv .bond-steps .on{color:#e9d3a0}
+#sv .bond-steps .on i{background:#d9b465}
+#sv .bond-steps .now{color:#fff3d2}
+#sv .bond-steps .now i{background:linear-gradient(90deg,#d9b465 50%,#ffffff1c 50%)}
+#sv .treasure .tr-more{margin:-4px 0 0;color:#cdbf9b}
+#sv #svpan .host-choices button b{flex:none;white-space:nowrap}
+#sv #svpan .host-choices button small{line-height:1.45;word-break:keep-all}
