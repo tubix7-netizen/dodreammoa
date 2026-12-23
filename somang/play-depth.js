@@ -247,8 +247,8 @@ globalThis.PlayDepth=(()=>{
    g=c.createLinearGradient(0,y-86*u,0,y);g.addColorStop(0,mix(deep,'#6a3a20',.3)+'00');g.addColorStop(1,mix(deep,'#6a3a20',.3)+'aa');c.fillStyle=g;c.fillRect(0,y-86*u,w,86*u+2);
    for(const s of[0,1]){g=c.createLinearGradient(s?w:0,0,s?w-w*.24:w*.24,0);g.addColorStop(0,mix(deep,'#5a2a30',.4)+'50');g.addColorStop(1,deep+'00');c.fillStyle=g;c.fillRect(0,0,w,y)}
    // the sun through the window
-   {const [b,x]=sheet(w,h,.16);x.globalCompositeOperation='lighter';for(const [a,k] of[[-.085,.075],[.085,.075]]){const X=w*(.5+a),q=x.createLinearGradient(X,y*.40,X-w*.42,y+ch);q.addColorStop(0,'rgba(255,236,170,.34)');q.addColorStop(1,'rgba(255,226,140,.07)');x.fillStyle=q;x.beginPath();x.moveTo(X-w*k,y*.36);x.lineTo(X+w*k,y*.36);x.lineTo(X+w*(k*1.7-.36),y+ch);x.lineTo(X-w*(k*1.7+.36),y+ch);x.fill()}
-    c.imageSmoothingQuality='high';c.globalCompositeOperation='lighter';c.drawImage(b,0,0,w,h);pen.light(c,w*.5,y*.45,Math.min(w,h)*.46,'255,236,170',.16);c.globalCompositeOperation='source-over'}
+   {const [b,x]=sheet(w,h,.16);x.globalCompositeOperation='lighter';for(const [a,k] of[[-.085,.075],[.085,.075]]){const X=w*(.5+a),q=x.createLinearGradient(X,y*.40,X-w*.42,y+ch);q.addColorStop(0,'rgba(255,236,170,.18)');q.addColorStop(1,'rgba(255,226,140,.07)');x.fillStyle=q;x.beginPath();x.moveTo(X-w*k,y*.36);x.lineTo(X+w*k,y*.36);x.lineTo(X+w*(k*1.7-.36),y+ch);x.lineTo(X-w*(k*1.7+.36),y+ch);x.fill()}
+    c.imageSmoothingQuality='high';c.globalCompositeOperation='lighter';c.drawImage(b,0,0,w,h);pen.light(c,w*.5,y*.45,Math.min(w,h)*.46,'255,236,170',.05);c.globalCompositeOperation='source-over'}
    // the kitchen floor and the shade of the counter on it
    tiles(c,w,y+ch,h,w/2,y-h*.26,10,mix(pale,body,.34),mix(pale,'#ffffff',.55));
    g=c.createLinearGradient(0,y+ch,0,h);g.addColorStop(0,mix(deep,'#5a2a30',.35)+'8c');g.addColorStop(.22,deep+'26');g.addColorStop(.6,'#ffffff10');g.addColorStop(1,deep+'40');c.fillStyle=g;c.fillRect(0,y+ch,w,h-y-ch);

@@ -19,11 +19,11 @@ globalThis.PlaySnow=(()=>{
  const FOES={imp:{hp:2,v:92,r:26,s:84},puff:{hp:3,v:60,r:28,s:92},bat:{hp:2,v:118,r:24,s:84},snowman:{hp:5,v:50,r:30,s:104},yeti:{hp:8,v:42,r:38,s:138}};
  const BOSS={bigman:{hp:60,v:34,s:250,moves:['slam','call','slam']},seal:{hp:78,v:46,s:235,moves:['charge','charge','rain']},owl:{hp:92,v:58,s:235,moves:['gust','charge','call']},golem:{hp:115,v:32,s:255,moves:['slam','rain','slam']},frost:{hp:140,v:38,s:265,moves:['rain','charge','call','slam','gust']}};
  const LAND=[
-   {trees:['fir0','fir1'],foes:['imp','puff'],ground:['#f6fbff','#d9eafb'],ink:'#a9c8ea',night:[.34,'150,176,240'],pillar:['rock','stump']},
-   {trees:['birch','fir1'],foes:['imp','bat','snowman'],ground:['#f3fbff','#cfe8fb'],ink:'#8fc4ec',night:[.34,'150,190,245'],pillar:['rock'],ice:6},
-   {trees:['starfir','starfir','fir1'],foes:['bat','puff','imp','snowman'],ground:['#dfe6ff','#b1bdf0'],ink:'#8a97dd',night:[.88,'74,78,184'],pillar:['rock'],dark:1},
-   {trees:['fir0','starfir'],foes:['snowman','bat','yeti','puff'],ground:['#f1eaff','#d0c0f4'],ink:'#ab95e0',night:[.50,'140,110,214'],pillar:['crystal','crystal','rock'],wind:1},
-   {trees:['candyfir','fir1'],foes:['yeti','snowman','bat','imp','puff'],ground:['#edf2ff','#bccbf0'],ink:'#8fa5dc',night:[.62,'108,112,206'],pillar:['pillar','crystal'],ice:3,wind:1}
+   {trees:['fir0','fir1'],foes:['imp','puff'],ground:['#f6fbff','#d9eafb'],ink:'#a9c8ea',night:[.12,'150,176,240'],pillar:['rock','stump']},
+   {trees:['birch','fir1'],foes:['imp','bat','snowman'],ground:['#f3fbff','#cfe8fb'],ink:'#8fc4ec',night:[.14,'150,190,245'],pillar:['rock'],ice:6},
+   {trees:['starfir','starfir','fir1'],foes:['bat','puff','imp','snowman'],ground:['#dfe6ff','#b1bdf0'],ink:'#8a97dd',night:[.70,'74,78,184'],pillar:['rock'],dark:1},
+   {trees:['fir0','starfir'],foes:['snowman','bat','yeti','puff'],ground:['#f1eaff','#d0c0f4'],ink:'#ab95e0',night:[.32,'140,110,214'],pillar:['crystal','crystal','rock'],wind:1},
+   {trees:['candyfir','fir1'],foes:['yeti','snowman','bat','imp','puff'],ground:['#edf2ff','#bccbf0'],ink:'#8fa5dc',night:[.40,'108,112,206'],pillar:['pillar','crystal'],ice:3,wind:1}
  ];
  const plan=level=>{const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1;return {land,k,boss:k===10,friends:Math.min(4,1+(k>2)+(k>5)+(land>1)),third:k===10?'warm':['soup','star','warm'][(level+land)%3]}};
  function goals(level){
@@ -505,7 +505,7 @@ globalThis.PlaySnow=(()=>{
      all.sort((a,b)=>a[0]-b[0]);for(const q of all)q[1]();
      lit(c,()=>light(c,0,-40,smooth*1.25,'255,140,50',(.16+.05*Math.sin(t*11))*glowing));
      for(const s of spins){const k=s.t/1.1;if(k<1)toy(c,s.kind,s.big?6:4,s.x+(s.big?0:k*60),s.y-Math.sin(k*Math.PI)*(s.big?60:90),(s.big?240:86)*(1-k*.5),{rot:k*(s.big?2:9),alpha:1-k*k,wash:s.t<.1?'rgba(255,255,255,.8)':''})}
-     const shine=()=>lit(c,()=>{for(const s of m.shots){const r=s.big?15+s.big*4:14;for(let j=0;j<5;j++)light(c,s.x-Math.cos(s.a||0)*j*8,s.y-Math.sin(s.a||0)*j*8,r*2.2-j*4,j<1?'255,240,170':j<3?'255,170,60':'255,80,40',.95-j*.16);light(c,s.x,s.y,r,'255,255,230',1)}});
+     const shine=()=>{for(const s of m.shots){const r=s.big?15+s.big*4:14;lit(c,()=>light(c,s.x,s.y,r*3,'255,150,60',.7));toy(c,'fx-fire',t*18+s.x,s.x,s.y,r*3.1,{rot:(s.a||0)+Math.PI/2})}};
      for(const b of m.balls){pen.shade(c,b.x,b.y+18,9,3,.2);toy(c,'snowball',0,b.x,b.y,44,{rot:b.t*7})}
      c.restore();
      night(c,w,h);c.save();c.translate(w/2,h*.52);c.scale(K,K);c.translate(-cx,-cy);for(const f of late)f();late.length=0;shine();fx.draw(c);c.restore();sky(c,w,h);close(c,w,h);front(c,w,h)

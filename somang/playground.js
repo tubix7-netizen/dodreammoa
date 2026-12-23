@@ -203,15 +203,15 @@ globalThis.HavenPlay=(()=>{
  // The brushes of a blow. Each is painted once: a comic burst, a shock wave, a
  // streak of light, a blade's sweep, a round cloud, a splinter, a sunburst.
  const BLOW={
-   bang:col=>stamp('bang'+col,132,132,g=>{for(const [r,f] of[[62,col],[46,'#fff6c8'],[30,'#ffffff']]){g.beginPath();for(let i=0;i<24;i++){const a=i/24*TAU,q=i%2?r*.55:r*(i%4?.80:1);g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.lineJoin='round';g.fillStyle=g.strokeStyle=f;g.lineWidth=4;g.stroke();g.fill()}},1.5),
-   wave:col=>stamp('wave'+col,132,132,g=>{const q=g.createRadialGradient(0,0,34,0,0,64);q.addColorStop(0,col+'00');q.addColorStop(.62,col+'66');q.addColorStop(.88,'#ffffff');q.addColorStop(1,col+'00');g.fillStyle=q;g.fillRect(-66,-66,132,132)},1),
-   streak:col=>stamp('streak'+col,104,14,g=>{const q=g.createLinearGradient(-50,0,50,0);q.addColorStop(0,col+'00');q.addColorStop(.7,col);q.addColorStop(1,'#ffffff');g.fillStyle=q;g.beginPath();g.moveTo(-50,0);g.quadraticCurveTo(30,-6,50,0);g.quadraticCurveTo(30,6,-50,0);g.fill()},1.5),
-   swipe:col=>stamp('swipe'+col,124,124,g=>{for(const [f,r] of[[col,0],['#ffffff',5]]){g.fillStyle=f;g.beginPath();g.arc(0,0,58-r,-1.15,1.15);g.quadraticCurveTo(44,0,Math.cos(-1.15)*(58-r),Math.sin(-1.15)*(58-r));g.fill()}},1.5),
-   cloud:col=>stamp('cloud_'+col,48,48,g=>{const q=g.createRadialGradient(-6,-8,2,0,0,22);q.addColorStop(0,'#ffffff');q.addColorStop(.55,col);q.addColorStop(1,col+'d0');g.fillStyle=q;g.beginPath();g.arc(0,0,21,0,TAU);g.fill()},1.5),
+   wave:col=>stamp('wave'+col,132,132,g=>{const q=g.createRadialGradient(0,0,40,0,0,62);q.addColorStop(0,col+'00');q.addColorStop(.7,col+'48');q.addColorStop(1,col+'90');g.fillStyle=q;g.beginPath();g.arc(0,0,60,0,TAU);g.fill();g.lineWidth=4;g.strokeStyle=col;g.stroke();g.lineWidth=1.6;g.strokeStyle='#ffffff';g.beginPath();g.arc(0,0,58,0,TAU);g.stroke()},1),
+   streak:col=>stamp('streak'+col,104,14,g=>{for(const [f,w,x] of[['#7a3b1288',6.4,50],[col,4.6,47],['#ffffffd0',1.8,40]]){g.fillStyle=f;g.beginPath();g.moveTo(-x,0);g.quadraticCurveTo(x*.6,-w,x,0);g.quadraticCurveTo(x*.6,w,-x,0);g.fill()}},1.5),
+   cloud:col=>stamp('cloud_'+col,48,48,g=>{const L=[[0,3,14],[-9,5,9],[9,6,9],[-5,-6,10],[7,-5,9]];for(const [d,f] of[[1.6,'#5a6a9a30'],[0,col]])for(const [x,y,r] of L){g.fillStyle=f;g.beginPath();g.arc(x,y+d,r+d*.4,0,TAU);g.fill()}for(const [x,y,r] of L){const q=g.createRadialGradient(x-r*.3,y-r*.45,1,x,y,r);q.addColorStop(0,'#ffffff');q.addColorStop(1,'#ffffff00');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}},1.5),
    chunk:col=>stamp('chunk'+col,28,28,g=>{round(g,-11,-9,22,18,5);g.fillStyle='#0003';g.fill();round(g,-11,-11,22,18,5);g.fillStyle=col;g.fill();round(g,-8,-9,14,5,2.5);g.fillStyle='#ffffff90';g.fill()},1.5),
    rays:col=>stamp('rays'+col,200,200,g=>{const q=g.createRadialGradient(0,0,8,0,0,98);q.addColorStop(0,col+'00');q.addColorStop(.18,col+'20');q.addColorStop(.42,col+'d0');q.addColorStop(1,col+'00');g.fillStyle=q;for(let i=0;i<12;i++){const a=i/12*TAU;g.beginPath();g.moveTo(0,0);g.arc(0,0,98,a-.13,a+.13);g.fill()}},1)
  };
- const GLOWING={light:1,wave:1,streak:1,rays:1};
+ const GLOWING={light:1};
+ // Which of the painted blows suits a colour best.
+ const tones=new Map(),tone=col=>{let q=tones.get(col);if(!q){const v=parseInt(String(col).slice(1,7),16)||0xffb52e,r=v>>16,g=v>>8&255,b=v&255;q=b>r+12?'cool':g>r+12&&g>=b?'leaf':r-g>50&&b>g-30?'rose':'warm';tones.set(col,q)}return q};
  let rich=1;   // a phone that struggles gets fewer splinters, never a smaller blow
 
  // Sparks, hearts, snow puffs and floating words, all in the game's own space.
@@ -232,14 +232,14 @@ globalThis.HavenPlay=(()=>{
      // A blow that is felt: burst, wave, streaks, splinters that bounce, dust.
      // way: where it is driven to; chunk: what flies off; floor: where that lands.
      impact(x,y,r,{color='#ffb52e',way=null,chunk=null,floor=null,dust=null,n=1}={}){
-       this.add({kind:'light',x,y,r:r*1.7,life:.2,color:'255,225,150'});this.add({kind:'wave',x,y,r:r*1.5,life:.32,color});this.add({kind:'bang',x,y,r,life:.2,color,turn:Math.random()*TAU});
-       const m=Math.ceil((5+r*.08)*n*rich);for(let i=0;i<m;i++){const a=way==null?i/m*TAU+Math.random()*.5:way+(Math.random()-.5)*1.7,v=r*(5+Math.random()*6);this.add({kind:'streak',x:x+Math.cos(a)*r*.4,y:y+Math.sin(a)*r*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:7,life:.24+Math.random()*.14,r:r*(.45+Math.random()*.4),color})}
+       this.add({kind:'light',x,y,r:r*1.7,life:.2,color:'255,225,150'});this.add({kind:'wave',x,y,r:r*1.5,life:.32,color});this.add({kind:'bang',x,y,r,life:.3,color,turn:Math.random()*TAU});
+       const m=Math.ceil((2+r*.04)*n*rich);for(let i=0;i<m;i++){const a=way==null?i/m*TAU+Math.random()*.5:way+(Math.random()-.5)*1.7,v=r*(5+Math.random()*6);this.add({kind:'streak',x:x+Math.cos(a)*r*.4,y:y+Math.sin(a)*r*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:7,life:.24+Math.random()*.14,r:r*(.45+Math.random()*.4),color})}
        if(chunk)for(let i=0;i<Math.ceil((3+r*.07)*n*rich);i++){const a=way==null?-Math.random()*Math.PI:way+(Math.random()-.5)*1.5-.35,v=r*(2.5+Math.random()*4);this.add({kind:'chunk',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-r*2.6,g:760,floor:floor==null?null:floor+(Math.random()-.5)*16,life:.55+Math.random()*.45,r:Math.min(9,2.5+r*.09)*(.6+Math.random()*.7),spin:(Math.random()-.5)*22,color:chunk[i%chunk.length]})}
        if(dust)this.dust(x,floor??y,r*.7,dust)
      },
      // Dust squeezed out to both sides by something heavy.
      dust(x,y,w,color='#ffffff',n=6){n=Math.ceil(n*rich);for(let i=0;i<n;i++){const s=i%2?1:-1,q=Math.random();this.add({kind:'cloud',x:x+s*w*(.2+q*.5),y:y-Math.random()*4,vx:s*w*(1.4+q*2.4),vy:-12-Math.random()*30,drag:4.5,life:.42+Math.random()*.25,r:w*(.13+Math.random()*.13),color})}},
-     sweep(x,y,r,a,s=1,color='#ffe9a0'){this.add({kind:'swipe',x,y,r,turn:a-s*1.25,spin:s*15,life:.17,s,color})},
+     sweep(x,y,r,a,s=1,color='#ffe9a0'){this.add({kind:'swipe',x,y,r,turn:a,spin:0,life:.24,s,color})},
      rays(x,y,r,color='#ffe27a',life=.7){this.add({kind:'rays',x,y,r,color,life,spin:1.6})},
      // Something thrown in an arc to a place, or to someone who moves.
      fly(x,y,to,{s='',pic='',r=18,up=60,life=.3,wait=0,spin=0,tail='#ffe9a0',paint=null,end=null}={}){this.add({kind:'fly',x,y,x0:x,y0:y,to,s,p:pic,r,up,life,age:-wait,spin,tail,paint,end})},
@@ -264,8 +264,11 @@ globalThis.HavenPlay=(()=>{
          else if(p.kind==='heart')lay(c,stamp('heart'+p.color,52,44,g=>heart(g,0,0,18,p.color)),p.x,p.y,p.r*(1-k*.3)/18);
          else if(p.kind==='ring'){c.strokeStyle=p.color;c.lineWidth=p.r*.16*(1-k);c.beginPath();c.arc(p.x,p.y,p.r*(.25+k*1.1),0,TAU);c.stroke()}
          else if(p.kind==='paper'){c.save();c.translate(p.x,p.y);c.rotate(p.turn);c.scale(1,Math.cos(p.turn*2.3));c.fillStyle=p.color;c.fillRect(-p.r*.7,-p.r*.45,p.r*1.4,p.r*.9);c.restore()}
-         else if(p.kind==='bang'){const z=p.r/62*(k<.35?.45+k*2.2:1.22-(k-.35)*.9);c.globalAlpha=k<.55?1:1-(k-.55)/.45;c.translate(p.x,p.y);c.rotate(p.turn);lay(c,BLOW.bang(p.color),0,0,z);c.rotate(-p.turn);c.translate(-p.x,-p.y)}
-         else if(p.kind==='swipe'){c.globalAlpha=1-k*k;c.save();c.translate(p.x,p.y);c.rotate(p.turn);lay(c,BLOW.swipe(p.color),0,0,p.r/58*(.85+k*.3));c.restore()}
+         else if(p.kind==='bang'){c.globalAlpha=1;toy(c,'fx-hit-'+tone(p.color),k*6.99,p.x,p.y,p.r*2.7,{rot:p.turn})}
+         else if(p.kind==='wave'){const z=p.r/60*(.25+.85*(1-(1-k)**3));c.globalAlpha=(1-k)**1.2*.85;lay(c,BLOW.wave(p.color),p.x,p.y,z,z*(p.flat||1))}
+         else if(p.kind==='rays'){c.globalAlpha=.42*(1-k);c.translate(p.x,p.y);c.rotate(p.turn);lay(c,BLOW.rays(p.color),0,0,p.r/98*pop(Math.min(1,k*3)));c.rotate(-p.turn);c.translate(-p.x,-p.y)}
+         else if(p.kind==='streak'){const q=Math.atan2(p.vy,p.vx);c.globalAlpha=1-k*k;c.translate(p.x,p.y);c.rotate(q);lay(c,BLOW.streak(p.color),0,0,p.r/50,p.r/50*(1-k*.7));c.rotate(-q);c.translate(-p.x,-p.y)}
+         else if(p.kind==='swipe'){c.globalAlpha=1;toy(c,'fx-cut',k*5.99,p.x,p.y,p.r*2.3,{rot:p.turn,sy:p.s<0?-1:1})}
          else if(p.kind==='cloud'){c.globalAlpha=a*.9;lay(c,BLOW.cloud(p.color),p.x,p.y,p.r/21*(.6+pop(Math.min(1,k*2.4))*.5)*(1-k*.35))}
          else if(p.kind==='chunk'){c.translate(p.x,p.y);c.rotate(p.turn);lay(c,BLOW.chunk(p.color),0,0,p.r/11);c.rotate(-p.turn);c.translate(-p.x,-p.y)}
          else if(p.kind==='fly'){c.globalAlpha=1;if(p.paint)p.paint(c,p.x,p.y,k);else if(p.p)pic(c,p.p,p.x,p.y,p.r*2);else toy(c,p.s,0,p.x,p.y+p.r*.6,p.r*2,{rot:p.turn})}
@@ -276,8 +279,6 @@ globalThis.HavenPlay=(()=>{
        if(glows)lit(c,()=>{for(const p of list)if(GLOWING[p.kind]&&p.age>=0){
          const k=p.age/p.life;c.globalAlpha=k<.7?1:1-(k-.7)/.3;
          if(p.kind==='light')light(c,p.x,p.y,p.r*(1-k*.6),p.color,1);
-         else if(p.kind==='wave'){const z=p.r/60*(.2+.9*(1-(1-k)**3));c.globalAlpha=(1-k)**1.3;lay(c,BLOW.wave(p.color),p.x,p.y,z,z*(p.flat||1))}
-         else{const a=p.kind==='rays'?p.turn:Math.atan2(p.vy,p.vx),z=p.kind==='rays'?p.r/98*pop(Math.min(1,k*3)):p.r/50;c.globalAlpha=p.kind==='rays'?.7*(1-k):1-k*k;c.translate(p.x,p.y);c.rotate(a);lay(c,BLOW[p.kind](p.color),0,0,z,p.kind==='rays'?z:z*(1-k*.7));c.rotate(-a);c.translate(-p.x,-p.y)}
        }});
        c.globalAlpha=1
      }
@@ -316,12 +317,13 @@ globalThis.HavenPlay=(()=>{
    return toy(c,'dream-'+row,t*8,x,y,size,{flip:dx<-.01&&row!=='s'&&row!=='n',sx:1-b,sy:1+b,...o})
  }
  // Light: soft round glows that add up. Call inside lit(c,()=>{...}).
- const lights=new Map();
+ // Glare hides what is hit, so light stays a hint; the shapes do the talking.
+ const GLOW=.42,lights=new Map();
  function lamp(color){
    if(!lights.has(color)){const q=document.createElement('canvas');q.width=q.height=96;const x=q.getContext('2d'),g=x.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,'rgba('+color+',1)');g.addColorStop(.25,'rgba('+color+',.55)');g.addColorStop(.6,'rgba('+color+',.14)');g.addColorStop(1,'rgba('+color+',0)');x.fillStyle=g;x.fillRect(0,0,96,96);lights.set(color,q)}
    return lights.get(color)
  }
- function light(c,x,y,r,color='255,190,80',a=1,ry=r){if(r<=0||a<=0)return;const w=c.globalAlpha;c.globalAlpha=w*Math.min(1,a);c.drawImage(lamp(color),x-r,y-ry,r*2,ry*2);c.globalAlpha=w}
+ function light(c,x,y,r,color='255,190,80',a=1,ry=r){if(r<=0||a<=0)return;const w=c.globalAlpha;c.globalAlpha=w*Math.min(1,a)*GLOW;c.drawImage(lamp(color),x-r,y-ry,r*2,ry*2);c.globalAlpha=w}
  function lit(c,f){const w=c.globalCompositeOperation;c.globalCompositeOperation='lighter';f();c.globalCompositeOperation=w}
  // A living toy flame: slim tongues that whip to a sharp tip, one colour inside
  // the other, small ones tearing off the top, and the light they give.
@@ -450,7 +452,7 @@ globalThis.HavenPlay=(()=>{
      const jx=kickX+(shake>.2?Math.sin(t*.083)*shake*.5:0),jy=kickY+(shake>.2?Math.cos(t*.107)*shake*.5:0);
      if(Math.abs(jx)+Math.abs(jy)>.25||Math.abs(punch)>.0012){const z=Math.max(1+punch,1+2*Math.abs(jx)/w,1+2*Math.abs(jy)/h);c.translate(w/2+jx,h/2+jy);c.scale(z,z);c.translate(-w/2,-h/2)}
      game.draw(c,w,h);c.restore();
-     if(flash>0){c.fillStyle='rgba(255,250,225,'+Math.min(.8,flash)+')';c.fillRect(0,0,w,h)}
+     if(flash>0){c.fillStyle='rgba(255,250,225,'+Math.min(.22,flash*.5)+')';c.fillRect(0,0,w,h)}
      if(finger&&game.stick)drawStick();
      const s=t-hudT>110||game.over?game.hud?.()||'':hudText;if(s!==hudText){hudT=t;hudText=s;hud.querySelector('.plInfo').innerHTML=s}
      if(game.over&&!ended){ended=1;finish(game.over)}
@@ -532,7 +534,7 @@ globalThis.HavenPlay=(()=>{
      hud.querySelector('.plTwist')?.remove();
      root.classList.toggle('gold',golden);const news=[...golden?[['황금 판!','','선물이 두 배예요']]:[],...st.twist?[HavenGear.TWIST[k][st.twist]]:[]];
      if(news.length){const q=document.createElement('div');q.className='plTwist'+(golden?' gold':'');q.innerHTML=news.map(([name,pic,line])=>'<p>'+(pic?chip(pic,3):img('coin'))+'<span><b>'+name+'</b><small>'+line+'</small></span></p>').join('');q.addEventListener('animationend',e=>e.target===q&&q.remove());hud.append(q)}
-     const list=M.sheets?.(st.base)||[];if(need(list).length||list.some(n=>!primed.has(sheetOf(n)))||game.ready&&!game.ready())waiting={list,t:0,k:0}
+     const list=['pl-fx',...(M.sheets?.(st.base)||[])];if(need(list).length||list.some(n=>!primed.has(sheetOf(n)))||game.ready&&!game.ready())waiting={list,t:0,k:0}
    }
    function leave(){
      cancelAnimationFrame(raf);game?.stop?.();game=null;Sounds.track?.free();hall.hide();root.hidden=true;over.hidden=true;pickBox.hidden=true;choice=null;$('village').hidden=false;

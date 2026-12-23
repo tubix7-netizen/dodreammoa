@@ -437,7 +437,7 @@ globalThis.PlayHymn=(()=>{
      const b=Math.max(0,c0.beat(t))%1;c.strokeStyle='rgba(255,255,255,'+(.55*(1-b))+')';c.lineWidth=5;c.beginPath();c.ellipse(x,y,R*(1.02+b*.22),R*(.96+b*.2),0,0,TAU);c.stroke();
      if(flame>.05)pen.lit(c,()=>pen.light(c,x,y,R*1.55,'255,130,50',.5*flame));
      c.save();c.translate(x,y);c.scale(1+j,1-j);const w=R*2+40;if(armT<.7||flame>.05)c.drawImage(parts.drum,-w/2,-w/2,w,w);
-     for(let i=0;i<4;i++){const a=1-drumT[i]/.17;if(a>0){c.globalAlpha=a;c.drawImage(parts.hit[i],-R-4,-R-4)}}c.globalAlpha=1;c.restore();
+     for(let i=0;i<4;i++){const a=1-drumT[i]/.17;if(a>0){c.globalAlpha=a*.55;c.drawImage(parts.hit[i],-R-4,-R-4)}}c.globalAlpha=1;c.restore();
      // two small words tell which is which until the hands know it
      const hint=Math.max(.0,1-Math.max(0,tapCount-24)/20);
      if(hint>0||L===0&&lv<4){c.globalAlpha=lv<4?.92:hint*.9;pen.text(c,'둥',x,y+R*.46,R*.2,'#fff','#d23c28',.26);for(const s of [-1,1])pen.text(c,'딱',x+s*R*.855,y+(G.wide?-R*.32:R*.0),R*.155,'#fff','#1c64ac',.26);c.globalAlpha=1}
