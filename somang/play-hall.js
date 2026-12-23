@@ -89,17 +89,25 @@ globalThis.PlayHall=(()=>{
      place()
    }
    // Where the ten stages lie: a road that winds up the picture, or across it.
+   // It keeps to the room between the name of the land and the road of gifts.
+   let room=[0,0],gap=84;
+   function measure(){
+     const top=el.getBoundingClientRect().top,land=$('.phLand')?.getBoundingClientRect().bottom,way=$('.phWay')?.getBoundingClientRect().top,k=wide()?.8:1;gap=Math.max(84,Math.min(146,H*.155));
+     room=[(land?land-top:H*.15)+(wide()?67:gap),(way?way-top:H*.8)-46*k];
+     if(room[1]<room[0]+40)room=[H*.4,H*.7];
+     back=null
+   }
    function spots(){
-     const out=[];
+     const out=[],[hi,lo]=room;
      for(let i=0;i<P.LAND;i++){
        const k=i/(P.LAND-1);
-       if(wide())out.push([W*.07+k*W*.83,H*.59+Math.sin(k*Math.PI*2.7+.5)*H*.145]);
-       else out.push([W/2+Math.sin(k*Math.PI*3.05+.55)*Math.min(W*.31,210)*(i===9?.0:1),H*.845-k*H*.58])
+       if(wide())out.push([W*.07+k*W*.83,(hi+lo)/2+Math.sin(k*Math.PI*2.7+.5)*Math.min(H*.145,(lo-hi)/2)]);
+       else out.push([W/2+Math.sin(k*Math.PI*3.05+.55)*Math.min(W*.31,210)*(i===9?.0:1),lo-k*(lo-hi)])
      }
      return out
    }
    function place(){
-     const q=$('.phSpots');if(!q)return;const at=spots();
+     const q=$('.phSpots');if(!q)return;measure();const at=spots();
      q.innerHTML=at.map(([x,y],i)=>{const lv=low()+i+1,on=P.may(S,kind,lv);return '<button data-play="stage" data-lv="'+lv+'" style="left:'+x+'px;top:'+y+'px" aria-label="'+(deep()?lv-P.LAST+'층':lv+'단계')+'"'+(on?'':' disabled')+(i===9?' class="boss"':'')+'></button>'}).join('')
    }
    function stage(lv){
@@ -258,7 +266,7 @@ globalThis.PlayHall=(()=>{
      c.drawImage(back,0,0,W,H);
      const at=spots(),b=box(),open=!shut();
      for(let i=P.LAND-1;i>=0;i--)node(c,at[i][0],at[i][1],first+i+1,b);
-     const chief=chiefOf(),[bx,by]=at[9],beaten=P.did(S,kind,first+P.LAND),far=!P.may(S,kind,first+P.LAND),s=wide()?118:Math.min(132,by-22-H*.128);
+     const chief=chiefOf(),[bx,by]=at[9],beaten=P.did(S,kind,first+P.LAND),far=!P.may(S,kind,first+P.LAND),s=wide()?118:Math.min(132,gap-24);
      const top=by-(wide()?20:22);
      pen.shade(c,bx,top+3,s*.27,s*.07,.2);
      if(beaten||/cheer/.test(chief))pen.toy(c,chief,/cheer/.test(chief)?t*8:P.pen.frames(chief)-1,bx,top,s);else pen.toy(c,chief,t*5,bx,top-Math.abs(Math.sin(t*2.5))*4,s,{wash:far?'rgba(66,60,120,.5)':''});
