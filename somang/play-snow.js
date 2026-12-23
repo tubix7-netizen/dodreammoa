@@ -19,11 +19,11 @@ globalThis.PlaySnow=(()=>{
  const FOES={imp:{hp:2,v:92,r:26,s:84},puff:{hp:3,v:60,r:28,s:92},bat:{hp:2,v:118,r:24,s:84},snowman:{hp:5,v:50,r:30,s:104},yeti:{hp:8,v:42,r:38,s:138}};
  const BOSS={bigman:{hp:60,v:34,s:250,moves:['slam','call','slam']},seal:{hp:78,v:46,s:235,moves:['charge','charge','rain']},owl:{hp:92,v:58,s:235,moves:['gust','charge','call']},golem:{hp:115,v:32,s:255,moves:['slam','rain','slam']},frost:{hp:140,v:38,s:265,moves:['rain','charge','call','slam','gust']}};
  const LAND=[
-   {trees:['fir0','fir1'],foes:['imp','puff'],ground:['#f6fbff','#d9eafb'],ink:'#a9c8ea',night:[.12,'150,176,240'],pillar:['rock','stump']},
-   {trees:['birch','fir1'],foes:['imp','bat','snowman'],ground:['#f3fbff','#cfe8fb'],ink:'#8fc4ec',night:[.14,'150,190,245'],pillar:['rock'],ice:6},
-   {trees:['starfir','starfir','fir1'],foes:['bat','puff','imp','snowman'],ground:['#dfe6ff','#b1bdf0'],ink:'#8a97dd',night:[.70,'74,78,184'],pillar:['rock'],dark:1},
-   {trees:['fir0','starfir'],foes:['snowman','bat','yeti','puff'],ground:['#f1eaff','#d0c0f4'],ink:'#ab95e0',night:[.32,'140,110,214'],pillar:['crystal','crystal','rock'],wind:1},
-   {trees:['candyfir','fir1'],foes:['yeti','snowman','bat','imp','puff'],ground:['#edf2ff','#bccbf0'],ink:'#8fa5dc',night:[.40,'108,112,206'],pillar:['pillar','crystal'],ice:3,wind:1}
+   {trees:['fir0','fir1'],foes:['imp','puff'],ground:['#f6fbff','#d9eafb'],ink:'#a9c8ea',night:[0,'150,176,240'],pillar:['rock','stump']},
+   {trees:['birch','fir1'],foes:['imp','bat','snowman'],ground:['#f3fbff','#cfe8fb'],ink:'#8fc4ec',night:[0,'150,190,245'],pillar:['rock'],ice:6},
+   {trees:['starfir','starfir','fir1'],foes:['bat','puff','imp','snowman'],ground:['#dfe6ff','#b1bdf0'],ink:'#8a97dd',night:[.52,'112,120,222'],pillar:['rock'],dark:1},
+   {trees:['fir0','starfir'],foes:['snowman','bat','yeti','puff'],ground:['#f1eaff','#d0c0f4'],ink:'#ab95e0',night:[.10,'190,170,240'],pillar:['crystal','crystal','rock'],wind:1},
+   {trees:['candyfir','fir1'],foes:['yeti','snowman','bat','imp','puff'],ground:['#edf2ff','#bccbf0'],ink:'#8fa5dc',night:[.14,'160,172,240'],pillar:['pillar','crystal'],ice:3,wind:1}
  ];
  const plan=level=>{const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1;return {land,k,boss:k===10,friends:Math.min(4,1+(k>2)+(k>5)+(land>1)),third:k===10?'warm':['soup','star','warm'][(level+land)%3]}};
  function goals(level){
@@ -52,16 +52,18 @@ globalThis.PlaySnow=(()=>{
    const free=(x,y,r,list)=>list.every(q=>hyp(q.x-x,q.y-y)>r+(q.r||30));
    // The land is dealt once: trees in groves, rocks, ice, friends far out.
    {
-     const all=[];const put=(lo,hi,r)=>{for(let i=0;i<60;i++){const a=dice()*TAU,d=lo+dice()*(hi-lo),x=Math.cos(a)*d,y=Math.sin(a)*d*.94;if(free(x,y,r,all)){const q={x,y,r};all.push(q);return q}}return null};
+     const all=[];const put=(lo,hi,r,ok)=>{for(let i=0;i<60;i++){const a=dice()*TAU,d=lo+dice()*(hi-lo),x=Math.cos(a)*d,y=Math.sin(a)*d*.94;if((!ok||ok(x,y))&&free(x,y,r,all)){const q={x,y,r};all.push(q);return q}}return null};
      for(let i=0;i<P.friends;i++){const a=(i/P.friends)*TAU+dice()*1.1,d=250+dice()*170+hard*90,x=Math.cos(a)*d,y=Math.sin(a)*d*.94;all.push({x,y,r:62});m.pals.push({x,y,kind:PALS[(level*3+i+P.land)%8],thaw:0,free:false,t:dice()*9,dx:0,dy:1,walk:0,go:0,work:0,cold:0,load:0,food:0,at:null})}
      if(P.third==='star')for(let i=0;i<3;i++){const q=put(260,R-60,30);if(q)m.stars.push({x:q.x,y:q.y,got:false})}
+     // The tent beside the fire; and no crown of a tree may hide the camp.
+     m.rocks.push({x:-98,y:-92,kind:'tent',s:.92,flip:false});all.push({x:-98,y:-92,r:54});const open=(x,y)=>!(y>-20&&y<330&&Math.abs(x)<150);
      // Small jobs to build with wood.
      m.pads.push({kind:'pot',x:-104,y:34,need:4,have:0,at:1,done:false,cook:0,food:0});
      if(level>3)m.pads.push({kind:'cannon',x:104,y:-20,need:6,have:0,at:2,done:false,shot:0});
      const far=L.dark?4:level>1?2:0;for(let i=0;i<far;i++){const a=i/far*TAU+.6,d=290;m.pads.push({kind:'lamp',x:Math.cos(a)*d,y:Math.sin(a)*d,need:2,have:0,at:0,done:false})}
      for(const p of m.pads)all.push({x:p.x,y:p.y,r:42});
      for(let i=0;i<(L.ice||0);i++){const a=dice()*TAU,d=230+dice()*300;m.ice.push({x:Math.cos(a)*d,y:Math.sin(a)*d,rx:78+dice()*70,ry:44+dice()*34})}
-     for(let i=0;i<30;i++){const near=i<7,q=put(near?168:230,near?270:R-20,near?32:36);if(q)m.trees.push({x:q.x,y:q.y,kind:dice.pick(L.trees),hp:3,shake:0,down:0,flip:dice()<.5,s:.9+dice()*.22})}
+     for(let i=0;i<30;i++){const near=i<7,q=put(near?168:230,near?270:R-20,near?32:36,open);if(q)m.trees.push({x:q.x,y:q.y,kind:dice.pick(L.trees),hp:3,shake:0,down:0,flip:dice()<.5,s:.9+dice()*.22})}
      for(let i=0;i<10;i++){const q=put(240,R,34);if(q)m.rocks.push({x:q.x,y:q.y,kind:dice.pick(L.pillar),s:.9+dice()*.3,flip:dice()<.5})}
      for(let i=0;i<9;i++){const q=put(150,R-90,18);if(q)m.foods.push({x:q.x,y:q.y,kind:dice.pick(L.ice?['fish','berry','carrot']:['carrot','mushroom','berry']),t:0})}
    }
@@ -292,6 +294,9 @@ globalThis.PlaySnow=(()=>{
    const falling=[],late=[];let smackT=-9,hitT=-9,logT=-9,fedT=-9,stirT=-9,turned=0;const bumped=new Map(),wobble=(q,amp)=>{const at=bumped.get(q);if(at==null)return 0;const j=jelly(t-at,amp);if(t-at>.7)bumped.delete(q);return j};
    let W=1,H=1,K=1,cx=0,cy=0,t=0,tile=null,dark=null,over=null,smooth=m.warm(),cheer=0,msg=null,tipT=0,puffT=0,glow=0;
    const flowers=Array.from({length:150},()=>{const a=wob()*T,d=60+Math.sqrt(wob())*(R+30);return {x:Math.cos(a)*d,y:Math.sin(a)*d*.94,k:Math.floor(wob()*4),s:.8+wob()*.5,h:0,d}}),tufts=Array.from({length:90},()=>{const a=wob()*T,d=Math.sqrt(wob())*(R+120);return {x:Math.cos(a)*d,y:Math.sin(a)*d,r:16+wob()*42,k:wob()}}),prints=[],spins=[];
+   // Small things that peep out of the snow: twigs, grass, stones. Never bright: only what can
+   // be picked up may shine out of the snow.
+   const litter=Array.from({length:210},(_,i)=>{const a=wob()*T,d=70+Math.sqrt(wob())*(R+90);return {x:Math.cos(a)*d,y:Math.sin(a)*d*.94,k:[0,1,5,3,4,1,6][i%7],s:.8+wob()*.5}}),gear=Array.from({length:4},(_,i)=>{const a=wob()*T,d=250+wob()*330;return {x:Math.cos(a)*d,y:Math.sin(a)*d*.94,k:'sled',f:wob()<.5}}).filter(q=>[...m.trees,...m.rocks,...m.pads,...m.pals].every(p=>hyp(p.x-q.x,p.y-q.y)>66)&&m.ice.every(p=>hyp(p.x-q.x,p.y-q.y)>150));
    const flakes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),v:.05+Math.random()*.11,r:1+Math.random()*2.6}));
    const shout=(txt,color='#ff7a2e',line='#fff')=>msg={txt,t:0,color,line};
    const pop=(x,y,n,{colors=['#ffd84a','#ff9ac0','#fff','#8fd8ff'],v=230,...o}={})=>fx.burst(x,y,n,{color:colors,speed:v,up:90,...o});
@@ -359,9 +364,9 @@ globalThis.PlaySnow=(()=>{
    }
    // The snow, painted once as a tile that repeats.
    function ground(){
-     tile=document.createElement('canvas');tile.width=tile.height=512;const c=tile.getContext('2d');c.scale(2,2);PlayDepth.snow(c,256,L.ground,L.ink,P.land,pen)
+     tile=document.createElement('canvas');tile.width=tile.height=512;const c=tile.getContext('2d');c.scale(2,2);PlayDepth.snow(c,256,L.ground,L.ink,P.land)
    }
-   const edge=(c,r,k=1)=>{c.beginPath();for(let i=0;i<=110;i++){const a=i/110*T,q=r*(1+.035*Math.sin(a*5+1)+.022*Math.sin(a*9+t*.25)+.018*Math.sin(a*13))*k;c.lineTo(Math.cos(a)*q,Math.sin(a)*q*.94)}c.closePath()};
+   const edge=(c,r,k=1)=>{c.beginPath();for(let i=0;i<=240;i++){const a=i/240*T,q=r*(1+.028*Math.sin(a*3+1)+.014*Math.sin(a*7))*k;c.lineTo(Math.cos(a)*q,Math.sin(a)*q*.94)}c.closePath()};
    // Painted once for each size of the fire's reach, then only laid down.
    function spring(c,x,y,r){
      const R=Math.max(48,2**(Math.ceil(Math.log2(r)*4)/4)),q=stamp('spring'+Math.round(R),(R+22)*2.16,(R+22)*2.16,c=>meadow(c,R),Math.min(1.6,900/(R*2)));lay(c,q,x,y,r/R)
@@ -378,11 +383,31 @@ globalThis.PlaySnow=(()=>{
      for(let i=0;i<r*.1;i++){const a=D()*T,d=50+D()*(r-50);PlayDepth.stone(c,Math.cos(a)*d,Math.sin(a)*d*.94,3+D()*3,2+D()*1.6,'#ffffff','#d8d8d0','#9a9a98')}
      c.restore();c.restore();
      // the shade it throws on the grass, and a lip of light in front
-     c.save();edge(c,r+3);c.clip();c.lineWidth=16;c.strokeStyle='rgba(20,70,60,.16)';c.translate(0,12);edge(c,r+6);c.stroke();c.restore();edge(c,r+4);c.lineWidth=2.4;c.strokeStyle='#ffffff';c.stroke();
+     c.save();edge(c,r+3);c.clip();c.lineWidth=16;c.strokeStyle='rgba(20,70,60,.16)';c.translate(0,12);edge(c,r+6);c.stroke();c.restore();
+     // puffs of snow all around it, plump and uneven, each with its own shade
+     const E=PlayDepth.dice(3),puffs=[];for(let a=0;a<T;){const b=8+E()*7,q=(r+11)*(1+.028*Math.sin(a*3+1)+.014*Math.sin(a*7));puffs.push([Math.cos(a)*q,Math.sin(a)*q*.94,b]);a+=b*1.15/q}
+     for(const [x,y,b] of puffs){c.fillStyle=L.ink+'70';c.beginPath();c.ellipse(x-1,y+4.5,b+1,b*.86,0,0,T);c.fill()}for(const [x,y,b] of puffs){c.fillStyle=PlayDepth.mix(L.ink,'#ffffff',.55);c.beginPath();c.ellipse(x,y+1.6,b,b*.84,0,0,T);c.fill()}for(const [x,y,b] of puffs){c.fillStyle='#ffffff';c.beginPath();c.ellipse(x+.6,y-.8,b*.94,b*.72,0,0,T);c.fill()}
+     
      c.restore()
    }
    function flower(c,f){
      if(f.h<.03)return;const s=(f.h<1?pen.pop(f.h*.8):1)*f.s,x=Math.sin(t*2+f.x)*.08;c.transform(s,0,-x*s,s,f.x,f.y);lay(c,stamp('bloom'+f.k,34,46,bloom[f.k],3),0,0);c.transform(1/s,0,x/s,1/s,-f.x/s-f.y*x/s,-f.y/s)
+   }
+   function scrap(c,k){
+     const ink=L.ink;c.lineCap='round';
+     const hole=(x,y,r)=>{c.fillStyle=ink+'90';c.beginPath();c.ellipse(x,y+1.5,r,r*.42,0,0,T);c.fill()},cap=(x,y,r)=>{c.fillStyle='#ffffff';c.beginPath();c.ellipse(x,y,r,r*.5,0,0,T);c.fill()};
+     if(k===0||k===4){hole(0,6,11);for(const [a,h,col] of[[-.5,13,'#a8895a'],[-.2,18,'#c9aa70'],[.08,15,'#8f7446'],[.36,17,'#c9aa70'],[.62,11,'#a8895a']]){c.strokeStyle=col;c.lineWidth=1.7;c.beginPath();c.moveTo(a*8,6);c.quadraticCurveTo(a*10,6-h*.6,a*22,6-h);c.stroke()}cap(0,7,7)}
+     else if(k===1){hole(0,5,12);PlayDepth.stone(c,-3,2,9,6,'#dfe6f2','#a9b4c8','#7f8aa2');PlayDepth.stone(c,8,5,5,3.6,'#dfe6f2','#a9b4c8','#7f8aa2');cap(-3,-2,6.6);cap(8,3,3.4)}
+     else if(k===3){c.save();c.rotate(-.35);c.strokeStyle='#7a5236';c.lineWidth=2;c.beginPath();c.moveTo(-14,0);c.lineTo(14,0);c.stroke();for(let i=-5;i<6;i++){c.strokeStyle=i%2?'#3f9a78':'#2f7f66';c.lineWidth=1.8;c.beginPath();c.moveTo(i*2.4,0);c.lineTo(i*2.4+5,-6);c.moveTo(i*2.4,0);c.lineTo(i*2.4+5,6);c.stroke()}c.restore();cap(-4,-1,3.4)}
+     else if(k===5){c.strokeStyle='#ffffff';c.lineWidth=2;for(let i=0;i<3;i++){const a=i*Math.PI/3;c.beginPath();c.moveTo(Math.cos(a)*9,Math.sin(a)*6);c.lineTo(-Math.cos(a)*9,-Math.sin(a)*6);c.stroke()}}
+     else{hole(0,5,8);c.fillStyle='#6b4a30';c.beginPath();c.ellipse(0,1,5.4,7.4,.5,0,T);c.fill();c.fillStyle='#96694a';for(let i=0;i<3;i++)for(let j=-1;j<2;j++){c.beginPath();c.arc(j*3.2-i*.6+1.4,-3+i*3.6,1.7,0,Math.PI);c.fill()}cap(-1,-5,3.6)}
+   }
+   // A string of little lights from the tent to a post, behind the fire.
+   function garland(c){
+     const x0=-112,y0=-180,x1=104,y1=-196,px=104,py=-96;pen.shade(c,px,py,12,4,.24);c.lineCap='round';c.strokeStyle='#6b4428';c.lineWidth=9;c.beginPath();c.moveTo(px,py);c.lineTo(px,y1-6);c.stroke();c.strokeStyle='#a8744a';c.lineWidth=5.4;c.stroke();c.strokeStyle='#d9a676';c.lineWidth=1.6;c.beginPath();c.moveTo(px+1.4,py-4);c.lineTo(px+1.4,y1-4);c.stroke();c.fillStyle='#ffffff';c.beginPath();c.ellipse(px,y1-9,8,5,0,0,T);c.fill();
+     c.beginPath();c.ellipse(px,py+1,13,5,0,0,T);c.fill();const at=k=>[x0+(x1-x0)*k,y0+(y1-y0)*k+Math.sin(k*Math.PI)*(30+Math.sin(t*1.3)*2)];
+     c.strokeStyle='#5a4030';c.lineWidth=2;c.beginPath();for(let i=0;i<=16;i++)c.lineTo(...at(i/16));c.stroke();
+     for(let i=0;i<8;i++){const [x,y]=at((i+.5)/8),q=['#ff7f9c','#ffd23c','#6fcaff','#9be05f'][i%4],on=.7+.3*Math.sin(t*2.4+i*1.7);lit(c,()=>light(c,x,y+7,20,'255,226,150',.55*on));c.fillStyle='#5a4030';c.fillRect(x-2,y-1,4,4);c.fillStyle=q;c.beginPath();c.ellipse(x,y+8,4.6,6,0,0,T);c.fill();c.fillStyle='#ffffffc0';c.beginPath();c.ellipse(x+1.4,y+6,1.4,2.2,0,0,T);c.fill()}
    }
    const bloom=[0,1,2,3].map(k=>c=>petals(c,{k}));
    function petals(c,f){
@@ -418,10 +443,10 @@ globalThis.PlaySnow=(()=>{
      if(me.faint<=0&&me.warm>8)pen.fire(c,me.x+(me.go?me.dx*5:0),me.y-58,5+me.warm*.034,t+9,.55+me.warm*.004)
    }
    function tree(c,q){
-     const s=(q.kind==='birch'?172:184)*q.s;
+     const s=(q.kind==='birch'?160:170)*q.s;
      if(q.down>0){{const s=q.s;toy(c,'stump',0,q.x,q.y+2,74*s);c.fillStyle='#fff';c.beginPath();c.ellipse(q.x,q.y+1,21*s,6*s,0,0,T);c.fill();c.fillStyle='#f6d9a6';c.beginPath();c.ellipse(q.x,q.y-27*s,12.5*s,6*s,0,0,T);c.fill();c.strokeStyle='#cf9a58';c.lineWidth=1.6;c.beginPath();c.ellipse(q.x,q.y-27*s,7*s,3.2*s,0,0,T);c.stroke()}if(q.fall<1){const f=q.fall,a=q.side*(f*f)*1.5;toy(c,q.kind,0,q.x,q.y-10,s,{rot:a,alpha:1-Math.max(0,f-.7)/.3,flip:q.flip})}return}
      const b=q.born>0?pen.pop(1-q.born/.6):1,tj=wobble(q,.13),w=Math.max(0,Math.abs(Math.sin(t*.8+q.x*.7))-.55)*.03*Math.sign(Math.sin(t*.8+q.x*.7))+(m.gust.t>0||m.storm>0?Math.sin(t*9+q.x)*.03:0)+(q.shake>0?Math.sin(q.shake*52)*.1*q.shake/.35:0),near=Math.abs(m.me.x-q.x)<58&&m.me.y<q.y&&m.me.y>q.y-130;
-     pen.shade(c,q.x,q.y,34*q.s,11*q.s,.2);toy(c,q.kind,0,q.x,q.y,s,{rot:w,sx:b*(1+tj),sy:b*(1-tj),flip:q.flip,alpha:near?.5:1});
+     pen.shade(c,q.x,q.y,34*q.s,11*q.s,.2);toy(c,q.kind,0,q.x,q.y,s,{rot:w,sx:b*(1+tj),sy:b*(1-tj),flip:q.flip,alpha:near?.42:1});
      if(q===m.me.tree&&!m.me.go&&q.hp<3)ring(c,q.x,q.y+18,12,q.hp/3,'#8fd46a',5)
    }
    function pad(c,p){
@@ -473,10 +498,12 @@ globalThis.PlaySnow=(()=>{
      c.save();c.translate(w/2,h*.52);c.scale(K,K);c.translate(-cx,-cy);
      const x0=cx-w/2/K-60,x1=cx+w/2/K+60,y0=cy-h*.52/K-60,y1=cy+h*.48/K+60,seen=(x,y,r=140)=>x>x0-r&&x<x1+r&&y>y0-20&&y<y1+r;
      for(const q of tufts)if(seen(q.x,q.y,60))lay(c,PlayDepth.mound(pen,L.ink),q.x,q.y,q.r/32);
+     for(const q of litter)if(seen(q.x,q.y,20))lay(c,stamp('litter'+q.k+P.land,44,40,c=>scrap(c,q.k),2.4),q.x,q.y,q.s);
      for(const i of m.ice)if(seen(i.x,i.y,150)){lay(c,PlayDepth.ice(pen),i.x,i.y,(i.rx+8)/108,(i.ry+7)/108)}
      for(const p of prints)if(!m.cosy(p.x,p.y)&&p.t<7){c.globalAlpha=.3*(1-p.t/7);spot(c,p.x,p.y,4.6,'rgb(110,150,205)',3)}c.globalAlpha=1;
      for(const p of m.lamps())spring(c,p.x,p.y,98);
      spring(c,0,0,Math.max(40,smooth));
+     if(!m.done){const q=(66+m.fire*8),low=m.fuel<28&&Math.sin(t*12)>0;c.save();c.scale(1,.66);c.lineCap='round';c.beginPath();c.arc(0,4,q,0,T);c.lineWidth=17;c.strokeStyle='rgba(40,80,40,.28)';c.stroke();c.lineWidth=13;c.strokeStyle='#fffaf0';c.stroke();c.beginPath();c.arc(0,4,q,Math.PI/2-Math.PI*m.fuel/100,Math.PI/2+Math.PI*m.fuel/100);c.lineWidth=8;c.strokeStyle=low?'#ff2f4a':m.fuel<45?'#ff7a3a':'#ffab2e';c.stroke();c.restore()}
      lit(c,()=>light(c,0,-6,smooth*1.12,'255,150,50',.30+.08*Math.sin(t*9)*(m.fuel/100)+glow*.2,smooth*1.02));
      for(const f of flowers)if(f.h>.03&&f.d>74&&seen(f.x,f.y,20))flower(c,f);
      // where a blow will land
@@ -486,7 +513,7 @@ globalThis.PlaySnow=(()=>{
      // everything that stands, from far to near
      const LS=PlayDepth.long(pen,L.ink),FS=PlayDepth.flung(pen),reach=smooth*1.7,glowing=(m.done&&!m.done.won?0:.35+.65*m.fuel/100);
      // From the sky a long one to one side; near the fire one that points away from it.
-     const under=(x,y,s,tall=1)=>{const d=hyp(x,y);c.globalAlpha=.62;lay(c,LS,x-50*s,y+16*s,s*.9*tall);if(d<reach&&d>30){const a=Math.atan2(y,x);c.globalAlpha=(1-d/reach)*.85*glowing;c.translate(x,y);c.rotate(a);lay(c,FS,(20+d*.10)*s+14,0,s*(.5+d/reach*.8)*tall,s*.62);c.rotate(-a);c.translate(-x,-y)}c.globalAlpha=1};
+     const under=(x,y,s,tall=1)=>{if(s<.5)return;const d=hyp(x,y);c.globalAlpha=.62;lay(c,LS,x-50*s,y+16*s,s*.9*tall);if(d<reach&&d>30){const a=Math.atan2(y,x);c.globalAlpha=(1-d/reach)*.85*glowing;c.translate(x,y);c.rotate(a);lay(c,FS,(20+d*.10)*s+14,0,s*(.5+d/reach*.8)*tall,s*.62);c.rotate(-a);c.translate(-x,-y)}c.globalAlpha=1};
      for(const q of m.trees)if(!(q.down>0)&&seen(q.x,q.y,200))under(q.x,q.y,q.s,1);
      for(const r of m.rocks)if(seen(r.x,r.y,170))under(r.x,r.y,r.s*.6,.8);
      for(const p of m.pals)if(p.free&&seen(p.x,p.y))under(p.x,p.y,.42);for(const f of m.foes)if(!f.boss&&seen(f.x,f.y))under(f.x,f.y,.4);under(m.me.x,m.me.y,.46);
@@ -497,6 +524,8 @@ globalThis.PlaySnow=(()=>{
      for(const p of m.pals)if(seen(p.x,p.y))put(p.y,()=>pal(c,p));
      for(const f of m.foes)if(seen(f.x,f.y,200))put(f.y,()=>foe(c,f));
      for(const s of m.stars)if(!s.got&&seen(s.x,s.y)){const near=hyp(s.x-m.me.x,s.y-m.me.y);put(s.y,()=>{lit(c,()=>light(c,s.x,s.y-20,30+Math.sin(t*4)*10,'255,235,120',.8));toy(c,'star',0,s.x,s.y-6-Math.sin(t*3)*5,near<240?66:40,{rot:Math.sin(t*2)*.2,alpha:near<240?1:.7})})}
+     if(seen(0,-100,260))put(-96,()=>garland(c));
+     for(const g of gear)if(seen(g.x,g.y))put(g.y,()=>{pen.shade(c,g.x,g.y,g.k==='sled'?30:15,6,.2);toy(c,g.k,0,g.x,g.y,g.k==='sled'?84:g.k==='gift'?54:46,{flip:g.f})});
      put(0,()=>{
        pen.shade(c,0,4,46,15,.25);const jj=jelly(t-fedT,.2),big=(1+m.fire*.16)*(1-jj*.5);toy(c,['camp0','camp1','camp2'][Math.min(2,Math.round(m.fire/m.top*2))],0,0,10,112*big,{sx:1+jj,sy:1-jj*.6});
        const live=m.done&&!m.done.won?0:Math.max(.14,m.fuel/100);if(live>0){pen.fire(c,0,-14*big,(18+m.fire*7)*(.5+.62*live)*(1+glow*.25),t,1);if(m.done?.won)pen.fire(c,0,-60,40,t+3,1)}
@@ -508,15 +537,9 @@ globalThis.PlaySnow=(()=>{
      const shine=()=>{for(const s of m.shots){const r=s.big?15+s.big*4:14;lit(c,()=>light(c,s.x,s.y,r*3,'255,150,60',.7));toy(c,'fx-fire',t*18+s.x,s.x,s.y,r*3.1,{rot:(s.a||0)+Math.PI/2})}};
      for(const b of m.balls){pen.shade(c,b.x,b.y+18,9,3,.2);toy(c,'snowball',0,b.x,b.y,44,{rot:b.t*7})}
      c.restore();
-     night(c,w,h);c.save();c.translate(w/2,h*.52);c.scale(K,K);c.translate(-cx,-cy);for(const f of late)f();late.length=0;shine();fx.draw(c);c.restore();sky(c,w,h);close(c,w,h);front(c,w,h)
+     night(c,w,h);c.save();c.translate(w/2,h*.52);c.scale(K,K);c.translate(-cx,-cy);for(const f of late)f();late.length=0;shine();fx.draw(c);c.restore();sky(c,w,h);front(c,w,h)
    }
    // Dusk lies over everything the lights do not reach.
-   // Branches at two corners, nearer than all the rest: they slide by faster.
-   function close(c,w,h){
-     if(!near&&t-nearT>.5){nearT=t;near=PlayDepth.boughs(pen,L.trees[0],a01(L.night[0]))}if(!near)return;
-     const u=cl(h/844,.7,1.2),dx=Math.sin(cx*.006)*34,dy=Math.cos(cy*.006)*18;c.drawImage(near[0],-96*u-dx,h-104*u+dy,200*u,190*u);c.drawImage(near[1],w-104*u-dx,h-96*u-dy,200*u,190*u)
-   }
-   const a01=v=>Math.max(0,Math.min(1,v));let near=null,nearT=-9;
    function night(c,w,h){
      const [a0,color]=L.night,a=Math.min(1,a0+(m.storm>0?.2:0))*(1-m.spring);if(a<.02)return;const q=.25,dw=Math.ceil(w*q),dh=Math.ceil(h*q);
      if(!dark||dark.width!==dw||dark.height!==dh){dark=document.createElement('canvas');dark.width=dw;dark.height=dh}
@@ -540,8 +563,6 @@ globalThis.PlaySnow=(()=>{
      // how warm Dream is, beside the head
      if(!m.done){const me=m.me,x=px(me.x),y=py(me.y)-126*K;if(me.warm<97){const W0=52;pen.round(c,x-W0/2-3,y-3,W0+6,14,8);c.fillStyle='#fff';c.fill();pen.round(c,x-W0/2,y,Math.max(8,W0*me.warm/100),8,5);c.fillStyle=me.warm<30?'#5ab0ff':'#ff9a3e';c.fill()}
        if(me.logs>=m.cap())pen.tag?.(c,x,y-16,'가득!','#8a5a2a')}
-     // the fire: how strong it burns, and how much more it wants to grow
-     if(!m.done){const x=px(0),y=py(0)+34*K,W0=92;if(y>40&&y<h+20){pen.round(c,x-W0/2-3,y-3,W0+6,16,9);c.fillStyle='#fff';c.fill();pen.round(c,x-W0/2,y,Math.max(10,W0*m.fuel/100),10,5);const g=c.createLinearGradient(x-W0/2,0,x+W0/2,0);g.addColorStop(0,'#ff5f4a');g.addColorStop(1,'#ffcf3c');c.fillStyle=m.fuel<28&&Math.sin(t*12)>0?'#ff2f4a':g;c.fill()}}
      if(m.boss&&!m.done){const b=m.boss,W0=Math.min(300,w*.62),x=w/2,y=h>w?112:70;pen.round(c,x-W0/2-4,y-4,W0+8,24,13);c.fillStyle='#fff';c.fill();pen.round(c,x-W0/2,y,W0,16,8);c.fillStyle='#e6d8ea';c.fill();pen.round(c,x-W0/2,y,Math.max(14,W0*b.hp/b.full),16,8);c.fillStyle='#e0406a';c.fill();toy(c,b.kind,0,x-W0/2-4,y+26,62)}
      // arrows for what is out of sight
      const mark=(X,Y,name,col)=>{const x=px(X),y=py(Y);if(x>20&&x<w-20&&y>70&&y<h-20)return;const a=Math.atan2(y-h/2,x-w/2),r=Math.min((w/2-38)/Math.max(.01,Math.abs(Math.cos(a))),(h/2-64)/Math.max(.01,Math.abs(Math.sin(a)))),ax=w/2+Math.cos(a)*r,ay=h/2+Math.sin(a)*r;c.fillStyle=col;c.beginPath();c.moveTo(ax+Math.cos(a)*31,ay+Math.sin(a)*31);c.lineTo(ax+Math.cos(a+.62)*22,ay+Math.sin(a+.62)*22);c.lineTo(ax+Math.cos(a-.62)*22,ay+Math.sin(a-.62)*22);c.fill();c.beginPath();c.arc(ax,ay,22,0,T);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(ax,ay,18,0,T);c.fill();if(name==='fire')pen.fire(c,ax,ay+9,8,t);else toy(c,name,0,ax,ay+14,34)};
