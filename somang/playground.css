@@ -303,3 +303,5 @@
  .pdInfo h3{font-size:1.45em}.pdBy{margin-bottom:.45em}.pdFlav{margin-bottom:.45em;gap:.4em}.pdFlav button{height:3.4em}.pdBest{margin-bottom:.35em}.plRank{font-size:2.6em}
 }
 @media (prefers-reduced-motion:reduce){.plRank{animation:none}}
+/* Stages laid out on a picture of their own (play-pick.js) */
+.phSpots.own button,.phSpots.own .boss{translate:-50% -50%;border-radius:1.2em}

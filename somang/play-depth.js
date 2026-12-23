@@ -336,5 +336,5 @@ globalThis.PlayDepth=(()=>{
    c.save();c.beginPath();c.rect(0,11,W,l-2);c.clip();c.fillStyle='rgba(255,255,255,.05)';for(let x=-l;x<W+l;x+=34){c.beginPath();c.moveTo(x,l+10);c.lineTo(x+15,l+10);c.lineTo(x+15+l*.6,10);c.lineTo(x+l*.6,10);c.fill()}c.fillStyle='rgba(255,255,255,.08)';c.fillRect(0,11+l*.12,W,l*.22);c.restore();
    for(let x=9;x<W;x+=26){ball(c,x,6.6,1.9,'#fff','#fff0b0','#b8741a');ball(c,x,l+13.4,1.9,'#fff','#ffe08a','#a8640e')}
  }
- return Object.freeze({ice,wood,tiles,shop,plate,stage,boards,drum,lane,sheet,dice,mix,ball,cloud,ridge,wave,peaks,haze,shafts,toyAs,cast,tuft,bloom,stone,tower,inner,side,snow,mound,long,flung,boughs,tex,tile,tilt,dots,scene})
+ return Object.freeze({lay,ice,wood,tiles,shop,plate,stage,boards,drum,lane,sheet,dice,mix,ball,cloud,ridge,wave,peaks,haze,shafts,toyAs,cast,tuft,bloom,stone,tower,inner,side,snow,mound,long,flung,boughs,tex,tile,tilt,dots,scene})
 })();

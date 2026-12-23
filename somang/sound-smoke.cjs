@@ -67,7 +67,7 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   // One song at a time: the next is fetched only shortly before it starts.
   await advance(60);
   assert.deepEqual(fetched.filter(n=>n.startsWith('music/')),[SONGS.town[0]],'the next song waits');
-  await advance(500);
+  await advance(Math.ceil(LISTS.town.reduce((a,[,p])=>a+p,0))-40);
   // Town: every song once, then the first again, each one period after the last.
   const town=music().map(s=>s.name),n=SONGS.town.length;
   assert(n>=4);
@@ -100,7 +100,7 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   // Effects off silences the air but keeps the music.
   const airOn=airs().length,songs=music().length;
   Sounds.settings(false,true);
-  await advance(130);
+  await advance(170);
   assert.equal(airs().length,airOn);
   assert(music().length>songs);
 

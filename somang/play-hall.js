@@ -91,11 +91,14 @@ globalThis.PlayHall=(()=>{
    }
    // Where the ten stages lie: a road that winds up the picture, or across it.
    // It keeps to the room between the name of the land and the road of gifts.
-   let room=[0,0],gap=84;
+   let room=[0,0],gap=84,own=null;
+   // A game with a picture of its own (play-pick.js) lays its stages out itself.
+   const pick4=()=>deep()?null:globalThis.PlayPick?.[kind];
    function measure(){
      const top=el.getBoundingClientRect().top,land=$('.phLand')?.getBoundingClientRect().bottom,way=$('.phWay')?.getBoundingClientRect().top,k=wide()?.8:1;gap=Math.max(84,Math.min(146,H*.155));
      room=[(land?land-top:H*.15)+(wide()?67:gap),(way?way-top:H*.8)-46*k];
      if(room[1]<room[0]+40)room=[H*.4,H*.7];
+     const p=pick4();own=p?p.lay({W,H,wide:wide(),page,top:(land?land-top:H*.15)+(wide()?6:10),bot:(way?way-top:H*.8)-(wide()?10:14)}):null;
      back=null
    }
    function spots(){
@@ -109,7 +112,8 @@ globalThis.PlayHall=(()=>{
    }
    function place(){
      const q=$('.phSpots');if(!q)return;measure();const at=spots();
-     q.innerHTML=at.map(([x,y],i)=>{const lv=low()+i+1,on=P.may(S,kind,lv);return '<button data-play="stage" data-lv="'+lv+'" style="left:'+x+'px;top:'+y+'px" aria-label="'+(deep()?lv-P.LAST+'층':lv+'단계')+'"'+(on?'':' disabled')+(i===9?' class="boss"':'')+'></button>'}).join('')
+     q.classList.toggle('own',!!own);
+     q.innerHTML=(own?own.map(p=>[p.x,p.y,p.w,p.h]):at).map(([x,y,bw,bh],i)=>{const lv=low()+i+1,on=P.may(S,kind,lv);return '<button data-play="stage" data-lv="'+lv+'" style="left:'+x+'px;top:'+y+'px'+(bw?';width:'+bw+'px;height:'+bh+'px':'')+'" aria-label="'+(deep()?lv-P.LAST+'층':lv+'단계')+'"'+(on?'':' disabled')+(i===9?' class="boss"':'')+'></button>'}).join('')
    }
    function stage(lv){
      pick=lv;panel='stage';const b=box(),mark=b.marks[kind][lv-1]||0,king=P.boss(lv),fresh=!P.did(S,kind,lv),st=Gear.plan(S,kind,lv),tw=st.twist&&Gear.TWIST[kind][st.twist],mine=grows(kind)?Gear.power(S,kind):0,top=kind==='hymn'?b.top[lv-1]:0;taste(kind,lv);
@@ -262,7 +266,24 @@ globalThis.PlayHall=(()=>{
      const tw=Gear.stage(kind,lv).twist;if(tw&&on&&!king){const X=x+r*.95,Y=y-r*.72;c.fillStyle='#fff';c.beginPath();c.arc(X,Y,15,0,TAU);c.fill();c.fillStyle='#d9ccff';c.beginPath();c.arc(X,Y,13,0,TAU);c.fill();const n=Gear.TWIST[kind][tw][1],a=pen.at(n);if(a){const s=21*a[8]/Math.max(a[3],a[4]);pen.toy(c,n,0,X,Y+10.5,s)}}
      if(on&&lv<=P.LAST){const n=b.stars[kind][lv-1]||0;if(done)for(let i=0;i<3;i++)pen.star(c,x+(i-1)*17,y+r*.86+(i===1?15:11),8,i<n?'#ffd84a':'#fff3',i<n?'#e08a12':'#6b5a8a55')}
    }
+   // What a picture needs to know of its ten stages, and of the one who walks.
+   function facts(c){
+     const b=box(),first=low(),at=own,q=Array.from({length:P.LAND},(_,i)=>{const lv=first+i+1,done=P.did(S,kind,lv),on=done||P.may(S,kind,lv),tw=on&&!P.boss(lv)&&Gear.stage(kind,lv).twist;return {label:lv,done,on,now:!done&&on,stars:b.stars[kind][lv-1]||0,twist:tw?Gear.TWIST[kind][tw][1]:''}});
+     return {pen,W,H,at,page,wide:wide(),look:LOOK[kind][page],chief:chiefOf(),info:i=>q[i]}
+   }
+   let mine=null;
+   function drawOwn(c,art){
+     const key='own'+kind+page+W+'x'+H;
+     if(!back||backKey!==key||back.half&&t-(back.at||0)>.4){
+       mine=facts();const q=Math.min(2,devicePixelRatio||1),cv=document.createElement('canvas');cv.width=W*q;cv.height=H*q;const g=cv.getContext('2d');g.scale(q,q);Object.assign(mine,{t:0,walk,aim,cheer:0,open:!shut()});
+       cv.half=!art.paint(g,mine);back=cv;back.at=t;backKey=key
+     }
+     c.drawImage(back,0,0,W,H);Object.assign(mine,{t,walk:walk-low(),aim:aim-low(),cheer,open:!shut()});art.live(c,mine);
+     if(shut()){c.fillStyle='rgba(50,40,90,.40)';c.fillRect(0,0,W,H)}
+     if(kind!=='fair')weather(c,LOOK[kind][page].fall)
+   }
    function drawMap(c){
+     const art=pick4();if(art&&own){drawOwn(c,art);return}
      const look=deep()?STARS:LOOK[kind][page],first=low(),key=kind+page+first+W+'x'+H;
      if(!back||backKey!==key||back.half&&t-(back.at||0)>.4){back=paint(look);back.at=t;backKey=key}
      c.drawImage(back,0,0,W,H);
