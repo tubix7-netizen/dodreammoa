@@ -433,7 +433,7 @@ body.svon nav{display:none}
   #sv .inv-window .inv-fast:hover{background:#31564e}
   #sv .inv-window button:not(:disabled):hover{filter:brightness(1.13)}
 }
-@media(max-height:500px),(max-width:700px){
+@container (max-height:500px) or (max-width:700px){
   #sv .inv-window{width:calc(100% - 14px - var(--sl) - var(--sr));height:calc(100% - 14px - var(--st) - var(--sb))}
   #sv .inv-window .wh{height:38px}
   #sv .inv-window .wh b{font-size:14px}
@@ -757,7 +757,7 @@ body.svon nav{display:none}
   #sv .inv-window .fort-link{margin-left:3px;padding:3px 6px}
   #sv .inv-window .wh small{font-size:11px}
 }
-@media(max-height:410px){
+@container (max-height:410px){
   #sv .inv-window .loot-closed{padding:8px 10px;gap:5px}
   #sv .inv-window .loot-closed p{margin-bottom:0}
 }
@@ -2528,7 +2528,7 @@ body.svon nav{display:none}
 #sv .underboard span{font-size:12px}
 #sv .underboard .board-pad{font-size:13px}
 #sv.rot .underboard{gap:6px;padding-block:10px}
-@media (max-height:360px){#sv .underboard{gap:6px;padding-block:10px}}
+@container (max-height:360px){#sv .underboard{gap:6px;padding-block:10px}}
 
 /* Cedar lock */
 #sv #svcatch{left:calc(50% + (var(--sl) - var(--sr))/2);top:calc(50% + (var(--st) - var(--sb))/2);transform:translate(-50%,-50%);width:min(746px,calc(96% - var(--sl) - var(--sr)),150cqh)}
@@ -2693,7 +2693,7 @@ body.svon nav{display:none}
 #sv .sail-needs{display:flex;flex-wrap:wrap;gap:5px;font:13px/1.55 system-ui}
 #sv .sail-needs span{padding:4px 7px;border:1px solid #c4946950;color:#f0bd8f;background:#50281542}
 #sv .sail-needs .packed{color:#addaad;background:#34573d38;border-color:#7cb68661}
-@media(max-height:480px),(max-width:510px){
+@container (max-height:480px) or (max-width:510px){
  #sv .sv-finales,#sv .codex-sail{font-size:12px;padding:0 9px 9px}
  #sv .sv-finales h4{font-size:15px}
  #sv .sv-finales section{padding:8px 0}
@@ -2822,14 +2822,14 @@ body.svon nav{display:none}
 #sv .night-page button{border:1px solid #99876b;color:#f0dcb7;background:#ab915d15;padding:7px 13px;min-height:36px;margin:3px 7px 3px 0;font:600 13px system-ui}
 #sv .night-page button:hover{background:#7a684a55}
 #sv .final-body p.night-echo{font-size:.89em;margin:9px auto;color:#cfc3ab}
-@media(max-height:480px),(max-width:510px){
+@container (max-height:480px) or (max-width:510px){
  #sv .night-page{font-size:12px;padding:3px 10px 9px}
  #sv .night-page .night-quote{font-size:14px}
  #sv .night-stock{font-size:11px}
  #sv .night-page section{margin-top:8px;padding-top:7px}
 }
 
-@media(max-height:410px){
+@container (max-height:410px){
  #sv .night-page p{margin:4px 0 6px}
  #sv .night-page button{padding:5px 9px;min-height:32px}
  #sv .night-page h4{margin:0 0 3px}
@@ -2852,7 +2852,7 @@ body.svon nav{display:none}
 #sv .vcard.svscroll{max-height:92%;overflow:auto;box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y}
 #sv .vcard .verse-gift{padding:9px 0;border-top:1px solid #7a3e1033;font-size:13px;font-weight:700;color:#2e533c}
 #sv .vcard .bt{min-height:36px}
-@media(max-height:500px),(max-width:700px){
+@container (max-height:500px) or (max-width:700px){
   #sv .pray-book .vn{padding:10px 12px}
   #sv .pray-book .info .sr{margin:0;min-height:20px}
   #sv .pray-book .inv-pray{gap:4px}
@@ -3195,7 +3195,7 @@ body.svon nav{display:none}
 #sv .dawn-pick kbd{position:absolute;right:7px;top:6px;font:600 11px/1 inherit;color:#c79e72}
 #sv.touch .dawn-pick kbd{display:none}
 #sv .dawn-card.blood{background:linear-gradient(#f0a071,#ffdcb6 34%,#fbeeda 70%)}
-@media(max-height:430px){
+@container (max-height:430px){
   #sv .dawn-card{width:min(100%,720px);padding:calc(30px + 6cqh) 14px 11px}
   #sv .dawn-sky{height:calc(26px + 7cqh)}#sv .dawn-sky b{width:42px;height:42px;margin-left:-21px}
   #sv .dawn-card>p{margin:2px 0 7px}#sv .dawn-sum{margin-bottom:7px}#sv .dawn-sum>div{min-height:40px;padding:3px}#sv .dawn-sum b{font-size:18px}
@@ -3268,7 +3268,7 @@ body.svon nav{display:none}
 #sv .tale-book .lamps u{display:flex;align-items:center;gap:8px;text-decoration:none;font:500 13px/1.4 var(--serif);color:#f3dfb4}
 #sv .tale-book .lamps u::before{content:"";width:7px;height:7px;border-radius:50%;background:#4b5668}#sv .tale-book .lamps u.on::before{background:#ffd98c;box-shadow:0 0 5px 2px #ffbf5e,0 0 14px 5px #ff9d3a70}
 #sv #svsleep .tale-dream{max-width:min(86%,560px);margin:1.6em auto;color:#d9cfe8;font:500 clamp(16px,2.2cqw,22px)/1.8 "Noto Serif KR","Batang",serif;word-break:keep-all;text-align:center;text-wrap:balance;animation:sv-ink 3.2s 1.2s ease both}
-@media(max-height:460px){
+@container (max-height:460px){
   #sv #svpan .tale-win{gap:7px}#sv .tale-page{min-height:0;padding:20px 40px 18px;line-height:1.7;font-size:clamp(17px,2.45cqw,21px)}
   #sv .sherd .tale-page,#sv .burnt .tale-page{padding:30px 56px 30px}#sv .tablet .tale-page{border-width:9px}#sv .tale-page small{margin-bottom:5px}
   #sv #svTale{bottom:calc(var(--sb) + 25%);font-size:15px}
@@ -3291,7 +3291,7 @@ body.svon nav{display:none}
 #sv .host-card.warm{border-color:#b98a5a!important;background:linear-gradient(118deg,#332a20,#1d1a16)!important}
 #sv .camp-host .host-hearts{margin:2px 0 8px}
 #sv .camp-host .host-hearts i{width:21px;height:21px}
-@media(max-height:430px){#sv #svpan .host-choices{gap:5px}#sv #svpan .host-choices button{padding:6px 11px;min-height:35px}}
+@container (max-height:430px){#sv #svpan .host-choices{gap:5px}#sv #svpan .host-choices button{padding:6px 11px;min-height:35px}}
 
 /* 숨 참기: 누르고 있는 동안 남은 숨이 줄어들어요 */
 #sv #svhush #svbreathHold{position:relative;overflow:hidden;min-width:104px;font-weight:800;color:#0f2620;background:linear-gradient(90deg,#a9ead2 var(--air,100%),#7db3a2 var(--air,100%));border-color:#c9f6e6;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -3300,7 +3300,7 @@ body.svon nav{display:none}
 #sv #svhush #svbreathHold.choke{color:#ffe3d6;background:#7c3b2f;border-color:#ffab91}
 #sv #svhush[data-cue=danger] #svbreathHold:not(.on):not(.choke){animation:breathCall .5s ease-in-out infinite alternate}
 @keyframes breathCall{to{box-shadow:0 0 0 4px #ffb39a66,0 0 20px #ff9d8599}}
-@media(max-width:700px),(max-height:430px){#sv #svhush #svbreathHold{min-width:88px;padding:0 10px}}
+@container (max-width:700px) or (max-height:430px){#sv #svhush #svbreathHold{min-width:88px;padding:0 10px}}
 @media(prefers-reduced-motion:reduce){#sv #svhush #svbreathHold{animation:none!important}}
 /* 마음과 흔적 */
 #sv .heart-note{margin:0 0 8px;font-size:12px;line-height:1.5;color:#dba79c;word-break:keep-all}
@@ -3320,7 +3320,7 @@ body.svon nav{display:none}
 #sv .marks .clue{position:relative;display:block;box-sizing:border-box;width:100%;margin:0 0 5px;padding:8px 12px;border-left:2px solid #ffd98c}
 #sv .marks .clue b{margin-right:.7em;color:#ffe3a1;font-weight:600}
 /* 결말의 보물 */
-#sv .treasure{position:relative;display:grid;justify-items:center;gap:6px;width:min(430px,92%);max-height:94%;margin:auto;padding:18px 20px 20px;overflow:hidden;background:#0d0b08e6;box-shadow:0 0 0 200vmax #0d0b08e6;color:#f7ebcd;text-align:center;word-break:keep-all;font:15px/1.6 var(--serif);animation:trIn .5s ease-out}
+#sv .treasure{position:relative;display:grid;justify-items:center;gap:6px;width:min(430px,92%);max-height:94%;margin:auto;padding:18px 20px 0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;background:#0d0b08e6;box-shadow:0 0 0 200vmax #0d0b08e6;color:#f7ebcd;text-align:center;word-break:keep-all;font:15px/1.6 var(--serif);animation:trIn .5s ease-out}
 #sv .treasure>*{position:relative}
 #sv .treasure .tr-rays{position:absolute;left:50%;top:112px;width:620px;height:620px;margin:-310px 0 0 -310px;background:repeating-conic-gradient(#ffdc8a30 0 9deg,#ffdc8a00 9deg 22.5deg);-webkit-mask:radial-gradient(#000 12%,#0000 66%);mask:radial-gradient(#000 12%,#0000 66%);animation:trTurn 26s linear infinite}
 #sv .treasure .tr-art{display:grid;place-items:center;height:190px;animation:trPop .8s cubic-bezier(.2,1.6,.4,1) .12s both}
@@ -3330,7 +3330,9 @@ body.svon nav{display:none}
 #sv .treasure h3{margin:0;font:600 25px/1.35 var(--serif);color:#fff3d2;text-shadow:0 0 18px #ffce7088}
 #sv .treasure p{margin:2px 0 4px;max-width:24em;color:#eadfc6}
 #sv .treasure .tr-gift{padding:6px 14px;border:solid #ffdc8a60;border-width:1px 0;font-weight:600;color:#ffe3a1}
-#sv .treasure .bt{margin-top:6px}
+/* The way out stays in sight however low the screen is. */
+#sv .treasure .bt{position:sticky;bottom:0;z-index:2;margin:6px 0 0}
+#sv .treasure:after{content:"";height:8px}
 #sv .key-slots{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:9px 0 6px;padding:0;list-style:none}
 #sv .key-slots li{display:grid;justify-items:center;align-content:center;gap:2px;width:78px;min-height:76px;padding:5px 3px;box-sizing:border-box;border-radius:8px;background:#0003;border:1px solid #e8d2a020;color:#a9a48f}
 #sv .key-slots li img{width:54px;height:42px;object-fit:contain}
@@ -3349,7 +3351,8 @@ body.svon nav{display:none}
 @keyframes trIn{from{opacity:0}}
 @keyframes trPop{from{opacity:0;transform:scale(.3) translateY(40px)}}
 @keyframes trTurn{to{transform:rotate(1turn)}}
-@media(max-height:430px){#sv .treasure{gap:3px;padding:8px 14px}#sv .treasure .tr-art{height:92px}#sv .treasure .tr-art img,#sv .treasure.whole .tr-art img{height:92px;width:130px}#sv .treasure.whole .tr-art{height:92px}#sv .treasure .tr-rays{top:54px}#sv .treasure h3{font-size:20px}#sv .key-slots li{min-height:58px}#sv .key-slots li img{height:30px}}
+@container (max-height:430px){#sv .treasure{gap:3px;padding:8px 14px}#sv .treasure .tr-art{height:92px}#sv .treasure .tr-art img,#sv .treasure.whole .tr-art img{height:92px;width:130px}#sv .treasure.whole .tr-art{height:92px}#sv .treasure .tr-rays{top:54px}#sv .treasure h3{font-size:20px}#sv .key-slots li{min-height:58px}#sv .key-slots li img{height:30px}}
+@container (max-height:345px){#sv .treasure .tr-art,#sv .treasure.whole .tr-art,#sv .treasure .tr-art img,#sv .treasure.whole .tr-art img{height:58px}#sv .treasure .tr-rays{top:36px}#sv .treasure p{line-height:1.4}#sv .treasure .key-slots{margin:3px 0 2px}#sv .treasure .key-slots li{min-height:50px;padding:3px}#sv .treasure .key-slots li img{height:24px}}
 @media(prefers-reduced-motion:reduce){#sv .treasure,#sv .treasure *{animation:none}}
 #sv .sv-finales details{border-bottom:1px solid #b8c7be32}
 #sv .sv-finales summary{display:flex;gap:11px;align-items:center;min-height:44px;padding:9px 2px;color:#f2d6a2;cursor:pointer;list-style:none}
