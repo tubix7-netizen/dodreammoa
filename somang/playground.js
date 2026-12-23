@@ -141,13 +141,38 @@ globalThis.HavenPlay=(()=>{
    const im=pictures.get(src);return im.complete&&im.naturalWidth?im:null
  }
  const FONT='"Somang Icons",Jua,ui-rounded,sans-serif';
+ // Whatever is drawn again and again is drawn once, kept as a little picture
+ // and only laid down after that. (0,0) is the middle of the picture.
+ const stamps=new Map(),asked=new Map();
+ function stamp(key,w,h,paint,k=2){
+   let q=stamps.get(key);if(q)return q;
+   q=document.createElement('canvas');q.width=Math.max(1,Math.ceil(w*k));q.height=Math.max(1,Math.ceil(h*k));q.w=q.width/k;q.h=q.height/k;
+   const g=q.getContext('2d');g.scale(k,k);g.translate(q.w/2,q.h/2);paint(g);
+   if(stamps.size>420)stamps.delete(stamps.keys().next().value);stamps.set(key,q);return q
+ }
+ const lay=(c,q,x,y,k=1,ky=k)=>c.drawImage(q,x-q.w*k/2,y-q.h*ky/2,q.w*k,q.h*ky);
+ globalThis.document?.fonts?.addEventListener?.('loadingdone',()=>{stamps.clear();asked.clear()});
+ // Words with an outline are dear: one that stays is kept as a picture, in a
+ // few sizes. A number that runs on is written by hand.
+ const SIZE=1.22;
  function text(c,s,x,y,size,fill='#fff',edge='#5b2c0c',w=.2,align='center'){
+   s=String(s);if(edge&&align==='center'&&size>5&&size<90){
+     const n=Math.ceil(Math.log(size)/Math.log(SIZE)),key=s+'|'+fill+edge+w+'|'+n;let q=stamps.get(key);
+     if(!q){const seen=(asked.get(key)||0)+1;if(asked.size>900)asked.clear();asked.set(key,seen);if(seen>3){const z=SIZE**n;c.font='700 '+z+'px '+FONT;q=stamp(key,c.measureText(s).width+z*(w+.3),z*(1.5+w),g=>write(g,s,0,0,z,fill,edge,w,align))}}
+     if(q){lay(c,q,x,y,size/SIZE**n);return}
+   }
+   write(c,s,x,y,size,fill,edge,w,align)
+ }
+ function write(c,s,x,y,size,fill,edge,w,align){
    c.font='700 '+size+'px '+FONT;c.textAlign=align;c.textBaseline='middle';c.lineJoin='round';
    if(edge){c.lineWidth=size*w;c.strokeStyle=edge;c.strokeText(s,x,y)}
    c.fillStyle=fill;c.fillText(s,x,y)
  }
  function round(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
- const shade=(c,x,y,rx,ry=rx*.36,a=.2)=>{c.fillStyle='rgba(30,30,70,'+a+')';c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill()};
+ // Round spots, in a small and a large picture so that specks stay round too.
+ const dot=(color,R)=>stamp('dot'+R+color,R*2+2,R*2+2,g=>{g.fillStyle=color;g.beginPath();g.arc(0,0,R,0,TAU);g.fill()});
+ const spot=(c,x,y,r,color,ry=r)=>{const R=r<5?3:r<12?8:18;lay(c,dot(color,R),x,y,r/R,ry/R)};
+ const shade=(c,x,y,rx,ry=rx*.36,a=.2)=>{const w=c.globalAlpha;c.globalAlpha=w*a;spot(c,x,y,rx,'rgb(30,30,70)',ry);c.globalAlpha=w};
  function glow(c,x,y,r,color,a=1){
    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.replace(/[\d.]+\)$/,'0)'));
    c.globalAlpha=a;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.globalAlpha=1
@@ -192,18 +217,20 @@ globalThis.HavenPlay=(()=>{
      ring(x,y,r,color='#fff',life=.55){this.add({x,y,kind:'ring',r,color,life})},
      tick(dt){for(const p of list){p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.turn+=p.spin*dt}list=list.filter(p=>p.age<p.life)},
      draw(c){
+       let glows=0;
        for(const p of list){
+         if(p.kind==='light'){glows++;continue}
          const k=p.age/p.life,a=k<.7?1:1-(k-.7)/.3;c.globalAlpha=a;
-         if(p.kind==='word'){const pop=k<.16?.5+k/.16*.7:k<.26?1.2-(k-.16)*2:1;text(c,p.s,p.x,p.y,p.r*pop,p.color,p.edge,.26)}
-         else if(p.kind==='star')star(c,p.x,p.y,p.r*(1-k*.5),p.color,null,p.turn);
-         else if(p.kind==='heart')heart(c,p.x,p.y,p.r*(1-k*.3),p.color);
+         if(p.kind==='word'){text(c,p.s,p.x,p.y,p.r*Math.max(.3,pop(Math.min(1,k*2.2))),p.color,p.edge,.26)}
+         else if(p.kind==='star'){const z=p.r*(1-k*.5)/20;c.translate(p.x,p.y);c.rotate(p.turn);lay(c,stamp('star'+p.color,42,42,g=>star(g,0,0,20,p.color,null)),0,0,z);c.rotate(-p.turn);c.translate(-p.x,-p.y)}
+         else if(p.kind==='heart')lay(c,stamp('heart'+p.color,52,44,g=>heart(g,0,0,18,p.color)),p.x,p.y,p.r*(1-k*.3)/18);
          else if(p.kind==='ring'){c.strokeStyle=p.color;c.lineWidth=p.r*.16*(1-k);c.beginPath();c.arc(p.x,p.y,p.r*(.25+k*1.1),0,TAU);c.stroke()}
          else if(p.kind==='paper'){c.save();c.translate(p.x,p.y);c.rotate(p.turn);c.scale(1,Math.cos(p.turn*2.3));c.fillStyle=p.color;c.fillRect(-p.r*.7,-p.r*.45,p.r*1.4,p.r*.9);c.restore()}
          else if(p.kind==='pic')pic(c,p.s,p.x,p.y,p.r*2);
          else if(p.kind==='toy')toy(c,p.s,p.f||0,p.x,p.y,p.r*2,{rot:p.turn,sx:1-k*.3,sy:1-k*.3});
-         else if(p.kind==='light')lit(c,()=>light(c,p.x,p.y,p.r*(1-k*.6),p.color,1));
-         else{c.fillStyle=p.color;c.beginPath();c.arc(p.x,p.y,p.r*(1-k*.6),0,TAU);c.fill()}
+         else spot(c,p.x,p.y,p.r*(1-k*.6),p.color)
        }
+       if(glows)lit(c,()=>{for(const p of list)if(p.kind==='light'){const k=p.age/p.life;c.globalAlpha=k<.7?1:1-(k-.7)/.3;light(c,p.x,p.y,p.r*(1-k*.6),p.color,1)}});
        c.globalAlpha=1
      }
    }
@@ -226,15 +253,19 @@ globalThis.HavenPlay=(()=>{
    const a=ART.at[name];if(!a)return false;
    const im=wash?washed(name,wash):sheetOf(a[0]);if(!im)return false;
    const k=size/a[8],n=a[5],p=a[9]||a[3]+2,i=((Math.floor(f)%n)+n)%n;
-   c.save();if(alpha<1)c.globalAlpha*=Math.max(0,alpha);c.translate(x,y);if(rot)c.rotate(rot);c.scale(flip?-sx:sx,sy);
-   c.drawImage(im,wash?i*p:a[1]+i*p,wash?0:a[2],a[3],a[4],-a[6]*k,-(a[7]+up)*k,a[3]*k,a[4]*k);c.restore();return true
+   const was=c.globalAlpha,X=wash?i*p:a[1]+i*p,Y=wash?0:a[2];if(alpha<1)c.globalAlpha=was*Math.max(0,alpha);
+   if(!rot&&!flip){c.drawImage(im,X,Y,a[3],a[4],x-a[6]*k*sx,y-(a[7]+up)*k*sy,a[3]*k*sx,a[4]*k*sy);c.globalAlpha=was;return true}
+   c.save();c.translate(x,y);if(rot)c.rotate(rot);c.scale(flip?-sx:sx,sy);
+   c.drawImage(im,X,Y,a[3],a[4],-a[6]*k,-(a[7]+up)*k,a[3]*k,a[4]*k);c.restore();c.globalAlpha=was;return true
  }
  const frames=name=>ART.at[name]?.[5]||1;
  // Dream on the new sheets: the way he goes picks the row.
  function hero(c,x,y,size,{dx=0,dy=1,t=0,act='',...o}={}){
    if(act)return toy(c,'dream-'+act,t*frames('dream-'+act),x,y,size,{flip:dx<-.01,...o});
    const s=Math.atan2(dy,Math.abs(dx)),row=s>1.18?'s':s>.4?'se':s>-.4?'e':s>-1.18?'ne':'n';
-   return toy(c,'dream-'+row,t*8,x,y,size,{flip:dx<-.01&&row!=='s'&&row!=='n',...o})
+   // Two soft bounces a round: low as a foot lands, tall as he springs off.
+   const b=Math.sin(t*TAU*2)*.045;
+   return toy(c,'dream-'+row,t*8,x,y,size,{flip:dx<-.01&&row!=='s'&&row!=='n',sx:1-b,sy:1+b,...o})
  }
  // Light: soft round glows that add up. Call inside lit(c,()=>{...}).
  const lights=new Map();
@@ -267,7 +298,10 @@ globalThis.HavenPlay=(()=>{
    for(let i=0;i<3;i++){const p=(t*1.25+i/3)%1,z=r*.30*(1-p),X=x+Math.sin(t*3+i*2.3)*r*.42,Y=y-h*(.72+p*.62);if(z>.6){c.beginPath();tongue(c,X,Y,z*.5,z*2.1,t*1.4,i*3);c.fillStyle=p<.45?'#ffc52e':'#ff7a22';c.fill()}}
    lit(c,()=>light(c,x,y-r*.8,r*.95,'255,220,120',.32*k,r*1.3))
  }
- const ease=(a,b,k)=>a+(b-a)*k,pop=k=>k>=1?1:1+Math.sin(k*Math.PI)*.32*(1-k)-(1-k)**3;
+ // pop: in like a jelly, a little too big, a little too small, then still.
+ // jelly: how flat something is squeezed so long after a blow (sx 1+j, sy 1-j).
+ const ease=(a,b,k)=>a+(b-a)*k,pop=k=>k<=0?0:k>=1?1:1-Math.exp(-5.2*k)*Math.cos(k*11.5)*(1-k*.6),
+   jelly=(age,amp=.2)=>age<0||age>.7?0:amp*Math.exp(-age*6.5)*Math.cos(age*24);
  // The same toys on the page: a cut-out that may run through its frames.
  function chip(name,em=3,{run=0,frame=0,cls=''}={}){
    const a=ART.at[name];if(!a)return '';
@@ -275,18 +309,20 @@ globalThis.HavenPlay=(()=>{
    return '<i class="toy '+cls+(run?' run':'')+'" style="width:'+q(a[3]*k)+';height:'+q(a[4]*k)+';background-image:url(art/'+a[0]+'.webp'+(a[0].startsWith('pl-')?VER:'')+');background-size:'+q(W*k)+' '+q(H*k)+';background-position:'+q(-a[1]*k-frame*p)+' '+q(-a[2]*k)+(run?';--to:'+q(-a[1]*k-a[5]*p)+';animation-duration:'+run+'s;animation-timing-function:steps('+a[5]+')':'')+'"></i>'
  }
  const need=list=>list.filter(n=>!sheetOf(n));
- const pen=Object.freeze({TAU,FONT,text,round,shade,glow,star,heart,dream,pic,picture,toy,hero,frames,at:n=>ART.at[n],light,lit,fire,ease,pop,chip});
+ const pen=Object.freeze({TAU,FONT,text,round,shade,glow,star,heart,dream,pic,picture,toy,hero,frames,at:n=>ART.at[n],light,lit,fire,ease,pop,jelly,stamp,lay,spot,chip});
 
  // ---------------------------------------------------------------- stage
  function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
    const $=id=>document.getElementById(id);
-   const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),c=view.getContext('2d');
+   const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),c=view.getContext('2d',{alpha:false});
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn};
-   let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=2,pace=[0,0,0],waiting=null,choice=null,slow=0;
+   let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>k!=='fair'||shops().length);
+   // About a million dots are plenty for a hand-held screen, and far lighter.
+   const best=()=>Math.max(1.5,Math.min(2,Math.sqrt(1.05e6/(w*h))));
    function fit(){
-     const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(fine,devicePixelRatio||1);
-     view.width=Math.round(w*dpr);view.height=Math.round(h*dpr)
+     const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);fine||=best();dpr=Math.min(fine,devicePixelRatio||1);
+     const W=Math.round(w*dpr),H=Math.round(h*dpr);if(view.width!==W||view.height!==H){view.width=W;view.height=H;layers.clear()}
    }
    const warm=list=>need(list);
    const hall=PlayHall.create({S,P:globalThis.HavenPlay,el:hallBox,ui,img,sound:(n,k)=>sound(n,k),start,leave,save,celebrate,games,open,calm,warm,
@@ -297,6 +333,13 @@ globalThis.HavenPlay=(()=>{
      // A held breath on a big moment: the clock almost stops.
      hold:s=>{if(!calm())hold=Math.max(hold,s)},
      slow:s=>{if(!calm())slow=Math.max(slow,s)},
+     // A backdrop that stands still is painted once, dot for dot, until it changes.
+     layer(name,key,paint){
+       let q=layers.get(name);if(!q){q={key:null,cv:document.createElement('canvas')};layers.set(name,q)}
+       if(q.key!==key){q.key=key;const v=q.cv;v.width=view.width;v.height=view.height;const g=v.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);if(paint(g)===false)q.key=null}
+       return q.cv
+     },
+     get dpr(){return dpr},
      get stick(){return stick},sparks,get busy(){return !!choice},
      // Three gifts, one hand: the game waits while the player chooses.
      pick(list,done,title='하나 골라요'){
@@ -316,11 +359,13 @@ globalThis.HavenPlay=(()=>{
      const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7ccbff');g.addColorStop(1,'#fff1cf');c.fillStyle=g;c.fillRect(0,0,w,h);
      const W=Math.min(280,w*.7),x=w/2-W/2,y=h*.56;round(c,x,y,W,18,9);c.fillStyle='#fff';c.fill();round(c,x+3,y+3,Math.max(12,(W-6)*waiting.k),12,6);c.fillStyle='#ff9a3e';c.fill();
      hero(c,x+W*waiting.k,y-3,104,{dx:1,dy:.2,t:waiting.t*1.6});
-     if(!left.length&&more&&waiting.t>.25||waiting.t>14)waiting=null
+     // Each sheet is unpacked and handed to the screen here, not in the middle of the game.
+     const im=waiting.list.map(sheetOf).find(q=>q&&!primed.has(q));if(im){primed.add(im);c.globalAlpha=.01;c.drawImage(im,0,0,2,2);c.globalAlpha=1}
+     if(!im&&!left.length&&more&&waiting.t>.25||waiting.t>14)waiting=null
    }
    function frame(t){
      raf=requestAnimationFrame(frame);
-     let dt=Math.min(.05,(t-last)/1000||0);last=t;
+     const gone=(t-last)/1000||0;let dt=Math.min(.05,gone);last=t;
      if(document.hidden||$('sheet').open){game?.pause?.();return}
      c.setTransform(dpr,0,0,dpr,0,0);
      if(!game){if(hall.mode){hall.tick(dt,w,h);hall.draw(c)}return}
@@ -328,12 +373,12 @@ globalThis.HavenPlay=(()=>{
      const real=dt;
      if(hold>0){hold-=dt*1.35;dt*=.16}else if(slow>0){slow-=dt;dt*=.4}
      // A phone that cannot keep up gets a slightly coarser picture, never a slower game.
-     if(pace&&real<.05){
-       pace[0]+=real;if(++pace[1]>=60){
-         const now=pace[0]/pace[1],was=pace[2];pace=[0,0,now];
-         // It did not help: the phone holds its own pace (saving power), so be sharp again.
-         if(was&&fine<2&&now>was*.9){if(now>.024){fine=2;fit()}pace=null}
-         else if(now>.024&&dpr>1){fine=Math.max(1,dpr-.35);fit()}else pace[2]=0
+     if(pace&&gone<.25&&!choice){
+       pace[0]+=gone;if(++pace[1]>=20){
+         // Coarser step by step while it is slow. If even the coarsest did not
+         // help, the phone holds its own pace (saving power): be sharp again.
+         const now=pace[0]/pace[1],was=pace[2]||now;pace=[0,0,now>.022?was:0];
+         if(now>.022){if(dpr>1){fine=Math.max(1,dpr-.36);fit()}else{if(fine<best()&&now>was*.86){fine=best();fit()}pace=null}}
        }
      }
      if(!choice)game.tick(dt,stick,w,h);
@@ -343,7 +388,7 @@ globalThis.HavenPlay=(()=>{
      game.draw(c,w,h);c.restore();
      if(flash>0){c.fillStyle='rgba(255,250,225,'+Math.min(.8,flash)+')';c.fillRect(0,0,w,h)}
      if(finger&&game.stick)drawStick();
-     const s=game.hud?.()||'';if(s!==hudText){hudText=s;hud.querySelector('.plInfo').innerHTML=s}
+     const s=t-hudT>110||game.over?game.hud?.()||'':hudText;if(s!==hudText){hudT=t;hudText=s;hud.querySelector('.plInfo').innerHTML=s}
      if(game.over&&!ended){ended=1;finish(game.over)}
    }
    function drawStick(){
@@ -405,7 +450,7 @@ globalThis.HavenPlay=(()=>{
    function show(){
      closeSheet();$('toast').classList.remove('show');
      $('village').hidden=true;root.hidden=false;over.hidden=true;over.innerHTML='';pickBox.hidden=true;pickBox.innerHTML='';choice=null;waiting=null;
-     ended=0;hold=slow=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';
+     ended=0;hold=slow=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';hudT=0;layers.clear();if(pace)pace=[0,0,0];
      fit();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
    }
    function toMap(from=0){const k=kind||'snow',deep=!!game&&level>LAST;game?.stop?.();game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&(deep||GAMES[k].free||land(next(S,k))===land(+from))?+from:0;hall.map(k,deep?LANDS:undefined,at)}
@@ -423,7 +468,7 @@ globalThis.HavenPlay=(()=>{
      hud.querySelector('.plTwist')?.remove();
      root.classList.toggle('gold',golden);const news=[...golden?[['황금 판!','','선물이 두 배예요']]:[],...st.twist?[HavenGear.TWIST[k][st.twist]]:[]];
      if(news.length){const q=document.createElement('div');q.className='plTwist'+(golden?' gold':'');q.innerHTML=news.map(([name,pic,line])=>'<p>'+(pic?chip(pic,3):img('coin'))+'<span><b>'+name+'</b><small>'+line+'</small></span></p>').join('');q.addEventListener('animationend',e=>e.target===q&&q.remove());hud.append(q)}
-     const list=M.sheets?.(st.base)||[];if(need(list).length||game.ready&&!game.ready())waiting={list,t:0,k:0}
+     const list=M.sheets?.(st.base)||[];if(need(list).length||list.some(n=>!primed.has(sheetOf(n)))||game.ready&&!game.ready())waiting={list,t:0,k:0}
    }
    function leave(){
      cancelAnimationFrame(raf);game?.stop?.();game=null;Sounds.track?.free();hall.hide();root.hidden=true;over.hidden=true;pickBox.hidden=true;choice=null;$('village').hidden=false;

@@ -404,7 +404,7 @@ globalThis.PlayHymn=(()=>{
      pen.shade(c,x,y,big*.3,big*.075,.24);
      if(im){
        const f=armT<.055?(arm?0:6):armT<.12?(arm?1:7):armT<.2?(arm?2:5):4,w=im.naturalWidth/4,h=im.naturalHeight/3,q=big*1.08,hopY=dance?hop*5:hop*2.5;
-       c.save();c.translate(x,y);c.scale(1+thump*.03,1-thump*.05);c.drawImage(im,f%4*w,Math.floor(f/4)*h,w,h,-q/2,-q*.965-hopY,q,q);c.restore()
+       c.save();c.translate(x,y);const j=pen.jelly(armT,.13);c.scale(1+j,1-j);c.drawImage(im,f%4*w,Math.floor(f/4)*h,w,h,-q/2,-q*.965-hopY,q,q);c.restore()
      }
    }
    function garland(c){
@@ -451,7 +451,7 @@ globalThis.PlayHymn=(()=>{
        const fade=n.st===2?.4:1;if(fade<1)c.globalAlpha=fade;sprite(c,parts[n.big?n.k.toUpperCase():n.k],x,y,x<W*.98?bob:1);if(fade<1)c.globalAlpha=1
      }
      for(const f of flying){const k=f.t,x=f.x+(G.hx-f.x)*k,y2=f.y+(G.hy-f.y)*k-Math.sin(k*Math.PI)*G.lane*1.1;c.globalAlpha=k>.8?(1-k)*5:1;sprite(c,parts[f.k],x,y2,1-k*.45);c.globalAlpha=1}
-     if(word){const k=word.t/.42,s=G.lane*.34*(k<.2?.7+k*2:1.1);c.globalAlpha=k>.6?(1-k)/.4:1;pen.text(c,word.s,Math.max(G.x0,s*1.1),y-l*.5-4-k*8,s,word.c,word.e,.28);c.globalAlpha=1}
+     if(word){const k=word.t/.42,s=G.lane*.37*(1+pen.jelly(word.t,-.45));c.globalAlpha=k>.6?(1-k)/.4:1;pen.text(c,word.s,Math.max(G.x0,s*1.1),y-l*.5-4-k*8,s,word.c,word.e,.28);c.globalAlpha=1}
    }
    function bell(c,x,y,r,sw){
      c.save();c.translate(x,y-r*.9);c.rotate(sw);c.translate(0,r*.9);
@@ -462,21 +462,21 @@ globalThis.PlayHymn=(()=>{
      c.fillStyle='#ff6f8f';c.fillRect(-r*.66,r*.18,r*1.32,r*.14);c.fillStyle='#e24a6e';c.beginPath();c.ellipse(0,-r*.95,r*.2,r*.13,0,0,TAU);c.fill();c.restore()
    }
    function drum(c){
-     const R=G.r,k=1-thump*.012,x=G.cx,y=G.cy,top=G.ly+G.lane/2+8;
-     const g=c.createLinearGradient(0,top,0,H);g.addColorStop(0,'#ffe9bf');g.addColorStop(1,'#f3b878');c.fillStyle=g;c.fillRect(0,top-8,W,H-top+8);
+     const R=G.r,j=pen.jelly(armT,.032),x=G.cx,y=G.cy;
      // rings of sound spreading over the floor
      const b=Math.max(0,c0.beat(t))%1;c.strokeStyle='rgba(255,255,255,'+(.55*(1-b))+')';c.lineWidth=5;c.beginPath();c.ellipse(x,y,R*(1.02+b*.22),R*(.96+b*.2),0,0,TAU);c.stroke();
      if(flame>.05)pen.lit(c,()=>pen.light(c,x,y,R*1.55,'255,130,50',.5*flame));
-     c.save();c.translate(x,y);c.scale(k,k);const w=R*2+40;c.drawImage(parts.drum,-w/2,-w/2,w,w);
+     c.save();c.translate(x,y);c.scale(1+j,1-j);const w=R*2+40;if(armT<.7||flame>.05)c.drawImage(parts.drum,-w/2,-w/2,w,w);
      for(let i=0;i<4;i++){const a=1-drumT[i]/.17;if(a>0){c.globalAlpha=a;c.drawImage(parts.hit[i],-R-4,-R-4)}}c.globalAlpha=1;c.restore();
      // two small words tell which is which until the hands know it
      const hint=Math.max(.0,1-Math.max(0,tapCount-24)/20);
      if(hint>0||L===0&&lv<4){c.globalAlpha=lv<4?.92:hint*.9;pen.text(c,'둥',x,y+R*.46,R*.2,'#fff','#d23c28',.26);for(const s of [-1,1])pen.text(c,'딱',x+s*R*.855,y+(G.wide?-R*.32:R*.0),R*.155,'#fff','#1c64ac',.26);c.globalAlpha=1}
-     if(m.combo>=5){const s=(G.wide?.34:.36)*R*(pop<.1?1+(.1-pop)*2.6:1),hot=m.fever>0||m.combo>=100;pen.text(c,String(m.combo),x,y-R*(G.wide?.40:.06),s,hot?'#fff3b0':'#fff',hot?'#e0451a':'#b0541a',.2);pen.text(c,'콤보',x,y-R*(G.wide?.40:.06)+s*.72,R*.115,'#8a4a1c',null)}
+     if(m.combo>=5){const s=(G.wide?.34:.36)*R*(1+Math.abs(pen.jelly(pop,.3))),hot=m.fever>0||m.combo>=100;pen.text(c,String(m.combo),x,y-R*(G.wide?.40:.06),s,hot?'#fff3b0':'#fff',hot?'#e0451a':'#b0541a',.2);pen.text(c,'콤보',x,y-R*(G.wide?.40:.06)+s*.72,R*.115,'#8a4a1c',null)}
    }
    function draw(c,w,h){
      if(!G)place(w,h);
-     c.drawImage(parts.stage,0,0,W,G.ly);
+     // Stage, floor and the drum at rest stand still: painted once.
+     c.drawImage(host.layer('stage',parts,c=>{c.drawImage(parts.stage,0,0,W,G.ly);const top=G.ly+G.lane/2+8,g=c.createLinearGradient(0,top,0,H),q=G.r*2+40;g.addColorStop(0,'#ffe9bf');g.addColorStop(1,'#f3b878');c.fillStyle=g;c.fillRect(0,top-8,W,H-top+8);c.drawImage(parts.drum,G.cx-q/2,G.cy-q/2,q,q)}),0,0,W,H);
      if(L===4&&!calm){const q=Math.max(bolt,Math.sin(clock*.9)>.995?.5:0);if(q>0){c.fillStyle='rgba(190,210,255,'+(.4*q)+')';c.fillRect(0,0,W,G.ly);c.strokeStyle='rgba(255,255,230,'+q+')';c.lineWidth=4;c.beginPath();let x=W*(.2+.6*((m.good*.37)%1)),y=0;c.moveTo(x,y);while(y<G.floor-60){x+=(((y*7+m.good*13)%29)-14)*1.7;y+=26;c.lineTo(x,y)}c.stroke()}}
      if(!calm)fall(c);
      garland(c);people(c);
@@ -485,7 +485,7 @@ globalThis.PlayHymn=(()=>{
      // how much of the song is left, along the lower edge of the lane
      const k=Math.max(0,Math.min(1,t/c0.length));c.fillStyle='#ffffff55';c.fillRect(0,G.ly+G.lane/2+1,W,3);c.fillStyle='#ffe45e';c.fillRect(0,G.ly+G.lane/2+1,W*k,3);
      fx.draw(c);
-     if(note){const q=note.t/1.25,s=Math.min(W*.13,58)*(q<.12?.5+q*5:q<.2?1.1-(q-.12):1);c.globalAlpha=q>.75?(1-q)*4:1;pen.text(c,note.s,W/2,G.top+(G.floor-G.top)*.24,s,note.hot?'#fff3b0':'#fff',note.hot?'#e0451a':'#d0509a',.22);c.globalAlpha=1}
+     if(note){const q=note.t/1.25,s=Math.min(W*.13,58)*Math.max(.3,pen.pop(Math.min(1,q*2.4)));c.globalAlpha=q>.75?(1-q)*4:1;pen.text(c,note.s,W/2,G.top+(G.floor-G.top)*.24,s,note.hot?'#fff3b0':'#fff',note.hot?'#e0451a':'#d0509a',.22);c.globalAlpha=1}
      // the name of the hymn, while the sticks count in
      const show=c0.at+c0.m*c0.spb+1.1;
      if(t<show&&!rest){const a=Math.min(1,t*4,(show-t)*2.5);c.globalAlpha=Math.max(0,a);const s=Math.min(25,W/(c0.name.length+4)),y=G.top+(G.floor-G.top)*.15,ww=s*(c0.name.length*.92+2.2);pen.round(c,W/2-ww/2,y-s*.95,ww,s*1.9,s);c.fillStyle='#fffaf0';c.fill();c.strokeStyle='#ff9a5a';c.lineWidth=3;c.stroke();pen.text(c,c0.name,W/2,y+1,s,'#7a3b12',null);
