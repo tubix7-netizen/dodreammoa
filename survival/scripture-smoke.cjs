@@ -31,7 +31,7 @@ function tests(){
   function snapshot(){
     return {mask:G.ev.wordMask,known:scriptureKnown().slice(),totals:scriptureTotals().slice()}
   }
-  fresh(431);assert.equal(VS.length,24);
+  fresh(431);assert.equal(VS.length,30);
   // A scroll in a container is only a find. The durable effect begins when
   // it enters the player's inventory. Neither ownership nor reading is required later.
   const all=VS.map((_,i)=>i);
@@ -58,10 +58,10 @@ function tests(){
     }
     for(const it of P.inv.slice())if(it.id==='scroll')dropIt(it)
   }
-  assert.equal(cnt('scroll'),0);assert.equal(G.stats.read.length,24);
+  assert.equal(cnt('scroll'),0);assert.equal(G.stats.read.length,30);
   const collected=snapshot();resume();assert.deepEqual(snapshot(),collected);
   openPray();assert(html.includes(VS[0][0])&&html.includes(VS[23][0]));closePanel();
-  console.log('All 24 first acquisitions, duplicate gifts, drops, pickup, rereading and reload passed.');
+  console.log('All 30 first acquisitions, duplicate gifts, drops, pickup, rereading and reload passed.');
 
   fresh(435);
   const blank=give('scroll',1);assert(Number.isInteger(blank.b)&&VS[blank.b]);

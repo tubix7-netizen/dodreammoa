@@ -1840,7 +1840,7 @@ console.log('all combat checks passed');
       reset("d40");PANEL=null;STATE="play";resetControls();
       G.ev.survivor={view:view,risk:"normal"};
       P.eq.main=weapon?give(weapon):null;P.xp.faith=2000;P.fa=0;
-      const e=spawnE(type,P.x+x,P.y+.01,"chase");e.fa=Math.PI;e.hp=200;e.cd=5;
+      const e=spawnE(type,P.x+x,P.y+.01,"chase");e.fa=Math.PI;e.hp=200;e.cd=5;e.coverCd=9;
       computeVis();return e
     }
     const motion=stillView;

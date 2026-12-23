@@ -212,7 +212,7 @@ rel8:{n:"광주리 손잡이 매듭",ic:"🧺",c:"s",w:.05,d:"빵집 딸 루디�
 rel9:{n:"그물 한 자락",ic:"🕸️",c:"s",w:.05,d:"어부 바르나의 오래된 그물 조각이에요. 밤새 아무것도 못 잡은 날, 말씀대로 다시 던진 그물이래요. 매듭 사이에 쪽지가 끼어 있어요. '나루에서 다시 만나자.' (눅 5:5-6)"},
 shovel:{n:"삽",ic:"⛏️",c:"t",w:1.2,d:"땅을 빨리 팔 수 있어요. 감추인 보화를 캘 때 좋아요."},
 meal:{n:"마르지 않는 가루통",ic:"🫙",c:"s",w:.6,d:"엘리야 때 사르밧 과부의 가루통처럼 (왕상 17:16) 매일 아침 가루와 기름이 생겨요."},
-scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"처음 얻은 구절마다 능력이 자랍니다. 읽으면 믿음이 자라고 두려움이 가라앉아요."}
+scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"처음 얻은 구절마다 능력이 자랍니다. 읽으면 두려움이 가라앉고, 신약 말씀은 믿음을 키워요."}
 };
 var WOFF={lamp:1,torch:1,shield:1};
 /* ---------- 말씀 (개역한글) ---------- e: 특별 효과 */
@@ -240,20 +240,26 @@ var VS=[
 ["시편 34:7","여호와의 사자가 주를 경외하는 자를 둘러 진치고 저희를 건지시는도다","angel"],
 ["이사야 43:2","네가 물 가운데로 지날 때에 내가 함께 할 것이라 강을 건널 때에 물이 너를 침몰치 못할 것이며 네가 불 가운데로 행할 때에 타지도 아니할 것이요 불꽃이 너를 사르지도 못하리니"],
 ["신명기 31:6","너희는 마음을 강하게 하라 담대히 하라 그들을 두려워 말라 그들 앞에서 떨지 말라 이는 네 하나님 여호와 그가 너와 함께 행하실 것임이라 결단코 너를 떠나지 아니하시고 버리지 아니하시리라"],
-["빌립보서 4:6-7","아무 것도 염려하지 말고 다만 모든 일에 기도와 간구로 너희 구할 것을 감사함으로 하나님께 아뢰라 그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라","pray"]
+["빌립보서 4:6-7","아무 것도 염려하지 말고 다만 모든 일에 기도와 간구로 너희 구할 것을 감사함으로 하나님께 아뢰라 그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라","pray"],
+["마태복음 5:14","너희는 세상의 빛이라 산 위에 있는 동네가 숨기우지 못할 것이요","lamp"],
+["요한복음 14:27","평안을 너희에게 끼치노니 곧 나의 평안을 너희에게 주노라 내가 너희에게 주는 것은 세상이 주는 것 같지 아니하니라 너희는 마음에 근심도 말고 두려워하지도 말라","sleep"],
+["요한일서 4:18","사랑 안에 두려움이 없고 온전한 사랑이 두려움을 내어쫓나니 두려움에는 형벌이 있음이라 두려워하는 자는 사랑 안에서 온전히 이루지 못하였느니라"],
+["요한계시록 21:4","모든 눈물을 그 눈에서 씻기시매 다시 사망이 없고 애통하는 것이나 곡하는 것이나 아픈 것이 다시 있지 아니하리니 처음 것들이 다 지나갔음이러라","rest"],
+["로마서 8:28","우리가 알거니와 하나님을 사랑하는 자 곧 그 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라"],
+["디모데후서 1:7","하나님이 우리에게 주신 것은 두려워하는 마음이 아니요 오직 능력과 사랑과 근신하는 마음이니","str"]
 ];
 var VEF={lamp:"등불의 기름이 가득 찼어요",bread:"배고픔이 조금 채워졌어요",str:"잠시 동안 공격이 강해져요",eagle:"잠시 동안 지치지 않고 달릴 수 있어요",still:"쫓아오던 검은 무리가 길을 잃었어요",sleep:"오늘 밤은 두려워도 잠들 수 있어요",rest:"기력이 회복되었어요",life:"배고픔과 목마름이 채워졌어요",angel:"가까운 검은 무리가 물러났어요",pray:"한동안 기도의 힘이 두 배가 돼요"};
 
 /* ---------- 검은 무리 ---------- */
 var ET={
-shade:{n:"악귀",hp:84,spd:.85,nspd:1.2,dmg:8,bash:5,r:.3,sz:1,eye:"255,90,122"},
-runner:{n:"질주하는 악귀",hp:62,spd:1.25,nspd:2.6,dmg:6,bash:3,r:.27,sz:.9,eye:"255,176,0"},
-brute:{n:"거인 악귀",hp:310,spd:.6,nspd:.85,dmg:18,bash:16,r:.42,sz:1.45,eye:"255,59,59"},
-whisper:{n:"속삭이는 악령",hp:104,spd:.8,nspd:1.05,dmg:4,bash:2,r:.3,sz:1.05,eye:"178,140,255",fear:5},
-legion:{n:"로마 병사",hp:92,spd:.95,nspd:.88,dmg:13,bash:4,r:.29,sz:1,eye:"237,158,92"},
-rider:{n:"로마 기병",hp:120,spd:1.35,nspd:1.2,dmg:16,bash:0,r:.42,sz:1.3,eye:"237,158,92"},
+shade:{n:"악귀",hp:84,spd:.85,nspd:1.2,dmg:15,bash:5,r:.3,sz:1,eye:"255,90,122"},
+runner:{n:"질주하는 악귀",hp:62,spd:1.25,nspd:2.6,dmg:12,bash:3,r:.27,sz:.9,eye:"255,176,0"},
+brute:{n:"거인 악귀",hp:310,spd:.6,nspd:.85,dmg:36,bash:16,r:.42,sz:1.45,eye:"255,59,59"},
+whisper:{n:"속삭이는 악령",hp:104,spd:.8,nspd:1.05,dmg:9,bash:2,r:.3,sz:1.05,eye:"178,140,255",fear:5},
+legion:{n:"로마 병사",hp:92,spd:.95,nspd:.88,dmg:25,bash:4,r:.29,sz:1,eye:"237,158,92"},
+rider:{n:"로마 기병",hp:120,spd:1.35,nspd:1.2,dmg:32,bash:0,r:.42,sz:1.3,eye:"237,158,92"},
 informer:{n:"앞잡이",hp:46,spd:1.05,nspd:.95,dmg:0,bash:0,r:.28,sz:1,eye:"190,150,220"},
-host:{n:"화난 이웃",hp:70,spd:1.2,nspd:1.2,dmg:8,bash:0,r:.27,sz:1,eye:"255,190,120"}
+host:{n:"화난 이웃",hp:70,spd:1.2,nspd:1.2,dmg:11,bash:0,r:.27,sz:1,eye:"255,190,120"}
 };
 
 /* ---------- 가구 · 시설 ---------- */
@@ -479,7 +485,7 @@ function furnishRuins(seed,building,furnish){
   var rnd=mulberry(seed^0x3824be9c);
   function pick(a){return a[rnd()*a.length|0]}
   function leave(o,id,n){
-    var extras=id==="scroll"?{b:rnd()*VS.length|0}:IT[id].sp?{sp:T0+Math.round(IT[id].sp*(.28+.46*rnd()))}:{};
+    var extras=id==="scroll"?{b:wordRoll(rnd())}:IT[id].sp?{sp:T0+Math.round(IT[id].sp*(.28+.46*rnd()))}:{};
     addTo(o.inv,id,n,extras)
   }
   ruinLots(seed).forEach(function(p){
@@ -1251,13 +1257,13 @@ function genMap(seed,resume){
   for(y=0;y<MH;y++)for(x=0;x<MW;x++)if(x<3||y<3||x>=MW-3||y>=MH-3){k=I(x,y);if(landWide()&&x>=LANDW-12&&fl[k]===WATER){st[k]=0;continue}st[k]=THICK}
   /* 전리품 */
   OB.forEach(function(o){if(!o.inv)return;var T=LT[o.lt||o.t];if(!T)return;var bb=o.b!==undefined&&BL[o.b],rolls=o.t==="stash"?ri(3,4):o.lt==="safe"?ri(2,4):o.t==="press"?ri(1,2):o.t==="stall"?ri(1,2):o.t==="oven"?(rnd()<.35?1:0):(rnd()<.22?0:ri(1,o.t==="jar"?2:3));if(bb&&bb.lk&&o.t!=="holy")rolls++;
-    for(var j=0;j<rolls;j++){var tot=0;T.forEach(function(e){tot+=e[1]});var rr=rnd()*tot;for(var q=0;q<T.length;q++){rr-=T[q][1];if(rr<=0){var e=T[q],n=ri(e[2],e[3]);if(e[0]==="scroll")addTo(o.inv,"scroll",1,{b:ri(0,VS.length-1)});else if(IT[e[0]].sp)addTo(o.inv,e[0],n,{sp:T0+Math.round(IT[e[0]].sp*(.5+rnd()))});else addTo(o.inv,e[0],n);break}}}});
+    for(var j=0;j<rolls;j++){var tot=0;T.forEach(function(e){tot+=e[1]});var rr=rnd()*tot;for(var q=0;q<T.length;q++){rr-=T[q][1];if(rr<=0){var e=T[q],n=ri(e[2],e[3]);if(e[0]==="scroll")addTo(o.inv,"scroll",1,{b:wordRoll(rnd())});else if(IT[e[0]].sp)addTo(o.inv,e[0],n,{sp:T0+Math.round(IT[e[0]].sp*(.5+rnd()))});else addTo(o.inv,e[0],n);break}}}});
   function boxOf(b,t){if(!b)return null;for(var j=0;j<OB.length;j++){var o=OB[j];if(o.b===b.id&&o.t===t)return o}return null}
   function anyBox(b){if(!b)return null;for(var j=0;j<OB.length;j++){var o=OB[j];if(o.b===b.id&&o.inv&&o.t!=="holy")return o}return null}
   function put(b,t,id,n,ex){var o=boxOf(b,t)||anyBox(b);if(!o){var cand=OB.filter(function(q){return q.inv&&q.t!=="holy"&&q.t!=="stall"});o=pick(cand)}if(o)addTo(o.inv,id,n,ex)}
   var holyMap={synagogue:"sword",towerA:"helm",towerB:"shield",smithy:"breast",inn:"belt",shep:"shoes"};
-  for(var hk in holyMap){var hbb=special[hk],ho=boxOf(hbb,"holy");if(ho){ho.inv=[];addTo(ho.inv,holyMap[hk],1);addTo(ho.inv,"scroll",1,{b:ri(0,VS.length-1)});addTo(ho.inv,"balm",1)}else put(hbb,"chest",holyMap[hk],1)}
-  OB.forEach(function(o){if(o.t==="holy"&&!o.inv.length){addTo(o.inv,"scroll",1,{b:ri(0,VS.length-1)});addTo(o.inv,"balm",1)}});
+  for(var hk in holyMap){var hbb=special[hk],ho=boxOf(hbb,"holy");if(ho){ho.inv=[];addTo(ho.inv,holyMap[hk],1);addTo(ho.inv,"scroll",1,{b:wordRoll(rnd())});addTo(ho.inv,"balm",1)}else put(hbb,"chest",holyMap[hk],1)}
+  OB.forEach(function(o){if(o.t==="holy"&&!o.inv.length){addTo(o.inv,"scroll",1,{b:wordRoll(rnd())});addTo(o.inv,"balm",1)}});
   put(special.shep,"chest","sling",1);put(special.shep,"chest","staff",1);put(special.shep,"chest","stone",5);put(special.shep,"jar","cheese",1,{sp:T0+14400});
   put(special.towerA,"wchest","bow",1);put(special.towerA,"wchest","arrow",8);put(special.towerB,"wchest","sling",1);put(special.towerB,"wchest","stone",4);
   put(special.farmA,"chest","goad",1);put(special.farmB,"chest","axe",1);put(special.farmC,"chest","axe",1);put(special.smithy,"smith","ehud",1);put(special.smithy,"smith","axe",1);
@@ -1306,8 +1312,8 @@ function clockStr(){var m=Math.floor(G.T%DAYMIN),h=Math.floor(m/60),mm=m%60;retu
 function lvOf(x){var T=[0,20,60,140,260,450],l=0;for(var i=1;i<T.length;i++)if(x>=T[i])l=i;return l}
 function lvNext(x){var T=[0,20,60,140,260,450];for(var i=1;i<T.length;i++)if(x<T[i])return T[i];return 0}
 function skill(k){return lvOf(P.xp[k]||0)}
-var SKN={fight:["⚔️","전투","공격력이 세져요"],carp:["🔨","목공","바리케이드가 튼튼하고 빨라져요"],fora:["🌿","채집","열매·물고기를 더 많이 얻어요"],faith:["🕊️","믿음","두려움이 덜 생겨요 · 3단계: 성령의 검"]};
-function addXP(k,v){var b=skill(k);P.xp[k]=(P.xp[k]||0)+v;var a=skill(k);if(a>b){toast(SKN[k][0]+" "+SKN[k][1]+" "+a+"단계가 되었어요! ("+SKN[k][2]+")","good");sfx("lvl")}}
+var SKN={fight:["⚔️","전투","공격력이 세져요"],carp:["🔨","목공","바리케이드가 튼튼하고 빨라져요"],fora:["🌿","채집","열매·물고기를 더 많이 얻어요"],faith:["🕊️","믿음","두려움이 덜 생기고 트라우마가 나아요 · 3단계: 성령의 검"]};
+function addXP(k,v){if(k==="faith")return heartEase(v);growXP(k,v)}
 function newPlayer(x,y){return{x:x,y:y,fa:Math.PI*.5,hp:100,hun:80,thi:80,ene:92,awake:0,fear:12,sta:100,bleed:0,inv:[],eq:{main:null,off:null,head:null,body:null,belt:null,feet:null,back:null},
   xp:{fight:0,carp:0,fora:0,faith:0},run:false,sneak:false,lampOn:false,atkT:0,swing:0,swA:0,act:null,hurtT:0,bub:null,sleep:false,buf:{},walkPh:0,noiseT:0,harpT:-9999,prayN:0,prayT:-9999,mv:0,moods:{},hot:[null,null,null,null,null,null],shoveCd:0,shoveT:0,grabT:0}}
 /* 무게 */
@@ -1957,6 +1963,8 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   if(e.t==="host"){hostBrawl(e,dt,pd);return}
   if(e.party)partyTick(e);
   else if(e.hired&&e.s==="wander"&&pd>23&&!visE(e)){e.dead=1;e.fade=1;e.dt=0;return}
+  foeWits(e,dt,pd);
+  if(foeRally(e,dt,pd,spd))return;
   if(noticePlayer(e,pd,dt)){
       stealthForget(e);e.aw=1;e.s="chase";e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=1;hordeAlert(e);if(e.t==="whisper"){
         sfxAt("scream",e.x,e.y,.8);
@@ -2107,7 +2115,7 @@ function updEnemies(dt){if(PFT>0)PFT-=dt;var chasing=false;
 /* 플레이어가 맞음 */
 function hurtP(e,hold,clasp){
   if(G.over||P.guardT>0||hiding())return;
-  var d=ET[e.t],dm=d.dmg*(1+.04*Math.min(day()-1,20))*(nightK()>.5?1.12:1)*(hold?1.25:1);if(G.mode==="d7")dm*=.85;
+  var d=ET[e.t],dm=d.dmg*(1+.03*Math.min(day()-1,20))*(nightK()>.5?1.12:1)*(hold?1.25:1);if(G.mode==="d7")dm*=.85;
   var from=Math.atan2(e.y-P.y,e.x-P.x);
   var front=!hold&&P.eq.off&&P.eq.off.id==="shield"&&Math.abs(angD(P.fa,from))<=1.12;
   if(front){
@@ -2127,7 +2135,7 @@ function hurtP(e,hold,clasp){
   }
   goodsClear();if(PANEL==="bag")closePanel();dm*=(1-scriptureBonus("guard")/100)*(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);if(roman(e)&&clueOf("blunt")&&(townAt(P.x,P.y)||{}).id==="sea"){dm*=.55;clueUse("blunt")}if(e.t==="host")dm=Math.min(dm,Math.max(1,P.hp-13));P.hp-=dm;P.hurtT=.4;P.guardT=.36;
   contactImpact(Math.round(dm),from,(front?"방패 ":hold?"붙잡힘 ":roman(e)?"칼 ":"")+"−");
-  P.fear=Math.min(100,P.fear+(hold?8:6));SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
+  P.fear=Math.min(100,P.fear+(hold?12:9));heartHit(hold);SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
   try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
   mountStrike(dm);if(burden("me"))carryDrop(burden("me"));
   if(!lesson){if(e.t!=="host")medHurt(e,dm,hold);vigilHurt()}
@@ -2136,7 +2144,7 @@ function hurtP(e,hold,clasp){
 /* 플레이어 공격 */
 // A press during recovery can buffer one next swing. Holding the button uses the same chain.
 function attack(tx,ty,stomp,bufferedAngle){
-  if(hiding()||burdened())return;
+  if(hiding()||burdened()||P.tumbleT>.3)return;
   if(G.over||P.sleep||PANEL)return;
   // A tap, held attack, directed click or queued input all use the same rule.
   if(!armedForStrike())return shove(tx,ty);
@@ -2170,6 +2178,7 @@ function attack(tx,ty,stomp,bufferedAngle){
     var offset=angD(Math.atan2(target.y-P.y,target.x-P.x),aim);
     aim+=down?offset:clamp(offset,-.14,.14);
   }
+  if(!down)aim+=strikeWild();
   P.fa=aim;
   var fresh=P.chainT>0&&P.chainId===id&&!ranged,move=MOVES[id]||MOVES.fist;
   P.combo=down?3:ranged?0:fresh&&P.combo<3?P.combo+1:1;
@@ -2177,9 +2186,10 @@ function attack(tx,ty,stomp,bufferedAngle){
   var trained=(id==="staff"||id==="sling")&&profession("shepherd");
   P.chainId=id;P.chainT=0;P.queueStrike=null;
   var cd=down?.54:w.cd*(ranged?.84:heavy?1.04:move[3]);
-  P.atkT=Math.max(.26,cd)*(tired?1.32:1)*(trained&&!down?.93:1);
+  var drag=strikeDrag();
+  P.atkT=Math.max(.26,cd)*drag*(trained&&!down?.93:1);
   P.atkT*=medSwing();
-  fpBeat=null;P.swDur=P.swing=Math.min(P.atkT*.96,ranged&&!down?.42:.68);P.swA=0;
+  fpBeat=null;P.swDur=P.swing=Math.min(P.atkT*.96,(ranged&&!down?.42:.68)*Math.min(1.75,drag));P.swA=0;
   P.sta=Math.max(0,P.sta-(down?8:ranged?4.5:move[4]+(heavy?3:0))*(trained?.8:1));
   P.effortT=down?.34:heavy?.31:.19;
   P.sprinting=false;P.fastT=0;
@@ -2187,7 +2197,7 @@ function attack(tx,ty,stomp,bufferedAngle){
   P.riposteT=0;if(!ranged)FOCUS.hold=0;
   var wind=heavy?.39:move[6]==="thrust"?.21:move[6]==="smash"?.33:.28;
   P.contactFrame=wind;P.missCue=null;
-  P.strike={it:it,w:w,delay:Math.min(.27,P.swDur*wind),aim:aim,target:target,counter:counter,braced:braced,
+  P.strike={it:it,w:w,delay:Math.min(.27*Math.min(1.75,drag),P.swDur*wind),aim:aim,target:target,counter:counter,braced:braced,
     ambush:P.sneak&&target&&target.s!=="chase"&&Math.abs(angD(target.fa||0,Math.atan2(P.y-target.y,P.x-target.x)))>1.95,
     drive:clamp(((P.kvx||0)*Math.cos(aim)+(P.kvy||0)*Math.sin(aim))/4,-1,1),
     heavy:heavy,tired:tired,down:down,move:move};
@@ -2237,6 +2247,7 @@ function resolveStrike(s){
     }
     if(sweet){damage=Math.round(damage*1.13);kb*=1.4}
     var crush=(id==="hammer"||id==="axe"||s.counter||sweet)&&foe.t==="brute"&&foe.wind>0;
+    if(foeCover(foe,s,sneak,s.aim)){hit++;quiet=false;continue}
     hitE(foe,damage,kb,heavy||sneak||crush||s.counter,sneak?"sneak":s.down?"down":crush?"break":s.counter?"parry":heavy?"finish":id,s.aim,move[6],id);
     if(sweet&&!foe.dead&&foe.t!=="brute")foe.stun=Math.max(foe.stun,.62);
     if(!sneak)quiet=false;
@@ -2306,6 +2317,7 @@ function shove(tx,ty,press,queued){
     var down=groundedFoe(face,focused);
     if(down){attack(down.x,down.y,down);return}
   }
+  if(P.tumbleT>.3)return;
   if(P.shoveCd>0){
     if(press&&P.shoveCd<=.11&&!P.act&&!(P.hurtT>0)){
       hand.push={angle:face,focused:focused,it:P.eq.main,off:P.eq.off};
@@ -2494,7 +2506,7 @@ function updPlayer(dt,gm){
   WCT-=dt;if(WCT<=0){WCT=.4;WCACHE=invW()}
   footwork(dt,gn);
   if(P.nzBT>0)P.nzBT-=dt;
-  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*(1+scriptureBonus("breath")/100)*climateRest()*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+IT.belt.sr:1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
+  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*(1+scriptureBonus("breath")/100)*climateRest()*markBreath()*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+IT.belt.sr:1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
   /* 등불 */
   var o=P.eq.off;if(o&&P.lampOn&&IT[o.id].burn){o.c-=gm/IT[o.id].burn*100*(1-scriptureBonus("fuel")/100)*(o.id==="torch"&&skyId()==="sWind"&&skyOutside()?2:1);if(o.c<=0){o.c=0;P.lampOn=false;if(o.id==="torch"){rmInst(o);toast("횃불이 다 타 버렸어요","bad")}else toast("등불의 기름이 떨어졌어요 · 🧴 감람유로 채워요","bad");say("앗, 불이 꺼졌어…")}}
   /* 두려움 */
@@ -2502,9 +2514,10 @@ function updPlayer(dt,gm){
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var dd=hyp(e.x-P.x,e.y-P.y);if(dd<7&&visE(e))fg+=e.s==="chase"?1.7:.9;if(ET[e.t].fear&&dd<4.5)fg+=ET[e.t].fear}
   fg=Math.min(fg,9);if(nk>.6&&!inside&&!lightR()&&!nearFire(P.x,P.y))fg+=.45;
   fg*=(talent("faith",0)?.75:1)*(trait("brave")?.55:1)*(1-.09*skill("faith"))*(fullArmor()?.5:1);
-  if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt*(1-scriptureBonus("calm")/100));else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
+  if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt*(1-scriptureBonus("calm")/100)*markCalm());else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
+  heartTick(dt);
   /* 시간 걸리는 행동 */
-  if(P.act){var a=P.act;a.t+=dt;if(a.nz){a.nt=(a.nt||0)-dt;if(a.nt<=0){a.nt=1;noise(P.x,P.y,a.nz)}}if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
+  if(P.act){var a=P.act;a.t+=dt;heartSlip(a);if(a.nz){a.nt=(a.nt||0)-dt;if(a.nt<=0){a.nt=1;noise(P.x,P.y,a.nz)}}if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
 }
 // Awake minutes are a sleep balance, independent of food, buffs and midnight.
 // Every hour asleep repays three active hours. Naps and interrupted nights count.
@@ -2578,6 +2591,7 @@ function startAct(lb,d,fn,opt){if(P.act)return false;P.act={lb:lb,t:0,d:d,fn:fn}
   if(opt)for(var q in opt)P.act[q]=opt[q];
   if(talent("search",0)&&/살피는 중|뒤지는 중|챙기기|내려놓기|챙기는 중/.test(lb))P.act.d*=.75;
   if(talent("carp",1)&&P.act.nz&&(/벽|철거|수리|바리케이드|보관함|침상|쪽문/.test(lb)||P.act.snd==="nail"))P.act.nz*=.65;
+  heartHands(P.act);
   return true}
 function cancelAct(m){if(!P.act)return;if(doorPeeking())peekOff();P.act=null;if(m)toast(m)}
 /* 상호작용 찾기 */
@@ -3240,25 +3254,27 @@ function drinkIt(it,confirmed){
   if(dirty)provisionIll(360);else toast("수분 +28 · 남은 물 "+it.c+"/"+IT[it.id].cap)
 }
 function healIt(it){medUse(it)}
-function equipIt(it,slot){if(usesBag()&&isCarryBag(it))return retieBag(it);var d=IT[it.id];if(d.faith&&skill("faith")<d.faith){toast("믿음 "+d.faith+"단계부터 들 수 있어요 · 말씀을 읽고 기도하며 믿음을 키워요","bad");sfx("nope");return}
+function equipIt(it,slot){if(usesBag()&&isCarryBag(it))return retieBag(it);var d=IT[it.id];if(d.faith&&skill("faith")<d.faith){toast("믿음 "+d.faith+"단계부터 들 수 있어요 · 흔적과 신약 말씀으로 믿음을 키워요","bad");sfx("nope");return}
   slot=slot||(d.c==="w"?"main":d.slot);if(!slot)return;var cur=P.eq[slot];if(cur===it){P.eq[slot]=null;if(slot==="off")P.lampOn=false;sfx("tap");return}
   P.eq[slot]=it;if(slot==="off"){P.lampOn=!!(d.burn&&it.c>0&&nightK()>.3)}sfx("equip");if(fullArmor()&&!G.ev.armorMsg){G.ev.armorMsg=1;toast("✨ 하나님의 전신갑주를 모두 입었어요! 두려움이 절반으로 줄고 체력이 빨리 회복돼요 (엡 6:13)","good");say("주님의 전신갑주!")}}
-function readIt(it){if(!it||it.id!=="scroll"||!P.inv.includes(it)||P.act||P.sleep||G.over||lesson)return;var b=it.b;if(b===undefined)b=it.b=Math.floor(Math.random()*VS.length);closePanel();startAct("말씀 읽는 중",5,function(){readVerse(b)},{snd:"page",si:1.6})}
+function readIt(it){if(!it||it.id!=="scroll"||!P.inv.includes(it)||P.act||P.sleep||G.over||lesson)return;var b=it.b;if(b===undefined)b=it.b=wordRoll(Math.random());closePanel();startAct("말씀 읽는 중",5,function(){readVerse(b)},{snd:"page",si:1.6})}
 function readVerse(b){if(!VS[b]||G.over||lesson)return;rememberWord(b,false);var v=VS[b],first=G.stats.read.indexOf(b)<0,recent=(G.ev["rv"+b]||-9999)>G.T-DAYMIN;G.ev["rv"+b]=G.T;
-  if(first){G.stats.read.push(b);addXP("faith",15)}else addXP("faith",recent?1:4);
+  var fresh=wordNew(b);if(first)G.stats.read.push(b);
+  if(fresh)faithGain(first?15:recent?0:2);heart().g=Math.max(0,heart().g-(recent?6:26));
   P.fear=Math.max(0,P.fear-(recent?12:38));var ef=v[2],msg="";
   if(!recent&&ef){if(ef==="lamp"){P.inv.forEach(function(it){if(it.id==="lamp")it.c=100})}else if(ef==="bread")P.hun=Math.min(100,P.hun+20);else if(ef==="str")P.buf.str=G.T+180;else if(ef==="eagle"){P.buf.eagle=G.T+150;P.sta=100}
     else if(ef==="still"){EN.forEach(function(e){if(!e.dead&&e.s==="chase"){e.s="wander";e.lost=0}})}else if(ef==="sleep")P.buf.sleep=G.T+DAYMIN;else if(ef==="rest")P.ene=Math.min(100,P.ene+30);else if(ef==="life"){P.hun=Math.min(100,P.hun+20);P.thi=Math.min(100,P.thi+20)}
     else if(ef==="angel"){EN.forEach(function(e){if(!e.dead&&hyp(e.x-P.x,e.y-P.y)<7){e.scare=5;e.s="wander"}});FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1,c:"255,240,190",r:7})}else if(ef==="pray")P.buf.pray=G.T+DAYMIN;msg=VEF[ef]}
   sfx("holy");saveGame();showVerse(v,first,msg,recent)}
-/* The 24 scrolls have stable indices in saves and in the verse notebook.
+/* The scrolls have stable indices in saves and in the verse notebook.
    Finding a roll teaches a habit. Reading it still has its own daily effect.
    Only the set of indices is saved; totals are always derived from the set. */
 var WORD_GROWTH=[
   ["calm",7],["guard",4],["calm",6],["mend",12],["power",4],["breath",8],
   ["fuel",10],["fuel",12],["food",4],["vigor",6],["quiet",7],["run",7],
   ["food",6],["calm",7],["power",5],["run",8],["quiet",7],["sleep",12],
-  ["vigor",6],["water",6],["guard",4],["fire",20],["breath",9],["prayer",20]
+  ["vigor",6],["water",6],["guard",4],["fire",20],["breath",9],["prayer",20],
+  ["fuel",10],["calm",8],["calm",8],["mend",12],["guard",4],["power",5]
 ];
 var WORD_TRAITS={
   calm:"두려움 증가량 −",guard:"적에게 받는 피해 −",mend:"체력 자연 회복 +",power:"무기 공격력 +",
@@ -3299,7 +3315,7 @@ function rememberWord(b,silent){
 }
 function receiveWord(it,silent){
   if(!it||it.id!=="scroll"||lesson||!G||!G.ev)return;
-  if(it.b===undefined)it.b=mulberry((G.seed|0)^(G.ev.wordMask|0)^0x1fd96a)()*VS.length|0;
+  if(it.b===undefined)it.b=wordRoll(mulberry((G.seed|0)^(G.ev.wordMask|0)^0x1fd96a)());
   rememberWord(it.b,silent)
 }
 function restoreWords(){
@@ -3326,7 +3342,7 @@ function prayAct(){
     P.prayT=G.T;P.prayN=(P.prayN||0)+1;
     P.hp=Math.min(100,P.hp+r.hp);P.ene=Math.min(100,P.ene+r.ene);P.sta=Math.min(100,P.sta+r.sta);
     P.fear=Math.max(0,P.fear-r.peace);
-    townPrayer();addXP("faith",r.xp);sfx("holy");
+    townPrayer();heartEase(r.xp*5,true);sfx("holy");
     FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1,c:"255,236,170",r:2.5});
     var lines=[];
     function gain(name,n){if(n>=.05)lines.push(name+" +"+Math.round(n*10)/10)}
@@ -3444,7 +3460,7 @@ function showCard(title,body,foot){layer("verse",'<div class="vcard"><div class=
 function samarF(o){return function(){var ok=cnt("obandage")>0||(cnt("bandage")>0&&cnt("oil")>0);if(!ok)return toast("상처를 싸맬 붕대와 감람유(또는 기름 바른 붕대)가 필요해요","bad");
   startAct("상처를 싸매 주는 중",4,function(){if(cnt("obandage")>0)take("obandage",1);else{take("bandage",1);take("oil",1)}var i=OB.indexOf(o);if(i>=0){st[I(o.x,o.y)]=0;OB.splice(i,1);oid.fill(-1);OB.forEach(function(b,j){oid[I(b.x,b.y)]=j})}
     P.fear=Math.max(0,P.fear-30);addXP("faith",20);give("bread",2);give("hyssop",1);G.stats.help=(G.stats.help||0)+1;sfx("holy");revealStash("그가 건넨 쪽지");
-    showCard("선한 이웃","기름을 붓고 상처를 싸매 주었어요 (눅 10:34). 그는 고맙다며 떡 두 개와 우슬초, 그리고 숨겨 둔 것이 있는 곳을 알려 주었어요.","믿음이 자라고 두려움이 가라앉았어요")},{snd:"page",si:1.2})}}
+    showCard("선한 이웃","기름을 붓고 상처를 싸매 주었어요 (눅 10:34). 그는 고맙다며 떡 두 개와 우슬초, 그리고 숨겨 둔 것이 있는 곳을 알려 주었어요.","두려움이 가라앉았어요")},{snd:"page",si:1.2})}}
 function widowF(o){return function(){if(o.done)return toast("과부가 고개 숙여 인사해요");var food=["bread","matzo","manna","cake"].filter(function(id){return (leanDays()?have(id):cnt(id))>0})[0];
   if(!food){showCard("사르밧 과부","“떡 한 조각만 주실 수 있나요? 아들과 함께 먹을 것이 다 떨어졌어요.”","떡(보리떡·무교병·만나)을 가지고 다시 오세요");return}
   if(leanDays())useUp(food,1);else take(food,1);o.done=1;give("meal",1);addXP("faith",15);sfx("holy");showCard("사르밧 과부","떡을 나누어 주자 과부가 작은 통을 건넸어요. “이 통은 비지 않을 거예요.” (왕상 17:16)","마르지 않는 가루통을 얻었어요 · 매일 아침 가루와 기름이 생겨요")}}
@@ -5349,7 +5365,8 @@ function drawPlayer(){
     if(w.rngd&&!heavy)frame=49;
     else if(heavy)frame=40+Math.round(sweep*5);
     else frame=33+Math.round((reverse?1-sweep:sweep)*6);
-  }else if(P.stumbleT>.18||P.hurtT>.16||P.grabT>0)frame=57;
+  }else if(P.tumbleT>.42)frame=58;
+  else if(P.stumbleT>.18||P.hurtT>.16||P.grabT>0)frame=57;
   else if(P.act)frame=/기도/.test(P.act.lb)?56:50+actorCycle(TM*9,6);
   else if(guard&&P.mv<=.07)frame=w.rngd?49:59;
   else if(P.sideStep){
@@ -6446,10 +6463,10 @@ function useHot(n){
   HC={};hud();
 }
 /* ----- 건강 · 능력 ----- */
-var MOODD={"배고픔":"무언가 먹어야 해요","굶주림":"체력이 줄고 있어요! 당장 먹어요","목마름":"물을 마셔요 · 우물·강·물통","탈수":"체력이 줄고 있어요! 물을 마셔요","피곤함":"침상에서 잠을 자요","기진맥진":"느려지고 약해져요 · 꼭 자야 해요","두려움":"힘이 약해져요 · 기도하거나 말씀을 읽어요","공황":"힘이 크게 약해지고 잠도 못 자요","무거움":"짐이 무거워 느려요","다침":"체력이 낮아요 · 잘 먹고 쉬면 회복돼요","어둠":"등불을 켜거나 집 안으로 들어가요","붙잡힘":"밀치기(✋)나 공격으로 떨쳐 내요!","출혈":"피가 흘러 체력이 줄어요 · 붕대로 싸매요","독수리 날개":"지치지 않고 달릴 수 있어요","능력":"공격이 강해졌어요","전신갑주":"두려움이 절반 · 체력이 빨리 회복돼요","안개":"앞이 잘 안 보여요 · 무리도 당신을 잘 못 봐요","비":"빗소리가 발소리를 덮어 줘요"};
+var MOODD={"트라우마":"쉬어도 낫지 않아요. 믿음이 자라면 나아요","무너지는 마음":"이대로 두면 트라우마가 남아요 · 숨고, 기도하고, 말씀을 읽어요","배고픔":"무언가 먹어야 해요","굶주림":"체력이 줄고 있어요! 당장 먹어요","목마름":"물을 마셔요 · 우물·강·물통","탈수":"체력이 줄고 있어요! 물을 마셔요","피곤함":"공격이 느려져요 · 침상에서 잠을 자요","기진맥진":"걸음도 공격도 아주 느려져요 · 꼭 자야 해요","두려움":"힘이 약해져요 · 기도하거나 말씀을 읽어요","공황":"손이 떨리고, 뛰다가 넘어져요. 잠도 못 자요","무거움":"짐이 무거워 느려요","다침":"체력이 낮아요 · 잘 먹고 쉬면 회복돼요","어둠":"등불을 켜거나 집 안으로 들어가요","붙잡힘":"밀치기(✋)나 공격으로 떨쳐 내요!","출혈":"피가 흘러 체력이 줄어요 · 붕대로 싸매요","독수리 날개":"지치지 않고 달릴 수 있어요","능력":"공격이 강해졌어요","전신갑주":"두려움이 절반 · 체력이 빨리 회복돼요","안개":"앞이 잘 안 보여요 · 무리도 당신을 잘 못 봐요","비":"빗소리가 발소리를 덮어 줘요"};
 function openChar(){var L=[["체력",P.hp,"#c8463e"],["배부름",P.hun,"#d48b2c"],["물",P.thi,"#3f8fd0"],["기력",P.ene,"#8a7fd8"],["평안",100-P.fear,"#d8cf96"],["지구력",P.sta,"#8cb882"]];
   var a='<div class="info"><h4>몸 상태</h4>'+L.map(function(r){return '<div class="sr"><span>'+r[0]+'</span>'+bar(r[1],r[2])+'<b>'+Math.round(r[1])+'</b></div>'}).join("")+
-  restInfo()+medButton()+climateInfo()+provisionInfo()+'<div class="sr"><span>짐</span><b style="width:auto;text-align:left">'+invW()+' / '+capW()+'</b></div>'+
+  heartInfo()+restInfo()+medButton()+climateInfo()+provisionInfo()+'<div class="sr"><span>짐</span><b style="width:auto;text-align:left">'+invW()+' / '+capW()+'</b></div>'+
   '<h4>장비</h4><div class="slots">'+SLOTS.map(function(s){var it=P.eq[s[0]];return '<div class="slot'+(it?" on":"")+'" data-a="slot" data-k="'+s[0]+'"><span>'+(it?itemArt(it.id):s[0]==="body"?itemArt("linen"):"·")+'</span><small>'+s[1]+'</small></div>'}).join("")+'</div></div>';
   var growth=scriptureTotals().map(function(text){return '<li>'+escH(text)+'</li>'}).join("");
   var ac=armorCount(),b='<div class="info"><h4>하나님의 전신갑주 '+ac+' / 6</h4><div class="arm">'+["helm","breast","belt","shoes","shield","sword"].map(function(id){var has=P.inv.some(function(it){return it.id===id});return '<span class="'+(has?"on":"")+'">'+(has?itemArt(id):"?")+'</span>'}).join("")+'</div><div style="font-size:11px;color:var(--tx2)">회당 · 망대 · 대장간 · 여관 · 목자의 오두막의 빛나는 성물함에 있어요. 모두 갖추면 두려움이 절반!</div>'+
@@ -6540,7 +6557,7 @@ function openPray(){
     '<div class="inv-pray"><button class="bt p w" data-a="prayNow">기도하기 · 4.5초</button>'+
     (cnt('harp')?'<button class="bt w" data-a="harp">수금 연주</button>':'')+'</div>'+
     '<button class="bt pray-codex" data-a="codex">복음의 증언　'+codexCount(codexState())+' / 4</button>'+
-    '<h4>가진 두루마리 <small>첫 낭독 · 믿음 +15</small></h4></div>';
+    '<h4>가진 두루마리 <small>신약 첫 낭독 · 믿음 +15</small></h4></div>';
   var rows=scrolls.map(function(p){
     var b=p[0].b,v=VS[b];
     return '<button class="tr" data-a="rd" data-i="'+p[1]+'">'+invArtBox('scroll')+'<span class="nm">'+(v?v[0]:'펼치지 않은 말씀')+
@@ -6570,7 +6587,7 @@ function showVerse(v,first,msg,recent,viewOnly){
   openPray.back=viewOnly&&PANEL==="pray"?{left:invScroll("svPrayActions"),right:invScroll("svPrayNotes")}:null;
   var passive=b>=0&&scriptureKnown().includes(b)?'<div class="verse-gift">상시 능력 · '+escH(scriptureLabel(b))+'</div>':'';
   var result=viewOnly?'<div class="m">말씀 노트 · 다시 보기</div>':
-    (first?'<div class="g">처음 읽은 말씀 · 믿음 +15</div>':'')+
+    (first?'<div class="g">처음 읽은 말씀'+(wordNew(b)?' · 믿음 +15':'')+'</div>':'')+
     '<div class="m">'+(recent?"마음이 조금 편안해졌어요":"두려움이 가라앉았어요")+(msg?" · "+escH(msg):"")+'</div>';
   layer("verse",'<div class="vcard svscroll"><div class="r">'+v[0]+'</div><p>'+escH(v[1])+'</p>'+passive+result+
     (viewOnly?'<button class="bt" data-a="pray">노트로 돌아가기</button> ':'')+'<button class="bt" data-a="close">아멘</button></div>')
@@ -6850,7 +6867,7 @@ function openMap(){
   Object.keys(G.ev.grow||{}).forEach(function(i){var p=G.ev.grow[i],x=i%MW+.5,y=(i/MW|0)+.5;diamond(X(x,y),Y(x,y),4,p.dead?"#c98c6e":p.ripe?"#f4ce63":"#b8dd83")});
   districtMap().concat(settlersMap()).forEach(function(p){note(p.x,p.y,p.label,"#c2dfa7",0,10)});
   taleErrands().forEach(function(p){diamond(X(p.x,p.y),Y(p.x,p.y),5,"#ffe39a");note(p.x,p.y,p.label,"#ffe39a",0,13)});
-  cluePins().forEach(function(p){diamond(X(p.x,p.y),Y(p.x,p.y),7,"#3b2c12");diamond(X(p.x,p.y),Y(p.x,p.y),5,p.id==="tip"?"#cfe3f2":"#ffc94f");note(p.x,p.y,p.label,p.id==="tip"?"#cfe3f2":"#ffd98c",0,13)});
+  cluePins().concat(markPins()).forEach(function(p){diamond(X(p.x,p.y),Y(p.x,p.y),7,"#3b2c12");diamond(X(p.x,p.y),Y(p.x,p.y),5,p.id==="tip"?"#cfe3f2":"#ffc94f");note(p.x,p.y,p.label,p.id==="tip"?"#cfe3f2":"#ffd98c",0,13)});
   }
   (G.ev.packs||[]).forEach(function(p){note(p.x,p.y,"유품 "+p.n,"#f4b69f",0,9)});
   aview.tap=function(u,v){
@@ -6976,7 +6993,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>사연이 있는 집</h3><p>마을과 성읍의 집, 가게, 망대에 사람들이 남긴 기록이 있어요. 끝까지 읽으면 두려움이 가라앉고 남겨 둔 것을 받습니다. <b>편지, 깎다 만 배, 뒤집힌 조개</b>는 챙겨서 기다리는 집에 놓아 주세요. 지도에 자리가 표시되고, 하루 뒤 다시 가 보면 달라진 것이 있어요. <b>지도 → 사연</b>에서 다시 읽을 수 있습니다.</p><p>• 읽은 사연은 <b>단서</b>가 됩니다. 갈 곳은 지도에 노란 표로 나오고, 어떤 것은 알고만 있어도 도움이 돼요. 단서끼리 이어지면 새 단서가 열립니다.<br>• 집 안의 흔적이 <b>문밖으로 이어지면</b> 따라가 보세요. 숨겨 둔 꾸러미와 다음 사연이 있는 집을 알 수 있어요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 지도에서 <b>가까운 은신처</b>를 누르면 집이나 이미 발견한 가구까지 갈 수 있는 길을 표시합니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지고 <b>지금이 기회예요</b>가 뜨면 문 쪽을 확인한 뒤 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
-'<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 기도하고 말씀을 읽으면 믿음이 자라고 두려움이 가라앉아요. 믿음 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
+'<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 두려움이 크면 손이 떨리고 뛰다가 넘어져요. 공황이 길어지면 <b>트라우마</b>가 남고, 쉬어도 낫지 않아요. 기도와 말씀, 이웃 곁에서 마음을 가라앉히세요.<br>• <b>믿음</b>은 예수님의 흔적, 사도의 흔적, 신약 말씀으로만 자라요. 어느 단계에 이르면 트라우마가 나아요. 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
 '<h3>성경 속 무기와 도구</h3><p>목자의 지팡이 · 소 모는 막대기 · 나귀의 새 턱뼈 · 에훗의 양날 칼 · 다윗의 물매 · 요나단의 활 · 성령의 검 · 양각나팔 · 기드온의 항아리 · 다윗의 수금 · 라합의 붉은 줄 · 하나님의 전신갑주</p></div>';
 function openHelp(){layer("help",win("C","도움말","",HELP))}
 /* ----- HUD ----- */
@@ -6989,7 +7006,7 @@ function moodles(){var M=[],w=WCACHE,cp=capW();
   function lo(v,t){return v<t[3]?4:v<t[2]?3:v<t[1]?2:v<t[0]?1:0}
   var l=lo(P.hun,[45,30,15,5]);if(l)M.push(["🍞",l>=3?"굶주림":"배고픔",l]);l=lo(P.thi,[45,30,15,5]);if(l)M.push(["💧",l>=3?"탈수":"목마름",l]);l=lo(P.ene,[35,22,12,5]);if(P.awake>=960)M.push(["😴","수면 부족",Math.max(l,1+Math.floor(sleepStrain()*2))]);else if(l)M.push(["😴",l>=3?"기진맥진":"피곤함",l]);
   l=P.fear>90?4:P.fear>75?3:P.fear>55?2:P.fear>35?1:0;if(l)M.push([l>=3?"😱":"😨",l>=3?"공황":"두려움",l]);if(P.grabT>0)M.push(["✋","붙잡힘",4]);
-  medMood(M);l=lo(P.hp,[70,50,30,15]);if(l)M.push(["🤕","다침",l]);if(w>cp*.8)M.push(["🎒","무거움",w>cp*1.3?3:w>cp?2:1]);
+  heartMood(M);medMood(M);l=lo(P.hp,[70,50,30,15]);if(l)M.push(["🤕","다침",l]);if(w>cp*.8)M.push(["🎒","무거움",w>cp*1.3?3:w>cp?2:1]);
   if(nightK()>.6&&bid[I(P.x|0,P.y|0)]<0&&!lightR()&&!nearFire(P.x,P.y))M.push(["🌑","어둠",1]);var wk=wxK();if(wk==="fog")M.push(["🌫️","안개",1]);if(wk==="rain")M.push(["🌧️","비",1]);
   climateMood(M);
   if(P.buf.eagle>G.T)M.push(["🦅","독수리 날개","g"]);if(P.buf.str>G.T)M.push(["💪","능력","g"]);if(fullArmor())M.push(["✨","전신갑주","g"]);provisionMood(M);return M}
@@ -8640,7 +8657,7 @@ function goEndless(){
 function events(){var h=Math.floor(G.T/60);while(G.lh<h){G.lh++;onHour(((G.lh%24)+24)%24,Math.floor(G.lh/24)+1)}}
 function outdoorSpot(r,cx0,cy0){for(var t=0;t<40;t++){var x=Math.floor(cx0+(Math.random()*2-1)*r),y=Math.floor(cy0+(Math.random()*2-1)*r);if(!inb(x,y))continue;var k=I(x,y);if(st[k]!==0||bid[k]>=0||fl[k]===WATER||fl[k]===BRIDGE)continue;return[x+.2+Math.random()*.6,y+.2+Math.random()*.6]}return null}
 function onHour(h,d){
-  if(!lesson){vigilHour(h,d);homesteadHour(h);clueHour(h,d)}
+  if(!lesson){vigilHour(h,d);homesteadHour(h);clueHour(h,d);heartHour()}
   if(h===6&&!lesson)bundleResolve();
   if(G.wplan&&G.wplan.until){
     if(G.T>=G.wplan.until)G.wplan=null;
@@ -9456,6 +9473,8 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="tales")return taleBook();
   if(a==="taleRead")return taleOpen(k,true);
   if(a==="cluePin")return cluePinGo(k);
+  if(a==="markPin")return markPinGo();
+  if(a==="markRead")return markRead(k);
   if(a==="taleNext"||a==="taleBack")return PANEL==="tale"&&taleTurn(a==="taleNext"?1:-1);
   if(a==="potEat"||a==="potGive")return potEat(a==="potGive");
   if(a==="bundle")return bundleAction(k,i);
@@ -9636,7 +9655,7 @@ var origins={
   scout:{n:"정찰꾼",art:"pack",perk:"발소리 −23% · 돌 던지기 +2m",kit:"가죽 배낭 · 무화과",xp:"fora"},
   shepherd:{n:"목자",art:"sling",perk:"물매 조준이 빠르고 전투에 능숙",kit:"베 조각 2장 · 대추야자 2개",xp:"fight"},
   carpenter:{n:"목수",art:"hammer",perk:"목공 2단계 · 짧은 공사 시간",kit:"판자 3장 · 못 8개",xp:"carp"},
-  medic:{n:"치유사",art:"obandage",perk:"빠른 처치와 상처 회복",kit:"붕대 3개 · 유향 · 감람유",xp:"faith"}
+  medic:{n:"치유사",art:"obandage",perk:"빠른 처치와 상처 회복",kit:"붕대 3개 · 유향 · 감람유",xp:"fora"}
 };
 var traits={
   plain:["균형","기본 체력과 허기로 시작합니다."],
@@ -11801,7 +11820,7 @@ function shotPace(){
   // Seconds until the ring lies on the reticle, standing still.
   var w=weapon(),mode=challenge(),stone=w.ammo==="stone";
   return (stone?.86:1.02)*(mode==="story"?.8:mode==="hard"?1.12:1)*(1-.04*skill("fight"))*(stone&&profession("shepherd")?.76:1)*
-    (P.sta<6||P.ene<12?1.35:1)
+    strikeDrag()
 }
 function shotTick(dt){
   var s=SHOT,t=FOCUS.touch;
@@ -13569,7 +13588,7 @@ function hudDetail(){
   setHtml("svkeys",!armed?
     '<b>맨손</b>　Space · F 밀치기　<b>E</b> 행동<br>덤불에서 가지를 꺾고 <b>I</b> 가방에서 장착':
     OPT.oldKeys?'<b>Space</b> 공격　<b>F</b> 밀치기<br><b>E · Q</b> 행동　<b>Tab</b> 주변':'<b>우클릭 유지</b> 조준　<b>좌클릭</b> 공격<br><b>Space</b> 밀치기　<b>E</b> 행동　<b>Q</b> 유인');
-  var cause=P.stumbleT>0?"휘청임":P.riposteT>0?(armed?"반격 기회":"공격 저지"):P.sprinting?"전력 질주":P.winded?"숨 고르기":fightFocused()?"조준 중":"";
+  var cause=P.tumbleT>0?"넘어짐":P.stumbleT>0?"휘청임":P.ene<22&&armed&&fightFocused()?"팔이 무거움":P.riposteT>0?(armed?"반격 기회":"공격 저지"):P.sprinting?"전력 질주":P.winded?"숨 고르기":fightFocused()?"조준 중":"";
   var status=$s("svstl").querySelector("small");
   if(status){
     if(cause&&!status.parentNode.dataset.tracking){status.textContent=cause;HC.svstl=null}
@@ -13902,7 +13921,7 @@ function footwork(dt,handful){
   if(P.ene<12)speed*=.82;
   speed*=1-.08*sleepStrain();
   if(P.hp<25)speed*=.88;
-  if(P.stumbleT>0)speed*=.32;
+  if(P.stumbleT>0)speed*=P.tumbleT>.42?.05:.32;
   speed*=1-P.plant*.57;
   if(glass)speed*=.48;else if(brush)speed*=.69;else if(sand)speed*=jogging?.82:.91;
   else if(ground===FIELD)speed*=.93;
@@ -13958,6 +13977,7 @@ function footwork(dt,handful){
     noise(P.x,P.y,10);sfx("tock");SHK=Math.max(SHK,.62);
     say("윽, 부딪혔어!");jogging=sprint=false
   }
+  if(moved>dt&&heartTrip(dt,sprint,jogging)){P.kvx*=.35;P.kvy*=.35;jogging=sprint=false}
   P.fastT=!sprint?0:moved>dt*5.25?(P.fastT||0)+dt:
     old>5.5?Math.max(0,(P.fastT||0)-dt):0;
   if(moving&&P.swing<=0&&P.shoveT<=0&&!focused&&!fpActive()){
@@ -19674,7 +19694,7 @@ function codexTake(i){
   walkTarget=null;
   startAct("종이를 조심스레 펴는 중",1.05,function(){
     if(!codexHere(i))return;
-    var c=codexState(),t=TESTIMONY[i];c.found|=1<<i;routeRemember(9+i);
+    var c=codexState(),t=TESTIMONY[i];c.found|=1<<i;routeRemember(9+i);faithGain(26);
     P.fear=Math.max(0,P.fear-12);
     journalLine("증언을 찾았다 · "+t[0]+" ("+codexCount(c)+"/4)");
     sfx("rustle");CTT=HUDT=0;saveGame();
@@ -20951,7 +20971,7 @@ function stockTowns(){
       var id=row[0],c=row[2]+Math.floor(r()*(row[3]-row[2]+1)),sp=IT[id].sp;
       if(IT[id].c==="f"&&closet(o))continue;
       if(lean&&IT[id].c==="f")c=1;
-      addTo(o.inv,id,c,id==="scroll"?{b:Math.floor(r()*VS.length)}:sp?{sp:T0+(lean?leanShelfLife(id):sp)}:undefined)
+      addTo(o.inv,id,c,id==="scroll"?{b:wordRoll(r())}:sp?{sp:T0+(lean?leanShelfLife(id):sp)}:undefined)
     }
   })
 }
@@ -24086,7 +24106,7 @@ function relicHome(it,id){
     var page=RELIC_HOME[id];
     page[2].forEach(function(g){give(g[0],g[1])});
     P.fear=Math.max(0,P.fear-25);addXP("faith",12);sfx("holy");WCACHE=invW();HC={};
-    var n=ev.home.length,foot="집에 돌아온 유물 "+n+" / "+RELIC_N+" · 두려움이 가라앉고 믿음이 자랐어요 · 선물을 받았어요";
+    var n=ev.home.length,foot="집에 돌아온 유물 "+n+" / "+RELIC_N+" · 두려움이 가라앉았어요 · 선물을 받았어요";
     if(n===RELIC_N)foot="열 사람의 물건이 모두 집에 돌아왔어요. "+RELIC_END;
     showCard(page[0],"“"+page[1]+"”",foot)
   },{snd:"page",si:1.1})
@@ -25457,7 +25477,8 @@ function stealthTrace(x,y,toX,toY,sound){
 // How long someone who has lost sight of the player keeps on their heels.
 function stealthMemory(){
   var mode=challenge();
-  return mode==="hard"?9:mode==="story"?3.4:6
+  // Fresh blood on the ground keeps them on the trail.
+  return (mode==="hard"?9:mode==="story"?3.4:6)+(P&&P.bleed>0&&mode!=="story"?2.5:0)
 }
 // A passer-by is given up much sooner.
 function civilianMemory(){
@@ -25601,6 +25622,7 @@ function pursuitSpeed(e,spd,nk,pd){
     if(pd<11&&!roman(e)&&Math.random()<.5)sfxAt("moan",e.x,e.y,.55);
   }
   if(e.surgeT>0)v*=1.35;
+  if(risk!=="story"&&pd<8&&foeOpening())v*=1.14;
   return Math.max(spd,v);
 }
 // Lead the player's motion, and let every other chaser swing wide so a group
@@ -33820,7 +33842,98 @@ function taleMesh(id,m){
     }
     return last
   }
+  function n8(){return fine?10:6}
   switch(k){
+    case "mark":
+      // A flat stone with a fish scratched on it, and the thing itself beside.
+      x=part[1];
+      m.lathe(-.3,-.22,[[0,.13,"#8d8272","stone"],[.05,.15,"#a3967f","stone"],[.09,.12,"#b0a38b","stone"],[.09,0]],n8());
+      if(fine){for(s=-1;s<=1;s+=2){K.rod(-.38,-.22,.093,-.3,-.22+s*.036,.093,.007,"#5b4a38","");K.rod(-.3,-.22+s*.036,.093,-.21,-.22-s*.03,.093,.007,"#5b4a38","")}}
+      if(x==="mat"){
+        for(i=0;i<3;i++)m.beam(-.02,-.24+i*.02,.075,.02,.26-i*.02,.075,.075-i*.018,i%2?"#c9a46a":"#b48a52","cloth",fine?9:6);
+        K.box(.17,.01,.004,.3,.46,.012,"#b99158","cloth");for(i=0;i<5;i++)K.box(.17,-.18+i*.095,.017,.29,.016,.003,"#8c6636","");K.rod(0,-.06,.07,.02,.06,.155,.008,K.rope,"cloth")
+      }else if(x==="pitcher"){
+        m.lathe(.08,.02,[[0,.07,K.clay,"clay"],[.09,.16,K.clay,"clay"],[.24,.17,K.slip,"clay"],[.36,.08,K.clay,"clay"],[.43,.075,K.slip,"clay"],[.45,.1,K.slip,"clay"],[.45,.06,K.soot],[.3,0]],n8());
+        for(s=-1;s<=1;s+=2)K.rod(.08+s*.09,.02,.4,.08+s*.16,.02,.28,.016,K.clay,"clay");K.lump(.26,.16,.004,.12,.07,.004,"#6e8a8c","")
+      }else if(x==="coals"){
+        for(i=0;i<9;i++){a=i*.698;K.lump(.08+.2*Math.cos(a),.03+.17*Math.sin(a),.03,.055,.05,.04,i%2?"#8f8576":"#a59a86","stone")}
+        K.lump(.08,.03,.02,.14,.12,.025,"#1d1816","");for(i=0;i<5;i++)K.box(.02+.04*i,.0+.03*(i%2),.03,.05,.03,.025,i%2?"#c4532a":"#2a2320","");
+        K.lump(.1,.02,.075,.1,.035,.02,"#b9b7a4","");K.lump(.2,.02,.075,.028,.035,.012,"#9c9a88","");K.lump(-.02,.2,.03,.07,.06,.035,"#c98a45","cloth")
+      }else if(x==="twelve"){
+        [[.02,-.04],[.27,.05],[.1,.22]].forEach(function(q,j){
+          m.lathe(q[0],q[1],[[0,.085,"#a87b42","cloth"],[.08,.115,"#c1945a","cloth"],[.15,.125,"#a87b42","cloth"],[.15,.1,"#8a6233","cloth"],[.09,.08,"#5a3d20",""],[.09,0]],n8());
+          for(i=0;i<(fine?5:3);i++)K.lump(q[0]-.04+.04*(i%3),q[1]-.03+.05*(i/3|0),.13,.032,.028,.02,(i+j)%2?"#c98a45":"#dba765","cloth")
+        })
+      }else if(x==="stonejar"){
+        [[.0,-.02,1],[.28,.12,.82]].forEach(function(q){
+          s=q[2];m.lathe(q[0],q[1],[[0,.1*s,"#9b917d","stone"],[.08*s,.16*s,"#b3a88f","stone"],[.34*s,.17*s,"#c1b69c","stone"],[.4*s,.13*s,"#9b917d","stone"],[.43*s,.15*s,"#cabfa5","stone"],[.43*s,.11*s,"#5b2a30",""],[.38*s,0]],n8())
+        })
+      }else if(x==="bier"){
+        for(s=-1;s<=1;s+=2)K.rod(-.12,.03+s*.14,.1,.5,.03+s*.14,.1,.018,K.oak);for(i=0;i<5;i++)K.box(-.02+i*.1,.03,.092,.03,.27,.014,K.pale);
+        K.box(.18,.03,.108,.4,.22,.014,"#e6dcc2","cloth");K.box(.04,.03,.12,.12,.2,.03,"#d8ccae","cloth");
+        for(i=0;i<4;i++){for(s=-1;s<=1;s+=2)K.rod(-.05+(i&1)*.46,.03+s*.14,0,-.05+(i&1)*.46,.03+s*.14,.1,.014,K.deep)}
+        for(i=0;i<4;i++)K.lump(.2+.05*i,.02+.03*(i%2),.13,.02,.02,.014,i%2?"#c58a92":"#d9b36a","")
+      }else if(x==="purse"){
+        K.lump(.1,.0,.06,.11,.09,.065,"#7a4a2c","cloth");K.rod(.02,-.05,.11,.18,.05,.115,.01,K.rope,"cloth");K.lump(.16,.06,.02,.07,.05,.02,"#66391f","cloth");
+        for(i=0;i<(fine?11:6);i++){a=i*2.4;K.coin(.24+.03*Math.sqrt(i)*Math.cos(a),.12+.03*Math.sqrt(i)*Math.sin(a),i%4===0?.008:0,i)}
+        K.rod(-.12,.24,.02,.2,.28,.05,.02,K.deep,"bark",.012);K.lump(.2,.3,.06,.06,.05,.02,"#6f8a4a","leaf")
+      }else if(x==="mantle"){
+        K.lump(.08,.0,.05,.22,.16,.06,"#6b5140","cloth");K.lump(.2,.1,.035,.14,.1,.04,"#7d6150","cloth");K.lump(-.02,.1,.03,.12,.09,.035,"#5a4334","cloth");K.box(.28,-.08,.004,.2,.12,.012,"#735746","cloth");
+        K.bowl(-.06,.26,0,.07,.05,K.clay,K.slip);K.rod(.3,.2,.01,.02,.36,.01,.012,K.pale)
+      }else if(x==="flask"){
+        m.lathe(.06,-.02,[[0,.06,"#efe7d6","stone"],[.06,.09,"#f5efe2","stone"],[.14,.085,"#e6dcc8","stone"],[.15,.06,"#cfc2a8","stone"],[.07,.05,"#c79a4e",""],[.07,0]],n8());
+        [[.22,.02,.06],[.26,.1,.045],[.16,.14,.05],[.02,.16,.04]].forEach(function(q,j){K.box(q[0],q[1],0,q[2]*1.4,q[2],.014,j%2?"#f5efe2":"#dfd3bc","stone")});
+        K.rod(.3,-.04,.02,.38,.02,.02,.026,"#efe7d6","stone",.018);K.lump(.18,.06,.003,.13,.1,.003,"#c79a4e","")
+      }else if(x==="emmaus"){
+        m.lathe(.1,.03,[[0,.2,"#93887a","stone"],[.1,.23,"#a99c88","stone"],[.12,.2,"#b8ab95","stone"],[.12,0]],n8());
+        K.box(.1,.03,.121,.26,.2,.008,"#e7dcc0","cloth");K.lump(.05,.02,.15,.055,.05,.028,"#c98a45","cloth");K.lump(.17,.05,.15,.055,.05,.028,"#c98a45","cloth");
+        K.box(.095,.03,.135,.012,.07,.028,"#f0dcae","");K.bowl(.02,.14,.128,.035,.045,K.clay,K.slip,"#5b2a30",.7);K.bowl(.22,-.07,.128,.035,.045,K.clay,K.slip,"#5b2a30",.7)
+      }else if(x==="press"){
+        m.lathe(.1,.05,[[0,.25,"#857b6a","stone"],[.12,.27,"#a19580","stone"],[.15,.24,"#b5a992","stone"],[.12,.21,"#6d5a34",""],[.12,0]],n8());
+        m.lathe(.16,.05,[[.13,.13,"#a99d87","stone"],[.24,.13,"#c0b49b","stone"],[.24,0]],n8());K.rod(.16,.05,.18,.46,.2,.2,.02,K.oak);
+        for(i=0;i<5;i++)K.lump(-.06+.03*i,.2+.02*(i%2),.14,.017,.015,.014,i%2?"#5f7336":"#7c8a45","leaf")
+      }else if(x==="tomb"){
+        m.box(.1,.02,.08,.5,.3,.16,"#9a8f7e","stone");K.box(.04,.0,.16,.22,.16,.022,"#f3ecda","cloth");K.box(.04,.0,.182,.2,.15,.02,"#e6dcc4","cloth");K.box(.24,.06,.16,.1,.1,.03,"#f3ecda","cloth");
+        m.cyl(.36,.3,0,.15,.07,"#a89c88","stone",n8())
+      }else if(x==="nets"){
+        for(i=0;i<(fine?7:4);i++){K.rod(-.1+i*.08,-.12,.012,-.02+i*.08,.24,.03,.007,K.rope,"cloth");K.rod(-.12,-.1+i*.05,.02,.44,-.08+i*.05,.025,.006,"#a67f4b","cloth")}
+        K.lump(.3,.08,.06,.12,.12,.06,"#a67f4b","cloth");for(i=0;i<6;i++)K.lump(-.1+i*.09,-.13,.02,.022,.02,.02,"#c99763","wood")
+      }else if(x==="crutch"){
+        K.rod(-.1,.0,.02,.16,.1,.02,.02,K.pale);K.rod(.2,.14,.02,.42,.08,.03,.02,K.pale);K.rod(-.13,-.08,.02,-.06,.08,.02,.022,K.oak);
+        K.bowl(.22,-.1,0,.085,.06,K.clay,K.slip);K.coin(.3,.0,0,1);K.coin(.34,-.04,0,2)
+      }else if(x==="chains"){
+        [[.0,.0],[.3,.1]].forEach(function(q){for(i=0;i<8;i++){a=i*.785;K.rod(q[0]+.075*Math.cos(a),q[1]+.075*Math.sin(a),.02,q[0]+.075*Math.cos(a+.8),q[1]+.075*Math.sin(a+.8),.02,.016,K.iron,"metal")}});
+        for(i=0;i<8;i++)K.lump(.07+.024*i,.05+.05*Math.sin(i*.9),.016,.018,.012,.01,i%2?K.steel:K.iron,"metal");
+        for(i=0;i<6;i++)K.lump(.32+.03*i,.18+.04*Math.sin(i),.016,.018,.012,.01,i%2?K.steel:K.iron,"metal")
+      }else if(x==="rut"){
+        for(s=-1;s<=1;s+=2)K.box(.12,.02+s*.15,.0,.72,.05,.006,"#6d5538","");K.sheet(.14,.03,.004,.95);
+        for(i=0;i<8;i++){a=i*.785;K.rod(-.02+.1*Math.cos(a),.33,.12+.1*Math.sin(a),-.02+.1*Math.cos(a+.8),.33,.12+.1*Math.sin(a+.8),.016,K.oak);K.rod(-.02,.33,.12,-.02+.1*Math.cos(a),.33,.12+.1*Math.sin(a),.008,K.pale)}
+      }else if(x==="coats"){
+        K.box(.08,.0,0,.3,.22,.03,"#7f3b32","cloth");K.box(.08,.0,.03,.28,.2,.03,"#e6dcc2","cloth");K.box(.08,.0,.06,.26,.19,.03,"#4d6f6c","cloth");K.box(.08,.0,.09,.24,.17,.025,"#c79a4e","cloth");
+        K.lump(.3,.16,.03,.035,.035,.03,"#b0483c","cloth");K.rod(.02,-.02,.118,.13,.03,.12,.005,K.steel,"metal",.002)
+      }else if(x==="creel"){
+        m.lathe(.08,.03,[[0,.17,"#a87b42","cloth"],[.12,.22,"#c1945a","cloth"],[.27,.23,"#a87b42","cloth"],[.3,.24,"#8a6233","cloth"],[.28,.2,"#6d4c28","cloth"],[.06,.16,"#4a3319",""],[.06,0]],n8());
+        wind(.36,.22,.02,.11,.1,2.4,.014,K.rope);K.rod(.2,.18,.28,.3,.2,.04,.013,K.rope,"cloth")
+      }else if(x==="stocks"){
+        K.box(.1,.02,0,.56,.1,.08,K.deep);for(i=0;i<2;i++)K.box(-.02+.24*i,.02,.081,.1,.1,.006,"#1b1412","");
+        K.box(.1,.16,.02,.56,.09,.07,K.oak);K.rod(-.17,.02,.06,-.17,.16,.09,.016,K.iron,"metal");K.rod(.37,.02,.06,.4,.16,.07,.016,K.iron,"metal");K.box(.44,-.05,0,.06,.05,.05,K.iron,"metal")
+      }else if(x==="lamps"){
+        K.box(.12,.03,0,.42,.16,.1,K.oak);K.lamp(-.02,.03,.1);K.lamp(.13,.05,.1);K.lamp(.27,.02,.1);if(fine)for(i=0;i<3;i++)K.lump(.085+.15*i,.03+.02*(i%2),.155,.01,.01,.02,"#ffcf6b","")
+      }else if(x==="viper"){
+        for(i=0;i<8;i++)K.rod(-.1+.03*(i%3),-.06+.045*i,.03+.03*(i%2),.36+.02*(i%2),-.02+.035*i,.04+.03*(i%3),.016,i%2?K.deep:"#6d4a2c","bark");
+        for(i=0;i<(fine?9:5);i++)K.lump(.0+.04*i,.1+.05*Math.sin(i*1.1),.12,.026,.018,.013,i%2?"#c8bf9e":"#ddd4b4","cloth");K.rod(.12,-.08,.07,.14,.24,.09,.01,K.rope,"cloth")
+      }else if(x==="plot"){
+        m.box(.1,.02,.17,.2,.13,.34,"#a3967f","stone");m.lathe(.1,.02,[[.34,.1,"#a3967f","stone"],[.39,.05,"#b8ab95","stone"],[.4,0]],n8());
+        K.lines(.1,-.046,.2,.13,.02,1,"#4c3f30");for(i=0;i<6;i++)K.rod(-.05+.07*i,.18,0,-.03+.07*i,.2,.16+.03*(i%2),.007,"#cfa64f","")
+      }else if(x==="awning"){
+        K.box(.08,.0,0,.36,.26,.05,"#6a543f","cloth");K.box(.08,.0,.05,.33,.24,.05,"#7d654c","cloth");K.box(.08,.0,.1,.3,.22,.03,"#8f7559","cloth");
+        K.rod(.14,-.02,.14,.27,.05,.15,.014,K.pale);K.rod(.27,.05,.15,.35,.09,.15,.007,K.steel,"metal",.002);wind(.34,.2,.02,.09,.08,2,.012,K.rope)
+      }else{
+        // patmos: a letter carried over water, a reed pen and shells
+        K.sheet(.1,.02,.006,1.05);K.rod(.24,-.12,.02,.36,.06,.02,.009,"#c7a35a","");K.lump(.02,.16,.02,.04,.03,.02,"#8a2f2a","");
+        for(i=0;i<3;i++)K.lump(.3+.05*i,.18+.03*(i%2),.014,.026,.022,.014,i%2?"#efe3cc":"#e0c9ae","")
+      }
+      break;
     case "stand":
       // A low crate with the record on it, where there is no table to use.
       K.box(0,0,0,.5,.38,.04,K.deep);
@@ -36951,7 +37064,8 @@ function fpWorld(){
     a.bob=(a.bob||0)+(bob-(a.bob||0))*(1-Math.exp(-frameTime*19));
     if(!hide&&!still)fpEye+=a.bob*Math.sin(step*2)
   }else fpEye+=walk*(P.running?.029:.016)*Math.sin(step*2);
-  var pitch=doorPeeking()?.044:typeof fpPitch==="number"?fpPitch:0;
+  var fallen=heartDown();if(fallen)fpEye*=1-.68*fallen;
+  var pitch=(doorPeeking()?.044:typeof fpPitch==="number"?fpPitch:0)-.13*fallen;
   fpHorizon=clamp((lowGap?.52:hide?.46:.405)+pitch,.045,.86)*CH;
   var r=fpRoom,f=fpFocal*w/CW,hz=fpHorizon*h/CH,co=Math.cos(fpAngle),si=Math.sin(fpAngle);
   fpSeason(a,weather,blood);
@@ -38296,7 +38410,7 @@ function taleStart(){
     if(cells.length<4)return;
     taleEye.signs[b.id]=set.map(function(s){return {m:s[0],p:taleSpot(b,cells,s[1],used,hush,!!s[2])}}).filter(function(s){return s.p})
   });
-  nookPlace(T);clueStart()
+  nookPlace(T);clueStart();markStart()
 }
 
 // ---- the pot of the one who goes ahead
@@ -38460,7 +38574,7 @@ function taleBook(){
     var home=BL[G.home];
     return '<span><b>'+p.label+'</b>'+p.at+' · 집에서 '+taleWay((home.x0+home.x1+1)/2,(home.y0+home.y1+1)/2,p.x,p.y)+'</span>'
   }).join("")+'</section>';
-  h+=clueBook();
+  h+=markBook()+clueBook();
   TALE_BELLS.forEach(function(bell,i){
     var rows=T.b.filter(function(r){return TALES[r.t].bell===i});
     if(!rows.length)return;
@@ -38511,7 +38625,7 @@ function taleBringTo(row){
 }
 function taleContext(C){
   if(!taleOn()||P.sleep||P.act||G.over)return;
-  clueContext(C);
+  clueContext(C);markContext(C);
   var b=bid[I(P.x|0,P.y|0)];if(b<0)return;
   if(potNear())C.push({sc:-1.75,a:[{cell:I(G.ev.tales.pot.x|0,G.ev.tales.pot.y|0),lb:"따뜻한 솥",ic:"♨",fn:potOpen}]});
   var row=taleEye.rows&&taleEye.rows[b];if(!row)return;
@@ -38531,7 +38645,7 @@ function taleContext(C){
 function taleTap(x,y,walk){
   if(!taleOn()||P.act||P.sleep||G.over)return false;
   function hit(q,up,r){return q&&VIS[I(q[0]|0,q[1]|0)]===VST&&hyp(sx(q[0],q[1])-x,sy(q[0],q[1])-up*Z-y)<=Math.max(13,r*Z)}
-  if(clueTap(x,y,walk))return true;
+  if(markTap(x,y,walk)||clueTap(x,y,walk))return true;
   var p=potHot();
   if(p&&hit([p.x,p.y],5,10)){if(potNear())potOpen();else if(walk)walk(p.x,p.y);return true}
   var row=taleEye.rows&&taleEye.rows[bid[I(P.x|0,P.y|0)]];if(!row)return false;
@@ -38624,7 +38738,7 @@ function taleParts(fn,far){
     B=BL[b];if(B.burnt||!near((B.x0+B.x1)/2,(B.y0+B.y1)/2))continue;
     taleEye.signs[b].forEach(function(s){fn("tale:"+s.m,s.p[0],s.p[1],s.p[2],0,+b,1)})
   }
-  clueParts(fn,near);
+  clueParts(fn,near);markParts(fn,near);
   var pot=potHot(),was=T.pot.was;
   if(pot&&near(pot.x,pot.y))fn("tale:fire",pot.x,pot.y,pot.a,3,pot.b,0);
   if(was&&near(was[0],was[1]))fn("tale:fire",was[0],was[1],was[2],0,was[3],0);
@@ -39140,5 +39254,360 @@ function clueFace(q,kind){
   return 1.57
 }
 
-window.__sv={get G(){return G},get P(){return P},get EN(){return EN},get OB(){return OB},get BL(){return BL},get st(){return st},get fl(){return fl},I:I,newGame:beginJourney,attack:attack,give:give,findCtx:findCtx,get CTX(){return CTX},saveGame:saveGame,IN:IN,update:update,get STATE(){return STATE},onHour:onHour,spawnE:spawnE,openBag:openBag,openCraft:openCraft,openPray:openPray,openMap:openMap,openMenu:openMenu,openLoot:openLoot,computeVis:computeVis,get GI(){return GI},draw:draw,closePanel:closePanel,readVerse:readVerse,equipIt:equipIt,die:die,ending:ending,trySleep:trySleep,hud:hud,get FX(){return FX},get lck(){return lck},spawnForage:spawnForage,igniteNear:igniteNear,quake:quake,rollEvents:rollEvents,PF:PF,ecost:ecost,stepField:stepField,updPF:updPF,get bid(){return bid},get shp(){return shp},get bhp(){return bhp},RC:RC,craft:craft,canCraft:canCraft,useIt:itAct,journeyPath:journeyPath,journeyHUD:journeyHUD,findCtxAll:function(){findCtx();return CTX},get TICK(){return 0},doAct:function(){if(P.act){P.act.t=P.act.d}},VS:VS,IT:IT,harpAct:harpAct,prayAct:prayAct,onHourAll:onHour,mkObj:mkObj,showModes:showModes};
+/* ===== 마음 : 두려움, 넘어짐, 트라우마 =====
+   Fear makes the body fail: feet catch, hands shake, blows go wide. Too long
+   in panic leaves a mark that rest does not take away. Only faith does. */
+var HEART_FLOOR=[0,22,38,54],HEART_KEEP={h:null};
+function heart(){var ev=G.ev;return ev.heart||(ev.heart={lv:0,g:0,need:0})}
+function heartMode(){var c=challenge();return c==="story"?.5:c==="hard"?1.35:1}
+function heartPanic(){return lesson||!P?0:clamp((P.fear-60)/40,0,1)}
+function heartHunted(r){return EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<r})}
+function heartTick(dt){
+  if(P.tumbleT>0)P.tumbleT=Math.max(0,P.tumbleT-dt);
+  if(lesson||G.over)return;
+  var h=heart(),floor=HEART_FLOOR[h.lv];
+  if(P.fear<floor)P.fear=Math.min(floor,P.fear+dt*6);
+  if(P.fear>=78)h.g+=dt*(.8+(P.fear-78)*.06)*heartMode();
+  else if(P.fear<Math.max(45,floor+9))h.g=Math.max(0,h.g-dt*(P.sleep?1.4:.42));
+  if(h.g>=60&&!h.told){
+    h.told=1;toast("숨이 가빠요. 두려움이 마음에 새겨지기 전에 몸을 숨기고 기도하거나 말씀을 읽으세요.","bad");sfx("heart",.9)
+  }else if(h.g<25)h.told=0;
+  if(h.g>=100)heartWound()
+}
+function heartHit(hold){
+  if(lesson)return;
+  if(P.fear>=52)heart().g+=(hold?12:8)*heartMode()
+}
+// The mark: fear no longer sinks below a floor until faith has grown.
+function heartWound(){
+  var h=heart(),f=skill("faith");h.g=0;h.told=0;
+  if(f>=5){P.fear=Math.max(0,P.fear-25);say("흔들려도 무너지지 않아.");toast("믿음이 마음을 붙들었어요.","good");return}
+  if(h.lv>=3){h.g=40;return}
+  h.lv++;h.need=Math.max(h.need||0,clamp(f+1,3,5));h.day=day();
+  chapterCard("마음에 새겨졌다","트라우마 "+h.lv+"단계","blood");sfx("crack",.7);SHK=Math.max(SHK,.8);
+  toast("트라우마는 쉬어도 낫지 않아요. 믿음 "+h.need+"단계에 이르면 나아요.","bad");
+  journalLine("마음에 두려움이 새겨졌다. 자꾸 손이 떨린다.");HUDT=0;saveGame()
+}
+// Faith has reached what the mark needs.
+function heartMend(){
+  if(lesson)return;
+  var h=heart();if(!h.lv||skill("faith")<h.need)return;
+  h.lv=h.g=h.need=h.told=0;P.fear=Math.max(0,P.fear-45);
+  chapterCard("마음이 놓였다","트라우마가 나았어요","dawn");sfx("holy");
+  FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1.4,c:"255,236,170",r:4});
+  say("이제… 떨리지 않아.");journalLine("오래 떨리던 손이 멎었다. 두려움이 떠나갔다.");HUDT=0
+}
+// Kindness, prayer and song settle the heart. They do not add to faith.
+// quiet: only the inner gauge, where the fear itself is counted elsewhere.
+function heartEase(v,quiet){
+  if(!quiet)P.fear=Math.max(0,P.fear-v*.8);
+  if(!lesson&&G.ev)heart().g=Math.max(0,heart().g-v*.9)
+}
+function heartHour(){
+  var h=heart();if(!h.lv||!P.sleep||Math.random()>.1*h.lv)return;
+  P.fear=Math.min(100,P.fear+16);wake("쫓기는 꿈에서 놀라 깼어요.")
+}
+/* Feet. A running count instead of a dice throw each frame: the more afraid
+   and the faster, the sooner the next step catches on something. */
+function heartTrip(dt,sprint,jogging){
+  if(lesson||!jogging||P.stumbleT>0||P.stumbleSafe>0)return false;
+  var lv=heart().lv,k=clamp((P.fear-54)/46,0,1),risk=k*k*.95+k*.22+lv*.055*clamp((P.fear-30)/40,0,1);
+  if(P.ene<18)risk+=.1;
+  if(!risk)return false;
+  P.tripK=(P.tripK||0)+dt*risk*(sprint?.25:.12)*(heartHunted(14)?1.2:.65)*(challenge()==="story"?.55:1);
+  if(P.tripK<(P.tripAt||(P.tripAt=.7+Math.random()*.6)))return false;
+  P.tripK=0;P.tripAt=.75+Math.random()*.7;
+  heartFall(sprint||Math.random()<.3+.4*k);return true
+}
+function heartFall(full){
+  P.stumbleT=full?1.3:.5;P.tumbleT=full?1.3:0;P.stumbleSafe=full?5:3;
+  P.sta=Math.max(0,P.sta-(full?14:6));P.effortT=.6;P.fastT=0;P.swing=0;P.strike=null;
+  noise(P.x,P.y,full?8:4.5);sfx(full?"grab":"tock",.8);SHK=Math.max(SHK,full?.95:.4);
+  if(full){
+    P.hp=Math.max(Math.min(P.hp,4),P.hp-2);part(P.x,P.y,"#b79a6c",7,1.6);
+    if(P.lampOn&&P.eq.off&&P.eq.off.id!=="torch"&&Math.random()<.3){P.lampOn=false;say("앗, 등불이!")}
+    else say(["악!","다리가… 말을 안 들어!","일어나, 어서!"][Math.random()*3|0]);
+    EN.forEach(function(e){if(!e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<8)e.surgeCd=0})
+  }else say(["헉…","발이 걸렸어!"][Math.random()*2|0])
+}
+// How far the body is down: 0 standing, 1 flat on the ground.
+function heartDown(){
+  if(!(P.tumbleT>0))return 0;
+  var t=1-P.tumbleT/1.3;return t<.16?t/.16:t>.58?Math.max(0,1-(t-.58)/.42):1
+}
+/* Hands. Everything but prayer and reading takes longer and may slip once. */
+function heartHands(a){
+  if(lesson||/기도|말씀|수금|잠/.test(a.lb))return;
+  var k=heartPanic(),lv=heart().lv;if(!k&&!lv)return;
+  a.d*=1+.55*k+.08*lv;
+  if(k>.3&&a.d>.8&&Math.random()<.55*k)a.slip=a.d*(.35+Math.random()*.4)
+}
+function heartSlip(a){
+  if(!a.slip||a.t<a.slip)return;
+  a.slip=0;a.t*=.35;noise(P.x,P.y,4);sfx("tock",.55);say(["손이 떨려…","놓쳤다!"][Math.random()*2|0])
+}
+/* Arms. A weary arm is slow all the way through, not only after the blow. */
+function strikeDrag(){
+  var low=clamp((42-P.ene)/42,0,1),out=clamp((22-P.sta)/22,0,1);
+  return (1+1.3*low)*(1+.45*out)*(1+.2*heartPanic())
+}
+function strikeWild(){var k=heartPanic();return k?(Math.random()*2-1)*.42*k*k:0}
+function heartMood(M){
+  if(lesson)return;var h=heart();
+  if(h.lv)M.push(["💔","트라우마",Math.min(4,h.lv+1)]);
+  if(h.g>=35)M.push(["💔","무너지는 마음",h.g>=75?4:h.g>=55?3:2])
+}
+function heartInfo(){
+  if(lesson)return "";var h=heart();
+  if(!h.lv&&h.g<8)return "";
+  return '<div class="sr heart"><span>마음</span>'+bar(100-Math.min(100,h.g),"#d99a8f")+'<b>'+Math.round(100-Math.min(100,h.g))+'</b></div>'+
+    (h.lv?'<p class="heart-note">트라우마 '+h.lv+'단계 · 믿음 '+h.need+'단계에 이르면 나아요</p>':'<p class="heart-note">다 닳으면 트라우마가 남아요. 기도와 말씀, 이웃 곁에서 가라앉아요.</p>')
+}
+/* ===== 더 영리한 무리 ===== */
+// Badly hurt and not alone: break off, fetch another and come back together.
+function foeRally(e,dt,pd,spd){
+  var r=e.rally,i,o,mate=null;
+  if(!r){
+    if(e.fled||e.s!=="chase"||e.t==="brute"||e.t==="rider"||e.t==="whisper"||e.raid||e.party||lesson||challenge()==="story"||
+      !(e.hp<ET[e.t].hp*.36)||e.wind>0||e.grab>0||e.stun>0||pd<1||pd>9)return false;
+    var near=24;
+    for(i=0;i<EN.length;i++){
+      o=EN[i];if(o===e||o.dead||o.fall>0||o.quarry||o.t==="brute"||roman(o)!==roman(e)||o.t==="informer"||o.t==="host"||o.s==="chase")continue;
+      var d=hyp(o.x-e.x,o.y-e.y);if(d>4&&d<near){near=d;mate=o}
+    }
+    e.fled=1;if(!mate)return false;
+    r=e.rally={id:mate.id,t:8,x:P.x,y:P.y};e.s="go";e.gt=9;e.wind=0;e.contact=null;
+    sfxAt("moan",e.x,e.y,.7)
+  }
+  r.t-=dt;
+  for(i=0;i<EN.length&&!mate;i++)if(EN[i].id===r.id&&!EN[i].dead)mate=EN[i];
+  if(!mate||r.t<=0||e.s==="chase"||mate.s==="chase"||pd<1.05){
+    e.rally=null;e.s="chase";e.seen=0;e.lost=0;e.tx=r.x;e.ty=r.y;return false
+  }
+  if(hyp(P.x-e.x,P.y-e.y)<11&&canSee(e,pd,11)){r.x=P.x;r.y=P.y}
+  if(hyp(mate.x-e.x,mate.y-e.y)<2.3){
+    e.rally=null;e.reportUntil=0;
+    EN.forEach(function(q){
+      if(q!==e&&(q.dead||q.raid||!hordeIdle(q)&&q!==mate||roman(q)!==roman(e)||hyp(q.x-e.x,q.y-e.y)>7))return;
+      hordeGo(q,r.x,r.y,11,2);q.hunt=huntTime()
+    });
+    FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.7,c:roman(e)?"255,196,120":"255,120,104",r:4});
+    sfxAt(roman(e)?"horn":"moan",e.x,e.y,.8);return true
+  }
+  e.tx=mate.x;e.ty=mate.y;
+  var step=hordeRoute(e),mx=(step?step[0]+.5:e.tx)-e.x,my=(step?step[1]+.5:e.ty)-e.y,l=hyp(mx,my)||1,v=Math.max(spd,PURSUIT[e.t]?PURSUIT[e.t][0]:spd);
+  if(step&&solid(I(step[0],step[1]))){e.rally=null;e.s="chase";return false}
+  faceTo(e,Math.atan2(my,mx),dt);e.mvx=mx/l;e.mvy=my/l;
+  if(moveC(e,mx/l*v*dt,my/l*v*dt,ET[e.t].r)<v*dt*.2&&(e.stk+=dt)>.8){e.stk=0;e.rally=null;e.s="chase";return false}
+  return true
+}
+// They see an opening: a fall, an empty chest, the back of a missed blow.
+function foeOpening(){return P.tumbleT>0||P.stumbleT>.2||P.winded||P.grabT>0}
+function foeWits(e,dt,pd){
+  if(e.coverCd>0)e.coverCd-=dt;
+  if(lesson||e.s!=="chase"||challenge()==="story"||pd>7)return;
+  if(e.cd>0&&foeOpening())e.cd-=dt*.9;
+  // The quick ones watch the arm and hop back from a blow that is on its way.
+  if(e.t==="runner"&&P.strike&&!(e.coverCd>0)&&pd<2.3&&!e.wind&&!(e.stun>0)&&P.strike.delay>.05){
+    e.coverCd=2.6;
+    if(Math.random()<.5){var a=Math.atan2(e.y-P.y,e.x-P.x)+(e.id%2?.7:-.7);e.kx=Math.cos(a)*3.4;e.ky=Math.sin(a)*3.4;sfxAt("swing",e.x,e.y,.4)}
+  }
+}
+// A soldier facing the player takes a light blow on the shield, then answers.
+function foeCover(e,s,sneak,angle){
+  if(e.t!=="legion"||lesson||challenge()==="story"||s.heavy||s.down||s.counter||s.braced||sneak||e.s!=="chase"||e.wind>0||e.stun>0||e.fall>0||e.coverCd>0||
+    Math.abs(angD(Math.atan2(P.y-e.y,P.x-e.x),e.fa||0))>.95||Math.random()>=.34+Math.min(.16,day()*.008))return false;
+  e.coverCd=2.4;e.cd=Math.min(e.cd,.22);e.fl=.1;e.kx=Math.cos(angle)*.9;e.ky=Math.sin(angle)*.9;
+  sfxAt("block",e.x,e.y,.9);part(e.x,e.y,"#ffe2a0",4,1.6);
+  P.missCue={until:TM+.8,text:"방패에 막혔어요"};
+  if(!G.ev.coverTold){G.ev.coverTold=1;toast("병사는 정면의 가벼운 공격을 막아요. 옆이나 뒤에서, 또는 세 번째 큰 공격으로 노리세요.","bad")}
+  return true
+}
+/* ===== 믿음과 흔적 =====
+   Faith grows from three things only: what Jesus left behind in people's
+   lives, what the apostles left on the road, and New Testament words. */
+var MARKS=[
+["mat","j","베데스다의 자리","요 5:8","road","둘둘 만 자리가 길가에 놓였다. 한쪽에 숯으로 적혀 있다. ‘서른여덟 해를 누워 있던 자리. 이제 내가 들고 다닌다.’","일어나 네 자리를 들고 걸어가라"],
+["pitcher","j","수가 여인의 물동이","요 4:29","open","물동이만 있고 사람은 없다. ‘물 길러 왔다가 두고 뛰어갔다. 다들 와서 그분을 보라고.’","나의 행한 모든 일을 내게 말한 사람을 와 보라"],
+["coals","j","호숫가의 숯불","요 21:12","water","오래된 숯과 생선 가시. 자갈에 새긴 글. ‘밤새 빈 그물이었다. 그분이 아침을 차려 놓고 부르셨다.’","와서 조반을 먹으라"],
+["twelve","j","남은 광주리","요 6:12","field","마른 보리떡 부스러기가 든 광주리. ‘떡 다섯 개로 모두 먹었다. 내가 든 건 남은 것이다.’","남은 조각을 거두고 버리는 것이 없게 하라"],
+["stonejar","j","가나의 돌항아리","요 2:7","open","빈 돌항아리에 포도 냄새가 배어 있다. ‘우리는 물을 부었을 뿐이다. 그 잔치는 끝나지 않았다.’","항아리에 물을 채우라"],
+["bier","j","나인 성문 길의 들것","눅 7:14","road","빈 들것에 꽃이 말라 있다. ‘아들을 묻으러 나가다 돌아왔다. 아들이 걸어서.’","청년아 내가 네게 말하노니 일어나라"],
+["purse","j","삭개오의 주머니","눅 19:5","tree","나무 밑에 주머니가 열려 있다. ‘뺏은 것은 네 배로 갚는다. 필요하면 가져가시오. 그분이 내 집에 묵으셨다.’","삭개오야 속히 내려오라"],
+["mantle","j","바디매오의 겉옷","막 10:52","road","길가에 벗어 던진 겉옷. 안쪽에 비뚤비뚤한 글씨. ‘처음 써 보는 글이다. 이제 보인다.’","네 믿음이 너를 구원하였느니라"],
+["flask","j","깨진 옥합","막 14:6","open","옥합 조각에서 아직 향이 난다. ‘아깝다고들 했다. 나는 하나도 아깝지 않았다.’","저가 내게 좋은 일을 하였느니라"],
+["emmaus","j","떼어 놓은 떡","눅 24:32","road","납작한 돌 위에 떡이 반으로 떼어져 있다. ‘떡을 떼실 때 알아보았다. 밤길을 달려 돌아간다.’","우리 속에서 마음이 뜨겁지 아니하더냐"],
+["press","j","기름 짜는 돌","눅 22:42","rock","감람나무 사이 기름 짜는 돌. 곁의 풀이 눌려 있다. ‘그 밤 우리는 잤고, 그분은 깨어 우셨다.’","내 원대로 마옵시고 아버지의 원대로 되기를 원하나이다"],
+["tomb","j","개켜 놓은 세마포","눅 24:6","rock","바위틈에 세마포가 곱게 개켜져 있다. 급히 떠난 자리가 아니다. ‘여기 안 계신다. 울지 말고 가서 전하라.’","여기 계시지 않고 살아나셨느니라"],
+["nets","a","버려 둔 그물","마 4:19","water","찢어지지도 않은 그물이 버려져 있다. ‘아버지, 배는 부탁드립니다. 베드로, 안드레.’","나를 따라 오너라"],
+["crutch","a","미문의 지팡이","행 3:6","road","부러뜨린 지팡이와 동냥 그릇. ‘돈을 달랬더니 일으켜 주었다. 뛰어 보느라 이건 못 챙긴다.’","은과 금은 내게 없거니와 내게 있는 것으로 네게 주노니"],
+["chains","a","풀린 쇠사슬","행 12:7","rock","고리가 잠긴 채 벗겨진 쇠사슬 두 벌. ‘베드로가 문 두드리는데 아무도 안 믿었다. 로데 씀.’","쇠사슬이 그 손에서 벗어지더라"],
+["rut","a","광야 길의 바퀴 자국","행 8:30","road","바퀴 자국 옆에 펴진 두루마리. 빌립이 뛰어와 물었던 자리. 여백에 구스 글씨로 한 마디. ‘기쁘다.’","읽는 것을 깨닫느뇨"],
+["coats","a","도르가가 지은 옷","행 9:40","tree","잘 갠 속옷과 겉옷. 솔기마다 이름이 있다. ‘과부 여덟이 베드로를 불렀다. 도르가는 다시 바늘을 잡았다.’","다비다야 일어나라"],
+["creel","a","성벽의 광주리","행 9:25","open","사람 하나 들어갈 광주리와 긴 밧줄. ‘우리를 잡으러 왔던 이를 우리가 살려 보냈다. 이름은 사울.’","그의 제자들이 밤에 광주리에 사울을 담아 성에서 달아 내리니라"],
+["stocks","a","열린 차꼬","행 16:25","rock","차꼬가 활짝 열려 있다. ‘문이 열렸는데 아무도 안 도망쳤다. 간수였던 내가 그날 상처를 씻겨 주었다.’","바울과 실라가 기도하고 하나님을 찬미하매 죄수들이 듣더라"],
+["lamps","a","드로아의 등불","행 20:10","open","다락에 켰던 등불 셋. ‘졸다 떨어졌다. 바울 선생이 안아 주었고 나는 아침까지 안 졸았다. 유두고.’","떠들지 말라 생명이 저에게 있다"],
+["viper","a","멜리데의 나뭇단","행 28:5","water","바닷가 나뭇단에 마른 뱀 허물이 끼어 있다. ‘배는 부서졌고 사람은 다 살았다. 이백일흔여섯 명.’","바울이 그 짐승을 불에 떨어버리매 조금도 상함이 없더라"],
+["plot","a","바나바의 밭 표석","행 4:37","field","밭 경계의 표석. 이름이 지워지고 새로 새겼다. ‘이제 모두의 밭.’","그가 밭이 있으매 팔아 값을 가지고 사도들의 발 앞에 두니라"],
+["awning","a","장막 짓던 자리","행 18:3","tree","장막 천과 송곳. ‘낮에는 바울과 장막을 깁고, 밤에는 셋이 말씀을 나눴다. 브리스가와 아굴라.’","그 업은 장막을 만드는 것이더라"],
+["patmos","a","밧모에서 온 편지","계 2:10","water","물에 젖었다 마른 편지. 요한의 글씨다. ‘섬에 갇혔으나 말씀은 갇히지 않았다. 조금만 더 견디라.’","네가 죽도록 충성하라 그리하면 내가 생명의 면류관을 네게 주리라"]
+];
+var MARK_XP={j:26,a:18},markFind=null;
+// New Testament words among the scrolls, by their stable index.
+function wordNew(i){return /^(마태|마가|누가|요한|사도|로마|고린|갈라|에베|빌립|골로|데살|디모|디도|빌레|히브|야고|베드|유다)/.test(VS[i][0])}
+// Two in three scrolls still found are New Testament.
+function wordRoll(u){
+  var sum=0,i;for(i=0;i<VS.length;i++)sum+=wordNew(i)?2:1;
+  for(u*=sum,i=0;i<VS.length;i++)if((u-=wordNew(i)?2:1)<0)return i;
+  return VS.length-1
+}
+function growXP(k,v){
+  var b=skill(k);P.xp[k]=(P.xp[k]||0)+v;var a=skill(k);
+  if(a>b){toast(SKN[k][1]+" "+a+"단계가 되었어요! ("+SKN[k][2]+")","good");sfx("lvl")}
+}
+function faithGain(v){growXP("faith",v);heartMend()}
+
+function markState(){return G.ev.marks||null}
+function markCount(kind){var M=markState(),n=0;if(M)MARKS.forEach(function(m){if(M.got[m[0]]&&(!kind||m[1]===kind))n++});return n}
+function markGoal(){var M=markState();return M?Object.keys(M.at).length:0}
+// Every place a person can walk to from home.
+function markReach(){
+  var out=new Uint8Array(NT),b=BL[G.home],q=[],i,h=0;
+  for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){var c=I(x,y);if(!st[c]&&!out[c]){out[c]=1;q.push(c)}}
+  for(;h<q.length;h++){
+    c=q[h];x=c%MW;y=c/MW|0;
+    for(i=0;i<4;i++){
+      var u=x+D8[i][0],v=y+D8[i][1];if(!inb(u,v))continue;
+      var k=I(u,v);if(out[k]||fl[k]===WATER||solid(k)&&!isDoorish(st[k]))continue;
+      out[k]=1;q.push(k)
+    }
+  }
+  return out
+}
+function markStart(){
+  markFind=null;
+  if(lesson||!G||inCave()||!BL.length||G.home==null||!BL[G.home])return;
+  var M=markState();
+  if(!M){
+    M=G.ev.marks={at:{},got:{},next:null};
+    var roll=mulberry((G.seed^0x3a7c5)>>>0),reach=markReach(),home=BL[G.home],hx=(home.x0+home.x1+1)/2,hy=(home.y0+home.y1+1)/2;
+    var pool={water:[],rock:[],tree:[],field:[],road:[],open:[]},x,y,k;
+    for(y=4;y<MH-4;y++)for(x=4;x<MW-4;x++){
+      k=I(x,y);if(!reach[k]||st[k]||oid[k]>=0||bid[k]>=0||fl[k]===WATER||hyp(x-hx,y-hy)<12)continue;
+      var wall=0,water=0,rock=0,tree=0,road=0;
+      for(var i=0;i<8;i++){
+        var q=I(x+D8[i][0],y+D8[i][1]),s=st[q];
+        if(bid[q]>=0||s===WALL||isDoorish(s))wall++;
+        if(fl[q]===WATER)water++;if(s===ROCK)rock++;if(s===TREE)tree++;if(fl[q]===ROAD||fl[q]===STONEF)road++
+      }
+      if(wall||rock+tree>3)continue;
+      if(water)pool.water.push(k);if(rock)pool.rock.push(k);if(tree)pool.tree.push(k);
+      if(fl[k]===FIELD)pool.field.push(k);if(road&&fl[k]!==ROAD)pool.road.push(k);
+      if(!rock&&!tree&&!water)pool.open.push(k)
+    }
+    // Spread over the whole land: a shuffled grid of anchors, two near home.
+    var wide=landWide(),n=wide?MARKS.length:MW>=140?16:10,cols=wide?6:4,rows=Math.ceil(MARKS.length/cols),anchors=[],a=roll()*6.28;
+    for(i=0;i<cols*rows;i++)anchors.push([(i%cols+.25+.5*roll())*MW/cols,((i/cols|0)+.25+.5*roll())*MH/rows]);
+    for(i=anchors.length-1;i>0;i--){var j=roll()*(i+1)|0,z=anchors[i];anchors[i]=anchors[j];anchors[j]=z}
+    var order=MARKS.map(function(_,i){return i});
+    for(i=order.length-1;i>0;i--){j=roll()*(i+1)|0;z=order[i];order[i]=order[j];order[j]=z}
+    var first=order.findIndex(function(i){return MARKS[i][1]==="j"&&MARKS[i][4]!=="water"}),taken=[];
+    order.unshift(order.splice(first,1)[0]);
+    order.slice(0,n).forEach(function(id,at){
+      var m=MARKS[id],p=at<2?[hx+Math.cos(a+at*2.4)*(at?34:18),hy+Math.sin(a+at*2.4)*(at?34:18)]:anchors[at],best=-1,score=1e9;
+      [m[4],"open"].forEach(function(kind){
+        if(best>=0)return;
+        pool[kind].forEach(function(k){
+          var x=k%MW,y=k/MW|0,d=hyp(x-p[0],y-p[1]);
+          if(d<score&&!taken.some(function(t){return hyp(t[0]-x,t[1]-y)<(wide?17:9)})){score=d;best=k}
+        })
+      });
+      if(best<0)return;
+      taken.push([best%MW,best/MW|0]);
+      var b=0;for(i=0;i<4;i++){q=I(best%MW+D8[i][0],(best/MW|0)+D8[i][1]);if(st[q]===ROCK||st[q]===TREE||fl[q]===WATER)b=i+1}
+      M.at[m[0]]=[best%MW+.5,(best/MW|0)+.5,b?Math.atan2(-D8[b-1][1],-D8[b-1][0]):roll()*6.28]
+    });
+    M.next=markNearest(hx,hy)
+  }
+  markFind=M
+}
+function markNearest(x,y){
+  var M=markState(),best=null,near=1e9;
+  for(var id in M.at)if(!M.got[id]){var p=M.at[id],d=hyp(p[0]-x,p[1]-y);if(d<near){near=d;best=id}}
+  return best
+}
+function markOf(id){return MARKS.find(function(m){return m[0]===id})}
+function markHere(){
+  var M=markState();if(!M||lesson||inCave())return null;
+  for(var id in M.at)if(!M.got[id]&&hyp(M.at[id][0]-P.x,M.at[id][1]-P.y)<2&&lootReach(M.at[id][0],M.at[id][1],2))return id;
+  return null
+}
+function markArt(id){return ROOT&&fpFurniture.thingArt?'<img class="mark-art" alt="" src="'+fpFurniture.thingArt("tale:mark/"+id)+'">':""}
+function markTake(id){
+  var M=markState(),p=M&&M.at[id];if(!p||M.got[id]||P.act||P.sleep||G.over||P.grabT>0)return;
+  walkTarget=null;P.fa=Math.atan2(p[1]-P.y,p[0]-P.x);
+  startAct("가만히 살피는 중",2.2,function(){
+    if(!M.got[id]&&hyp(p[0]-P.x,p[1]-P.y)<2.4)markKeep(id)
+  },{snd:"rustle",si:1})
+}
+var MARK_STEPS={
+  5:["흩어진 이야기가 이어진다","두려움이 조금 더디 자라요"],
+  12:["증인의 구름","지구력이 더 빨리 돌아와요"],
+  20:["담대함","두려움이 훨씬 더디 자라요"]
+};
+function markKeep(id){
+  var M=markState(),m=markOf(id),p=M.at[id];M.got[id]=day();
+  var n=markCount(),xp=MARK_XP[m[1]],step=MARK_STEPS[n];
+  P.fear=Math.max(0,P.fear-30);heart().g=Math.max(0,heart().g-40);
+  M.next=markNearest(p[0],p[1]);
+  journalLine((m[1]==="j"?"예수님의 흔적":"사도의 흔적")+" · "+m[2]+". "+m[3]);
+  FX.push({k:"ring",x:p[0],y:p[1],t:0,max:1.6,c:"255,232,160",r:3.4});
+  sfx("holy");CTT=HUDT=0;
+  if(ROOT)layer("verse",'<div class="vcard mark-card">'+markArt(id)+'<div class="r">'+escH((m[1]==="j"?"예수님의 흔적":"사도의 흔적"))+'<b>'+escH(m[2])+'</b></div><p>'+escH(m[5])+'</p><blockquote>“'+escH(m[6])+'” <cite>'+m[3]+'</cite></blockquote>'+
+    '<div class="m">믿음 +'+xp+' · 흔적 '+n+' / '+markGoal()+(M.next?' · 다음은 '+taleWay(p[0],p[1],M.at[M.next][0],M.at[M.next][1]):'')+'</div><button class="bt" data-a="close">닫기</button></div>');
+  faithGain(xp);
+  if(step)setTimeout(function(){if(G&&!G.over){chapterCard(step[0],step[1],"clue");sfx("bell",.4)}},900);
+  saveGame()
+}
+function markCalm(){var n=markFind?markCount():0;return n>=20?.68:n>=5?.86:1}
+function markBreath(){return markFind&&markCount()>=12?1.18:1}
+function markContext(C){
+  var id=markHere();if(!id)return;var p=markState().at[id];
+  C.push({sc:-1.7,a:[{cell:I(p[0]|0,p[1]|0),lb:"흔적 살피기 · "+markOf(id)[2],ic:"✧",fn:function(){markTake(id)}}]})
+}
+function markTap(x,y,walk){
+  var M=markState();if(!M||lesson||inCave())return false;
+  return Object.keys(M.at).some(function(id){
+    var q=M.at[id];if(M.got[id]||VIS[I(q[0]|0,q[1]|0)]!==VST||hyp(sx(q[0],q[1])-x,sy(q[0],q[1])-6*Z-y)>Math.max(15,9*Z))return false;
+    if(markHere()===id)markTake(id);else if(walk)walk(q[0],q[1]);else return false;
+    return true
+  })
+}
+function markParts(fn,near){
+  var M=markState();if(!M)return;
+  for(var id in M.at){var p=M.at[id];if(near(p[0],p[1]))fn("tale:mark/"+id,p[0],p[1],p[2],M.got[id]?0:1,-1,0)}
+}
+function markPins(){
+  var M=markState();if(!M||lesson||inCave()||!M.next||!M.at[M.next])return [];
+  return [{id:"mark",x:M.at[M.next][0],y:M.at[M.next][1],label:"흔적"}]
+}
+function markBook(){
+  var M=markState();if(!M)return "";
+  var n=markCount(),next=M.next&&M.at[M.next],goal=markGoal();
+  function row(kind,title){
+    return '<h5>'+title+' <small>'+markCount(kind)+' / '+MARKS.filter(function(m){return m[1]===kind&&M.at[m[0]]}).length+'</small></h5><ul>'+MARKS.filter(function(m){return m[1]===kind&&M.at[m[0]]}).map(function(m){
+      return M.got[m[0]]?'<li><button data-a="markRead" data-k="'+m[0]+'">'+markArt(m[0])+'<b>'+m[2]+'</b></button></li>':'<li class="off"><i></i></li>'
+    }).join("")+'</ul>'
+  }
+  return '<section class="marks"><h4><b>흔적</b>'+n+' / '+goal+'</h4>'+
+    (next?'<button class="clue" data-a="markPin"><b>다음 흔적</b>'+taleWay(P.x,P.y,next[0],next[1])+(landPlace&&landWide()&&landPlace(next[0],next[1])?" · "+landPlace(next[0],next[1]):"")+'</button>':'')+
+    row("j","예수님")+row("a","사도")+'</section>'
+}
+function markRead(id){
+  var m=markOf(id),M=markState();if(!m||!M||!M.got[id])return;
+  layer("verse",'<div class="vcard mark-card">'+markArt(id)+'<div class="r">'+(m[1]==="j"?"예수님의 흔적":"사도의 흔적")+'<b>'+escH(m[2])+'</b></div><p>'+escH(m[5])+'</p><blockquote>“'+escH(m[6])+'” <cite>'+m[3]+'</cite></blockquote><button class="bt" data-a="close">닫기</button></div>')
+}
+function markPinGo(){var p=markPins()[0];if(p){pinTo(p.x,p.y,p.label)}}
+
+window.__sv={heart:heart,markTake:markTake,markKeep:markKeep,markBook:markBook,MARKS:MARKS,faithGain:faithGain,taleBook:taleBook,get G(){return G},get P(){return P},get EN(){return EN},get OB(){return OB},get BL(){return BL},get st(){return st},get fl(){return fl},I:I,newGame:beginJourney,attack:attack,give:give,findCtx:findCtx,get CTX(){return CTX},saveGame:saveGame,IN:IN,update:update,get STATE(){return STATE},onHour:onHour,spawnE:spawnE,openBag:openBag,openCraft:openCraft,openPray:openPray,openMap:openMap,openMenu:openMenu,openLoot:openLoot,computeVis:computeVis,get GI(){return GI},draw:draw,closePanel:closePanel,readVerse:readVerse,equipIt:equipIt,die:die,ending:ending,trySleep:trySleep,hud:hud,get FX(){return FX},get lck(){return lck},spawnForage:spawnForage,igniteNear:igniteNear,quake:quake,rollEvents:rollEvents,PF:PF,ecost:ecost,stepField:stepField,updPF:updPF,get bid(){return bid},get shp(){return shp},get bhp(){return bhp},RC:RC,craft:craft,canCraft:canCraft,useIt:itAct,journeyPath:journeyPath,journeyHUD:journeyHUD,findCtxAll:function(){findCtx();return CTX},get TICK(){return 0},doAct:function(){if(P.act){P.act.t=P.act.d}},VS:VS,IT:IT,harpAct:harpAct,prayAct:prayAct,onHourAll:onHour,mkObj:mkObj,showModes:showModes};
 })();

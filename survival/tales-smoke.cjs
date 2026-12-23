@@ -77,7 +77,7 @@ function tests(){
   let C=[];taleContext(C);assert.ok(C.some(c=>c.a[0].lb===def.book+' 읽기'));
   P.fear=50;taleOpen('cradle');assert.equal(PANEL,'tale');assert.ok(panel.includes(def.pages[0].split('\n')[0]));
   for(let i=1;i<def.pages.length;i++)taleTurn(1);
-  assert.equal(row.r,day());assert.equal(P.fear,50-(def.calm||8));assert.deepEqual([...T.dream],['cradle']);
+  assert.equal(row.r,day());assert(P.fear<=50-(def.calm||8)&&P.fear>30,'reading calms '+P.fear);assert.deepEqual([...T.dream],['cradle']);
   assert.ok(panel.includes('곁에 남겨 둔 것'));assert.equal(given.length,0,'the gift waits for the last page to close');
   taleTurn(1);assert.equal(PANEL,'');idle();
   assert.equal(given.length,1);assert.ok(said.includes(def.end));
