@@ -133,15 +133,16 @@ globalThis.PlayField=(()=>{
   f=vec4(tone(mist(o,vw)),1.);}`;
 
  // The sky behind a level look: from the haze at the horizon up to the dome,
- // with drifting clouds, a sun or moon, and stars at night.
+ // with drifting clouds, a sun or moon, and stars at night. rise: how far it
+ // has sunk behind someone who climbs. Ground of kind -1 is no ground at all.
  const SVS=`#version 300 es
  layout(location=0) in vec2 q;out vec2 u;void main(){u=q*.5+.5;gl_Position=vec4(q,1.,1.);}`;
  const SFS=`#version 300 es
  precision highp float;in vec2 u;out vec4 f;uniform sampler2D N;uniform vec3 top,hor,puff,orb;uniform vec4 disc;uniform vec4 how;uniform float t,wide;
  void main(){float y=clamp(u.y/how.x,0.,1.2);vec3 c=mix(top,hor,smoothstep(.0,1.,pow(y,1.25)));vec2 p=vec2(u.x*wide,u.y);
-  if(how.z>0.){vec2 g=p*46.,i=floor(g),o=fract(g)-.5;float r=fract(sin(dot(i,vec2(12.98,78.2)))*43758.5);vec2 k=vec2(fract(r*17.),fract(r*31.))-.5;float d=length(o-k*.7);c+=how.z*step(.80,r)*smoothstep(.10+.06*fract(r*57.),.0,d)*(.55+.45*sin(t*(1.+r*2.)+r*40.))*smoothstep(1.,.55,y);}
+  if(how.z>0.){vec2 g=(p-vec2(0.,how.w))*46.,i=floor(g),o=fract(g)-.5;float r=fract(sin(dot(i,vec2(12.98,78.2)))*43758.5);vec2 k=vec2(fract(r*17.),fract(r*31.))-.5;float d=length(o-k*.7);c+=how.z*step(.80,r)*smoothstep(.10+.06*fract(r*57.),.0,d)*(.55+.45*sin(t*(1.+r*2.)+r*40.))*smoothstep(1.,.55,y);}
   float d=length((p-vec2(disc.x*wide,disc.y)));
-  vec2 w=p*vec2(.95,1.5)+vec2(t*.0025,.13);float a=texture(N,w).r*.60+texture(N,w*2.1+.4).r*.27+texture(N,w*4.7+t*.002).r*.13,b=texture(N,w+vec2(.0,.045)).r*.60+texture(N,(w+vec2(.0,.045))*2.1+.4).r*.27+.065;
+  vec2 w=p*vec2(.95,1.5)+vec2(t*.0025,.13-how.w*1.5);float a=texture(N,w).r*.60+texture(N,w*2.1+.4).r*.27+texture(N,w*4.7+t*.002).r*.13,b=texture(N,w+vec2(.0,.045)).r*.60+texture(N,(w+vec2(.0,.045))*2.1+.4).r*.27+.065;
   float k=smoothstep(.53,.62,a)*how.y*smoothstep(.02,.30,y)*smoothstep(1.15,.8,y);c=mix(c,puff*(.95+clamp((a-b)*1.1,-.09,.05)),k*.92);
   float o=smoothstep(disc.z,disc.z*(how.z>0.?.93:.2),d);c=mix(c,min(vec3(1.),c+orb),o*(how.z>0.?1.:.8));c+=orb*disc.w*exp(-d*7./(disc.z*9.))*.7;f=vec4(c,1.);}`;
  function create(gl,noise){
@@ -209,14 +210,14 @@ globalThis.PlayField=(()=>{
        gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,noise);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);
        gl.bindFramebuffer(gl.FRAMEBUFFER,sm);gl.viewport(0,0,1024,1024);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(dark.p);gl.uniformMatrix4fv(dark.u.sun,false,S);gl.uniform1i(dark.u.N,0);gl.cullFace(gl.FRONT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);run(dark,m.flat);gl.disable(gl.POLYGON_OFFSET_FILL);
        gl.bindFramebuffer(gl.FRAMEBUFFER,ms.f);gl.viewport(0,0,w,h);gl.clearColor(...m.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-       if(m.dome){const q=m.dome;dome||=program(SVS,SFS);gl.useProgram(dome.p);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(dome.u.N,0);gl.uniform3fv(dome.u.top,q.top);gl.uniform3fv(dome.u.hor,m.sky);gl.uniform3fv(dome.u.puff,q.puff);gl.uniform3fv(dome.u.orb,q.orb);gl.uniform4fv(dome.u.disc,q.disc);gl.uniform4f(dome.u.how,cam.y/cam.h,q.clouds,q.stars||0,0);gl.uniform1f(dome.u.t,time);gl.uniform1f(dome.u.wide,w/h);gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)}
+       if(m.dome){const q=m.dome;dome||=program(SVS,SFS);gl.useProgram(dome.p);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(dome.u.N,0);gl.uniform3fv(dome.u.top,q.top);gl.uniform3fv(dome.u.hor,m.sky);gl.uniform3fv(dome.u.puff,q.puff);gl.uniform3fv(dome.u.orb,q.orb);gl.uniform4fv(dome.u.disc,q.disc);gl.uniform4f(dome.u.how,q.low||cam.y/cam.h,q.clouds,q.stars||0,q.rise||0);gl.uniform1f(dome.u.t,time);gl.uniform1f(dome.u.wide,w/h);gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)}
        gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,deepTex);
        lampsN.sort((a,b)=>b[0]-a[0]);const la=new Float32Array(32),lc=new Float32Array(24);lampsN.slice(0,8).forEach((q,i)=>{la.set(q.slice(1,5),i*4);lc.set(q.slice(5),i*3)});for(let i=lampsN.length;i<8;i++)la[i*4+3]=.001;
        const [look,eye]=lens(cam);
        const light=P=>{const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.sun,false,S);gl.uniform1i(u.N,0);gl.uniform1i(u.M,1);gl.uniform3fv(u.sunDir,m.sun);gl.uniform3fv(u.sunCol,m.sunCol);gl.uniform3fv(u.skyCol,m.skyCol);gl.uniform3fv(u.lowCol,m.lowCol);gl.uniform3fv(u.fog,m.fog);gl.uniform4fv(u.fogs,m.fogs);gl.uniform3f(u.eyeAt,...eye);gl.uniform1f(u.t,time);gl.uniform1f(u.mild,m.mild||0);gl.uniform4fv(u.lamp,la);gl.uniform3fv(u.lampCol,lc);gl.uniformMatrix4fv(u.view,false,look)};
        // The picture is kept upside down, so front and back change places.
        light(body);gl.cullFace(gl.FRONT);run(body);gl.disable(gl.CULL_FACE);
-       light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+       if(m.kind>=0){light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null)}gl.disable(gl.DEPTH_TEST);
        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,out.f);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);return out.x
      },
      get load3(){let a=0,b=0;for(const [n,q] of queue){a+=q.n;b+=q.n*models[n].i/3}return [a,b]}

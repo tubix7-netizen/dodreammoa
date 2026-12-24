@@ -1,7 +1,8 @@
-// Four of the playground's games show their ten stages in a way of their own:
+// Most of the playground's games show their ten stages in a way of their own:
 // the snow land hangs them on a great tree, the gate game marks them on a war
 // map with clouds over what is still unknown, the way to the demon's
-// castle hangs in the sky from island to island, and the fair lays them out on the shelves of its shops.
+// castle hangs in the sky from island to island, the fair lays them out on the
+// shelves of its shops, and the stair climbs step by step to its chief.
 // (The hymn drum has its record shelf, play-disc.js; the endless road keeps
 // the winding path of play-hall.js.)
 // What stands still is painted once; `live` draws only what moves.
@@ -269,5 +270,42 @@ globalThis.PlayPick=(()=>{
      let i=0;for(let j=0;j<10;j++)if(o.info(j).now)i=j;const p=at[i],s=i===9?-e.w*.42:p.x>o.W*.5?-at.r*2.1:at.r*2.1;pen.hero(c,p.x+s,p.y+at.r*1.1+Math.sin(t*2.4)*6,wide?62:74,glad(o)?{act:'cheer',t:o.cheer/1.3}:{act:'cheer',t:t*.8%1})
    }
  };
- return Object.freeze({snow,road,tower,fair,sky})
+ // ---------------------------------------------- the stair without an end
+ const stairs={
+   lay({W,H,top,bot,wide}){
+     const at=[],h=bot-top;if(wide){for(let i=0;i<9;i++)at.push({x:W*(.075+.082*i),y:top+h*(.80-[0,.13,.26,.39,.26,.13,.26,.39,.50][i]),w:W*.08,h:h*.34});at.push({x:W*.885,y:top+h*.44,w:W*.18,h:h*.8});at.b=Math.min(W*.098,h*.36);at.run={x:W*.61,y:bot-24}}
+     else{const boss=Math.min(190,h*.34),row=(h-boss-6)/9,X=[.17,.35,.53,.71,.84,.66,.48,.30,.17];for(let i=0;i<9;i++)at.push({x:W*X[i],y:bot-row*(.60+i),w:W*.20,h:Math.max(44,row*1.02)});at.push({x:W*.56,y:top+boss*.52,w:W*.6,h:boss});at.b=Math.min(W*.225,row*2.05);at.run={x:W*.70,y:bot-22}}
+     return at
+   },
+   paint(c,o){
+     const {pen,W,H,look,at,page,wide}=o,R=D.dice(page*23+11);let ok=true,g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,look.sky[0]);g.addColorStop(1,look.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+     if(page>2)for(let i=0;i<70;i++){c.fillStyle='rgba(255,255,255,'+(.2+R()*.6)+')';c.beginPath();c.arc(R()*W,R()*H*.8,.7+R()*1.4,0,TAU);c.fill()}
+     const sx=W*(page%2?.20:.80),sy=H*.17;g=c.createRadialGradient(sx,sy,4,sx,sy,H*.42);g.addColorStop(0,page===4?'rgba(255,150,80,.75)':'rgba(255,250,210,.85)');g.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+     // cloud after cloud, paler the farther they are, thickest at the foot
+     for(let i=0;i<13;i++){const k=i/12,y=H*(.16+k*.80),s=(16+k*30)*(wide?.8:1),x=R()*W,a=D.mix(look.sky[1],'#ffffff',page===4?.18:.62),b=D.mix(look.sky[0],look.sky[1],.7);c.globalAlpha=.30+.45*k;for(const [p,q,r] of[[-1.5,.3,.7],[1.5,.3,.7],[-.7,0,1],[.8,-.05,1.05]])D.ball(c,x+p*s,y+q*s,r*s,a,a,b);c.globalAlpha=1}
+     // far islands
+     for(const [x,y,s] of wide?[[.03,.30,.5],[.52,.16,.4]]:[[.08,.40,.62],[.93,.56,.55]]){if(!pen.toy(c,'isle'+page+'1',0,W*x,H*y,H*s*.30,{alpha:.55}))ok=false}
+     // little steps fill the way between the numbered ones
+     const b=at.b,name=i=>'sta'+page+(i%2);
+     for(let i=9;i>0;i--){const p=at[i-1],q=at[i],n=i===9?1:wide?1:0;for(let j=n;j>0;j--){const k=j/(n+1);if(!pen.toy(c,name(i+1),0,p.x+(q.x-p.x-(i===9?q.w*.18:0))*k,p.y+(q.y+(i===9?q.h*.28:0)-p.y)*k,b*.62,{alpha:.9}))ok=false}}
+     const e=at[9];if(!pen.toy(c,'terrace',0,e.x,e.y+e.h*.30,e.h*1.30))ok=false;if(!pen.toy(c,'skygate',0,e.x,e.y+e.h*.24,e.h*.92))ok=false;
+     for(let i=8;i>=0;i--){const p=at[i],q=o.info(i);c.fillStyle='rgba(30,24,70,.16)';c.beginPath();c.ellipse(p.x+3,p.y+b*.20,b*.42,b*.12,0,0,TAU);c.fill();if(!pen.toy(c,name(i),0,p.x,p.y,b*1.28,q.on?{}:{wash:'rgba(70,64,120,.50)'}))ok=false}
+     for(let i=0;i<9;i++)if(!stairs.sign(c,o,i))ok=false;
+     return ok
+   },
+   sign(c,o,i,k=1){
+     const {pen,at}=o,p=at[i],q=o.info(i),r=Math.max(12,at.b*.205)*k,y=p.y-at.b*.05;
+     if(!q.on)return pen.toy(c,'lock',0,p.x,y+r*.9,r*2.0);
+     plate(pen,c,p.x,y,r,q.label,tint(q));if(q.done)stars(pen,c,p.x,p.y+at.b*.24,q.stars,Math.min(8,r*.42));return badge(pen,c,p.x+r*1.35,y-r*.7,q.twist,r*.60)
+   },
+   live(c,o){
+     const {pen,at,t,page}=o,e=at[9],b=o.info(9),B=at.b,foot=n=>n>8?[-e.h*.36,e.h*.26]:[(at[n].x>o.W*.5?1:-1)*-B*.40,-B*.10];
+     for(let i=0;i<9;i++)if(o.info(i).now){const p=at[i];pen.lit(c,()=>pen.light(c,p.x,p.y-B*.05,B*.62,page===4?'255,190,90':'255,244,160',.55+.15*Math.sin(t*4)));stairs.sign(c,o,i,1.12+Math.sin(t*4)*.06)}
+     chief(pen,c,o,e.x+e.h*.05,e.y+e.h*.27,e.h*.60);if(b.done)stars(pen,c,e.x+e.h*.05,e.y+e.h*.36,b.stars,8);
+     if(!o.open)return;
+     const w=Math.max(1,Math.min(10,o.walk)),i=Math.floor(w)-1,k=w%1,A=at[i],Z=at[Math.min(9,i+1)],go=o.walk<o.aim,s=Math.min(78,B*.80),[ax,ay]=foot(i),[bx,by]=foot(Math.min(9,i+1)),X=A.x+ax+(Z.x+bx-A.x-ax)*k,Y=A.y+ay+(Z.y+by-A.y-ay)*k-(go?Math.abs(Math.sin(k*Math.PI))*18:0);
+     pen.shade(c,X,Y+2,s*.2,s*.06,.26);pen.hero(c,X,Y+3,s,go?{dx:Z.x-A.x,dy:0,t:t*1.7}:glad(o)?{act:'cheer',t:o.cheer/1.3}:{act:'idle',t:t*.5%1})
+   }
+ };
+ return Object.freeze({snow,road,tower,fair,sky,stairs})
 })();

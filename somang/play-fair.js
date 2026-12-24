@@ -36,7 +36,7 @@ globalThis.PlayFair=(()=>{
  // How many guests a steady hand can please in a day (the tenth: how many dishes the chief eats).
  const GUESTS=['8 5 5 8 6 5 6 6 5 6','6 5 3 4 4 3 3 4 4 5','3 3 3 4 3 4 4 3 3 4','5 3 3 6 6 7 6 6 4 7','3 4 3 4 4 3 4 3 4 4'].map(l=>l.split(' ').map(Number));
  const CHIEF=['bear','walrus','golem','thunder','dragon'],WHO=['rabbit','bear','chick','cat','panda','puppy','fox','elephant'];
- const BOONS={hand:['빠른 손','썰기·불 +25%','magnet'],feet:['씽씽 장화','걸음 +15%','boots'],calm:['느긋한 노래','기다림 +25%','clock'],tip:['반짝 동전','팁 +40%','g-coin'],time:['해가 천천히','시간 +12초','star'],plate:['접시 하나 더','접시 +1','soup'],pal:['토끼 요리사','도마를 맡아 줘요','rabbit-cheer',1],party:['깜짝 잔치','지금 바로 잔치!','drum',1],dice:['운명의 상자','팁 두 배 아니면 꽝','g-box-luck',1]};
+ const BOONS={hand:['빠른 손','썰기·불 +25%','magnet'],feet:['씽씽 장화','걸음 +15%','boots'],calm:['느긋한 노래','기다림 +25%','clock'],tip:['반짝 동전','팁 +40%','goldcoin'],time:['해가 천천히','시간 +12초','star'],plate:['접시 하나 더','접시 +1','soup'],pal:['토끼 요리사','도마를 맡아 줘요','rabbit-cheer',1],party:['깜짝 잔치','지금 바로 잔치!','drum',1],dice:['운명의 상자','팁 두 배 아니면 꽝','g-box-luck',1]};
  const sub=(a,b)=>{const l=b.slice();return a.every(v=>{const i=l.indexOf(v);return i>=0&&l.splice(i,1)})},less=(a,b)=>{const l=a.slice();for(const v of b){const i=l.indexOf(v);if(i>=0)l.splice(i,1)}return l};
 
  function plan(level,skill=[0,0,0,0],up={},opt={}){

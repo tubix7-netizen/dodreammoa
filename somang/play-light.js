@@ -11,8 +11,8 @@
 //   const air=L.air(600); air.emit({...}); air.tick(dt); air.draw(c)
 globalThis.PlayLight=(()=>{
  'use strict';
- const GLOW=0,FIREBALL=1,SMOKE=2,STREAK=3,RING=4,GLINT=5,BEAM=6,BOLT=7,SHARD=8,SIGIL=9,VORTEX=10,FLAME=11,BLAST=12,RAYS=13,SLASH=14,FRONT=15,BOKEH=16,MOTE=17,FIELD=18,COMET=19,FORM=20,POP=21,RIBBON=22,WAVE=23,SWIRL=24;
- const KIND=Object.freeze({GLOW,FIREBALL,SMOKE,STREAK,RING,GLINT,BEAM,BOLT,SHARD,SIGIL,VORTEX,FLAME,BLAST,RAYS,SLASH,FRONT,BOKEH,MOTE,FIELD,COMET,FORM,POP,RIBBON,WAVE,SWIRL});
+ const GLOW=0,FIREBALL=1,SMOKE=2,STREAK=3,RING=4,GLINT=5,BEAM=6,BOLT=7,SHARD=8,SIGIL=9,VORTEX=10,FLAME=11,BLAST=12,RAYS=13,SLASH=14,FRONT=15,BOKEH=16,MOTE=17,FIELD=18,COMET=19,FORM=20,POP=21,RIBBON=22,WAVE=23,SWIRL=24,BUBBLE=25,PUFF=26,BLAZE=27;
+ const KIND=Object.freeze({GLOW,FIREBALL,SMOKE,STREAK,RING,GLINT,BEAM,BOLT,SHARD,SIGIL,VORTEX,FLAME,BLAST,RAYS,SLASH,FRONT,BOKEH,MOTE,FIELD,COMET,FORM,POP,RIBBON,WAVE,SWIRL,BUBBLE,PUFF,BLAZE});
  const SIZE=13,MOST=1400,LAMPS=160;
  const VS=`#version 300 es
  layout(location=0) in vec2 q;layout(location=1) in vec4 box;layout(location=2) in vec4 how;layout(location=3) in vec4 tint;layout(location=4) in float seed;
@@ -113,6 +113,17 @@ globalThis.PlayLight=(()=>{
    float z1=abs(fract(v*4.4-a0*.20+t*1.5+s)-.5)*2.,z2=abs(fract(v*4.4+a0*.20+.5+t*1.5+s)-.5)*2.;float wd=.10+.34*cs;
    float fr=smoothstep(wd+.09,wd-.05,z1)*in_,bk=smoothstep(wd+.05,wd-.10,z2)*in_;float ed=smoothstep(0.,.05,v)*smoothstep(1.,.93,v);float mist=n(vec2(a0*.20-t*.9,v*.7+s));
    vec3 q=c*(.30+.40*mist)*in_;float a=(.22+.24*mist)*in_;q=mix(q,mix(deep(c),c,.55),bk*.6);a=max(a,bk*.6);vec3 z=mix(c,pale(c,.88),smoothstep(wd+.04,wd*.2,z1)*(.45+.55*cs));q=mix(q,z*.97,fr);a=mix(a,.95,fr);f=vec4(q,a)*A*ed;}
+  else if(K==25){ // a bubble: thin skin with a rainbow in it, two lights on it
+   float e=max(fwidth(r)*1.3,.012),in_=smoothstep(1.,1.-e*2.,r);float rim=pow(clamp(r,0.,1.),5.),film=n(vec2(atan(p.y,p.x)*.16+s,r*.35-t*.10));
+   vec3 q=mix(c,mix(vec3(1.,.72,.92),vec3(.70,1.,.92),smoothstep(.35,.65,film)),.45);float a=(.13+.62*rim)*in_;q=mix(q,vec3(1.),smoothstep(.93,.985,r)*.55);
+   float l1=smoothstep(.17,.09,length((p-vec2(-.42,-.48))*mat2(.78,.62,-.62,.78)*vec2(.62,1.25))),l2=smoothstep(.10,.04,length(p-vec2(.46,.44)));a=max(a,max(l1*.95,l2*.7));q=mix(q,vec3(1.),max(l1,l2));f=vec4(q*a,a*.92)*A;}
+  else if(K==26){ // a ball of cotton: round lobes, light above, a breath of colour below
+   float d=1.,b=0.;for(int i=0;i<5;i++){float j=float(i),a=j*1.2566+s*3.;vec2 o_=vec2(cos(a),sin(a))*.42*(1.-k*.15);float R=.50*(1.-k*.55)*(.86+.28*fract(sin(j*7.3+s)*43.7));float z=length(p-o_)-R;d=min(d,z);b=max(b,1.-length(p-o_-vec2(-.10,-.16))/(R*1.5));}d=min(d,length(p)-.44*(1.-k*.7));
+   float e=max(fwidth(d)*1.4,.03);float a=smoothstep(e,-e,d);vec3 q=mix(mix(c,c*vec3(.80,.80,.95),.55),pale(c,.80),smoothstep(-.05,.62,b-p.y*.30));f=vec4(q*a,a*.96)*A;}
+  else if(K==27){ // a clear little fire, foot at +y: a rim, a body and a bright heart, licked upward
+   float v=(1.-p.y)*.5;float w1=n(vec2(p.x*.16+s,v*.34+t*.95))-.5,w2=n(vec2(p.x*.30+s*1.7,v*.60+t*1.6))-.5;float x=p.x+(w1*1.5+w2*.8)*v;
+   float W=.80*pow(max(0.,v),.42)*pow(max(0.,1.-v),.72)*1.55;float b=1.-abs(x)/max(W,.001);b-=smoothstep(.55,1.,v)*(.35+w2*1.4);float e=max(fwidth(b)*1.2,.05);float a=smoothstep(0.,e,b)*smoothstep(0.,.03,v);
+   vec3 q=mix(c*vec3(1.,.62,.55),c,smoothstep(.04,.24,b));q=mix(q,vec3(1.,.80,.26),smoothstep(.30,.42,b-v*.22));q=mix(q,vec3(1.,.97,.76),smoothstep(.56,.70,b-v*.34));f=vec4(q*a,a*.96)*A;}
   else {float g=max(0.,1.-r);float q=smoothstep(.42,.12,r);g*=g;f=vec4(c*g*1.2+vec3(q),g*.2+q*.7)*A;}
  }`;
  const FULL=`#version 300 es
