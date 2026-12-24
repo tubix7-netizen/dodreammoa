@@ -567,7 +567,7 @@
        el.classList.toggle('whaleHere',i===task.sky.whale);
      }
      if(v===Number(el.dataset.ice||0))continue;
-     if(el.dataset.ice&&!calm.matches)anim(el,[{filter:'brightness(3.2)'},{filter:'none'}],410);
+     if(el.dataset.ice&&!calm.matches)anim(el,[{filter:'brightness(1.3)'},{filter:'none'}],410);
      if(v)el.dataset.ice=v;else el.removeAttribute('data-ice');
    }
    const whale=$('skyWhale');
@@ -1098,7 +1098,11 @@
      cells.push(cell);
      const g=groups.get(t.c)||{cells:[],n:0};g.cells.push(cell);g.n+=n;groups.set(t.c,g);
      const el=$('w'+t.id);
-     if(el)anim(el.firstChild,[{transform:'scale(1)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'scale(0)',opacity:0}],150,'ease-out',cell.wait||0)?.finished?.then(()=>{el.style.visibility='hidden'},()=>{});
+     if(!el)continue;
+     // Swelling while the star is on its way, so nothing ever stands still.
+     const d=cell.wait||0,ms=150+d,at=v=>(d+v)/ms;
+     anim(el.firstChild,d>30?[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.17) rotate('+(i%2?5:-5)+'deg)',filter:'brightness(1.3)',offset:at(0)},{transform:'scale(1.4)',filter:'brightness(1.7)',offset:at(55)},{transform:'scale(0)',opacity:0}]:
+       [{transform:'scale(1)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'scale(0)',opacity:0}],ms)?.finished?.then(()=>{el.style.visibility='hidden'},()=>{});
    }
    combo++;best=Math.max(best,combo);
    const power=!!(step.made.length||step.fired.length);
@@ -1137,33 +1141,43 @@
        {opacity:0,transform:'translate(-50%,-108%) scale(.94) rotate(-5deg)'}],440+20*d);
    }
  }
- // A power never makes the board wait. Light runs out from it under the
- // pieces and each one bursts as the light arrives, near ones first.
- let aimed=null,titled=false;
+ // "여기 터져요~" · A power never makes the board wait. A star runs out along
+ // its way with a rainbow behind it; every piece it will take twinkles and
+ // swells, and then they burst one after another as the star goes by.
+ let aimed=null,titled=false,stride=42;
  function sources(step,tool){
    const {i:spot,kind}=tool||{},own=kind==='cross'?[{i:spot,p:'row'},{i:spot,p:'col'}]:kind==='bomb'?[{i:spot,p:'bomb'}]:kind==='magnet'?[{i:spot,p:'rainbow'}]:[];
    return [...own,...step.fired]
  }
  const farOff=(i,j)=>Math.max(Math.abs(i%N-j%N),Math.abs((i/N|0)-(j/N|0)));
  // When cell i goes, in milliseconds after the first.
- const arrives=(i,from)=>from.length?Math.min(130,Math.min(...from.map(f=>farOff(i,f.i)))*24):0;
- function sweep(from){
+ const arrives=(i,from)=>from.length?Math.min(stride*5.5,Math.min(...from.map(f=>farOff(i,f.i)))*stride):0;
+ const lane=(id,over)=>{let el=$(id);if(!el){el=document.createElement('div');el.id=id;el.className='sweep';el.setAttribute('aria-hidden','true');if(over)$('board').append(el);else $('board').insertBefore(el,$('pieces'))}return el};
+ function sweep(from,step){
    if(!from.length||calm.matches)return;
-   let el=$('sweep');if(!el){el=document.createElement('div');el.id='sweep';el.setAttribute('aria-hidden','true');$('board').insertBefore(el,$('pieces'))}
-   const u=100/N,seen=new Set();
-   for(const {i,p} of from.slice(0,6)){
-     const x=(i%N+.5)*u,y=((i/N|0)+.5)*u,line=(turn,len)=>{
-       const key=turn+':'+(turn===0?i/N|0:turn===90?i%N:i);if(seen.has(key))return;seen.add(key);
-       const e=document.createElement('i');e.className='line';e.style.cssText='left:'+(x-len/2)+'%;width:'+len+'%;top:'+(y-u/2)+'%';el.append(e);
-       once(e,[{transform:'rotate('+turn+'deg) scaleX(.06)',opacity:.9},{transform:'rotate('+turn+'deg) scaleX(1)',opacity:1,offset:.42},{transform:'rotate('+turn+'deg) scale(1,.12)',opacity:0}],400,'cubic-bezier(.2,.7,.4,1)')
+   const under=lane('sweep',false),over=lane('sweepTop',true),u=100/N,seen=new Set();
+   const put=(host,cls,css,frames,ms,ease,delay=0)=>{const e=document.createElement('i');e.className=cls;e.style.cssText=css;host.append(e);once(e,frames,ms,ease,delay)};
+   // Nothing square under the pieces: each one twinkles by itself just before it goes.
+   step.removed.slice(0,30).forEach(i=>put(over,'glint','left:'+i%N*u+'%;top:'+(i/N|0)*u+'%',
+     [{transform:'scale(0)',opacity:1},{transform:'scale(1.05) rotate(35deg)',opacity:1,offset:.5},{transform:'scale(0) rotate(80deg)',opacity:1}],230,'ease-out',Math.max(0,arrives(i,from)-90)));
+   for(const {i,p,targets} of from.slice(0,6)){
+     const x=i%N,y=i/N|0;
+     // One star each way, from the power to the rim of the board.
+     const run=(vx,vy)=>{
+       const n=Math.min(!vx?N:vx<0?x:N-1-x,!vy?N:vy<0?y:N-1-y)+.5,key=vx+','+vy+':'+(vy===0?y:vx===0?x:i);if(n<1||seen.has(key))return;seen.add(key);
+       const ms=Math.max(130,n*stride),turn=Math.atan2(vy,vx),len=n*Math.hypot(vx,vy)*u,css='left:'+(x+.5)*u+'%;top:'+(y+.5)*u+'%;';
+       put(under,'tail'+(vx?'':' cool'),css+'width:'+len+'%',[{transform:'rotate('+turn+'rad) scaleX(.05)',opacity:1},{transform:'rotate('+turn+'rad) scaleX(1)',opacity:1,offset:.6},{transform:'rotate('+turn+'rad) scale(1,.2)',opacity:0}],ms/.6,'linear');
+       put(over,'star','left:'+x*u+'%;top:'+y*u+'%',[{transform:'scale(.7)',opacity:1},{transform:'translate('+vx*n*100+'%,'+vy*n*100+'%) scale(1.25) rotate('+(vx<0?-1:1)*300+'deg)',opacity:1}],ms,'linear')
      };
-     if(p==='row'||p==='cross')line(0,200);
-     if(p==='col'||p==='cross')line(90,200);
-     if(p==='prism'){line(45,280);line(135,280)}
-     if(p==='bomb'||p==='rainbow'){
-       const d=p==='bomb'?u*3.9:u*5,e=document.createElement('i');e.className='orb';e.style.cssText='left:'+(x-d/2)+'%;top:'+(y-d/2)+'%;width:'+d+'%;height:'+d+'%';el.append(e);
-       once(e,[{transform:'scale(.2)',opacity:1},{transform:'scale(1)',opacity:.95,offset:.45},{transform:'scale(1.12)',opacity:0}],400,'cubic-bezier(.2,.7,.4,1)')
-     }
+     if(p==='row'||p==='cross'){run(-1,0);run(1,0)}
+     if(p==='col'||p==='cross'){run(0,-1);run(0,1)}
+     if(p==='prism')for(const vx of [-1,1])for(const vy of [-1,1])run(vx,vy);
+     if(p==='bomb')put(over,'hoop','left:'+(x-1.1)*u+'%;top:'+(y-1.1)*u+'%',[{transform:'scale(.15)',opacity:1},{transform:'scale(1)',opacity:1,offset:.6},{transform:'scale(1.15)',opacity:0}],330,'cubic-bezier(.2,.7,.4,1)');
+     // The rainbow and the magnet throw a little star at each of their own.
+     if(p==='rainbow')step.removed.filter(j=>j!==i).slice(0,14).forEach(j=>{
+       const dx=(j%N-x)*100,dy=((j/N|0)-y)*100,ms=Math.max(110,arrives(j,[{i}]));
+       put(over,'star small','left:'+x*u+'%;top:'+y*u+'%',[{transform:'scale(.4)',opacity:1},{transform:'translate('+dx/2+'%,'+(dy/2-45)+'%) scale(1) rotate(150deg)',offset:.5},{transform:'translate('+dx+'%,'+dy+'%) scale(.8) rotate(300deg)',opacity:1}],ms,'linear')
+     })
    }
  }
  async function cascade(res,token,origin=-1,swap=false,closing=false){
@@ -1182,7 +1196,8 @@
      }
      const source=closing?(step.fired[0]?.i??-1):(depth===0?origin:-1);
      const from=sources(step,depth?null:aimed);aimed=null;
-     sweep(from);
+     stride=closing||fever?26:depth?40:56;
+     sweep(from,step);
      burst(step,++depth,source,from);
      // The last ones to go still get to burst before the rest falls.
      const late=calm.matches?0:Math.max(0,...step.removed.map(i=>arrives(i,from)));

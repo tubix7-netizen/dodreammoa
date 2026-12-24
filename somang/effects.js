@@ -698,7 +698,7 @@
   function blossom(x,y,c,s,t,level,count,soft) {
     const wide=soft?1:1.08+.052*level;
     add(LIGHT,c,t,210,x,y,s*1.6*wide,0,0,0,0,0,soft ? .3 : .5);
-    add(RING,c,t,266+level*11,x,y,s*1.85*wide,0,0,0,0,0,soft ? .62 : .95);
+    if(!soft)add(RING,c,t,266+level*11,x,y,s*1.85*wide,0,0,0,0,0,.95); // no grid of circles when many go together
     if(!soft)add(GLINT,WHITE,t,200,x,y,s*1.34,0,0,0,.2,.65);
     const angle=random()*TAU;
     for(let k=0;k<count;k++){
@@ -758,27 +758,6 @@
           add(SWIRL,color,start+life*.75,215,cx(j),cy(j),s*1.84,0,0,0,0,1.54);
           add(HEART,7,start+life*.83,365,cx(j),cy(j),s*.59,0,-s*.89,s*.22,.23,-.5);
           flights++;
-        }
-      }else if(p==='prism'){
-        for(const vx of [-1,1])for(const vy of [-1,1]){
-          const len=s*(.5+Math.min(vx<0?i%7:6-i%7,vy<0?Math.floor(i/7):6-Math.floor(i/7)));
-          const dx=len*vx,dy=len*vy,life=217+len/s*21;
-          add(PRISM,4,t,life,x,y,s,dx,dy,0,Math.atan2(dy,dx));
-          if(len>s)add(STAR,vx*vy>0?3:7,t+life*.36,233,x+dx,y+dy,s*.48,0,0,0,.39,.8);
-        }
-      }else if(p==='row'||p==='col'||p==='cross'){
-        for(const vertical of p==='cross'?[0,1]:[Number(p==='col')]) {
-          const axis=vertical?7+i%7:Math.floor(i/7);
-          if(axes.has(axis))continue;
-          axes.add(axis);
-          const color=vertical?3:GOLD;
-          for(const dir of [-1,1]){
-            const d=(dir>0?7*s:0)-(vertical?y-top:x-left);
-            const dx=vertical?0:d,dy=vertical?d:0;
-            const life=152+Math.abs(d)/s*20;
-            add(BEAM,color,t,life,x,y,s,dx,dy,0,Math.atan2(dy,dx));
-            add(GLINT,color,t+life*.45,208,x+dx,y+dy,s*.73,0,0,0,.39,.79);
-          }
         }
       }else if(p==='rainbow'){
         // Tie the origin to a sample of the disappearing colored pieces.
