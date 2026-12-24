@@ -29,6 +29,11 @@ globalThis.PlayHall=(()=>{
      L(['#a6e6b4','#f4fff0'],['#d3f3c4','#a3dc94'],['#ffffff','#54b86a'],['k-pizza0','k-pizza1','k-soupm','i-cheese','i-tomato'],'sand','pl-shop2'),
      L(['#9cc8ff','#f0f8ff'],['#d7e9ff','#a5caf7'],['#ffffff','#4f86e0'],['k-sweet','k-cake0','k-cake1','i-egg','i-berryq'],'spark','pl-shop3'),
      L(['#ffd873','#fffbe8'],['#fff0bd','#f8d376'],['#ffffff','#f0a02e'],['k-bur2','k-pizza2','k-cake2','crystal','lamp'],'ember','pl-shop4')],
+   sky:[L(['#6cc0ff','#e8f8ff'],['#ffffff','#d2ecff'],['#ffffff','#7cc4f6'],['cloud','birch','flower0','cloud','flower1'],'petal'),
+     L(['#3aa4dc','#c4f6ff'],['#e8fbff','#9fe2ee'],['#ffffff','#46b4d4'],['cloud','jelly','cloud','fish','rock'],'bubble'),
+     L(['#8a5ad0','#ffc09a'],['#ffe2cc','#f2b08e'],['#fff4da','#d87a4a'],['cloud','cactus','rock','cloud','cactus'],'sand'),
+     L(['#1c2468','#7a80e0'],['#b8beff','#7c84de'],['#fff0b0','#e2a23c'],['cloud','starfir','star','crystal','cloud'],'spark'),
+     L(['#3a1020','#d2543e'],['#c07a78','#7a3a4a'],['#ffd6a0','#e0562e'],['drake','crystal','rock','lamp','crystal'],'ember')],
    hymn:[L(['#7fd0ff','#fff3d6'],['#cdf0a2','#92d870'],['#fff6e0','#f0b35e'],['flower0','drum','flower1','birch','flower2'],'petal'),
      L(['#ffb46b','#fff0c2'],['#ffe3a0','#f5bd68'],['#fffaf0','#ef8a4a'],['lamp','drum','tent','flower1','g-box-drum'],'petal'),
      L(['#e5405e','#ffc27a'],['#ff9f7e','#d9594e'],['#fff0d0','#ffb52e'],['g-box-fire','lamp','drum','tent','g-box-drum'],'ember'),
@@ -64,7 +69,7 @@ globalThis.PlayHall=(()=>{
        '<button class="phTool chest'+(wait?' new':'')+'" data-play="chest"'+(wait?'':' disabled')+'>'+chip(wait?'chest1':'chest',2.3)+'<b>'+(wait?'열기!':part+'/'+P.STEP)+'</b><u style="width:'+100*part/P.STEP+'%"></u></button></div>'
    };
    const art=k=>({snow:chip('dream-chop',7.4,{run:.95,cls:'a'})+chip('fir0',5.6,{cls:'b'})+chip('camp1',3.4,{cls:'c'}),road:chip('g-king',8.4,{run:.7,cls:'a'})+chip('g-box-luck',3.3,{cls:'b'})+chip('g-foe1',3.6,{run:.5,cls:'c'}),
-         tower:chip('dream-smash',7.8,{run:1,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('chest1',3.2,{cls:'c'}),fair:chip('dream-cook',7,{run:.9,cls:'a'})+chip('k-bur2',4.4,{cls:'b'})+chip('k-pizza0',4.2,{cls:'c'}),hymn:'<i class="toy a beats"></i>'+chip('bear-cheer',4.8,{run:.9,cls:'b'})+chip('rabbit-cheer',4.6,{run:.9,cls:'c'})})[k]||'';
+         tower:chip('dream-smash',7.8,{run:1,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('chest1',3.2,{cls:'c'}),fair:chip('dream-cook',7,{run:.9,cls:'a'})+chip('k-bur2',4.4,{cls:'b'})+chip('k-pizza0',4.2,{cls:'c'}),sky:chip('dream-cheer',6.6,{run:.7,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('cloud',4.2,{cls:'c'}),hymn:'<i class="toy a beats"></i>'+chip('bear-cheer',4.8,{run:.9,cls:'b'})+chip('rabbit-cheer',4.6,{run:.9,cls:'c'})})[k]||'';
    function plaza(note=''){
      mode='plaza';panel='';back=null;
      const b=box();
@@ -125,7 +130,7 @@ globalThis.PlayHall=(()=>{
        '<button class="big green" data-play="go" data-lv="'+lv+'">'+(fresh?'시작!':'다시 놀기')+'</button></div>')
    }
    function card(html){let q=$('.phCard');if(!q){q=document.createElement('div');q.className='phCard';el.append(q)}q.innerHTML='<div class="phBox" role="dialog" aria-modal="true"><button class="phX" data-play="shut" aria-label="닫기">×</button>'+html+'</div>';q.querySelector('.big,.phTab.on')?.focus({preventScroll:true})}
-   const tabs=(act,all=false)=>'<div class="phTabs">'+games().filter(k=>all||grows(k)).map(k=>'<button class="phTab '+k+(k===tab?' on':'')+'" data-play="'+act+'" data-key="'+k+'" aria-label="'+P.GAMES[k].name+'">'+chip({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'i-cookhat',hymn:'drum'}[k],2.2)+'</button>').join('')+'</div>';
+   const tabs=(act,all=false)=>'<div class="phTabs">'+games().filter(k=>all||grows(k)).map(k=>'<button class="phTab '+k+(k===tab?' on':'')+'" data-play="'+act+'" data-key="'+k+'" aria-label="'+P.GAMES[k].name+'">'+chip({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'i-cookhat',sky:'drake',hymn:'drum'}[k],2.2)+'</button>').join('')+'</div>';
    // The workshop: treasures on one side, skills on the other.
    const swapSide=()=>'<div class="phSide">'+[['gear','보물'],['skill','재주']].map(([id,name])=>'<button class="'+(id===side?'on':'')+'" data-play="side" data-key="'+id+'">'+name+'</button>').join('')+'</div>';
    const coins=()=>{const b=box(),g=Gear.box(S);return '<div class="phCoins">'+flame(tab)+(side==='gear'?'<span class="phPill dust">'+IC.dust()+'<b>'+g.dust+'</b></span>':'<span class="phPill candy">'+chip('candy',1.7)+'<b>'+b.candy+'</b></span>')+'</div>'};

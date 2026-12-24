@@ -9,7 +9,12 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   Komiku: Time for the walk of the day (walk), Super Poupi (poupi), from
   "Poupi's incredible adventures !"; Shopping List (shopping), from "ULTRA
   PERSON VOL3"; Glouglou (glouglou), from "Captain Glouglou's Incredible
-  Week"; In the restaurant (diner), from "THE GIRL WITH THE BASEBALL BAT".
+  Week"; In the restaurant (diner), from "THE GIRL WITH THE BASEBALL BAT";
+  School (school), Mushrooms (mushrooms), from "Captain Glouglou's Incredible
+  Week"; Captain Glouglou contest (contest), from "Helice Awesome Dance
+  Adventure !!"; Level 1 : Jump and shoot stuff 101 (level1), from "ULTRA
+  PERSON VOL1"; Le Grand Village (grand), from "It's time for adventure !";
+  STOP TALKING AND MOVING !! (mascot), from "It's time for adventure ! vol 4".
   Loyalty Freak Music, "POSITIVE ATTITUDE !": Yippee ! (yippee), Hug Convoy
   (convoy), Ice Cream with you (icecream); "ROLLER DISCO DANCE DANCE": Take A
   Break (break).

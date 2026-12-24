@@ -17,6 +17,9 @@
     road: [['convoy', 97.55], ['break', 100.55]],
     tower: [['glouglou', 74.25], ['poupi', 55.98]],
     fair: [['diner', 130.55], ['truck', 49.8], ['tarantella', 53.43]],
+    sky: [['level1', 104.5], ['contest', 104.4]],
+    stairs: [['mascot', 114.95], ['school', 55.26]],
+    nest: [['mushrooms', 62.11], ['grand', 99.45]],
     hymn: [['joyful', 49.50], ['beautiful', 51.80]]
   };
   const turn = Object.fromEntries(Object.keys(LISTS).map(k => [k, 0]));

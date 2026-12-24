@@ -2,7 +2,7 @@
    last. The fonts are built by fonts/build.py: jua.woff2 for words and
    somang-icons.woff2 for every star, heart, note, arrow and tick. */
 @font-face{font-family:"Somang Icons";src:url(fonts/somang-icons.woff2?v=grow1) format("woff2");font-weight:100 1000;font-display:block}
-@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=cook1) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=sky1) format("woff2");font-weight:100 1000;font-display:swap}
 :root{font-family:"Somang Icons",Jua,ui-rounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:.005em}
 input,select,textarea{font-family:inherit}
 

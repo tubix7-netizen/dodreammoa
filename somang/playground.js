@@ -12,12 +12,13 @@
 //   spot: the land of the hymn drum played last, top:[best score of each song], gear: see play-gear.js}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair','hymn'],TURN=['tower','hymn','fair','sky','stairs','nest'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
+ const KINDS=['snow','road','tower','fair','hymn','sky'],TURN=['tower','hymn','fair','sky','stairs','nest'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
  const GAMES={
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
    tower:{name:'마왕을 찾아서',pic:'dream-smash',lands:['꽃구름 들판','반짝 바다','모래 유적','하늘 신전','마왕의 성'],boss:['g-king','queen','sheriff','thunder','dragon'],last:LAST},
    fair:{name:'우당탕 주방',pic:'dream-cook',lands:['들꽃 분식집','바닷가 식당','화덕 마을','구름 디저트','용의 부엌'],boss:['bear-cheer','seal','golem','thunder','dragon'],last:LAST},
+   sky:{name:'하늘을 나는 드림이',pic:'dream-cheer',lands:['꽃구름 하늘','반짝 바다 하늘','노을 협곡','별밤 신전','용의 하늘'],boss:['owl','jelly','golem','thunder','dragon'],last:LAST},
    hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:SONGS,free:true}
  };
  // Songs beyond the fiftieth know their flavour from the song list.
@@ -31,6 +32,7 @@ globalThis.HavenPlay=(()=>{
    road:[['튼튼한 성문','shield','성문 +2'],['활활 불꽃','g-icon-ball','불꽃 힘 +7%'],['행운의 상자','g-box-luck','좋은 운 +6%'],['용감한 군사','g-pal1','처음 군사 +1']],
    tower:[['하트 주머니','heart','두 번마다 하트 +1'],['시간 거울','mirror','공짜 되돌리기 +1'],['지혜의 별','star','도움말 +1'],['보물 냄새','chest1','재료 +6%']],
    fair:[['느긋한 손님','clock','기다림 +6%'],['척척 손놀림','i-knifeq','썰기·굽기 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','i-plateq','두 번마다 접시 +1']],
+   sky:[['활활 숨결','g-icon-ball','불꽃 힘 +7%'],['하트 주머니','heart','두 번마다 하트 +1'],['날쌘 날개','boots','더 빠르게, 선물도 자주'],['폭풍 구슬','star','폭풍이 +10% 빨리']],
    hymn:[]
  };
  // Everyone and everything there is to meet, a page for each game.
@@ -39,6 +41,7 @@ globalThis.HavenPlay=(()=>{
    road:['g-foe0','g-foe1','g-foe2','g-foe3','g-foe4','g-shield','g-run','g-bomb','g-gold','g-giant','g-king','seal','golem','owl','dragon','g-bird'],
    tower:['slime','ghost','cactus','crab','jelly','cloud','drake','g-king','queen','sheriff','thunder','dragon','chest1','sword','shield','crown'],
    fair:['k-salad','k-feast','k-bur0','k-bur1','k-bur2','k-fry','k-fish','k-soupt','k-soupm','k-soupf','k-soupc','k-pizza0','k-pizza1','k-pizza2','k-cake0','k-cake1','k-cake2','k-sweet','imp'],
+   sky:['drake','bat','cloud','jelly','ghost','g-foe2','g-bomb','imp','fish','g-shield','g-box-luck','owl','golem','thunder','dragon'],
    hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','haebom-cheer','horse-cheer','haenaem-cheer','g-king','bigman','golem','dragon','thunder']
  };
  const STEP=12; // stars for each chest
@@ -101,6 +104,7 @@ globalThis.HavenPlay=(()=>{
    if(k==='snow'){pay('wood',14,5,Math.min(16,level));pay('water',10,4,Math.min(12,level>>1))}
    if(k==='road'){pay('wheat',14,5,Math.min(16,level));pay('flower',10,4,Math.min(12,level>>1))}
    if(k==='tower'){pay('stone',14,5,Math.min(16,level));pay('fruit',10,4,Math.min(12,level>>1))}
+   if(k==='sky'){pay('wood',14,5,Math.min(16,level));pay('stone',10,4,Math.min(12,level>>1))}
    if(k==='hymn'){pay('fruit',14,5,Math.min(16,deep));pay('wheat',10,4,Math.min(12,deep>>1))}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&(!song||deep>30)&&level%(floor?10:5)===0}
  }
@@ -394,7 +398,7 @@ globalThis.HavenPlay=(()=>{
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),glass=$('playGlass'),words=$('playWords'),c=view.getContext('2d',{alpha:false});
    let L=null,noLight=!globalThis.PlayLight,drags=0;
-   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn};
+   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky};
    let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>opened(S,k));
    // About a million dots are plenty for a hand-held screen, and far lighter.

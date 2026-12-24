@@ -39,6 +39,12 @@ TUNES = {
     'diner': ('fair', F + 'Komiku - In the restaurant.mp3', 0, 126, 0.4),
     'truck': ('fair', 'fpd/Miscellaneous/Improved Ice Cream Truck.mp3', 0, None, 0.4),
     'tarantella': ('fair', 'fpd/World/Village Tarantella.mp3', 0, None, 0.4),
+    'level1': ('sky', F + 'Komiku - Level 1 : Jump and shoot stuff 101.mp3', 0, 100, 0.4),
+    'contest': ('sky', F + 'Komiku - Captain Glouglou contest.mp3', 0, None, 0.4),
+    'mascot': ('stairs', F + "Komiku - STOP TALKING AND MOVING !! (Game's Mascott's theme).mp3", 0, None, 0.4),
+    'school': ('stairs', F + 'Komiku - School.mp3', 0, None, 0.4),
+    'mushrooms': ('nest', F + 'Komiku - Mushrooms.mp3', 0, None, 0.4),
+    'grand': ('nest', F + 'Komiku - Le Grand Village.mp3', 0, None, 0.4),
 }
 
 

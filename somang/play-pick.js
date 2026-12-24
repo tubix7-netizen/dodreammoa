@@ -231,5 +231,43 @@ globalThis.PlayPick=(()=>{
      const hx=wide?at.X+at.w0+46:o.W*.17;pen.hero(c,hx,y,wide?86:98,glad(o)?{act:'cheer',t:o.cheer/1.3}:{act:'idle',t:t*.5%1})
    }
  };
- return Object.freeze({snow,road,tower,fair})
+ // ------------------------------------------------- balloons over the clouds
+ const sky={
+   lay({W,H,top,bot,wide}){
+     const at=[],h=bot-top;if(wide){for(let i=0;i<9;i++)at.push({x:W*(.085+.084*i),y:top+h*(.62-.30*Math.sin(i/8*Math.PI*.5)+(i%2?.20:-.06)),w:W*.085,h:h*.42});at.push({x:W*.90,y:top+h*.42,w:W*.17,h:h*.8})}
+     else{const boss=Math.min(170,h*.30),row=(h-boss)/5,X=[.24,.62,.84,.44,.17,.58,.85,.40,.16];for(let i=0;i<9;i++)at.push({x:W*X[i],y:bot-row*(.52+i*.5),w:W*.30,h:row*1.05});at.push({x:W*.60,y:top+boss*.46,w:W*.5,h:boss});at.row=row}
+     at.r=wide?Math.min(W*.034,h*.125):Math.min(W*.085,at.row*.40);return at
+   },
+   paint(c,o){
+     const {pen,W,H,look,at,page}=o,R=D.dice(page*17+5);let ok=true,g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,look.sky[0]);g.addColorStop(1,look.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+     if(page>2)for(let i=0;i<60;i++){c.fillStyle='rgba(255,255,255,'+(.2+R()*.6)+')';c.beginPath();c.arc(R()*W,R()*H*.7,.7+R()*1.3,0,TAU);c.fill()}
+     g=c.createRadialGradient(W*.8,H*.12,4,W*.8,H*.12,H*.4);g.addColorStop(0,page===4?'rgba(255,150,80,.7)':'rgba(255,250,210,.75)');g.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+     // cloud over cloud, the near ones bright, the far ones the colour of the air
+     const bank=(y,s,k)=>{const a=D.mix(look.ground[0],look.sky[1],k),b=D.mix(look.ground[1],look.sky[0],k*.8);for(let x=-s;x<W+s;x+=s*.72){const q=s*(.55+R()*.5);D.ball(c,x+R()*s*.3,y+R()*s*.2,q,D.mix(a,'#ffffff',.5),a,b)}g=c.createLinearGradient(0,y,0,y+s*1.6);g.addColorStop(0,D.mix(a,b,.3));g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,y+s*.2,W,H-y)};
+     bank(H*.62,34,.75);D.haze(c,W,H*.5,H*.75,look.sky[1],.7);bank(H*.76,44,.45);D.haze(c,W,H*.66,H*.88,look.sky[1],.6);bank(H*.89,58,.08);
+     // the chief's own cloud
+     const b=at[9],s=b.w*.26;for(const [x,y,r] of[[-1.5,.5,.8],[1.5,.5,.8],[-.8,.2,1],[.8,.2,1],[0,.35,1.15]])D.ball(c,b.x+x*s,b.y+b.h*.30+y*s,r*s,'#ffffff',D.mix(look.ground[0],'#ffffff',.4),look.ground[1]);
+     // a breeze that leads from balloon to balloon
+     c.setLineDash([3,11]);c.lineCap='round';c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.85)';c.beginPath();c.moveTo(at[0].x,at[0].y);for(let i=1;i<10;i++){const p=at[i-1],q=at[i];c.quadraticCurveTo((p.x+q.x)/2,(p.y+q.y)/2-(o.wide?14:-10),q.x,q.y+(i===9?b.h*.2:0))}c.stroke();c.setLineDash([]);
+     return ok
+   },
+   balloon(c,o,i){
+     const {pen,at,t}=o,q=o.info(i),p=at[i],r=at.r*(q.now?1.14+.03*Math.sin(t*4):1),x=p.x+Math.sin(t*.7+i*1.9)*3,y=p.y+Math.sin(t*1.1+i*1.3)*5-r*.3,col=q.on?q.now?GREEN:BALL[i%4]:GREY;
+     if(q.now)pen.lit(c,()=>pen.light(c,x,y,r*2.1,'255,240,150',.8));
+     c.strokeStyle='#8a5a34';c.lineWidth=1.6;c.beginPath();for(const s of[-1,1]){c.moveTo(x+s*r*.52,y+r*.72);c.lineTo(x+s*r*.24,y+r*1.36)}c.stroke();
+     const g=c.createRadialGradient(x-r*.35,y-r*.45,r*.1,x,y,r*1.15);g.addColorStop(0,'#ffffff');g.addColorStop(.25,col[0]);g.addColorStop(.75,col[1]);g.addColorStop(1,col[2]);
+     const skin=()=>{c.beginPath();c.moveTo(x-r*.26,y+r*1.16);c.bezierCurveTo(x-r*.5,y+r*.8,x-r,y+r*.5,x-r,y-r*.05);c.arc(x,y-r*.05,r,Math.PI,0);c.bezierCurveTo(x+r,y+r*.5,x+r*.5,y+r*.8,x+r*.26,y+r*1.16);c.closePath()};
+     skin();c.fillStyle=g;c.fill();c.save();skin();c.clip();c.fillStyle='rgba(255,255,255,.30)';for(const k of[-.62,0,.62]){c.beginPath();c.ellipse(x+k*r,y,r*.17,r*1.2,0,0,TAU);c.fill()}c.restore();c.lineWidth=2.2;c.strokeStyle='#ffffffd0';skin();c.stroke();
+     c.fillStyle='#b8793e';pen.round(c,x-r*.28,y+r*1.34,r*.56,r*.40,r*.1);c.fill();c.fillStyle='#e6b070';c.fillRect(x-r*.30,y+r*1.34,r*.60,r*.10);
+     if(q.on)pen.text(c,String(q.label),x,y,r*.86,'#fff',col[2],.22);else fit(pen,c,'lock',x,y+r*.5,r*1.0);
+     if(q.done)stars(pen,c,x,y-r*1.42,q.stars,Math.min(7,r*.24));return q.on?badge(pen,c,x+r*.86,y-r*.62,q.twist,Math.min(11,r*.42)):true
+   },
+   live(c,o){
+     const {pen,at,t,wide}=o,b=o.info(9),e=at[9];for(let i=0;i<9;i++)sky.balloon(c,o,i);
+     const y=e.y+e.h*.30;chief(pen,c,o,e.x,y,e.h*(wide?.72:.80));if(b.done)stars(pen,c,e.x,y+15,b.stars,8);
+     // Dream flies beside the balloon that waits
+     let i=0;for(let j=0;j<10;j++)if(o.info(j).now)i=j;const p=at[i],s=i===9?-e.w*.42:p.x>o.W*.5?-at.r*2.1:at.r*2.1;pen.hero(c,p.x+s,p.y+at.r*1.1+Math.sin(t*2.4)*6,wide?62:74,glad(o)?{act:'cheer',t:o.cheer/1.3}:{act:'cheer',t:t*.8%1})
+   }
+ };
+ return Object.freeze({snow,road,tower,fair,sky})
 })();

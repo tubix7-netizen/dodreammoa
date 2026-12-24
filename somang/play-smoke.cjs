@@ -4,7 +4,7 @@
 // its three tasks can be done, prizes, skills, stickers and saves hold, and
 // the puzzle's winning run and gift boxes count what they should.
 'use strict';
-const PARTS=['frame','gear','snow','road','tower','tower1','tower2','fair','hymn'],ONLY=process.argv[2];
+const PARTS=['frame','gear','snow','road','tower','tower1','tower2','fair','sky','skywide','hymn'],ONLY=process.argv[2];
 if(!ONLY){
   const {spawn}=require('node:child_process');let left=PARTS.length,bad=0;
   for(const p of PARTS){const c=spawn(process.execPath,[__filename,p],{stdio:'inherit'});c.on('exit',code=>{bad+=!!code;if(!--left){console.log(bad?'playground: '+bad+' parts failed':'playground: all parts passed');process.exit(bad?1:0)}})}
@@ -14,8 +14,8 @@ let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
-const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlayHymn:Hymn,HavenTreasure:T,HavenGear:G,PlayTrail:W}=ctx;
+for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlaySky:Sky,PlayHymn:Hymn,HavenTreasure:T,HavenGear:G,PlayTrail:W}=ctx;
 const plain=o=>JSON.parse(JSON.stringify(o)),LAST=P.GAMES.snow.last,each=f=>{for(let l=1;l<=LAST;l++)f(l)};
 const bits=m=>assert(m.length===3&&m[0]===1&&m.every(v=>v===0||v===1),'three tasks');
 const parts={
@@ -31,7 +31,7 @@ frame(){
   for(const [n,[s,x,y,w,h,f,ax,ay,full,pitch]] of Object.entries(A.at)){const [W,H]=size(s);assert(f>=1&&x>=0&&y>=0&&x+(pitch||w+2)*(f-1)+w<=W&&y+h<=H,'strip '+n);assert(full>0&&Number.isFinite(ax+ay),n)}
   for(const k of P.KINDS){for(const id of [...P.BOOK[k],P.GAMES[k].pic,...P.GAMES[k].boss])assert(A.at[id],k+' needs '+id);for(const q of P.SKILLS[k])assert(A.at[q[1]],'skill picture '+q[1])}
   for(const q of Object.values(Guard.CARDS))assert(A.at[q[2]],'card '+q[2]);
-  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair,hymn:Hymn};
+  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair,sky:Sky,hymn:Hymn};
   for(const k of P.KINDS)each(l=>{const g=games[k].goals(l);assert.equal(g.length,3);for(const q of g)assert(A.at[q.pic]&&q.t.length<=14,k+' '+l+' '+q.pic+' '+q.t);const list=games[k].sheets(l);assert(list.length&&list.every(n=>fs.existsSync(path.join(__dirname,'art',n+'.webp'))),k+' '+l+' '+list)});
   // Prizes: a first win pays best, the first of the day pays double, and a
   // broken or edited save is tidied instead of trusted.
@@ -214,6 +214,27 @@ fair(){
   // Food left on the fire burns; standing there puts it out.
   const f=Fair.model(9,P.dice(3),[0,0,0,0],{},false,{}),pan=f.room.st.find(s=>s.t==='pan');pan.in=['meat1'];for(let i=0;i<60*30&&!pan.fire;i++)f.step(1/60,null);assert(pan.fire>0&&f.burnt===1);f.send(pan.i,false);for(let i=0;i<60*8;i++)f.step(1/60,null);assert(pan.fire===0&&pan.soot,'the fire is out');
 },
+sky(wide){
+  // A careful robot flies every sky; the same seed always gives the same flight.
+  const fly=(l,s,skill=[0,0,0,0],o={})=>Sky.pilot(Sky.model(l,P.dice(l*61+s),skill,true,{flat:!!wide,...o}),1);
+  const marks=[0,0,0],kinds=new Set();let first=0;
+  each(l=>{
+    const p=Sky.plan(l),g=Sky.goals(l);assert.equal(g.length,3);for(const q of g)assert(q.t.length<=14&&q.pic,l+' task');assert.equal(!!p.boss,l%10===0);
+    let won=null;for(let s=1;s<=6&&!won;s++){const m=fly(l,s,s>2?[3,3,3,3]:[0,0,0,0]);if(s===1&&m.done.won)first++;if(m.done.won){won=m;bits(m.marks());m.marks().forEach((v,i)=>marks[i]+=v);assert(m.t>20&&m.t<240,l+' lasts '+m.t);assert(m.coins>0&&m.coins<400,l+' coins '+m.coins)}m.met.forEach(k=>kinds.add(k))}
+    assert(won,'sky '+l+(wide?' wide':'')+' can be won');
+  });
+  assert(first>=22,'most skies are won at the first try: '+first);assert(marks[1]>12&&marks[2]>8,'tasks are within reach '+marks);
+  assert(kinds.size>=12,'many different foes');const book=P.BOOK.sky;for(const k of kinds)assert(book.includes(k),k+' has a sticker');
+  if(wide)return;
+  const a=fly(7,3),b=fly(7,3);assert.deepEqual(plain([a.t,a.coins,a.kills]),plain([b.t,b.coins,b.kills]));
+  // Left alone, nobody wins by standing still in a hard sky, and a hit costs a heart.
+  const m=Sky.model(33,P.dice(5),[0,0,0,0],false,{});for(let i=0;i<9000&&!m.done;i++){if(m.offer)m.choose(0);m.step(1/30,{x:0,y:0})}assert(m.done&&!m.done.won);assert(m.hits>=3);assert(m.part()>=0&&m.part()<1);
+  // A paused frame moves nothing.
+  const q=Sky.model(3,P.dice(1),[0,0,0,0],false,{});q.step(0,{x:0,y:0});assert(Number.isFinite(q.x));
+  // Endless skies with every twist can be played.
+  for(const k of Object.keys(G.TWIST.sky)){const e=fly(12,2,[3,3,3,3],{twist:[k],hard:1.2});assert(e.done,k)}
+},
+skywide(){parts.sky(true)},
 hymn(){
   // 둥둥 찬송 북: 35 discs in five flavours, each with notes made out of its own melody.
   const met=new Set(),rates=[],fails=[],discs=Hymn.discs(),seen=new Set(discs.flatMap(d=>d.levels));

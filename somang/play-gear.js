@@ -13,7 +13,7 @@
 //   on:{snow:[id],..}, heat:{snow:[n x6],..}, far:{snow:n,..}, given}.
 globalThis.HavenGear=(()=>{
  'use strict';
- const GAMES=['snow','road','tower','fair'],TOP=15,FREE=5,SWAP=25,BASE=.6,LAST=50;
+ const GAMES=['snow','road','tower','fair','sky'],TOP=15,FREE=5,SWAP=25,BASE=.6,LAST=50;
  const pc=v=>Math.round(v*100)+'%',n=v=>String(Math.floor(v+1e-6)),q=(...a)=>({id:a[0],name:a[1],pic:a[2],rare:a[3],base:a[4],step:a[5],line:a[6],wake:a[7]});
  const RARE=[{name:'보통',w:27,at:10,up:3,dust:12},{name:'희귀',w:15,at:14,up:4,dust:18},{name:'빛나는',w:11,at:19,up:5,dust:26},{name:'전설',w:4,at:26,up:6,dust:45}];
  const GEAR={
@@ -28,14 +28,18 @@ globalThis.HavenGear=(()=>{
      q('crown','수호 왕관','crown',2,1,.2,v=>'방패로 시작 '+n(v)+'번',['방패가 대장도 막아요','방패를 둘씩']),q('heart','용의 심장','heart',3,1,.15,v=>'하트 +'+n(v),['한 번 다시 일어나요','두 번 다시 일어나요'])],
    fair:[q('cloud','폭신 구름 방석','cloud',0,.05,.02,v=>'기다림 +'+pc(v),['가려던 손님 한 명 더','가려던 손님 두 명 더']),q('coin','황금 동전','g-coin',0,.08,.035,v=>'팁 +'+pc(v),['황금 손님이 자주','황금 손님이 더 자주']),
      q('magnet','척척 자석','magnet',1,.05,.02,v=>'썰기·굽기 +'+pc(v),['접시 +1','접시 +2']),q('clock','딱딱 시계','clock',1,.08,.03,v=>'따끈하게 '+pc(v)+' 쉽게',['불에 조금 더 느긋','불에 훨씬 느긋']),
-     q('helper','꼬마 도우미','chick-work',2,10,-.45,v=>(+v.toFixed(1))+'초마다 썰어 줘요',['설거지도 도와줘요','한 번에 세 가지']),q('drum','잔치 북','drum',3,.10,.06,v=>'잔치가 '+pc(v)+' 길게',['잔치가 더 빨리','잔치가 훨씬 빨리'])]
+     q('helper','꼬마 도우미','chick-work',2,10,-.45,v=>(+v.toFixed(1))+'초마다 썰어 줘요',['설거지도 도와줘요','한 번에 세 가지']),q('drum','잔치 북','drum',3,.10,.06,v=>'잔치가 '+pc(v)+' 길게',['잔치가 더 빨리','잔치가 훨씬 빨리'])],
+   sky:[q('flame','불꽃 깃털','g-icon-fire',0,.06,.03,v=>'불꽃 힘 +'+pc(v),['불꽃 한 단계부터','불꽃 두 단계부터']),q('wing','바람 날개','boots',0,.10,.04,v=>'날갯짓 +'+pc(v)+', 더 멀리서 줍기',['바람이 더 세져요','바람이 쌩쌩']),
+     q('heart','씩씩한 심장','heart',1,1,.2,v=>'하트 +'+n(v),['한 번 다시 일어나요','두 번 다시 일어나요']),q('cloud','구름 방패','shield',1,.02,.02,v=>'방패가 '+pc(v)+' 자주',['방패 하나로 시작','방패 둘로 시작']),
+     q('star','폭풍의 별','star',2,.12,.06,v=>'폭풍이 '+pc(v)+' 빨리',['폭풍이 더 길게','폭풍이 훨씬 길게']),q('bird','아기 불새','g-bird',3,.10,.08,v=>'불새 힘 +'+pc(v)+', 하나 데리고 시작',['불새가 더 자주','불새가 훨씬 자주'])]
  };
  // What a floor or a stage may bring along: [name, picture, what it does].
  const TWIST={
    snow:{storm:['쌩쌩 눈보라','g-icon-snow','눈보라가 안 그쳐요'],crowd:['심술이 떼','imp','작은 심술이가 잔뜩'],giant:['왕눈덩이','yeti','크고 튼튼한 심술이'],wood:['장작 풍년','log','장작이 두 배, 불도 두 배로 먹어요']},
    road:{hide:['몰라몰라 문','g-box-luck','문이 모두 물음표'],rush:['와르르','g-run','심술이가 빨라요'],gold:['황금 사냥','g-gold','물결마다 황금 심술이'],spark:['불꽃 축제','g-icon-fire','센 불꽃, 적은 군사']},
    tower:{grow:['쑥쑥 심술이','potion2','모두 조금씩 자라요'],veil:['가면 심술이','mystery','숫자가 안 보여요'],care:['조심조심','heart','하트 하나, 도움말 하나 더']},
-   fair:{crowd:['바글바글','rabbit-idle','손님이 몰려와요'],gold:['황금 손님','g-coin','급하지만 팁이 커요'],imp:['장난꾸러기 소동','imp','자꾸만 와요'],pair:['둘씩 둘씩','k-bur0','한 번에 두 가지']}
+   fair:{crowd:['바글바글','rabbit-idle','손님이 몰려와요'],gold:['황금 손님','g-coin','급하지만 팁이 커요'],imp:['장난꾸러기 소동','imp','자꾸만 와요'],pair:['둘씩 둘씩','k-bur0','한 번에 두 가지']},
+   sky:{crowd:['바글바글 하늘','drake','심술이가 더 많이'],rush:['쌩쌩 바람','g-run','모두 빨라요'],gold:['보물 주머니','g-box-luck','주머니를 훔친 꼬마가 셋']}
  };
  const whole=(v,max=1e6)=>Number.isSafeInteger(v)&&v>0?Math.min(max,v):0,each=f=>Object.fromEntries(GAMES.map(k=>[k,f(k)]));
  const six=(list,max)=>Array.from({length:6},(_,i)=>whole(Array.isArray(list)?list[i]:0,max));
@@ -109,7 +113,7 @@ globalThis.HavenGear=(()=>{
  // A stage that has nothing new to show comes back with a twist.
  const plan=(S,k,level)=>{const st=stage(k,level),b=S.play;return !st.twist&&!st.far&&level>5&&level%10&&GAMES.includes(k)&&b.marks?.[k]?.[level-1]===7?{...st,twist:pickOf(k,(b.way?.n||0)+level),again:true}:st};
  // How much stronger the grumps of a floor are; every game feels it differently.
- const STEEP={snow:1.95,road:.85,tower:1,fair:1.3},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
+ const STEEP={snow:1.95,road:.85,tower:1,fair:1.3,sky:.9},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
 
  // ------------------------------------------------------------- small pictures
  const id=(()=>{let n=0;return ()=>'pg'+(n=(n+1)%9999)})();
