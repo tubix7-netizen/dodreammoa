@@ -117,7 +117,8 @@ globalThis.Cutscene=(()=>{
    function say(s,who){text=s;shown=0;said_=0;el.cutSay.hidden=!s;const b=el.cutSay.children[0],p=el.cutSay.children[1];b.textContent=who?(CALL[who]||who):'';b.style.background=who?CAST[who][2]:'';el.cutSay.classList.toggle('told',!who);p.innerHTML='';told=[];
      // Every sentence keeps its own box, already as wide as it will be when it is read out.
      let at=0;s.split('\n').forEach((row,i)=>{const L=document.createElement('span');L.className='cutRow';at=s.indexOf(row,at);
-       (globalThis.Phrase?Phrase.split(row):[row]).forEach((t,j)=>{if(!t)return;at=s.indexOf(t,at);const b=document.createElement('span'),a=document.createElement('span'),z=document.createElement('span');b.className='ph';z.className='yet';z.textContent=t;b.append(a,z);if(j)L.append(' ');L.append(b);told.push({a,z,t,at,n:0});at+=t.length});p.append(L)});
+       const leaf=t=>{at=s.indexOf(t,at);const f=document.createDocumentFragment(),a=document.createElement('span'),z=document.createElement('span');z.className='yet';z.textContent=t;f.append(a,z);told.push({a,z,t,at,n:0});at+=t.length;return f};
+       Phrase.split(row).forEach((t,j)=>{if(!t)return;if(j)L.append(' ');L.append(Phrase.lay(document,t,leaf))});p.append(L)});
      el.cutSay.classList.remove('all')}
    function type(k){for(const q of told){const n=Math.max(0,Math.min(q.t.length,k-q.at));if(n!==q.n){q.n=n;q.a.textContent=q.t.slice(0,n);q.z.textContent=q.t.slice(n)}}}
    function step(){
