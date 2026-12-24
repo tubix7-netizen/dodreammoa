@@ -104,3 +104,79 @@
  }
  globalThis.CloudSea=Object.freeze({stages,start,forecast,hit,settle,weight});
 })();
+
+// 새 방해꾼 · vines, lamps and clocks join the story one at a time.
+//  vines  a tied piece cannot be swapped until something bursts on its cell;
+//         from the third town they also creep on when nothing was cut.
+//  lamps  belong to a cell and light when a piece of their own kind bursts there,
+//         or when a special piece reaches them.
+//  clocks ride on a piece. One that runs out takes a move and starts again.
+(() => {
+ 'use strict';
+ const N=7,near=i=>[i%N?i-1:-1,i%N<N-1?i+1:-1,i-N,i+N].filter(j=>j>=0&&j<N*N);
+ function start(stage,grid){
+   if(!stage.vines&&!stage.lamps&&!stage.clocks)return null;
+   const t={vines:new Set(stage.vines||[]),grow:!!stage.grow,next:-1,cut:0,lamps:new Map(stage.lamps||[]),fuse:stage.fuse||0,
+     clocks:new Map((stage.clocks||[]).map((i,k)=>[grid[i].id,stage.fuse+k%2]))};
+   return t;
+ }
+ const copy=t=>t&&{...t,vines:new Set(t.vines),lamps:new Map(t.lamps),clocks:new Map(t.clocks)};
+ function hit(task,step){
+   const t=task.trial,left=task.left;
+   for(const i of [...step.removed,...step.made]){
+     const tile=step.before[i];
+     if(t.vines.delete(i))t.cut++;
+     if(t.lamps.has(i)&&(step.fired.length||t.lamps.get(i)===tile.c))t.lamps.delete(i);
+     t.clocks.delete(tile.id);
+   }
+   count(t,left);
+ }
+ function count(t,left){
+   if('vines' in left)left.vines=t.vines.size;
+   if('lamps' in left)left.lamps=t.lamps.size;
+   if('clocks' in left)left.clocks=t.clocks.size;
+ }
+ // Shown before it happens, like the clouds' forecast.
+ function forecast(task){
+   const t=task.trial;t.next=-1;
+   if(!t.grow||!t.vines.size||t.vines.size>=16)return;
+   const spots=new Set();
+   for(const i of t.vines)for(const j of near(i))
+     if(!t.vines.has(j)&&!t.lamps.has(j)&&!task.ice[j]&&!task.rockets.has(j)&&!task.sky?.clouds.has(j)&&task.sky?.forecast!==j&&!task.stage.route?.includes(j))spots.add(j);
+   if(spots.size)t.next=[...spots][(t.vines.size*5+task.stage.id)%spots.size];
+ }
+ const open=(task,a,b)=>!task?.trial||!task.trial.vines.has(a)&&!task.trial.vines.has(b);
+ const legal=(task,moves)=>task?.trial?.vines.size?moves.filter(m=>open(task,m.a,m.b)):moves;
+ // After every action. Ropes never leave a board without a move.
+ function settle(task,grid,swap){
+   const t=task.trial,out={grew:false,rang:0,loose:0};
+   if(swap){
+     for(const [id,n] of t.clocks){if(n>1)t.clocks.set(id,n-1);else{out.rang++;t.clocks.set(id,t.fuse)}}
+     if(t.grow&&!t.cut&&t.next>=0&&t.vines.size){t.vines.add(t.next);out.grew=true}
+   }
+   t.cut=0;
+   if(t.vines.size){
+     const all=Puzzle.moves(grid);
+     while(t.vines.size&&all.length&&!legal(task,all).length){
+       const m=all.reduce((a,b)=>t.vines.has(b.a)+t.vines.has(b.b)<t.vines.has(a.a)+t.vines.has(a.b)?b:a);
+       for(const i of [m.a,m.b])if(t.vines.delete(i))out.loose++;
+     }
+   }
+   count(t,task.left);forecast(task);
+   return out;
+ }
+ // What a burst on cell i is worth, for hints, seekers and the drum.
+ function weight(t,i,tile,fired=0){
+   if(!t)return 0;
+   const n=t.clocks.get(tile.id);
+   return (t.vines.has(i)?7:0)+(t.lamps.has(i)&&(fired||tile.p||t.lamps.get(i)===tile.c)?13:0)+(n?6+(n<3?5:0):0);
+ }
+ const RULES={
+   vines:['덩굴','덩굴에 묶인 조각은 옮길 수 없어요. 그 칸을 터뜨리면 풀려요!'],
+   lamps:['등불','등불과 같은 조각을 그 칸에서 맞추거나, 특수 조각을 터뜨려 불을 켜요!'],
+   clocks:['시계','숫자가 0이 되면 손길이 하나 줄어요. 그 전에 터뜨려요!'],
+   deep:['세 겹 얼음','숫자만큼 여러 번 맞춰야 녹아요!'],
+   grow:['자라는 덩굴','덩굴을 하나도 못 풀면 점선 칸으로 자라나요!']
+ };
+ globalThis.Trials=Object.freeze({start,copy,hit,forecast,settle,open,legal,weight,RULES});
+})();

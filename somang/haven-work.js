@@ -53,9 +53,10 @@
  ].map((s,id)=>prepareStage({...s,moves:s.moves-(id%12>=8?2:id%12>=4?1:0),
    powers:s.powers?s.powers+Number(id%12>=5):undefined},id));
  function prepareStage(s,id){
-   const layers=(s.ice?.length||0)+2*(s.thick?.length||0);
+   const layers=(s.ice?.length||0)+2*(s.thick?.length||0)+3*(s.deep?.length||0);
    const goals=[
      ['clouds','구름',s.clouds?.length],['whale','하트',s.whale],['ice','얼음',layers],['mail','편지',s.mail?.length],
+     ['vines','덩굴',s.vines?.length],['lamps','등불',s.lamps?.length],['clocks','시계',s.clocks?.length],
      ['need',({stone:'돌',wheat:'밀',fruit:'과일',flower:'꽃',wood:'나무',water:'물'})[s.res],s.need],
      ['powers','특수 조각',s.powers],['rockets','폭죽',s.rockets?.length],['boom','특수 발동',s.boom]
    ].filter(g=>g[2]);
@@ -112,10 +113,13 @@
    const ice=Array(N*N).fill(0);
    for(const i of stage.ice||[])ice[i]=1;
    for(const i of stage.thick||[])ice[i]=2;
+   for(const i of stage.deep||[])ice[i]=3;
    const letters=new Set((stage.mail||[]).map(i=>grid[i].id));
    const t={stage,ice,letters,rockets:new Set(stage.rockets||[]),left:Object.fromEntries(stage.goals.map(([k,,n])=>[k,n])),charge:firstCharge(partner),tool:''};
    if(stage.post)t.path=knotPath(stage.post);
    if(stage.clouds){t.sky=CloudSea.start(stage);CloudSea.forecast(t)}
+   t.trial=Trials.start(stage,grid);
+   if(t.trial)Trials.settle(t,grid,false);
    return t;
  }
  function deliver(task,grid){
@@ -138,6 +142,7 @@
    if(left.boom)left.boom=Math.max(0,left.boom-step.fired.length);
    if(left.powers)left.powers=Math.max(0,left.powers-step.made.length);
    if(task.sky)CloudSea.hit(task,step);
+   if(task.trial)Trials.hit(task,step);
    if(canCharge&&step.made.length)task.charge=Math.min(cap,task.charge+1);
  }
  // The scene has a second beat on the same board. Knots hold the bucket,
@@ -231,7 +236,7 @@
  function recommend(task,grid,resources){
    if(task.path?.active)return task.path.hint;
    const goal=resources.findIndex(r=>r.id===task.stage.res);
-   const moves=Puzzle.moves(grid);
+   const moves=Trials.legal(task,Puzzle.moves(grid));
    if(task.left.powers){
      // Keep hints tied to what a player can see, without guessing the next refill.
      const makers=moves.filter(m=>m.score>3&&Puzzle.preview(grid,m.a,m.b,COLORS).upgrades.size);
@@ -239,7 +244,7 @@
    }
    return Puzzle.recommend({
      board:grid,colors:COLORS,targets:priority(task,resources),sky:task.sky,rockets:task.rockets,boom:task.left.boom,ice:task.ice.flatMap((v,i)=>v?[i]:[]),wood:[],
-     drops:[...task.letters],goals:task.left.need?[[goal,task.left.need/2]]:[]
+     drops:[...task.letters],goals:task.left.need?[[goal,task.left.need/2]]:[],extra:task.trial&&((i,tile,fired)=>Trials.weight(task.trial,i,tile,fired))
    },moves);
  }
 
@@ -255,13 +260,13 @@
      let t=source;
      if(earlier.length){
        t={...source,ice:source.ice.slice(),left:{...source.left},letters:new Set(source.letters),rockets:new Set(source.rockets),
-         sky:source.sky&&{...source.sky,clouds:new Set(source.sky.clouds)}};
+         sky:source.sky&&{...source.sky,clouds:new Set(source.sky.clouds)},trial:Trials.copy(source.trial)};
        for(const step of earlier)applyWave(t,step,resources,false);
        if(t.path?.active)t.path={...t.path,cells:t.path.cells.filter(i=>
          !earlier.some(s=>reached(t.path,i,s)))};
      }
      return grid.map(({id,c,p},i)=>[i,(t.sky?.whale===i?50:0)+(t.sky?.clouds.has(i)?11:0)+
-       (t.path?.cells.includes(i)?16:0)+(t.rockets.has(i)?12:0)+(t.ice[i]?8+t.ice[i]:0)+(t.letters.has(id)?9:0)+
+       (t.path?.cells.includes(i)?16:0)+(t.rockets.has(i)?12:0)+(t.ice[i]?8+t.ice[i]:0)+(t.letters.has(id)?9:0)+Trials.weight(t.trial,i,grid[i])+
        (t.left.need&&resources[c].id===t.stage.res?4:0)+(p?t.left.boom?9:3:0)])
        .filter(([,score])=>score).sort((a,b)=>b[1]-a[1]).map(([i])=>i);
    };
@@ -392,6 +397,7 @@
    if(k==='rockets')return '<i class="sparkBadge"></i>';
    if(k==='boom')return '<i class="sparkStar">✦</i>';
    if(k==='mail')return '<i class="letterStamp"></i>';
+   if(k==='vines'||k==='lamps'||k==='clocks')return '<i class="trialIcon '+k+'"></i>';
    const src=k==='ice'?'ice.svg':k==='need'?R.find(r=>r.id===task.stage.res).gem+'.webp':'gem-rainbow.webp';
    return '<img alt="" src="art/'+src+'">';
  }
@@ -453,7 +459,7 @@
    return task.stage.goals.map(([k,label,n])=>
      '<span class="questCount'+(!task.left[k]?' met':'')+'">'+taskIcon(k)+
      '<span>'+(k==='powers'?'제작':k==='boom'?'발동':label)+'</span><b>'+
-     (k==='clouds'?(task.left[k]?task.left[k]+'칸':'맑음'):(n-task.left[k])+'/'+n)+'</b></span>').join('');
+     (k==='clouds'?(task.left[k]?task.left[k]+'칸':'맑음'):k==='vines'?(task.left[k]?task.left[k]+'칸':'끝'):(n-task.left[k])+'/'+n)+'</b></span>').join('');
  }
  function mountTask(){
    const stage=task.stage;
@@ -481,15 +487,20 @@
    if(info&&!lesson.first)callOut(info,task.scene);
    drawTask();
  }
+ // The first board of a new trouble shows its face and its one rule.
+ function freshNote(){
+   const k=task.stage.fresh;
+   return k?'<div class="freshNote"><i class="trialIcon '+k+'"></i><span><b>새로 나온 '+Trials.RULES[k][0]+'</b>'+Trials.RULES[k][1]+'</span></div>':'';
+ }
  // The friend who asked says why, over the board, until the first move.
  function callOut(info,scene){
    document.querySelector('#work .storyCall')?.remove();
    const el=document.createElement('div');el.className='storyCall';
-   el.innerHTML=opts.img(info.letter.face)+'<p><b>'+info.letter.name+'</b>'+scene.request+'</p>';whole(el);
+   el.innerHTML=opts.img(info.letter.face)+'<p><b>'+info.letter.name+'</b>'+scene.request+'</p>'+freshNote();whole(el);
    $('board').parentNode.append(el);
    const gone=()=>{removeEventListener('pointerdown',gone,true);removeEventListener('keydown',gone,true);el.classList.add('gone');setTimeout(()=>el.remove(),300)};
    setTimeout(()=>{addEventListener('pointerdown',gone,true);addEventListener('keydown',gone,true)},350);
-   setTimeout(gone,5200)
+   setTimeout(gone,task.stage.fresh?9000:5200)
  }
  function mountKit(){
    if(!lesson.tools.length)return;
@@ -516,7 +527,7 @@
    $('knotMarks')?.remove();
    task=null;
    $('work').classList.remove('trailWork','fireWork','skyWork','storyWork');
-   $('skyWhale')?.remove();
+   $('skyWhale')?.remove();$('trialMarks')?.remove();
    $('trailGoals').remove();
  }
  function drawTask(){
@@ -545,6 +556,7 @@
      whale.hidden=task.sky.whale<0;
      if(!whale.hidden)whale.style.transform=pos(task.sky.whale);
    }
+   if(task.trial)drawTrial();
    drawKit();
    drawKnots();
    if(task.tool==='drum')return;
@@ -561,11 +573,42 @@
    else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
    else if(task.left.clouds)tip('남은 구름 '+task.left.clouds+'칸을 걷어 내요. 구름을 놓치면 점선 칸에 하나 더 생겨요.');
    else if(task.left.rockets)tip('빨간 폭죽이 있는 칸을 터뜨리세요. 옆 폭죽도 따라 터져요!');
+   else if(task.left.vines||task.left.lamps||task.left.clocks)tip(Trials.RULES[task.left.clocks?'clocks':task.left.vines?task.trial.grow?'grow':'vines':'lamps'][1]);
    else if(task.left.boom)tip('특수 조각을 맞추거나 도구로 터뜨리세요. 두 개를 맞바꾸면 더 강해요!');
    else if(task.left.mail)tip('편지 조각을 맞추거나 맨 아래 줄까지 내리면 배달돼요.');
-   else if(task.left.ice)tip(task.ice.includes(2)?'숫자 2가 적힌 진한 얼음은 같은 자리에서 두 번 맞춰요.':'하늘색 칸에서 조각을 맞춰 남은 얼음을 녹여요.');
+   else if(task.left.ice)tip(task.ice.some(v=>v>1)?'얼음에 적힌 숫자만큼 같은 자리에서 맞춰요.':'하늘색 칸에서 조각을 맞춰 남은 얼음을 녹여요.');
    else if(task.left.powers)tip('넷 이상, ㄱ 또는 ㅗ 모양으로 맞춰 특수 조각을 만들어요.');
    else tip(R.find(r=>r.id===task.stage.res).name+' 조각을 '+Math.ceil(task.left.need/2)+'개 더 맞춰요. 하나에 두 개씩 모여요!');
+ }
+ // A clock wears its number. Three moves before it rings it turns red.
+ function wind(el,id){
+   const n=task.trial.clocks.get(id);
+   if(n){el.dataset.clock=n;el.classList.toggle('late',n<3)}
+   else if(el.dataset.clock){delete el.dataset.clock;el.classList.remove('late')}
+ }
+ function drawTrial(){
+   const t=task.trial;
+   let el=$('trialMarks');
+   if(!el){el=document.createElement('div');el.id='trialMarks';el.setAttribute('aria-hidden','true');$('board').append(el)}
+   const at=i=>'left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%';
+   const sig=[...t.vines,'n',t.next,'l',...t.lamps.keys()].join();
+   if(el.dataset.at!==sig){
+     el.dataset.at=sig;
+     el.innerHTML=[...t.vines].map(i=>'<i class="vine" style="'+at(i)+'"></i>').join('')+
+       (t.next>=0?'<i class="sprout" style="'+at(t.next)+'"></i>':'')+
+       [...t.lamps].map(([i,c])=>'<i class="lamp" style="'+at(i)+'"><img alt="" src="'+gem(c)+'"></i>').join('');
+   }
+   for(const p of $('pieces').children)wind(p,+p.id.slice(1));
+ }
+ // Cut ropes drop away and a lit lamp glows once.
+ function freed(ropes,lamps){
+   if(calm.matches)return;
+   const t=task.trial,leave=(i,cls,frames)=>{
+     const el=document.createElement('i');el.className=cls+' gone';el.style.cssText='left:'+i%N*100/N+'%;top:'+Math.floor(i/N)*100/N+'%';
+     $('board').append(el);once(el,frames,430);
+   };
+   for(const i of ropes)if(!t.vines.has(i))leave(i,'vine',[{transform:'none',opacity:1},{transform:'translateY(45%) scale(1.15) rotate(14deg)',opacity:0}]);
+   for(const i of lamps)if(!t.lamps.has(i))leave(i,'lampGlow',[{transform:'scale(.5)',opacity:1},{transform:'scale(2.1)',opacity:0}]);
  }
  function canAim(i){
    return i>=0&&i<N*N&&!((kit.tool==='magnet'||kit.tool==='brush')&&board[i].p==='rainbow'||(kit.tool==='pin'||kit.tool==='wand')&&board[i].p);
@@ -652,7 +695,7 @@
  let gift=-1,giftWait=2,closingRound=false;
  function dropGift(){
    if(lesson.simple||gift>=0||moves<=1||--giftWait>0)return;
-   const cells=board.flatMap((t,i)=>t.p||i<N||i>=N*(N-1)||task?.ice[i]||task?.rockets.has(i)||task?.sky?.clouds.has(i)||
+   const cells=board.flatMap((t,i)=>t.p||i<N||i>=N*(N-1)||task?.ice[i]||task?.rockets.has(i)||task?.sky?.clouds.has(i)||task?.trial?.vines.has(i)||task?.trial?.lamps.has(i)||task?.trial?.clocks.has(t.id)||
      task?.path?.cells.includes(i)||pair?.cells?.includes(i)?[]:[i]);
    if(!cells.length)return;
    gift=cells[Math.floor(Math.random()*cells.length)];
@@ -731,8 +774,11 @@
    if(left.whale)return '고래가 있는 칸을 톡 건드려 봐. 특수 조각이면 하트가 두 개야!';
    if(left.clouds)return '구름 위에서 조각을 맞춰 줘. 놓치면 점선 칸으로 번져!';
    if(left.rockets)return '빨간 폭죽 하나만 터뜨려도 이웃 폭죽까지 불이 옮겨붙어!';
+   if(left.clocks)return '시계가 울리기 전에 톡 터뜨려 줘. 울리면 손길이 하나 줄어!';
+   if(left.vines)return task.trial.grow?'덩굴을 한 칸이라도 풀어 줘. 안 그러면 점선 칸으로 자라!':'덩굴에 묶인 칸을 터뜨려 줘. 그래야 옮길 수 있어!';
+   if(left.lamps)return '등불에 그려진 조각을 그 칸에서 맞춰 줘. 특수 조각도 좋아!';
    if(left.mail)return '편지를 아래로 내려 줘. 맨 밑에서 내가 받을게!';
-   if(left.ice)return task.ice.includes(2)?'두꺼운 얼음은 두 번 톡톡 두드려 줄래?':'하늘색 얼음 위에서 조각 셋을 맞춰 줄래?';
+   if(left.ice)return task.ice.some(v=>v>1)?'두꺼운 얼음은 숫자만큼 톡톡 두드려 줄래?':'하늘색 얼음 위에서 조각 셋을 맞춰 줄래?';
    if(left.powers)return '같은 조각 넷을 이어 봐. 반짝이는 조각이 생길 거야!';
    if(left.boom)return '특수 조각 두 개를 맞바꿔 보자. 눈부시게 터질 거야!';
    return R.find(r=>r.id===task.stage.res).name+' 조각을 모아 줄래? 하나마다 두 개씩 챙겨 갈 수 있어!';
@@ -856,6 +902,7 @@
      if(g.dataset.c!=t.c){g.firstChild.src=gem(t.c);g.dataset.c=t.c}
      g.dataset.p=t.p||'';
      if(task)el.classList.toggle('carriesLetter',task.letters.has(t.id));
+     if(task?.trial)wind(el,t.id);
      el.dataset.i=i;el.style.transform=pos(i);
      if(!duration)return;
      let prev=old.get(t.id);
@@ -974,6 +1021,7 @@
 
  // ---------------------------------------------------------------- resolve
  function burst(step,depth,origin){
+   const ropes=task?.trial&&new Set(task.trial.vines),lamps=task?.trial&&new Set(task.trial.lamps.keys());
    if(gift>=0&&(step.removed.includes(gift)||step.made.includes(gift)))openGift();
    roundFired+=step.fired.length;
    roundRockets+=step.rockets.length;
@@ -1005,6 +1053,7 @@
          }
        }
      }
+     if(task.trial)freed(ropes,lamps);
      drawTask();
      for(const id of letters)if(!task.letters.has(id)&&!calm.matches){
        const start=$('w'+id)?.getBoundingClientRect(),end=$('trailGoals').querySelector('.letterStamp')?.getBoundingClientRect();
@@ -1116,6 +1165,12 @@
      const spread=CloudSea.settle(task,swap);
      if(spread&&moves>0)announce('구름 한 칸 더!',1);
    }
+   if(task?.trial){
+     const {grew,rang}=Trials.settle(task,res.board,swap);
+     if(rang&&moves>0){
+       moves=Math.max(0,moves-rang);showMoves();opts.sound('invalid');announce('따르릉! 손길 −'+rang,2);
+     }else if(grew&&moves>0)announce('덩굴이 자랐어요!',1);
+   }
    if(task&&res.shuffled)deliver(task,res.board);
    if(res.shuffled){opts.sound('shuffle');const before=res.steps.at(-1)?.after||board;layout(res.board,before,300);await wait(300)}
    return depth;
@@ -1162,6 +1217,11 @@
  const adjacent=(a,b)=>a>=0&&b>=0&&Math.abs(a%N-b%N)+Math.abs(Math.floor(a/N)-Math.floor(b/N))===1;
  async function play(a,b){
    if(busy||moves<=0||!adjacent(a,b))return;
+   if(!Trials.open(task,a,b)){
+     clearHint();choose(-1);opts.sound('invalid');
+     for(const i of [a,b])if(task.trial.vines.has(i))anim($('w'+board[i].id)?.firstChild,[{transform:'none'},{transform:'translateX(-7%)'},{transform:'translateX(7%)'},{transform:'none'}],190);
+     tip(Trials.RULES.vines[1]);hint(false);return;
+   }
    clearHint();choose(-1);busy=true;
    const token=run,prev=board,res=Puzzle.resolve(prev,a,b,COLORS,task?.rockets,priority(task,R));
    if(!res){
@@ -1442,6 +1502,10 @@
    const makes=[['make4','넷'],['make5','다섯'],['makeL','ㄱ·ㅗ'],...(lesson.simple?[]:[['make22','2×2']])].map(([k,n])=>'<span><i class="'+k+'"></i>'+n+'</span>').join('');
    const items=[];
    if(task?.path)items.push(topic('hammer','빛나는 부탁',pathRule(task.path)+' 부탁을 마치면 손길이 '+task.path.rows.length+'번 늘어요.'));
+   for(const k of ['vines','lamps','clocks','deep'])if(task?.stage[k]?.length){
+     const [name,text]=Trials.RULES[k==='vines'&&task.stage.grow?'grow':k];
+     items.push('<details name="guide"><summary><i class="trialIcon '+k+'"></i>'+name+'</summary><p>'+text+'</p></details>');
+   }
    if(!lesson.simple)items.push(
      topic('pin','소망나비','2×2로 맞추면 생겨요. 옆으로 옮기면 목표로 날아가요.'),
      topic('prism','별 프리즘','세 번째 연쇄에서 생겨요. 대각선 네 방향이 펑!'),
@@ -1492,6 +1556,7 @@
    if(stage){moves=stage.moves+help.moves;mountTask()}
    else tip(lesson.drum?'반짝이는 특수 조각 두 개를 맞바꿔요. 연쇄를 이어 불꽃북을 채워 보세요!':'같은 재료를 셋씩 맞춰요. 반짝이는 두 조각을 바꾸면 펑!');
    startMoves=moves;
+   if(task?.trial||stage?.fresh)tip(stage.tip);
    // Gifted special pieces sit on plain pieces, so nothing matches early.
    if(help.sparkle&&!lesson.first&&!lesson.simple){
      const plain=board.map((p,i)=>p&&!p.p?i:-1).filter(i=>i>=0);

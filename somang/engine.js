@@ -475,6 +475,7 @@
         counts[swapped[j].c]++;
         if(r.ice.includes(j)||r.wood.includes(j))score+=5;
         if(r.drops.includes(swapped[j].id))score+=6;
+        if(r.extra)score+=r.extra(j,swapped[j],fired.length);
       }
       for(const [color,left] of r.goals)score+=Math.min(left,counts[color])*1.65;
       for(const power of upgrades.values())score+=power==='rainbow'?9:power==='bomb'?6:4;

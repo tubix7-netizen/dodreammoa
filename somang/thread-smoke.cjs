@@ -1,7 +1,7 @@
 // node somang/thread-smoke.cjs
 'use strict';
 const assert=require('node:assert/strict');
-for(const mod of ['engine','campaign',...Array.from({length:6},(_,i)=>'volume-'+(i+1)),
+for(const mod of ['engine','cloud-sea','campaign',...Array.from({length:6},(_,i)=>'volume-'+(i+1)),
   'island-letters','island-levels','star-thread','keepsakes-1','keepsakes-2','keepsakes-3','island-post']){
   require('./'+mod+'.js');
 }
