@@ -1,10 +1,10 @@
 // node somang/play-smoke.cjs            everything, its parts side by side
-// node somang/play-smoke.cjs tower      one part: frame gear snow road tower fair sky stairs hymn
+// node somang/play-smoke.cjs tower      one part: frame gear snow road tower fair sky stairs jump hymn
 // The playground without a screen: every stage of its games can be won,
 // its three tasks can be done, prizes, skills, stickers and saves hold, and
 // the puzzle's winning run and gift boxes count what they should.
 'use strict';
-const PARTS=['frame','gear','snow','road','tower','tower1','tower2','fair','sky','skywide','stairs','hymn'],ONLY=process.argv[2];
+const PARTS=['frame','gear','snow','road','tower','tower1','tower2','fair','sky','skywide','stairs','jump','hymn'],ONLY=process.argv[2];
 if(!ONLY){
   const {spawn}=require('node:child_process');let left=PARTS.length,bad=0;
   for(const p of PARTS){const c=spawn(process.execPath,[__filename,p],{stdio:'inherit'});c.on('exit',code=>{bad+=!!code;if(!--left){console.log(bad?'playground: '+bad+' parts failed':'playground: all parts passed');process.exit(bad?1:0)}})}
@@ -14,8 +14,8 @@ let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
-const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlaySky:Sky,PlayStairs:Stairs,PlayHymn:Hymn,HavenTreasure:T,HavenGear:G,PlayTrail:W}=ctx;
+for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlaySky:Sky,PlayStairs:Stairs,PlayJump:Jump,PlayHymn:Hymn,HavenTreasure:T,HavenGear:G,PlayTrail:W}=ctx;
 const plain=o=>JSON.parse(JSON.stringify(o)),LAST=P.GAMES.snow.last,each=f=>{for(let l=1;l<=LAST;l++)f(l)};
 const bits=m=>assert(m.length===3&&m[0]===1&&m.every(v=>v===0||v===1),'three tasks');
 const parts={
@@ -31,7 +31,7 @@ frame(){
   for(const [n,[s,x,y,w,h,f,ax,ay,full,pitch]] of Object.entries(A.at)){const [W,H]=size(s);assert(f>=1&&x>=0&&y>=0&&x+(pitch||w+2)*(f-1)+w<=W&&y+h<=H,'strip '+n);assert(full>0&&Number.isFinite(ax+ay),n)}
   for(const k of P.KINDS){for(const id of [...P.BOOK[k],P.GAMES[k].pic,...P.GAMES[k].boss])assert(A.at[id],k+' needs '+id);for(const q of P.SKILLS[k])assert(A.at[q[1]],'skill picture '+q[1])}
   for(const q of Object.values(Guard.CARDS))assert(A.at[q[2]],'card '+q[2]);
-  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair,sky:Sky,stairs:Stairs,hymn:Hymn};
+  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair,sky:Sky,stairs:Stairs,jump:Jump,hymn:Hymn};
   for(const k of P.KINDS)each(l=>{const g=games[k].goals(l);assert.equal(g.length,3);for(const q of g)assert(A.at[q.pic]&&q.t.length<=14,k+' '+l+' '+q.pic+' '+q.t);const list=games[k].sheets(l);assert(list.length&&list.every(n=>fs.existsSync(path.join(__dirname,'art',n+'.webp'))),k+' '+l+' '+list)});
   // Prizes: a first win pays best, the first of the day pays double, and a
   // broken or edited save is tidied instead of trusted.
@@ -257,6 +257,30 @@ stairs(){
   const mid=l=>l.sort((x,y)=>x-y)[4];assert(mid(slow)>90&&mid(slow)<900&&mid(fast)>mid(slow)*1.3&&mid(fast)<2500,'endless '+slow+' / '+fast);
   // The best height stays; every new hundred pays once.
   const S={market:{coins:0},res:{}};assert(P.may(S,'stairs',0)&&!P.may(S,'snow',0));let w=P.endless(S,'stairs',230,60);assert(w.top&&w.ball===2&&w.coins>0&&w.coins<=20);w=P.endless(S,'stairs',180,9999);assert(!w.top&&w.ball===0&&w.coins===20&&w.best===230);w=P.endless(S,'stairs',301,0);assert(w.top&&w.ball===1&&w.was===230);assert.equal(P.box(JSON.parse(JSON.stringify(S))).run.stairs,301);S.play.run={stairs:'x'};assert.equal(P.box(S).run.stairs,0)
+},
+jump(){
+  // Thumbs that get surer with the lands climb every tower; nobody can be stuck.
+  const climb=(l,s,skill=[0,0,0,0],o={},err=.04,max=260)=>Jump.pilot(Jump.model(l,P.dice(l*71+s),skill,true,o),err,.32,max,P.dice(l*13+s+5));
+  const marks=[0,0,0],kinds=new Set();let first=0;
+  each(l=>{
+    const p=Jump.plan(l),g=Jump.goals(l);assert.equal(g.length,3);for(const q of g)assert(q.t.length<=14&&A.at[q.pic],l+' task '+q.t+' '+q.pic);assert.equal(!!p.boss,l%10===0);
+    let won=null;for(let s=1;s<=6&&!won;s++){const m=climb(l,s,s>2?[3,3,3,3]:[1,1,1,1],{rise:G.stage('jump',l).rise},.04-l*.0003);if(s===1&&m.done?.won)first++;m.met.forEach(k=>kinds.add(k));if(m.done?.won){won=m;m.marks().forEach((v,i)=>marks[i]+=v);assert(m.t>7&&m.t<260,l+' lasts '+m.t);assert(m.coins>=0&&m.coins<400,l+' coins '+m.coins);if(p.boss)assert.equal(m.lord.hp,0)}
+      // every ledge can be reached from the one below
+      if(s===1)for(let i=1;i<m.L.length;i++){const a=m.L[i-1],b=m.L[i];assert(b.y-a.y<4.1&&b.y>a.y+.7,l+' step '+i+' '+(b.y-a.y));assert(Math.abs(b.x)+b.w/2<Jump.WALL+.4,'inside')}}
+    assert(won,'tower '+l+' can be climbed');
+  });
+  console.log('first tries',first,'tasks',marks.join(' '),[...kinds].join(' '));
+  assert(first>=40,'most towers are climbed at the first try: '+first);assert(marks[1]>14&&marks[2]>14,'tasks are within reach '+marks);
+  assert(kinds.size>=10,'many different foes');for(const k of kinds)assert(P.BOOK.jump.includes(k),k+' has a sticker');
+  const a=climb(7,3),b=climb(7,3);assert.deepEqual(plain([a.t,a.coins,a.n]),plain([b.t,b.coins,b.n]));
+  // Longer holds leap higher; the way shown is the way flown; a spring throws to the side that is held; a pause moves nothing.
+  const peak=s=>{const m=Jump.model(1,P.dice(3),[0,0,0,0],false,{});m.press(1);for(let i=0;i<s*60;i++)m.tick(1/60);const way=m.arc();m.let();let h=0;for(let i=0;i<200&&(i<3||m.air);i++){m.tick(1/60);h=Math.max(h,m.y)}return [h,way,m]};
+  const lo=peak(.25)[0],[hi,way,end]=peak(1);assert(hi>lo+1.5,'power counts '+lo+' '+hi);assert(way&&way.hit);assert(Math.abs(way.dots.at(-2)-end.x)<.25,'the dots tell the truth');
+  const sp=Jump.model(12,P.dice(1),[0,0,0,0],false,{}),q=sp.L[0];q.kind='spring';sp.y=.5;sp.air=true;sp.on=null;sp.press(1);for(let i=0;i<70;i++)sp.tick(1/60);assert(sp.x>1.2,'steered off a spring '+sp.x);const t=sp.t;sp.tick(0);assert.equal(sp.t,t);
+  for(const k of Object.keys(G.TWIST.jump)){const e=climb(12,2,[3,3,3,3],{twist:k,rise:.6});assert(e.done?.won,k)}
+  // The tower without an end: the storm wins at last, later over surer thumbs.
+  const run=(err,think,s)=>Jump.pilot(Jump.model(0,P.dice(s),[2,2,2,2],true,{run:true,best:50}),err,think,900,P.dice(s+9)),slow=[],fast=[];for(let s=0;s<9;s++){const x=run(.07,.6,s*31+5),y=run(.03,.28,s*31+5);assert(x.done&&y.done&&!y.done.won,'it ends');slow.push(x.high);fast.push(y.high)}
+  const mid=l=>l.sort((x,y)=>x-y)[4];assert(mid(slow)>50&&mid(slow)<500&&mid(fast)>mid(slow)*1.15&&mid(fast)<2000,'endless '+slow+' / '+fast);console.log('endless',Math.round(mid(slow)),Math.round(mid(fast)))
 },
 hymn(){
   // 둥둥 찬송 북: 35 discs in five flavours, each with notes made out of its own melody.

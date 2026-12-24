@@ -18,7 +18,9 @@ globalThis.PlayField=(()=>{
  void ry(inout vec3 v,float a){float s=sin(a),k=cos(a);v.xz=vec2(v.x*k+v.z*s,-v.x*s+v.z*k);}
  // A: place and turn. B: size, step, how wide the step, blow. D: lean aside, lean ahead, burnt away, white-hot
  void pose(out vec3 w,out vec3 m,out vec3 o){
-  o=p*unit;w=o;m=n.xyz;int k=int(e.x+.5);vec3 q=piv[k];float s=sin(B.y),g=abs(B.z);
+  o=p*unit;w=o;m=n.xyz;
+  // a blow over 5 swells the whole shape evenly: a clear edge when drawn behind
+  if(B.w>5.)w+=(B.w-5.)*clamp((w+vec3(0.,.2,0.))*6.,-1.,1.);int k=int(e.x+.5);vec3 q=piv[k];float s=sin(B.y),g=abs(B.z);
   if(k>0){w-=q;float a=0.,z=0.;
    if(k==1)a=s*g;else if(k==2)a=-s*g;
    else if(k<5){float d=k==3?-1.:1.;if(B.z<0.)z=d*s*.62;else a=-s*d*g*.7;if(k==4||B.w<0.)a+=abs(B.w)*(k==4?-1.5:-1.2);}
@@ -26,7 +28,9 @@ globalThis.PlayField=(()=>{
    else if(k==6){a=.10+.14*g*(1.+sin(B.y*2.+o.y*3.))+.05*sin(B.y+o.x*4.);}
    rx(w,a);rx(m,a);rz(w,z);rz(m,z);w+=q;}
   float h=1.-.06*g*abs(s);w.y=w.y*h+(B.z<0.?0.:abs(cos(B.y))*.05*g);
-  rx(w,D.y);rx(m,D.y);rz(w,D.x);rz(m,D.x);ry(w,A.w);ry(m,A.w);w=w*B.x+A.xyz;}
+  // squashed or stretched, as dough: hundredths of the height ride on the size
+  float size=B.x;if(size>10.){float q=floor(size/10.);size-=q*10.;q*=.01;w*=vec3(1./sqrt(q),q,1./sqrt(q));}
+  rx(w,D.y);rx(m,D.y);rz(w,D.x);rz(m,D.x);ry(w,A.w);ry(m,A.w);w=w*size+A.xyz;}
  `;
  const VS=HEAD+`uniform mat4 view;out vec3 vw,vn,vo;out vec4 vc;flat out vec4 vt;flat out vec3 vd;flat out int vm;out vec3 vs;
  void main(){vec3 w,m,o;pose(w,m,o);vw=w;vn=m;vo=o;vc=c;vt=C;vd=D.xzw;vd.x=A.x;vm=int(e.y+.5);vs=(sun*vec4(w+normalize(m)*.03,1.)).xyz*.5+.5;gl_Position=view*vec4(w,1.);}`;
@@ -174,7 +178,7 @@ globalThis.PlayField=(()=>{
      gl.bindRenderbuffer(gl.RENDERBUFFER,c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c);gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);ms={f:g,c,d}
    }
    const push=(map,name,v)=>{let q=map.get(name);if(!q)map.set(name,q={n:0,v:[]});const i=q.n++*ONE;for(let j=0;j<ONE;j++)q.v[i+j]=v[j]};
-   const WHITE=[1,1,1,0],line=(x,y,z,o)=>[x,y,z,o.yaw||0,o.s??1,o.step||0,o.walk||0,o.blow||0,...(o.tint||WHITE),o.side||0,o.ahead||0,o.burn||0,o.hot||0];
+   const WHITE=[1,1,1,0],line=(x,y,z,o)=>[x,y,z,o.yaw||0,o.tall?(o.s??1)+10*Math.round(o.tall*100):o.s??1,o.step||0,o.walk||0,o.blow||0,...(o.tint||WHITE),o.side||0,o.ahead||0,o.burn||0,o.hot||0];
    // The lens. Either up the road (a level look with a shifted picture), or
    // from above without foreshortening: pitch and turn, u points to a metre,
    // (x,y) on the screen is where the spot `at` of the ground lies.

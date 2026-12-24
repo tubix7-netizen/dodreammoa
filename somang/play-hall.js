@@ -39,6 +39,11 @@ globalThis.PlayHall=(()=>{
      L(['#7a6ad0','#ffc49a'],['#ffdca2','#dba062'],['#fff4da','#d8603c'],['cactus','tent','cactus','rock','lamp'],'sand'),
      L(['#2c2c86','#c89ae0'],['#f0e8ff','#b0a4e8'],['#fff0b0','#e2a23c'],['starfir','crystal','star','cloud','pillar'],'spark'),
      L(['#241448','#e05a4a'],['#8a7cb4','#4e4270'],['#ffd6a0','#d2304e'],['drake','crystal','lamp','rock','crystal'],'ember')],
+   jump:[L(['#4aa6f0','#dcf6dc'],['#b8e07a','#6fae48'],['#fff2d2','#b07a48'],['birch','flower0','slime','flower1','birch'],'petal'),
+     L(['#1a90dc','#c8f8f8'],['#ffe8c4','#e0b078'],['#ffffff','#f05058'],['crab','rock','lamp','fish','crab'],'bubble'),
+     L(['#5a78d8','#ffdca8'],['#ffdca2','#d49a58'],['#fff4da','#1f8f9c'],['cactus','tent','lamp','cactus','rock'],'sand'),
+     L(['#26247c','#c0a0ec'],['#f4eeff','#b4a4ec'],['#fff0b0','#e2a23c'],['star','crystal','starfir','cloud','pillar'],'spark'),
+     L(['#2a1448','#e8584a'],['#7a6ea0','#3c3456'],['#ffd6a0','#d2304e'],['lamp','crystal','drake','rock','crystal'],'ember')],
    hymn:[L(['#7fd0ff','#fff3d6'],['#cdf0a2','#92d870'],['#fff6e0','#f0b35e'],['flower0','drum','flower1','birch','flower2'],'petal'),
      L(['#ffb46b','#fff0c2'],['#ffe3a0','#f5bd68'],['#fffaf0','#ef8a4a'],['lamp','drum','tent','flower1','g-box-drum'],'petal'),
      L(['#e5405e','#ffc27a'],['#ff9f7e','#d9594e'],['#fff0d0','#ffb52e'],['g-box-fire','lamp','drum','tent','g-box-drum'],'ember'),
@@ -74,7 +79,9 @@ globalThis.PlayHall=(()=>{
        '<button class="phTool chest'+(wait?' new':'')+'" data-play="chest"'+(wait?'':' disabled')+'>'+chip(wait?'chest1':'chest',2.3)+'<b>'+(wait?'열기!':part+'/'+P.STEP)+'</b><u style="width:'+100*part/P.STEP+'%"></u></button></div>'
    };
    const art=k=>({snow:chip('dream-chop',7.4,{run:.95,cls:'a'})+chip('fir0',5.6,{cls:'b'})+chip('camp1',3.4,{cls:'c'}),road:chip('g-king',8.4,{run:.7,cls:'a'})+chip('g-box-luck',3.3,{cls:'b'})+chip('g-foe1',3.6,{run:.5,cls:'c'}),
-         tower:chip('dream-smash',7.8,{run:1,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('chest1',3.2,{cls:'c'}),fair:chip('dream-cook',7,{run:.9,cls:'a'})+chip('k-bur2',4.4,{cls:'b'})+chip('k-pizza0',4.2,{cls:'c'}),sky:chip('dream-cheer',6.6,{run:.7,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('cloud',4.2,{cls:'c'}),stairs:['sta00','sta01','sta00','sta01','sta00'].map((n,i)=>chip(n,3.5,{cls:'st s'+i})).join('')+chip('dream-ne',4.8,{run:.7,cls:'a on'}),hymn:'<i class="toy a beats"></i>'+chip('bear-cheer',4.8,{run:.9,cls:'b'})+chip('rabbit-cheer',4.6,{run:.9,cls:'c'})})[k]||'';
+         tower:chip('dream-smash',7.8,{run:1,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('chest1',3.2,{cls:'c'}),fair:chip('dream-cook',7,{run:.9,cls:'a'})+chip('k-bur2',4.4,{cls:'b'})+chip('k-pizza0',4.2,{cls:'c'}),sky:chip('dream-cheer',6.6,{run:.7,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('cloud',4.2,{cls:'c'}),stairs:['sta00','sta01','sta00','sta01','sta00'].map((n,i)=>chip(n,3.5,{cls:'st s'+i})).join('')+chip('dream-ne',4.8,{run:.7,cls:'a on'}),jump:chip('led0b',8,{cls:'lg l0'})+chip('towbell',5.4,{cls:'lg l2'})+chip('led0b',8,{cls:'lg l1'})+chip('dream-cheer',5.8,{run:.7,cls:'a up'}),hymn:'<i class="toy a beats"></i>'+chip('bear-cheer',4.8,{run:.9,cls:'b'})+chip('rabbit-cheer',4.6,{run:.9,cls:'c'})})[k]||'';
+   // How far the list of games was pushed: it stands there again on the way back.
+   let roll=[0,0];
    function plaza(note=''){
      mode='plaza';panel='';back=null;
      const b=box();
@@ -82,7 +89,9 @@ globalThis.PlayHall=(()=>{
      el.innerHTML=bar()+'<div class="phGames">'+games().map(k=>{
        const g=P.GAMES[k],got=b.stars[k].reduce((a,n)=>a+n,0),q=P.land(P.next(S,k));
        return '<button class="phGame '+k+'" data-play="map" data-key="'+k+'"><span class="art">'+art(k)+'</span><b>'+g.name+'</b><small>'+(k==='hymn'?chip('crown',1.3)+' '+num(P.scores(S)):Gear.far(S,k)?'별길 '+Gear.far(S,k)+'층':g.lands[q])+'</small><i class="phBar"><u style="width:'+Math.round(100*got/(g.last*3))+'%"></u></i>'+(!b.stars[k].some(Boolean)&&k!=='snow'&&k!=='road'?'<em>새 놀이</em>':b.got.includes(k)?'':'<em>오늘 ×'+(k==='fair'?'1.5':'2')+'</em>')+'</button>'
-     }).join('')+(P.later(S)?'<div class="phGame lock '+P.later(S)+'"><span class="art">'+art(P.later(S))+'<i class="key">'+chip('lock',3.2)+'</i></span><b>다음 놀이</b><small>편지 '+P.until(S)+'통 뒤에 열려요</small></div>':'')+'</div>'+feet()+(note?'<div class="phNote" role="status">'+note+'</div>':'');
+     }).join('')+(P.later(S)?'<div class="phGame lock '+P.later(S)+'"><span class="art">'+art(P.later(S))+'<i class="key">'+chip('lock',3.2)+'</i></span><b>다음 놀이 2개</b><small>편지 '+P.until(S)+'통 뒤에 열려요</small></div>':'')+'</div><i class="phMore" aria-hidden="true"></i>'+feet()+(note?'<div class="phNote" role="status">'+note+'</div>':'');
+     const l=$('.phGames');l.scrollTop=roll[0];l.scrollLeft=roll[1];const more=()=>l.classList.toggle('more',l.scrollTop+l.clientHeight<l.scrollHeight-24);l.onscroll=()=>{roll=[l.scrollTop,l.scrollLeft];more()};more();
+     l.onwheel=e=>{if(l.scrollWidth>l.clientWidth+1&&!e.deltaX)l.scrollLeft+=e.deltaY};
      warm(['pl-dream','pl-snow','pl-kit','pl-cook','pl-mobs','gate-big','gate-folk','gate-toys'])
    }
    function map(k,p=P.land(P.next(S,k)),from=0){
@@ -135,7 +144,7 @@ globalThis.PlayHall=(()=>{
        '<button class="big green" data-play="go" data-lv="'+lv+'">'+(fresh?'시작!':'다시 놀기')+'</button></div>')
    }
    function card(html){let q=$('.phCard');if(!q){q=document.createElement('div');q.className='phCard';el.append(q)}q.innerHTML='<div class="phBox" role="dialog" aria-modal="true"><button class="phX" data-play="shut" aria-label="닫기">×</button>'+html+'</div>';q.querySelector('.big,.phTab.on')?.focus({preventScroll:true})}
-   const tabs=(act,all=false)=>'<div class="phTabs">'+games().filter(k=>all||grows(k)).map(k=>'<button class="phTab '+k+(k===tab?' on':'')+'" data-play="'+act+'" data-key="'+k+'" aria-label="'+P.GAMES[k].name+'">'+chip({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'i-cookhat',sky:'drake',stairs:'boots',hymn:'drum'}[k],2.2)+'</button>').join('')+'</div>';
+   const tabs=(act,all=false)=>'<div class="phTabs">'+games().filter(k=>all||grows(k)).map(k=>'<button class="phTab '+k+(k===tab?' on':'')+'" data-play="'+act+'" data-key="'+k+'" aria-label="'+P.GAMES[k].name+'">'+chip({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'i-cookhat',sky:'drake',stairs:'boots',jump:'skygate',hymn:'drum'}[k],2.2)+'</button>').join('')+'</div>';
    // The workshop: treasures on one side, skills on the other.
    const swapSide=()=>'<div class="phSide">'+[['gear','보물'],['skill','재주']].map(([id,name])=>'<button class="'+(id===side?'on':'')+'" data-play="side" data-key="'+id+'">'+name+'</button>').join('')+'</div>';
    const coins=()=>{const b=box(),g=Gear.box(S);return '<div class="phCoins">'+flame(tab)+(side==='gear'?'<span class="phPill dust">'+IC.dust()+'<b>'+g.dust+'</b></span>':'<span class="phPill candy">'+chip('candy',1.7)+'<b>'+b.candy+'</b></span>')+'</div>'};

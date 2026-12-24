@@ -280,7 +280,7 @@ globalThis.PlayStairs=(()=>{
    let waited=0;
    function draw(c,w,h){W=w;H=h;const x=hero.x;hero.x+=hero.ox||0;const done=deep()&&way.draw(c,w,h,{x:V.x,i:V.i,u:V.u,ox:V.ox,oy:V.oy,dpr:host.dpr,poor:host.poor});hero.x=x;if(done){front(host.light.words(c),w,h);return}flat(c,w,h);front(c,w,h)}
    return {ready:()=>!deep()||way.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&way.ready?way.mood:undefined},model:m,tick,draw,grab,second:grab,down(){},key,get over(){return over},
-     hud:()=>'<span class="plHearts">'+Array.from({length:Math.max(m.full,m.hearts)},(_,i)=>'<i class="'+(i<m.hearts?'on':'')+'">'+pen.chip('heart',1.25)+'</i>').join('')+'</span><span>'+pen.chip('boots',1.4)+'<b>'+m.n+(P.boss?'':P.run?'칸':'/'+P.goal)+'</b></span>'+(P.run&&best0?'<span>'+pen.chip('crown',1.3)+'<b>'+Math.max(best0,m.n)+'</b></span>':'')+'<span class="plCoin"><img src="art/coin.svg" alt="">'+Math.round(shown)+'</span>'}
+     hud:()=>'<span class="plHearts">'+Array.from({length:Math.max(m.full,m.hearts)},(_,i)=>'<i class="'+(i<m.hearts?'on':'')+'">'+pen.chip('heart',1.25)+'</i>').join('')+'</span><span>'+pen.chip('boots',1.4)+'<b>'+m.n+(P.boss?'':P.run?'칸':'/'+P.goal)+'</b></span>'+(P.run&&best0?'<span>'+pen.chip('crown',1.3)+'<b>'+Math.max(best0,m.n)+'</b></span>':'<span class="plCoin"><img src="art/coin.svg" alt="">'+Math.round(shown)+'</span>')}
  }
  return Object.freeze({LIT:true,LORD,FOE,BOONS,plan,goals,sheets,model,pilot,create})
 })();

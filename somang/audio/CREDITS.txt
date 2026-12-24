@@ -2,15 +2,17 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
 
 - Songs: CC0 1.0 (public domain), by musicians who gave them to everyone.
   Cut, faded and set to one loudness in sound-lab/somang_tunes.py.
-  Rafael Krux: Happy Whistling Ukulele (whistle), Ukulele Song (strum).
+  Rafael Krux: Happy Whistling Ukulele (whistle), Ukulele Song (strum),
+  Magic in the Garden (garden).
   Bryan Teoh: My Giant Bunny Friend (bunny).
   Kevin MacLeod: Improved Ice Cream Truck (truck), Village Tarantella
-  (tarantella). These five from the public domain collection FreePD.
+  (tarantella). Komiku: Store Theme (store). These seven from the public
+  domain collection FreePD.
   Komiku: Time for the walk of the day (walk), Super Poupi (poupi), from
   "Poupi's incredible adventures !"; Shopping List (shopping), from "ULTRA
   PERSON VOL3"; Glouglou (glouglou), from "Captain Glouglou's Incredible
   Week"; In the restaurant (diner), from "THE GIRL WITH THE BASEBALL BAT";
-  School (school), Mushrooms (mushrooms), from "Captain Glouglou's Incredible
+  School (school), Mushrooms (mushrooms), Skate (skate), Home (home), from "Captain Glouglou's Incredible
   Week"; Captain Glouglou contest (contest), from "Helice Awesome Dance
   Adventure !!"; Level 1 : Jump and shoot stuff 101 (level1), from "ULTRA
   PERSON VOL1"; Le Grand Village (grand), from "It's time for adventure !";
@@ -21,7 +23,7 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   Holizna4KidsMusic: Grumpy Cat, instrumental (kitty). HoliznaCC0: Puppy
   Love (puppy). TRG Banks, "TRG Banks' Christmas Album": Christmas Town
   (christmas).
-  All but the first five are on https://freemusicarchive.org/.
+  All but the first seven are on https://freemusicarchive.org/.
 - The hymns of the drum game (hymn/): old tunes in the public domain, written
   down in sound-lab/hymn_tunes.py with their composers, arranged for this game
   in sound-lab/hymns.py and played with the SoundFont below. The strokes of

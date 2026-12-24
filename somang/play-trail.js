@@ -11,7 +11,7 @@ globalThis.PlayTrail=(()=>{
  const P=()=>globalThis.HavenPlay,G=()=>globalThis.HavenGear;
  // What a wish asks for, how often, what it pays.
  const ASK={
-   win:{need:2,pay:{ball:1},pic:k=>({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'i-cookhat',sky:'drake',stairs:'boots'}[k]),line:k=>P().GAMES[k].name+' 2번 승리',kinds:1},
+   win:{need:2,pay:{ball:1},pic:k=>({snow:'camp1',road:'g-box-fire',tower:'sword',fair:'i-cookhat',sky:'drake',stairs:'boots',jump:'skygate'}[k]),line:k=>P().GAMES[k].name+' 2번 승리',kinds:1},
    fresh:{need:2,pay:{ball:1},pic:()=>'crown',line:()=>'새 단계 2번 깨기'},
    three:{need:1,pay:{candy:2},pic:()=>'star',line:()=>'별 셋 받고 이기기'},
    forge:{need:3,pay:{dust:24},pic:()=>'drum',line:()=>'보물 3번 두드리기'},

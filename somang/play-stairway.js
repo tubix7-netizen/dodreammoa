@@ -4,7 +4,7 @@
 // plain picture are in play-stairs.js.
 globalThis.PlayStairway=(()=>{
  'use strict';
- const FILES=['art/gate3d.bin?v=fluff1','art/quest3d.bin?v=fluff1','art/snow3d.bin?v=fluff1','art/folk3d.bin?v=fluff1','art/stairs3d.bin?v=st2'],TAU=Math.PI*2,hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k;
+ const FILES=['art/gate3d.bin?v=fluff1','art/quest3d.bin?v=fluff1','art/snow3d.bin?v=fluff1','art/folk3d.bin?v=fluff1','art/stairs3d.bin?v=st3'],TAU=Math.PI*2,hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k;
  // one stair goes up by RISE and back by DEEP; ONE dots to a metre on the drawing sheet
  const RISE=.5,DEEP=.55,PITCH=.58,SP=Math.sin(PITCH),CP=Math.cos(PITCH),UP=RISE*CP+DEEP*SP,ONE=60;
  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),lin=(h,k=1)=>rgb(h).map(v=>v**2.2*k),blend=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k)),dir=(x,y,z)=>{const l=hyp(x,y,z);return [x/l,y/l,z/l]};
@@ -144,5 +144,5 @@ globalThis.PlayStairway=(()=>{
      mood:f=>({amb:[1.10+f*.35,1.09+f*.30,1.08+f*.2],curve:0,edge:P.land===4?.16:.04,glow:.55,sat:1.14})
    }
  }
- return Object.freeze({create,FILES,UP,ONE})
+ return Object.freeze({create,FILES,UP,ONE,LAND,FOE})
 })();

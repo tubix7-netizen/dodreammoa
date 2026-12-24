@@ -6,7 +6,7 @@
 
 | 재료 | 쓰임 | 라이선스 |
 | --- | --- | --- |
-| Rafael Krux · Bryan Teoh · Kevin MacLeod(FreePD) · Komiku · Loyalty Freak Music · HoliznaCC0 · TRG Banks의 곡 (`somang_tunes.py`) | 소망의 마을 배경음악 17곡 | CC0 1.0 (곡 이름과 앨범은 `somang/audio/CREDITS.txt`) |
+| Rafael Krux · Bryan Teoh · Kevin MacLeod(FreePD) · Komiku · Loyalty Freak Music · HoliznaCC0 · TRG Banks의 곡 (`somang_tunes.py`) | 소망의 마을 배경음악 27곡 | CC0 1.0 (곡 이름과 앨범은 `somang/audio/CREDITS.txt`) |
 | 저작권이 끝난 옛 찬송가 가락 23개와 캐롤 (`hymn_tunes.py`) | 놀이터 `둥둥 찬송 북`의 50곡 | 퍼블릭 도메인. 편곡은 이 저장소의 코드(`hymns.py`) |
 | MuseScore General 사운드폰트 (FluidSynth로 렌더링) | 살아남기의 모든 배경음악, 찬송 북의 모든 악기와 북소리, 마림바·글로켄슈필·하프·첼레스타 음계, 팀파니와 드럼, 합창, 호른, 교회 종, 새소리 | MIT (일부 샘플 CC0 · 퍼블릭 도메인). Copyright © 2018-2021 S. Christian Collins, Fluid (R3) © 2000-2002, 2008 Frank Wen |
 | SFX Kit by Wyzowl (npm `@fastmotion/sfx`) | 팝, 종이, 물보라, 휙 소리, 충격음, 걸쇠, 천둥 | CC0 1.0 |

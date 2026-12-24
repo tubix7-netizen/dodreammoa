@@ -45,6 +45,10 @@ TUNES = {
     'school': ('stairs', F + 'Komiku - School.mp3', 0, None, 0.4),
     'mushrooms': ('nest', F + 'Komiku - Mushrooms.mp3', 0, None, 0.4),
     'grand': ('nest', F + 'Komiku - Le Grand Village.mp3', 0, None, 0.4),
+    'skate': ('jump', F + 'Komiku - Skate.mp3', 0, None, 0.4),
+    'store': ('jump', 'fpd/Zoned/Store Theme.mp3', 0, 96, 0.4),
+    'garden': ('fish', 'fpd/Scoring/Magic in the Garden.mp3', 0, 100, 0.4),
+    'home': ('fish', F + 'Komiku - Home.mp3', 0, None, 0.4),
 }
 
 

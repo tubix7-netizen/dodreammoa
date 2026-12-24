@@ -12,7 +12,7 @@
 //   spot: the land of the hymn drum played last, top:[best score of each song], gear: see play-gear.js}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair','hymn','sky','stairs'],TURN=['tower','stairs','hymn','jump','fair','sky','nest','fish'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
+ const KINDS=['snow','road','tower','fair','hymn','sky','stairs','jump'],TURN=['tower','stairs','hymn','jump','fair','sky','nest','fish'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
  const GAMES={
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
@@ -20,6 +20,7 @@ globalThis.HavenPlay=(()=>{
    fair:{name:'우당탕 주방',pic:'dream-cook',lands:['들꽃 분식집','바닷가 식당','화덕 마을','구름 디저트','용의 부엌'],boss:['bear-cheer','seal','golem','thunder','dragon'],last:LAST},
    sky:{name:'하늘을 나는 드림이',pic:'dream-cheer',lands:['꽃구름 하늘','반짝 바다 하늘','노을 협곡','별밤 신전','용의 하늘'],boss:['owl','jelly','golem','thunder','dragon'],last:LAST},
    stairs:{name:'무한의 계단',pic:'boots',lands:['꽃길 계단','바닷가 계단','모래탑 계단','별빛 계단','마왕의 계단'],boss:['slime','crab','sheriff','queen','g-king'],last:LAST,run:'무한 모드'},
+   jump:{name:'폴짝 점프왕',pic:'dream-cheer',lands:['숲속 나무탑','바닷가 등대탑','모래 신전탑','별빛 궁전탑','마왕의 탑'],boss:['owl','crab','golem','thunder','g-king'],last:LAST,run:'무한 모드'},
    hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:SONGS,free:true}
  };
  // Songs beyond the fiftieth know their flavour from the song list.
@@ -35,6 +36,7 @@ globalThis.HavenPlay=(()=>{
    fair:[['느긋한 손님','clock','기다림 +6%'],['척척 손놀림','i-knifeq','썰기·굽기 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','i-plateq','두 번마다 접시 +1']],
    sky:[['활활 숨결','g-icon-ball','불꽃 힘 +7%'],['하트 주머니','heart','두 번마다 하트 +1'],['날쌘 날개','boots','더 빠르게, 선물도 자주'],['폭풍 구슬','star','폭풍이 +10% 빨리']],
    stairs:[['깊은 숨','g-icon-wind','숨 +6%'],['하트 주머니','heart','두 번마다 하트 +1'],['반짝 눈','star','선물이 더 자주'],['불꽃 발','g-icon-fire','불꽃 시간이 +10% 빨리']],
+   jump:[['매의 눈','mirror','뛸 길이 더 길게 보여요'],['통통 다리','boots','힘이 +5% 빨리'],['끈끈 발바닥','shield','발판 끝을 더 잡아요'],['반짝 눈','star','선물이 더 자주']],
    hymn:[]
  };
  // Everyone and everything there is to meet, a page for each game.
@@ -45,6 +47,7 @@ globalThis.HavenPlay=(()=>{
    fair:['k-salad','k-feast','k-bur0','k-bur1','k-bur2','k-fry','k-fish','k-soupt','k-soupm','k-soupf','k-soupc','k-pizza0','k-pizza1','k-pizza2','k-cake0','k-cake1','k-cake2','k-sweet','imp'],
    sky:['drake','bat','cloud','jelly','ghost','g-foe2','g-bomb','imp','fish','g-shield','g-box-luck','owl','golem','thunder','dragon'],
    stairs:['slime','puff','g-foe2','crab','fish','cactus','imp','bat','ghost','drake','g-foe4','rock','g-box-luck','sheriff','queen','g-king'],
+   jump:['slime','g-foe2','crab','fish','cactus','imp','bat','ghost','drake','g-foe4','g-box-luck','flagq','towbell','skygate','owl','golem','thunder','g-king'],
    hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','haebom-cheer','horse-cheer','haenaem-cheer','g-king','bigman','golem','dragon','thunder']
  };
  const STEP=12; // stars for each chest
@@ -109,6 +112,7 @@ globalThis.HavenPlay=(()=>{
    if(k==='tower'){pay('stone',14,5,Math.min(16,level));pay('fruit',10,4,Math.min(12,level>>1))}
    if(k==='sky'){pay('wood',14,5,Math.min(16,level));pay('stone',10,4,Math.min(12,level>>1))}
    if(k==='stairs'){pay('stone',14,5,Math.min(16,level));pay('flower',10,4,Math.min(12,level>>1))}
+   if(k==='jump'){pay('wood',14,5,Math.min(16,level));pay('wheat',10,4,Math.min(12,level>>1))}
    if(k==='hymn'){pay('fruit',14,5,Math.min(16,deep));pay('wheat',10,4,Math.min(12,deep>>1))}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&(!song||deep>30)&&level%(floor?10:5)===0}
  }
@@ -406,7 +410,7 @@ globalThis.HavenPlay=(()=>{
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),glass=$('playGlass'),words=$('playWords'),c=view.getContext('2d',{alpha:false});
    let L=null,noLight=!globalThis.PlayLight,drags=0;
-   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs};
+   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs,jump:()=>PlayJump};
    let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>opened(S,k));
    // About a million dots are plenty for a hand-held screen, and far lighter.
@@ -544,7 +548,7 @@ globalThis.HavenPlay=(()=>{
      if(!game||!/^(arrow(up|down|left|right)|[wasd])$/.test(k)||choice)return;
      e.preventDefault();keys.add(k);readKeys()
    });
-   addEventListener('keyup',e=>{if(keys.delete(e.key.toLowerCase()))readKeys()});
+   addEventListener('keyup',e=>{game?.keyup?.(e.key.toLowerCase());if(keys.delete(e.key.toLowerCase()))readKeys()});
    addEventListener('blur',()=>{keys.clear();stick={x:0,y:0};finger=null;game?.cancel?.()});
    if(globalThis.ResizeObserver)new ResizeObserver(()=>{if(open())fit()}).observe(root);
    root.addEventListener('click',e=>{

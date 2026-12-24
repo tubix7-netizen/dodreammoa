@@ -114,7 +114,7 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   steps.forEach((s,i)=>assert(/^sfx\/grass[1-4]$/.test(s)&&s!==steps[i-1]));
 
   // Each playground game has songs of its own; an unknown view keeps the town's.
-  for(const k of ['snow','road','tower','fair','sky','stairs','nest']){
+  for(const k of ['snow','road','tower','fair','sky','stairs','nest','jump','fish']){
     assert(SONGS[k].length>=2,k);
     Sounds.scene(k);await advance(2);
     assert.equal(music().at(-1).name,SONGS[k][0],k+' song');
@@ -125,9 +125,9 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   assert.equal(new Set(all).size,all.length,'no song is shared between scenes');
   // Offline, the song that is there plays again after a short wait.
   offline=true;
-  const alone=music().at(-1);await advance(LISTS.nest[0][1]+12);
+  const alone=music().at(-1);await advance(LISTS.fish[0][1]+12);
   assert.equal(music().at(-1).name,alone.name);
-  assert(music().at(-1).at>alone.at+LISTS.nest[0][1]+7,'waits a little first');
+  assert(music().at(-1).at>alone.at+LISTS.fish[0][1]+7,'waits a little first');
   offline=false;
   Sounds.scene('hall');await advance(2);
   assert(SONGS.town.includes(music().at(-1).name));
@@ -135,7 +135,7 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   // Every sound the village asks for exists, plays, and has its file.
   vm.runInThisContext(fs.readFileSync(path.join(__dirname,'wild.js'),'utf8'));
   const asked=new Set(Object.values(HavenWild.KINDS).map(k=>k.sound));
-  for(const f of ['haven.js','haven-work.js','haven-hero.js','wild.js','playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','treasure.js']){
+  for(const f of ['haven.js','haven-work.js','haven-hero.js','wild.js','playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','treasure.js']){
     const code=fs.readFileSync(path.join(__dirname,f),'utf8');
     // Take each call's first argument; a compared value is not a sound.
     for(const call of code.matchAll(/\bsound(?:\?\.)?\(((?:[^(),]|\([^()]*\))*)[,)]/g))
