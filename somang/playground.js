@@ -12,7 +12,7 @@
 //   spot: the land of the hymn drum played last, top:[best score of each song], gear: see play-gear.js}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair','hymn','sky','stairs','jump','nest'],TURN=['tower','stairs','hymn','jump','fair','sky','nest','fish'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
+ const KINDS=['snow','road','tower','fair','hymn','sky','stairs','jump','nest','train'],TURN=['tower','stairs','hymn','jump','fair','sky','nest','train'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
  const GAMES={
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
@@ -22,6 +22,7 @@ globalThis.HavenPlay=(()=>{
    stairs:{name:'무한의 계단',pic:'boots',lands:['꽃길 계단','바닷가 계단','모래탑 계단','별빛 계단','마왕의 계단'],boss:['slime','crab','sheriff','queen','g-king'],last:LAST,run:'무한 모드'},
    jump:{name:'폴짝 점프왕',pic:'dream-cheer',lands:['숲속 나무탑','바닷가 등대탑','모래 신전탑','별빛 궁전탑','마왕의 탑'],boss:['owl','crab','golem','thunder','g-king'],last:LAST,run:'무한 모드'},
    nest:{name:'데굴데굴 둥지',pic:'nestq',lands:['꽃들판 둥지','바닷가 둥지','노을 사막 둥지','별구름 둥지','마왕의 둥지'],boss:['owl','crab','golem','thunder','g-king'],last:LAST,run:'무한 모드',per:1000},
+   train:{name:'노아의 동물 기차',pic:'traina',lands:['봄 들판','조개 바닷가','노을 사막','별구름 섬','폭풍 들판'],boss:['wolfq','queen','sheriff','thunder','dragon'],last:LAST,run:'무한 모드',per:300},
    hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:SONGS,free:true}
  };
  // Songs beyond the fiftieth know their flavour from the song list.
@@ -39,6 +40,7 @@ globalThis.HavenPlay=(()=>{
    stairs:[['깊은 숨','g-icon-wind','숨 +6%'],['하트 주머니','heart','두 번마다 하트 +1'],['반짝 눈','star','선물이 더 자주'],['불꽃 발','g-icon-fire','불꽃 시간이 +10% 빨리']],
    jump:[['매의 눈','mirror','뛸 길이 더 길게 보여요'],['통통 다리','boots','힘이 +5% 빨리'],['끈끈 발바닥','shield','발판 끝을 더 잡아요'],['반짝 눈','star','선물이 더 자주']],
    nest:[['높은 둥지','nestq','선이 조금 올라가요'],['힘센 날개','g-icon-wind','두 번마다 흔들기 +1'],['행운의 깃털','g-box-luck','선물 공이 더 자주'],['척척 짝짓기','ballpair','잇따라 합치기가 쉬워요']],
+   train:[['긴 팔 손님','carrot','조금 멀어도 태워요'],['우렁찬 기적','towbell','쌩 달리기가 길어져요'],['느긋한 비','clockq2','시간이 조금 늘어요'],['튼튼한 고리','wagonp','꼬리가 가끔 안 끊겨요']],
    hymn:[]
  };
  // Everyone and everything there is to meet, a page for each game.
@@ -51,6 +53,7 @@ globalThis.HavenPlay=(()=>{
    stairs:['slime','puff','g-foe2','crab','fish','cactus','imp','bat','ghost','drake','g-foe4','rock','g-box-luck','sheriff','queen','g-king'],
    jump:['slime','g-foe2','crab','fish','cactus','imp','bat','ghost','drake','g-foe4','g-box-luck','flagq','towbell','skygate','owl','golem','thunder','g-king'],
    nest:['ball0','ball1','ball2','ball3','ball4','ball5','ball6','ball7','ball8','ball9','ball10','ballst','ballfrost','ballgift','ballbomb','ballstar','ballcurse','owl','crab','golem','thunder','g-king'],
+   train:['an0','an1','an2','an3','an4','an5','an6','an7','an8','an9','an10','an11','coalq','clockq2','sortq','star','cageb','slime','crab','cactus','ghost','drake','g-box-gold','g-box-luck','wolfq','queen','sheriff','thunder','dragon'],
    hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','haebom-cheer','horse-cheer','haenaem-cheer','g-king','bigman','golem','dragon','thunder']
  };
  const STEP=12; // stars for each chest
@@ -117,6 +120,7 @@ globalThis.HavenPlay=(()=>{
    if(k==='stairs'){pay('stone',14,5,Math.min(16,level));pay('flower',10,4,Math.min(12,level>>1))}
    if(k==='jump'){pay('wood',14,5,Math.min(16,level));pay('wheat',10,4,Math.min(12,level>>1))}
    if(k==='nest'){pay('wheat',14,5,Math.min(16,level));pay('wood',10,4,Math.min(12,level>>1))}
+   if(k==='train'){pay('wood',14,5,Math.min(16,level));pay('fruit',10,4,Math.min(12,level>>1))}
    if(k==='hymn'){pay('fruit',14,5,Math.min(16,deep));pay('wheat',10,4,Math.min(12,deep>>1))}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&(!song||deep>30)&&level%(floor?10:5)===0}
  }
@@ -335,7 +339,7 @@ globalThis.HavenPlay=(()=>{
  // ---------------------------------------------------------------- toys
  // Strips of photographed toys (play-art.js). (x,y) is where it stands, size
  // the side of its uncut photo, so friends of one size stay of one size.
- const ART=globalThis.HavenArt||{sheets:{},at:{}},VER='?v=toy4';
+ const ART=globalThis.HavenArt||{sheets:{},at:{}},VER='?v=toy5';
  const sheetOf=n=>picture('art/'+n+'.webp'+(/^(pl|gate)-/.test(n)?VER:''));
  const strips=new Map();
  // A copy of a strip washed with a colour: a white flash, blue frost.
@@ -414,7 +418,7 @@ globalThis.HavenPlay=(()=>{
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),glass=$('playGlass'),words=$('playWords'),c=view.getContext('2d',{alpha:false});
    let L=null,noLight=!globalThis.PlayLight,drags=0;
-   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs,jump:()=>PlayJump,nest:()=>PlayNest};
+   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs,jump:()=>PlayJump,nest:()=>PlayNest,train:()=>PlayTrain};
    let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>opened(S,k));
    // About a million dots are plenty for a hand-held screen, and far lighter.

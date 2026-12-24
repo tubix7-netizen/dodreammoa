@@ -21,7 +21,7 @@
     stairs: [['mascot', 114.95], ['school', 55.26]],
     nest: [['mushrooms', 62.11], ['grand', 99.45]],
     jump: [['skate', 48.4], ['store', 95.55]],
-    fish: [['garden', 98.9], ['home', 66.4]],
+    train: [['garden', 98.9], ['home', 66.4]],
     hymn: [['joyful', 49.50], ['beautiful', 51.80]]
   };
   const turn = Object.fromEntries(Object.keys(LISTS).map(k => [k, 0]));

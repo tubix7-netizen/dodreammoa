@@ -391,5 +391,57 @@ globalThis.PlayPick=(()=>{
      pen.shade(c,X,Y+2,s*.2,s*.06,.26);pen.hero(c,X,Y+3,s,go?{dx:bx-ax,dy:0,t:t*1.7}:glad(o)?{act:'cheer',t:o.cheer/1.3}:{act:'idle',t:t*.5%1})
    }
  };
- return Object.freeze({snow,road,tower,fair,sky,stairs,jump,nest})
+ // ------------------------------------------- a railway that winds through the land down to the ark
+ const train={
+   lay({W,H,top,bot,wide}){
+     const at=[],h=bot-top;
+     if(wide){const x0=W*.045,w=W*.60,y0=top+h*.16,hh=h*.84;for(let i=0;i<9;i++){const r=i<5?0:1,j=r?8-i:i;at.push({x:x0+w*(r?(j+.85)/4.6:(j+.45)/5),y:bot-14-hh*(r?.66:.20),w:w/5.4,h:hh*.44})}at.push({x:W*.835,y:top+h*.52,w:W*.26,h:h*.86});at.s=Math.min(w/5*.62,hh*.30);at.run={x:W*.835,y:bot-14}}
+     else{const boss=Math.min(196,h*.34),foot=40,ch=(h-boss-foot)/3,cw=Math.min(W*.31,160);for(let i=0;i<9;i++){const r=Math.floor(i/3),j=r%2?2-i%3:i%3;at.push({x:W/2+(j-1)*cw+(r%2?-6:6),y:bot-foot-ch*(r+.42)-(j===1?ch*.10:0),w:cw*.9,h:ch*.9})}at.push({x:W/2,y:top+boss*.50,w:W*.66,h:boss});at.s=Math.min(cw*.60,ch*.56);at.run={x:W/2,y:bot-12}}
+     const e=at[9];at.end={x:e.x-(wide?e.w*.18:e.w*.06),y:e.y+e.h*(wide?.34:.46)};return at
+   },
+   // A smooth way through all the stops: k from 0 (the first) to 9 (the ramp).
+   on(at,k){const P=i=>i<0?{x:at[0].x*2-at[1].x,y:at[0].y+8}:i>8?at.end:at[i],i=Math.max(0,Math.min(8,Math.floor(k))),t=k-i,a=P(i-1),b=P(i),c=P(i+1),d=i+2>9?{x:at.end.x,y:at.end.y-30}:P(i+2),f=(p,q,r,s)=>.5*(2*q+(r-p)*t+(2*p-5*q+4*r-s)*t*t+(3*q-p-3*r+s)*t*t*t);return [f(a.x,b.x,c.x,d.x),f(a.y,b.y,c.y,d.y)]},
+   rails(c,at,from,to,plan){
+     const L=[];for(let k=from;k<=to+1e-6;k+=.02)L.push(train.on(at,Math.min(9,k)));if(L.length<2)return;const line=(o,w,col,dash=[])=>{c.beginPath();L.forEach(([x,y],i)=>{const n=L[Math.min(L.length-1,i+1)],p=L[Math.max(0,i-1)],dx=n[0]-p[0],dy=n[1]-p[1],l=Math.hypot(dx,dy)||1,X=x-dy/l*o,Y=y+dx/l*o*.72;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.setLineDash(dash);c.lineWidth=w;c.strokeStyle=col;c.stroke();c.setLineDash([])};
+     c.lineCap='butt';c.lineJoin='round';if(plan){line(0,19,'rgba(255,255,255,.28)');line(0,13,'rgba(110,80,60,.40)',[4,8]);return}
+     line(0,25,'rgba(70,46,40,.20)');line(0,21,'#e2cfae');line(0,17,'#9a6a3e',[5,6]);line(0,15,'#b98650',[4,7]);for(const o of[-5.6,5.6]){line(o,4,'#5c6480');line(o,1.9,'#dfe6f6')}
+   },
+   paint(c,o){
+     const {pen,W,H,look,at,page,wide}=o,R=D.dice(page*43+11);let ok=true,g=c.createLinearGradient(0,0,0,H*.45);g.addColorStop(0,look.sky[0]);g.addColorStop(1,look.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+     if(page>2)for(let i=0;i<60;i++){c.fillStyle='rgba(255,255,255,'+(.2+R()*.6)+')';c.beginPath();c.arc(R()*W,R()*H*.3,.7+R()*1.4,0,TAU);c.fill()}
+     for(let i=0;i<5;i++)D.cloud(c,W*(.06+R()*.88),H*(.09+R()*.10),(11+R()*12)*(wide?.8:1),page===4?'#c8a0c8':'#ffffff',page===4?'#5a4a8a':D.mix(look.sky[0],'#ffffff',.55));
+     // the sea with the ark on it, then the land
+     const e=at[9],sea=wide?H*.24:at.end.y-e.h*.52,shore=wide?H*.40:at.end.y-e.h*.10,S=[['#6fe0f0','#2a92d8'],['#74ecdc','#1c98cc'],['#8adce0','#3e78bc'],['#a8b0ff','#4644ac'],['#6a84d8','#262a6a']][page];
+     g=c.createLinearGradient(0,sea,0,shore+H*.12);g.addColorStop(0,S[1]);g.addColorStop(1,S[0]);c.fillStyle=g;c.fillRect(0,sea,W,H);for(let i=0;i<26;i++){const y=sea+5+R()*(shore-sea+20),l=10+R()*34;c.fillStyle='rgba(255,255,255,'+(.18+R()*.3)+')';pen.round(c,R()*W,y,l,2,1);c.fill()}
+     const edge=x=>shore+(wide?(x-W*.62)*.0:0)+Math.sin(x*.017+page)*7+(wide?Math.max(0,(x-W*.60)/(W*.40))*H*.40:Math.cos((x-W/2)/W*Math.PI*1.1)*-H*.012);
+     const land=(d,col)=>{c.beginPath();c.moveTo(-4,edge(-4)+d);for(let x=0;x<=W+8;x+=8)c.lineTo(x,edge(x)+d+Math.sin(x*.05+d)*1.6);c.lineTo(W+8,H+8);c.lineTo(-4,H+8);c.fillStyle=col;c.fill()};land(-5,'rgba(255,255,255,.65)');land(0,['#ffe6ac','#fffaea','#ffeabc','#ffffff','#cbbede'][page]);land(15,D.mix(look.ground[1],'#5a3a1a',.12));g=c.createLinearGradient(0,shore,0,H);g.addColorStop(0,look.ground[0]);g.addColorStop(1,look.ground[1]);land(18,g);
+     c.save();c.beginPath();c.moveTo(-4,edge(-4)+20);for(let x=0;x<=W+8;x+=8)c.lineTo(x,edge(x)+20);c.lineTo(W+8,H+8);c.lineTo(-4,H+8);c.clip();for(let i=0;i<9;i++){const y=shore+(H-shore)*i/9;c.fillStyle=i%2?'rgba(255,255,255,.10)':'rgba(40,90,40,.05)';c.beginPath();c.moveTo(-4,y+30);for(let x=0;x<=W+10;x+=10)c.lineTo(x,y+20+Math.sin(x*.012+i*1.3)*12);c.lineTo(W+8,y+(H-shore)/9+30);for(let x=W+8;x>=-4;x-=10)c.lineTo(x,y+(H-shore)/9+20+Math.sin(x*.012+(i+1)*1.3)*12);c.fill()}
+     for(let i=0;i<70;i++){const x=R()*W,y=shore+30+R()*(H-shore),s=2.2+R()*2.4;if(page<2&&R()<.5){c.fillStyle=['#ffffff','#ffd84a','#ff9ac0'][Math.floor(R()*3)];for(let j=0;j<5;j++){c.beginPath();c.arc(x+Math.cos(j*TAU/5)*s,y+Math.sin(j*TAU/5)*s*.8,s*.62,0,TAU);c.fill()}c.fillStyle='#ffb02a';c.beginPath();c.arc(x,y,s*.5,0,TAU);c.fill()}else{c.strokeStyle='rgba(30,70,30,.16)';c.lineWidth=2;c.lineCap='round';c.beginPath();c.moveTo(x-4,y-5);c.lineTo(x-1,y);c.lineTo(x,y-7);c.moveTo(x+1,y);c.lineTo(x+4,y-4);c.stroke()}}c.restore();
+     // the ark waits
+     const aw=e.h*(wide?1.02:1.10);g=c.createRadialGradient(e.x,e.y,8,e.x,e.y,aw*.8);g.addColorStop(0,'rgba(255,244,190,.60)');g.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=g;c.fillRect(e.x-aw,e.y-aw,aw*2,aw*2);if(!pen.toy(c,'arkq',0,e.x,e.y+e.h*(wide?.24:.36),aw*(wide?1.0:1.16),o.info(9).on?{}:{wash:'rgba(50,50,110,.36)'}))ok=false;
+     let done=0;for(let i=0;i<9;i++)if(o.info(i).done)done=i+1;train.rails(c,at,Math.max(0,done-.5),9,true);train.rails(c,at,0,Math.min(9,done),false);
+     // trees and toys of the land, never on the rails
+     const way=[];for(let k=0;k<=9;k+=.1)way.push(train.on(at,k));const put=[];for(let n=0;n<240&&put.length<(wide?10:12);n++){const x=14+R()*(W-28),y=shore+50+R()*(H-shore-62);if(way.some(p=>Math.hypot(p[0]-x,(p[1]-y+14)*1.15)<40)||at.some(p=>Math.hypot(p.x-x,p.y-y)<at.s*.9)||put.some(p=>Math.hypot(p[0]-x,p[1]-y)<48)||y<edge(x)+40||wide&&x>W*.68)continue;put.push([x,y])}
+     put.sort((a,b)=>a[1]-b[1]);for(const [x,y] of put){const p=look.props[Math.floor(R()*look.props.length)];pen.shade(c,x,y,15,5,.2);if(!pen.toy(c,p,0,x,y,46+R()*16))ok=false}
+     for(let i=0;i<9;i++)if(!train.stop(c,o,i))ok=false;return ok
+   },
+   // Who lives by a stop: two of a kind once they have been fetched, one alone before.
+   who:(page,i)=>(i*5+page*3)%12,
+   stop(c,o,i,live=0){
+     const {pen,at,page,t}=o,p=at[i],q=o.info(i),s=at.s,k='an'+train.who(page,i),x=p.x,y=p.y-13,hop=j=>live?Math.abs(Math.sin(t*3+i+j*1.4))*5:0;let ok=true;
+     if(!live){pen.shade(c,x,y+3,s*.46,s*.12,.22);c.fillStyle='#fff6e0';c.beginPath();c.ellipse(x,y,s*.46,s*.13,0,0,TAU);c.fill();c.fillStyle=q.done?'#ffc0d6':q.now?'#d4f4a8':'#dcd6e6';c.beginPath();c.ellipse(x,y-1.5,s*.40,s*.10,0,0,TAU);c.fill()}
+     if(!live||q.now||q.done){const sz=s*1.16;if(q.done){for(const j of[0,1])if(!pen.toy(c,k,0,x+(j?1:-1)*s*.23,y+1-hop(j),sz*.92,{flip:!j}))ok=false;pen.toy(c,'heart',0,x,y-s*.80-hop(0)*.6,s*.30)}else if(!pen.toy(c,k,0,x,y+1-hop(0),sz,q.on?{}:{wash:'rgba(70,64,120,.52)'}))ok=false}
+     return train.sign(c,o,i,live&&q.now?1.10+Math.sin(t*4)*.06:1)&&ok
+   },
+   sign(c,o,i,k=1){const {pen,at}=o,p=at[i],q=o.info(i),r=Math.max(12,Math.min(17,at.s*.25))*k,x=p.x,y=p.y+at.s*.20;if(!q.on)return pen.toy(c,'lock',0,x,y+r*.75,r*1.9);plate(pen,c,x,y,r,q.label,tint(q));if(q.done)stars(pen,c,x,y+r*1.16,q.stars,Math.min(7.5,r*.44));return badge(pen,c,p.x+at.s*.52,p.y-at.s*.52,q.twist,r*.74)},
+   live(c,o){
+     const {pen,at,t,page}=o,e=at[9],b=o.info(9),s=at.s;
+     for(let i=0;i<9;i++){const q=o.info(i);if(q.now){const p=at[i];pen.lit(c,()=>pen.light(c,p.x,p.y-s*.4,s*.95,page===4?'255,190,90':'255,236,140',.50+.18*Math.sin(t*4)));train.stop(c,o,i,1)}}
+     chief(pen,c,o,e.x+(o.wide?0:e.w*.30),e.y+e.h*(o.wide?-.30:.08),e.h*(o.wide?.42:.46));if(b.done)stars(pen,c,e.x,e.y-e.h*.42,b.stars,8);
+     if(!o.open)return;
+     // the little train rolls from stop to stop with two wagons behind it
+     const w=Math.max(1,Math.min(10,o.walk))-1,go=o.walk<o.aim,z=Math.min(74,s*1.12),j=go?Math.sin(t*26)*1.4:Math.sin(t*3)*.6;for(const n of[2,1,0]){const k=Math.max(-.6,w-(n?.10+n*.20:0)),[x,y]=train.on(at,Math.max(0,k)),[X]=train.on(at,Math.max(0,k)+.03),px=k<0?x-(X>x?1:-1)*-k*at[0].w*1.1:x,f=X>x;if(n)pen.toy(c,n===1?'wagonp':'wagonq',0,px,y+5+j*(n%2?1:-1),z*.62,{flip:f});else{pen.shade(c,px,y+3,z*.24,z*.07,.24);pen.toy(c,'traina',0,px,y+6+j,z*1.25,{flip:f});if(go||glad(o))for(let q=0;q<3;q++){const a=(t*1.6+q/3)%1;c.globalAlpha=(1-a)*.9;c.fillStyle='#ffffff';c.beginPath();c.arc(px+(f?1:-1)*(z*.10-a*18),y-z*.62-a*24,3+a*7,0,TAU);c.fill()}c.globalAlpha=1}}
+   }
+ };
+ return Object.freeze({snow,road,tower,fair,sky,stairs,jump,nest,train})
 })();

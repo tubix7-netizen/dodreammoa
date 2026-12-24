@@ -2,7 +2,7 @@
    last. The fonts are built by fonts/build.py: jua.woff2 for words and
    somang-icons.woff2 for every star, heart, note, arrow and tick. */
 @font-face{font-family:"Somang Icons";src:url(fonts/somang-icons.woff2?v=grow1) format("woff2");font-weight:100 1000;font-display:block}
-@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=jp1) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Jua;src:url(fonts/jua.woff2?v=tr1) format("woff2");font-weight:100 1000;font-display:swap}
 /* A word is never cut in two, and a sentence starts on a line of its own when
    it does not fit beside the last one (phrase.js). */
 html{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}

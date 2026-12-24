@@ -87,7 +87,7 @@ globalThis.PlayField=(()=>{
  layout(location=0) in vec2 q;uniform mat4 view;uniform vec4 area;uniform float low;uniform mat4 sun;out vec3 vw;out vec3 vs;
  void main(){vec3 w=vec3(area.x+q.x*area.z,low,area.y+q.y*area.w);vw=w;vs=(sun*vec4(w,1.)).xyz*.5+.5;gl_Position=view*vec4(w,1.);}`;
  const GFS=`#version 300 es
- precision highp float;precision highp int;in vec3 vw;in vec3 vs;out vec4 f;uniform int kind;uniform vec3 hi,lo;uniform float flat_;uniform vec4 ring;uniform vec3 ringCol;uniform vec4 warnA[8],warnB[8];uniform vec4 melt[6],pond[6];
+ precision highp float;precision highp int;in vec3 vw;in vec3 vs;out vec4 f;uniform int kind;uniform vec3 hi,lo;uniform float flat_;uniform vec4 ring;uniform vec3 ringCol;uniform vec4 warnA[8],warnB[8];uniform vec4 melt[6],pond[6];uniform vec4 isle;uniform vec3 rim,sea1,sea2;uniform vec4 how;
  ${LIGHT}
  float n1(vec2 x){return texture(N,x).r;}
  // how far outside the nearest spot of spring, how far outside the nearest ice
@@ -124,6 +124,39 @@ globalThis.PlayField=(()=>{
   }else if(kind==6){ // a sea of clouds far below
    vec2 u=w*.045+vec2(t*.0022,t*.0014);float a=n1(u+n1(u*2.1)*.12)*.62+n1(u*2.7+.3)*.26+n1(u*6.3-t*.002)*.12,e=.02,b=n1(u+vec2(e,e)+n1(u*2.1)*.12)*.62+n1((u+e)*2.7+.3)*.26+n1((u+e)*6.3-t*.002)*.12;
    float c=smoothstep(.36,.62,a)*.86,l=clamp(.78+(a-b)*5.,.45,1.2);o=mix(pow(lo,vec3(2.2)),pow(hi,vec3(2.2))*(.55+.55*l),c)*(sunCol*.40+skyCol*.75)*1.15;
+   f=vec4(tone(o),1.);return;
+  }else if(kind==9){ // an island that the water is closing in on. isle: middle and half sides; how: which land, rain, dock power, corner
+   vec2 q=abs(w-isle.xy)-isle.zw+how.w;float nb=n1(w*.11),ns=n1(w*.42),nf=n1(w*1.35),k2=texture(N,w*1.7).g,s=min(max(q.x,q.y),0.)+length(max(q,0.))-how.w+(nb-.5)*.50+(ns-.5)*.22,lap=.07*sin(t*1.25+nb*16.)+.03*sin(t*2.3+w.x*1.7);
+   vec3 A=pow(lo,vec3(2.2)),B=pow(hi,vec3(2.2)),R=pow(rim,vec3(2.2));vec3 S=vec3(0.);
+   if(s<.9){
+    // turf (or sand, or cloud): broad soft stripes, small tufts, dots of flowers
+    float mow=smoothstep(.46,.54,fract((w.x*.5+w.y*.87)*.30+(nb-.5)*.5));vec3 g=mix(A,B,.30+.32*mow+.55*(ns-.5)+.25*(nf-.5));
+    vec2 c=w*1.55,i=floor(c),o2=fract(c)-.5;float h1=fract(sin(dot(i,vec2(12.98,78.23)))*43758.5),h2=fract(h1*57.3),h3=fract(h1*131.7);vec2 e=o2-(vec2(h2,h3)-.5)*.62;float l=length(e);
+    if(h1>.60&&h1<.84){vec2 u=e*vec2(1.,.8);float bl=abs(abs(u.x)*1.6-(u.y+.10)*.55);g*=1.-.20*smoothstep(.055,.02,bl)*step(-.10,u.y)*step(u.y,.13);}
+    if(h1>.90&&how.x<.5||h1>.955&&how.x<3.5){float pet=.095+.030*cos(atan(e.y,e.x)*5.+h2*6.);vec3 fc=h3<.34?vec3(1.):h3<.67?vec3(1.,.72,.10):vec3(1.,.34,.52);if(how.x>1.5)fc=mix(R,fc,.35);g=mix(g*(1.-.25*smoothstep(.17,.08,l)),fc*.95,smoothstep(pet,pet-.02,l));g=mix(g,h3<.34?vec3(1.,.62,.06):vec3(1.,.92,.60),smoothstep(.040,.022,l));}
+    g*=.90+.20*k2;
+    // the beach, wet where the last wave has been
+    float edge=s+.92+(nf-.5)*.26+(ns-.5)*.18,bz=smoothstep(-.02,.02,edge);vec3 sand=R*(.88+.14*k2+.10*(ns-.5));sand=mix(sand,sand*vec3(.70,.66,.62),smoothstep(-.40,-.12,s+lap));g*=1.-.34*smoothstep(-.16,-.01,edge);sand*=1.-.24*smoothstep(.16,.02,edge);o=mix(g,sand,bz);
+    // sinking sand turns about itself
+    for(int j=0;j<6;j++){if(pond[j].z<=0.)continue;vec2 d=(w-pond[j].xy)/pond[j].z;float x=length(d)+(nf-.5)*.10;if(x>1.1)continue;float a=atan(d.y,d.x),m=smoothstep(1.02,.94,x);vec3 mud=mix(A*.62,A*.34,smoothstep(1.,.0,x))*(.86+.20*smoothstep(.40,.60,fract(a/6.2831853*3.+x*2.2+t*.35)));o=mix(o,mud,m);o=mix(o,B*1.05,smoothstep(.05,.0,abs(x-1.0))*.6);}
+    // the landing: warm flagstones in a ring, arrows that lead to the ramp
+    if(ring.z>0.){vec2 d=w-ring.xy;float x=length(d)/ring.z;if(x<1.12){float a=atan(d.y,d.x),v=floor(x*3.),sg=v<1.?0.:fract((a/6.2831853+.5)*(v<2.?8.:14.)+v*.5),gap=min(min(fract(x*3.),1.-fract(x*3.))*ring.z/3.,v<1.?1.:min(sg,1.-sg)*6.2831853*x*ring.z/(v<2.?8.:14.));vec3 st=mix(vec3(.93,.80,.58),vec3(1.,.93,.76),fract(sin(v*7.3+floor((a/6.2831853+.5)*(v<2.?8.:14.)+v*.5)*3.1)*437.5))*(.90+.16*k2);st=mix(vec3(.56,.38,.22),st,smoothstep(.012,.040,gap));float in_=smoothstep(1.02,.99,x);o=mix(o*(1.-.30*smoothstep(1.12,1.,x)),st,in_);
+      o=mix(o,ringCol,in_*smoothstep(.90,.93,x)*.95);float ch=fract((d.y+abs(d.x)*.9)*1.35-t*1.1);o=mix(o,mix(ringCol,vec3(1.),.35)*1.05,in_*step(abs(d.x),.36)*step(abs(d.y),.86)*smoothstep(.55,.62,ch)*how.z);}}
+   }
+   if(s+lap>-.10){
+    vec2 a=w*.16+vec2(t*.012,t*.018),b=w*.27-vec2(t*.016,-t*.009);float e=.02,h=n1(a)+n1(b*1.7)*.6,hx=n1(a+vec2(e,0.))+n1(b*1.7+vec2(e,0.))*.6,hz=n1(a+vec2(0.,e))+n1(b*1.7+vec2(0.,e))*.6;vec3 n=normalize(vec3((h-hx)*2.4,1.,(h-hz)*2.4));
+    float dp=smoothstep(-.1,3.4,s+(h-.8)*.7);vec3 W=mix(pow(sea1,vec3(2.2)),pow(sea2,vec3(2.2)),dp);W=mix(mix(R*vec3(.62,.86,.84),W,.45),W,smoothstep(-.05,.75,s));
+    float ca=abs(n1(w*.34+t*.014)-n1(w*.37-t*.016+.4));W+=pow(sea1,vec3(2.2))*smoothstep(.050,.0,ca)*.26*(1.-dp*.6);W=mix(W,skyCol*1.1,.05+.35*pow(1.-max(0.,dot(n,v)),4.));S+=sunCol*pow(max(0.,dot(reflect(-v,n),sunDir)),60.)*.9;
+    // foam at the lip and two lines rolling in
+    float foam=smoothstep(.10,.03,abs(s+lap-.02)),f2=fract(s*.62+t*.17+nb*.9);foam=max(foam,smoothstep(.10,.0,abs(f2-.5))*smoothstep(1.9,.2,s)*smoothstep(.40,.56,ns+.12*sin(w.x*2.+w.y))*step(.12,s)*.75);W=mix(W,vec3(.94,.98,1.),foam);
+    // rings of the rain
+    if(how.y>.02){vec2 c=w*1.25,i=floor(c);float r1=fract(sin(dot(i,vec2(41.3,17.9)))*9543.1),ph=fract(t*.95+r1),l=length(fract(c)-.5-(vec2(fract(r1*31.),fract(r1*77.))-.5)*.5);W=mix(W,vec3(.90,.97,1.),smoothstep(.035,.0,abs(l-ph*.36))*(1.-ph)*step(r1,how.y)*.8);}
+    float wi=smoothstep(-.03,.03,s+lap);o=mix(o*(1.-.22*(1.-wi)),W,wi);
+   }
+   vec3 L=sunCol*(max(0.,sunDir.y)*.8+.2)*mix(1.,sh,.78)+mix(lowCol,skyCol,.92);for(int i=0;i<8;i++){vec3 q3=lamp[i].xyz-vw;float l=dot(q3,q3),x=max(0.,1.-l/(lamp[i].w*lamp[i].w));L+=lampCol[i]*x*x*.55;}
+   o=o*L+S*sh;
+   for(int i=0;i<8;i++){if(warnB[i].x<=0.)continue;vec2 a=warnA[i].xy,b=warnA[i].zw-a,g=w-a;float L2=dot(b,b),u=L2>0.?clamp(dot(g,b)/L2,0.,1.):0.,x=length(g-b*u)/warnB[i].x,k=warnB[i].y;if(x>1.04||k<=0.)continue;
+    vec3 col=warnB[i].z>1.5?vec3(.55,.10,.95):warnB[i].z>.5?vec3(.02,.32,.95):vec3(.95,.02,.06);float full=L2>0.?step(u,k):step(x,k),in_=smoothstep(1.02,.99,x);o=mix(o,col*(.55+.45*full),in_*(.38+.34*full));o=mix(o,mix(col,vec3(1.),.35)*1.5,smoothstep(.90,.93,x)*in_);if(L2>0.){float z=fract(u*sqrt(L2)*1.1-t*1.6+abs(x)*.35);o=mix(o,vec3(1.,.85,.75),smoothstep(.42,.5,z)*smoothstep(.62,.54,z)*step(x,.7)*.75);}}
    f=vec4(tone(o),1.);return;
   }else if(kind==4||kind==8){
    vec2 u=w*.16+vec2(t*.004,-t*.010);float a=n1(u+vec2(n1(u*1.3+t*.006),n1(u*1.1-t*.005))*.22),b=n1(u*3.1+a*.3);float c=kind==8?smoothstep(.27,.42,a*.75+b*.25):smoothstep(.42,.60,a*.75+b*.25);
@@ -221,7 +254,7 @@ globalThis.PlayField=(()=>{
        const light=P=>{const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.sun,false,S);gl.uniform1i(u.N,0);gl.uniform1i(u.M,1);gl.uniform3fv(u.sunDir,m.sun);gl.uniform3fv(u.sunCol,m.sunCol);gl.uniform3fv(u.skyCol,m.skyCol);gl.uniform3fv(u.lowCol,m.lowCol);gl.uniform3fv(u.fog,m.fog);gl.uniform4fv(u.fogs,m.fogs);gl.uniform3f(u.eyeAt,...eye);gl.uniform1f(u.t,time);gl.uniform1f(u.mild,m.mild||0);gl.uniform4fv(u.lamp,la);gl.uniform3fv(u.lampCol,lc);gl.uniformMatrix4fv(u.view,false,look)};
        // The picture is kept upside down, so front and back change places.
        light(body);gl.cullFace(gl.FRONT);run(body);gl.disable(gl.CULL_FACE);
-       if(m.kind>=0){light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null)}gl.disable(gl.DEPTH_TEST);
+       if(m.kind>=0){light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}if(m.kind===9){gl.uniform4fv(land.u.isle,m.isle);gl.uniform4fv(land.u.how,m.how);gl.uniform3fv(land.u.rim,m.rim);gl.uniform3fv(land.u.sea1,m.sea1);gl.uniform3fv(land.u.sea2,m.sea2);gl.uniform4fv(land.u.pond,m.pond);gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB);gl.uniform4fv(land.u.ring,m.ring);gl.uniform3fv(land.u.ringCol,m.ringCol)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null)}gl.disable(gl.DEPTH_TEST);
        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,out.f);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);return out.x
      },
      get load3(){let a=0,b=0;for(const [n,q] of queue){a+=q.n;b+=q.n*models[n].i/3}return [a,b]}
