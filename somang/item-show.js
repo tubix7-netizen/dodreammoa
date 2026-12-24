@@ -69,12 +69,12 @@ globalThis.ItemShow=(()=>{
    for(const f of from.slice(0,6)){
      const mine=[...at.values()].filter(a=>a.f===f),last=Math.max(0,...mine.map(a=>a.t)),c=cellOf(f.i),all=[1,7,3,0,5];
      const put=(size,time,colors,sparks)=>out.push({...c,size,at:time,colors,sparks});
-     if(f.p==='bomb')put(3.7+big,lead(f)+10,[5,1,0],16);
-     else if(f.p==='magnet')put(3.4,last+125,[c.c,1,7],16);
+     if(f.p==='bomb')put(3.7+big,lead(f)+10,[c.c,c.c,5],16);
+     else if(f.p==='magnet')put(3.4,last+125,[c.c],16);
      else if(f.p==='rainbow')put(3.2+big,Math.max(60,last*.4),all,14);
      else if(f.p==='bolt')put(2.6,LEAD.bolt-10,[1,6],10);
      else if(f.p==='prism')put(2.4+big,20,[6,3,7],8);
-     else if(f.p==='row'||f.p==='col')put(1.9+big,10,[1,5],6)
+     else if(f.p==='row'||f.p==='col')put(1.9+big,10,[c.c],6)
    }
    return out.slice(0,4)
  }
@@ -104,9 +104,11 @@ globalThis.ItemShow=(()=>{
    };
    from.slice(0,10).forEach((f,order)=>{
      const {i,p,wide}=f,mine=[...at].filter(([j,a])=>a.f===f&&j!==i),last=Math.max(0,...mine.map(([,a])=>a.t));
+     // The stream of light has the colour of the piece it came from.
+     const tone='c'+(step.before[i].c??2);
      const rows=wide?[-1,0,1]:[0];
-     if(p==='row'||wide)for(const k of rows){const j=i+k*N;if(Y(i)+k<0||Y(i)+k>=N)continue;arrow(j,-1,0,'gold');arrow(j,1,0,'gold')}
-     if(p==='col'||wide)for(const k of rows){const j=i+k;if(X(i)+k<0||X(i)+k>=N)continue;arrow(j,0,-1,'gold');arrow(j,0,1,'gold')}
+     if(p==='row'||wide)for(const k of rows){const j=i+k*N;if(Y(i)+k<0||Y(i)+k>=N)continue;arrow(j,-1,0,tone);arrow(j,1,0,tone)}
+     if(p==='col'||wide)for(const k of rows){const j=i+k;if(X(i)+k<0||X(i)+k>=N)continue;arrow(j,0,-1,tone);arrow(j,0,1,tone)}
      if(p==='prism')for(const vx of [-1,1])for(const vy of [-1,1])arrow(i,vx,vy,'ice');
      if(p==='bomb'){const k=step.duet?.title==='쌍둥이 폭죽!'?2:1;put(under,'boom',box(i,k)+'width:'+(2*k+1)*U+'%;height:'+(2*k+1)*U+'%',[{transform:'scale(.25)',opacity:1},{transform:'scale(1)',opacity:1,offset:.38},{transform:'scale(1.06)',opacity:0}],340,'ease-out',lead(f))}
      if(p==='rainbow')mine.slice(0,20).forEach(([j,a])=>{const dx=X(j)-X(i),dy=Y(j)-Y(i);line(i,Math.atan2(dy,dx),Math.hypot(dx,dy),'thread',Math.max(60,a.t),0)});

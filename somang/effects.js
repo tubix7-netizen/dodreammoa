@@ -349,8 +349,8 @@
   const M=128,GLOW=0,FAN=1,HALO=2,FLARE=3,BOKEH=4,BIT=5,BIT2=6;
   const WOOD=0,STONE=1,WHEAT=2,FRUIT=3,WATER=4,BLOSSOM=5;
   const matter={5:WOOD,6:STONE,1:WHEAT,0:FRUIT,3:WATER,7:BLOSSOM};
-  const hues=[['#ff9d42','#ffe3ad','#b9551d'],['#8fb0ff','#f1f5ff','#6478d8'],['#ffc42b','#fff4b8','#df8900'],
-    ['#ff4f6d','#ffc9cf','#c4163b'],['#38c2ff','#d6f7ff','#1476dd'],['#ff7ac0','#ffe3f2','#d63a90']];
+  const hues=[['#ff8a24','#ffe3ad','#b9551d'],['#7c9cff','#f1f5ff','#6478d8'],['#ffc42b','#fff4b8','#df8900'],
+    ['#ff2f50','#ffc9cf','#c4163b'],['#12a4ff','#d6f7ff','#1476dd'],['#ff55ad','#ffe3f2','#d63a90']];
   let lux=document.createElement('canvas');
   lux.width=8*M;lux.height=6*M;
   (()=>{
@@ -502,7 +502,7 @@
     g.drawImage(sprites,tile.x+1,tile.y+1,tile.d-2,tile.d-2,-w*.5,-h*.5,w,h);
   }
   function bloom(x,y,color,size,start){
-    flourish(x,y,[matter[color]??BLOSSOM,WHEAT],size/3,start,2.3,{sparks:8,soft:.85});
+    flourish(x,y,[matter[color]??BLOSSOM],size/3,start,2.3,{sparks:8,soft:.85});
   }
 
   // The swap launches one charm regardless of how many cells clear. It
@@ -778,7 +778,7 @@
     // A newly formed power gathers light inward. Firing releases it outward.
     for(const i of made.slice(0,4)) {
       const x=cx(i),y=cy(i);
-      flourish(x,y,[WHEAT,BLOSSOM,WATER],s,t+130,2.5,{sparks:8});
+      flourish(x,y,[matter[cells[0].c]??WHEAT],s,t+130,2.5,{sparks:8});
       for(let j=0;j<4;j++) {
         const angle=j*TAU/4+.46,dx=Math.cos(angle)*s,dy=Math.sin(angle)*s;
         add(DART,GOLD,t+16,150,x+dx,y+dy,s*.74,-dx,-dy,0,angle+Math.PI);
@@ -1098,7 +1098,7 @@
       const col=(x-(rect?rect.left-box.left:0))/s,row=(y-(rect?rect.top-box.top:0))/s;
       const dx=s*(col<1.5?.89:col>5.5?-.89:.27*spin);
       const dy=s*(row<1.8?1:-1)*(.94+Math.min(7,tier)*.095);
-      flourish(x,y,[matter[ink]??WHEAT,matter[tier>1?color:ink]??BLOSSOM,WHEAT],s,start+60,2.5+Math.min(6,tier)*.3,{sparks:Math.min(16,6+tier*2),soft:.8});
+      flourish(x,y,[matter[ink]??WHEAT,matter[ink]??WHEAT,matter[tier>2?color:ink]??BLOSSOM],s,start+60,2.5+Math.min(6,tier)*.3,{sparks:Math.min(16,6+tier*2),soft:.8});
       nova={x,y,c:color,accent,size,tier,spin,start,end:start+445+12*tier,
         face,garland,cell:s,dx,dy};
       if(path){

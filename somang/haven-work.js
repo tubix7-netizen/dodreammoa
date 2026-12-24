@@ -9,7 +9,7 @@
  // effects.js palette rows for wood, stone, wheat, fruit, water, flower.
  // The lit pieces are ready before the first match.
  if(globalThis.Image)for(const k of ['plank','stone','p9','apple','tile3','flower'])(new Image).src='art/lit-'+k+'.webp';
- if(globalThis.Image)for(const k of ['gold','ice','rainbow','bolt'])(new Image).src='art/stream-'+k+'.webp';
+ if(globalThis.Image)for(const k of ['0','1','2','3','4','5','ice','rainbow','bolt'])(new Image).src='art/stream-'+k+'.webp';
  const PAL=[5,6,1,0,3,7],INK=['#d9731f','#6f8fb0','#e0a100','#f0394f','#1f9fe8','#f0529f'];
  const POWER={butterfly:'소망나비!',prism:'별 프리즘!',row:'줄무늬 조각!',col:'줄무늬 조각!',bomb:'폭죽 조각!',rainbow:'무지개 조각!'};
  const PRAISE=['','','','좋아요!','멋져요!','대단해요!','굉장해요!','넘치는 복!'];

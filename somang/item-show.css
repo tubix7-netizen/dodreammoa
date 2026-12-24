@@ -2,10 +2,16 @@
 .sweep{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 #sweepTop{z-index:5}
 .sweep>i{position:absolute;will-change:transform,opacity}
-.sweep>.ray{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-gold.webp) 0/100% 100%}
+.sweep>.ray{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-2.webp) 0/100% 100%}
+.sweep>.tip:after{content:'';position:absolute;inset:-55%;background:url(art/light.webp) 100% 40%/400% 600%}
+.sweep>.ray.c0{background-image:url(art/stream-0.webp)}.sweep>.tip.c0:after{background-position-y:0%}
+.sweep>.ray.c1{background-image:url(art/stream-1.webp)}.sweep>.tip.c1:after{background-position-y:20%}
+.sweep>.ray.c2{background-image:url(art/stream-2.webp)}.sweep>.tip.c2:after{background-position-y:40%}
+.sweep>.ray.c3{background-image:url(art/stream-3.webp)}.sweep>.tip.c3:after{background-position-y:60%}
+.sweep>.ray.c4{background-image:url(art/stream-4.webp)}.sweep>.tip.c4:after{background-position-y:80%}
+.sweep>.ray.c5{background-image:url(art/stream-5.webp)}.sweep>.tip.c5:after{background-position-y:100%}
 .sweep>.ray.ice{background-image:url(art/stream-ice.webp)}
 .sweep>.tip{width:14.2857%;height:14.2857%}
-.sweep>.tip:after{content:'';position:absolute;inset:-55%;background:url(art/light.webp) 100% 40%/400% 600%}
 .sweep>.tip.ice:after{background-position-y:20%}
 .sweep>.thread{height:9%;margin-top:-4.5%;transform-origin:0 50%;background:url(art/stream-rainbow.webp) 0/100% 100%}
 .sweep>.zig{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-bolt.webp) 0/100% 100%}
