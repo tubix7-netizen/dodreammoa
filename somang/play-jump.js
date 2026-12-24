@@ -19,7 +19,7 @@ globalThis.PlayJump=(()=>{
    sole:['끈끈 신발','발판 끝도 꼭 잡아요','boots'],gold:['황금 발자국','동전이 두 배','goldcoin'],rocket:['불꽃 로켓','지금 바로 슝!','g-icon-fire'],luck:['몰라몰라','대박 아니면 꽝','g-box-luck']};
  const plan=level=>{
    if(!level)return {level:0,run:true,land:0,k:0,boss:false,D:.1,goal:Infinity,wide:1,reach:0,third:'coin'};
-   const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10,D=Math.min(1,(level-1)/49);
+   const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10,D=Math.pow((level-1)/49,.8);
    return {level,land,k,boss,D,goal:boss?14+land*2:Math.round(10+D*14+k*.4),wide:mix(1,.0,D),reach:mix(.74,.94,D),aim:level<6?1:mix(.85,.34,D),third:['coin','time','fire'][(level+land)%3]}
  };
  const coinsOf=P=>Math.round(P.goal*.55),timeOf=P=>Math.round(P.goal*mix(3.6,4.4,P.D)+8),fallsOf=P=>P.level<11?2:P.level<31?3:4;

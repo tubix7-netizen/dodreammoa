@@ -34,7 +34,9 @@ globalThis.PlayFair=(()=>{
    ['bur2 soupt','pizza2 salad','soupf bur1','cake1 fish','pizza1 bur2','soupc pizza2','cake0 bur2','soupf pizza0 fish','bur2 pizza2 cake1','bur2 pizza2 soupf cake0']
  ].map(l=>l.map(s=>s.split(' ')));
  // How many guests a steady hand can please in a day (the tenth: how many dishes the chief eats).
- const GUESTS=['8 5 5 8 6 5 6 6 5 6','6 5 3 4 4 3 3 4 4 5','3 3 3 4 3 4 4 3 3 4','5 3 5 6 6 7 6 6 4 7','3 4 3 4 4 3 4 3 4 4'].map(l=>l.split(' ').map(Number));
+ // Seconds until the shop shuts, from how long an unhurried cook needs for each stage.
+ const TIME=[152,141,135,174,146,188,213,141,194,194,145,140,147,137,156,158,182,126,142,224,139,176,156,164,179,177,163,161,166,161,129,125,139,134,147,139,156,148,163,138,165,141,102,119,155,178,140,140,154,152];
+ const GUESTS=['8 5 5 8 6 5 6 5 5 6','6 5 4 4 4 4 4 3 4 5','3 4 4 4 4 4 4 4 4 4','5 4 6 6 6 5 6 6 5 5','4 4 3 4 4 4 4 4 4 4'].map(l=>l.split(' ').map(Number));
  const CHIEF=['bear','walrus','golem','thunder','dragon'],WHO=['rabbit','bear','chick','cat','panda','puppy','fox','elephant'];
  const BOONS={hand:['빠른 손','썰기·불 +25%','magnet'],feet:['씽씽 장화','걸음 +15%','boots'],calm:['느긋한 노래','기다림 +25%','clock'],tip:['반짝 동전','팁 +40%','goldcoin'],time:['해가 천천히','시간 +12초','star'],plate:['접시 하나 더','접시 +1','soup'],pal:['토끼 요리사','도마를 맡아 줘요','rabbit-cheer',1],party:['깜짝 잔치','지금 바로 잔치!','drum',1],dice:['운명의 상자','팁 두 배 아니면 꽝','g-box-luck',1]};
  const sub=(a,b)=>{const l=b.slice();return a.every(v=>{const i=l.indexOf(v);return i>=0&&l.splice(i,1)})},less=(a,b)=>{const l=a.slice();for(const v of b){const i=l.indexOf(v);if(i>=0)l.splice(i,1)}return l};
@@ -42,7 +44,7 @@ globalThis.PlayFair=(()=>{
  function plan(level,skill=[0,0,0,0],up={},opt={}){
    const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'',shop=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10;
    const menu=MENU[shop][k-1],heavy=menu.reduce((a,d)=>a+work(d),0)/menu.length;
-   const time=boss?150:Math.round(88+k*3+heavy*3.4),pace=heavy*.62+4.4;
+   const time=TIME[level-1],pace=heavy*.62+4.4;
    return {shop,k,boss,menu,time,goal:boss?1:GUESTS[shop][k-1]+(tw==='crowd'?1:0)+Math.min(3,Math.round(rise*1.2)),chief:boss?GUESTS[shop][9]+Math.min(3,Math.round(rise)):0,
      seats:Math.min(4,(k<3?2:3)+(k>7)+(tw==='crowd')),patience:(46+heavy*3.4-k*.8)*(1+skill[0]*.06)*(1+gv('cloud')+(up.sign||0)*.03)/(1+rise*.28)*(tw==='gold'?.8:tw==='pair'?1.4:1),gap:Math.max(4,pace*(tw==='crowd'?.62:tw==='pair'?1.1:.86)/(1+rise*.1)),
      two:tw==='pair'?.8:Math.min(.5,rise*.2),plates:3+(k>6)+Math.floor(skill[3]/2)+gw('magnet'),speed:(1+skill[1]*.06)*(1+(up.shelf||0)*.04)*(1+gv('magnet')),

@@ -36,7 +36,7 @@ globalThis.PlaySnow=(()=>{
  // of this road are, and the twist of the night.
  function model(level,dice,skill=[0,0,0,0],opt={}){
    const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'';
-   const P=plan(level),L=LAND[P.land],hard=opt.hard??(level-1)/49;
+   const P=plan(level),L=LAND[P.land],hard=opt.hard??Math.pow((level-1)/49,.72);
    const m={level,plan:P,land:P.land,t:0,fire:0,top:P.boss?4:P.k<3&&!P.land?3:4,fed:0,fuel:62,events:[],done:null,offer:null,cards:{},
      me:{x:0,y:86,dx:0,dy:1,vx:0,vy:0,go:0,walk:0,warm:100,logs:0,food:0,chop:0,hit:0,hurt:0,faint:0,shot:.5},
      trees:[],logs:[],foods:[],pads:[],pals:[],foes:[],shots:[],balls:[],zones:[],stars:[],rocks:[],ice:[],boss:null,storm:0,stormIn:34-hard*8,gust:{x:0,y:0,t:0},
@@ -184,7 +184,7 @@ globalThis.PlaySnow=(()=>{
      const cosy=m.cosy(me.x,me.y);me.cosy=cosy;me.hurt=Math.max(0,me.hurt-dt);
      if(me.faint>0){me.faint-=dt;if(me.faint<=0){me.x=0;me.y=80;me.warm=55;say('wake',{})}}
      else{
-       const drain=(3.1+hard*1.5+Math.min(2.4,rise*.8))*(m.storm>0?tw==='storm'?1.45:1.9:1)*(1-card('scarf')*.22)*(1-gv('scarf'))/(1+skill[0]*.12)*(m.buff>0?.45:1);
+       const drain=(3.1+hard*2.6+Math.min(2.4,rise*.8))*(m.storm>0?tw==='storm'?1.45:1.9:1)*(1-card('scarf')*.22)*(1-gv('scarf'))/(1+skill[0]*.12)*(m.buff>0?.45:1);
        me.warm=cosy?Math.min(max,me.warm+34*dt):me.warm-drain*dt;
        if(me.warm<=0&&m.spare>0){m.spare--;me.warm=48;say('spare',{x:me.x,y:me.y})}
        if(me.warm<=0){me.warm=0;me.faint=2.2;m.froze++;for(let i=0;i<me.logs;i++)m.logs.push({x:me.x+(dice()-.5)*40,y:me.y+(dice()-.5)*30,vx:0,vy:0,t:0});me.logs=0;chill(8);say('faint',{x:me.x,y:me.y})}
@@ -240,7 +240,7 @@ globalThis.PlaySnow=(()=>{
      // grumps
      m.spawnIn-=dt;
      if(m.spawnIn<=0){
-       const alive=m.foes.filter(f=>!f.gone).length,room=(m.boss?4:5+Math.round(hard*6))+(tw==='crowd'?6:tw==='giant'?-2:0)-alive;m.spawnIn=(m.boss?9:9.5-hard*4)*(m.storm>0&&tw!=='storm'?.7:1)*(tw==='crowd'?.6:1);
+       const alive=m.foes.filter(f=>!f.gone).length,room=(m.boss?4:5+Math.round(hard*8))+(tw==='crowd'?6:tw==='giant'?-2:0)-alive;m.spawnIn=(m.boss?9:9.5-hard*4.8)*(m.storm>0&&tw!=='storm'?.7:1)*(tw==='crowd'?.6:1);
        const n=Math.min(room,1+(dice()<.3+hard)+(m.fire>1&&dice()<.4+hard?1:0)),list=L.foes.slice(0,level<4?1:level<7?2:9);for(let i=0;i<n;i++)spawn(dice.pick(list))
      }
      for(const f of m.foes){
@@ -262,7 +262,7 @@ globalThis.PlaySnow=(()=>{
      for(let i=m.zones.length-1;i>=0;i--){const z=m.zones[i];z.t+=dt;if(z.t>=z.T){m.zones.splice(i,1);if(z.by?.gone)continue;if(z.by){z.by.blow=.45;if(z.run)z.by.run={a:z.a,len:z.len,v:620}}strike(z)}}
      // from its second step the fire spits an ember of its own now and then
      if(m.fire>1&&(m.spit=(m.spit||0)-dt)<=0){const f=m.foes.filter(f=>hyp(f.x,f.y)<m.warm()+60).sort((a,b)=>hyp(a.x,a.y)-hyp(b.x,b.y))[0];if(f){m.spit=1.7-m.fire*.12;m.shots.push({x:0,y:-50,tx:f,v:360,n:1+m.fire*.35+hard,big:1,t:0});say('spit',{x:0,y:-50})}}
-     m.fuel-=(1.05+hard*.4+Math.min(.6,rise*.18)+(m.storm>0?tw==='storm'?.35:.7:0))*(m.tending?.68:1)*dt;
+     m.fuel-=(1.05+hard*.62+Math.min(.6,rise*.18)+(m.storm>0?tw==='storm'?.35:.7:0))*(m.tending?.68:1)*dt;
      if(m.fuel<=0&&!m.done){m.fuel=0;m.done={won:false};say('out',{})}
    };
    // How far a night came, for what a lost one leaves behind.

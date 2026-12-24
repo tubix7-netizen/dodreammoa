@@ -131,7 +131,7 @@ globalThis.HavenGear=(()=>{
  // A stage that has nothing new to show comes back with a twist.
  const plan=(S,k,level)=>{const st=stage(k,level),b=S.play;return !st.twist&&!st.far&&level>5&&level%10&&GAMES.includes(k)&&b.marks?.[k]?.[level-1]===7?{...st,twist:pickOf(k,(b.way?.n||0)+level),again:true}:st};
  // How much stronger the grumps of a floor are; every game feels it differently.
- const STEEP={snow:1.95,road:.55,tower:1,fair:2.0,sky:.75,stairs:1.1,jump:.9,nest:.8,train:.8},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
+ const STEEP={snow:1.35,road:.55,tower:1,fair:1.4,sky:.75,stairs:1.1,jump:.9,nest:.8,train:.8},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
 
  // ------------------------------------------------------------- small pictures
  const id=(()=>{let n=0;return ()=>'pg'+(n=(n+1)%9999)})();
