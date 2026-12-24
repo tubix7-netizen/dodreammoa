@@ -12,7 +12,7 @@
 globalThis.PlayLight=(()=>{
  'use strict';
  const GLOW=0,FIREBALL=1,SMOKE=2,STREAK=3,RING=4,GLINT=5,BEAM=6,BOLT=7,SHARD=8,SIGIL=9,VORTEX=10,FLAME=11,BLAST=12,RAYS=13,SLASH=14,FRONT=15,BOKEH=16,MOTE=17,FIELD=18,COMET=19,FORM=20,POP=21,RIBBON=22,WAVE=23,SWIRL=24,BUBBLE=25,PUFF=26,BLAZE=27;
- const KIND=Object.freeze({GLOW,FIREBALL,SMOKE,STREAK,RING,GLINT,BEAM,BOLT,SHARD,SIGIL,VORTEX,FLAME,BLAST,RAYS,SLASH,FRONT,BOKEH,MOTE,FIELD,COMET,FORM,POP,RIBBON,WAVE,SWIRL,BUBBLE,PUFF,BLAZE});
+ const KIND=Object.freeze({GLOW,FIREBALL,SMOKE,STREAK,RING,GLINT,BEAM,BOLT,SHARD,SIGIL,VORTEX,FLAME,BLAST,RAYS,SLASH,FRONT,BOKEH,MOTE,FIELD,COMET,FORM,POP,RIBBON,WAVE,SWIRL,BUBBLE,PUFF,BLAZE,BEAD:28});
  const SIZE=13,MOST=1400,LAMPS=160;
  const VS=`#version 300 es
  layout(location=0) in vec2 q;layout(location=1) in vec4 box;layout(location=2) in vec4 how;layout(location=3) in vec4 tint;layout(location=4) in float seed;
@@ -124,6 +124,8 @@ globalThis.PlayLight=(()=>{
    float v=(1.-p.y)*.5;float w1=n(vec2(p.x*.16+s,v*.34+t*.95))-.5,w2=n(vec2(p.x*.30+s*1.7,v*.60+t*1.6))-.5;float x=p.x+(w1*1.5+w2*.8)*v;
    float W=.80*pow(max(0.,v),.42)*pow(max(0.,1.-v),.72)*1.55;float b=1.-abs(x)/max(W,.001);b-=smoothstep(.55,1.,v)*(.35+w2*1.4);float e=max(fwidth(b)*1.2,.05);float a=smoothstep(0.,e,b)*smoothstep(0.,.03,v);
    vec3 q=mix(c*vec3(1.,.62,.55),c,smoothstep(.04,.24,b));q=mix(q,vec3(1.,.80,.26),smoothstep(.30,.42,b-v*.22));q=mix(q,vec3(1.,.97,.76),smoothstep(.56,.70,b-v*.34));f=vec4(q*a,a*.96)*A;}
+  else if(K==28){ // what hurts: a white heart, a band of colour, a dark rim
+   float e=max(fwidth(r)*1.3,.04);float a=smoothstep(1.,1.-e,r);vec3 q=mix(vec3(.13,.02,.16),c,smoothstep(.84,.84-e,r));q=mix(q,vec3(1.),smoothstep(.58,.36,r));f=vec4(q*a,a)*A;}
   else {float g=max(0.,1.-r);float q=smoothstep(.42,.12,r);g*=g;f=vec4(c*g*1.2+vec3(q),g*.2+q*.7)*A;}
  }`;
  const FULL=`#version 300 es
@@ -147,6 +149,8 @@ globalThis.PlayLight=(()=>{
   float y=dot(s,vec3(.3,.59,.11));s=mix(vec3(y),s,look.x);s=mix(s,s*s*(3.-2.*s),look.y);s+=shade_*(1.-smoothstep(0.,.55,y))+sun*smoothstep(.45,1.,y);
   vec2 v=(u-vec2(.5,.52))*vec2(1.,1.);s*=1.-look.z*smoothstep(.22,.95,dot(v,v)*2.1);
   vec4 a=texture(F,x);vec3 b=texture(B,u).rgb*.55+texture(B2,u).rgb*.75;b/=1.+1.15*max(b.r,max(b.g,b.b));a.rgb=pow(a.rgb,vec3(1.18));
+  // Much light in one place is held back, so that what stands there is still seen.
+  {vec3 z=texture(B2,u).rgb;float ease=1./(1.+max(0.,max(z.r,max(z.g,z.b))-.20)*2.4);a*=ease;b*=ease;}
   {vec3 q=s*(1.-min(1.,a.a));float w0=max(q.r,max(q.g,q.b));s=q*(1.-.45*max(a.r,max(a.g,a.b)))+a.rgb*(1.-.22*w0);}s+=b*look.w*(1.-min(vec3(.8),s*.62));
   s+=(texture(N,u*7.3+t).g-.5)*.012;f=vec4(s,1.);}`;
  const hues=new Map(),hue=h=>{if(Array.isArray(h))return h;let q=hues.get(h);if(!q){let s=h.replace('#','');if(s.length<6)s=[...s].map(x=>x+x).join('');q=[0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255);hues.set(h,q)}return q};

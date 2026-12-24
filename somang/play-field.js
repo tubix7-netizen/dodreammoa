@@ -8,17 +8,25 @@
 globalThis.PlayField=(()=>{
  'use strict';
  const NEAR=1.2,FAR=70,ONE=16;
+ // Whoever moves, bites or can be taken wears a thin line round its shape, so
+ // that nobody is lost before a ground of its own colour. Scenery has none.
+ const MINE='dream eaglet locoq wagonp wagonq',KIND='bear cat chick elephant fox panda puppy rabbit pal-bear pal-cat pal-fox pal-rabbit koala lamb otter owlet squirrel an0 an1 an2 an3 an4 an5 an6 an7 an8 an9 an10 an11 ball0 ball1 ball2 ball3 ball4 ball5 ball6 ball7 ball8 ball9 ball10',
+  FOES='bat beetle bomber brute cactling cloudy crab dragon drake frost ghosty golem grunt imp jelly king owl queen shade shielder sheriff slime snowman spear thief thunder walrus warlord wolf yeti bigman boulder snowball spikest thorns ballst ballcurse ballbomb bombq',
+  GOODS='berry carrot mushroom coin heart star shieldq gkey chest crate crate-gold crate-luck flask0 flask1 flask2 drum phoenix log sortq coalq clockq2 cageq ballstar ballgift springst towbell lever0 lever1 hoop-good token';
+ const INK=new Map([[MINE,0],[KIND,0],[FOES,1],[GOODS,2]].flatMap(([l,k])=>l.split(' ').map(n=>[n,k])));
+ // by day dark lines, by night light ones: friend, foe, thing
+ const LINES=[[[.25,.12,.13],[.27,.03,.16],[.40,.18,.05]],[[1,.95,.82],[1,.62,.66],[1,.90,.55]]];
  const HEAD=`#version 300 es
  precision highp float;precision highp int;
  layout(location=0) in vec3 p;layout(location=1) in vec2 e;layout(location=2) in vec4 n;layout(location=3) in vec4 c;
  layout(location=4) in vec4 A;layout(location=5) in vec4 B;layout(location=6) in vec4 C;layout(location=7) in vec4 D;
- uniform vec3 piv[8];uniform float unit;uniform mat4 sun;
+ uniform vec3 piv[8];uniform float unit;uniform mat4 sun;uniform float line;
  void rx(inout vec3 v,float a){float s=sin(a),k=cos(a);v.yz=vec2(v.y*k-v.z*s,v.y*s+v.z*k);}
  void rz(inout vec3 v,float a){float s=sin(a),k=cos(a);v.xy=vec2(v.x*k-v.y*s,v.x*s+v.y*k);}
  void ry(inout vec3 v,float a){float s=sin(a),k=cos(a);v.xz=vec2(v.x*k+v.z*s,-v.x*s+v.z*k);}
  // A: place and turn. B: size, step, how wide the step, blow. D: lean aside, lean ahead, burnt away, white-hot
  void pose(out vec3 w,out vec3 m,out vec3 o){
-  o=p*unit;w=o;m=n.xyz;
+  o=p*unit;w=o;m=n.xyz;if(line>0.)w+=normalize(m)*line/(B.x>10.?mod(B.x,10.):B.x);
   // a blow over 5 swells the whole shape evenly: a clear edge when drawn behind
   if(B.w>5.)w+=(B.w-5.)*clamp((w+vec3(0.,.2,0.))*6.,-1.,1.);int k=int(e.x+.5);vec3 q=piv[k];float s=sin(B.y),g=abs(B.z);
   if(k>0){w-=q;float a=0.,z=0.;
@@ -44,11 +52,12 @@ globalThis.PlayField=(()=>{
  vec3 mist(vec3 c,vec3 w){float d=length(w-eyeAt);float k=1.-exp(-pow(max(0.,d-fogs.x)*fogs.y,1.5));k=max(k,(1.-smoothstep(fogs.z,fogs.z+1.1,w.y+(texture(N,w.xz*.05+vec2(t*.008,0.)).r-.5)*.8))*fogs.w*smoothstep(9.,18.,d));vec3 f=fog*(1.+.35*pow(max(0.,dot(normalize(w-eyeAt),sunDir)),6.));return mix(c,f,clamp(k,0.,1.));}
  `;
  const FS=`#version 300 es
- precision highp float;precision highp int;in vec3 vw,vn,vo;in vec4 vc;flat in vec4 vt;flat in vec3 vd;flat in int vm;in vec3 vs;out vec4 f;
+ precision highp float;precision highp int;in vec3 vw,vn,vo;in vec4 vc;flat in vec4 vt;flat in vec3 vd;flat in int vm;in vec3 vs;out vec4 f;uniform float line;
  ${LIGHT}
  float grain(vec3 q,vec3 n,float s){vec3 a=abs(n);vec2 u=a.y>a.x&&a.y>a.z?q.xz:a.x>a.z?q.zy:q.xy;return texture(N,u*s+vd.x*.13).r*.6+texture(N,u*s*3.7+.3).g*.4;}
  void main(){
   float burn=vd.y,cut=0.;if(burn<0.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<-burn)discard;if(burn>0.){cut=texture(N,vo.xy*.23+vo.z*.17).r-burn;if(cut<0.)discard;}
+  if(line>0.){f=vec4(vt.rgb,1.);return;}
   vec3 n=normalize(vn),v=normalize(eyeAt-vw);vec3 b=pow(vc.rgb,vec3(2.2));float ao=vc.a;float g=grain(vo,vn,.55);
   float metal=0.,gloss=18.,spec=.12;
   if(vm==1){b*=.62+.80*g;b=mix(b,b*vec3(.74,.86,.62),smoothstep(.58,.8,g)*.5);n=normalize(n+(vec3(grain(vo+.03,vn,.9),g,grain(vo-.05,vn,.9))-.5)*.30);spec=.16;gloss=22.;}
@@ -160,7 +169,7 @@ globalThis.PlayField=(()=>{
    f=vec4(tone(o),1.);return;
   }else if(kind==4||kind==8){
    vec2 u=w*.16+vec2(t*.004,-t*.010);float a=n1(u+vec2(n1(u*1.3+t*.006),n1(u*1.1-t*.005))*.22),b=n1(u*3.1+a*.3);float c=kind==8?smoothstep(.27,.42,a*.75+b*.25):smoothstep(.42,.60,a*.75+b*.25);
-   vec3 crust=vec3(.020,.012,.014)*(.6+b);vec3 hot=mix(vec3(1.9,.16,.02),vec3(3.4,1.5,.24),smoothstep(.52,.20,a));o=mix(hot,crust,c)+vec3(1.3,.22,.02)*smoothstep(.10,.0,abs(c-.5)-.3)*(1.-c)*.8;if(kind==8)o*=.62;
+   vec3 crust=kind==8?vec3(.120,.075,.130)*(.75+.5*b):vec3(.020,.012,.014)*(.6+b);vec3 hot=mix(vec3(1.9,.16,.02),vec3(3.4,1.5,.24),smoothstep(.52,.20,a));o=mix(hot,crust,c)+vec3(1.3,.22,.02)*smoothstep(.10,.0,abs(c-.5)-.3)*(1.-c)*.8;if(kind==8)o=mix(crust,vec3(.62,.17,.07)+vec3(.20,.10,.02)*smoothstep(.5,.2,a),1.-c);
   }else{
    float a=n1(w*.11),b=texture(N,w*.6).g,d=n1(w*1.9);vec3 A=pow(lo,vec3(2.2)),B=pow(hi,vec3(2.2));
    if(kind==1){float s=smoothstep(.35,.65,a*.6+b*.4);o=mix(A,B,s)*(.55+.9*d);float path=smoothstep(.62,.74,n1(w*.07+.31));o=mix(o,vec3(.20,.13,.07)*(.7+.6*b),path*.7);}
@@ -186,7 +195,7 @@ globalThis.PlayField=(()=>{
    const sh=(k,s)=>{const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);return x};
    const program=(a,b)=>{const p=gl.createProgram(),l=[sh(gl.VERTEX_SHADER,a),sh(gl.FRAGMENT_SHADER,b)];l.forEach(s=>gl.attachShader(p,s));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('field: '+gl.getProgramInfoLog(p)+l.map(s=>gl.getShaderInfoLog(s)).join(''));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i).name;u[a.replace('[0]','')]=gl.getUniformLocation(p,a)}return {p,u}};
    const body=program(VS,FS),dark=program(DVS,DFS),land=program(GVS,GFS);
-   let dome=null;const models={},queue=new Map(),still=[];let quad,qv,ready=false,W=0,H=0,ms=null,out=null,sm,lampsN=[],cam=null,deepTex;
+   let dome=null;const models={},queue=new Map(),lines=new Map(),still=[];let wide=0,tones=LINES[0];let quad,qv,ready=false,W=0,H=0,ms=null,out=null,sm,lampsN=[],cam=null,deepTex;
    const inst=gl.createBuffer();let room=0,data=new Float32Array(ONE*512);
    // --- the shadow of the sun
    deepTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,deepTex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,1024,1024);
@@ -235,15 +244,15 @@ globalThis.PlayField=(()=>{
      clear(){still.length=0},
      // What never moves is set down once, the rest anew for every picture.
      set(name,x,y,z,o={}){if(models[name])still.push([name,line(x,y,z,o)])},
-     begin(c){cam=c;queue.clear();lampsN=[];for(const [n,v] of still)push(queue,n,v)},
-     add(name,x,y,z,o={}){if(models[name])push(queue,name,line(x,y,z,o))},
+     begin(c){cam=c;queue.clear();lines.clear();wide=c.line??(c.u?1.5/c.u:.016);tones=LINES[c.night?1:0];lampsN=[];for(const [n,v] of still)push(queue,n,v)},
+     add(name,x,y,z,o={}){if(!models[name])return;const v=line(x,y,z,o);push(queue,name,v);const k=wide&&o.line!==0&&!(o.burn>0)?o.line??INK.get(name):undefined;if(k!==undefined){const c=tones[k];v[8]=c[0];v[9]=c[1];v[10]=c[2];v[11]=1;push(lines,name,v)}},
      lamp(x,y,z,r,col,a){lampsN.push([a*r,x,y,z,r,col[0]*a,col[1]*a,col[2]*a])},
      // -> a texture with the finished picture, its first row at the top
      draw(w,h,time,m,fine=true){
-       size(w,h,fine);const S=sunMatrix(m.sun,m.box),n=[...queue].filter(q=>q[1].n);let total=0;for(const [,q] of n){q.at=total;total+=q.n}
-       if(data.length<total*ONE)data=new Float32Array(total*ONE*1.5|0);for(const [,q] of n)for(let i=0,b=q.at*ONE,e=q.n*ONE;i<e;i++)data[b+i]=q.v[i];
+       size(w,h,fine);const S=sunMatrix(m.sun,m.box),n=[...queue].filter(q=>q[1].n),ln=[...lines].filter(q=>q[1].n);let total=0;for(const [,q] of[...n,...ln]){q.at=total;total+=q.n}
+       if(data.length<total*ONE)data=new Float32Array(total*ONE*1.5|0);for(const [,q] of[...n,...ln])for(let i=0,b=q.at*ONE,e=q.n*ONE;i<e;i++)data[b+i]=q.v[i];
        gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,inst);if(room<data.byteLength){room=data.byteLength;gl.bufferData(gl.ARRAY_BUFFER,room,gl.DYNAMIC_DRAW)}gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,total*ONE);
-       const run=(P,skip)=>{for(const [name,q] of n){if(skip&&skip.has(name))continue;const d=models[name];gl.bindVertexArray(d.a);for(let i=0;i<4;i++)gl.vertexAttribPointer(4+i,4,gl.FLOAT,false,ONE*4,(q.at*ONE+i*4)*4);gl.uniform3fv(P.u.piv,d.piv);gl.uniform1f(P.u.unit,d.s);gl.drawElementsInstanced(gl.TRIANGLES,d.i,gl.UNSIGNED_SHORT,d.i0*2,q.n)}};
+       const run=(P,skip,l=n)=>{for(const [name,q] of l){if(skip&&skip.has(name))continue;const d=models[name];gl.bindVertexArray(d.a);for(let i=0;i<4;i++)gl.vertexAttribPointer(4+i,4,gl.FLOAT,false,ONE*4,(q.at*ONE+i*4)*4);gl.uniform3fv(P.u.piv,d.piv);gl.uniform1f(P.u.unit,d.s);gl.drawElementsInstanced(gl.TRIANGLES,d.i,gl.UNSIGNED_SHORT,d.i0*2,q.n)}};
        gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,noise);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);
        gl.bindFramebuffer(gl.FRAMEBUFFER,sm);gl.viewport(0,0,1024,1024);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(dark.p);gl.uniformMatrix4fv(dark.u.sun,false,S);gl.uniform1i(dark.u.N,0);gl.cullFace(gl.FRONT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);run(dark,m.flat);gl.disable(gl.POLYGON_OFFSET_FILL);
        gl.bindFramebuffer(gl.FRAMEBUFFER,ms.f);gl.viewport(0,0,w,h);gl.clearColor(...m.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -253,7 +262,7 @@ globalThis.PlayField=(()=>{
        const [look,eye]=lens(cam);
        const light=P=>{const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.sun,false,S);gl.uniform1i(u.N,0);gl.uniform1i(u.M,1);gl.uniform3fv(u.sunDir,m.sun);gl.uniform3fv(u.sunCol,m.sunCol);gl.uniform3fv(u.skyCol,m.skyCol);gl.uniform3fv(u.lowCol,m.lowCol);gl.uniform3fv(u.fog,m.fog);gl.uniform4fv(u.fogs,m.fogs);gl.uniform3f(u.eyeAt,...eye);gl.uniform1f(u.t,time);gl.uniform1f(u.mild,m.mild||0);gl.uniform4fv(u.lamp,la);gl.uniform3fv(u.lampCol,lc);gl.uniformMatrix4fv(u.view,false,look)};
        // The picture is kept upside down, so front and back change places.
-       light(body);gl.cullFace(gl.FRONT);run(body);gl.disable(gl.CULL_FACE);
+       light(body);gl.uniform1f(body.u.line,0);gl.cullFace(gl.FRONT);run(body);if(ln.length){gl.uniform1f(body.u.line,wide);gl.cullFace(gl.BACK);run(body,null,ln);gl.uniform1f(body.u.line,0)}gl.disable(gl.CULL_FACE);
        if(m.kind>=0){light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}if(m.kind===9){gl.uniform4fv(land.u.isle,m.isle);gl.uniform4fv(land.u.how,m.how);gl.uniform3fv(land.u.rim,m.rim);gl.uniform3fv(land.u.sea1,m.sea1);gl.uniform3fv(land.u.sea2,m.sea2);gl.uniform4fv(land.u.pond,m.pond);gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB);gl.uniform4fv(land.u.ring,m.ring);gl.uniform3fv(land.u.ringCol,m.ringCol)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null)}gl.disable(gl.DEPTH_TEST);
        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,out.f);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);return out.x
      },

@@ -49,10 +49,10 @@ globalThis.HavenGear=(()=>{
  const TWIST={
    snow:{storm:['쌩쌩 눈보라','g-icon-snow','눈보라가 안 그쳐요'],crowd:['심술이 떼','imp','작은 심술이가 잔뜩'],giant:['왕눈덩이','yeti','크고 튼튼한 심술이'],wood:['장작 풍년','log','장작이 두 배, 불도 두 배로 먹어요']},
    road:{hide:['몰라몰라 문','g-box-luck','문이 모두 물음표'],rush:['와르르','g-run','심술이가 빨라요'],gold:['황금 사냥','g-gold','물결마다 황금 심술이'],spark:['불꽃 축제','g-icon-fire','센 불꽃, 적은 군사']},
-   tower:{grow:['쑥쑥 심술이','potion2','모두 조금씩 자라요'],veil:['가면 심술이','mystery','숫자가 안 보여요'],care:['조심조심','heart','하트 하나, 도움말 하나 더']},
+   tower:{grow:['쑥쑥 심술이','potion2','모두 조금씩 자라요'],brave:['큰 용기','potion0','용기도 심술이도 더 세져요'],care:['조심조심','heart','하트 하나, 도움말 하나 더']},
    fair:{crowd:['바글바글','rabbit-idle','손님이 몰려와요'],gold:['황금 손님','goldcoin','급하지만 팁이 커요'],imp:['장난꾸러기 소동','imp','자꾸만 와요'],pair:['둘씩 둘씩','k-bur0','한 번에 두 가지']},
    sky:{crowd:['바글바글 하늘','drake','심술이가 더 많이'],rush:['쌩쌩 바람','g-run','모두 빨라요'],gold:['보물 주머니','g-box-luck','주머니를 훔친 꼬마가 셋']},
-   stairs:{fog:['몽글몽글 안개','cloud','앞이 잘 안 보여요'],rush:['숨 가쁜 길','clock','숨이 빨리 차요'],thorny:['가시밭 계단','spikes','가시와 심술이가 더 많이'],gold:['황금 계단','goldcoin','동전이 반짝반짝 더 많이']},
+   stairs:{bouncy:['통통 계단','boots','통통 발판이 더 많이'],rush:['숨 가쁜 길','clock','숨이 빨리 차요'],thorny:['가시밭 계단','spikes','가시와 심술이가 더 많이'],gold:['황금 계단','goldcoin','동전이 반짝반짝 더 많이']},
    jump:{windy:['쌩쌩 바람 탑','g-icon-wind','여기저기 바람이 불어요'],thorny:['가시밭 탑','spikes','가시 발판이 더 많이'],gold:['황금 탑','goldcoin','동전이 반짝반짝 더 많이']},
    nest:{narrow:['좁은 둥지','nestq','둥지가 조금 좁아요'],bouncy:['통통 둥지','ballpair','공이 통통 튀어요'],gold:['황금 둥지','goldcoin','동전이 반짝반짝 더 많이']},
    train:{swift:['씽씽 기차','traina','기차가 더 빨라요'],wet:['쏟아지는 비','cloud','물이 더 많이 차요'],gold:['황금 방주','goldcoin','동전이 반짝반짝 더 많이']}

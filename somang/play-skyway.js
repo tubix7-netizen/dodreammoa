@@ -7,11 +7,11 @@ globalThis.PlaySkyway=(()=>{
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2),mul=(a,k)=>a.map(v=>v*k),dir=(x,y,z)=>{const l=hyp(x,y,z);return [x/l,y/l,z/l]};
  // morning over meadows, noon over the sea, evening canyon, night above the clouds, the dragons' fire
  const AIR=[
-  {kind:6,low:-9,hi:'#ffffff',lo:'#58a8ee',sun:dir(-.45,.72,-.40),sunCol:mul(lin('#ffecc4'),2.0),skyCol:mul(lin('#9fd0f4'),.85),lowCol:mul(lin('#8fc4a0'),.55),fog:mul(lin('#bfe2f6'),.95),step:0,props:[['tree',1],['pine',.9],['bloom',.9],['birch',.7]],grade:{sat:1.14,shade:[0,.008,.02],sun:[.02,.014,0]}},
+  {kind:6,low:-9,hi:'#b8dcf6',lo:'#6ab2ee',sun:dir(-.45,.72,-.40),sunCol:mul(lin('#ffecc4'),2.0),skyCol:mul(lin('#9fd0f4'),.85),lowCol:mul(lin('#8fc4a0'),.55),fog:mul(lin('#bfe2f6'),.95),step:0,props:[['tree',1],['pine',.9],['bloom',.9],['birch',.7]],grade:{sat:1.14,shade:[0,.008,.02],sun:[.02,.014,0]}},
   {kind:7,low:-7,hi:'#46cfd0',lo:'#0c5f9a',sun:dir(-.40,.78,-.38),sunCol:mul(lin('#fff0c4'),1.8),skyCol:mul(lin('#8fd0f4'),.8),lowCol:mul(lin('#6fc0c8'),.55),fog:mul(lin('#a0dcec'),.9),step:1,props:[['palm',1],['ship',.8],['palm',.8],['column',.8]],grade:{sat:1.14,shade:[0,.012,.02],sun:[.02,.012,0]}},
-  {kind:6,low:-9,hi:'#f6b48e',lo:'#c47a9a',sun:dir(-.62,.52,-.36),sunCol:mul(lin('#ffbe7a'),2.3),skyCol:mul(lin('#c0a8dc'),.66),lowCol:mul(lin('#d08a5a'),.55),fog:mul(lin('#f0a884'),.8),step:2,props:[['obelisk',.9],['cactus',.9],['column',.8],['obelisk',.7]],grade:{sat:1.12,shade:[.02,0,.03],sun:[.03,.010,-.01]}},
-  {kind:6,low:-9,hi:'#8f94d8',lo:'#3a3f86',sun:dir(-.40,.74,-.44),sunCol:mul(lin('#cfd8ff'),1.55),skyCol:mul(lin('#8a96ff'),.78),lowCol:mul(lin('#7a6ae0'),.6),fog:mul(lin('#5a62c0'),.7),step:3,night:1,props:[['column',1],['crystal',.9],['starfir',.8],['column',.8]],grade:{sat:1.16,shade:[.004,0,.035],sun:[.014,.010,.02]}},
-  {kind:8,low:-8,hi:'#ff6a1a',lo:'#200808',sun:dir(-.44,.74,-.40),sunCol:mul(lin('#ffc8a0'),1.35),skyCol:mul(lin('#8a70c8'),.6),lowCol:mul(lin('#ff5a1a'),.65),fog:mul(lin('#7a2a24'),.85),step:4,night:1,props:[['spire',.9],['deadtree',.9],['spire',.7],['ember',.9]],grade:{sat:1.16,shade:[.006,0,.03],sun:[.03,.004,0]}}
+  {kind:6,low:-9,hi:'#dc9a80',lo:'#9a6ca6',sun:dir(-.62,.52,-.36),sunCol:mul(lin('#ffbe7a'),2.3),skyCol:mul(lin('#c0a8dc'),.66),lowCol:mul(lin('#d08a5a'),.55),fog:mul(lin('#f0a884'),.8),step:2,props:[['obelisk',.9],['cactus',.9],['column',.8],['obelisk',.7]],grade:{sat:1.12,shade:[.02,0,.03],sun:[.03,.010,-.01]}},
+  {kind:6,low:-9,hi:'#7078c4',lo:'#454b9c',sun:dir(-.40,.74,-.44),sunCol:mul(lin('#cfd8ff'),1.55),skyCol:mul(lin('#8a96ff'),.78),lowCol:mul(lin('#7a6ae0'),.6),fog:mul(lin('#5a62c0'),.7),step:3,night:1,props:[['column',1],['crystal',.9],['starfir',.8],['column',.8]],grade:{sat:1.16,shade:[.004,0,.035],sun:[.014,.010,.02]}},
+  {kind:8,low:-8,hi:'#ff6a1a',lo:'#200808',sun:dir(-.44,.74,-.40),sunCol:mul(lin('#ffdcc4'),1.75),skyCol:mul(lin('#a08cd8'),.75),lowCol:mul(lin('#ff5a1a'),.65),fog:mul(lin('#7a2a24'),.85),step:4,night:1,props:[['spire',.9],['deadtree',.9],['spire',.7],['ember',.9]],grade:{sat:1.16,shade:[.006,0,.03],sun:[.03,.004,0]}}
  ];
  // model, size, how it moves its limbs, how it hangs in the air
  const FOE={drake:['drake',.90,.9],bat:['bat',.86,-1],cloudy:['cloudy',.92,.2],jelly:['jelly',.92,.3],ghosty:['ghosty',.92,.2],beetle:['beetle',.88,.9],bomber:['bomber',.66,.3],thief:['thief',.70,.8],fishy:['fishy',.95,1.2],ice:['icewall',1.05,0]};
@@ -45,7 +45,7 @@ globalThis.PlaySkyway=(()=>{
    }
    function bolts(){
      // What hurts is never in doubt: a white heart in a hard red rim.
-     for(const b of m.bolts){const [x,y]=pt(b.x,.15,b.y),z=ONE*b.r*(1.75+.12*Math.sin(t*16+b.x*5));light.put(K.GLOW,x,y,z*1.9,z*1.9,0,0,'#ff1a5a',.8);light.put(K.RING,x,y,z*1.05,z*1.05,0,.1,'#ff2a6a',1,1);light.put(K.GLOW,x,y,z*.72,z*.72,0,0,'#ffffff',1)}
+     for(const b of m.bolts){const [x,y]=pt(b.x,.15,b.y),z=ONE*b.r*(1.75+.12*Math.sin(t*16+b.x*5));light.put(K.GLOW,x,y,z*1.7,z*1.7,0,0,'#ff1a5a',.35);light.put(K.BEAD,x,y,z*.98,z*.98,0,0,'#ff2060',1)}
      for(const s of m.stones){if(s.t<0)continue;const k=Math.min(1,s.t/s.warn);
        if(!s.fly){const [x,y0]=pt(s.x,0,m.D+.4),[,y1]=pt(s.x,0,-.5),b=.5+.5*Math.sin(t*(12+k*24));light.put(K.BEAM,x,(y0+y1)/2,ONE*.62,(y1-y0)/2,0,0,'#ff3a1a',.22+.26*k*b);light.put(K.STREAK,x-ONE*.46,(y0+y1)/2,1.6,(y1-y0)/2,0,0,'#ff6a3a',.6);light.put(K.STREAK,x+ONE*.46,(y0+y1)/2,1.6,(y1-y0)/2,0,0,'#ff6a3a',.6)}
        else{add('boulder',s.x,-.3,s.y,{s:.62,ahead:t*9,yaw:s.x,hot:.25,tint:[1,.42,.14,.5]});const [x,y]=pt(s.x,.1,s.y);light.put(K.FIREBALL,x,y-ONE*.85,ONE*.62,ONE*1.35,Math.PI,0,'#ff6a1a',1,s.x);light.put(K.GLOW,x,y,ONE*1.2,ONE*1.2,0,0,'#ff7a2a',.5);lamp(s.x,.6,s.y,3,[1,.42,.12],3);if(Math.random()<.7)air.emit({kind:K.SMOKE,x,y:y-ONE*.8,vy:-20,life:.6,s0:14,s1:30,color:'#5a4a5a',a:.35,rot:Math.random()*6})}}

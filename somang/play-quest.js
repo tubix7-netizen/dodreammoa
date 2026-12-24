@@ -13,7 +13,7 @@ globalThis.PlayQuest=(()=>{
    {kind:7,low:-1.5,hi:'#4fd6d0',lo:'#0f6fa4',sun:dir(-.38,.80,-.36),sunCol:mul(lin('#fff0c4'),1.75),skyCol:mul(lin('#8fd0f4'),.72),lowCol:mul(lin('#6fc0c8'),.5),fog:mul(lin('#a9e0ec'),.9),lampK:.7,props:[['palm',1.0],['palm',.85],['column',.8],['stones',1.2]],small:['stones','grass'],grade:{sat:1.12,shade:[0,.014,.02],sun:[.02,.014,0]}},
    {kind:6,low:-7,hi:'#c9a4ec',lo:'#7a80f0',sun:dir(-.60,.56,-.34),sunCol:mul(lin('#ffc684'),2.4),skyCol:mul(lin('#b4b0dc'),.60),lowCol:mul(lin('#d08a5a'),.52),fog:mul(lin('#f0b482'),.8),lampK:.8,props:[['obelisk',.9],['cactus',.9],['palm',.9],['column',.8]],small:['cactus','stones'],grade:{sat:1.08,shade:[.018,0,.025],sun:[.03,.012,-.01]}},
    {kind:6,low:-6,hi:'#d9c2f6',lo:'#6a6fdc',sun:dir(-.40,.72,-.46),sunCol:mul(lin('#ffe6e0'),1.75),skyCol:mul(lin('#b0b4ff'),.80),lowCol:mul(lin('#a89cf0'),.6),fog:mul(lin('#d4ccff'),.9),lampK:.9,props:[['column',1.0],['crystal',.9],['column',.8],['bloom',.9,[.72,.70,1,.45]]],small:['florc','florb'],grade:{sat:1.12,shade:[.006,0,.03],sun:[.022,.008,.012]}},
-   {kind:8,low:-6.5,hi:'#ff6a1a',lo:'#200808',sun:dir(-.44,.74,-.40),sunCol:mul(lin('#c8b0ff'),1.10),skyCol:mul(lin('#8a70c8'),.52),lowCol:mul(lin('#ff5a1a'),.55),fog:mul(lin('#7a2a24'),.85),lampK:1.35,night:1,props:[['spire',.9],['deadtree',.9],['ember',1.0],['spire',.7]],small:['ember'],grade:{sat:1.14,shade:[.004,0,.03],sun:[.03,.004,.0]}}
+   {kind:8,low:-6.5,hi:'#ff6a1a',lo:'#200808',sun:dir(-.44,.74,-.40),sunCol:mul(lin('#e4d4ff'),1.55),skyCol:mul(lin('#a08cd8'),.74),lowCol:mul(lin('#ff5a1a'),.55),fog:mul(lin('#7a2a24'),.85),lampK:1.35,night:1,props:[['spire',.9],['deadtree',.9],['ember',1.0],['spire',.7]],small:['ember'],grade:{sat:1.14,shade:[.004,0,.03],sun:[.03,.004,.0]}}
  ];
  const FOE={slime:['slime',.62,'hop'],crab:['crab',.60,'side'],jelly:['jelly',.62,'float'],cactus:['cactling',.60],imp:['thief',.50],cloud:['cloudy',.62,'float'],ghost:['ghosty',.62,'float'],bat:['bat',.56,'fly'],drake:['drake',.60],'g-foe0':['grunt',.52],'g-foe1':['spear',.52],'g-foe2':['beetle',.60],'g-foe3':['shielder',.52],'g-foe4':['wolf',.62]};
  const LORD={'g-king':[['brute',.72]],queen:[['queen',.92]],sheriff:[['sheriff',.95]],thunder:[['thunder',.95,'float']],dragon:[['dragon',.74],['king',.68],['king',.80]]};
@@ -55,7 +55,7 @@ globalThis.PlayQuest=(()=>{
    const short=o.short;
    function numbers(r,i,x,y,h,near,can){
      const [px,py]=pt(x,h,y),big=r.t==='boss';
-     if(r.t==='foe'||big){const v=m.worth(r),veil=m.twist==='veil',p=near?can?PLATE.can:PLATE.no:m.n*(1+(big?m.edge.boss:m.edge.foe))>v?PLATE.can:PLATE.no,z=big?31:r.big?25:22,a=near?1:.80;say(veil&&!near?'?':short(v),px,py,z,'#fff',p===PLATE.can?'#0d4a20':'#5c0818',a,p);
+     if(r.t==='foe'||big){const v=m.worth(r),p=near?can?PLATE.can:PLATE.no:m.n*(1+(big?m.edge.boss:m.edge.foe))>v?PLATE.can:PLATE.no,z=big?31:r.big?25:22,a=near?1:.80;say(short(v),px,py,z,'#fff',p===PLATE.can?'#0d4a20':'#5c0818',a,p);
        if(r.grow){const e=px+z*.72+String(short(v)).length*z*.30,f=py-3+Math.sin(t*5)*3;light.put(K.SHARD,e,f,7,10,0,0,'#ff3a5a',a);light.put(K.GLOW,e,f,14,14,0,0,'#ff3a5a',.5*a)}if(r.zap){const e=py-z*.95;say('÷2',px,e,17,'#ffe45a','#4a2a00',a)}
        if(r.near?.some(b=>!m.isDone(b))){const u=.5+.5*Math.sin(t*4);light.put(K.GLOW,px,py,z*1.6,z*1.1,0,0,'#ff8a2a',.25*u)}
        return}

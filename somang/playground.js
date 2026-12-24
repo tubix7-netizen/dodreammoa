@@ -249,7 +249,7 @@ globalThis.HavenPlay=(()=>{
 
  // Sparks, hearts, snow puffs and floating words, all in the game's own space.
  // The graphics card's light (play-light.js), while a game that uses it is on.
- let LIGHT=null;
+ let LIGHT=null,dprNow=()=>1;
  function sparks(limit=220){
    let list=[];
    return {
@@ -262,7 +262,7 @@ globalThis.HavenPlay=(()=>{
            r:(o.r||6)*(.6+Math.random()*.7),color:Array.isArray(o.color)?o.color[i%o.color.length]:o.color||'#fff'})
        }
      },
-     say(x,y,s,size=24,color='#fff',edge='#7a3b12'){this.add({x,y,vy:-52,life:1.05,kind:'word',s,r:size,color,edge})},
+     say(x,y,s,size=24,color='#fff',edge='#7a3b12'){s=String(s);const same=s.replace(/[\d,.]+/g,'#'),long=!/^[-+×#]*$/.test(same);if(long){const l=list.filter(p=>p.same);for(const p of l)if(p.same===same)p.age=p.life;if(l.length>2)l[0].age=Math.max(l[0].age,l[0].life*.8)}this.add({x,y,vy:-52,life:1.05,kind:'word',s,r:size,color,edge,same:long?same:''})},
      ring(x,y,r,color='#fff',life=.55){this.add({x,y,kind:'ring',r,color,life})},
      // A blow that is felt: burst, wave, streaks, splinters that bounce, dust.
      // way: where it is driven to; chunk: what flies off; floor: where that lands.
@@ -291,6 +291,8 @@ globalThis.HavenPlay=(()=>{
        list=list.filter(p=>p.age<p.life);for(const f of done)f()
      },
      draw(c){
+       // Words never lie on each other: the newest keeps its place, older ones make room.
+       const said=[];for(let i=list.length-1;i>=0;i--){const p=list[i];if(p.kind!=='word'||p.age<0||p.age>=p.life)continue;const W=p.r*(.35+.46*[...p.s].reduce((a,q)=>a+(q>'\u1100'?2:1.2),0)/1),H=p.r*1.15;let go=0;for(let n=0;n<4;n++){const q=said.find(q=>Math.abs(q.x-p.x)<(q.W+W)*.5&&Math.abs(q.y-p.y-go)<(q.H+H)*.5);if(!q)break;go=q.y-(q.H+H)*.5-p.y-1}p.off=p.off==null?go:p.off+(go-p.off)*.4;said.push({x:p.x,y:p.y+go,W,H});p.W=W}
        let glows=0;const G=LIGHT,K=G?.KIND,top=G?G.words(c):c;if(G)G.at(c);
        for(const p of list){
          if(p.age<0)continue;const k=p.age/p.life,a=k<.7?1:1-(k-.7)/.3;
@@ -311,7 +313,7 @@ globalThis.HavenPlay=(()=>{
          }
          if(GLOWING[p.kind]){glows++;continue}
          c.globalAlpha=a;
-         if(p.kind==='word'){if(G)top.globalAlpha=a;text(top,p.s,p.x,p.y,p.r*Math.max(.3,pop(Math.min(1,k*2.2))),p.color,p.edge,.26)}
+         if(p.kind==='word'){if(G)top.globalAlpha=a;const M=c.getTransform?.(),z=M?.a/dprNow()||1,ex=M?.e/dprNow()||0,wide=innerWidth,half=Math.min(p.W*z*.5,wide*.5-6),X=((Math.max(half+6,Math.min(wide-half-6,p.x*z+ex))-ex)/z);text(top,p.s,X,p.y+(p.off||0),p.r*Math.max(.3,pop(Math.min(1,k*2.2))),p.color,p.edge,.26)}
          else if(p.kind==='star'){const z=p.r*(1-k*.5)/20;c.translate(p.x,p.y);c.rotate(p.turn);lay(c,stamp('star'+p.color,42,42,g=>star(g,0,0,20,p.color,null)),0,0,z);c.rotate(-p.turn);c.translate(-p.x,-p.y)}
          else if(p.kind==='heart')lay(c,stamp('heart'+p.color,52,44,g=>heart(g,0,0,18,p.color)),p.x,p.y,p.r*(1-k*.3)/18);
          else if(p.kind==='ring'){c.strokeStyle=p.color;c.lineWidth=p.r*.16*(1-k);c.beginPath();c.arc(p.x,p.y,p.r*(.25+k*1.1),0,TAU);c.stroke()}
@@ -419,7 +421,8 @@ globalThis.HavenPlay=(()=>{
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),glass=$('playGlass'),words=$('playWords'),c=view.getContext('2d',{alpha:false});
    let L=null,noLight=!globalThis.PlayLight,drags=0;
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs,jump:()=>PlayJump,nest:()=>PlayNest,train:()=>PlayTrain};
-   let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
+   let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,intro=0,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
+   dprNow=()=>dpr;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>opened(S,k));
    // About a million dots are plenty for a hand-held screen, and far lighter.
    const best=()=>Math.max(1.5,Math.min(2,Math.sqrt(1.05e6/(w*h))));
@@ -477,6 +480,7 @@ globalThis.HavenPlay=(()=>{
      c.setTransform(dpr,0,0,dpr,0,0);
      if(!game){if(hall.mode){hall.tick(dt,w,h);hall.draw(c)}return}
      if(waiting)return loading(dt);
+     if(hud.querySelector('.plTwist.wait'))hud.querySelector('.plTwist').classList.remove('wait');
      const real=dt;
      if(hold>0){hold-=dt*1.35;dt*=.16}else if(slow>0){slow-=dt;dt*=.4}
      // A phone that cannot keep up gets a slightly coarser picture, never a slower game.
@@ -496,7 +500,7 @@ globalThis.HavenPlay=(()=>{
          }
        }
      }
-     if(!choice)game.tick(dt,stick,w,h);
+     if(intro>0)intro-=real;else if(!choice)game.tick(dt,stick,w,h);
      if(rich!==(dpr<1.2&&(devicePixelRatio||1)>1.2?.6:1))rich=rich<1?1:.6;
      // Springs, in small steps so that they hold at any pace.
      for(let i=0;i<3;i++){const q=real/3;punchV+=(-420*punch-19*punchV)*q;punch+=punchV*q;kickVX+=(-520*kickX-20*kickVX)*q;kickX+=kickVX*q;kickVY+=(-520*kickY-20*kickVY)*q;kickY+=kickVY*q}
@@ -522,7 +526,7 @@ globalThis.HavenPlay=(()=>{
    }
    const at=e=>{const r=view.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
    view.addEventListener('pointerdown',e=>{
-     if(!game||ended||choice||waiting)return;e.preventDefault();
+     if(!game||ended||choice||waiting)return;e.preventDefault();if(intro>0){intro=0;hud.querySelector('.plTwist')?.remove()}
      const [x,y]=at(e);
      // A button painted on the stage answers at once, and to a second finger too.
      if(finger?game.second?.(x,y):game.grab?.(x,y))return;if(finger)return;
@@ -595,7 +599,8 @@ globalThis.HavenPlay=(()=>{
      // What is special here, told in one glance.
      hud.querySelector('.plTwist')?.remove();
      root.classList.toggle('gold',golden);const news=[...golden?[['황금 판!','','선물이 두 배예요']]:[],...st.twist?[HavenGear.TWIST[k][st.twist]]:[]];
-     if(news.length){const q=document.createElement('div');q.className='plTwist'+(golden?' gold':'');q.innerHTML=news.map(([name,pic,line])=>'<p>'+(pic?chip(pic,3):img('coin'))+'<span><b>'+name+'</b><small>'+line+'</small></span></p>').join('');q.addEventListener('animationend',e=>e.target===q&&q.remove());hud.append(q)}
+     intro=news.length&&k!=='hymn'?1.5:0;if(st.twist)hud.querySelector('.plName').insertAdjacentHTML('beforeend','<i class="plMark">'+chip(HavenGear.TWIST[k][st.twist][1],1.4)+'</i>');
+     if(news.length){const q=document.createElement('div');q.className='plTwist wait'+(golden?' gold':'');q.innerHTML=news.map(([name,pic,line])=>'<p>'+(pic?chip(pic,3):img('coin'))+'<span><b>'+name+'</b><small>'+line+'</small></span></p>').join('');q.addEventListener('animationend',e=>e.target===q&&q.remove());hud.append(q)}
      const list=['pl-fx',...(M.sheets?.(st.base)||[])];if(need(list).length||list.some(n=>!primed.has(sheetOf(n)))||game.ready&&!game.ready())waiting={list,t:0,k:0}
    }
    function leave(){

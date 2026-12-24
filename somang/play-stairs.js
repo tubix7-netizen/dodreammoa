@@ -19,9 +19,9 @@ globalThis.PlayStairs=(()=>{
  // breath grows shorter and a chief lies in wait before each gate.
  const LEG=100,leg=i=>{const D=Math.min(1.2,i/650);return {land:Math.floor(i/LEG)%5,D,L:Math.min(50,1+Math.floor(i/9)),turn:mix(.30,.62,Math.min(1,D*1.25+.05)),pace:1.35+i/250,full:Math.max(.55,4.6-i*.0034)}};
  const plan=level=>{
-   if(!level)return {level:0,run:true,k:0,boss:false,goal:Infinity,fog:false,rest:true,third:'coin',coins:0,combo:50,time:0,...leg(0)};
+   if(!level)return {level:0,run:true,k:0,boss:false,goal:Infinity,bouncy:false,rest:true,third:'coin',coins:0,combo:50,time:0,...leg(0)};
    const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10,D=(level-1)/49;
-   return {level,land,k,boss,D,goal:boss?0:Math.round(42+D*92+k*2),full:mix(4.6,3.1,D),pace:mix(1.25,2.75,D),turn:mix(.30,.62,Math.min(1,D*1.4+k*.015)),fog:land>=3&&k%3===2||level===17,rest:!boss&&level>2,
+   return {level,land,k,boss,D,goal:boss?0:Math.round(42+D*92+k*2),full:mix(4.6,3.1,D),pace:mix(1.25,2.75,D),turn:mix(.30,.62,Math.min(1,D*1.4+k*.015)),bouncy:land>=3&&k%3===2||level===17,rest:!boss&&level>2,
      third:['coin','combo','time'][(level+land)%3],coins:0,combo:boss?24:Math.round(18+D*34),time:boss?75:0}
  };
  const third=P=>P.third==='coin'?{t:'동전 '+coinsOf(P)+'개 줍기',pic:'goldcoin'}:P.third==='combo'?{t:P.combo+'칸 잇따라',pic:'g-icon-bolt'}:{t:timeOf(P)+'초 안에',pic:'clock'};
@@ -31,7 +31,7 @@ globalThis.PlayStairs=(()=>{
  function model(level,dice,skill=[0,0,0,0],quiet=false,opt={}){
    const P=plan(level),G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,tw=opt.twist||'',rise=opt.rise||0;
    const full=3+Math.floor(skill[1]/2)+(skill[1]>0)+Math.floor(gv('heart')+1e-6),lung=(1+skill[0]*.06)*(1+gv('lung'))/(1+rise*.35)/(tw==='rush'?1.18:1);let lungs=P.full*lung;
-   const m={plan:P,steps:[],n:0,dir:1,t:0,went:0,hearts:full,full,air:1,combo:0,comboT:0,best:0,coins:0,picked:0,kills:0,hits:0,fever:0,heat:0,shield:gw('guard'),wing:0,auto:0,autoT:0,stun:0,inv:0,rolls:[],lord:null,offer:null,done:null,over:false,events:[],met:new Set(),boons:{deep:0,gold:0,shoes:0,flame:0,fist:0},revive:gw('heart'),fog:P.fog||tw==='fog',drums:0,rollT:6,bird:gv('bird'),birdT:4,still:0};
+   const m={plan:P,steps:[],n:0,dir:1,t:0,went:0,hearts:full,full,air:1,combo:0,comboT:0,best:0,coins:0,picked:0,kills:0,hits:0,fever:0,heat:0,shield:gw('guard'),wing:0,auto:0,autoT:0,stun:0,inv:0,rolls:[],lord:null,offer:null,done:null,over:false,events:[],met:new Set(),boons:{deep:0,gold:0,shoes:0,flame:0,fist:0},revive:gw('heart'),drums:0,rollT:6,bird:gv('bird'),birdT:4,still:0};
    const say=(k,o={})=>quiet?0:m.events.push({k,...o}),pick=l=>l[Math.floor(dice()*l.length)];
    // ---- the stair grows as it is climbed
    let run=0,side=1,x=0,calm=5;
@@ -46,7 +46,7 @@ globalThis.PlayStairs=(()=>{
      else if(P.run?q100>69&&q100<95&&(q100-70)%8===0:P.boss&&i>6&&i%(12-Math.min(2,P.land))===0){s.item='drum';calm=1}
      else if(calm<=0&&(P.boss||i<P.goal-1)){
        const r=dice(),q=.13+Z.D*.13+(tw==='thorny'?.10:0);
-       if(r<q){const l=['foe','foe'];if(L>3)l.push('crack','crack');if(L>5)l.push('spring');if(L>11)l.push('ice','ice');if(L>14||tw==='thorny')l.push('thorn');if(L>21||tw==='thorny')l.push('thorn');
+       if(r<q){const l=['foe','foe'];if(L>3)l.push('crack','crack');if(L>5)l.push('spring');if(P.bouncy||tw==='bouncy')l.push('spring','spring');if(L>11)l.push('ice','ice');if(L>14||tw==='thorny')l.push('thorn');if(L>21||tw==='thorny')l.push('thorn');
          const w=pick(l);if(w==='foe'){s.foe={kind:pick(F),hp:L>24&&dice()<.35?2:1};s.foe.max=s.foe.hp;calm=2}else{s.kind=w;calm=w==='crack'?0:2;if(w==='crack')s.set=true}}
        else if(r<q+.30+skill[2]*.012)s.item='coin';
        else if(r<q+(P.run?Math.max(.306,.325-i*.00003):.325)+skill[2]*.004+gv('guard')*.2)s.item=pick(['shield','heart','wing','puffer','gift','gift']);
@@ -86,7 +86,7 @@ globalThis.PlayStairs=(()=>{
    function fly(n){m.auto=Math.max(m.auto,n);m.autoT=0;m.wing=Math.max(m.wing,n*.075+.25);m.inv=Math.max(m.inv,n*.075+.8)}
    // On the endless stair the world changes with the height.
    function onward(){
-     const n=m.n,z=n%LEG;Object.assign(P,leg(n));lungs=P.full*lung;m.fog=P.land===3&&z>30&&z<66||n>LEG*5&&P.land===1&&z>30&&z<60;
+     const n=m.n,z=n%LEG;Object.assign(P,leg(n));lungs=P.full*lung;P.bouncy=P.land===3&&z>30&&z<66;
      if(z===62){m.lord={kind:LORD[P.land],land:P.land,hp:3,max:3,i:n+12,t:2.2,act:'',at:0,hit:0,angry:0};say('lord')}
      if(!z){if(m.lord?.hp>0){m.lord.hp=0;say('flee')}say('gate',{n})}
      if(opt.best>=20&&n===opt.best+1)say('record')
@@ -265,7 +265,7 @@ globalThis.PlayStairs=(()=>{
      const L=LOOK[P.run?Math.floor(Math.max(0,V.i)/LEG)%5:P.land];let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,L[0]);g.addColorStop(1,L[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
      for(let i=0;i<8;i++){const s=.6+(i%3)*.4,y=((i*173+V.i*(10+s*14))%(h+160))-80,x=(i*.618%1)*w;c.globalAlpha=.34+.12*(i%3);c.fillStyle='#fff';for(const [a,b,r] of[[-30,4,20],[0,-6,28],[32,4,19]]){c.beginPath();c.arc(x+a*s,y+b*s,r*s,0,TAU);c.fill()}}c.globalAlpha=1;
      c.save();me.over(c);const from=Math.max(0,Math.floor(V.i-8)),to=Math.min(m.steps.length-1,Math.ceil(V.i+13));
-     for(let i=to;i>=from;i--){const s=m.steps[i],past=m.n-i;if(past>4||m.fog&&i>m.n+6)continue;const jig=s.kind==='crack'&&s.at!=null&&i===m.n?Math.sin(t*55)*2:0,[x,y]=at(s.x,i),wd=ONE*(s.kind==='rest'||s.kind==='goal'||s.kind==='pad'?1.7:1.0);c.globalAlpha=past>2?1-(past-2)*.4:1;
+     for(let i=to;i>=from;i--){const s=m.steps[i],past=m.n-i;if(past>4)continue;const jig=s.kind==='crack'&&s.at!=null&&i===m.n?Math.sin(t*55)*2:0,[x,y]=at(s.x,i),wd=ONE*(s.kind==='rest'||s.kind==='goal'||s.kind==='pad'?1.7:1.0);c.globalAlpha=past>2?1-(past-2)*.4:1;
        c.fillStyle=L[3];pen.round(c,x-wd/2+3+jig,y-2,wd-6,30,9);c.fill();c.fillStyle=s.kind==='ice'?'#b8ecff':s.kind==='crack'?'#d8b48a':s.kind==='rest'||s.kind==='goal'||s.kind==='pad'?'#f0c088':L[2];pen.round(c,x-wd/2+jig,y-11,wd,20,8);c.fill();c.fillStyle='#ffffff50';pen.round(c,x-wd/2+6+jig,y-9,wd-12,5,2.5);c.fill();
        if(s.kind==='crack'){c.strokeStyle='#7a4a2a';c.lineWidth=2.5;c.beginPath();c.moveTo(x-18,y-6);c.lineTo(x-4,y+2);c.lineTo(x+4,y-7);c.lineTo(x+18,y+3);c.stroke()}
        if(s.kind==='spring'){c.fillStyle='#ff5a86';pen.round(c,x-19,y-24,38,13,6);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x,y-18,4,0,TAU);c.fill()}

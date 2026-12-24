@@ -56,7 +56,7 @@ globalThis.PlayStairway=(()=>{
      if(P.land<2)for(let i=0;i<7;i++)add('grass',x-1.8+chance(i,31)*3.8,0,-.08,{s:.9,z:-.7+chance(i,32)*1.8,yaw:i})
    }
    function stairs(){
-     const far=m.fog&&!m.done?6.6:99,from=Math.max(0,Math.floor(I-LO/UP-1)),to=Math.min(m.steps.length-1,Math.ceil(I+HI)+1);
+     const far=99,from=Math.max(0,Math.floor(I-LO/UP-1)),to=Math.min(m.steps.length-1,Math.ceil(I+HI)+1);
      for(let i=from;i<=to;i++){
        const s=m.steps[i],land=s.land??P.land,on=i===m.n,past=m.n-i,x=s.x,born=cl((I+HI-i)*1.2,0,1);let h=0,q={yaw:0},jig=0;const edge=(n,s,z=0)=>{if(!(q.burn<-.5))add(n,x,i,h-.62*SP+.022*s,{yaw:q.yaw,side:q.side,ahead:q.ahead,burn:q.burn,s:s*(n==='terrace'?1.045:1.095),z:z+.62*CP,tint:EDGE[land]})};
        // what lies behind crumbles away; what lies ahead floats into place
@@ -137,7 +137,6 @@ globalThis.PlayStairway=(()=>{
        isles(D.hor);foot();stairs();rolls();lord();
        for(let i=dead.length-1;i>=0;i--){const q=dead[i];if(q.t>1){dead.splice(i,1);continue}add(q.n,q.x+q.vx*q.t,q.i,.2+q.vh*q.t-6.5*q.t*q.t,{s:q.s*(1-q.t*.3),yaw:q.t*12,ahead:q.t*9,burn:-Math.max(.001,(q.t-.45)*1.8),hot:.4*(1-q.t)})}
        hero();drift();
-       if(m.fog&&!m.done){const tint='#'+D.hor.map(v=>Math.round(mix(v,1,.45)*255).toString(16).padStart(2,'0')).join('');for(let j=0;j<9;j++){const y=(7.4+Math.floor(j/3)*2.2)*UP,x=((j%3)-1)*WW*.36+Math.sin(t*.5+j*2)*.5;light.put(K.GLOW,x*ONE,-y*ONE,ONE*WW*.42,ONE*2.3,0,0,tint,.62)}}
        top.save();top.translate(-ax,-ay);air.draw(top);fx.draw(top);top.restore();
        light.show(F.draw(...light.wide,t,{kind:-1,hi:[0,0,0],lo:[0,0,0],low:-99,mild:1,sun,sunCol:lit('sun'),skyCol:lit('air'),lowCol:lit('low'),fog:lin('#ffffff'),fogs:[90,.001,-99,0],sky:D.hor,dome:D,box:{x:0,mid:1.2,wide:Math.min(9,WW*.5+1.4),long:Math.min(10,HI*.62+2)}},!S.poor));return true
      },

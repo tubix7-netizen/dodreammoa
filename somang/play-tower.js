@@ -187,13 +187,14 @@ globalThis.PlayTower=(()=>{
    const G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,rise=opt.rise||0,tw=opt.twist||'';
    const stage=build(level,dice),P=plan(level),edge={foe:gv('sword'),boss:gw('sword')?gv('sword')+(gw('sword')>1?.05:0):0,guard:gw('crown')>0};if(gw('sword')>1)edge.foe+=.05;
    let start=stage.start;const guards=Math.min(3,Math.floor(gv('crown'))*(gw('crown')>1?2:1)),pals=P.third==='pals';
+   const more=tw==='brave'?1.6:1;start=Math.round(start*more);
    if(G.potion)start=Math.max(start+1,Math.round(start*(1+gv('potion'))));
    // Stronger grumps, but only as far as someone equipped as such a map expects
    // still finds a way, and this climber too.
-   const fair={foe:Math.min(.25,rise*.08),boss:Math.min(.12,rise*.04),guard:false},fairN=Math.round(stage.start*(1+Math.min(.9,rise*.28))),way=S=>solve(S,start,{sh:guards,pals,edge,quick:true}).ok&&(!rise||solve(S,fairN,{pals,edge:fair,quick:true}).ok);
+   const fair={foe:Math.min(.25,rise*.08),boss:Math.min(.12,rise*.04),guard:false},fairN=Math.round(stage.start*more*(1+Math.min(.9,rise*.28))),way=S=>solve(S,start,{sh:guards,pals,edge,quick:true}).ok&&(!rise||solve(S,fairN,{pals,edge:fair,quick:true}).ok);
    const harder=(r,g)=>({...stage,objs:stage.objs.map(q=>FOE(q)||q.t==='gate'?{...q,v:Math.max(1,Math.round(q.v*(1+r))),...(g&&q.t==='foe'&&!q.grow?{grow:Math.max(1,Math.round(q.v*.05))}:{})}:{...q})}),bind=S=>{S.edges=S.objs.map((o,i)=>[i,o]).filter(([,o])=>o.a!=null);return S};
    let L=bind({...stage,objs:stage.objs.map(q=>({...q}))});
-   if(rise||tw==='grow')search:for(const g of tw==='grow'?[1,0]:[0])for(let r=Math.min(3,rise);r>=0;r-=Math.max(.03,rise/9)){const S=bind(harder(r,g));if(way(S)){L=S;stage.rose=r;stage.grew=g;break search}}
+   const top=Math.min(3,rise+(more>1?.5:0));if(top||tw==='grow')search:for(const g of tw==='grow'?[1,0]:[0])for(let r=top;r>=0;r-=Math.max(.03,top/9)){const S=bind(harder(r,g));if(way(S)){L=S;stage.rose=r;stage.grew=g;break search}}
    const HEART=(tw==='care'?1:HEARTS+Math.floor(skill[0]/2))+Math.floor(gv('heart'));
    const m={level,plan:P,stage:L,objs:L.objs,n:start,sh:guards,pos:0,cell:[...L.home],mask:0,full:HEART,hearts:HEART,free:skill[1]+Math.floor(gv('mirror'))+(opt.far?Math.max(0,3-Math.ceil(opt.far/20)):0),strict:!!opt.far,hints:1+skill[2]+Math.floor(gv('lamp'))+(tw==='care'?1:0),twist:tw,gear:G,lives:gw('heart'),offer:null,edge,undos:0,lost:0,past:[],saved:0,won:0,events:[],met:new Set(),done:null,stuck:false,lit:0};
    m.seen=()=>reach(L,m.mask,m.pos);m.about=()=>about(L,m.mask);m.worth=r=>worth(r,m.about());m.isDone=i=>!!(m.mask>>i&1);m.keys=()=>m.about().keys;
@@ -379,7 +380,7 @@ globalThis.PlayTower=(()=>{
    function item(c,r,i){
      if(LINK[r.t]&&r.t!=='portal'||r.t==='crack')return;const near=m.near(i),can=near&&!!m.can(i),[x,y]=point(r.x,0,r.y),bob=Math.sin(t*3+i)*2.5,v=state[i],hue=a=>a?['#3fae4a','#1c5a26']:['#e0406a','#8c1c40'];
      if(near||hintT>0&&hintAt===i){c.globalAlpha=.5+.3*Math.sin(t*4);c.lineWidth=3;c.strokeStyle=hintT>0&&hintAt===i?'#fff27a':FOE(r)?can?'#5fe07a':'#ff5a7a':'#ffe27a';c.beginPath();c.ellipse(x,y,30,30*SP,0,0,TAU);c.stroke();c.globalAlpha=1}
-     if(FOE(r)){const s=r.t==='boss'?r.elite?96:118:r.big?74:58,val=m.worth(r),ok=near?can:m.n>val;pen.shade(c,x,y,s*.26,s*.09,.25);toy(c,r.k,t*6,x,y+5,s,{sx:1+v.shake*.1});pill(c,m.twist==='veil'&&!near?'?':short(val)+(r.zap?' ÷2':''),x,y-s*.86,r.t==='boss'?25:18,...hue(ok));if(r.grow){const e=x+16+short(val).length*6,f=y-s*.86+Math.sin(t*5)*2;c.fillStyle='#ff4a6a';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(e-6,f+4);c.lineTo(e,f-6);c.lineTo(e+6,f+4);c.closePath();c.stroke();c.fill()}return}
+     if(FOE(r)){const s=r.t==='boss'?r.elite?96:118:r.big?74:58,val=m.worth(r),ok=near?can:m.n>val;pen.shade(c,x,y,s*.26,s*.09,.25);toy(c,r.k,t*6,x,y+5,s,{sx:1+v.shake*.1});pill(c,short(val)+(r.zap?' ÷2':''),x,y-s*.86,r.t==='boss'?25:18,...hue(ok));if(r.grow){const e=x+16+short(val).length*6,f=y-s*.86+Math.sin(t*5)*2;c.fillStyle='#ff4a6a';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(e-6,f+4);c.lineTo(e,f-6);c.lineTo(e+6,f+4);c.closePath();c.stroke();c.fill()}return}
      if(r.t==='gate'||r.t==='door'){if(v.open>.9)return;c.globalAlpha=1-v.open;c.fillStyle=r.t==='gate'?'#7f8db0':'#9a6038';pen.round(c,x-25,y-52,50,56,14);c.fill();c.lineWidth=3;c.strokeStyle='#fff8';c.stroke();if(r.t==='door')toy(c,'lock',0,x,y-6,42);else pill(c,short(r.v),x,y-28,18,...hue(m.n>=r.v));c.globalAlpha=1;return}
      if(r.t==='sub'){toy(c,'spikes',0,x,y+8,54);pill(c,'-'+short(r.v),x,y-28,17,'#8f6bd0','#54379a');return}
      if(r.t==='pal'){toy(c,PALS[r.who%8]+'-cold',t*4,x,y+5,50);toy(c,'cage',0,x,y+8,66,{alpha:r.lock?1:.6});pill(c,'+'+short(r.v),x,y-62,17,'#2f8fe6','#1c5aa6');return}

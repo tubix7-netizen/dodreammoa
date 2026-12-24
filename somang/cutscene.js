@@ -170,7 +170,7 @@ globalThis.Cutscene=(()=>{
    function draw3(dt){
      fine||=Math.max(1.25,Math.min(2,Math.sqrt(1.3e6/(C.w*C.h))));if(slow>.030&&t>3&&fine>1){fine=Math.max(1,fine-.25);slow=.016}
      const d=Math.min(fine,devicePixelRatio||1);L.begin(C.w,C.h,d,dt);const cx=plain;const W=Math.round(C.w*d),H=Math.round(C.h*d);if(el.view.width!==W||el.view.height!==H){el.view.width=W;el.view.height=H}cx.setTransform(d,0,0,d,0,0);L.at(cx);L.soft=.42;air||=L.air(260);
-     F.clear();F.begin({x:C.x,y:C.y,R:C.R,deep:C.D,up:C.up,w:C.w,h:C.h});
+     F.clear();F.begin({x:C.x,y:C.y,R:C.R,deep:C.D,up:C.up,w:C.w,h:C.h,line:0});
      const A=set;F.add(A.isle,0,-.06,1.0,{s:1.02});F.add('plazaq',0,.0,.35,{s:1,tint:[...rgb(A.tile),1]});
      // greenery round the rim, hills and small islands far behind
      for(let i=0;i<15;i++){const a=(i/15)*Math.PI*1.12-.19,r=2.62+chance(i,1)*.42,x=Math.cos(a)*r,z=1.0+Math.sin(a)*r*.98,p=A.around[i%4],big=['tree','pine','palm','bloom','birch','starry'].includes(p);if(big&&Math.abs(x)<1.1&&z<2.4)continue;if(p==='starry'){F.add('crystal',x,0,z,{s:.45,yaw:i});continue}F.add(p,x,0,z,{s:(big?.92:.8)+chance(i,2)*.28,yaw:chance(i,3)*TAU,side:big?Math.sin(t*1.1+i)*.012:0})}

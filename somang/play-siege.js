@@ -17,8 +17,8 @@ globalThis.PlaySiege=(()=>{
      set:[['obelisk',5,1.7,5,-.32,1.25],['palm',8,1.7,6,-.32,1.1],['cactus',10,1.5,5,-.32,.9],['column',7,1.6,5,-.32,1.1],['cliff1',7,3.4,8,-.6,1.5,[.80,.46,.26,.62]],['stones',12,1.4,6,-.32,1,[.74,.5,.3,.5]],['cart',2,1.6,2,-.32,1.1]],grade:{sat:1.06,shade:[.02,0,.03],sun:[.03,.012,-.012]}},
    {kind:3,low:-1.6,hi:'#2a5f9a',lo:'#070f2c',sun:dir(-.40,.80,.18),sunCol:mul(lin('#a8c4ff'),1.35),skyCol:mul(lin('#5f74d8'),.52),lowCol:mul(lin('#2a2c66'),.55),fog:mul(lin('#2c2f6e'),.80),fogs:[13,.055,-1.0,.5],stone:[.36,.38,.62,.55],night:1,
      set:[['crystal',14,1.6,6,-1.5,1.25],['icespike',7,1.7,6,-1.5,1.2],['deadtree',7,1.8,6,-1.0,1.3],['cliff2',9,2.4,7,-2.0,1.35,[.34,.36,.62,.45]],['pine',6,2.4,7,-.9,1.1,[.16,.26,.5,.4]]],grade:{sat:1.10,shade:[.0,.004,.035],sun:[0,.01,.03]}},
-   {kind:4,low:-1.5,hi:'#ff6a1a',lo:'#200808',sun:dir(-.50,.68,.10),sunCol:mul(lin('#ffb890'),1.55),skyCol:mul(lin('#a06a8a'),.46),lowCol:mul(lin('#ff5a1a'),.46),fog:mul(lin('#6a2420'),.80),fogs:[13,.055,-.9,.5],stone:[.36,.30,.34,.44],night:1,
-     set:[['spire',15,1.7,7,-1.7,1.35],['ember',9,1.6,6,-1.45,1.15],['deadtree',5,1.9,6,-1.2,1.2],['cliff2',8,2.6,7,-2.0,1.4,[.16,.11,.14,.6]]],grade:{sat:1.08,shade:[.03,0,.02],sun:[.03,.0,-.01]}}
+   {kind:4,low:-1.5,hi:'#ff6a1a',lo:'#200808',sun:dir(-.50,.68,.10),sunCol:mul(lin('#ffe0cc'),1.95),skyCol:mul(lin('#a898cc'),.66),lowCol:mul(lin('#ff5a1a'),.46),fog:mul(lin('#5e3f68'),.80),fogs:[13,.055,-.9,.5],stone:[.36,.30,.34,.44],night:1,
+     set:[['spire',15,1.7,7,-1.7,1.35],['ember',9,1.6,6,-1.45,1.15],['deadtree',5,1.9,6,-1.2,1.2],['cliff2',8,2.6,7,-2.0,1.4,[.16,.11,.14,.6]]],grade:{sat:1.08,shade:[.012,0,.03],sun:[.015,.006,0]}}
  ];
  // Who is who: the model, its size, and how it moves. A minus: wings that beat.
  const WHO={crab:['beetle',.40,.7],'g-foe1':['spear',.35,.75],jelly:['shade',.37,.4],'g-foe0':['grunt',.35,.8],'g-foe2':['grunt',.36,.8,[.30,.34,.52,.32]],slime:['beetle',.40,.7,[.30,.52,.20,.45]],imp:['bat',.42,-1],'g-foe3':['spear',.36,.75,[.52,.24,.22,.28]],cactus:['beetle',.42,.7,[.60,.42,.18,.42]],'g-foe4':['shade',.38,.4,[.42,.12,.20,.35]],ghost:['shade',.38,.4,[.40,.52,.85,.42]],bat:['bat',.42,-1],puff:['beetle',.40,.7,[.28,.30,.60,.45]],drake:['bat',.48,-1,[.75,.20,.10,.5]]};
@@ -155,7 +155,7 @@ globalThis.PlaySiege=(()=>{
        top.fillStyle='#08112cd8';top.beginPath();top.roundRect(tx-tw/2,ty-z*.62,tw,z*1.24,z*.62);top.fill();top.strokeStyle='#6fb8ff';top.lineWidth=2;top.stroke();put(s,tx,ty+1,z,'#9fd4ff','#04102a');letters(top);
        light.show(F.draw(...light.wide,t,{...A,sky:[...A.fog.map(v=>Math.min(1,v**(1/2.2)))],hi:lin(A.hi).map(v=>v**(1/2.2)),lo:lin(A.lo).map(v=>v**(1/2.2)),box:{mid:5,wide:flat()?7:4.6,long:8.5}},!S.poor));return true
      },
-     mood:f=>({amb:[1.10+f*.5,1.10+f*.42,1.10+f*.3],...A.grade,sat:1.10,curve:.14,edge:.40,glow:.62}),
+     mood:f=>({amb:[1.10+f*.5,1.10+f*.42,1.10+f*.3],...A.grade,sat:1.10,curve:.14,edge:.22,glow:.62}),
      get load(){return F.load3}
    };
    function hero(S){
