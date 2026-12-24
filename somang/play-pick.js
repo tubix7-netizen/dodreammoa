@@ -344,5 +344,52 @@ globalThis.PlayPick=(()=>{
      if(!go)pen.shade(c,X,Y+2,s*.2,s*.06,.26);c.save();c.translate(X,Y+3);c.scale(1/Math.sqrt(q),q);pen.hero(c,0,0,s,go?{dx:Z.x-A.x,dy:0,t:t*2.4}:glad(o)?{act:'cheer',t:o.cheer/1.3}:{act:'idle',t:t*.5%1});c.restore()
    }
  };
- return Object.freeze({snow,road,tower,fair,sky,stairs,jump})
+ // ------------------------------------------- a straw tray of eggs, and who hatched
+ const nest={
+   lay({W,H,top,bot,wide}){
+     const at=[],h=bot-top;
+     if(wide){const x0=W*.05,w=W*.60,ch=(h-8)/2;for(let i=0;i<9;i++){const r=i<5?0:1,n=r?4:5,j=r?i-5:i;at.push({x:x0+w*(j+.5)/n,y:bot-4-ch*(r+.5),w:w/n*.92,h:ch*.94})}at.push({x:W*.83,y:top+h*.44,w:W*.24,h:h*.80});at.b=Math.min(w/5*.98,ch*1.05);at.run={x:W*.83,y:bot-20};at.tray=[x0-6,bot-h+2,w+12,h-2]}
+     else{const boss=Math.min(178,h*.31),foot=44,ch=(h-boss-foot-14)/3,cw=Math.min(W*.30,150);for(let i=0;i<9;i++){const r=Math.floor(i/3),j=r%2?2-i%3:i%3;at.push({x:W/2+(j-1)*cw,y:bot-foot-ch*(r+.5),w:cw*.96,h:ch*.96})}at.push({x:W/2,y:top+boss*.52,w:W*.62,h:boss});at.b=Math.min(cw*1.06,ch*1.10);at.run={x:W/2,y:bot-12};at.tray=[W/2-cw*1.5-8,bot-foot-ch*3-4,cw*3+16,ch*3+10]}
+     return at
+   },
+   paint(c,o){
+     const {pen,W,H,look,at,page,wide}=o,R=D.dice(page*41+7);let ok=true,g=c.createLinearGradient(0,0,0,H*.8);g.addColorStop(0,look.sky[0]);g.addColorStop(1,look.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+     if(page>2)for(let i=0;i<60;i++){c.fillStyle='rgba(255,255,255,'+(.2+R()*.6)+')';c.beginPath();c.arc(R()*W,R()*H*.5,.7+R()*1.4,0,TAU);c.fill()}
+     const sx=W*(page%2?.24:.76),sy=H*.17;g=c.createRadialGradient(sx,sy,4,sx,sy,H*.36);g.addColorStop(0,page===4?'rgba(255,150,80,.70)':'rgba(255,250,210,.85)');g.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+     for(let i=0;i<5;i++)D.cloud(c,W*(.08+R()*.84),H*(.13+R()*.20),(12+R()*13)*(wide?.8:1),page===4?'#ffb89a':'#ffffff',page===4?'#7a4a8a':D.mix(look.sky[0],'#ffffff',.55));
+     const y0=H*(wide?.42:.38);for(let i=0;i<3;i++)D.ridge(c,W,(f=>x=>y0+i*H*.13+f(x))(D.wave(page*3+i,H*.030,W*.16)),H,D.mix(look.ground[0],look.sky[1],.45-.22*i),D.mix(look.ground[1],look.sky[1],.35-.17*i),D.mix(look.ground[0],'#ffffff',.5));
+     const n=wide?4:3;for(let i=0;i<n;i++)for(const s of[-1,1]){const p=look.props[(i*2+(s>0))%look.props.length],x=s<0?W*(.02+R()*.05):W*(.93+R()*.05);if(!pen.toy(c,p,0,x,H*(.46+i*.17),(wide?44:52)+i*8))ok=false}
+     // the tray: a mat of plaited straw in a wooden frame
+     const [x,y,w,h]=at.tray,q=22;c.fillStyle='rgba(50,30,60,.28)';pen.round(c,x-4,y+4,w+8,h+8,q+4);c.fill();g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#c98a4c');g.addColorStop(1,'#8f5a2e');c.fillStyle=g;pen.round(c,x-7,y-7,w+14,h+14,q+7);c.fill();c.lineWidth=2.5;c.strokeStyle='#f0bd80';pen.round(c,x-5,y-5,w+10,h+10,q+5);c.stroke();
+     c.save();pen.round(c,x,y,w,h,q);c.clip();c.fillStyle='#fbe3b0';c.fillRect(x,y,w,h);const z=17;for(let b=0;b*z<h;b++)for(let a=0;a*z<w;a++){const on=(a+b)%2,X=x+a*z,Y=y+b*z;c.fillStyle=on?'#fdebc4':'#f3d497';pen.round(c,X+1,Y+1,z-2,z-2,4);c.fill();c.strokeStyle=on?'rgba(214,166,96,.40)':'rgba(190,140,70,.38)';c.lineWidth=1;c.beginPath();for(const k of[.33,.66]){if(on){c.moveTo(X+2,Y+z*k);c.lineTo(X+z-2,Y+z*k)}else{c.moveTo(X+z*k,Y+2);c.lineTo(X+z*k,Y+z-2)}}c.stroke()}
+     g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(110,60,20,.22)');g.addColorStop(.10,'rgba(110,60,20,0)');g.addColorStop(1,'rgba(110,60,20,.10)');c.fillStyle=g;c.fillRect(x,y,w,h);c.restore();
+     // where the way leads, from bowl to bowl
+     for(let i=0;i<8;i++){const p=at[i],r=at[i+1],on=o.info(i+1).on;for(let j=1;j<4;j++){const k=j/4,px=p.x+(r.x-p.x)*k,py=p.y+at.b*.20+(r.y-p.y)*k;c.globalAlpha=on?1:.4;c.fillStyle='rgba(120,70,30,.35)';c.beginPath();c.arc(px,py+1.4,4.6,0,TAU);c.fill();c.fillStyle='#fffdf6';c.beginPath();c.arc(px,py,3.4,0,TAU);c.fill();c.globalAlpha=1}}
+     for(let i=0;i<9;i++)if(!nest.bowl(c,o,i))ok=false;
+     // the chief sits on the greatest egg
+     const e=at[9],s=e.h*(wide?.98:1.20);pen.shade(c,e.x,e.y+e.h*.40,s*.40,s*.09,.26);if(!nest.cup(pen,c,e.x,e.y+e.h*.40,s,()=>pen.toy(c,'eggq'+page,0,e.x,e.y+e.h*.40,s*.80,o.info(9).on?{}:{wash:'rgba(60,54,110,.42)'})))ok=false;
+     return ok
+   },
+   // A bowl of twigs with something in it: its near rim comes last.
+   cup(pen,c,x,y,s,put){const a=pen.toy(c,'bowlq',0,x,y,s);put();c.save();c.beginPath();c.rect(x-s,y-s*.155,s*2,s);c.clip();const b=pen.toy(c,'bowlq',0,x,y,s);c.restore();return a&&b},
+   who:(page,i)=>(i*3+page*2)%10,
+   bowl(c,o,i,live=0){
+     const {pen,at,page,t}=o,p=at[i],q=o.info(i),B=at.b,y=p.y+B*.30;let ok=true;
+     if(!live)pen.shade(c,p.x,y-1,B*.42,B*.10,.20);
+     nest.cup(pen,c,p.x,y,B,()=>{
+       if(q.done){const k=nest.who(page,i),hop=live?Math.abs(Math.sin(t*2.2+i*1.3))*B*.05:0,r=B*.27;if(!pen.toy(c,'shellq'+page,0,p.x,y-B*.02,B*.62))ok=false;if(!pen.toy(c,'ball'+k,0,p.x,y-B*.33-hop,r/.325,{rot:live?Math.sin(t*1.7+i)*.10:0}))ok=false;c.save();c.beginPath();c.rect(p.x-B,y-B*.30,B*2,B);c.clip();pen.toy(c,'shellq'+page,0,p.x,y-B*.02,B*.62);c.restore()}
+       else{const w=live&&q.now?Math.sin(t*9)*.10*Math.max(0,Math.sin(t*1.5)):0;if(!pen.toy(c,'eggq'+page,0,p.x,y-B*.03,B*.66,{rot:w,...(q.on?{}:{wash:'rgba(70,60,110,.40)'})}))ok=false}});
+     return nest.sign(c,o,i,live&&q.now?1.10+Math.sin(t*4)*.06:1)&&ok
+   },
+   sign(c,o,i,k=1){const {pen,at}=o,p=at[i],q=o.info(i),r=Math.max(12,Math.min(18,at.b*.135))*k,x=p.x,y=p.y+at.b*.32;if(!q.on)return pen.toy(c,'lock',0,x,y+r*.75,r*1.9);plate(pen,c,x,y,r,q.label,tint(q));if(q.done)stars(pen,c,x,y+r*1.18,q.stars,Math.min(7.5,r*.42));return badge(pen,c,p.x+at.b*.36,p.y-at.b*.22,q.twist,r*.72)},
+   live(c,o){
+     const {pen,at,t,page}=o,e=at[9],b=o.info(9),B=at.b;
+     for(let i=0;i<9;i++){const q=o.info(i);if(q.now){const p=at[i];pen.lit(c,()=>pen.light(c,p.x,p.y,B*.62,page===4?'255,190,90':'255,236,140',.55+.18*Math.sin(t*4)));nest.bowl(c,o,i,1)}}
+     chief(pen,c,o,e.x,e.y-e.h*(o.wide?.06:.13),e.h*.54);if(b.done)stars(pen,c,e.x,e.y+e.h*.43,b.stars,8);
+     if(!o.open)return;
+     const foot=n=>n>8?[e.x-e.h*.60,e.y+e.h*.42]:[at[n].x+B*.40,at[n].y+B*.36],w=Math.max(1,Math.min(10,o.walk)),i=Math.floor(w)-1,k=w%1,[ax,ay]=foot(i),[bx,by]=foot(Math.min(9,i+1)),go=o.walk<o.aim,s=Math.min(66,B*.54),X=ax+(bx-ax)*k,Y=ay+(by-ay)*k-(go?Math.abs(Math.sin(k*TAU))*14:0);
+     pen.shade(c,X,Y+2,s*.2,s*.06,.26);pen.hero(c,X,Y+3,s,go?{dx:bx-ax,dy:0,t:t*1.7}:glad(o)?{act:'cheer',t:o.cheer/1.3}:{act:'idle',t:t*.5%1})
+   }
+ };
+ return Object.freeze({snow,road,tower,fair,sky,stairs,jump,nest})
 })();

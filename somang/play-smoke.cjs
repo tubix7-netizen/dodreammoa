@@ -1,10 +1,10 @@
 // node somang/play-smoke.cjs            everything, its parts side by side
-// node somang/play-smoke.cjs tower      one part: frame gear snow road tower fair sky stairs jump hymn
+// node somang/play-smoke.cjs tower      one part: frame gear snow road tower fair sky stairs jump nest hymn
 // The playground without a screen: every stage of its games can be won,
 // its three tasks can be done, prizes, skills, stickers and saves hold, and
 // the puzzle's winning run and gift boxes count what they should.
 'use strict';
-const PARTS=['frame','gear','snow','road','tower','tower1','tower2','fair','sky','skywide','stairs','jump','hymn'],ONLY=process.argv[2];
+const PARTS=['frame','gear','snow','road','tower','tower1','tower2','fair','sky','skywide','stairs','jump','nest','hymn'],ONLY=process.argv[2];
 if(!ONLY){
   const {spawn}=require('node:child_process');let left=PARTS.length,bad=0;
   for(const p of PARTS){const c=spawn(process.execPath,[__filename,p],{stdio:'inherit'});c.on('exit',code=>{bad+=!!code;if(!--left){console.log(bad?'playground: '+bad+' parts failed':'playground: all parts passed');process.exit(bad?1:0)}})}
@@ -14,8 +14,8 @@ let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-luck.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
-const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlaySky:Sky,PlayStairs:Stairs,PlayJump:Jump,PlayHymn:Hymn,HavenTreasure:T,HavenGear:G,PlayTrail:W}=ctx;
+for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-luck.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','play-nest.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlaySky:Sky,PlayStairs:Stairs,PlayJump:Jump,PlayNest:Nest,PlayHymn:Hymn,HavenTreasure:T,HavenGear:G,PlayTrail:W}=ctx;
 const plain=o=>JSON.parse(JSON.stringify(o)),LAST=P.GAMES.snow.last,each=f=>{for(let l=1;l<=LAST;l++)f(l)};
 const bits=m=>assert(m.length===3&&m[0]===1&&m.every(v=>v===0||v===1),'three tasks');
 const parts={
@@ -27,14 +27,14 @@ frame(){
     for(let i=0;i<40;i++){const w=ctx.PlayTrail.box(old);for(const q of w.ask){assert(!q.k||P.opened(old,q.k));assert.notEqual(q.id,'song')}w.ask.length=0}delete ctx.Seven}
   // Lucky cards: one stage in five, once; every game that deals them asks the same rule.
   assert.equal(Array.from({length:50},(_,i)=>ctx.PlayLuck.holds(i+1)).filter(Boolean).length,10);
-  for(const f of ['snow','guard','tower','fair','sky','stairs','jump'])assert.match(fs.readFileSync(path.join(__dirname,'play-'+f+'.js'),'utf8'),/PlayLuck\.holds\(level\)/,f+' deals seldom');
+  for(const f of ['snow','guard','tower','fair','sky','stairs','jump','nest'])assert.match(fs.readFileSync(path.join(__dirname,'play-'+f+'.js'),'utf8'),/PlayLuck\.holds\(level\)/,f+' deals seldom');
   assert.equal(LAST,50);for(const k of P.KINDS){assert.equal(P.GAMES[k].last,k==='hymn'?175:50);assert.equal(P.GAMES[k].lands.length,5);assert.equal(P.SKILLS[k].length,k==='hymn'?0:4)}
   // Every strip lies inside its sheet, and every picture that is asked for is there.
   const sizes={},size=n=>sizes[n]??=(()=>{const b=fs.readFileSync(path.join(__dirname,'art',n+'.webp'));assert.equal(b.toString('latin1',8,12),'WEBP');const k=b.toString('latin1',12,16);if(k==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(k==='VP8L'){const v=b.readUInt32LE(21);return [1+(v&16383),1+(v>>>14&16383)]}return [b.readUInt16LE(26)&16383,b.readUInt16LE(28)&16383]})();
   for(const [n,[s,x,y,w,h,f,ax,ay,full,pitch]] of Object.entries(A.at)){const [W,H]=size(s);assert(f>=1&&x>=0&&y>=0&&x+(pitch||w+2)*(f-1)+w<=W&&y+h<=H,'strip '+n);assert(full>0&&Number.isFinite(ax+ay),n)}
   for(const k of P.KINDS){for(const id of [...P.BOOK[k],P.GAMES[k].pic,...P.GAMES[k].boss])assert(A.at[id],k+' needs '+id);for(const q of P.SKILLS[k])assert(A.at[q[1]],'skill picture '+q[1])}
   for(const q of Object.values(Guard.CARDS))assert(A.at[q[2]],'card '+q[2]);
-  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair,sky:Sky,stairs:Stairs,jump:Jump,hymn:Hymn};
+  const games={snow:Snow,road:Guard,tower:Tower,fair:Fair,sky:Sky,stairs:Stairs,jump:Jump,nest:Nest,hymn:Hymn};
   for(const k of P.KINDS)each(l=>{const g=games[k].goals(l);assert.equal(g.length,3);for(const q of g)assert(A.at[q.pic]&&q.t.length<=14,k+' '+l+' '+q.pic+' '+q.t);const list=games[k].sheets(l);assert(list.length&&list.every(n=>fs.existsSync(path.join(__dirname,'art',n+'.webp'))),k+' '+l+' '+list)});
   // Prizes: a first win pays best, the first of the day pays double, and a
   // broken or edited save is tidied instead of trusted.
@@ -284,6 +284,30 @@ jump(){
   // The tower without an end: the storm wins at last, later over surer thumbs.
   const run=(err,think,s)=>Jump.pilot(Jump.model(0,P.dice(s),[2,2,2,2],true,{run:true,best:50}),err,think,900,P.dice(s+9)),slow=[],fast=[];for(let s=0;s<9;s++){const x=run(.07,.6,s*31+5),y=run(.03,.28,s*31+5);assert(x.done&&y.done&&!y.done.won,'it ends');slow.push(x.high);fast.push(y.high)}
   const mid=l=>l.sort((x,y)=>x-y)[4];assert(mid(slow)>50&&mid(slow)<500&&mid(fast)>mid(slow)*1.15&&mid(fast)<2000,'endless '+slow+' / '+fast);console.log('endless',Math.round(mid(slow)),Math.round(mid(fast)))
+},
+nest(){
+  // Human thumbs, a little surer with every try, make every nest cosy.
+  const play=(l,s,skill=[0,0,0,0],o={},err=.10,think=.4)=>Nest.pilot(Nest.model(l,P.dice(l*83+s),skill,true,o),err,think,420,P.dice(l*7+s+3));
+  const marks=[0,0,0],met=new Set();let first=0,tries=0;
+  each(l=>{
+    const p=Nest.plan(l),g=Nest.goals(l);assert.equal(g.length,3);for(const q of g)assert(q.t.length<=14&&A.at[q.pic],l+' task '+q.t+' '+q.pic);assert.equal(!!p.boss,l%10===0);assert(p.drops>=20&&p.drops<=100);
+    let won=null;for(let s=1;s<=7&&!won;s++){tries++;const m=play(l,s,s>2?[3,3,3,3]:[1,1,1,1],{rise:G.stage('nest',l).rise},.10-l*.0008);m.met.forEach(k=>met.add(k));if(s===1&&m.done?.won)first++;
+      if(m.done?.won){won=m;m.marks().forEach((v,i)=>marks[i]+=v);assert(m.coins>=0&&m.coins<500,l+' coins '+m.coins);if(p.boss)assert.equal(m.lord.hp,0);assert(m.want.every(w=>w.left<=0))}
+      for(const b of m.L){assert(Number.isFinite(b.x+b.y)&&Math.abs(b.x)+b.r<4.1&&b.y>b.r-.35,l+' a ball got out '+b.x+' '+b.y)}}
+    assert(won,'nest '+l+' can be won');
+  });
+  console.log('first tries',first,'tries',tries,'tasks',marks.join(' '),[...met].join(' '));
+  assert(first>=38,'most nests are won at the first try: '+first);assert(marks[1]>10&&marks[2]>10,'tasks are within reach '+marks);for(const k of met)assert(P.BOOK.nest.includes(k),k+' has a sticker');assert(met.size>=15);
+  const a=play(7,3),b=play(7,3);assert.deepEqual(plain([a.t,a.coins,a.score]),plain([b.t,b.coins,b.score]));
+  // Two of a kind become one of the next; others stay apart; a pause moves nothing.
+  const m=Nest.model(1,P.dice(5),[0,0,0,0],false,{}),put=(t,x,y)=>{m.now={kind:'pet',t};m.wait=0;m.aim(x);m.drop();for(let i=0;i<110;i++)m.tick(1/60)};put(1,0);put(1,0);assert.equal(m.L.length,1);assert.equal(m.L[0].t,2);put(0,0);assert.equal(m.L.length,2);const t=m.t;m.tick(0);assert.equal(m.t,t);
+  const f=m.fall(3,Nest.R[0]);assert(Math.abs(f.y-Nest.R[0])<1e-6&&!f.on,'the dotted way ends on the floor');m.now={kind:'pet',t:3};m.next={kind:'pet',t:0};assert(m.swap()&&m.now.t===0&&m.next.t===3);
+  // A rain of balls that never match runs over in the end, and a wing saves the nest once.
+  const full=o=>{const m=Nest.model(0,P.dice(2),[0,0,0,0],false,{run:true,...o});for(let i=0;i<9000&&!m.done;i++){m.now={kind:'pet',t:[4,3,2][i%3]};m.wait=0;m.stars=m.bombs=0;m.aim((i%7-3)*1.0);if(i%26===0)m.drop();m.tick(1/60);m.offer=null}return m};const full0=full({}),saved=full({gear:{wing:{v:2,w:1}}});assert.equal(full0.done?.why,'full');assert(saved.t>full0.t+3,'a wing holds longer '+full0.t+' '+saved.t);
+  for(const k of Object.keys(G.TWIST.nest)){let ok=0;for(let s=1;s<6&&!ok;s++)ok=play(12,s,[3,3,3,3],{twist:k,rise:.5}).done?.won;assert(ok,k)}
+  // Points without an end: whoever lets go just anywhere gets far less than whoever looks.
+  const run=(err,s)=>Nest.pilot(Nest.model(0,P.dice(s),[2,2,2,2],true,{run:true}),err,.4,1500,P.dice(s+9)),mid=l=>l.sort((x,y)=>x-y)[6],blind=[],keen=[];for(let s=0;s<13;s++){const x=run(4,s*31+7),y=run(.08,s*31+7);assert(x.done&&y.done&&!y.done.won,'it ends '+x.t+' '+y.t);blind.push(x.score);keen.push(y.score)}
+  console.log('endless',blind.join(' '),'/',keen.join(' '));assert(mid(blind)>150&&mid(keen)>mid(blind)*1.4&&mid(keen)<9000)
 },
 hymn(){
   // 둥둥 찬송 북: 35 discs in five flavours, each with notes made out of its own melody.

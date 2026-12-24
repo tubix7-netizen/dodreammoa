@@ -13,7 +13,7 @@
 //   on:{snow:[id],..}, heat:{snow:[n x6],..}, far:{snow:n,..}, given}.
 globalThis.HavenGear=(()=>{
  'use strict';
- const GAMES=['snow','road','tower','fair','sky','stairs','jump'],TOP=15,FREE=5,SWAP=25,BASE=.6,LAST=50;
+ const GAMES=['snow','road','tower','fair','sky','stairs','jump','nest'],TOP=15,FREE=5,SWAP=25,BASE=.6,LAST=50;
  const pc=v=>Math.round(v*100)+'%',n=v=>String(Math.floor(v+1e-6)),q=(...a)=>({id:a[0],name:a[1],pic:a[2],rare:a[3],base:a[4],step:a[5],line:a[6],wake:a[7]});
  const RARE=[{name:'보통',w:27,at:10,up:3,dust:12},{name:'희귀',w:15,at:14,up:4,dust:18},{name:'빛나는',w:11,at:19,up:5,dust:26},{name:'전설',w:4,at:26,up:6,dust:45}];
  const GEAR={
@@ -37,7 +37,10 @@ globalThis.HavenGear=(()=>{
      q('fire','불꽃 발찌','g-icon-fire',2,.12,.07,v=>'불꽃 시간이 '+pc(v)+' 빨리',['불꽃이 1초 길게','불꽃이 2초 길게']),q('bird','아기 불새','g-bird',3,.10,.12,v=>'불새가 심술이를 쫓아요 +'+pc(v),['구르는 돌도 깨 줘요','돌도 심술이도 척척'])],
    jump:[q('leg','통통 장화','boots',0,.05,.022,v=>'힘이 '+pc(v)+' 빨리 모여요',['가운데에 서면 불꽃이 더','가운데에 서면 훨씬 더']),q('sole','끈끈 신발','shield',0,.03,.012,v=>'발판 끝을 '+Math.round(v*100)+'cm 더 잡아요',['얼음에서 덜 미끄러워요','얼음에서도 딱 서요']),
      q('eye','매의 눈','mirror',1,.08,.03,v=>'뛸 길이 '+pc(v)+' 더 보여요',['처음 열 번은 끝까지','처음 스무 번은 끝까지']),q('rope','구조 밧줄','rope',1,1,.2,v=>'밧줄 '+n(v)+'개로 시작',['쉴 때마다 밧줄 하나','쉴 때마다 밧줄 둘']),
-     q('fire','불꽃 깃털','g-icon-fire',2,.12,.07,v=>'불꽃이 '+pc(v)+' 빨리',['불꽃 점프가 한 칸 더','불꽃 점프가 두 칸 더']),q('bird','아기 불새','g-bird',3,.10,.05,v=>'떨어질 때 '+pc(v)+' 천천히',['날개 하나로 시작','날개 둘로 시작'])]
+     q('fire','불꽃 깃털','g-icon-fire',2,.12,.07,v=>'불꽃이 '+pc(v)+' 빨리',['불꽃 점프가 한 칸 더','불꽃 점프가 두 칸 더']),q('bird','아기 불새','g-bird',3,.10,.05,v=>'떨어질 때 '+pc(v)+' 천천히',['날개 하나로 시작','날개 둘로 시작'])],
+   nest:[q('straw','포근한 지푸라기','nestq',0,.10,.035,v=>'선이 '+Math.round(v*100)+'cm 높아요',['넘쳐도 1초 버텨요','넘쳐도 2초 버텨요']),q('bell','딸랑 종','towbell',0,.08,.05,v=>'흔들기가 '+pc(v)+' 세져요',['흔들기 +1','흔들기 +2']),
+     q('nose','별님 나팔','g-pal2',1,.06,.03,v=>'별님이 '+pc(v)+' 자주 와요',['별님 하나로 시작','별님 둘로 시작']),q('glove','뿅 망치','dream-smash',1,.08,.045,v=>'대장이 '+pc(v)+' 더 아파해요',['돌과 얼음이 한 번에 깨져요','조금 떨어진 돌도 깨져요']),
+     q('crown','다정한 왕관','crown',2,.10,.06,v=>'잇따라 합칠 시간 +'+pc(v),['잇따라 합치면 동전 더','잇따라 합치면 동전 듬뿍']),q('wing','수호 날개','g-bird',3,2,.7,v=>'공 '+n(v)+'개 더',['넘칠 때 한 번 지켜 줘요','넘칠 때 두 번 지켜 줘요'])]
  };
  // What a floor or a stage may bring along: [name, picture, what it does].
  const TWIST={
@@ -47,7 +50,8 @@ globalThis.HavenGear=(()=>{
    fair:{crowd:['바글바글','rabbit-idle','손님이 몰려와요'],gold:['황금 손님','goldcoin','급하지만 팁이 커요'],imp:['장난꾸러기 소동','imp','자꾸만 와요'],pair:['둘씩 둘씩','k-bur0','한 번에 두 가지']},
    sky:{crowd:['바글바글 하늘','drake','심술이가 더 많이'],rush:['쌩쌩 바람','g-run','모두 빨라요'],gold:['보물 주머니','g-box-luck','주머니를 훔친 꼬마가 셋']},
    stairs:{fog:['몽글몽글 안개','cloud','앞이 잘 안 보여요'],rush:['숨 가쁜 길','clock','숨이 빨리 차요'],thorny:['가시밭 계단','spikes','가시와 심술이가 더 많이'],gold:['황금 계단','goldcoin','동전이 반짝반짝 더 많이']},
-   jump:{windy:['쌩쌩 바람 탑','g-icon-wind','여기저기 바람이 불어요'],thorny:['가시밭 탑','spikes','가시 발판이 더 많이'],gold:['황금 탑','goldcoin','동전이 반짝반짝 더 많이']}
+   jump:{windy:['쌩쌩 바람 탑','g-icon-wind','여기저기 바람이 불어요'],thorny:['가시밭 탑','spikes','가시 발판이 더 많이'],gold:['황금 탑','goldcoin','동전이 반짝반짝 더 많이']},
+   nest:{narrow:['좁은 둥지','nestq','둥지가 조금 좁아요'],bouncy:['통통 둥지','ballpair','공이 통통 튀어요'],gold:['황금 둥지','goldcoin','동전이 반짝반짝 더 많이']}
  };
  const whole=(v,max=1e6)=>Number.isSafeInteger(v)&&v>0?Math.min(max,v):0,each=f=>Object.fromEntries(GAMES.map(k=>[k,f(k)]));
  const six=(list,max)=>Array.from({length:6},(_,i)=>whole(Array.isArray(list)?list[i]:0,max));
@@ -121,7 +125,7 @@ globalThis.HavenGear=(()=>{
  // A stage that has nothing new to show comes back with a twist.
  const plan=(S,k,level)=>{const st=stage(k,level),b=S.play;return !st.twist&&!st.far&&level>5&&level%10&&GAMES.includes(k)&&b.marks?.[k]?.[level-1]===7?{...st,twist:pickOf(k,(b.way?.n||0)+level),again:true}:st};
  // How much stronger the grumps of a floor are; every game feels it differently.
- const STEEP={snow:1.95,road:.85,tower:1,fair:1.3,sky:.9,stairs:.8,jump:.8},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
+ const STEEP={snow:1.95,road:.85,tower:1,fair:1.3,sky:.9,stairs:.8,jump:.8,nest:.8},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
 
  // ------------------------------------------------------------- small pictures
  const id=(()=>{let n=0;return ()=>'pg'+(n=(n+1)%9999)})();

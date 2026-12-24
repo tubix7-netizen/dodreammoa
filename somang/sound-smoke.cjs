@@ -135,7 +135,7 @@ const airs=()=>starts.filter(s=>s.name==='amb/air');
   // Every sound the village asks for exists, plays, and has its file.
   vm.runInThisContext(fs.readFileSync(path.join(__dirname,'wild.js'),'utf8'));
   const asked=new Set(Object.values(HavenWild.KINDS).map(k=>k.sound));
-  for(const f of ['haven.js','haven-work.js','haven-hero.js','wild.js','playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','treasure.js']){
+  for(const f of ['haven.js','haven-work.js','haven-hero.js','wild.js','playground.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','play-nest.js','treasure.js']){
     const code=fs.readFileSync(path.join(__dirname,f),'utf8');
     // Take each call's first argument; a compared value is not a sound.
     for(const call of code.matchAll(/\bsound(?:\?\.)?\(((?:[^(),]|\([^()]*\))*)[,)]/g))

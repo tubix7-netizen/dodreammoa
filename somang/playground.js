@@ -12,7 +12,7 @@
 //   spot: the land of the hymn drum played last, top:[best score of each song], gear: see play-gear.js}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair','hymn','sky','stairs','jump'],TURN=['tower','stairs','hymn','jump','fair','sky','nest','fish'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
+ const KINDS=['snow','road','tower','fair','hymn','sky','stairs','jump','nest'],TURN=['tower','stairs','hymn','jump','fair','sky','nest','fish'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
  const GAMES={
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
@@ -21,6 +21,7 @@ globalThis.HavenPlay=(()=>{
    sky:{name:'하늘을 나는 드림이',pic:'dream-cheer',lands:['꽃구름 하늘','반짝 바다 하늘','노을 협곡','별밤 신전','용의 하늘'],boss:['owl','jelly','golem','thunder','dragon'],last:LAST},
    stairs:{name:'무한의 계단',pic:'boots',lands:['꽃길 계단','바닷가 계단','모래탑 계단','별빛 계단','마왕의 계단'],boss:['slime','crab','sheriff','queen','g-king'],last:LAST,run:'무한 모드'},
    jump:{name:'폴짝 점프왕',pic:'dream-cheer',lands:['숲속 나무탑','바닷가 등대탑','모래 신전탑','별빛 궁전탑','마왕의 탑'],boss:['owl','crab','golem','thunder','g-king'],last:LAST,run:'무한 모드'},
+   nest:{name:'데굴데굴 둥지',pic:'nestq',lands:['꽃들판 둥지','바닷가 둥지','노을 사막 둥지','별구름 둥지','마왕의 둥지'],boss:['owl','crab','golem','thunder','g-king'],last:LAST,run:'무한 모드',per:1000},
    hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:SONGS,free:true}
  };
  // Songs beyond the fiftieth know their flavour from the song list.
@@ -37,6 +38,7 @@ globalThis.HavenPlay=(()=>{
    sky:[['활활 숨결','g-icon-ball','불꽃 힘 +7%'],['하트 주머니','heart','두 번마다 하트 +1'],['날쌘 날개','boots','더 빠르게, 선물도 자주'],['폭풍 구슬','star','폭풍이 +10% 빨리']],
    stairs:[['깊은 숨','g-icon-wind','숨 +6%'],['하트 주머니','heart','두 번마다 하트 +1'],['반짝 눈','star','선물이 더 자주'],['불꽃 발','g-icon-fire','불꽃 시간이 +10% 빨리']],
    jump:[['매의 눈','mirror','뛸 길이 더 길게 보여요'],['통통 다리','boots','힘이 +5% 빨리'],['끈끈 발바닥','shield','발판 끝을 더 잡아요'],['반짝 눈','star','선물이 더 자주']],
+   nest:[['높은 둥지','nestq','선이 조금 올라가요'],['힘센 날개','g-icon-wind','두 번마다 흔들기 +1'],['행운의 깃털','g-box-luck','선물 공이 더 자주'],['척척 짝짓기','ballpair','잇따라 합치기가 쉬워요']],
    hymn:[]
  };
  // Everyone and everything there is to meet, a page for each game.
@@ -48,6 +50,7 @@ globalThis.HavenPlay=(()=>{
    sky:['drake','bat','cloud','jelly','ghost','g-foe2','g-bomb','imp','fish','g-shield','g-box-luck','owl','golem','thunder','dragon'],
    stairs:['slime','puff','g-foe2','crab','fish','cactus','imp','bat','ghost','drake','g-foe4','rock','g-box-luck','sheriff','queen','g-king'],
    jump:['slime','g-foe2','crab','fish','cactus','imp','bat','ghost','drake','g-foe4','g-box-luck','flagq','towbell','skygate','owl','golem','thunder','g-king'],
+   nest:['ball0','ball1','ball2','ball3','ball4','ball5','ball6','ball7','ball8','ball9','ball10','ballst','ballfrost','ballgift','ballbomb','ballstar','ballcurse','owl','crab','golem','thunder','g-king'],
    hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','haebom-cheer','horse-cheer','haenaem-cheer','g-king','bigman','golem','dragon','thunder']
  };
  const STEP=12; // stars for each chest
@@ -113,6 +116,7 @@ globalThis.HavenPlay=(()=>{
    if(k==='sky'){pay('wood',14,5,Math.min(16,level));pay('stone',10,4,Math.min(12,level>>1))}
    if(k==='stairs'){pay('stone',14,5,Math.min(16,level));pay('flower',10,4,Math.min(12,level>>1))}
    if(k==='jump'){pay('wood',14,5,Math.min(16,level));pay('wheat',10,4,Math.min(12,level>>1))}
+   if(k==='nest'){pay('wheat',14,5,Math.min(16,level));pay('wood',10,4,Math.min(12,level>>1))}
    if(k==='hymn'){pay('fruit',14,5,Math.min(16,deep));pay('wheat',10,4,Math.min(12,deep>>1))}
    return {coins,res,daily,fresh,ticket:fresh&&k!=='fair'&&(!song||deep>30)&&level%(floor?10:5)===0}
  }
@@ -132,9 +136,9 @@ globalThis.HavenPlay=(()=>{
  }
  // The best score of a song: what it was before, or null when it stands.
  function score(S,level,n){const b=box(S),was=b.top[level-1];n=whole(n,1e8);if(n<=was)return null;b.top[level-1]=n;return was}
- // An endless climb: the best height stays, and every hundred reached for the
+ // An endless game: the best result stays, and every hundred (or `per`) reached for the
  // first time is worth a capsule and two candies.
- function endless(S,k,n,extra=0){const b=box(S),was=b.run[k],first=Math.max(0,Math.floor(n/100)-Math.floor(was/100)),coins=Math.min(20,Math.round(extra*.12));b.run[k]=Math.max(was,whole(n,1e6));b.candy+=first*2;if(HavenGear.GAMES.includes(k))HavenGear.box(S).ball+=first;return {was,best:b.run[k],top:n>was,ball:first,candy:first*2,coins}}
+ function endless(S,k,n,extra=0){const b=box(S),was=b.run[k],per=GAMES[k].per||100,first=Math.max(0,Math.floor(n/per)-Math.floor(was/per)),coins=Math.min(20,Math.round(extra*.12));b.run[k]=Math.max(was,whole(n,1e6));b.candy+=first*2;if(HavenGear.GAMES.includes(k))HavenGear.box(S).ball+=first;return {was,best:b.run[k],top:n>was,ball:first,candy:first*2,coins}}
  const scores=S=>box(S).top.reduce((a,n)=>a+n,0);
  function stickers(S,k,met){const b=box(S),out=[...new Set(met)].filter(id=>BOOK[k].includes(id)&&!b.book.includes(id));b.book.push(...out);return out}
  const skill=(S,k)=>box(S).skill[k].slice();
@@ -331,7 +335,7 @@ globalThis.HavenPlay=(()=>{
  // ---------------------------------------------------------------- toys
  // Strips of photographed toys (play-art.js). (x,y) is where it stands, size
  // the side of its uncut photo, so friends of one size stay of one size.
- const ART=globalThis.HavenArt||{sheets:{},at:{}},VER='?v=toy3';
+ const ART=globalThis.HavenArt||{sheets:{},at:{}},VER='?v=toy4';
  const sheetOf=n=>picture('art/'+n+'.webp'+(/^(pl|gate)-/.test(n)?VER:''));
  const strips=new Map();
  // A copy of a strip washed with a colour: a white flash, blue frost.
@@ -410,7 +414,7 @@ globalThis.HavenPlay=(()=>{
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),glass=$('playGlass'),words=$('playWords'),c=view.getContext('2d',{alpha:false});
    let L=null,noLight=!globalThis.PlayLight,drags=0;
-   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs,jump:()=>PlayJump};
+   const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs,jump:()=>PlayJump,nest:()=>PlayNest};
    let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>opened(S,k));
    // About a million dots are plenty for a hand-held screen, and far lighter.
@@ -602,9 +606,9 @@ globalThis.HavenPlay=(()=>{
        if(!game||!open())return;
        const won=end.won;let body='';
        if(end.run){
-         const win=endless(S,kind,end.n,end.coins),gear=HavenGear.gain(S,kind,{won:false,level:Math.max(1,Math.min(LAST,Math.round(end.n/8))),part:1,gold:golden}),way=PlayTrail.walk(S,kind,{won:end.n>=100}),asks=PlayTrail.after(S,kind,{won:false,turn:way.turn});
+         const win=endless(S,kind,end.n,end.coins),gear=HavenGear.gain(S,kind,{won:false,level:Math.max(1,Math.min(LAST,Math.round(end.n*12.5/(GAMES[kind].per||100)))),part:1,gold:golden}),way=PlayTrail.walk(S,kind,{won:end.n>=(GAMES[kind].per||100)}),asks=PlayTrail.after(S,kind,{won:false,turn:way.turn});
          gear.ball=(gear.ball||0)+win.ball;S.market.coins+=win.coins;stickers(S,kind,end.met||[]);save();sound(win.top?'win':'finish');if(win.top)celebrate(innerWidth/2,innerHeight*.32,150);
-         body='<div class="plSad">'+chip(win.top?'crown':'boots',6)+'</div><h2>'+(win.top&&win.was?'새 기록!':'잘 올랐어요!')+'</h2><div class="plScore'+(win.top?' new':'')+'"><b>'+end.n.toLocaleString('ko')+(end.unit||'칸')+'</b><small>'+(win.top?win.was?'지난 기록보다 +'+(end.n-win.was):'첫 기록!':'최고 '+win.best.toLocaleString('ko')+(end.unit||'칸'))+'</small></div>'+
+         body='<div class="plSad">'+chip(win.top?'crown':end.pic||'boots',6)+'</div><h2>'+(win.top&&win.was?'새 기록!':end.title||'잘 올랐어요!')+'</h2><div class="plScore'+(win.top?' new':'')+'"><b>'+end.n.toLocaleString('ko')+(end.unit||'칸')+'</b><small>'+(win.top?win.was?'지난 기록보다 +'+(end.n-win.was):'첫 기록!':'최고 '+win.best.toLocaleString('ko')+(end.unit||'칸'))+'</small></div>'+
            '<div class="plPrize">'+loot(gear)+(win.coins?'<span>'+img('coin')+'<b>+'+win.coins+'</b></span>':'')+(win.candy?'<span>'+chip('candy',1.6)+'<b>+'+win.candy+'</b></span>':'')+'</div>'+road(way,asks)+
            '<div class="plNav"><button class="big green" data-play="run">다시 하기</button><button class="mini" data-play="hub">지도</button></div>'
        }else if(won){
