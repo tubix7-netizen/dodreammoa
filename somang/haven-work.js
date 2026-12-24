@@ -55,12 +55,12 @@
  function prepareStage(s,id){
    const layers=(s.ice?.length||0)+2*(s.thick?.length||0)+3*(s.deep?.length||0);
    const goals=[
-     ['clouds','구름',s.clouds?.length],['whale','하트',s.whale],['ice','얼음',layers],['mail','편지',s.mail?.length],
+     ['clouds','구름',s.clouds?.length],['whale','고래',s.whale],['ice','얼음',layers],['mail','편지',s.mail?.length],
      ['crates','상자',s.crates?.length],['vines','덩굴',s.vines?.length],['lamps','등불',s.lamps?.length],['clocks','시계',s.clocks?.length],
      ['need',({stone:'돌',wheat:'밀',fruit:'과일',flower:'꽃',wood:'나무',water:'물'})[s.res],s.need],
-     ['powers','특수 조각',s.powers],['rockets','폭죽',s.rockets?.length],['boom','특수 발동',s.boom]
+     ['powers','특수 조각 만들기',s.powers],['rockets','폭죽',s.rockets?.length],['boom','특수 조각 터뜨리기',s.boom]
    ].filter(g=>g[2]);
-   return {...s,id,goals,goal:goals.map(([k,label,n])=>k==='clouds'?'구름 모두 걷기':label+' '+n+(k==='mail'?'통':k==='ice'?'겹':k==='boom'?'회':'개')).join(' · ')};
+   return {...s,id,goals,goal:goals.map(([k,label,n])=>k==='clouds'?'구름 모두 걷기':label+' '+n+(k==='mail'?'통':k==='ice'?'겹':k==='boom'||k==='whale'?'번':'개')).join(' · ')};
  }
  // Let the first two letters teach one action each. Keep the original
  // terrain seed, reply, retry allowance and campaign ID for each lesson.
@@ -393,7 +393,7 @@
 
  function taskIcon(k){
    if(k==='clouds')return '<i class="skyPuff"></i>';
-   if(k==='whale')return '<i class="skyHeart">♥</i>';
+   if(k==='whale')return '<i class="goalWhale"></i>';
    if(k==='rockets')return '<i class="sparkBadge"></i>';
    if(k==='boom')return '<i class="sparkStar">✦</i>';
    if(k==='mail')return '<i class="letterStamp"></i>';
@@ -457,10 +457,22 @@
    const p=task.path;
    if(p?.active)return '<span class="questCount knotGoal '+p.kind+(taskWon(task)?' met':'')+'"><i class="knotIcon '+p.kind+'"></i><span>'+knotAction()+'</span><b>'+p.cleared+'/'+p.total+'</b></span>';
    return task.stage.goals.map(([k,label,n])=>
-     '<span class="questCount'+(!task.left[k]?' met':'')+'">'+taskIcon(k)+
-     '<span>'+(k==='powers'?'제작':k==='boom'?'발동':label)+'</span><b>'+
-     (k==='clouds'?(task.left[k]?task.left[k]+'칸':'맑음'):k==='vines'?(task.left[k]?task.left[k]+'칸':'끝'):(n-task.left[k])+'/'+n)+'</b></span>').join('');
+     '<button type="button" data-goal="'+k+'" aria-label="'+label+' · 모으는 법" class="questCount'+(!task.left[k]?' met':FRESH.includes(k)&&globalThis.FirstSteps?.has('goal-'+k)===false?' new':'')+'">'+taskIcon(k)+
+     '<span>'+(k==='powers'?'만들기':k==='boom'?'터뜨리기':label)+'</span><b>'+
+     (k==='clouds'?(task.left[k]?task.left[k]+'칸':'맑음'):k==='vines'?(task.left[k]?task.left[k]+'칸':'끝'):(n-task.left[k])+'/'+n)+'</b></button>').join('');
  }
+ // A tap on a goal shows how it is gathered and where it is on the board.
+ const FRESH=['whale','boom','powers','clouds','mail','lamps','vines','clocks','crates'];
+ function explain(k){
+   const at=document.querySelector('#trailGoals [data-goal="'+k+'"]');if(!at||!globalThis.GoalHelp)return;
+   const t=task,res=R.find(r=>r.id===t.stage.res),need=k==='need',c=need?R.indexOf(res):k==='lamps'?[...t.trial.lamps.values()][0]??0:0,other=COLORS_OF.find(j=>j!==c);
+   const [name,text]=need?[res.name,res.name+' 조각 셋을 맞추면 모여요.\n하나에 두 개씩 쌓여요!']:k==='ice'&&t.stage.deep?.length?[GoalHelp.HOW.ice[0],Trials.RULES.deep[1]]:k==='vines'&&t.stage.grow?[GoalHelp.HOW.vines[0],'덩굴이 감긴 칸을 터뜨려요.\n못 풀면 점선 칸으로 자라요!']:GoalHelp.HOW[k];
+   const cells=board.flatMap((v,i)=>(need?v.c===c:k==='whale'?t.sky.whale===i:k==='clouds'?t.sky.clouds.has(i):k==='ice'?t.ice[i]:k==='rockets'?t.rockets.has(i):k==='mail'?t.letters.has(v.id):
+     k==='crates'?v.box:k==='vines'?t.trial.vines.has(i):k==='lamps'?t.trial.lamps.has(i):k==='clocks'?t.trial.clocks.has(v.id):k==='boom'?v.p:false)?[i]:[]);
+   GoalHelp.show({host:$('work'),at:$('board'),title:name+(t.left[k]?' <small>'+t.left[k]+(k==='clouds'||k==='vines'?'칸':k==='mail'?'통':k==='boom'||k==='whale'?'번':'개')+' 남았어요</small>':''),text,pic:GoalHelp.demo(k,gem(c),gem(other)),cells:busy?null:cells,board:$('board')});
+   globalThis.FirstSteps?.learn('goal-'+k);at.classList.remove('new')
+ }
+ const COLORS_OF=[1,3,2,0];
  function mountTask(){
    const stage=task.stage;
    $('work').classList.add('trailWork');
@@ -498,9 +510,16 @@
    const el=document.createElement('div');el.className='storyCall';
    el.innerHTML=opts.img(info.letter.face)+'<p><b>'+info.letter.name+'</b>'+scene.request+'</p>'+freshNote();whole(el);
    $('board').parentNode.append(el);
-   const gone=()=>{removeEventListener('pointerdown',gone,true);removeEventListener('keydown',gone,true);el.classList.add('gone');setTimeout(()=>el.remove(),300)};
-   setTimeout(()=>{addEventListener('pointerdown',gone,true);addEventListener('keydown',gone,true)},350);
-   setTimeout(gone,task.stage.fresh?9000:5200)
+   const gone=()=>{removeEventListener('pointerdown',gone,true);removeEventListener('keydown',gone,true);el.classList.add('gone');setTimeout(()=>el.remove(),300);clearTimeout(bye);meet()};
+   const token=run;
+   // Something never met before shows itself once the friend has spoken.
+   const meet=()=>setTimeout(()=>{
+     if(token!==run||!task||busy||pointer||moves!==startMoves||!globalThis.FirstSteps||FirstSteps.on||globalThis.GoalHelp?.open)return;
+     if(task.stage.fresh)FirstSteps.learn('goal-'+task.stage.fresh);
+     const k=FRESH.find(k=>task.left[k]&&!FirstSteps.has('goal-'+k));if(k)explain(k)
+   },420);
+   setTimeout(()=>{if(!el.isConnected)return;addEventListener('pointerdown',gone,true);addEventListener('keydown',gone,true)},350);
+   const bye=setTimeout(gone,task.stage.fresh?9000:5200)
  }
  function mountKit(){
    if(!lesson.tools.length)return;
@@ -570,7 +589,7 @@
    else if(moves===startMoves)tip((task.stage.post?.help?'응원 +'+task.stage.post.help+'! ':'')+task.stage.tip);
    else if(task.path&&allGoals(task))tip(knotAction()+' 준비 중…');
    else if(task.scene&&task.stage.goals.some(([k])=>!task.left[k]))tip(friendHint());
-   else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
+   else if(task.left.whale)tip('고래가 있는 칸을 터뜨려요! 특수 조각과 함께라면 한 번에 2!');
    else if(task.left.clouds)tip('남은 구름 '+task.left.clouds+'칸을 걷어 내요. 구름을 놓치면 점선 칸에 하나 더 생겨요.');
    else if(task.left.rockets)tip('빨간 폭죽이 있는 칸을 터뜨리세요. 옆 폭죽도 따라 터져요!');
    else if(task.left.vines||task.left.lamps||task.left.clocks||task.left.crates)tip(Trials.RULES[task.left.clocks?'clocks':task.left.crates&&!task.left.vines?'crates':task.left.vines?task.trial.grow?'grow':'vines':'lamps'][1]);
@@ -772,7 +791,7 @@
  function friendHint(){
    const left=task.left;
    if(task.path?.active)return pathRule(task.path)+' 드림이에게 힌트를 부탁해 봐요!';
-   if(left.whale)return '고래가 있는 칸을 톡 건드려 봐. 특수 조각이면 하트가 두 개야!';
+   if(left.whale)return '고래가 있는 칸을 터뜨려 줘. 특수 조각과 함께라면 한 번에 둘이야!';
    if(left.clouds)return '구름 위에서 조각을 맞춰 줘. 놓치면 점선 칸으로 번져!';
    if(left.rockets)return '빨간 폭죽 하나만 터뜨려도 이웃 폭죽까지 불이 옮겨붙어!';
    if(left.clocks)return '시계가 울리기 전에 톡 터뜨려 줘. 울리면 손길이 하나 줄어!';
@@ -1023,7 +1042,7 @@
  }
 
  // ---------------------------------------------------------------- resolve
- function burst(step,depth,origin){
+ function burst(step,depth,origin,from=[]){
    const ropes=task?.trial&&new Set(task.trial.vines),lamps=task?.trial&&new Set(task.trial.lamps.keys());
    if(gift>=0&&(step.removed.includes(gift)||step.made.includes(gift)))openGift();
    roundFired+=step.fired.length;
@@ -1044,7 +1063,7 @@
        }
        if(hearts>task.left.whale){
          const r=$('skyWhale').getBoundingClientRect();
-         plus(r.left+r.width/2,r.top,'♥ +'+(hearts-task.left.whale),'#fe4482','dbl');
+         plus(r.left+r.width/2,r.top,'고래 +'+(hearts-task.left.whale),'#fe4482','dbl');
          if(!task.left.whale){
            const awake=document.createElement('i');
            awake.className='skyAwake';
@@ -1075,15 +1094,16 @@
      const id=R[t.c].id,n=id===opts.site.res?2:1;
      gains[id]=(gains[id]||0)+n;moveTotal+=n;
      const cell={i,x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[t.c]};
+     if(from.length)cell.wait=arrives(i,from);
      cells.push(cell);
      const g=groups.get(t.c)||{cells:[],n:0};g.cells.push(cell);g.n+=n;groups.set(t.c,g);
      const el=$('w'+t.id);
-     if(el)anim(el.firstChild,[{transform:'scale(1)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'scale(0)',opacity:0}],150);
+     if(el)anim(el.firstChild,[{transform:'scale(1)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'scale(0)',opacity:0}],150,'ease-out',cell.wait||0)?.finished?.then(()=>{el.style.visibility='hidden'},()=>{});
    }
    combo++;best=Math.max(best,combo);
    const power=!!(step.made.length||step.fired.length);
    if(step.rockets.length>2){
-     if(!calm.matches)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,3),finale:true});
+     if(!calm.matches)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,2),finale:true});
    }
    opts.sound(power?'power':'pop',Math.min(9,combo));
    if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo,rect,reduced:false})}catch{}
@@ -1095,9 +1115,10 @@
    fly(groups,s);
    if(step.fired.some(f=>f.p==='rainbow'))flash('#fff6d6',.22);
    if(depth>=4)heat(true);
-   if(step.duet)announce(step.duet.title||'합주!',2);
+   if(depth===1)titled=!!step.duet;
+   if(step.duet)announce(step.duet.title||'합주!',2,560);
    // One word at a time, and none for a plain first match.
-   else if(!calm.matches&&cells.length&&(depth>1||step.rockets.length>1)){
+   else if(!calm.matches&&cells.length&&!(titled&&depth<3)&&(depth>1||step.rockets.length>1)){
      // Above the canvas. Offset from the impact so even a big combo leaves
      // the matched cells and the material counters visible.
      const el=$('comboText'),d=Math.min(9,depth);
@@ -1116,35 +1137,34 @@
        {opacity:0,transform:'translate(-50%,-108%) scale(.94) rotate(-5deg)'}],440+20*d);
    }
  }
- // Before a power goes off: its own cells stay bright, the rest of the board
- // steps back, and a clean band shows which way it will go.
- let aimed=null;
- async function showWay(step,token,ms,tool=null){
-   // A tool shows its own reach the same way a power does.
-   const {i:spot,kind}=tool||{},reach=kind==='cross'?[{i:spot,p:'row'},{i:spot,p:'col'}]:kind==='bomb'?[{i:spot,p:'bomb'}]:
-     kind==='magnet'?[{i:spot,p:'rainbow',c:step.before[spot].c}]:kind?[{i:spot,p:'spot'}]:[];
-   const fired=[...reach,...step.fired],gone=new Set([...step.removed,...step.made,...(step.boxes||[])]);
-   const at=(i,w=1,h=1)=>'left:'+(i%N)*100/N+'%;top:'+(i/N|0)*100/N+'%;width:'+w*100/N+'%;height:'+h*100/N+'%';
-   const el=document.createElement('div');el.id='reach';el.setAttribute('aria-hidden','true');let html='';
-   if(fired.length<=6)for(const {i,p,targets,c} of fired){
-     const x=i%N,y=i/N|0,from=';transform-origin:'+(x+.5)*100/N+'% '+(y+.5)*100/N+'%';
-     if(p==='row')html+='<i class="way row" style="'+at(y*N,N)+from+'"></i>';
-     else if(p==='col')html+='<i class="way col" style="'+at(x,1,N)+from+'"></i>';
-     else if(p==='bomb'){const l=Math.max(0,x-1),t=Math.max(0,y-1);html+='<i class="way box" style="'+at(t*N+l,Math.min(N-1,x+1)-l+1,Math.min(N-1,y+1)-t+1)+'"></i>'}
-     else if(p==='prism')for(let j=0;j<N*N;j++){if(j!==i&&Math.abs(j%N-x)===Math.abs((j/N|0)-y))html+='<i class="way dot" style="'+at(j)+'"></i>'}
-     else if(p==='rainbow')step.before.forEach((t,j)=>{if(t.c===c&&t.p!=='rainbow')html+='<i class="way dot" style="'+at(j)+'"></i>'});
-     else if(p==='butterfly')for(const j of targets||[]){
-       const dx=j%N-x,dy=(j/N|0)-y;
-       html+='<i class="way fly" style="left:'+(x+.5)*100/N+'%;top:'+(y+.5)*100/N+'%;width:'+Math.hypot(dx,dy)*100/N+'%;transform:rotate('+Math.atan2(dy,dx)+'rad)"></i><i class="way dot aim" style="'+at(j)+'"></i>';
+ // A power never makes the board wait. Light runs out from it under the
+ // pieces and each one bursts as the light arrives, near ones first.
+ let aimed=null,titled=false;
+ function sources(step,tool){
+   const {i:spot,kind}=tool||{},own=kind==='cross'?[{i:spot,p:'row'},{i:spot,p:'col'}]:kind==='bomb'?[{i:spot,p:'bomb'}]:kind==='magnet'?[{i:spot,p:'rainbow'}]:[];
+   return [...own,...step.fired]
+ }
+ const farOff=(i,j)=>Math.max(Math.abs(i%N-j%N),Math.abs((i/N|0)-(j/N|0)));
+ // When cell i goes, in milliseconds after the first.
+ const arrives=(i,from)=>from.length?Math.min(130,Math.min(...from.map(f=>farOff(i,f.i)))*24):0;
+ function sweep(from){
+   if(!from.length||calm.matches)return;
+   let el=$('sweep');if(!el){el=document.createElement('div');el.id='sweep';el.setAttribute('aria-hidden','true');$('board').insertBefore(el,$('pieces'))}
+   const u=100/N,seen=new Set();
+   for(const {i,p} of from.slice(0,6)){
+     const x=(i%N+.5)*u,y=((i/N|0)+.5)*u,line=(turn,len)=>{
+       const key=turn+':'+(turn===0?i/N|0:turn===90?i%N:i);if(seen.has(key))return;seen.add(key);
+       const e=document.createElement('i');e.className='line';e.style.cssText='left:'+(x-len/2)+'%;width:'+len+'%;top:'+(y-u/2)+'%';el.append(e);
+       once(e,[{transform:'rotate('+turn+'deg) scaleX(.06)',opacity:.9},{transform:'rotate('+turn+'deg) scaleX(1)',opacity:1,offset:.42},{transform:'rotate('+turn+'deg) scale(1,.12)',opacity:0}],400,'cubic-bezier(.2,.7,.4,1)')
+     };
+     if(p==='row'||p==='cross')line(0,200);
+     if(p==='col'||p==='cross')line(90,200);
+     if(p==='prism'){line(45,280);line(135,280)}
+     if(p==='bomb'||p==='rainbow'){
+       const d=p==='bomb'?u*3.9:u*5,e=document.createElement('i');e.className='orb';e.style.cssText='left:'+(x-d/2)+'%;top:'+(y-d/2)+'%;width:'+d+'%;height:'+d+'%';el.append(e);
+       once(e,[{transform:'scale(.2)',opacity:1},{transform:'scale(1)',opacity:.95,offset:.45},{transform:'scale(1.12)',opacity:0}],400,'cubic-bezier(.2,.7,.4,1)')
      }
    }
-   for(const {i} of fired)html+='<i class="way source" style="'+at(i)+'"></i>';
-   el.innerHTML=html;$('board').append(el);
-   const dim=step.before.flatMap((t,i)=>gone.has(i)?[]:[$('w'+t.id)]).filter(Boolean);
-   for(const e of dim)e.classList.add('spared');
-   await wait(ms);
-   for(const e of dim)e.classList.remove('spared');
-   el.classList.add('done');setTimeout(()=>el.remove(),180);
  }
  async function cascade(res,token,origin=-1,swap=false,closing=false){
    if(token!==run)return 0;
@@ -1161,12 +1181,11 @@
        if(token!==run)return depth;
      }
      const source=closing?(step.fired[0]?.i??-1):(depth===0?origin:-1);
-     const tool=depth?null:aimed;aimed=null;
-     if((step.fired.length||tool)&&!calm.matches&&!closing&&!fever){
-       await showWay(step,token,depth<2?270:150,tool);
-       if(token!==run)return depth;
-     }
-     burst(step,++depth,source);
+     const from=sources(step,depth?null:aimed);aimed=null;
+     sweep(from);
+     burst(step,++depth,source,from);
+     // The last ones to go still get to burst before the rest falls.
+     const late=calm.matches?0:Math.max(0,...step.removed.map(i=>arrives(i,from)));
      crack(step);
      if(closing)tip(FINALE_TIP);
      if(link?.wave===depth-1){
@@ -1174,7 +1193,7 @@
        else StarThread.draw(pair);
        if(!calm.matches)try{Juice.link({rect:$('board').getBoundingClientRect(),...link})}catch{}
      }
-     await wait(step.fired.some(f=>f.p==='butterfly')?280:step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
+     await wait(step.fired.some(f=>f.p==='butterfly')?280:late?Math.max(135,late+95):step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
      if(token!==run)return depth;
      const dt=fever?135:Math.max(145,178-6*depth);layout(step.after,step.before,dt);
      if(step.made.length){
@@ -1294,10 +1313,8 @@
    const duet=res.steps[0]?.duet;
    if(duet){
      opts.sound('duet',duet.rainbow?2:1);
-     // Only the rainbow shows the pieces it is about to change; the way of the
-     // others is drawn by showWay, with nothing lying over it.
      if(duet.rainbow&&!calm.matches)try{Juice.duet({rect:$('board').getBoundingClientRect(),a:duet.a,b:duet.b,marks:duet.marks,rainbow:true})}catch{}
-     await wait(duet.rainbow?340:60);
+     if(duet.rainbow)await wait(220);
    }
    moveTotal=0;
    const depth=await cascade(res,token,b,true);
@@ -1542,6 +1559,8 @@
    if(pointer?.id===e.pointerId){pointer=null;markTool(-1)}
  });
  document.addEventListener('click',e=>{
+   const q=e.target.closest('#trailGoals [data-goal]');
+   if(q&&task){opts?.sound('tap');if(globalThis.GoalHelp?.open)GoalHelp.close();explain(q.dataset.goal);return}
    const b=e.target.closest('[data-work]');if(!b)return;
    const a=b.dataset.work;
    if(a==='hint'){opts?.sound('tap');hint(true)}

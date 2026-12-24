@@ -2,8 +2,8 @@
 #steps{position:absolute;inset:0;z-index:70;overflow:hidden;font-size:clamp(14px,3.9vw,18px)}
 #steps[hidden]{display:none}
 #steps.live{pointer-events:none}
-.stepRing{position:absolute;box-shadow:0 0 0 .22em #fff,0 0 0 .5em #ffb52e,0 0 0 200vmax #2a163a9e;pointer-events:none;transition:left .22s,top .22s,width .22s,height .22s;animation:stepRing 1.2s ease-in-out infinite}
-@keyframes stepRing{50%{box-shadow:0 0 0 .22em #fff,0 0 0 .8em #ffcf5a,0 0 0 200vmax #2a163a9e}}
+.stepRing{position:absolute;box-shadow:0 0 0 .16em #fffdf0,0 0 1.2em .5em #ffe9a0b0,0 0 0 200vmax #2a163a78;pointer-events:none;transition:left .22s,top .22s,width .22s,height .22s;animation:stepRing 1.2s ease-in-out infinite}
+@keyframes stepRing{50%{box-shadow:0 0 0 .16em #fffdf0,0 0 1.8em .9em #ffe9a0d0,0 0 0 200vmax #2a163a78}}
 .stepSay{position:absolute;display:flex;align-items:center;gap:.6em;width:max-content;max-width:min(94%,25em);padding:.75em .9em .7em .6em;border-radius:1.5em;background:#fffaf0;border:.2em solid #f2c879;box-shadow:0 .35em 0 #c98a3c,0 .8em 1.6em #1a0a2a66;color:#5a3414;pointer-events:auto;animation:stepSay .26s cubic-bezier(.3,1.5,.5,1)}
 @keyframes stepSay{from{transform:translateY(.8em) scale(.9);opacity:0}}
 .stepSay .stepFace{width:3.9em;height:3.9em;object-fit:contain;flex:none}

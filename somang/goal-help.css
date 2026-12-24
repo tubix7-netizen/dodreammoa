@@ -1,0 +1,43 @@
+/* 미션 도우미 (goal-help.js) */
+#goalHelp{position:absolute;z-index:45;display:flex;align-items:center;gap:.9em;box-sizing:border-box;width:max-content;max-width:min(96%,26em);padding:.75em 1.05em .75em .75em;border-radius:1.5em;
+  background:#fffaf0;color:#5a3414;font-size:clamp(14px,3.8vw,17px);box-shadow:0 0 0 .14em #f0cd8a,0 .5em 1.5em #1a0a2a59;animation:ghIn .22s cubic-bezier(.3,1.4,.5,1)}
+#goalHelp.gone{opacity:0;transform:translateY(.4em);transition:.16s;pointer-events:none}
+@keyframes ghIn{from{opacity:0;transform:translateY(.6em) scale(.95)}}
+#goalHelp b{font-size:1.12em;color:#7a3f0c}#goalHelp p{margin:.2em 0 0;font-weight:700;line-height:1.5}#goalHelp p span{display:block;word-break:keep-all}
+#goalHelp>img{width:3.6em;height:3.6em;object-fit:contain;flex:none}
+#goalHelp button{margin-top:.55em;border:0;border-radius:2em;padding:.55em 1.2em;background:linear-gradient(#7ed957,#3fae3a);color:#fff;font:inherit;font-weight:900;text-shadow:0 .08em .1em #1c5a1c;cursor:pointer}
+.ghDemo{position:relative;flex:none;display:grid;grid-template-columns:repeat(3,2.35em);grid-auto-rows:2.35em;gap:.12em;padding:.3em;border-radius:.9em;background:#4a8f52}
+.ghDemo.wide{grid-template-columns:repeat(4,2em);grid-auto-rows:2em}
+.ghDemo>i{position:relative;display:grid;place-items:center;border-radius:.5em;background:#ffffff24;font-style:normal}
+.ghDemo>i.iced{background:linear-gradient(138deg,#dcffff,#66f0ff 30%,#4ab0ff 80%);animation:ghGone 2.8s infinite}
+.ghDemo>i.whaled{background:linear-gradient(150deg,#ffad9e,#d03c92)}
+.ghDemo .gem{font-size:.45em}.ghDemo .trialIcon{width:2em;height:2em}
+.ghDemo em{position:absolute;right:-.15em;bottom:-.1em;z-index:2;width:1.5em;height:1.5em;display:grid;place-items:center;font-style:normal;animation:ghPiece 2.8s infinite}
+.ghDemo em u{display:block;width:100%!important;height:100%!important;text-decoration:none;position:static!important}
+.ghClock{border-radius:50%;background:#fff;box-shadow:inset 0 0 0 .18em #d9542f;color:#b33114;text-align:center;font-size:.85em;font-weight:900;line-height:1.75}
+.goalWhale{display:block;flex:none;width:1.75em;height:1.35em;background:center/contain no-repeat var(--whaleArt)}
+.ghDemo .pop .gem{animation:ghPiece 2.8s infinite}.ghDemo .down.pop .gem{animation-name:ghDown}.ghDemo .up .gem{animation:ghUp 2.8s infinite}
+.ghDemo.crates>i>.trialIcon{animation:ghPiece 2.8s infinite}
+@keyframes ghDown{0%,18%{transform:none}32%,46%{transform:translateY(105%)}54%{transform:translateY(105%) scale(1.2);opacity:1}62%,94%{transform:translateY(105%) scale(0);opacity:0}95%{transform:none;opacity:0}100%{opacity:1}}
+@keyframes ghUp{0%,18%{transform:none}32%,92%{transform:translateY(-105%);opacity:1}94%{transform:translateY(-105%);opacity:0}95%{transform:none;opacity:0}100%{opacity:1}}
+@keyframes ghPiece{0%,46%{transform:none;opacity:1}54%{transform:scale(1.2);opacity:1}62%,94%{transform:scale(0);opacity:0}95%{transform:none;opacity:0}100%{opacity:1}}
+@keyframes ghGone{0%,54%{filter:none}62%,94%{background:#ffffff24}}
+.ghDemo .ghNew{position:absolute;left:2.42em;bottom:.3em;width:2em;height:2em;opacity:0;animation:ghNew 2.8s infinite}
+@keyframes ghNew{0%,56%{opacity:0;transform:scale(.3)}68%{opacity:1;transform:scale(1.25)}76%,92%{opacity:1;transform:none}96%,100%{opacity:0}}
+.ghDemo .ghRay{position:absolute;left:.3em;right:.3em;bottom:.95em;height:1em;border-radius:1em;background:linear-gradient(#ffd95a00,#ffe98a,#fff,#ffe98a,#ffd95a00);opacity:0;animation:ghRay 2.8s infinite}
+@keyframes ghRay{0%,50%{opacity:0;transform:scaleX(.1)}58%{opacity:1;transform:none}72%,100%{opacity:0;transform:scaleY(.3)}}
+#goalGlow{position:absolute;inset:0;z-index:4;pointer-events:none}
+#goalGlow i{position:absolute;width:14.2857%;height:14.2857%;border-radius:26%;box-shadow:inset 0 0 0 .16em #fffbe0,inset 0 0 .8em .15em #ffe67a;animation:goalGlow 1.3s ease-in-out infinite}
+@keyframes goalGlow{0%,100%{opacity:.25}50%{opacity:1}}
+/* the counters above the board can be tapped */
+button.questCount{border:0;font-family:inherit;cursor:pointer;position:relative;padding:0 .3em;color:#fff7df}
+button.questCount.new:before{content:'?';position:absolute;right:-.15em;top:-.4em;width:1.3em;height:1.3em;border-radius:50%;background:#ffcf4d;color:#7a3f0c;font-size:.85em;line-height:1.3;box-shadow:0 0 0 .12em #fff;animation:goalNew 1.6s ease-in-out infinite}
+@keyframes goalNew{50%{transform:scale(1.18)}}
+.res[data-res],.cost [data-res]{cursor:pointer}
+/* Light that runs along the reach of a power, under the pieces. */
+#sweep{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+#sweep i{position:absolute;will-change:transform,opacity;border-radius:99em}
+#sweep .line{height:14.2857%;background:linear-gradient(#ffdf6b00,#ffe27ad9 30%,#fffdf0 50%,#ffe27ad9 70%,#ffdf6b00)}
+#sweep .orb{background:radial-gradient(closest-side,#fffdf0,#ffe27acc 55%,#ffdf6b00)}
+@media(prefers-reduced-motion:reduce){#goalHelp,#goalHelp *,#goalGlow i,button.questCount:before{animation:none!important}}
+#goalHelp small{margin-left:.35em;font-size:.72em;color:#a06a2c;font-weight:800;white-space:nowrap}

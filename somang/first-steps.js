@@ -114,10 +114,10 @@ globalThis.FirstSteps=(()=>{
      way:()=>pair.map(middle),until:()=>$('movesLeft').textContent!==moves}
  }
  function puzzle(){
-   const calm=!document.querySelector('.storyCall')&&!document.querySelector('.workDone')&&!document.querySelector('#work .announce');
+   const calm=!document.querySelector('.storyCall')&&!document.querySelector('.workDone')&&!document.querySelector('#work .announce')&&!globalThis.GoalHelp?.open;
    if(!calm||!shown($('board')))return;
    if(!has('swap')&&shown($('trailGoals'))&&$('work').classList.contains('firstSwap'))return start([
-     {at:rect('#trailGoals'),say:'이번 판의 목표예요.\n다 채우면 성공!'},
+     {at:rect('#trailGoals'),say:'이번 판의 목표예요.\n누르면 모으는 법을 알려 줘요!'},
      {at:rect('#work .moves'),say:'남은 손길이에요.\n다 쓰기 전에 목표를 채워요!'},
      trySwap('반짝이는 두 조각의 자리를\n손가락으로 밀어서 바꿔요!')],'swap');
    if(!has('match')&&!$('work').classList.contains('firstSwap')&&!$('work').querySelector('.knotTime')&&shown($('trailGoals')))
@@ -166,5 +166,5 @@ globalThis.FirstSteps=(()=>{
    el.querySelector('button').onclick=()=>{o.sound('tap');el.remove();learn('g-'+kind);go?.()};
    $('play').append(el);el.querySelector('button').focus({preventScroll:true});return true
  }
- return Object.freeze({create,again,game,GAMES,VILLAGE,get on(){return !!run},stop})
+ return Object.freeze({create,again,game,has:k=>!o||has(k),learn:k=>{if(o)learn(k)},GAMES,VILLAGE,get on(){return !!run},stop})
 })();

@@ -406,7 +406,7 @@
     if(t<.56){
       const q=1-t/.56, wave=s*(1.17-q*q);
       stamp(RING,c,x,y,wave,wave,0,.85*q);
-      stamp(LIGHT,accent,x,y,d*.8,d*.8,0,.8*q);
+      stamp(LIGHT,accent,x,y,d*.8,d*.8,0,.45*q);
       stamp(GLINT,WHITE,x,y,d*.64,d*.64,-r,.9*q);
     }
     stamp(CROWN,c,x,y+fall,d,d,r,alpha*(1-t*t));
@@ -457,7 +457,7 @@
     const u=(t-.07)/.88, up=1-(1-u)**3, hero=b.tier>=3;
     const scale=Math.min(1,u*5)+.18*Math.sin(Math.min(1,u*2.2)*Math.PI);
     const alpha=Math.min(1,u*8,(1-u)*3.1);
-    const s=b.cell*(.84+Math.min(7,b.tier)*.068)*scale;
+    const s=b.cell*(.6+Math.min(7,b.tier)*.05)*scale;
     const turn=b.spin*(.27*Math.sin(u*5.9)-.15);
     const x=b.x+up*b.dx,y=b.y+up*b.dy+s*.31*u*u;
     if(b.tier>=2){
@@ -697,7 +697,7 @@
 
   function blossom(x,y,c,s,t,level,count,soft) {
     const wide=soft?1:1.08+.052*level;
-    add(LIGHT,c,t,210,x,y,s*1.86*wide,0,0,0,0,0,soft ? .36 : .95);
+    add(LIGHT,c,t,210,x,y,s*1.6*wide,0,0,0,0,0,soft ? .3 : .5);
     add(RING,c,t,266+level*11,x,y,s*1.85*wide,0,0,0,0,0,soft ? .62 : .95);
     if(!soft)add(GLINT,WHITE,t,200,x,y,s*1.34,0,0,0,.2,.65);
     const angle=random()*TAU;
@@ -866,7 +866,7 @@
       const start=now+j*44,life=220+j*16,c=colors[j];
       add(COMET,c,start,life,ox,oy,s*.55,x-ox,y-oy,s*(.55+j*.14),-.3,3.8);
       add(SWIRL,c,start,life,x,y,s*1.55,0,0,0,.25,2.74);
-      bloom(x,y,c,s*(finale?4.2:3.3),start+life,j*.25);
+      bloom(x,y,c,s*(finale?2.6:3.3),start+life,j*.25);
     });
   }
 
@@ -1029,12 +1029,12 @@
       ? ignition(cells,origin,rockets):null;
     // The pieces themselves tell the story; a few bits each are enough, and
     // fewer still when a power has drawn its own line across the board.
-    const count=Math.min(fired.length?3:6,Math.max(0,Math.floor((112-(path?.links.length||0))/n)-3));
+    const count=Math.min(3,Math.max(0,Math.floor((112-(path?.links.length||0))/n)-3));
     let x=0,y=0;
     for(let i=0;i<n;i++) {
       const cell=cells[i],cx=cell.x-box.left,cy=cell.y-box.top;
       x+=cx; y+=cy;
-      const delay=path?.delays.get(cell.i)??Math.min(i*16,68);
+      const delay=cell.wait??path?.delays.get(cell.i)??Math.min(i*16,68);
       blossom(cx,cy,cell.c,s,t+delay,level,count,n>9);
     }
     x/=n; y/=n;
@@ -1066,7 +1066,7 @@
       nova={x,y,c:color,accent,size,tier,spin,start,end:start+445+12*tier,
         face,garland,cell:s,dx,dy};
       if(path){
-        for(const target of path.groups.slice(1,3)){
+        for(const target of path.groups.slice(1,2)){
           bloom(target.x-box.left,target.y-box.top,target.c,s*(1.9+.08*tier),
             t+path.delays.get(target.i),.29*tier);
         }
@@ -1078,7 +1078,7 @@
           const ink=tier===1?cell.c:fans%2?accent:color;
           const delay=path?.delays.get(cell.i)??21+fans*26;
           bloom(cell.x-box.left,cell.y-box.top,ink,s*(1.6+.08*tier),t+delay,.36*combo);
-          if(++fans===2)break;
+          if(++fans===1)break;
         }
       }
       // Stars split into two arcs, then a second pair joins from chain two.

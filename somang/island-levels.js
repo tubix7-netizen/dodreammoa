@@ -226,7 +226,7 @@
    if(fresh)stage.fresh=fresh;
    const shown=stage.fresh||extra.find(k=>stage[k]);
    stage.tip=shown?Trials.RULES[stage.grow&&shown==='vines'?'grow':shown][1]:intro?'가운데 줄무늬와 폭죽을 맞바꾸면 하트가 펑!':
-     stage.whale?'고래 칸을 노려요. 특수 조각과 함께 터지면 하트가 두 배예요!':
+     stage.whale?'고래가 있는 칸을 터뜨려요. 특수 조각과 함께라면 한 번에 2!':
      stage.powers?'같은 재료 네 개를 2×2로 모아 나비를 만들어 보세요!':
      stage.clouds?'구름을 못 걷으면 점선 칸으로 번져요. 구석은 나비에게 맡겨요!':
      stage.thick?'진한 얼음은 여러 겹이에요. 불꽃북으로 먼저 금을 내 봐요!':

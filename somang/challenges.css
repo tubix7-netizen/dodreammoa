@@ -161,16 +161,6 @@
 .freshNote .trialIcon{width:2.9em;height:2.900em}.freshNote b{color:#3c7a1f}
 @media(prefers-reduced-motion:reduce){.piece.late:before{animation:none}}
 
-/* Where a power will go, a moment before it goes. */
-#reach{position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity .16s}
-#reach.done{opacity:0}
-#reach .way{position:absolute;box-sizing:border-box;border-radius:1em;border:.2em solid #fff;background:#ffd84a59;box-shadow:0 0 0 .1em #a2480f;animation:way .17s ease-out both}
-#reach .row{animation-name:wayRow}#reach .col{animation-name:wayCol}
-#reach .dot{border-radius:30%}
-#reach .fly{height:0;border:0;border-top:.26em dashed #fff;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 0 .06em #a2480f) drop-shadow(0 0 .06em #a2480f);transform-origin:0 50%;animation:none}
-#reach .source{border-color:#ffef9a;border-width:.26em;border-radius:30%;background:none}
-@keyframes way{from{transform:scale(.4);opacity:0}}@keyframes wayRow{from{transform:scaleX(.1);opacity:0}}@keyframes wayCol{from{transform:scaleY(.1);opacity:0}}
-#pieces .piece{transition:opacity .09s}#pieces .piece.spared{opacity:.34}
 /* 상자 · a crate stands still until something bursts beside it. */
 .crate .gem,.trialIcon.crates,.trialIcon.sturdy{background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect x='4' y='5' width='52' height='52' rx='8' fill='%23532b10'/%3E%3Crect x='5' y='3' width='50' height='50' rx='7' fill='%23c98543'/%3E%3Cg fill='%23dc9c57'%3E%3Crect x='11' y='9' width='38' height='11' rx='2'/%3E%3Crect x='11' y='22.500' width='38' height='11' rx='2'/%3E%3Crect x='11' y='36' width='38' height='11' rx='2'/%3E%3C/g%3E%3Cpath d='M13 45L47 11' stroke='%238a4f1f' stroke-width='11'/%3E%3Cpath d='M13 45L47 11' stroke='%23f0b873' stroke-width='7'/%3E%3Crect x='7.500' y='5.500' width='45' height='45' rx='5' fill='none' stroke='%23a7642b' stroke-width='6'/%3E%3Crect x='7' y='5' width='46' height='46' rx='6' fill='none' stroke='%23f7cf94' stroke-width='1.600'/%3E%3Cg fill='%23fff0c8' stroke='%23704018' stroke-width='1.200'%3E%3Ccircle cx='9' cy='7' r='2.200'/%3E%3Ccircle cx='51' cy='7' r='2.200'/%3E%3Ccircle cx='9' cy='49' r='2.200'/%3E%3Ccircle cx='51' cy='49' r='2.200'/%3E%3C/g%3E%3C/svg%3E")}
 #pieces .crate .gem{width:100%;height:100%;inset:0;margin:0;filter:none;animation:none}

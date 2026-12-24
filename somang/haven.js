@@ -447,7 +447,7 @@
    if(!S)return;
    const L=life(),lv=S.level;
    // HUD
-   $('resBar').innerHTML=RES.map(r=>'<span class="res" data-res="'+r.id+'">'+img(r.gem)+'<b>'+(S.res[r.id]||0)+'</b></span>').join('');
+   $('resBar').innerHTML=RES.map(r=>'<span class="res" role="button" tabindex="0" data-act="resHelp" data-res="'+r.id+'" aria-label="'+r.name+' '+(S.res[r.id]||0)+'">'+img(r.gem)+'<b>'+(S.res[r.id]||0)+'</b></span>').join('');
    $('levelNo').textContent=lv;$('levelName').textContent=LEVELS[lv-1].name;
    const lo=LEVELS[lv-1].life,hi=LEVELS[lv]?.life;
    $('levelFill').style.width=(S.heaven?100:hi===Infinity||hi==null?100:Math.max(4,Math.min(100,(L-lo)/(hi-lo)*100)))+'%';
@@ -523,10 +523,18 @@
    $('harvestAll').innerHTML=any?'모두 거두기 <b>+'+any+'</b>':'';
    renderGoal();
  }
- function costChips(cost){
+ // What a material is for and where it comes from, right by the chip.
+ function resHelp(b){
+   const r=RES.find(r=>r.id===b.dataset.res),place=SITES.find(s=>s.res===r.id),own=S.places.reduce((n,p)=>n+(p&&(rateOf(p)[r.id]||0)),0);
+   $('toast').classList.remove('show');
+   GoalHelp.show({host:$('village'),at:b,title:r.name+' <small>'+(S.res[r.id]||0)+'개 있어요</small>',pic:img(r.gem),
+     text:'퍼즐에서 '+r.name+' 조각을 맞추면 모여요.'+(can('work')?'\n‘'+place.name+'’에서는 두 배!':'')+(own?'\n마을에서도 저절로 자라고 있어요.':''),
+     button:can('work')?'<button>모으러 가기</button>':'',onbutton:()=>goWork(r.id)})
+ }
+ function costChips(cost,ask=false){
    return '<div class="cost">'+Object.entries(cost).map(([k,v])=>{
      const have=S.res[k]||0;
-     return '<span class="'+(have>=v?'ok':'short')+'">'+img(resGem(k))+'<b>'+(have>=v?v:have+'/'+v)+'</b></span>';
+     return '<span class="'+(have>=v?'ok':'short')+'"'+(ask?' role="button" data-act="resHelp" data-res="'+k+'"':'')+'>'+img(resGem(k))+'<b>'+(have>=v?v:have+'/'+v)+'</b></span>';
    }).join('')+'</div>';
  }
  // A mission belongs to one address. Visiting an older village must not
@@ -631,7 +639,7 @@
    }
    const picture=g.kind==='site'?'tool0':g.kind==='build'?BUILD[g.id].art[0]:g.kind==='folk'?FOLK[g.i].home:'guide0';
    el.innerHTML='<div class="thisJob">'+img(picture)+'<div class="goalHead"><b>'+g.title+'</b>'+
-     (g.cost&&!canPay(g.cost)?costChips(g.cost):'')+'</div>'+btn+'</div>';
+     (g.cost&&!canPay(g.cost)?costChips(g.cost,true):'')+'</div>'+btn+'</div>';
  }
  function pop(i){
    const el=document.querySelector('.lot[data-i="'+i+'"]');
@@ -978,6 +986,7 @@
      case 'close':dismissSheet();break;
      case 'closeLevel':closeSheet();advance();render();break;
      case 'talkNext':nextLine();break;
+     case 'resHelp':resHelp(b);break;
      case 'work':b.dataset.res?goWork(b.dataset.res):workSheet(lacking(nextGoal().cost||{}));break;
      case 'satchel':openSatchel();break;
      case 'journal':journal(Number.isInteger(i)?i:TownPlan.page);break;
