@@ -622,6 +622,7 @@ globalThis.PlayGuard=(()=>{
    // Smoke that rolls up and thins out.
    const smoke=(x,y,z,n,col,o_={})=>{for(let i=0;i<n;i++)air.emit({kind:K.SMOKE,x:x+(Math.random()-.5)*z,y:y+(Math.random()-.5)*z*.5,vx:(Math.random()-.5)*z*1.6,vy:-z*(.4+Math.random()*.9),drag:1.6,life:.7+Math.random()*.7,s0:z*.34,s1:z*(.8+Math.random()*.5),rot:Math.random()*6,spin:(Math.random()-.5)*1.4,color:col,a:.42,fade:1.3,...o_})};
    function glare(n,x,y,h,sec,q){
+     h*=.72;
      const col=q.col||'#ffb45a';
      if(n==='ring')air.emit({kind:K.RING,x,y,s0:h*.10,s1:h*.55,long:q.flat||1,life:sec*1.25,color:col,a:.9,fade:0});
      else if(n==='flare'){air.emit({kind:K.GLINT,x,y,s0:h*1.05,s1:h*.35,life:sec*1.3,rot:q.turn||0,color:col,a:.9,fade:2});air.emit({kind:K.GLOW,x,y,s0:h*.8,s1:h*.5,life:sec*1.5,color:col,a:.55,fade:1,lamp:h*1.5})}
@@ -914,8 +915,8 @@ globalThis.PlayGuard=(()=>{
    // The same shots out of light, each arm in its own way.
    function beam_(c,s,p,u,y,hot,a){
      const g=G(),q=at(s.x+(s.vx||0)*.15,s.z+(s.vz||1)*.05),way=Math.atan2(q.x-p.x,Math.max(.01,p.y-q.y))*(s.vz<0?-1:1)*.9;
-     if(!s.arm){const col=s.hot?'#1fe0c0':'#3a8cff',z=u*.21*hot;g.put(K.STREAK,p.x,y+z*.5,u*.052*hot,z,way,0,col,a);g.lamp(p.x,p.y-u*.05,u*.30,col,.42,.5);return}
-     if(deep())war.lampAt(s.x,.35,s.z,1.6+m.lv*.1,HUE[s.arm][1],2.2);const Z=1+m.lv*.09,[hi,lo]=HUE[s.arm],id=s.id_??=Math.random()*9,trail=(n,col,z,o_={})=>{if(Math.random()<n)air.emit({kind:K.MOTE,x:p.x+(Math.random()-.5)*z,y:y+(Math.random()-.3)*z,vx:(Math.random()-.5)*u*.5,vy:u*(.1+Math.random()*.5),g:-u*.2,life:.35+Math.random()*.35,s0:u*.034,s1:u*.006,color:col,fade:2,...o_})};
+     if(!s.arm){const col=s.hot?'#1fe0c0':'#3a8cff',z=u*.15*hot;g.put(K.STREAK,p.x,y+z*.5,u*.036*hot,z,way,0,col,a);g.lamp(p.x,p.y-u*.05,u*.30,col,.42,.5);return}
+     if(deep())war.lampAt(s.x,.35,s.z,1.6+m.lv*.1,HUE[s.arm][1],2.2);const Z=(1+m.lv*.09)*.60,[hi,lo]=HUE[s.arm],id=s.id_??=Math.random()*9,trail=(n,col,z,o_={})=>{if(Math.random()<n)air.emit({kind:K.MOTE,x:p.x+(Math.random()-.5)*z,y:y+(Math.random()-.3)*z,vx:(Math.random()-.5)*u*.5,vy:u*(.1+Math.random()*.5),g:-u*.2,life:.35+Math.random()*.35,s0:u*.034,s1:u*.006,color:col,fade:2,...o_})};
      if(s.arm==='fire'||s.arm==='fan'||s.arm==='ball'){
        const big_=s.arm==='ball',w=u*(big_?.36:s.arm==='fan'?.15:.19)*Z*hot,h=w*(big_?1.75:2.3);
        g.put(K.FIREBALL,p.x-Math.sin(way)*h*.5,y+Math.cos(way)*h*.5,w,h,way,0,big_?'#ff6a14':s.arm==='fan'?'#ff4a1e':'#ff7a1a',1,id);g.put(K.GLOW,p.x,y,w*2.4,w*2.4,0,0,lo,.26);g.lamp(p.x,y,w*5.2,lo,.85);g.lamp(p.x,p.y,w*4.4,hi,.8,.42);
@@ -932,7 +933,7 @@ globalThis.PlayGuard=(()=>{
        const z=u*1.5*Z;dark(c,p.x,p.y,z*.22,z*.08,.4);g.put(K.VORTEX,p.x,p.y-z*.46,z*.44,z*.52,0,0,'#46e0b4',.95,id);g.lamp(p.x,p.y-z*.3,z*.8,'#2fe0b0',.6);g.put(K.RING,p.x,p.y,z*.34,z*.13,0,.35,'#8fffdc',.5,id);
        if(Math.random()<.8){const e=t*9+Math.random()*2;air.emit({kind:K.MOTE,x:p.x+Math.cos(e)*z*.3,y:p.y-z*Math.random()*.8,vx:-Math.sin(e)*u*1.6,vy:-u*.8,life:.5,s0:u*.03,s1:u*.01,color:'#c8fff0'})}if(Math.random()<.3)smoke(p.x,p.y,z*.22,1,'#d8cdb8',{a:.35})
      }else if(s.arm==='drum'){
-       const k=Math.max(0,1-s.z/(SEE+1)),e=at(s.x,s.z),wd=e.u*.95;g.put(K.FRONT,e.x,e.y-e.u*.02,wd,e.u*.62,0,0,'#ff8a1e',.55+.45*k,id);g.lamp(e.x,e.y,wd*1.3,'#ffa83a',.95,.5)
+       const k=Math.max(0,1-s.z/(SEE+1)),e=at(s.x,s.z),wd=e.u*.72;g.put(K.FRONT,e.x,e.y-e.u*.02,wd,e.u*.42,0,0,'#ff8a1e',.55+.45*k,id);g.lamp(e.x,e.y,wd*1.3,'#ffa83a',.95,.5)
      }
    }
    function shot(c,s){
@@ -977,7 +978,7 @@ globalThis.PlayGuard=(()=>{
    function ray(c){
      if(m.arm!=='beam'||!m.beam||sad||joy)return;
      if(G()){
-       const g=G(),a=at(m.x,LEAD+.1),b=at(m.x,m.beam),y0=a.y-a.u*.42,y1=b.y-b.u*.2,w=a.u*(.20+m.lv*.03)*(1+.07*Math.sin(t*40)),h=(y0-y1)/2,my=(y0+y1)/2,mx=(a.x+b.x)/2,tilt=Math.atan2(b.x-a.x,y0-y1);
+       const g=G(),a=at(m.x,LEAD+.1),b=at(m.x,m.beam),y0=a.y-a.u*.42,y1=b.y-b.u*.2,w=a.u*(.12+m.lv*.02)*(1+.07*Math.sin(t*40)),h=(y0-y1)/2,my=(y0+y1)/2,mx=(a.x+b.x)/2,tilt=Math.atan2(b.x-a.x,y0-y1);
        g.put(K.BEAM,mx,my,w*1.5,h*1.04,tilt,0,'#a03cff',.6,1);g.put(K.BEAM,mx,my,w*.95,h*1.04,tilt,0,'#ff4ab4',.5,2);g.put(K.BEAM,mx,my,w*.45,h*1.04,tilt,0,'#ffd86a',.55,3);
        for(let i=0;i<7;i++){const k=(i+.5)/7,x=a.x+(b.x-a.x)*k,y=y0+(y1-y0)*k;g.lamp(x,y,w*4.4,['#ff5ac0','#8a6aff','#ffb04a'][i%3],.4)}
        g.put(K.GLINT,a.x,y0,w*1.6,w*1.6,t*2,0,'#ff9ae0',.7);g.put(K.SIGIL,a.x,y0,w*1.7,w*.75,0,.35,'#ff9ae0',.9,2);
@@ -1088,7 +1089,7 @@ globalThis.PlayGuard=(()=>{
        const g=G();for(const z of zaps){const k=1-(t-z.t0)/.16,pts=z.pts.map(([x,d])=>{const p=at(x,d);return[p.x,p.y-p.u*.22,p.u]});
          for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1,u]=pts[i],l=Math.hypot(x1-x0,y1-y0),e=Math.atan2(x1-x0,y0-y1),W=Math.min(l*.42,u*.42)*(1+m.lv*.12);g.put(K.BOLT,(x0+x1)/2,(y0+y1)/2,W,l/2*1.06,e,0,'#ffb01e',.45+.55*k,i+z.t0%7);g.put(K.BOLT,(x0+x1)/2,(y0+y1)/2,W*.8,l/2*1.04,e,0,'#8a9aff',.8*k,i+3+z.t0%5)}
          for(const [x,y,u] of pts){g.lamp(x,y,u*1.5,'#ffd86a',k);g.put(K.GLOW,x,y,u*.55,u*.55,0,0,'#ffc83a',.6*k);g.put(K.GLINT,x,y,u*.6*k,u*.6*k,t*9,0,'#fff0a0',k)}}
-       for(const f of falls){const k=(t-f.t0)/.3,x=f.x+f.u*1.5*(1-k),y=f.y-f.u*6*(1-k),h=f.u*1.5;g.put(K.FIREBALL,x+h*.24,y-h*.95,f.u*.42,h,Math.PI+.24,0,'#ff7a1a',1,f.t0);g.lamp(x,y,f.u*2.6,'#ffb03a',1);g.lamp(f.x,f.y,f.u*2.6*k,'#ffb03a',k,.45);if(k>.9&&!f.q){f.q=1;g.quake(f.x,f.y,f.u*.6,.012)}}
+       for(const f of falls){const k=(t-f.t0)/.3,x=f.x+f.u*1.5*(1-k),y=f.y-f.u*6*(1-k),h=f.u*1.05;g.put(K.FIREBALL,x+h*.24,y-h*.95,f.u*.29,h,Math.PI+.24,0,'#ff7a1a',1,f.t0);g.lamp(x,y,f.u*2.6,'#ffb03a',1);g.lamp(f.x,f.y,f.u*2.6*k,'#ffb03a',k,.45);if(k>.9&&!f.q){f.q=1;g.quake(f.x,f.y,f.u*.6,.012)}}
    }
    function forks(c,z){
        const pts=z.pts.map(([x,d])=>{const p=at(x,d);return[p.x,p.y-p.u*.22,p.u]}),k=1-(t-z.t0)/.16;c.lineJoin='round';c.lineCap='round';

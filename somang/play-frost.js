@@ -4,7 +4,7 @@
 // play-snow.js; without the graphics card that file draws its flat picture.
 globalThis.PlayFrost=(()=>{
  'use strict';
- const FILES=['art/folk3d.bin?v=war2','art/snow3d.bin?v=war2'],U=64,PITCH=.74,SP=Math.sin(PITCH),CP=Math.cos(PITCH),TAU=Math.PI*2,hyp=Math.hypot;
+ const FILES=['art/folk3d.bin?v=ten1','art/snow3d.bin?v=war2'],U=64,PITCH=.74,SP=Math.sin(PITCH),CP=Math.cos(PITCH),TAU=Math.PI*2,hyp=Math.hypot;
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2),mul=(a,k)=>a.map(v=>v*k),mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
  const dir=(x,y,z)=>{const l=hyp(x,y,z);return [x/l,y/l,z/l]};
  // Five winters, five hours: late sun in the wood, a clear morning on the lake,
@@ -49,7 +49,7 @@ globalThis.PlayFrost=(()=>{
    }
    const pile=(q,n,x,y,h,yaw)=>{for(let i=0;i<Math.min(12,n);i++)put('log',x+(i%2?3:-3)*Math.cos(yaw),y+1,h+Math.floor(i/2)*.17+.01*(i%2),{s:.62,yaw:yaw+.06*(i%3-1)})};
    function dream(dt){
-     const me=m.me,s=.80,won=m.done?.won||o.cheer()>0&&!me.go,p={s,go:me.go,step:me.slip?t*3:me.walk/15,hot:me.hurt>0&&Math.floor(me.hurt*14)%2?.35:0};
+     const me=m.me,s=.64,won=m.done?.won||o.cheer()>0&&!me.go,p={s,go:me.go,step:me.slip?t*3:me.walk/15,hot:me.hurt>0&&Math.floor(me.hurt*14)%2?.35:0};
      if(won)p.act='cheer';else if(m.done||me.warm<26&&!me.go)p.act='cold';else if(me.faint>0){p.ahead=.9;p.side=Math.sin(t*3)*.08}
      else if(me.chop>0&&me.tree){p.act='';p.dx=me.tree.x-me.x;p.dy=me.tree.y-me.y-4}
      else if(me.logs)p.act='carry';

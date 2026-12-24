@@ -4,7 +4,7 @@
 // play-guard.js; without the graphics card that file draws its flat picture.
 globalThis.PlaySiege=(()=>{
  'use strict';
- const BIN='art/gate3d.bin?v=war2',BACK=-.95,DEEP=9,TAU=Math.PI*2;
+ const BIN='art/gate3d.bin?v=ten1',BACK=-.95,DEEP=9,TAU=Math.PI*2;
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2);
  const dir=(x,y,z)=>{const l=Math.hypot(x,y,z);return [x/l,y/l,z/l]},mul=(a,k)=>a.map(v=>v*k);
  // Five lands, five hours of the day.
@@ -143,7 +143,7 @@ globalThis.PlaySiege=(()=>{
        for(const q of m.items)if(q.z>-1.2)THING[q.t]?.(q,q.z);for(const q of S.ghosts)THING.gate(q.q,0,Math.min(1,(S.t-q.t0)/.3));
        for(const q of m.foes)q.king?lord(q,q.z,0):foe(q,q.z);if(S.joy&&S.king)lord(S.king,S.king.z,S.joy);
        for(const q of dead)F.add(q.n,q.x,q.y+.02,q.z,{s:q.s,tint:q.tint,ahead:q.r,side:q.side,yaw:q.yaw,burn:Math.max(.001,(q.t/q.life)**1.3),hot:.14*(1-q.t/q.life)});
-       S.pals.forEach((q,i)=>{const k=q.s<.02?0:q.s*(1+.35*Math.sin(Math.min(1,q.s)*Math.PI));if(k)F.add(PALS[q.k%4],q.x,S.joy?Math.abs(Math.sin(t*8+q.a))*.16:0,q.z,{s:(.31-.03*Math.min(1,S.pals.length/22))*k,yaw:Math.PI+(S.joy>.5?Math.PI:0),step:t*10+q.a,walk:.8,blow:S.joy>.5?1.6:0,ahead:.05})});
+       S.pals.forEach((q,i)=>{const k=q.s<.02?0:q.s*(1+.35*Math.sin(Math.min(1,q.s)*Math.PI));if(k)F.add(PALS[q.k%4],q.x,S.joy?Math.abs(Math.sin(t*8+q.a))*.16:0,q.z-.20,{s:(.25-.03*Math.min(1,S.pals.length/22))*k,yaw:Math.PI+(S.joy>.5?Math.PI:0),step:t*10+q.a,walk:.8,blow:S.joy>.5?1.6:0,ahead:.05})});
        hero(S);S.shots();S.ray();S.sky();
        // the strength of the wall, set into it
        const y=at(0,BACK).y,k=m.gate/m.full,low=k<.35,bw=Math.min(w*.62,320),bh=Math.min(22,(h-y)*.26),by=Math.min(h-bh-14,y+(h-y)*.60),hit=S.breach>0?Math.sin(t*70)*S.breach*7:0;
@@ -151,7 +151,7 @@ globalThis.PlaySiege=(()=>{
        for(const b of bars)strip(top,...b);bars.length=0;letters(top);
        strip(top,w/2+hit,by,bw,bh,k,low?'#ff9a6a':'#7fe08a',low?'#c0201c':'#1f8a4a');top.strokeStyle='#d9a441';top.lineWidth=1.5;top.beginPath();top.roundRect(w/2+hit-bw/2-3,by-3,bw+6,bh+6,(bh+6)/2);top.stroke();put(String(m.gate),w/2+hit,by+bh*.54,bh*.92);
        // how many we are
-       const wd=m.wide(),f=at(m.x,-.14-wd*.5-(S.pals.length?(wd+.02)*.62:.05)),s=count(Math.round(S.shown)),z=L.R*(.20+.05*Math.min(1.4,S.big))*S.beat;top.font='700 '+z+'px '+FONT;const tw=top.measureText(s).width+z*1.0,tx=Math.max(tw/2+6,Math.min(w-tw/2-6,f.x)),ty=Math.min(y-z*.30,f.y+z*.62);
+       const wd=m.wide(),f=at(m.x,-.30-wd*.5-(S.pals.length?(wd+.02)*.62:.05)),s=count(Math.round(S.shown)),z=L.R*(.20+.05*Math.min(1.4,S.big))*S.beat;top.font='700 '+z+'px '+FONT;const tw=top.measureText(s).width+z*1.0,tx=Math.max(tw/2+6,Math.min(w-tw/2-6,f.x)),ty=Math.min(y-z*.30,f.y+z*.62);
        top.fillStyle='#08112cd8';top.beginPath();top.roundRect(tx-tw/2,ty-z*.62,tw,z*1.24,z*.62);top.fill();top.strokeStyle='#6fb8ff';top.lineWidth=2;top.stroke();put(s,tx,ty+1,z,'#9fd4ff','#04102a');letters(top);
        light.show(F.draw(...light.wide,t,{...A,sky:[...A.fog.map(v=>Math.min(1,v**(1/2.2)))],hi:lin(A.hi).map(v=>v**(1/2.2)),lo:lin(A.lo).map(v=>v**(1/2.2)),box:{mid:5,wide:flat()?7:4.6,long:8.5}},!S.poor));return true
      },
@@ -159,11 +159,11 @@ globalThis.PlaySiege=(()=>{
      get load(){return F.load3}
    };
    function hero(S){
-     const p=at(m.x,.34),u=p.u,lv=m.lv,arm=m.arm,c={snow:'#4ab4ff',wind:'#2fd8a4',beam:'#c46aff',love:'#ff5a9a',bolt:'#ffc42a'}[arm]||'#ff7a22',s=.47*(1+S.flare*.12),beat=S.kick>.1?S.kick:0;
+     const p=at(m.x,.34),u=p.u,lv=m.lv,arm=m.arm,c={snow:'#4ab4ff',wind:'#2fd8a4',beam:'#c46aff',love:'#ff5a9a',bolt:'#ffc42a'}[arm]||'#ff7a22',s=.275*(1+S.flare*.12),beat=S.kick>.1?S.kick:0;
      F.add('dream',m.x,S.joy?Math.abs(Math.sin(t*8))*.22:0,.34,{s,yaw:Math.PI+(S.joy>.5?Math.PI+Math.sin(t*3)*.4:S.lean*.7),step:t*(Math.abs(S.lean)>.05?15:11),walk:S.sad?.1:.75,blow:beat?-(.5+beat*1.4):S.joy>.5?-1.8:0,side:S.lean*-.35,ahead:S.sad?.5:.06,hot:S.sore>0?.22:S.flare*.10});
-     if(S.sad)return;const z=u*(.27+lv*.05)*(1+S.flare*.5+S.kick*.14),y=p.y-u*(.90*s/.47)-(S.joy?Math.abs(Math.sin(t*8))*u*.22:0),x=p.x+S.lean*u*.12;
+     if(S.sad)return;const z=u*(.145+lv*.028)*(1+S.flare*.5+S.kick*.14),y=p.y-u*(.92*s/.47)-(S.joy?Math.abs(Math.sin(t*8))*u*.22:0),x=p.x+S.lean*u*.12;
      for(const [dx,k,q] of lv>1?[[-.24,.70,-.36],[.24,.70,.36],[0,1,0]]:[[0,1,0]])light.put(K.FLAME,x+dx*z+Math.sin(q-S.lean*.5)*z*.62*k,y-Math.cos(q)*z*.62*k,z*.50*k,z*.80*k,q-S.lean*.7,.8,c,1,dx*3+2);
-     F.lamp(m.x,1.15,.30,2.3+lv*.25,lin(c),2.6+lv*.5+S.kick*2);light.lamp(x,y,u*.9,c,.5);light.put(K.SIGIL,p.x,p.y,u*(.42+.05*lv),u*(.18+.02*lv),0,.3,c,.35+.1*lv,1);
+     F.lamp(m.x,.85,.30,2.3+lv*.25,lin(c),2.6+lv*.5+S.kick*2);light.lamp(x,y,u*.9,c,.5);light.put(K.SIGIL,p.x,p.y,u*(.30+.035*lv),u*(.13+.014*lv),0,.3,c,.35+.1*lv,1);
      if(Math.random()<.5)air.emit({kind:K.MOTE,x:x+(Math.random()-.5)*z*.5,y:y-z*.6,vx:(Math.random()-.5)*u*.4,vy:-u*(.5+Math.random()*.6),g:-u*.3,life:.5+Math.random()*.4,s0:u*.028,s1:u*.008,color:c,fade:2})
    }
    return war

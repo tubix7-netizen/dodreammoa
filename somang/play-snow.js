@@ -63,7 +63,8 @@ globalThis.PlaySnow=(()=>{
      const far=L.dark?4:level>1?2:0;for(let i=0;i<far;i++){const a=i/far*TAU+.6,d=290;m.pads.push({kind:'lamp',x:Math.cos(a)*d,y:Math.sin(a)*d,need:2,have:0,at:0,done:false})}
      for(const p of m.pads)all.push({x:p.x,y:p.y,r:42});
      for(let i=0;i<(L.ice||0);i++){const a=dice()*TAU,d=230+dice()*300;m.ice.push({x:Math.cos(a)*d,y:Math.sin(a)*d,rx:78+dice()*70,ry:44+dice()*34})}
-     for(let i=0;i<30;i++){const near=i<7,q=put(near?168:230,near?270:R-20,near?32:36,open);if(q)m.trees.push({x:q.x,y:q.y,kind:dice.pick(L.trees),hp:3,shake:0,down:0,flip:dice()<.5,s:.9+dice()*.22})}
+     // Around the camp the land lies open, widest in the first stages.
+     const calm=level<=10?300:250;for(let i=0;i<30;i++){const near=i<7,q=put(near?calm:calm+50,near?calm+90:R-20,near?32:36,open);if(q)m.trees.push({x:q.x,y:q.y,kind:dice.pick(L.trees),hp:3,shake:0,down:0,flip:dice()<.5,s:.9+dice()*.22})}
      for(let i=0;i<10;i++){const q=put(240,R,34);if(q)m.rocks.push({x:q.x,y:q.y,kind:dice.pick(L.pillar),s:.9+dice()*.3,flip:dice()<.5})}
      for(let i=0;i<9;i++){const q=put(150,R-90,18);if(q)m.foods.push({x:q.x,y:q.y,kind:dice.pick(L.ice?['fish','berry','carrot']:['carrot','mushroom','berry']),t:0})}
    }
