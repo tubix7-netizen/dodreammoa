@@ -3396,3 +3396,14 @@ body.svon nav{display:none}
 #sv #svSiege span i::after{content:"";position:absolute;inset:auto 0 0;height:var(--h);background:var(--c)}
 #sv #svSiege span i.down{background:#7c241c}#sv #svSiege span i.down::after{height:0}
 @media(max-width:560px){#sv #svSiege.on{top:calc(var(--st,0px) + 128px);max-width:92%}}
+/* A fingertip needs more room than a mouse pointer. */
+@container (height < 590px) or (width < 1000px){
+  #sv.touch #svhud .field-tools button,#sv.touch #svhud .field-tools #svlure{width:min(44px,calc((63cqw - 12px)/10));height:44px;padding:10px 0;display:flex;align-items:center;justify-content:center}
+  #sv.touch #svhud .field-tools{top:calc(var(--top) + 71px)}
+  #sv.touch #svArrive{top:calc(var(--top) + 128px)}
+  #sv.touch #svhud .field-tools button svg{width:24px;height:24px;padding:0;flex:none}
+  #sv.touch #svhud .field-tools button+button{border-left:1px solid #ffffff12}
+}
+@container (width < 825px){#sv.touch #svhud .nt{top:calc(var(--top) + 124px)}}
+@container (height < 335px){#sv.touch #svhud .field-tools{top:calc(var(--top) + 63px)}}
+@container (min-height:590px) and (min-width:1000px){#sv #svhud .field-tools{top:calc(var(--top) + 91px)}#sv.touch #svhud .field-tools button{width:48px;height:48px}}

@@ -3340,7 +3340,7 @@ function prayAct(){
   if(!G||!P||G.over||P.act||P.sleep||P.grabT>0||lesson)return;
   var owner=P,world=G;
   walkTarget=null;closePanel();
-  startAct("기도하는 중",4.5,function(){
+  startAct("기도하는 중",2,function(){
     if(P!==owner||G!==world||G.over||P.sleep||P.grabT>0||lesson)return;
     var r=prayerForecast(),before=P.fear;
     P.prayT=G.T;P.prayN=(P.prayN||0)+1;
@@ -3354,7 +3354,7 @@ function prayAct(){
     toast(lines.length?lines.join(" · "):"잠시 고요히 기도했어요.","good");
     say(["주님, 함께해 주세요.","아멘.","제게 새 힘을 주세요."][P.prayN%3]);
     HUDT=0;saveGame()
-  },{snd:"hum",si:1.4})
+  },{snd:"hum",si:.9})
 }
 function harpAct(){if(G.T-P.harpT<240){toast("손가락이 아파요 · "+Math.ceil((240-(G.T-P.harpT))/60)+"시간 뒤에 다시 연주할 수 있어요","bad");return}closePanel();
   startAct("수금 연주하는 중",3,function(){P.harpT=G.T;P.fear=Math.max(0,P.fear-50);var n=0;EN.forEach(function(e){if(!e.dead&&hyp(e.x-P.x,e.y-P.y)<8){e.s="wander";e.scare=5;e.lost=0;n++}});addXP("faith",5);FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1.4,c:"200,230,255",r:8});toast("🪕 악신이 떠나가듯 검은 무리 "+n+"이(가) 물러갔어요 (삼상 16:23)","good")},{snd:"harp",si:.45})}
@@ -6558,7 +6558,7 @@ function openPray(){
     '<h4>예상 회복량 <small>'+(forecast.wait>0?'온전한 효과까지 '+provisionTime(forecast.wait):'온전한 효과')+'</small></h4>'+
     '<div class="pray-forecast" aria-label="예상 회복량">'+healing+'</div>'+
     (P.bleed>0?'<p class="inv-danger">출혈을 멈춰야 체력도 회복돼요.</p>':'')+
-    '<div class="inv-pray"><button class="bt p w" data-a="prayNow">기도하기 · 4.5초</button>'+
+    '<div class="inv-pray"><button class="bt p w" data-a="prayNow">기도하기 · 2초</button>'+
     (cnt('harp')?'<button class="bt w" data-a="harp">수금 연주</button>':'')+'</div>'+
     '<button class="bt pray-codex" data-a="codex">복음의 증언　'+codexCount(codexState())+' / 4</button>'+
     '<h4>가진 두루마리 <small>신약 첫 낭독 · 믿음 +15</small></h4></div>';
@@ -6960,14 +6960,14 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
     activeSlot+'번 칸 자동 저장 · '+MODES[G.mode].n+' · '+day()+'일째 '+clockStr())+'</div></div>';
   layer("menu",win("S","일시 정지","",b))}
 var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라”<br>요한복음 16:33</p><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 새 여정의 목표는 40일 생존입니다. 두 번 결말을 보면 기한이 없는 무한 모드가 열려요. 배를 타고 떠난 여정도 포함됩니다.</p>'+
-'<h3>말씀과 기도</h3><p>두루마리를 처음 챙기면 그 구절에 맞는 능력이 이번 여정 내내 오릅니다. 같은 구절은 한 번만 적용돼요. <b>말씀과 기도(P)</b>에서 구절을 읽고 효과를 살펴보세요. 기도를 마치면 체력, 기력, 지구력과 평안이 회복돼요. 기도 사이에 게임 시간으로 90분이 지나면 온전히 회복 효과를 받습니다. 출혈 중에는 체력이 회복되지 않으니 상처를 먼저 싸매세요.</p>'+
+'<h3>말씀과 기도</h3><p>두루마리를 처음 챙기면 그 구절에 맞는 능력이 이번 여정 내내 오릅니다. 같은 구절은 한 번만 적용돼요. <b>말씀 노트(Shift+P)</b>에서 구절을 읽고 효과를 살펴보세요. 기도는 <b>P</b>나 두 손 모양을 한 번 누르면 바로 시작돼요. 기도를 마치면 체력, 기력, 지구력과 평안이 회복돼요. 기도 사이에 게임 시간으로 90분이 지나면 온전히 회복 효과를 받습니다. 출혈 중에는 체력이 회복되지 않으니 상처를 먼저 싸매세요.</p>'+
 '<h3>다리를 저는 나귀</h3><p>지도 → 밤 수첩에서 나귀를 찾으세요. 붕대나 유향으로 다리를 돌보고 보리 이삭, 대추야자, 무화과를 먹여 보세요. 건강 55, 포만감 12부터 탈 수 있어요. 달리면 발굽 소리가 멀리 퍼집니다.</p><h3>여섯 집의 살림</h3><p>지도 → 밤 수첩에서 살림 도구를 고르세요. 표시한 집을 돌며 도구의 두 부분을 모으면 집에서 고쳐 쓸 수 있어요. 가방 속 신선한 재료만 맡길 수 있고, 완성된 물건은 집으로 돌아가야 찾아갈 수 있어요.</p>'+
 '<h3>밤 수첩</h3><p><b>지도 → 밤 수첩</b>에서 가방의 식사와 물, 피로를 풀 수면 시간을 확인하세요. 민가를 수색하다 남겨진 꾸러미를 발견하면 그 자리에서 쪽지를 읽을 수 있어요. 물건을 꺼내면 최대 하루 동안 잠이 얕아집니다. 두 번째 아침 6시 전에 같은 자리에 돌려놓으면 다시 깊이 잘 수 있습니다. 그 뒤에 집을 다시 찾아가면 누가 다녀간 흔적이 남아 있어요.</p>'+
 '<h3>초대교회 · 로마령 항구 마을</h3><p>예수께서 부활하신 뒤, 믿는 이들은 각자의 집에 모여 복음을 나눕니다. 순찰대를 피해 흩어진 이들이 네 장의 증언을 숨겨 두었습니다. 실제 지명과 연대를 따로 정하지 않은 이야기입니다.</p>'+
 '<h3>이중 바닥</h3><p>일부 궤와 찬장에는 얕은 밑칸이 있습니다. 가까이 서서 주변 행동을 여세요. 걸쇠 세 개를 풀 때 베 조각을 감으면 한 번의 실수를 막습니다. 망치나 도끼를 쓰면 첫 타격부터 소리가 납니다. 손을 떼도 이미 들은 적은 되돌아가지 않습니다.</p>'+
 '<h3>빈 거리 수첩</h3><p>새 여정에서는 광장의 가판대에 남은 글을 읽어 보세요. <b>지도(M) → 빈 거리 수첩</b>에서 길목까지 안내를 받을 수 있어요. 폐점한 가게의 궤와 항아리는 직접 수색하고, 작업대에 남은 물건을 조사하세요. 한 구역에서 서로 다른 흔적 네 개를 읽으면 숨겨 둔 짐이 수첩에 표시됩니다.</p>'+
 '<h3>성 밖의 세 불빛</h3><p>넓은 들판은 새 여정에서 열립니다. 지도에서 포도원이나 목초지를 눌러 길을 찾으세요. 포도즙을 세 번 짜면 봉화용 기름을 받습니다. 어린양을 어미에게 데려다주면 심지를 얻습니다. 양이 뒤처지면 잠깐 멈춰 주세요. 길을 잃으면 지도에서 다시 찾을 수 있습니다.</p><p>호숫가 언덕에서 불을 지키면 다음 새벽부터 집의 궤에 이웃의 선물이 놓입니다. 세 장소에서 하루 한 번씩 쉬어 갈 수도 있습니다. 결말과 별개로 진행하는 이야기입니다.</p>'+
-'<h3>복음의 증언과 일곱 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 지하에서는 등불이 길을 밝히지만 악귀도 그 빛을 봅니다. 글을 주우면 <b>말씀과 기도(P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 모든 결말은 여정의 7할을 버틴 <b>29일째 아침 8시</b>부터 고를 수 있어요. 그때 동쪽 하구에 상선도 들어옵니다. 집 두 곳의 마룻바닥에서 승선패 두 조각을 찾아 보존식 두 개와 깨끗한 물 두 모금을 챙기세요. 카타콤에 정착하거나, 땅 위에서 밭을 가꾸며 자급자족하거나, 믿을 만한 이웃과 전도 여행을 떠날 수도 있어요. <b>지도 → 여정의 결말</b>에서 준비 상황과 집의 위치를 확인하세요.</p>'+
+'<h3>복음의 증언과 일곱 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 쫓기고 있으면 가까운 적이 계단까지 따라와요. 지하에서는 등불이 길을 밝히지만 악귀도 그 빛을 봅니다. 글을 주우면 <b>말씀 노트(Shift+P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 모든 결말은 여정의 7할을 버틴 <b>29일째 아침 8시</b>부터 고를 수 있어요. 그때 동쪽 하구에 상선도 들어옵니다. 집 두 곳의 마룻바닥에서 승선패 두 조각을 찾아 보존식 두 개와 깨끗한 물 두 모금을 챙기세요. 카타콤에 정착하거나, 땅 위에서 밭을 가꾸며 자급자족하거나, 믿을 만한 이웃과 전도 여행을 떠날 수도 있어요. <b>지도 → 여정의 결말</b>에서 준비 상황과 집의 위치를 확인하세요.</p>'+
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
 '<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
 '<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
@@ -9248,7 +9248,7 @@ function update(dt){
   var mul=P.sleep?28:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   nightWatchTick();
   if(P.sleep){var n=Math.max(1,Math.ceil(dt*mul/.12)),sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
-  spoorTick(dt);streetPass(dt);taleTick(dt);keyTick(dt);bondTick(dt);siegeTick(dt);informerClock();carryTick(dt);boltTick(dt);
+  spoorTick(dt);streetPass(dt);taleTick(dt);keyTick(dt);bondTick(dt);siegeTick(dt);informerClock();carryTick(dt);stairTick(dt);boltTick(dt);
   if(!ignitionLean())for(i=OB.length-1;i>=0;i--){var o=OB[i];if(o.t==="campfire"&&o.fuel>0){o.fuel-=gm;if(o.fuel<=0){o.fuel=0}}}
   VT-=dt;if(VT<=0){VT=.07;computeVis()}CTT-=dt;if(CTT<=0){CTT=.07;findCtx()}
   var md=MODES[G.mode];if(md.days&&G.T>=md.days*DAYMIN+T0&&!G.over&&keyLastLight())return ending();
@@ -13090,7 +13090,9 @@ function handKey(e,down){
   }
   if(P.sleep){if(k==="e")wake();return}
   if(k==="j"&&(!PANEL||PANEL==="med"||PANEL==="char")){if(PANEL==="med")closePanel();else medOpen();return}
-  var tog={i:"bag",b:"bag",h:"char",k:"craft",m:"map",p:"pray",n:"settlers",u:"skills",o:"chronicle"};
+  var tog={i:"bag",b:"bag",h:"char",k:"craft",m:"map",n:"settlers",u:"skills",o:"chronicle"};
+  // One press prays. The notes stay a shifted press away.
+  if(k==="p"){if(PANEL==="pray")closePanel();else if(e.shiftKey)act("pray",ROOT,e);else if(!PANEL&&!e.repeat)prayAct();return}
   if(tog[k]){if(PANEL===tog[k])closePanel();else act(tog[k],ROOT,e);return}
   if(PANEL)return;
   if(k==="x"){lureOff();fightToggle();e.preventDefault();return}
@@ -13537,6 +13539,7 @@ var fieldGlyph={
   noise:"M2 15V9h4l5-4v14l-5-4zM15 9q3 3 0 6M18 5q7 7 0 14",
   spark:"M13 2 5 14h6l-1 8 9-13h-6Z",
   target:"M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0M10 12h4m-2-2v4",
+  pray:"M12 3v18M12 3C10 7 9 10 8 13l-4 3 3 5h10l3-5-4-3c-1-3-2-6-4-10M8 13l1 4m7-4-1 4",
   pack:"M8 6V5a4 3 0 0 1 8 0v1M4 21V11q0-5 5-5h6q5 0 5 5v10zM4 12h16M8 10v5m8-5v5",
   compass:"M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0ZM9 15l2-5 5-2-2 5zM12 1v3m0 16v3M1 12h3m16 0h3",
   build:"M3 21h18V10L12 3 3 10ZM8 21v-8h8v8M2 11 12 2l10 9",
@@ -13547,7 +13550,7 @@ function sigil(n){
   return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+fieldGlyph[n]+'" stroke-linejoin="round" stroke-linecap="round"/></svg>'
 }
 function toolRow(){
-  return [["menu","pause","멈춤","Esc"],["bag","pack","가방","I"],["char","heart","건강","H"],["craft","hammer","제작","K"],["skills","skills","숙련","U"],["settlers","camp","공동체","N"],["pray","book","말씀과 기도","P"],["map","map","지도","M"],["lure","stone","돌로 유인","R"]].map(function(row){
+  return [["menu","pause","멈춤","Esc"],["bag","pack","가방","I"],["char","heart","건강","H"],["craft","hammer","제작","K"],["skills","skills","숙련","U"],["settlers","camp","공동체","N"],["prayNow","pray","바로 기도하기","P"],["pray","book","말씀 노트","⇧P"],["map","map","지도","M"],["lure","stone","돌로 유인","R"]].map(function(row){
     return '<button data-a="'+row[0]+'" aria-label="'+row[2]+'" '+(row[0]==="lure"?'id="svlure"':'')+'>'+sigil(row[1])+'<span>'+row[2]+'</span><i>'+row[3]+'</i></button>'
   }).join("")
 }
@@ -18914,7 +18917,7 @@ function caveRecord(active){
   d.lockers=OB.filter(function(o){return o.refuge}).map(function(o){
     return {id:o.refuge,items:packI(o.inv),searched:!!o.srch,label:o.label||0}
   });
-  d.foes=EN.filter(e=>!e.dead&&e.hp>0).map(e=>[e.t,e.x,e.y,e.hp,e.s,e.tx,e.ty,e.fall||0])
+  d.foes=EN.filter(e=>!e.dead&&e.hp>0).map(e=>[e.t,e.x,e.y,e.hp,e.s,e.tx,e.ty,e.fall||0,foeNote(e,[])[12]||0])
 }
 function caveSaveMap(){
   if(!inCave())return {st,shp,bhp,lck,seen,BL,OB,GI,EN,FG,ev:G.ev};
@@ -19078,9 +19081,12 @@ function passageUse(s){
   startAct(s.to+(inCave()?" · 올라가는 중":" · 내려가는 중"),warn?2.1:1.15,function(){
     if(!passageNear(s)||!s.open)return;
     passageDropPin(s);
+    var tail=stairGather();
     if(inCave())caveLeave(p);else caveEnter(false,p);
+    stairSend(tail,p);
     foleyPlay("close",null,null,.47,.92,"ladder",.3);sfx("rustle");saveGame();
-    toast((inCave()?"지하 동굴":"지상")+" · "+p.name+(warn?" · 주변을 살피세요.":""))
+    if(tail.length)stairWarn(tail);
+    else toast((inCave()?"지하 동굴":"지상")+" · "+p.name+(warn?" · 주변을 살피세요.":""))
   },{cellar:true})
 }
 
@@ -19241,8 +19247,9 @@ function caveStock(){
     });
     d.foes.forEach(function(q){
       if(!ET[q[0]])return;
-      var e=spawnE(q[0],q[1],q[2],q[4]==="wander"?"wander":"go");
-      e.hp=q[3];e.tx=q[5];e.ty=q[6];e.fall=q[7]
+      // Soldiers are only ever down here because they followed somebody.
+      var e=spawnE(q[0],q[1],q[2],q[4]==="wander"?"wander":"go",roman({t:q[0]})?EN:null);
+      e.hp=q[3];e.tx=q[5];e.ty=q[6];e.fall=q[7];foeRecall(e,q[8])
     });return
   }
   [[30,62,"torch"],[26,63,"stone",4],[34,56,"staff"],[43,50,"bandage",2],
@@ -19354,6 +19361,76 @@ function caveRefresh(){
   FX=[];NZ=[];roofOpacity=[];HC={};
   computeVis();findCtx()
 }
+/* Whoever is on the survivor's heels takes the stairs too, a few steps
+   behind. Between the two maps they are plain notes, so a save keeps them. */
+function stairFollows(e){
+  if(e.dead||!(e.hp>0)||e.quarry||e.siege||e.vigil||e.t==="rider"||e.t==="informer"||e.t==="host"||
+     e.fall>0||e.faint>0||e.scare>0||e.stun>1)return 0;
+  var d=hyp(e.x-P.x,e.y-P.y);
+  return e.s==="chase"&&d<15||e.s==="go"&&e.hunt>0&&d<9?d+.01:0
+}
+function stairGather(){
+  var d=G.ev.cave,below=!inCave(),most=[2,6,4][huntMood()?huntMood()===2?1:2:0];
+  // Those who were still on the steps simply turn round.
+  var tail=(d.tail||[]).filter(function(q){return q.below!==below});
+  tail.forEach(function(q){q.left=Math.max(1.8,q.left)});
+  var near=EN.map(function(e){return {e:e,d:stairFollows(e)}}).filter(function(q){return q.d}).sort(function(a,b){return a.d-b.d});
+  near.slice(0,Math.max(0,most-tail.length)).forEach(function(q){
+    var e=q.e;EN.splice(EN.indexOf(e),1);
+    tail.push({t:e.t,hp:e.hp,up:e.up||0,note:foeNote(e,[])[12]||0,left:1.5+q.d/2.1})
+  });
+  tail.sort(function(a,b){return a.left-b.left});
+  tail.forEach(function(q,i){q.below=below;if(i)q.left=Math.max(q.left,tail[i-1].left+.55)});
+  return tail
+}
+function stairSend(tail,p){
+  tail.forEach(function(q){q.x=p.x;q.y=p.y});
+  if(tail.length)G.ev.cave.tail=tail;else delete G.ev.cave.tail
+}
+function stairWarn(tail){
+  toast(tail.length>1?"쫓던 무리가 뒤따라와요! 어서 움직이세요.":"쫓던 적이 뒤따라와요! 어서 움직이세요.","bad");
+  foleyPlay("boot",null,null,.6,.9,"otherFloor",.5)
+}
+// Never on top of the survivor: a step to the side if they wait there.
+function stairSpot(p){
+  var best=null,far=1.25;
+  for(var i=-1;i<8;i++){
+    var x=p.x+(i<0?0:D8[i][0]),y=p.y+(i<0?0:D8[i][1]),k=I(x|0,y|0);
+    if(solid(k)||!los(p.x,p.y,x,y)||EN.some(function(e){return !e.dead&&hyp(e.x-x,e.y-y)<.62}))continue;
+    var d=hyp(x-P.x,y-P.y);
+    if(i<0&&d>=far)return {x:x,y:y};
+    if(d>far){far=d;best={x:x,y:y}}
+  }
+  return best
+}
+function stairTick(dt){
+  var d=G.ev.cave;if(!d||lesson||G.over)return;
+  var tail=d.tail,below=inCave();
+  if(tail){
+    for(var i=0;i<tail.length;i++){
+      var q=tail[i];if(q.below!==below||(q.left-=dt)>0)continue;
+      var at=stairSpot(q);if(!at){q.left=.3;continue}
+      tail.splice(i--,1);
+      var e=spawnE(q.t,at.x,at.y,"go",EN);
+      e.hp=q.hp;e.up=q.up;e.cd=Math.max(1.2,e.cd);foeRecall(e,q.note);
+      hordeGo(e,P.x,P.y,huntTime(),2);e.hunt=huntTime();e.fa=Math.atan2(P.y-e.y,P.x-e.x);
+      sfxAt(roman(e)?"horn":"moan",e.x,e.y,.8)
+    }
+    if(!tail.length)delete d.tail
+  }
+  if(!below)return;
+  // A soldier who has lost the trail does not stay under the ground.
+  var s=caveStairs();
+  for(i=EN.length-1;i>=0;i--){
+    e=EN[i];if(e.t!=="legion"||!hordeIdle(e)){if(e.s==="chase")e.lostBelow=0;continue}
+    if(hyp(e.x-s.x,e.y-s.y)<1.7){
+      EN.splice(i,1);
+      var up=caveMouth(),o=spawnE("legion",up.x,up.y,"wander",caveTop.EN);
+      o.hp=e.hp;o.up=e.up;foeRecall(o,foeNote(e,[])[12]);continue
+    }
+    if((e.lostBelow=(e.lostBelow||0)+dt)>8){e.lostBelow=0;hordeGo(e,s.x,s.y,40,0)}
+  }
+}
 function caveNear(){
   if(lesson)return false;
   var p=caveStairs();
@@ -19365,9 +19442,11 @@ function caveUse(){
   walkTarget=null;
   startAct(inCave()?"지상으로 올라가는 중":"지하 동굴로 내려가는 중",.85,function(){
     if(!caveNear())return;
+    var tail=stairGather();
     if(inCave())caveLeave();else caveEnter(false);
-    sfx("rustle");saveGame();
-    toast(inCave()?"지하 동굴 · 지도에서 돌아갈 계단을 찾을 수 있어요.":"북문 안쪽 · 지상으로 돌아왔어요.")
+    stairSend(tail,caveStairs());sfx("rustle");saveGame();
+    if(tail.length)stairWarn(tail);
+    else toast(inCave()?"지하 동굴 · 지도에서 돌아갈 계단을 찾을 수 있어요.":"북문 안쪽 · 지상으로 돌아왔어요.")
   })
 }
 function caveContext(C){
@@ -26714,6 +26793,7 @@ function pursuitHud(){
   }
   else if(notice>.06){c="y";title="눈치채는 중";sub="의심 "+Math.floor(notice*100)+"%"}
   else if(eyed){c="y";title=hostAsleep(eyed)?"집주인이 뒤척여요":"집주인이 눈치채요";sub="기척 "+Math.floor(eyed.tie.aw*100)+"%"}
+  else if(G.ev.cave&&G.ev.cave.tail&&!lesson){c="r";title="뒤따라와요";sub="계단에서 발소리"}
   else if(TM<pursuitUntil){c="cool";title="따돌렸어요";sub=probe?"근처 수색 중":"추격 종료"}
   else if(night){c="y";title="군화 소리";sub=night[0]}
   else if(probe){c="y";title="주변 수색 중";sub=P.grassLeft>0?"살금 이동 중":"조용히 이동"}

@@ -125,19 +125,19 @@ function tests(){
     for(let i=0;i<n;i++){G.T+=.25*GMS;updPlayer(.25,.25*GMS)}
   }
   weary();const t0=P.prayT,initial=state();
-  prayAct();assert.equal(P.act.d,4.5);cancelAct();assert.deepEqual(state(),initial);
-  prayAct();elapsed(17);
+  prayAct();assert.equal(P.act.d,2);cancelAct();assert.deepEqual(state(),initial);
+  prayAct();elapsed(7);
   assert(P.act);assert.equal(P.prayT,t0);assert.equal(P.prayN,0);assert.equal(P.hp,20);
   cancelAct();elapsed(1);assert.equal(P.prayT,t0);assert.equal(P.prayN,0);
-  prayAct();const started=P.act;prayAct();assert.equal(P.act,started);elapsed(18);
+  prayAct();const started=P.act;prayAct();assert.equal(P.act,started);elapsed(8);
   assert(!P.act);assert(!window.__svErr);assert.equal(P.prayT,G.T);assert.equal(P.prayN,1);
   assert(P.hp>20&&P.ene>15);
-  console.log('Prayer interruption and completion at 4.5 seconds passed.');
+  console.log('Prayer interruption and completion at 2 seconds passed.');
 
   fresh(434);weary();
   function apply(){
     const before=state(),p=prayerForecast();assert.deepEqual(state(),before);
-    prayAct();assert.equal(P.act.d,4.5);complete();
+    prayAct();assert.equal(P.act.d,2);complete();
     near(P.hp,Math.min(100,before[0]+p.hp));near(P.ene,Math.min(100,before[1]+p.ene));
     near(P.sta,Math.min(100,before[2]+p.sta));near(P.fear,Math.max(0,before[3]-p.peace));
     assert.deepEqual([P.hun,P.thi,P.awake],before.slice(4,7));

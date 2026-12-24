@@ -1920,8 +1920,9 @@ console.log('all combat checks passed');
     const hand=spawnE("runner",P.x,P.y-1,"chase");
     hand.contact={x:hand.x,y:hand.y};hand.wind=.02;hand.grab=.1;hand.lunge=.2;
     G.ev.pin={x:s.x,y:s.y,label:"통로"};passageUse(s);finishTask();
-    assert(!bow.contact&&!bow.wind&&!bow.seen&&bow.cd>=.68&&bow.s==="go");
-    assert(!hand.contact&&!hand.wind&&!hand.grab&&!hand.lunge&&hand.s==="go");
+    // Both come after the survivor, without the blow they had begun.
+    assert.equal(G.ev.cave.tail.length,2);assert(G.ev.cave.tail.every(q=>q.below&&q.left>1&&!q.wind&&!q.grab&&!q.contact));
+    delete G.ev.cave.tail;caveTop.EN.push(bow,hand);
     assert(passageWarning(passageHere(0)).includes("발소리"));
     assert(inCave());assert.equal(countryCell(P),countryCell(passageHere(0)));
     assert(!caveTop.pin);assert(!passageNear(s));
