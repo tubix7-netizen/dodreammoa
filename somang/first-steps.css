@@ -1,0 +1,33 @@
+/* 첫 걸음 (first-steps.js) */
+#steps{position:absolute;inset:0;z-index:70;overflow:hidden;font-size:clamp(14px,3.9vw,18px)}
+#steps[hidden]{display:none}
+#steps.live{pointer-events:none}
+.stepRing{position:absolute;box-shadow:0 0 0 .22em #fff,0 0 0 .5em #ffb52e,0 0 0 200vmax #2a163a9e;pointer-events:none;transition:left .22s,top .22s,width .22s,height .22s;animation:stepRing 1.2s ease-in-out infinite}
+@keyframes stepRing{50%{box-shadow:0 0 0 .22em #fff,0 0 0 .8em #ffcf5a,0 0 0 200vmax #2a163a9e}}
+.stepSay{position:absolute;display:flex;align-items:center;gap:.6em;width:max-content;max-width:min(94%,25em);padding:.75em .9em .7em .6em;border-radius:1.5em;background:#fffaf0;border:.2em solid #f2c879;box-shadow:0 .35em 0 #c98a3c,0 .8em 1.6em #1a0a2a66;color:#5a3414;pointer-events:auto;animation:stepSay .26s cubic-bezier(.3,1.5,.5,1)}
+@keyframes stepSay{from{transform:translateY(.8em) scale(.9);opacity:0}}
+.stepSay .stepFace{width:3.9em;height:3.9em;object-fit:contain;flex:none}
+.stepSay p{margin:0;font-weight:900;line-height:1.5}.stepSay p span{display:block;word-break:keep-all}
+.stepSay footer{display:flex;align-items:center;gap:.7em;margin-top:.5em;min-height:2.5em}
+.stepSay footer button{border:0;background:none;color:#8a6238;font:inherit;font-size:.86em;font-weight:800;padding:.7em .3em;cursor:pointer}
+.stepSay footer .go{margin-left:auto;padding:.55em 1.25em;border-radius:2em;background:linear-gradient(#7ed957,#3fae3a);color:#fff;font-size:1em;font-weight:900;box-shadow:0 .2em 0 #2a7f2a;text-shadow:0 .08em .1em #1c5a1c}
+.stepSay footer b{margin-left:auto;color:#c2500f}
+.stepSay footer em{display:flex;gap:.3em}.stepSay footer em i{width:.5em;height:.5em;border-radius:50%;background:#e3cfa9}.stepSay footer em .on{background:#f08a24}
+.stepHands{position:absolute;inset:0;pointer-events:none}
+.stepHand{position:absolute;width:3.3em;height:3.3em;margin:-.5em 0 0 -1.2em;pointer-events:none}
+.stepHand img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .15em .1em #0006)}
+.stepHand.swipe{animation:stSwipe 1.5s ease-in-out infinite}.stepHand.tap{animation:stTap .9s ease-in-out infinite}.stepHand.hold{animation:stHold 1.7s ease-in-out infinite}
+@keyframes stSwipe{0%{transform:none;opacity:0}15%{transform:scale(.9);opacity:1}65%,80%{transform:translate(var(--dx,1.6em),var(--dy,0)) scale(.9);opacity:1}100%{transform:translate(var(--dx,1.6em),var(--dy,0));opacity:0}}
+@keyframes stTap{45%{transform:translate(.1em,.35em) scale(.86)}}
+@keyframes stHold{15%,70%{transform:translate(.1em,.3em) scale(.8)}85%{transform:translateY(-.5em) scale(1.05)}}
+#stepCard{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:1em;background:#2a163aa6;font-size:clamp(14px,4vw,18px)}
+#stepCard section{box-sizing:border-box;width:min(100%,23.5em);max-height:100%;overflow:auto;padding:1.1em 1.1em 1.2em;border-radius:1.8em;background:#fffaf0;border:.22em solid #f2c879;box-shadow:0 .4em 0 #c98a3c,0 1em 2em #1a0a2a77;color:#5a3414;text-align:center;animation:stepSay .3s cubic-bezier(.3,1.4,.5,1)}
+#stepCard small{color:#b8651b;font-weight:900}#stepCard h2{margin:.1em 0 .6em;font-size:1.45em}
+#stepCard ol{list-style:none;margin:0 0 1em;padding:0;display:grid;gap:.55em}
+#stepCard li{display:flex;align-items:center;gap:.8em;padding:.45em .8em .45em .5em;border-radius:1.3em;background:#fbeccb;text-align:left;animation:stepSay .3s calc(.12s + var(--i)*.1s) both}
+#stepCard li>span{position:relative;flex:none;width:4.6em;height:4.6em;display:grid;place-items:center;border-radius:1.1em;background:#fff8e6}
+#stepCard li .stepHand{left:2.4em;top:2.5em;width:2.5em;height:2.5em;margin:0;--dx:-1.7em}
+#stepCard li p{margin:0;line-height:1.45;font-size:.93em;word-break:keep-all}#stepCard li b{display:block;font-size:1.1em;color:#7a3f0c}
+@media(max-height:520px){#stepCard ol{grid-template-columns:repeat(3,1fr)}#stepCard section{width:min(100%,46em)}#stepCard li{flex-direction:column;text-align:center;padding:.5em}#stepCard h2{margin-bottom:.35em}}
+@media(prefers-reduced-motion:reduce){.stepRing,.stepHand,.stepSay,#stepCard section,#stepCard li{animation:none!important}}
+.phHow{flex:none;width:2em;height:2em;border:0;border-radius:50%;background:#fff8e6;color:#b8651b;font:900 1.1em/2em inherit;font-weight:900;box-shadow:0 .15em 0 #0003;cursor:pointer}

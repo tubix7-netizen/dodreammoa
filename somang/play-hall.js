@@ -77,7 +77,7 @@ globalThis.PlayHall=(()=>{
    const num=n=>n>=1e6?(n/1e4).toFixed(0)+'만':n.toLocaleString('ko'),flame=k=>'<span class="phPill power">'+IC.power()+'<b>'+Gear.power(S,k)+'</b></span>';
 
    // ------------------------------------------------------------- the frame
-   const bar=()=>{const b=box(),n=mode==='map'?b.stars[kind].reduce((a,c)=>a+c,0):P.total(S);return '<div class="phTop"><button class="iconBtn" data-play="back" aria-label="뒤로">↩</button><h2 id="playTitle">'+(mode==='map'?P.GAMES[kind].name:'놀이터')+'</h2><span class="phPill">'+chip('star',1.5)+'<b>'+n+'</b></span>'+(mode!=='map'?'<span class="phPill candy">'+chip('candy',1.7)+'<b>'+b.candy+'</b></span>':grows(kind)?flame(kind):'<span class="phPill">'+chip('crown',1.6)+'<b>'+num(P.scores(S))+'</b></span>')+'</div>'};
+   const bar=()=>{const b=box(),n=mode==='map'?b.stars[kind].reduce((a,c)=>a+c,0):P.total(S);return '<div class="phTop"><button class="iconBtn" data-play="back" aria-label="뒤로">↩</button><h2 id="playTitle">'+(mode==='map'?P.GAMES[kind].name:'놀이터')+'</h2>'+(mode==='map'&&globalThis.FirstSteps?.GAMES[kind]?'<button class="phHow" data-play="how" aria-label="놀이 방법">?</button>':'')+'<span class="phPill">'+chip('star',1.5)+'<b>'+n+'</b></span>'+(mode!=='map'?'<span class="phPill candy">'+chip('candy',1.7)+'<b>'+b.candy+'</b></span>':grows(kind)?flame(kind):'<span class="phPill">'+chip('crown',1.6)+'<b>'+num(P.scores(S))+'</b></span>')+'</div>'};
    const can=k=>P.SKILLS[k].some((_,i)=>P.price(S,k,i)&&box().candy>=P.price(S,k,i));
    const pics={chip,ui,img},way=()=>'<button class="phWay" data-play="way" aria-label="선물길과 부탁">'+PlayTrail.road(S,pics)+(PlayTrail.gold(S)?'<b>황금 판!</b>':'')+'</button>';
    const feet=()=>{

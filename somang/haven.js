@@ -777,7 +777,7 @@
      flip(!!S.sound,S.sound?'sound':'mute','효과음','data-act="toggle" data-key="sound"')+
      flip(!!S.music,'music','음악','data-act="toggle" data-key="music"')+
      flip(!!village3d,'cube','3D 마을','data-act="view3d"')+
-     '<button data-act="help">'+ui('help')+'게임 방법</button><button data-act="story">'+ui('book')+'첫 이야기</button><button data-act="slots">'+ui('save')+'저장 칸</button></div>'+
+     '<button data-act="help">'+ui('help')+'게임 방법</button><button data-act="steps">'+ui('way')+'처음 설명</button><button data-act="story">'+ui('book')+'첫 이야기</button><button data-act="slots">'+ui('save')+'저장 칸</button></div>'+
      (temporary||unsaved?'<p class="sub">'+(temporary?'이 마을은 저장되지 않아요.':messages[unsaved])+'</p>':'')+
      '<a class="mini" href="../#games">'+ui('home')+'드림모아로</a>');
  }
@@ -1048,6 +1048,7 @@
      case 'levels':levelsSheet();break;
      case 'settings':settingsSheet();break;
      case 'help':helpSheet();break;
+     case 'steps':FirstSteps.again();closeSheet();toast('처음 설명을 다시 보여 드릴게요!');break;
      case 'story':if(!cut(Cutscenes(c=>c.plays(0,'start')),()=>render()))talk(STORY.opening,()=>render(),'시작하기');break;
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
      case 'wild':wild?.work(i);break;
@@ -1415,6 +1416,7 @@
    indoors();
    HavenSight.attach({map:$('map'),wrap:$('mapWrap'),village:$('village')});
    hero.refresh();friends.render();fair.paint();paintTunes();
+   globalThis.FirstSteps?.create({S,save,img,sound:(n,k)=>sound(n,k)});
    view3d(!flatView());
    // A new village opens with the play of chapter one, right after the start button.
    const opening=then=>{const seen=()=>{Cutscenes(c=>c.due(S,0,'start'));save();then()};

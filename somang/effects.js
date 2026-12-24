@@ -1027,7 +1027,9 @@
     // strokes on large clears. Emission peaks below the fixed pool size.
     const path=n>=3&&(rockets.length||!fired.length)&&Number.isInteger(cells[0].i)
       ? ignition(cells,origin,rockets):null;
-    const count=Math.min(13+level,Math.max(0,Math.floor((112-(path?.links.length||0))/n)-3));
+    // The pieces themselves tell the story; a few bits each are enough, and
+    // fewer still when a power has drawn its own line across the board.
+    const count=Math.min(fired.length?3:6,Math.max(0,Math.floor((112-(path?.links.length||0))/n)-3));
     let x=0,y=0;
     for(let i=0;i<n;i++) {
       const cell=cells[i],cx=cell.x-box.left,cy=cell.y-box.top;
@@ -1039,7 +1041,8 @@
     const focus=path?.groups[0];
     const color=tier>=7?4:tier>=5?0:tier>=3?GOLD:tier===2?3:(focus||cells[0]).c;
     const accent=color===GOLD?7:color===4?3:GOLD;
-    if(n>=3){
+    // A power draws its own line of fire; the big flower is for plain matches.
+    if(n>=3&&!fired.length){
       // Centre the burst on a real matched tile, including disconnected
       // groups on opposite sides of the board.
       let centre=focus;
@@ -1052,19 +1055,19 @@
       }
       x=centre.x-box.left;y=centre.y-box.top;
       const reach=s*(1.64+tier*.21);
-      const size=s*(3.39+Math.min(6,tier)*.62+Math.max(0,tier-6)*.25);
+      const size=s*(2.3+Math.min(5,tier)*.2);
       const start=t+(focus?Math.min(64,path.delays.get(focus.i)):0);
       const ink=centre.c,spin=tier%2?1:-1;
       const face=ink===0?BERRY:ink===3||ink===6?DROP:ink===7||ink===2?FLOWER:SUN;
-      const garland=tier>=3?3:tier===2||face===SUN?2:face===DROP?1:0;
+      const garland=tier>=4?1:0;
       const col=(x-(rect?rect.left-box.left:0))/s,row=(y-(rect?rect.top-box.top:0))/s;
       const dx=s*(col<1.5?.89:col>5.5?-.89:.27*spin);
       const dy=s*(row<1.8?1:-1)*(.94+Math.min(7,tier)*.095);
       nova={x,y,c:color,accent,size,tier,spin,start,end:start+445+12*tier,
         face,garland,cell:s,dx,dy};
       if(path){
-        for(const target of path.groups.slice(1,4)){
-          bloom(target.x-box.left,target.y-box.top,target.c,s*(3.15+.2*tier),
+        for(const target of path.groups.slice(1,3)){
+          bloom(target.x-box.left,target.y-box.top,target.c,s*(1.9+.08*tier),
             t+path.delays.get(target.i),.29*tier);
         }
       }
@@ -1074,41 +1077,41 @@
           if(cell===centre)continue;
           const ink=tier===1?cell.c:fans%2?accent:color;
           const delay=path?.delays.get(cell.i)??21+fans*26;
-          bloom(cell.x-box.left,cell.y-box.top,ink,s*(2.86+.21*tier),t+delay,.36*combo);
-          if(++fans===3)break;
+          bloom(cell.x-box.left,cell.y-box.top,ink,s*(1.6+.08*tier),t+delay,.36*combo);
+          if(++fans===2)break;
         }
       }
       // Stars split into two arcs, then a second pair joins from chain two.
       for(const dir of [-1,1]){
         const dx=dir*reach,dy=dir===1?-.41*s:.19*s;
         add(COMET,dir===1?accent:color,start+26,419,x,y,s*.58,dx,dy,reach*(dir===1?.96:.78),dir*.6,dir*3.1);
-        if(tier>=2)add(COMET,dir===1?7:3,start+54,398,x,y,s*.51,dx*.83,-dy,-reach*.69,dir*.8,dir*3.1);
+        if(tier>=5)add(COMET,dir===1?7:3,start+54,398,x,y,s*.51,dx*.83,-dy,-reach*.69,dir*.8,dir*3.1);
         add(GLINT,WHITE,start+189,255,x+dx*.82,y+dy*.6-reach*.72,s*.62,0,0,0,0,.79);
       }
-      shower(x,y,reach*1.08,start+37,8+tier,false);
+      shower(x,y,reach*1.08,start+37,4+Math.min(4,tier),false);
     }
     if(rect){
       const l=rect.left-box.left,top=rect.top-box.top,w=rect.width,h=rect.height;
       if(fired.length||made.length)specials(fired,made,cells,l,top,s,t,box);
       // Stagger just the first two ignitions. For a natural chain without
       // a power, follow the actual clearing pieces rather than the centre.
-      const peaks=Math.min(2,fired.length)||(n>=8&&!focus?1:0);
+      const peaks=Math.min(2,fired.length);
       for(let j=0;j<peaks;j++){
         const source=fired[j],cell=cells[Math.floor(n/2)];
         const px=source?l+(source.i%7+.5)*s:cell.x-box.left;
         const py=source?top+(Math.floor(source.i/7)+.5)*s:cell.y-box.top;
         const color=source?({row:5,col:3,rainbow:4,bomb:0,butterfly:7,prism:3}[source.p]??7):cell.c;
-        bloom(px,py,color,s*(3.2+.22*level),t+18+j*78,.34*combo+j*.22);
+        bloom(px,py,color,s*(1.9+.08*level),t+18+j*78,.34*combo+j*.22);
       }
       if(n>=3||power){
         edge={x:l,y:top,w,h,d:s*(.39+.065*tier),color,start:t,end:t+297+tier*21};
-        for(let i=0;i<level+2;i++){
-          const f=(i+random())/(level+2);
+        for(let i=0;i<4;i++){
+          const f=(i+random())/4;
           const cx=l+w*(i%2?f:i%4===0?0:1),cy=top+h*(i%2?(i%4===1?0:1):f);
           add(GLINT,GOLD,t+random()*120,350,cx,cy,s*.42,0,-s*.4,0,0,.57);
         }
       }
-      if(tier>=3){
+      if(tier>=4){
         // Climb the outer rails, keeping the center clear for queued moves.
         for(const dir of [-1,1]){
           const xx=l+(dir>0?w:0),yy=top+h*.95;
@@ -1117,7 +1120,7 @@
           add(COMET,ink,t+12,291,xx,yy,s*.67,0,-rise,0,dir*.3,dir*3);
           for(let j=0;j<4;j++)add(GLINT,j%2?WHITE:ink,t+31+j*41,270,xx,yy-rise*(j+1)*.23,s*.53,-dir*.23*s,-s*.32,0,.35,.47);
           bloom(xx-dir*s*.38,yy-rise,ink,s*(1.96+.28*tier),t+204,.18*dir);
-          if(tier>=4){
+          if(tier>=7){
             // Split each rising comet into an inward falling star. Its
             // lingering glints and petals stay near the top, off the action.
             const dx=-dir*s*Math.min(2.58,1.21+.17*tier),dy=.33*s;
@@ -1131,8 +1134,8 @@
             add(GLINT,WHITE,at+216,188,xx+dx,yy-rise+dy,s*.89,0,0,0,.1,.46);
             shower(xx,yy-rise,s*(1.1+.11*tier),t+227,tier,false);
           }
-          if(tier>=5)bloom(xx-dir*s*.87,yy,dir>0?3:7,s*(1.31+.34*tier),t+87,.36*dir);
-          if(tier>=6)bloom(xx-dir*s*2.58,top+s*.49,dir>0?GOLD:3,s*(1.3+.25*tier),t+405,.22*dir);
+          if(tier>=8)bloom(xx-dir*s*.87,yy,dir>0?3:7,s*(1.31+.34*tier),t+87,.36*dir);
+          if(tier>=9)bloom(xx-dir*s*2.58,top+s*.49,dir>0?GOLD:3,s*(1.3+.25*tier),t+405,.22*dir);
         }
       }
     }

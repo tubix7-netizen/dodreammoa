@@ -3,20 +3,65 @@
 (() => {
  'use strict';
  const cells=Array.from({length:49},(_,i)=>i);
- // Cut-paper motifs. Mirrors and rotations also apply to the whale's course.
- const shapes=[
-   [1,2,4,5,7,9,10,11,13,14,20,22,26,30,32,38], // heart
-   [2,3,4,8,12,14,16,18,20,21,27,29,33,37,39,45], // balloon
-   [1,5,7,9,11,13,14,17,20,22,24,26,28,31,34,36,40], // wings
-   [3,9,11,14,15,19,20,22,26,30,32,36,38,40,42,48], // star
-   [3,8,10,12,16,17,18,21,22,23,25,26,27,30,31,32,36,38,40,45], // snowflake
-   [2,4,8,10,12,14,20,22,26,28,34,36,38,40,44,46], // flower
-   [2,3,4,5,6,9,13,16,20,23,27,29,30,33,34,35,36,39,40], // music
-   [0,6,8,12,16,18,22,23,24,25,26,29,33,36,40,43,44,45,46,47], // crown
-   [2,3,4,8,10,12,14,17,20,21,24,27,28,29,30,32,33,34,36,40], // bell
-   [3,9,11,15,19,22,24,26,28,29,30,32,33,34,38,44,46], // rocket
-   [1,2,3,10,12,14,17,19,21,22,23,25,26,27,29,31,34,36,38,45,46,47], // pinwheel
-   [3,9,11,15,16,17,18,19,21,27,28,30,32,34,35,41,43,44,45,46,47] // cabin
+ // Cut-paper pictures, 7 by 7. One of them is the heart of every board and
+ // always stands upright and whole; everything else is laid out around it.
+ const ART=Object.entries({
+   heart:'........##.##.#..#..##.....#.#...#...#.#.....#...',
+   fullheart:'........##.##.##############.#####...###.....#...',
+   star:'...#......#....#.#.#...###..#######..#.#...#...#.',
+   diamond:'...#.....#.#...#...#.#.....#.#...#...#.#.....#...',
+   gem:'........#####.#..#..#.#.#.#...###.....#..........',
+   flower:'..#.#...#.#.#.#..#..#.##.##.#..#..#.#.#.#...#.#..',
+   tulip:'.......#..#..###.#.#########.#####....#.....###..',
+   butterfly:'#.....###.#.###.###.#.#.#.#.#.###.###.#.##.......',
+   smile:'..###...#...#.#.#.#.##.....###...##.#####........',
+   cross:'...#......#....#####....#......#......#......#...',
+   fish:'.........###.#.#...###.#...#.#...##..###.#.......',
+   crown:'.......#..#..##.#.#.###...###.....########.......',
+   house:'...#.....#.#...#...#.#######.#.#.#..#.#.#..#####.',
+   tree:'...#.....###...#.#.#...###...#.#.#.#######...#...',
+   moon:'..###...##....##.....##.....##......##......###..',
+   umbrella:'..###...#.#.#.#..#..########...#....#.#.....#....',
+   snow:'#..#..#.#.#.#...###..#######..###...#.#.#.#..#..#',
+   rabbit:'.#...#..#...#..#...#..#####.#.#.#.##..#..#.#####.',
+   cat:'.......#.....###...###.###.##.#.#.##..#..#.#####.',
+   bell:'...#.....###...#...#..#...#..#...#.#######...#...',
+   note:'..#####..#...#..#...#..#...#.##..#####.###.#...#.',
+   key:'..###....#.#....###.....#......##.....#......##..',
+   boat:'...#......##.....###....#...#######.#...#...###..',
+   gift:'.#...#...#.#..########..#..#########..#..########',
+   letter:'.......#########...###.#.#.##..#..##.....########',
+   mushroom:'..###...#.#.#.#.....########..#.#....#.#....###..',
+   leafring:'..#.#...#...#.#.....#.......#.....#.#...#...#.#..',
+   clover:'..#.#...#####.#######.#.#.#.#######.#####....#...',
+   wave:'........#...#.#.#.#.#...#....#...#.#.#.#.#...#...',
+   ladder:'#.....##.....#.#...#...#.#.....#.....#.#...#...#.',
+   candle:'...#.....#.#.....#.....###....#.#....#.#...#####.',
+   apple:'....#.....#....##.##.#.....##.....#.#...#...#.#..',
+   bird:'........#...#.#.#.#.#...#.....###.....#.....#.#..',
+   sun:'...#....#...#...###..#.#.#.#..###...#...#....#...',
+   petals:'.#...#.#.#.#.#.#...#....#....#...#.#.#.#.#.#...#.',
+   dots:'#.#.#.#.......#.#.#.#.......#.#.#.#.......#.#.#.#',
+   hour:'#######.#...#...#.#.....#.....#.#...#...#.#######',
+   spiral:'#######......#.####.#.#..#.#.##...#......########',
+   paw:'.........#.#..#.....#...#.....###...#####..##.##.',
+   ribbon:'.......##...###.#.#.##..#..##.#.#.###...##.......'
+ }).map(([name,rows])=>{
+   const at=cells.filter(i=>rows[i]==='#'),left=new Set(at);let parts=0;
+   while(left.size){
+     const line=[left.values().next().value];left.delete(line[0]);parts++;
+     while(line.length){const i=line.pop();for(const j of [i%7?i-1:-1,i%7<6?i+1:-1,i-7,i+7])if(left.delete(j))line.push(j)}
+   }
+   return {name,cells:at,parts}
+ });
+ const HEART=[1,2,4,5,7,9,10,11,13,14,20,22,26,30,32,38];
+ // Ways to fill the ground around a picture. Each is the same on the left and
+ // on the right, so that a board looks laid out and never merely scattered.
+ const far=(i,x,y)=>Math.abs(i%7-x)+Math.abs((i/7|0)-y),mid=i=>Math.abs(i%7-3);
+ const GROUND=[
+   i=>far(i,3,3),i=>-far(i,3,3),i=>(mid(i)+(i/7|0))%2*20+far(i,3,3),i=>Math.abs((i/7|0)-3)*3-mid(i),
+   i=>mid(i)*5+(i/7|0),i=>-mid(i)*5+(i/7|0),i=>-(i/7|0)*4+mid(i),i=>(i/7|0)*4-mid(i),
+   i=>Math.abs(mid(i)-Math.abs((i/7|0)-3))*5+mid(i),i=>(mid(i)%2)*12+((i/7|0)%2)*12+mid(i)
  ];
  const routes=[
    [24,16,8,14,28,36,30,24,18,12,20,34,40,32],
@@ -48,7 +93,7 @@
  }
  // Every episode asks for a little more than the one before it. New troubles
  // arrive one at a time, each with an episode of its own to be learnt in.
- const FROM={vines:4,lamps:11,clocks:19,deep:30,grow:60},NEW=['vines','lamps','clocks'];
+ const FROM={vines:4,lamps:11,clocks:19,deep:30,grow:60,crates:90,sturdy:120},NEW=['vines','lamps','clocks','crates'];
  const MAIL=.9,FIELD=.9,THICK=1.5,NEED=4.6,BOOM=.95,POWERS=.95;
  const heat=chapter=>chapter<4?0:Math.min(7,chapter/31);
  // No two episodes run have the same rhythm: a short sprint, a long haul or an
@@ -56,14 +101,16 @@
  const RHYTHM=[[1,1,.65,1.2,1.1],[1,.7,1.25,1,1.15],[.8,1.2,1,.65,1.2],[1,1,1.2,.7,1.1],[.7,1.1,.75,1.25,1.1],[1,1.25,1,1,1]];
  // Moves for letters 11 to 1080, both replies, from thousands of played boards:
  // see the level bake in island-levels-smoke.cjs (--bake).
- const MOVES='8877877ad8aa99a9977999eeea778899aa7877cf8877ab9878dd8877ca8899bb77a9a9aacc798878779977bc789988aa789a9999ca777788997877888877a8779abb8877b888888877ca8a99aa789c9888aa77a977aa77ca7787aaaacb77ba99bbb777777777c88977dd9977dae9bbbb87997888bb797a7777dd77bbb79999aa77778888aa778777bb9777cabbaacg7d78hh88779d89aabb77ab9a77ff7aa77877aa97be788899c877bcccdda87777aaccc97799aa77cc7abc99bb77a978999977af8899bbab78a777bb77aa779977c9777888bbad77bb77ccc977779977ab7787aa777798aaaabb77997799ffb787777788779a9a8899c9777788777a777877aa9977bbaa77d9877788cc77aa8777aa779adaccaa8a7777779977b9879977cd77a9aabb9b77777799cc77aa7777fc8aa9aa9977ba77aa7777b897aaaab889a77788779b77ddbbcg777988aad977be77cca877779977cb8a98aa8877acba8877779a77bbdd899777779977aac88888be7a77aacccb789a88cc8777ec9977ad7877999977ba89aa77779c8977bb9a877777aa77cb879999be77cb99aadb777788dd9877aaee77ac77cabb7777bf77bb88778e87ccaa887aaa77bb79ad779999bb779a99aagd77ba88bb9b7777bb77ce799baa9977caa9999977ab77eecc9b9b9977dd99cbaacc88fe7777dd99be779977cc8a77ec9977ff8a77aa9977cb99999977aa9bbbeeba977777ee87ceaaaaaabc77c9ccaacd777799bb7977abcc77eb8abc889977aa7799aa779f89bbdd79a9ba77bb97dd77bb99bg77abcc99fa78ba77dd9977779977fb9899bbaa779bb999aa77aa77bbbb79998877ee77cbcabb99bd77779977db779877dd8877bd8877bg8777887777aa99aa8877accbaaee99887777dd87ba98ccaaed779cbb99ab777777aa8977999977cb79cdcc8877aa7788bb77beaa99hhac8bca77aa77cb77cc99dd7798aa88af77ba77dd8a77779977cb8788aaaa778babbbaa77bb77aabb89a99877cc77bcbc88ccdb7777aaccbc778977bb9c77ccaa77ce7877888877ab9a99bb77acbc99dd89897777aa77ce99bb99eb77ab99bbcf777777cc7b77bd8877de89eabbbb77ab77ddaa77bdaacceeba99bb77bb77dc77bbaabd779999aacb77cd77cc9a7777aa77de89b9cc9977dbac99bb77db77bbcc8abb8a77cc77ecebddaadf7777ccaadc779977cc9977dfaa77ac997799bb77cdaaaaaa77ccedeeee8a997777aa77gdaa9999de77cc99ddcc777777eeca77bcaa77hi99ea999977cd77ddbb77cccdaahhac99be77dd77dd77bb99gf77acbbbbdb77bb77cc9a7777bb77cg89bcaabb77dcccaacc77cg77aadddba99977bb77eecdbbaadd7777bbaadc77ba77eeab77ecaa77dh8977aaaa77bcabbbbb77deccddeeaa9b7777dd9achcbbbccdf77dbaaaacc777788eeab77ccbb77bd9dcd889977bc77bbdd77bebcaahhaaabbb77dd78dd77bb99ff77cbaabbee77ae77cccd7777dd77gfaababbbb77ccbb';
+ const MOVES='77888778ba9977ba978988bbee799877ff8b77cd8877ab8878dd9977eba8bb9978badbddee7787787799779c7888779d779999aacc777777997b77879977g878bbcc8877a878998877ba7899bb77baca779978ac78cc77b97777dd99cc778b77aa9777777777da7b78bb9977db9aaabb77997888bb887b7788aa779ab87799b977777788ea778777cc9777a9bb88cg8878aa7777ab789988779adb88dd898a7877bb77ab788899c977baaa88b97777aacc8977a89977bf8ccbbb9977a97888aa77aa8799ccb9789777aa77aa77bb88fa77788888cc77a977bb9977779977ae7787997777a99a9999779a77bbaab77777779977c9a988aac87777777789778777bbe977ab8877fba77788aa77997788bb77abc9bbaaa9777777887799778877c777bbbbaaac777788aaba77899977bb87a8bbaa77b977bbaa779a87aabb9898a8779977cb77dd99de778a8899c977ccaabb7777779977cc8b9aaa8877a999998877997788cc797a77778877aaaaaaaabb7777ccccab77a788ff8a77ad8877ae9777997777bb77aa7777ab9888aa877977779977aa77aaddgd77ba99bbbe777777bba877999977dc89bbaa9977a977bb88777a88bbcc87889b77bb77ca77aa99ab7788aaaafd77ab88cc7977779977ec8b9acc8877abbc999977aa77bbbb8a9b8777cc88ecbaaa88ee7777aa99bf779b77cccb77ba9977dd8977999977bb97997777bc9bccdddca87777dd77ee99aaaaca77da99aabb777777bb9a77abbb77fb8aacaa8877aa77999977ba99cceeaa9aaa77ee78bd779988ae7799cc99ea77cd77ee997777aa77gd9aab99aa77baadaabb77aa77cccc998a7977ee77dcddbb889d77779988bd779877ddca77bb7777ac8777888877ab98aaaa77bca9bbhhc8897777bb77cd9999aabd77baaa99bb777777cc88779a9977fd9899aa8877ac7799aa77cb99bbee7998cc77bb77ca77aa99de7789aa99be77db77cca877779977ce799a999977eecdaacc77ca77aabba9999977ee77bccb88aafb7877aa99bd778999ccab77decc77cc787799cc77ab89ccdd77dddeaadd99987777aa77bf9baa88cd77ac99ccde777777cc8a77aa9977ee9cbebbaa77bb77bbaa77ddbcbbddcb989a779978dd77eeaacf77da88aacc77bb77ee997777aa77de88a9bbaa779cdcddbb77eb77aabbcb9c9977bb77efabaabbcd7777aa99ed77a988cc9977efaa77de997799aa77dcbbaabb77dddebbffaaba7777bb77ffadbb99fg77dcbbccef777788ffba77bbaa77ic99cb999977df77ddbb78eecbaajjdcbddc77dd77ce77aaaafh77cbcceedd77ec77ddac7777aa77debbbbaaaa77ab9abbcc77dg77bbeeec9a9977cc87fdcdccaade7777bb99ff77bb88ffdb77fdaa77ffcb77ddbb77debcbbbb77fefeaaeeab9b7788ff88ffcbaaccde77fg99cccd777799ff9c78cecc77hcaadcbbaa77dc77ccaa87egcacciicbcbdc77dd77de77bbaaef77aaccaafd77bc99ffcc7777bb77geabcbbb9977dcd9';
  // Beyond the story the same measure is estimated from what lies on the board.
- const LOAD={base:0,need:.09,powers:.94,boom:.96,whale:.4};
+ const LOAD={base:0,need:.09,powers:1,boom:1,whale:.4};
  function troubles(chapter,step,path){
    const pool=NEW.filter(k=>chapter>=FROM[k]);
    if(!pool.length)return [];
-   const main=pool.find(k=>chapter===FROM[k])||pool[(chapter+(chapter>>3))%pool.length];
-   if(chapter===FROM[main]||pool.length<2)return step===3&&chapter!==FROM[main]?[]:[main];
+   const main=pool.find(k=>chapter===FROM[k])||chapter===FROM.sturdy&&'crates'||chapter===FROM.grow&&'vines'||pool[(chapter+(chapter>>3))%pool.length];
+   if(chapter===FROM[main])return [main];
+   // While there is only one of them, most boards still go without.
+   if(pool.length<2)return step===3?[]:[main];
    const other=pool[(pool.indexOf(main)+1+(chapter>>1)%(pool.length-1))%pool.length];
    if(step===0)return chapter<30?[]:[main];
    if(step===1)return [main];
@@ -96,92 +143,86 @@
    const stage={res,moves:[11,10,10,9,10][step]};
    if((tier===3&&step<4)||(tier===2&&step===2))stage.moves--;
    if(finale&&wants('boom')&&chapter<4)stage.moves++;
-   const tilt=intro?0:roll(8);
-   function orient(i){
-     let x=i%7,y=Math.floor(i/7);
-     if(tilt&1)x=6-x;
-     if(tilt&2)y=6-y;
-     return tilt&4?7*x+y:7*y+x;
-   }
+   const n=chapter*5+step,primed=Puzzle.PAIRS[n%6],tilt=roll(4);
+   const orient=i=>{const x=i%7,y=i/7|0;return (tilt&2?6-y:y)*7+(tilt&1?6-x:x)};
    const free=new Set(cells);
-   // Reserve the whole course before drawing markers. Mail must be placed
-   // before competing fields, because it needs space to drop downwards.
+   // The whale swims its whole course, so that comes before any marker.
    if(wants('whale')){
      stage.route=pick(routes).map(orient);
      for(const i of stage.route)free.delete(i);
      stage.whale=[12,13,15,path?16:17][tier]+Math.round(Math.min(hot,6)*.5);
      stage.whale=Math.min(stage.whale,2*stage.moves);
    }
-   function place(field,count,shape){
-     const selected=[];
-     for(const i of shape){
-       if(selected.length===count)break;
-       if(free.delete(i))selected.push(i);
+   const fields=['rockets','clouds','ice'].filter(wants),trouble=extra.filter(wants);
+   // Cells by the chosen ground, always both halves of a pair together.
+   function around(count,ok=()=>true,look=pick(GROUND)){
+     const out=[],seen=new Set(),order=[...free].filter(ok).sort((a,b)=>look(a)-look(b)||(a/7|0)-(b/7|0)||mid(a)-mid(b));
+     for(const i of order){
+       if(seen.has(i))continue;
+       const j=i-i%7+6-i%7,pair=i!==j&&free.has(j)&&ok(j)?[i,j]:[i];
+       pair.forEach(v=>seen.add(v));
+       if(out.length+pair.length>count){if(!out.length)out.push(i);continue}
+       out.push(...pair);
      }
-     stage[field]=selected;
+     for(const i of out)free.delete(i);
+     return out;
    }
-   if(wants('mail')){
-     const eligible=cells.filter(i=>i<35);
-     // Offset the rows of envelopes, keeping the top of the board busiest.
-     const order=eligible.map(i=>({i,key:Math.floor(i/7)*5+roll(17)}));
-     place('mail',size(7+tier+(finale?1:0)+roll(3)+hot*MAIL),order.sort((a,b)=>a.key-b.key).map(v=>v.i));
+   const lead=fields[0];
+   if(lead){
+     // Fireworks that touch go off together, so theirs is a broken outline.
+     const want=(lead==='rockets'?15:17)+Math.round(hot*FIELD),clear=a=>a.cells.filter(i=>free.has(i)).length;
+     const whole=ART.filter(a=>clear(a)>=a.cells.length*(stage.route?.55:1)&&(lead!=='rockets'||a.parts>=3)&&!(wants('mail')&&a.cells.length>20)&&Math.abs(clear(a)*beat**-.5-want)<=8);
+     const fit=whole.length?whole:ART.filter(a=>a.parts>2);
+     // Each letter of an episode has its own fifth of the album, turned by one
+     // picture with every episode, so the same one seldom comes back soon.
+     const own=list=>list.filter(a=>ART.indexOf(a)%5===step),at=list=>list[(chapter+path*(1+chapter%2))%list.length];
+     const shape=intro?null:at(own(fit).length>1?own(fit):fit);
+     stage[lead]=(intro?HEART:shape.cells).filter(i=>free.delete(i));
+     if(!intro)stage.shape=shape.name;
    }
-   // Clocks ride high, so there is time to see them come down.
-   if(wants('clocks')){
-     const high=cells.filter(i=>i<28).map(i=>({i,key:roll(1000)})).sort((a,b)=>a.key-b.key).map(v=>v.i);
-     place('clocks',Math.min(6,2+Math.round(hot*.55*beat)),high);
-     stage.fuse=chapter<60?5:4;
+   // Room for what must still come, so that nothing is squeezed out.
+   if(trouble.includes('crates')){
+     const cap=Math.min(12,4+Math.round(hot*.95*beat));
+     const spots=around(cap,i=>!primed.includes(i)&&!primed.includes(i-i%7+6-i%7),pick([GROUND[0],GROUND[1],GROUND[3],GROUND[5],GROUND[8],GROUND[9]]));
+     const hard=chapter>=FROM.sturdy?Math.min(spots.length,2*Math.round((hot-2.6)*.75)):0;
+     stage.crates=spots.map((i,k)=>[i,k<hard?2:1]);
+     if(hard)stage.sturdy=true;
    }
    // Lamps keep off the rim, where a piece of the right kind is hard to bring.
-   if(wants('lamps')){
-     const inner=cells.filter(i=>i%7&&i%7<6&&i>6&&i<42).map(i=>({i,key:roll(1000)})).sort((a,b)=>a.key-b.key).map(v=>v.i);
-     place('lamps',Math.min(6,2+Math.round(hot*.5*beat)),inner);
-     let c=roll(6);stage.lamps=stage.lamps.map(i=>[i,(c=(c+1+roll(4))%6)]);
+   if(trouble.includes('lamps')){
+     let c=roll(6);
+     stage.lamps=around(Math.min(6,2+Math.round(hot*.5*beat)),i=>i%7&&i%7<6&&i>6&&i<42).map(i=>[i,(c=(c+1+roll(4))%6)]);
    }
-   let motif=intro?0:(theme*2+step+chapter+roll(5))%shapes.length;
-   const fields=['rockets','clouds','ice'].filter(wants);
-   for(const field of fields){
-     const pattern=shapes[motif].map(orient);
-     const fill=cells.slice();
-     for(let i=fill.length-1;i>0;i--){
-       const j=roll(i+1);
-       [fill[i],fill[j]]=[fill[j],fill[i]];
-     }
-     // Lone targets get the full drawing plus two little satellites. On
-     // mixed maps keep room for the next field and the forecast marker.
-     const secondary=field!==fields[0];
-     let count=pattern.length;
-     if(field==='rockets'&&!intro)count=12+roll(4);
-     if(secondary)count=12+tier+roll(3);
-     if(field==='ice'&&fields.length===1)count=16+tier+roll(3);
-     if(!intro&&!stage.mail&&fields.length===1)count=pattern.length+2;
-     count+=Math.round(hot*FIELD);
-     if(chapter>=4)count=size(extra.length?count*.8:count);
-     const keep=3+(wants('vines')?5:0);
-     place(field,Math.max(1,Math.min(count,free.size-keep)),[...pattern,...fill]);
-     motif=(motif+1+roll(shapes.length-1))%shapes.length;
+   // Clocks ride high, so there is time to see them come down.
+   if(trouble.includes('clocks')){
+     stage.clocks=around(Math.min(6,2+Math.round(hot*.55*beat)),i=>i<28);
+     stage.fuse=chapter<60?5:4;
+   }
+   if(wants('mail'))stage.mail=around(Math.min(16,size(7+tier+(finale?1:0)+roll(3)+hot*MAIL)),i=>i<35,pick([GROUND[2],GROUND[7],GROUND[5],GROUND[9]]));
+   if(trouble.includes('vines')){
+     stage.vines=around(Math.max(2,Math.min(13,free.size-3,4+Math.round(hot*1.1*beat))));
+     if(chapter>=FROM.grow&&(chapter+step)%2===0)stage.grow=true;
+   }
+   for(const field of fields.slice(1)){
+     const count=size((12+tier+roll(3)+hot*FIELD)*(trouble.length&&chapter>=4?.8:1));
+     stage[field]=around(Math.max(2,Math.min(count,free.size-3)));
    }
    if(stage.ice&&chapter+step>1){
+     // Thick ice in the middle of the drawing, thinner towards its edge.
+     stage.ice.sort((a,b)=>far(a,3,3)-far(b,3,3)||mid(a)-mid(b)||a-b);
      const layers=Math.min(stage.ice.length-2,(finale?7:2)+tier+roll(3)+Math.round(hot*THICK));
      stage.thick=stage.ice.splice(0,Math.max(0,layers));
      if(chapter>=FROM.deep&&stage.thick.length>3)stage.deep=stage.thick.splice(0,Math.min(stage.thick.length-1,Math.max(2,Math.round((hot-.5)*1.4))));
    }
-   // Vines hang in a tangle, not one by one.
-   if(wants('vines')){
-     const count=Math.min(13,free.size-3,4+Math.round(hot*1.1*beat)),order=[...free].map(i=>({i,key:roll(1000)}));
-     const seeds=order.sort((a,b)=>a.key-b.key).slice(0,2).map(v=>v.i),far=i=>Math.min(...seeds.map(s=>Math.abs(i%7-s%7)+Math.abs((i/7|0)-(s/7|0))));
-     place('vines',Math.max(1,count),order.sort((a,b)=>far(a.i)-far(b.i)||a.key-b.key).map(v=>v.i));
-     if(chapter>=FROM.grow&&(chapter+step)%2===0)stage.grow=true;
-   }
    if(wants('need'))stage.need=intro?26:chapter<4?36+6*tier+2*roll(3)+(stage.rockets?10:0)+(finale?10:0):2*Math.round((28+roll(4)+(stage.rockets?5:0)+hot*NEED)*beat);
    if(wants('boom'))stage.boom=chapter<4?(finale?6:4)+tier+(stage.rockets?1:0):size(6+roll(2)+(stage.rockets?1:0)+hot*BOOM);
    if(wants('powers'))stage.powers=chapter<4?4+tier:size(6+roll(2)+hot*POWERS);
-   const n=chapter*5+step,baked=n>=10&&n<1080?parseInt(MOVES[2*(n-10)+path]||'',36):NaN;
+   const baked=n>=10&&n<1080?parseInt(MOVES[2*(n-10)+path]||'',36):NaN;
    if(baked)stage.moves=baked;
    else if(n>=10)stage.moves=Math.max(8,Math.min(18,Math.round(Object.entries(LOAD).reduce((sum,[k,w])=>sum+(k==='base'?w:w*(stage[k]?.length??stage[k]??0)),0))));
    if(stage.whale)stage.moves=Math.max(stage.moves,Math.ceil(stage.whale/2));
    // The first board of a new trouble says what it does.
-   const fresh=step===0||chapter===FROM.deep||chapter===FROM.grow?Object.keys(FROM).find(k=>chapter===FROM[k]&&(k==='grow'?stage.grow:stage[k])):'';
+   const fresh=step===0||chapter===FROM.deep||chapter===FROM.sturdy||chapter===FROM.grow?Object.keys(FROM).find(k=>chapter===FROM[k]&&stage[k]):'';
    if(fresh)stage.fresh=fresh;
    const shown=stage.fresh||extra.find(k=>stage[k]);
    stage.tip=shown?Trials.RULES[stage.grow&&shown==='vines'?'grow':shown][1]:intro?'가운데 줄무늬와 폭죽을 맞바꾸면 하트가 펑!':

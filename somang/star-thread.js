@@ -21,7 +21,7 @@ globalThis.SomangKeepsakes=[];
  function board(stage,tiles,task,site=0){
    const id=stage?.id??site,post=stage?.post;
    const far=(i,j)=>Math.abs(i%7-j%7)+Math.abs(Math.floor(i/7)-Math.floor(j/7))>=5;
-   const rank=i=>(tiles[i].p?8:0)+(task?.letters.has(tiles[i].id)?4:0)+(task?.rockets.has(i)?4:0)
+   const rank=i=>(tiles[i].p?8:0)+(tiles[i].box?20:0)+(task?.letters.has(tiles[i].id)?4:0)+(task?.rockets.has(i)?4:0)
      +(task?.sky?.clouds.has(i)?2:0)+(i===task?.sky?.whale?4:0)+(task?.ice[i]?1:0)+(task?.trial?.lamps.has(i)?6:0)+(task?.trial?.vines.has(i)?3:0)+(i===0||i===6?1:0);
    // Permute all 49 indices. Prefer non-obstructed corners of different quadrants.
    const order=Array.from({length:49},(_,k)=>((id%49)*17+(Math.floor(id/49)%49)*8+k*13+8)%49);

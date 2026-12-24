@@ -10,7 +10,8 @@
   const random = n => Math.floor(Math.random() * n);
   const palette = n => Number.isInteger(n) && n >= 3 && n <= 7 ? n : 5;
   const ordinary = c => ({id: nextId++, c, p: ''});
-  const same = (a,b) => a.c === b.c && a.p !== 'rainbow' && b.p !== 'rainbow';
+  // A crate has no colour: it matches nothing, stands still and is not swapped.
+  const same = (a,b) => a.c === b.c && a.c >= 0 && a.p !== 'rainbow' && b.p !== 'rainbow';
 
   // A butterfly or prism can be steered into a neighboring cell, even
   // without making another match. Both still have a color for cascades.
@@ -76,6 +77,7 @@
     const work = board.slice(), result = [];
     function test(a,b) {
       const u = work[a], v = work[b];
+      if (u.box || v.box) return;
       let score;
       if (direct(u,v)) {
         score = u.p === 'rainbow' && v.p === 'rainbow' ? SIZE
@@ -129,19 +131,21 @@
 
   // Retain the material and ID under each starter power. Every starting
   // combination can be activated immediately or saved for a later cascade.
-  function prime(board,id=0) {
-    const pair=[[16,17],[25,32],[23,30],[31,32],[17,24],[23,24]][id%6];
+  const PAIRS=[[16,17],[25,32],[23,30],[31,32],[17,24],[23,24]];
+  function prime(board,id=0,crates) {
+    const pair=PAIRS[id%6];
     const out=board.slice();
     out[pair[0]]={...out[pair[0]],p:'row'};
     out[pair[1]]={...out[pair[1]],p:id%3===0?'bomb':'col'};
+    for(const [i,n] of crates||[])if(!out[i].p)out[i]={id:out[i].id,c:-1,p:'',box:n};
     return out;
   }
 
   function shuffle(board,n) {
-    const result = board.slice();
+    const result = board.slice(), open = board.flatMap((t,i)=>t.box?[]:[i]);
     for (let attempt=0; attempt<400; attempt++) {
-      for (let i=SIZE-1; i>0; i--) {
-        const j = random(i+1);
+      for (let k=open.length-1; k>0; k--) {
+        const i = open[k], j = open[random(k+1)];
         [result[i],result[j]] = [result[j],result[i]];
       }
       if (result.some((v,i)=>v!==board[i]) && !scan(result).length && moves(result).length) return result;
@@ -149,7 +153,9 @@
     // An extremely skewed color distribution may have no playable permutation.
     // Keep all IDs and earned powers even then.
     const cs = pattern(n);
-    return result.map((t,i) => ({...t,c: cs[i]}));
+    const last = result.map((t,i) => t.box ? t : ({...t,c: cs[i]}));
+    // Crates that wall in the very last move give way.
+    return moves(last).length ? last : last.map((t,i) => t.box ? {id:t.id,p:'',c: cs[i]} : t);
   }
 
   // Merge intersecting runs, so a T or L earns a single bomb. Long lines take priority.
@@ -227,9 +233,10 @@
 
   function impact(before, runs, preferred, combo, tool, n, rockets, targets, earlier=[], prismBonus=false) {
     const launched=[], pending=[], seekers=[];
-    const hit = new Set(), fired = [];
+    const hit = new Set(), fired = [], struck = new Set();
     const upgrades = plan(runs,before,preferred,prismBonus);
     const mark = i => {
+      if(before[i].box){struck.add(i);return}
       if(upgrades.has(i)||hit.has(i))return;
       hit.add(i);
       pending.push(i);
@@ -251,7 +258,8 @@
     const specialName=p=>({bomb:'폭죽',butterfly:'나비',prism:'프리즘'})[p]||'번개';
     let rainbowTarget,duet=null,payload,order;
     const transform=new Map();
-    runs.forEach(run=>run.cells.forEach(mark));
+    // A match beside a crate knocks on it, once in each wave.
+    runs.forEach(run=>run.cells.forEach(i=>{mark(i);for(const j of beatCells(i))if(before[j].box)struck.add(j)}));
     if (tool) {
       if (tool.kind === 'hammer') mark(tool.i);
       else if(tool.kind==='magnet')before.forEach((tile,j)=>{if(same(before[tool.i],tile))mark(j)});
@@ -313,7 +321,7 @@
     // prevents wasting both butterflies on cells removed by the first one.
     function seek(wing){
       if(!order)order=(typeof targets==='function'?targets(before,earlier,rockets):targets)||[];
-      const free=j=>valid(j)&&!hit.has(j)&&!upgrades.has(j);
+      const free=j=>valid(j)&&!hit.has(j)&&!upgrades.has(j)&&!struck.has(j);
       let j=order.find(free);
       if(j===undefined){
         let best=-1;
@@ -330,7 +338,7 @@
       if(payload==='butterfly')return wing.targets.length<3;
       // The flown power is copied onto a plain destination. A pre-existing
       // power at that cell keeps its identity and also receives the strike.
-      if(before[j].p)strike(j,payload);
+      if(before[j].p||before[j].box)strike(j,payload);
       else{
         transform.set(j,payload);
         duet.transforms.push({i:j,p:payload});
@@ -367,24 +375,31 @@
           before.forEach((t,j) => { if (!hit.has(j) && t.p !== 'rainbow') counts[t.c]++; });
           target = counts.indexOf(Math.max(...counts));
         }
+        activation.c = target;
         before.forEach((t,j) => { if (t.p !== 'rainbow' && t.c === target) mark(j); });
       }
     }
-    return {hit,fired,upgrades,duet,launched};
+    return {hit,fired,upgrades,duet,launched,boxes:[...struck]};
   }
   function wave(before,runs,preferred,combo,tool,n,rockets,targets,earlier,prismBonus){
-    const {hit,fired,upgrades,duet,launched}=impact(before,runs,preferred,combo,tool,n,rockets,targets,earlier,prismBonus);
+    const {hit,fired,upgrades,duet,launched,boxes}=impact(before,runs,preferred,combo,tool,n,rockets,targets,earlier,prismBonus);
+    const stays = i => before[i].box && !(before[i].box===1 && boxes.includes(i));
     const after = Array(SIZE);
     for (let c=0; c<N; c++) {
+      // Pieces fall behind a crate that still stands.
       let to = SIZE-N+c;
-      for (let i=to; i>=0; i-=N) {
-        if (hit.has(i)) continue;
+      const skip = () => { while (to>=0 && stays(to)) to -= N; };
+      for (let i=to; i>=0; i-=N)
+        if (stays(i)) after[i] = boxes.includes(i) ? {...before[i],box:before[i].box-1} : before[i];
+      skip();
+      for (let i=SIZE-N+c; i>=0; i-=N) {
+        if (hit.has(i) || before[i].box) continue;
         after[to] = upgrades.has(i) ? {...before[i],p:upgrades.get(i)} : before[i];
-        to -= N;
+        to -= N; skip();
       }
-      for (; to>=0; to-=N) after[to] = ordinary(random(n));
+      for (; to>=0; to-=N, skip()) after[to] = ordinary(random(n));
     }
-    return {before,removed:[...hit],made:[...upgrades.keys()],fired,after,rockets:launched,...(duet?{duet}:{})};
+    return {before,removed:[...hit],made:[...upgrades.keys()],fired,after,rockets:launched,...(boxes.length?{boxes}:{}),...(duet?{duet}:{})};
   }
 
   function settle(swapped,n,preferred=[],combo=false,tool=null,rockets,targets,closing=false) {
@@ -429,7 +444,7 @@
   }
 
   function exchange(board,a,b){
-    if(!adjacent(a,b))return null;
+    if(!adjacent(a,b)||board[a].box||board[b].box)return null;
     const swapped=board.slice();
     swapped[a]=board[b];swapped[b]=board[a];
     const combo=direct(board[a],board[b]);
@@ -446,8 +461,8 @@
     const x=exchange(board,a,b);
     if(!x)return null;
     const {swapped,combo}=x;
-    const {hit,fired,upgrades,duet,launched}=impact(swapped,combo?[]:scan(swapped),[b,a],combo,null,palette(colors),rockets,targets);
-    return {swapped,hit,upgrades,duet,fired,rockets:launched};
+    const {hit,fired,upgrades,duet,launched,boxes}=impact(swapped,combo?[]:scan(swapped),[b,a],combo,null,palette(colors),rockets,targets);
+    return {swapped,hit,upgrades,duet,fired,rockets:launched,boxes};
   }
   function previewBeat(board,marks,colors=5,rockets,targets){
     const beat=scoreBeat(marks);
@@ -461,9 +476,9 @@
     for(const move of options){
       if(from!==-1&&move.a!==from&&move.b!==from)continue;
       const {a,b}=move;
-      const {swapped,hit,upgrades,duet,fired,rockets}=preview(r.board,a,b,r.colors,r.rockets,r.targets);
+      const {swapped,hit,upgrades,duet,fired,rockets,boxes}=preview(r.board,a,b,r.colors,r.rockets,r.targets);
       let score=.26*hit.size+(duet?4:0)+Math.min(move.score,12)*.12;
-      score+=rockets.length*5+Math.min(fired.length,r.boom||0)*6;
+      score+=boxes.length*6+rockets.length*5+Math.min(fired.length,r.boom||0)*6;
       if(r.sky){
         for(const i of [...hit,...upgrades.keys()]){
           if(r.sky.clouds.has(i))score+=6;
@@ -495,7 +510,7 @@
     const n = palette(colors);
     if (kind === 'shuffle') return {swapped:board,steps:[],board:shuffle(board,n),shuffled:true};
     if (!valid(index) || !['hammer','cross','magnet','bomb'].includes(kind)) return null;
-    if (kind==='magnet' && board[index].p==='rainbow') return null;
+    if (kind==='magnet' && (board[index].p==='rainbow' || board[index].box)) return null;
     return settle(board,n,[],false,{i:index,kind},rockets,targets);
   }
   // A brush recolours the row of three and the column of three through one
@@ -506,12 +521,12 @@
     return [...new Set([0,1,2].flatMap(k=>[y(i)*N+c+k,(r+k)*N+x(i)]))]
   }
   function brush(board,i,colors=5,rockets,targets){
-    if(!valid(i)||board[i].p==='rainbow')return null;
+    if(!valid(i)||board[i].p==='rainbow'||board[i].box)return null;
     const cells=brushCells(i),c=board[i].c;
-    const painted=board.map((t,j)=>cells.includes(j)&&t.p!=='rainbow'?{...t,c}:t);
+    const painted=board.map((t,j)=>cells.includes(j)&&t.p!=='rainbow'&&!t.box?{...t,c}:t);
     if(!scan(painted).length)return null;
     return settle(painted,palette(colors),[i],false,null,rockets,targets)
   }
 
-  globalThis.Puzzle = Object.freeze({create,prime,moves,resolve,use,brush,brushCells,beat,drum,finale,beatCells,scoreBeat,previewBeat,preview,recommend});
+  globalThis.Puzzle = Object.freeze({create,prime,PAIRS,moves,resolve,use,brush,brushCells,beat,drum,finale,beatCells,scoreBeat,previewBeat,preview,recommend});
 })();

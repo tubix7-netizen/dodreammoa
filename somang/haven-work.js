@@ -56,7 +56,7 @@
    const layers=(s.ice?.length||0)+2*(s.thick?.length||0)+3*(s.deep?.length||0);
    const goals=[
      ['clouds','구름',s.clouds?.length],['whale','하트',s.whale],['ice','얼음',layers],['mail','편지',s.mail?.length],
-     ['vines','덩굴',s.vines?.length],['lamps','등불',s.lamps?.length],['clocks','시계',s.clocks?.length],
+     ['crates','상자',s.crates?.length],['vines','덩굴',s.vines?.length],['lamps','등불',s.lamps?.length],['clocks','시계',s.clocks?.length],
      ['need',({stone:'돌',wheat:'밀',fruit:'과일',flower:'꽃',wood:'나무',water:'물'})[s.res],s.need],
      ['powers','특수 조각',s.powers],['rockets','폭죽',s.rockets?.length],['boom','특수 발동',s.boom]
    ].filter(g=>g[2]);
@@ -134,7 +134,7 @@
    }
    deliver(task,step.after);
    if(left.need){
-     const picked=step.removed.filter(i=>resources[step.before[i].c].id===stage.res).length;
+     const picked=step.removed.filter(i=>resources[step.before[i].c]?.id===stage.res).length;
      left.need=Math.max(0,left.need-2*picked);
    }
    for(const i of step.rockets)task.rockets.delete(i);
@@ -267,7 +267,7 @@
      }
      return grid.map(({id,c,p},i)=>[i,(t.sky?.whale===i?50:0)+(t.sky?.clouds.has(i)?11:0)+
        (t.path?.cells.includes(i)?16:0)+(t.rockets.has(i)?12:0)+(t.ice[i]?8+t.ice[i]:0)+(t.letters.has(id)?9:0)+Trials.weight(t.trial,i,grid[i])+
-       (t.left.need&&resources[c].id===t.stage.res?4:0)+(p?t.left.boom?9:3:0)])
+       (t.left.need&&resources[c]?.id===t.stage.res?4:0)+(p?t.left.boom?9:3:0)])
        .filter(([,score])=>score).sort((a,b)=>b[1]-a[1]).map(([i])=>i);
    };
  }
@@ -328,7 +328,7 @@
  }
  // What is worth hitting now: visible goals and special pieces, never future drops.
  const worth=()=>board.map((t,i)=>1+12*!!task?.path?.cells.includes(i)+5*!!t.p+6*!!task?.ice[i]+CloudSea.weight(task?.sky,i)+
-   7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c].id===task.stage.res)+
+   7*!!task?.rockets.has(i)+5*!!task?.letters.has(t.id)+3*!!(task?.left.need&&R[t.c]?.id===task.stage.res)+
    (pair&&!pair.done&&pair.first!==i&&pair.cells.includes(i)?6:0));
  // A stroke is felt at once, also while the last one is still bursting.
  function stroke(i){
@@ -397,7 +397,7 @@
    if(k==='rockets')return '<i class="sparkBadge"></i>';
    if(k==='boom')return '<i class="sparkStar">✦</i>';
    if(k==='mail')return '<i class="letterStamp"></i>';
-   if(k==='vines'||k==='lamps'||k==='clocks')return '<i class="trialIcon '+k+'"></i>';
+   if(k==='crates'||k==='vines'||k==='lamps'||k==='clocks')return '<i class="trialIcon '+k+'"></i>';
    const src=k==='ice'?'ice.svg':k==='need'?R.find(r=>r.id===task.stage.res).gem+'.webp':'gem-rainbow.webp';
    return '<img alt="" src="art/'+src+'">';
  }
@@ -573,7 +573,7 @@
    else if(task.left.whale)tip('고래 칸을 맞히면 ♥ +1, 특수 조각과 함께 터뜨리면 +2! 도구를 쓰면 고래가 멈춰요.');
    else if(task.left.clouds)tip('남은 구름 '+task.left.clouds+'칸을 걷어 내요. 구름을 놓치면 점선 칸에 하나 더 생겨요.');
    else if(task.left.rockets)tip('빨간 폭죽이 있는 칸을 터뜨리세요. 옆 폭죽도 따라 터져요!');
-   else if(task.left.vines||task.left.lamps||task.left.clocks)tip(Trials.RULES[task.left.clocks?'clocks':task.left.vines?task.trial.grow?'grow':'vines':'lamps'][1]);
+   else if(task.left.vines||task.left.lamps||task.left.clocks||task.left.crates)tip(Trials.RULES[task.left.clocks?'clocks':task.left.crates&&!task.left.vines?'crates':task.left.vines?task.trial.grow?'grow':'vines':'lamps'][1]);
    else if(task.left.boom)tip('특수 조각을 맞추거나 도구로 터뜨리세요. 두 개를 맞바꾸면 더 강해요!');
    else if(task.left.mail)tip('편지 조각을 맞추거나 맨 아래 줄까지 내리면 배달돼요.');
    else if(task.left.ice)tip(task.ice.some(v=>v>1)?'얼음에 적힌 숫자만큼 같은 자리에서 맞춰요.':'하늘색 칸에서 조각을 맞춰 남은 얼음을 녹여요.');
@@ -611,7 +611,7 @@
    for(const i of lamps)if(!t.lamps.has(i))leave(i,'lampGlow',[{transform:'scale(.5)',opacity:1},{transform:'scale(2.1)',opacity:0}]);
  }
  function canAim(i){
-   return i>=0&&i<N*N&&!((kit.tool==='magnet'||kit.tool==='brush')&&board[i].p==='rainbow'||(kit.tool==='pin'||kit.tool==='wand')&&board[i].p);
+   return i>=0&&i<N*N&&!(board[i].box&&['magnet','brush','pin','wand'].includes(kit.tool))&&!((kit.tool==='magnet'||kit.tool==='brush')&&board[i].p==='rainbow'||(kit.tool==='pin'||kit.tool==='wand')&&board[i].p);
  }
  function inRange(i,j){
    if(!canAim(i))return false;
@@ -675,7 +675,8 @@
        if(token!==run)return;
      }
      if(TOOL_SOUND[kind])opts.sound(TOOL_SOUND[kind]);
-      const depth=await cascade(res,token,instant[kind]?-1:i);
+     if(['hammer','cross','bomb','magnet'].includes(kind))aimed={i,kind};
+     const depth=await cascade(res,token,instant[kind]?-1:i);
      if(token!==run)return;
      board=res.board;
      if(kind!=='shuffle')praise(depth,false);
@@ -695,7 +696,7 @@
  let gift=-1,giftWait=2,closingRound=false;
  function dropGift(){
    if(lesson.simple||gift>=0||moves<=1||--giftWait>0)return;
-   const cells=board.flatMap((t,i)=>t.p||i<N||i>=N*(N-1)||task?.ice[i]||task?.rockets.has(i)||task?.sky?.clouds.has(i)||task?.trial?.vines.has(i)||task?.trial?.lamps.has(i)||task?.trial?.clocks.has(t.id)||
+   const cells=board.flatMap((t,i)=>t.p||t.box||i<N||i>=N*(N-1)||task?.ice[i]||task?.rockets.has(i)||task?.sky?.clouds.has(i)||task?.trial?.vines.has(i)||task?.trial?.lamps.has(i)||task?.trial?.clocks.has(t.id)||
      task?.path?.cells.includes(i)||pair?.cells?.includes(i)?[]:[i]);
    if(!cells.length)return;
    gift=cells[Math.floor(Math.random()*cells.length)];
@@ -895,11 +896,13 @@
      let el=$('w'+t.id);
      if(!el){
        el=document.createElement('div');el.className='piece';el.id='w'+t.id;
-       el.innerHTML='<div class="gem"><img alt="" src="'+gem(t.c)+'"></div>';
+       el.innerHTML='<div class="gem">'+(t.box?'':'<img alt="" src="'+gem(t.c)+'">')+'</div>';
+       if(t.box)el.classList.add('crate');
        pieces.append(el);
      }
      const g=el.firstChild;
-     if(g.dataset.c!=t.c){g.firstChild.src=gem(t.c);g.dataset.c=t.c}
+     if(t.box)g.dataset.box=t.box;
+     else if(g.dataset.c!=t.c){if(!g.firstChild){g.innerHTML='<img alt="">';el.classList.remove('crate')}g.firstChild.src=gem(t.c);g.dataset.c=t.c}
      g.dataset.p=t.p||'';
      if(task)el.classList.toggle('carriesLetter',task.letters.has(t.id));
      if(task?.trial)wind(el,t.id);
@@ -1079,8 +1082,7 @@
    }
    combo++;best=Math.max(best,combo);
    const power=!!(step.made.length||step.fired.length);
-   if(step.rockets.length){
-     heat(true);
+   if(step.rockets.length>2){
      if(!calm.matches)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,3),finale:true});
    }
    opts.sound(power?'power':'pop',Math.min(9,combo));
@@ -1091,10 +1093,11 @@
      plus(x,y,'+'+g.n,INK[c],R[c].id===opts.site.res?'dbl':'');
    });
    fly(groups,s);
-   if(step.fired.some(f=>f.p==='rainbow'))flash('#fff6d6',.7);
-   else if(step.fired.some(f=>f.p==='bomb'))flash('#ffd27a',.4);
-   if(step.fired.length||depth>=3)heat(true);
-   if(!calm.matches&&cells.length){
+   if(step.fired.some(f=>f.p==='rainbow'))flash('#fff6d6',.22);
+   if(depth>=4)heat(true);
+   if(step.duet)announce(step.duet.title||'합주!',2);
+   // One word at a time, and none for a plain first match.
+   else if(!calm.matches&&cells.length&&(depth>1||step.rockets.length>1)){
      // Above the canvas. Offset from the impact so even a big combo leaves
      // the matched cells and the material counters visible.
      const el=$('comboText'),d=Math.min(9,depth);
@@ -1113,6 +1116,36 @@
        {opacity:0,transform:'translate(-50%,-108%) scale(.94) rotate(-5deg)'}],440+20*d);
    }
  }
+ // Before a power goes off: its own cells stay bright, the rest of the board
+ // steps back, and a clean band shows which way it will go.
+ let aimed=null;
+ async function showWay(step,token,ms,tool=null){
+   // A tool shows its own reach the same way a power does.
+   const {i:spot,kind}=tool||{},reach=kind==='cross'?[{i:spot,p:'row'},{i:spot,p:'col'}]:kind==='bomb'?[{i:spot,p:'bomb'}]:
+     kind==='magnet'?[{i:spot,p:'rainbow',c:step.before[spot].c}]:kind?[{i:spot,p:'spot'}]:[];
+   const fired=[...reach,...step.fired],gone=new Set([...step.removed,...step.made,...(step.boxes||[])]);
+   const at=(i,w=1,h=1)=>'left:'+(i%N)*100/N+'%;top:'+(i/N|0)*100/N+'%;width:'+w*100/N+'%;height:'+h*100/N+'%';
+   const el=document.createElement('div');el.id='reach';el.setAttribute('aria-hidden','true');let html='';
+   if(fired.length<=6)for(const {i,p,targets,c} of fired){
+     const x=i%N,y=i/N|0,from=';transform-origin:'+(x+.5)*100/N+'% '+(y+.5)*100/N+'%';
+     if(p==='row')html+='<i class="way row" style="'+at(y*N,N)+from+'"></i>';
+     else if(p==='col')html+='<i class="way col" style="'+at(x,1,N)+from+'"></i>';
+     else if(p==='bomb'){const l=Math.max(0,x-1),t=Math.max(0,y-1);html+='<i class="way box" style="'+at(t*N+l,Math.min(N-1,x+1)-l+1,Math.min(N-1,y+1)-t+1)+'"></i>'}
+     else if(p==='prism')for(let j=0;j<N*N;j++){if(j!==i&&Math.abs(j%N-x)===Math.abs((j/N|0)-y))html+='<i class="way dot" style="'+at(j)+'"></i>'}
+     else if(p==='rainbow')step.before.forEach((t,j)=>{if(t.c===c&&t.p!=='rainbow')html+='<i class="way dot" style="'+at(j)+'"></i>'});
+     else if(p==='butterfly')for(const j of targets||[]){
+       const dx=j%N-x,dy=(j/N|0)-y;
+       html+='<i class="way fly" style="left:'+(x+.5)*100/N+'%;top:'+(y+.5)*100/N+'%;width:'+Math.hypot(dx,dy)*100/N+'%;transform:rotate('+Math.atan2(dy,dx)+'rad)"></i><i class="way dot aim" style="'+at(j)+'"></i>';
+     }
+   }
+   for(const {i} of fired)html+='<i class="way source" style="'+at(i)+'"></i>';
+   el.innerHTML=html;$('board').append(el);
+   const dim=step.before.flatMap((t,i)=>gone.has(i)?[]:[$('w'+t.id)]).filter(Boolean);
+   for(const e of dim)e.classList.add('spared');
+   await wait(ms);
+   for(const e of dim)e.classList.remove('spared');
+   el.classList.add('done');setTimeout(()=>el.remove(),180);
+ }
  async function cascade(res,token,origin=-1,swap=false,closing=false){
    if(token!==run)return 0;
    const before=pair?.left,link=pair&&StarThread.turn(pair,res.steps,swap);
@@ -1128,7 +1161,13 @@
        if(token!==run)return depth;
      }
      const source=closing?(step.fired[0]?.i??-1):(depth===0?origin:-1);
+     const tool=depth?null:aimed;aimed=null;
+     if((step.fired.length||tool)&&!calm.matches&&!closing&&!fever){
+       await showWay(step,token,depth<2?270:150,tool);
+       if(token!==run)return depth;
+     }
      burst(step,++depth,source);
+     crack(step);
      if(closing)tip(FINALE_TIP);
      if(link?.wave===depth-1){
        if(link.bonus)$('threadMarks').replaceChildren();
@@ -1199,7 +1238,7 @@
      if(now){
        // Estimate only the visible strike. Do not inspect future drops.
        const weight=board.map((t,i)=>1+12*!!task?.path?.cells.includes(i)+CloudSea.weight(task?.sky,i)+6*!!task?.rockets.has(i)+5*!!task?.ice[i]+6*!!task?.letters.has(t.id)+
-         3*!!(task?.left.need&&R[t.c].id===task.stage.res)+2*!!t.p);
+         3*!!(task?.left.need&&R[t.c]?.id===task.stage.res)+2*!!t.p);
        const scores=weight.map((v,i)=>!canAim(i)?-1:weight.reduce((sum,w,j)=>
          sum+(inRange(i,j)?w:(kit.tool==='pin'||kit.tool==='wand')&&adjacent(i,j)&&board[j].p?20:0),0));
        const i=scores.indexOf(Math.max(...scores));
@@ -1215,12 +1254,31 @@
    sel=i;if(i>=0)$('w'+board[i].id)?.classList.add('selected');
  }
  const adjacent=(a,b)=>a>=0&&b>=0&&Math.abs(a%N-b%N)+Math.abs(Math.floor(a/N)-Math.floor(b/N))===1;
+ // Splinters of the crates that were hit in this wave.
+ function crack(step){
+   if(!step.boxes)return;
+   opts.sound('hammer');
+   for(const i of step.boxes){
+     if(calm.matches)continue;
+     if(step.before[i].box>1)nudge([i]);
+     for(let k=0;k<5;k++){
+       const p=document.createElement('i');p.className='splinter';
+       p.style.cssText='left:'+(i%N+.4)*100/N+'%;top:'+((i/N|0)+.4)*100/N+'%';$('board').append(p);
+       const a=(k+.5)/5*Math.PI*2;once(p,[{transform:'rotate('+k*50+'deg)',opacity:1},{transform:'translate('+Math.cos(a)*260+'%,'+(Math.sin(a)*160-60)+'%) rotate('+(k*50+200)+'deg)',opacity:1,offset:.5},{transform:'translate('+Math.cos(a)*380+'%,'+(Math.sin(a)*160+330)+'%) rotate('+(k*50+420)+'deg)',opacity:0}],520);
+     }
+   }
+ }
+ const nudge=list=>{for(const i of list)anim($('w'+board[i].id)?.firstChild,[{transform:'none'},{transform:'translateX(-7%)'},{transform:'translateX(7%)'},{transform:'none'}],190)};
  async function play(a,b){
    if(busy||moves<=0||!adjacent(a,b))return;
    if(!Trials.open(task,a,b)){
      clearHint();choose(-1);opts.sound('invalid');
-     for(const i of [a,b])if(task.trial.vines.has(i))anim($('w'+board[i].id)?.firstChild,[{transform:'none'},{transform:'translateX(-7%)'},{transform:'translateX(7%)'},{transform:'none'}],190);
+     nudge([a,b].filter(i=>task.trial.vines.has(i)));
      tip(Trials.RULES.vines[1]);hint(false);return;
+   }
+   if(board[a].box||board[b].box){
+     clearHint();choose(-1);opts.sound('invalid');nudge([a,b].filter(i=>board[i].box));
+     tip(Trials.RULES.crates[1]);hint(false);return;
    }
    clearHint();choose(-1);busy=true;
    const token=run,prev=board,res=Puzzle.resolve(prev,a,b,COLORS,task?.rockets,priority(task,R));
@@ -1235,10 +1293,11 @@
    layout(res.swapped,prev,95);squash(a,b);await wait(95);
    const duet=res.steps[0]?.duet;
    if(duet){
-     opts.sound('duet',duet.rainbow?2:1);heat(true);
-     announce(duet.title||'합주!',duet.rainbow?4:3);flash(duet.rainbow?'#fff6d0':'#ffffff',duet.rainbow?.75:.5);
-     if(!calm.matches)try{Juice.duet({rect:$('board').getBoundingClientRect(),a:duet.a,b:duet.b,marks:duet.marks,rainbow:duet.rainbow})}catch{}
-     await wait(duet.rainbow?360:200);
+     opts.sound('duet',duet.rainbow?2:1);
+     // Only the rainbow shows the pieces it is about to change; the way of the
+     // others is drawn by showWay, with nothing lying over it.
+     if(duet.rainbow&&!calm.matches)try{Juice.duet({rect:$('board').getBoundingClientRect(),a:duet.a,b:duet.b,marks:duet.marks,rainbow:true})}catch{}
+     await wait(duet.rainbow?340:60);
    }
    moveTotal=0;
    const depth=await cascade(res,token,b,true);
@@ -1298,7 +1357,7 @@
    await wait(820);
    let res=null,sum=0;
    while(token===run&&(moves>0||!res)){
-     const free=board.flatMap((t,i)=>t.p?[]:[i]),spots=[];
+     const free=board.flatMap((t,i)=>t.p||t.box?[]:[i]),spots=[];
      while(spots.length<Math.min(moves,WAVE)&&free.length){
        // The farthest of a few random cells keeps the new pieces apart.
        const far=i=>Math.min(9,...spots.map(j=>Math.abs(i%N-j%N)+Math.abs(Math.floor(i/N)-Math.floor(j/N))));
@@ -1548,7 +1607,7 @@
    $('burstBtn').classList.toggle('goldenDrum',!!o.golden);
    rhythm=(o.partner?.boost==='beat'?4:2)+Number(!stage&&!!o.golden);fever=null;next=null;$('work').classList.remove('feverTime');drawFever();roundFired=roundRockets=roundBest=0;
    updateMeter();
-   board=Puzzle.prime(Puzzle.create(COLORS),stage?.id??0);
+   board=Puzzle.prime(Puzzle.create(COLORS),stage?.id??0,stage?.crates);
    task=stage?newTask(stage,board,o.partner):null;
    kit=task||{charge:firstCharge(o.partner),tool:''};
    mountKit();

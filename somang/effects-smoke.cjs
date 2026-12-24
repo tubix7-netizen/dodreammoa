@@ -58,9 +58,11 @@ for(const [color,icon] of [[0,0],[1,1],[5,1],[3,2],[6,2],[7,3]]){
   assert.equal(rings.size,1);
   match(2,color);
   assert.deepEqual([...icons],[icon]);
-  assert.equal(rings.size,2);
+  assert.equal(rings.size,1);
 }
-for(const combo of [3,4,5,8,15]){
+// The flower stays a plain one until a chain is long: the pieces come first.
+match(3,0);assert.equal(rings.size,1);
+for(const combo of [4,5,8,15]){
   match(combo,0);
   for(const id of [4,5,6])assert(icons.has(id));
   assert(rings.has(3));

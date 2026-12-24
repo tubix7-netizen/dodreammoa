@@ -568,6 +568,7 @@ globalThis.HavenPlay=(()=>{
      const a=b.dataset.play;if(a!=='pick')sound('tap');
      if(!game&&hall.press(a,b))return;
      if(a==='quit')back();
+     else if(a==='how')FirstSteps.game(b.closest('.map')?.classList[1]||kind,GAMES[b.closest('.map')?.classList[1]||kind].name,chip,null,true);
      else if(a==='pick')choose(+b.dataset.i);
      else if(a==='run')start(kind,0);
      else if(a==='again')start(kind,level);
@@ -588,6 +589,7 @@ globalThis.HavenPlay=(()=>{
    function hub(note=''){game?.stop?.();game=null;show();Sounds.scene('town');root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
    function start(k,lv=next(S,k)){
      if(!GAMES[k])return;
+     if(globalThis.FirstSteps?.game(k,GAMES[k].name,chip,()=>start(k,lv)))return;
      game?.stop?.();kind=k;level=may(S,k,lv)?lv:next(S,k);if(GAMES[k].free){box(S).spot=land(level,k);box(S).song=level;save()}const run=level===0,st=plan=run?{base:0,rise:0,hard:null,twist:'',rec:0,far:0,run}:HavenGear.plan(S,k,level);golden=PlayTrail.gold(S);show();Sounds.scene(k==='hymn'?'quiet':k);
      hall.hide();hallBox.hidden=true;root.dataset.game=k;
      hud.querySelector('.plName').innerHTML='<b>'+(run?'무한 모드':st.far?'별길':k==='hymn'?PlayHymn.title(level):GAMES[k].lands[land(level)])+'</b><small>'+(run?'':st.far?st.far+'층':k==='hymn'?PlayHymn.hard(level):boss(level)?'대장':level)+'</small>';

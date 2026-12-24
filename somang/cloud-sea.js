@@ -66,7 +66,7 @@
    const options=new Set();
    for(const source of sky.clouds){
      for(const i of Puzzle.beatCells(source)){
-       if(!sky.clouds.has(i)&&!ice[i]&&!rockets.has(i)&&!stage.route?.includes(i))options.add(i);
+       if(!sky.clouds.has(i)&&!ice[i]&&!rockets.has(i)&&!stage.crates?.some(v=>v[0]===i)&&!stage.route?.includes(i))options.add(i);
      }
    }
    sky.forecast=options.size?[...options][(sky.turn*7+stage.id)%options.size]:-1;
@@ -105,7 +105,8 @@
  globalThis.CloudSea=Object.freeze({stages,start,forecast,hit,settle,weight});
 })();
 
-// 새 방해꾼 · vines, lamps and clocks join the story one at a time.
+// 새 방해꾼 · crates, vines, lamps and clocks join the story one at a time.
+//  crates stand in their cell (engine.js): a match beside one or any blast breaks it.
 //  vines  a tied piece cannot be swapped until something bursts on its cell;
 //         from the third town they also creep on when nothing was cut.
 //  lamps  belong to a cell and light when a piece of their own kind bursts there,
@@ -115,7 +116,7 @@
  'use strict';
  const N=7,near=i=>[i%N?i-1:-1,i%N<N-1?i+1:-1,i-N,i+N].filter(j=>j>=0&&j<N*N);
  function start(stage,grid){
-   if(!stage.vines&&!stage.lamps&&!stage.clocks)return null;
+   if(!stage.vines&&!stage.lamps&&!stage.clocks&&!stage.crates)return null;
    const t={vines:new Set(stage.vines||[]),grow:!!stage.grow,next:-1,cut:0,lamps:new Map(stage.lamps||[]),fuse:stage.fuse||0,
      clocks:new Map((stage.clocks||[]).map((i,k)=>[grid[i].id,stage.fuse+k%2]))};
    return t;
@@ -129,6 +130,7 @@
      if(t.lamps.has(i)&&(step.fired.length||t.lamps.get(i)===tile.c))t.lamps.delete(i);
      t.clocks.delete(tile.id);
    }
+   if('crates' in left)left.crates=step.after.filter(v=>v.box).length;
    count(t,left);
  }
  function count(t,left){
@@ -142,7 +144,7 @@
    if(!t.grow||!t.vines.size||t.vines.size>=16)return;
    const spots=new Set();
    for(const i of t.vines)for(const j of near(i))
-     if(!t.vines.has(j)&&!t.lamps.has(j)&&!task.ice[j]&&!task.rockets.has(j)&&!task.sky?.clouds.has(j)&&task.sky?.forecast!==j&&!task.stage.route?.includes(j))spots.add(j);
+     if(!t.vines.has(j)&&!t.lamps.has(j)&&!task.stage.crates?.some(v=>v[0]===j)&&!task.ice[j]&&!task.rockets.has(j)&&!task.sky?.clouds.has(j)&&task.sky?.forecast!==j&&!task.stage.route?.includes(j))spots.add(j);
    if(spots.size)t.next=[...spots][(t.vines.size*5+task.stage.id)%spots.size];
  }
  const open=(task,a,b)=>!task?.trial||!task.trial.vines.has(a)&&!task.trial.vines.has(b);
@@ -162,16 +164,20 @@
        for(const i of [m.a,m.b])if(t.vines.delete(i))out.loose++;
      }
    }
+   if('crates' in task.left)task.left.crates=grid.filter(v=>v.box).length;
    count(t,task.left);forecast(task);
    return out;
  }
  // What a burst on cell i is worth, for hints, seekers and the drum.
  function weight(t,i,tile,fired=0){
    if(!t)return 0;
+   if(tile.box)return 9;
    const n=t.clocks.get(tile.id);
    return (t.vines.has(i)?7:0)+(t.lamps.has(i)&&(fired||tile.p||t.lamps.get(i)===tile.c)?13:0)+(n?6+(n<3?5:0):0);
  }
  const RULES={
+   crates:['상자','상자는 움직일 수 없어요. 바로 옆에서 맞추면 와장창 부서져요!'],
+   sturdy:['튼튼한 상자','쇠띠를 두른 상자는 두 번 부딪쳐야 부서져요!'],
    vines:['덩굴','덩굴에 묶인 조각은 옮길 수 없어요. 그 칸을 터뜨리면 풀려요!'],
    lamps:['등불','등불과 같은 조각을 그 칸에서 맞추거나, 특수 조각을 터뜨려 불을 켜요!'],
    clocks:['시계','숫자가 0이 되면 손길이 하나 줄어요. 그 전에 터뜨려요!'],

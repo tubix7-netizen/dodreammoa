@@ -30,7 +30,7 @@ for(const chapter of [...Array.from({length:256},(_,i)=>i),1e5,2**32,1e10]){
     else{assert(pair[0].rockets);assert(!pair[1].rockets)}
     for(const stage of pair){
       const targets=[...stage.ice||[],...stage.thick||[],...stage.rockets||[],...stage.mail||[],
-        ...stage.clouds||[],...stage.deep||[],...stage.vines||[],...stage.clocks||[],...(stage.lamps||[]).map(v=>v[0]),...new Set(stage.route||[])];
+        ...stage.clouds||[],...stage.deep||[],...stage.vines||[],...stage.clocks||[],...(stage.lamps||[]).map(v=>v[0]),...(stage.crates||[]).map(v=>v[0]),...new Set(stage.route||[])];
       assert.equal(targets.length,new Set(targets).size);
       assert(targets.every(i=>cells.includes(i)));
       assert(!stage.mail||stage.mail.every(i=>i<35));
@@ -54,7 +54,7 @@ assert(opening.hit.size>=35);
 // Score only visible objectives. Target different cells on each drum beat.
 function targets(t,board){
   const values=board.map(({id,p,c},i)=>1+5*!!p+CloudSea.weight(t.sky,i)+6*t.rockets.has(i)+
-     6*!!t.ice[i]+6*t.letters.has(id)+Trials.weight(t.trial,i,board[i])+3*!!(t.left.need&&RES[c].id===t.stage.res));
+     6*!!t.ice[i]+6*t.letters.has(id)+Trials.weight(t.trial,i,board[i])+3*!!(t.left.need&&RES[c]?.id===t.stage.res));
   function aim(groups,count=1){
     const marks=[];
     while(marks.length<count){
@@ -72,7 +72,7 @@ const lengths={};
 function play(raw,measure=0){
   const stage=W.storyStage(raw),kit=W.kitFor(stage);
   let turns=0,played=0,phase=-1;
-  let board=Puzzle.prime(Puzzle.create(6),stage.id),moves=measure||stage.moves,took=0,meter=2,fever=0;
+  let board=Puzzle.prime(Puzzle.create(6),stage.id,stage.crates),moves=measure||stage.moves,took=0,meter=2,fever=0;
   const t=W.newTask(stage,board),pair=kit.thread&&StarThread.board(stage,board,t);
   while(moves>0&&!W.taskWon(t)){
     const {aim,order}=targets(t,board);
