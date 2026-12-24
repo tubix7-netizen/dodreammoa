@@ -132,6 +132,12 @@ for(const chapter of chapters){
 console.log(wins+' wins in '+total+' complete puzzle attempts over '+chapters.length*8+' stage and branch combinations.');
 assert(wins>total/4&&wins<total);
 
+// Every town must be harder than the first, and the last ones clearly so.
+const rate=list=>{let won=0,n=0;for(const chapter of list)for(let step=0;step<5;step++)for(let k=0;k<6;k++){won+=play(make(chapter,step,k%2,chapter%6));n++}return won/n};
+const climb=[[1,2,4,5,7,8,11],[61,65,70,75,79,83,88],[121,126,130,137,140,145,149],[185,190,194,200,203,207,214]].map(rate);
+console.log('towns 1, 3, 5, 7 won: '+climb.map(v=>Math.round(100*v)+'%').join(' '));
+assert(climb[0]>climb[1]&&climb[1]>climb[3]&&climb[0]>climb[2]+.1&&climb[0]>climb[3]+.2&&climb[3]>.25,'puzzles grow harder town by town, and stay possible');
+
 // Optional full campaign sweep, both replies, exactly the live tool rules.
 if(process.argv.includes('--campaign')){
   require('./campaign.js');

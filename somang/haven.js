@@ -581,6 +581,9 @@
    ][t.town]:t.kind==='folk'?FOLK[t.i].thanks:
      ['우물가에 모여 물 한 모금씩 나눠 마셨어요.','','다음에 나무 그늘에서 만나기로 약속했어요.','',
       BUILD[t.id].name+' 앞에 첫 손님이 줄을 섰어요.','','정자에 앉으니 이웃들 노랫소리가 들려요.'][t.task];
+   if(feast&&cut(Cutscenes(c=>c.feast(S,t.town)),shown))return;
+   shown();
+   function shown(){
    hero?.cheer();glad(100);sound(feast?'win':'chirp');
    if(feast)celebrate(innerWidth/2,innerHeight*.36,150);
    sheet('<section class="sevenTask"><small>✦ '+Seven.names[t.town]+' · 마을 미션 '+(t.task+1)+'/8 완료</small>'+
@@ -590,6 +593,7 @@
      (feast&&!last?'<button class="big green" data-act="departTask" data-i="'+(t.town+1)+'">'+Seven.names[t.town+1]+' 여행하기 ›</button>':
      '<button class="big green" data-act="post">'+(last?'다 함께 식탁에 앉기':'다음 편지 읽기')+' ›</button>')+
      '<button class="mini" data-act="journal" data-i="'+t.town+'">마을 수첩</button> <button class="mini" data-act="close">더 머물기</button></section>');
+  }
  }
  function renderGoal(){
    const g=nextGoal(),el=$('goal');
@@ -860,11 +864,19 @@
  function award(n,why){
    if(HavenToolbox.ticket(S,n))setTimeout(()=>{if(!$('village').hidden)toast('도구 뽑기권을 받았어요 · '+why+' · 가방의 도구 상자에서 뽑아요!',3400)},1500)
  }
+ // A short play opens and closes every episode and every town (cutscene.js).
+ const Cutscenes=f=>globalThis.Cutscene?f(Cutscene):null;
+ function cut(list,then){
+   if(!list)return false;
+   save();closeSheet();hero?.cancelInput?.();$('toast').classList.remove('show');
+   return Cutscene.play(list,{sound:(n,k)=>sound(n,k),calm:()=>calm.matches,done:()=>{hero?.wake?.();then()}})
+ }
  function goWork(res,challenge,stage=null,ready=false){
    if(stage){
      if(Seven.pending(S))return missionSheet();
      const town=Seven.where(stage.post.n).town;
      if(town!==TownPlan.page&&!travel(town,true))return;
+     if(cut(Cutscenes(c=>c.due(S,stage.post.n,'start')),()=>goWork(res,challenge,stage,ready)))return;
    }
    if(!ready&&HavenToolbox.asks(S,stage)){
      const site=SITES.find(s=>s.res===res)||SITES[0],plan=stage||HavenWork.challenges[challenge];
@@ -914,7 +926,8 @@
      save();
      return [message,encore&&encore.name+' 앙코르 · 금화 +2'+(encore.first?' · 금빛 실 +1':'')+(encore.final?' · 황금 불꽃북 획득!':'')].filter(Boolean).join(' / ');
      },
-     done:(gains,result)=>{
+     done:function done(gains,result){
+     if(stage&&result?.won&&cut(Cutscenes(c=>c.due(S,stage.post.n,'end')),()=>done(gains,result)))return;
      const n=Object.values(gains).reduce((a,b)=>a+b,0);
      if(result?.retry)return stage?post.start(stage.post.n):goWork(res,challenge);
      if(stage&&result?.won&&result.next&&post.proceed(stage.post.n+1))return;
@@ -972,6 +985,7 @@
      }
      case 'post':post.open();break;
      case 'concert':concert.act(b,i,post);break;
+     case 'cutscene':{const n=i,b=S.post.archive[Math.floor(n/5)]?.branch??0,back=()=>post.card(Math.floor(n/5));cut([...Cutscene.plays(n,'start',b),...Cutscene.plays(n+4,'end',b)].map(q=>({...q,last:''})),back);break}
      case 'postbook':post.album(i);break;
      case 'postcard':post.card(i);break;
      case 'stitch':
@@ -1255,7 +1269,7 @@
  const KIND_WORDS=['안녕! 산책하기 좋은 날이야.','꽃길로 걸으면 기분이 좋아져.','어디 가? 나도 거기 가 봤어!','빵 냄새 나는 쪽으로 가 볼까?','우물가에서 만나자!','오늘도 마을이 반짝반짝해.','집에 놀러 와. 문은 열려 있어!','아까 나비를 따라갔었어.'];
  function indoors(){
    house=HavenHouse.create({S,BUILD,FOLK,PLACES,hero:()=>hero,sound:(n,k)=>sound(n,k),calm:()=>calm.matches,save,render,resName,
-     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,friend:()=>friends.partner()?S.friends.with:null,home:i=>S.folk[i]?.st==='home',
+     visible:()=>!$('village').hidden&&!document.hidden&&!globalThis.Cutscene?.on,frozen:()=>dlg.open,friend:()=>friends.partner()?S.friends.with:null,home:i=>S.folk[i]?.st==='home',
      talk:i=>friends.open(i),place:i=>placeSheet(i),changed:()=>touch?.look(),
      // The first visit of a day warms the heart of whoever lives there.
      visit:i=>{const h=HavenHouse.init(S),day=HavenHouse.today(),key='v'+i;if(h.day!==day){h.day=day;h.got=[]}if(h.got.includes(key))return 0;h.got.push(key);const n=friends.warm(i,1);save();return n},
@@ -1338,6 +1352,7 @@
    const concertLink=()=>can('concert')?concert.link():'';
    post=IslandPost.create({S,img,sheet,save,goWork,resName,classicStars,concertLink,story:Seven,onTask:missionSheet});
    Seven.init(S,!!saved);
+   Cutscenes(c=>{c.book(S);c.warm()});
    TownLife.connect?.({S,img,art,sheet,save,toast,closeSheet});
    const oldVillage=!!saved&&!S.journey&&TownJourney.latest(S)>0;
    TownJourney.init(S);
@@ -1387,7 +1402,7 @@
    S.level=levelOf(life());
    render();centre();
    if(!hero)hero=HavenHero.create({map:$('map'),wrap:$('mapWrap'),level:()=>S?S.level:1,
-     visible:()=>!$('village').hidden&&!document.hidden,frozen:()=>dlg.open,sound:(n,k)=>sound(n,k),inside:()=>!!house?.inside,touchKey:()=>touch?.press(),skin:()=>HavenCast.skin(HavenCast.who(S)),acted,blocked:heroBlocked,tick:heroTick,
+     visible:()=>!$('village').hidden&&!document.hidden&&!globalThis.Cutscene?.on,frozen:()=>dlg.open,sound:(n,k)=>sound(n,k),inside:()=>!!house?.inside,touchKey:()=>touch?.press(),skin:()=>HavenCast.skin(HavenCast.who(S)),acted,blocked:heroBlocked,tick:heroTick,
      stick:$('stick'),drumChange,beat:drumBeat,drumKey:strike,poke:heroPoke});
    indoors();
    HavenSight.attach({map:$('map'),wrap:$('mapWrap'),village:$('village')});

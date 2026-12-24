@@ -4,7 +4,7 @@
 // play-snow.js; without the graphics card that file draws its flat picture.
 globalThis.PlayFrost=(()=>{
  'use strict';
- const FILES=['art/folk3d.bin?v=ten1','art/snow3d.bin?v=war2'],U=64,PITCH=.74,SP=Math.sin(PITCH),CP=Math.cos(PITCH),TAU=Math.PI*2,hyp=Math.hypot;
+ const FILES=['art/folk3d.bin?v=fluff1','art/snow3d.bin?v=fluff1'],U=64,PITCH=.74,SP=Math.sin(PITCH),CP=Math.cos(PITCH),TAU=Math.PI*2,hyp=Math.hypot;
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2),mul=(a,k)=>a.map(v=>v*k),mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
  const dir=(x,y,z)=>{const l=hyp(x,y,z);return [x/l,y/l,z/l]};
  // Five winters, five hours: late sun in the wood, a clear morning on the lake,

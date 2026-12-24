@@ -44,6 +44,15 @@
    if(chapter%3===2)return [branch?'clouds':'rockets','ice','boom'];
    return [branch?'mail':'rockets','clouds','whale'];
  }
+ // Every town asks for a little more than the one before it. The first third of
+ // a town stays gentle, so a new place is never a wall.
+ const MAIL=.9,FIELD=1.3,THICK=1.6,NEED=2.2,BOOM=.6,POWERS=.5;
+ const TOWNS=[30,60,90,120,152,184,216];
+ function heat(chapter){
+   if(chapter<9)return 0;
+   const t=TOWNS.findIndex(n=>chapter<n);if(t<0)return 7;
+   const from=t?TOWNS[t-1]:0;return t+((chapter-from)*3>=TOWNS[t]-from?.5:0);
+ }
  function make(chapter,step,branch,theme,res){
    const path=step<2?0:branch===1?1:0;
    // A small local PRNG keeps visiting the map independent from the game RNG.
@@ -57,10 +66,10 @@
    const wants=k=>list.includes(k);
    const intro=chapter===0&&step===0;
    const tier=chapter===0?0:chapter<3?1:chapter<7||chapter%7===0?2:3;
-   const finale=step===4;
+   const finale=step===4,hot=heat(chapter);
    const stage={res,moves:[11,10,10,9,10][step]};
    if((tier===3&&step<4)||(tier===2&&step===2))stage.moves--;
-   if(finale&&wants('boom'))stage.moves++;
+   if(finale&&wants('boom')&&hot<2)stage.moves++;
    const tilt=intro?0:roll(8);
    function orient(i){
      let x=i%7,y=Math.floor(i/7);
@@ -74,7 +83,9 @@
    if(wants('whale')){
      stage.route=pick(routes).map(orient);
      for(const i of stage.route)free.delete(i);
-     stage.whale=[12,13,15,path?16:17][tier];
+     stage.whale=[12,13,15,path?16:17][tier]+Math.round(Math.min(hot,6)*.5);
+     if(hot>=1)stage.moves--;
+     stage.whale=Math.min(stage.whale,2*stage.moves);
    }
    function place(field,count,shape){
      const selected=[];
@@ -88,7 +99,7 @@
      const eligible=cells.filter(i=>i<35);
      // Offset the rows of envelopes, keeping the top of the board busiest.
      const order=eligible.map(i=>({i,key:Math.floor(i/7)*5+roll(17)}));
-     place('mail',7+tier+(finale?1:0)+roll(3),order.sort((a,b)=>a.key-b.key).map(v=>v.i));
+     place('mail',7+tier+(finale?1:0)+roll(3)+Math.round(hot*MAIL),order.sort((a,b)=>a.key-b.key).map(v=>v.i));
    }
    let motif=intro?0:(theme*2+step+chapter+roll(5))%shapes.length;
    const fields=['rockets','clouds','ice'].filter(wants);
@@ -107,16 +118,17 @@
      if(secondary)count=12+tier+roll(3);
      if(field==='ice'&&fields.length===1)count=16+tier+roll(3);
      if(!intro&&!stage.mail&&fields.length===1)count=pattern.length+2;
+     count+=Math.round(hot*FIELD);
      place(field,Math.min(count,free.size-3),[...pattern,...fill]);
      motif=(motif+1+roll(shapes.length-1))%shapes.length;
    }
    if(stage.ice&&chapter+step>1){
-     const layers=Math.min(stage.ice.length-2,(finale?7:2)+tier+roll(3));
+     const layers=Math.min(stage.ice.length-2,(finale?7:2)+tier+roll(3)+Math.round(hot*THICK));
      stage.thick=stage.ice.splice(0,layers);
    }
-   if(wants('need'))stage.need=intro?26:36+6*tier+2*roll(3)+(stage.rockets?10:0)+(finale?10:0);
-   if(wants('boom'))stage.boom=(finale?6:4)+tier+(stage.rockets?1:0);
-   if(wants('powers'))stage.powers=4+tier;
+   if(wants('need'))stage.need=intro?26:36+6*tier+2*roll(3)+(stage.rockets?10:0)+(finale?10:0)+2*Math.round(hot*NEED);
+   if(wants('boom'))stage.boom=(finale?6:4)+tier+(stage.rockets?1:0)+Math.round(hot*BOOM);
+   if(wants('powers'))stage.powers=4+tier+Math.round(hot*POWERS);
    stage.tip=intro?'가운데 줄무늬와 폭죽을 맞바꾸면 하트가 펑!':
      stage.whale?'고래 칸을 노려요. 특수 조각과 함께 터지면 하트가 두 배예요!':
      stage.powers?'같은 재료 네 개를 2×2로 모아 나비를 만들어 보세요!':

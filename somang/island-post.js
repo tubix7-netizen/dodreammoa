@@ -200,6 +200,7 @@
      const old=w?.main&&(i+1)*5<=S.seven?.old?lines(true):null;
      sheet('<div class="postBook stampRead">'+artHeader(c.chapter,ls[4])+'<div class="parcelPage">'+
        '<b>'+ls[2].name+'에게 보낸 답장 · '+ls[2].choices[c.branch]+'</b>'+
+       (i<216&&globalThis.Cutscene?'<button class="big amber" data-act="cutscene" data-i="'+5*i+'">장면 다시 보기 ›</button>':'')+
        StarThread.panel(S,i,l)+
        render(ls)+
        (old?'<details class="oldLetters"><summary>예전 편지 · '+old[0].island+'</summary><b>그때의 답장 · '+old[2].choices[c.branch]+'</b>'+render(old)+'</details>':'')+

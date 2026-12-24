@@ -1,0 +1,37 @@
+/* The little plays between the letters. */
+#cut{position:fixed;inset:0;z-index:90;overflow:hidden;background:#bfe3f5;touch-action:none;user-select:none;-webkit-user-select:none;color:#5b2c0c;font-size:clamp(15px,min(2.4vh,4.3vw),23px)}
+#cut[hidden]{display:none}
+#cut canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cut .veil{position:absolute;inset:0;background:#fff6e4;opacity:0;pointer-events:none;transition:opacity .32s ease;z-index:6}
+#cut.shut .veil,#cut.in .veil{opacity:1}#cut.in .veil{transition:none}
+#cut .bar{position:absolute;left:0;right:0;top:0;height:calc(var(--safeT) + 3.2vh);background:#fff6e4}
+#cut .bar.low{top:auto;bottom:0;height:calc(var(--safeB) + 3.2vh)}
+.cutSkip{position:absolute;z-index:5;right:calc(var(--safeR) + .7em);top:calc(var(--safeT) + 3.2vh + .7em);padding:.5em 1em .45em;border:0;border-radius:2em;background:#fffaf0e6;color:#96602f;font:inherit;font-size:.86em;box-shadow:0 .14em 0 #d9b98a;cursor:pointer}
+.cutSkip:active{translate:0 .1em;box-shadow:0 .04em 0 #d9b98a}
+.cutSkip:focus-visible{outline:.16em solid #4a90e8;outline-offset:.12em}
+.cutSay{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:calc(var(--safeB) + 3.2vh + clamp(18px,5vh,64px));width:min(92vw,30em);min-height:5.1em;box-sizing:border-box;display:grid;place-items:center;padding:1.15em 1.5em 1.05em;border-radius:1.7em;background:#fffaf0;box-shadow:0 0 0 .17em #f0c98c,0 .38em 0 .1em #d9a860,0 .9em 1.6em #4a2a1044;animation:cutPop .26s cubic-bezier(.3,1.6,.5,1)}
+.cutSay[hidden]{display:none}
+.cutSay>b{position:absolute;left:1.3em;top:-.95em;padding:.34em .95em .28em;border-radius:1.2em;color:#fff;font-weight:400;font-size:.98em;line-height:1.1;box-shadow:0 0 0 .15em #fffaf0,0 .22em .3em #4a2a1033}
+.cutSay>b:empty{display:none}
+.cutSay p{margin:0;font-size:1.16em;line-height:1.48;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;white-space:pre-line}
+.cutSay .yet{opacity:0}
+.cutSay.told{background:#5b3a63e8;color:#fff6e4;box-shadow:0 0 0 .14em #ffffff40,0 .8em 1.6em #2a143044}
+.cutSay .tail{position:absolute;top:-.62em;left:50%;width:1.15em;height:1.15em;translate:-50% 0;rotate:45deg;background:#fffaf0;border-radius:.3em 0 0 0;box-shadow:-.17em -.17em 0 #f0c98c}
+.cutSay .tail[hidden]{display:none}
+.cutSay .more{position:absolute;right:1.1em;bottom:.72em;width:.62em;height:.62em;border-radius:50%;background:#ff8a5a;opacity:0}
+.cutSay.all .more{opacity:1;animation:cutBob .8s ease-in-out infinite alternate}
+.cutTitle{position:absolute;z-index:4;left:50%;top:24%;translate:-50% -50%;display:grid;justify-items:center;gap:.35em;width:max-content;max-width:88vw;padding:.95em 2.1em .85em;border-radius:2em;background:#fffaf0f2;box-shadow:0 0 0 .18em #f0c98c,0 .4em 0 .1em #d9a860,0 1em 2em #4a2a1044;text-align:center;animation:cutPop .4s cubic-bezier(.3,1.7,.5,1)}
+.cutTitle[hidden]{display:none}
+.cutTitle small{font-size:1em;color:#c0803a}.cutTitle b{font-weight:400;font-size:2em;line-height:1.15;word-break:keep-all}
+.cutTitle.grand{padding:1.2em 2.8em 1.05em;background:linear-gradient(#fffdf4,#ffe9bd)}.cutTitle.grand b{font-size:2.9em;color:#d8581a}.cutTitle.grand small{font-size:1.3em}
+.cutTitle.next{padding:.7em 1.7em .62em}.cutTitle.next b{font-size:1.5em}
+@keyframes cutPop{from{scale:.86;opacity:0}}
+@keyframes cutBob{to{translate:0 .26em}}
+@media (max-height:520px){.cutSay{min-height:4.2em;padding:.85em 1.4em .75em}.cutTitle{top:32%}}
+@media (prefers-reduced-motion:reduce){.cutSay,.cutTitle,.cutSay.all .more{animation:none}}
+/* In the puzzle: what the friend asked for, until the first touch. */
+.storyCall{position:absolute;z-index:7;left:50%;top:50%;translate:-50% -50%;width:min(88%,21em);display:flex;align-items:center;gap:.5em;padding:.75em 1.1em .7em .6em;border-radius:1.6em;background:#fffaf0;color:#5b2c0c;box-shadow:0 0 0 .16em #f0c98c,0 .35em 0 .1em #d9a860,0 .8em 1.6em #3a200a66;pointer-events:none;animation:cutPop .3s cubic-bezier(.3,1.6,.5,1);transition:opacity .25s,scale .25s}
+.storyCall.gone{opacity:0;scale:.9}
+.storyCall img{flex:none;width:4em;height:4em;object-fit:contain}
+.storyCall p{margin:0;line-height:1.42;word-break:keep-all;text-wrap:pretty}
+.storyCall b{display:block;font-weight:400;color:#c8581e}

@@ -478,7 +478,18 @@
    $('siteLine').textContent=(info?info.letter.island:opts.site.name)+' · '+R.find(r=>r.id===stage.res).name+' ×2';
    $('movesLeft').textContent=moves;
    $('gainBar').insertAdjacentHTML('afterend','<div id="trailGoals" aria-live="polite"></div>');
+   if(info&&!lesson.first)callOut(info,task.scene);
    drawTask();
+ }
+ // The friend who asked says why, over the board, until the first move.
+ function callOut(info,scene){
+   document.querySelector('#work .storyCall')?.remove();
+   const el=document.createElement('div');el.className='storyCall';
+   el.innerHTML=opts.img(info.letter.face)+'<p><b>'+info.letter.name+'</b>'+scene.request+'</p>';
+   $('board').parentNode.append(el);
+   const gone=()=>{removeEventListener('pointerdown',gone,true);removeEventListener('keydown',gone,true);el.classList.add('gone');setTimeout(()=>el.remove(),300)};
+   setTimeout(()=>{addEventListener('pointerdown',gone,true);addEventListener('keydown',gone,true)},350);
+   setTimeout(gone,5200)
  }
  function mountKit(){
    if(!lesson.tools.length)return;

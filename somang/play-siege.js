@@ -4,7 +4,7 @@
 // play-guard.js; without the graphics card that file draws its flat picture.
 globalThis.PlaySiege=(()=>{
  'use strict';
- const BIN='art/gate3d.bin?v=ten1',BACK=-.95,DEEP=9,TAU=Math.PI*2;
+ const BIN='art/gate3d.bin?v=fluff1',BACK=-.95,DEEP=9,TAU=Math.PI*2;
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2);
  const dir=(x,y,z)=>{const l=Math.hypot(x,y,z);return [x/l,y/l,z/l]},mul=(a,k)=>a.map(v=>v*k);
  // Five lands, five hours of the day.

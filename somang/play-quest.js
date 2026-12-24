@@ -4,7 +4,7 @@
 // play-tower.js.
 globalThis.PlayQuest=(()=>{
  'use strict';
- const FILES=['art/gate3d.bin?v=ten1','art/folk3d.bin?v=ten1','art/quest3d.bin?v=way1'],TAU=Math.PI*2,hyp=Math.hypot;
+ const FILES=['art/gate3d.bin?v=fluff1','art/folk3d.bin?v=fluff1','art/quest3d.bin?v=fluff1'],TAU=Math.PI*2,hyp=Math.hypot;
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2),mul=(a,k)=>a.map(v=>v*k),dir=(x,y,z)=>{const l=hyp(x,y,z);return [x/l,y/l,z/l]};
  // Five lands: a meadow in the morning, a harbour at noon, ruins in the late
  // sun, a temple above the clouds, and the demon's land at night.
