@@ -248,8 +248,9 @@ globalThis.HavenPlay=(()=>{
      // A blow that is felt: burst, wave, streaks, splinters that bounce, dust.
      // way: where it is driven to; chunk: what flies off; floor: where that lands.
      impact(x,y,r,{color='#ffb52e',way=null,chunk=null,floor=null,dust=null,n=1}={}){
-       this.add({kind:'light',x,y,r:r*1.7,life:.2,color:'255,225,150'});this.add({kind:'wave',x,y,r:r*1.5,life:.32,color});this.add({kind:'bang',x,y,r,life:.3,color,turn:Math.random()*TAU});
-       const m=Math.ceil((2+r*.04)*n*rich);for(let i=0;i<m;i++){const a=way==null?i/m*TAU+Math.random()*.5:way+(Math.random()-.5)*1.7,v=r*(5+Math.random()*6);this.add({kind:'streak',x:x+Math.cos(a)*r*.4,y:y+Math.sin(a)*r*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:7,life:.24+Math.random()*.14,r:r*(.45+Math.random()*.4),color})}
+       // a game may have a way of its own to show where it strikes
+       if(this.flower)this.flower(x,y,r,color,n);else{this.add({kind:'light',x,y,r:r*1.7,life:.2,color:'255,225,150'});this.add({kind:'wave',x,y,r:r*1.5,life:.32,color});this.add({kind:'bang',x,y,r,life:.3,color,turn:Math.random()*TAU})}
+       const m=this.flower?0:Math.ceil((2+r*.04)*n*rich);for(let i=0;i<m;i++){const a=way==null?i/m*TAU+Math.random()*.5:way+(Math.random()-.5)*1.7,v=r*(5+Math.random()*6);this.add({kind:'streak',x:x+Math.cos(a)*r*.4,y:y+Math.sin(a)*r*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:7,life:.24+Math.random()*.14,r:r*(.45+Math.random()*.4),color})}
        if(chunk)for(let i=0;i<Math.ceil((3+r*.07)*n*rich);i++){const a=way==null?-Math.random()*Math.PI:way+(Math.random()-.5)*1.5-.35,v=r*(2.5+Math.random()*4);this.add({kind:'chunk',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-r*2.6,g:760,floor:floor==null?null:floor+(Math.random()-.5)*16,life:.55+Math.random()*.45,r:Math.min(9,2.5+r*.09)*(.6+Math.random()*.7),spin:(Math.random()-.5)*22,color:chunk[i%chunk.length]})}
        if(dust)this.dust(x,floor??y,r*.7,dust)
      },

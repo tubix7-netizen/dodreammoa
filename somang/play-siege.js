@@ -123,7 +123,7 @@ globalThis.PlaySiege=(()=>{
 
    const war={
      get ready(){return F.got([BIN])},get lost(){return F.lost},
-     missile(n,x,z,o_){F.add(n,x,o_.h??.36,z,o_)},lampAt(x,y,z,r,col,a){F.lamp(x,y,z,r,lin(col),a)},
+     missile(n,x,z,o_){F.add(n,x,o_.h??.36,z,o_)},lampAt(x,y,z,r,col,a,rgb){F.lamp(x,y,z,r,rgb||lin(col),a)},
      // Whoever falls is thrown back and burns away to embers.
      fell(q,way=1){
        if(dead.length>=34)return;let n,s,tint;if(q.pal!=null){n=PALS[q.pal%4];s=.27}else if(q.big){n=q.shield?'shielder':'brute';s=q.shield?.52:.56}else if(q.gold){n='thief';s=.46}else if(q.bomb)return;else if(q.shield){n='shielder';s=.38}else if(q.run){n='wolf';s=.46}else [n,s,,tint]=WHO[o.foes[q.k%5]]||WHO['g-foe0'];
@@ -155,15 +155,15 @@ globalThis.PlaySiege=(()=>{
        top.fillStyle='#08112cd8';top.beginPath();top.roundRect(tx-tw/2,ty-z*.62,tw,z*1.24,z*.62);top.fill();top.strokeStyle='#6fb8ff';top.lineWidth=2;top.stroke();put(s,tx,ty+1,z,'#9fd4ff','#04102a');letters(top);
        light.show(F.draw(...light.wide,t,{...A,sky:[...A.fog.map(v=>Math.min(1,v**(1/2.2)))],hi:lin(A.hi).map(v=>v**(1/2.2)),lo:lin(A.lo).map(v=>v**(1/2.2)),box:{mid:5,wide:flat()?7:4.6,long:8.5}},!S.poor));return true
      },
-     mood:f=>({amb:[1+f*.5,1+f*.42,1+f*.3],...A.grade,curve:.20,edge:.62,glow:.85}),
+     mood:f=>({amb:[1.10+f*.5,1.10+f*.42,1.10+f*.3],...A.grade,sat:1.10,curve:.14,edge:.40,glow:.62}),
      get load(){return F.load3}
    };
    function hero(S){
-     const p=at(m.x,.34),u=p.u,lv=m.lv,arm=m.arm,c={snow:'#4ab4ff',wind:'#2fd8a4',beam:'#c46aff',love:'#ff5a9a',bolt:'#ffc42a'}[arm]||'#ff7a22',s=.275*(1+S.flare*.12),beat=S.kick>.1?S.kick:0;
+     const p=at(m.x,.34),u=p.u,lv=m.lv,arm=m.arm,c={snow:'#5ab4ff',wind:'#44d0a4',beam:'#d088ff',love:'#ff6fa6',bolt:'#ffc83e'}[arm]||'#ff8230',s=.225*(1+S.flare*.12),beat=S.kick>.1?S.kick:0;
      F.add('dream',m.x,S.joy?Math.abs(Math.sin(t*8))*.22:0,.34,{s,yaw:Math.PI+(S.joy>.5?Math.PI+Math.sin(t*3)*.4:S.lean*.7),step:t*(Math.abs(S.lean)>.05?15:11),walk:S.sad?.1:.75,blow:beat?-(.5+beat*1.4):S.joy>.5?-1.8:0,side:S.lean*-.35,ahead:S.sad?.5:.06,hot:S.sore>0?.22:S.flare*.10});
-     if(S.sad)return;const z=u*(.145+lv*.028)*(1+S.flare*.5+S.kick*.14),y=p.y-u*(.92*s/.47)-(S.joy?Math.abs(Math.sin(t*8))*u*.22:0),x=p.x+S.lean*u*.12;
+     if(S.sad)return;const z=u*(.120+lv*.023)*(1+S.flare*.5+S.kick*.14),y=p.y-u*(.92*s/.47)-(S.joy?Math.abs(Math.sin(t*8))*u*.22:0),x=p.x+S.lean*u*.12;
      for(const [dx,k,q] of lv>1?[[-.24,.70,-.36],[.24,.70,.36],[0,1,0]]:[[0,1,0]])light.put(K.FLAME,x+dx*z+Math.sin(q-S.lean*.5)*z*.62*k,y-Math.cos(q)*z*.62*k,z*.50*k,z*.80*k,q-S.lean*.7,.8,c,1,dx*3+2);
-     F.lamp(m.x,.85,.30,2.3+lv*.25,lin(c),2.6+lv*.5+S.kick*2);light.lamp(x,y,u*.9,c,.5);light.put(K.SIGIL,p.x,p.y,u*(.30+.035*lv),u*(.13+.014*lv),0,.3,c,.35+.1*lv,1);
+     F.lamp(m.x,.85,.30,1.5,lin(c).map(v=>v*.45+.24),1.0+S.kick*.5);light.put(K.SIGIL,p.x,p.y,u*(.30+.035*lv),u*(.13+.014*lv),0,.3,c,.22+.05*lv,1);
      if(Math.random()<.5)air.emit({kind:K.MOTE,x:x+(Math.random()-.5)*z*.5,y:y-z*.6,vx:(Math.random()-.5)*u*.4,vy:-u*(.5+Math.random()*.6),g:-u*.3,life:.5+Math.random()*.4,s0:u*.028,s1:u*.008,color:c,fade:2})
    }
    return war
