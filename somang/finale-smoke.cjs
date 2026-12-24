@@ -28,7 +28,7 @@ const env=vm.createContext({
   StoryMoments:{at:()=>({title:'편지',island:'마을',action:'두레박 올리기'})},Campaign:{length:1080}
 });
 vm.runInContext('let seed=32;Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)',env);
-for(const name of ['engine','haven-data','fire-path','cloud-sea','star-thread','haven-work']){
+for(const name of ['engine','haven-data','fire-path','cloud-sea','star-thread','item-show','haven-work']){
   let src=fs.readFileSync(path.join(__dirname,name+'.js'),'utf8');
   if(name==='haven-work')src=src.replace('globalThis.HavenWork={start,challenges,prepareStage}',`
     globalThis.HavenWork={start,challenges,prepareStage,play,fireTool,armTool,quit,

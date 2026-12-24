@@ -32,8 +32,6 @@
 }
 @keyframes wingBounce{0%,100%{transform:rotate(-8deg)}54%{transform:scale(.76,1.04) translateY(-6%) rotate(5deg)}}
 @keyframes starGlitter{to{transform:rotate(-11deg) scale(1.08)}}
-#work #cells .toolTarget:before{position:absolute;inset:1%;z-index:4;content:'';background:#ffe6494d;box-shadow:inset 0 0 0 .23em #fffba4,inset 0 0 1em #ffe648;border-radius:15%}
-.magnetSpark{position:absolute;width:1em;height:1em;border-radius:50%;background:white;box-shadow:0 0 .35em .22em #0deaff}
 #toolGuide{width:min(94vw,29em);max-height:91dvh;border:.2em solid #ffc764;background:linear-gradient(#fffbea,#ffebc3);color:#572b20;text-align:center;border-radius:1.4em;line-height:1.42;font-weight:800;font-size:clamp(13px,3.55vw,16px);word-break:keep-all;padding:.96em}
 #toolGuide::backdrop{background:#170e3699}
 #toolGuide h2,#toolGuide h3{margin:.25em auto;color:#593979}

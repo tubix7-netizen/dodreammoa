@@ -698,8 +698,8 @@
   function blossom(x,y,c,s,t,level,count,soft) {
     const wide=soft?1:1.08+.052*level;
     add(LIGHT,c,t,210,x,y,s*1.6*wide,0,0,0,0,0,soft ? .3 : .5);
-    if(!soft)add(RING,c,t,266+level*11,x,y,s*1.85*wide,0,0,0,0,0,.95); // no grid of circles when many go together
-    if(!soft)add(GLINT,WHITE,t,200,x,y,s*1.34,0,0,0,.2,.65);
+    if(!soft)add(RING,c,t,266+level*11,x,y,s*1.6*wide,0,0,0,0,0,.5); // no grid of circles when many go together
+    if(!soft)add(GLINT,WHITE,t,200,x,y,s*.85,0,0,0,.2,.5);
     const angle=random()*TAU;
     for(let k=0;k<count;k++){
       const dir=angle+(k+random()*.58)*TAU/count;
@@ -993,7 +993,7 @@
     }
     return {groups,links,delays};
   }
-  function hit({cells,size:s,power=false,combo=1,rect,reduced=false,fired=[],made=[],rockets=[],origin=-1}) {
+  function hit({cells,size:s,power=false,combo=1,rect,reduced=false,fired=[],made=[],rockets=[],origin=-1,quiet=false}) {
     if(!cells?.length || !(s>0)) return;
     const box=prepare(reduced);
     if(!box) return;
@@ -1014,14 +1014,22 @@
       const cell=cells[i],cx=cell.x-box.left,cy=cell.y-box.top;
       x+=cx; y+=cy;
       const delay=cell.wait??path?.delays.get(cell.i)??Math.min(i*16,68);
-      blossom(cx,cy,cell.c,s,t+delay,level,count,n>9);
+      // With an item at work, only a soft puff where each piece was.
+      if(quiet)add(LIGHT,cell.c,t+delay+40,190,cx,cy,s*1.25,0,0,0,0,0,.34);
+      else blossom(cx,cy,cell.c,s,t+delay,level,count,n>9);
+    }
+    if(quiet){
+      const wings=fired.filter(f=>f.p==='butterfly');
+      if(rect&&(wings.length||made.length))specials(wings,made,cells,rect.left-box.left,rect.top-box.top,s,t,box);
+      shake(1.6,2);
+      return;
     }
     x/=n; y/=n;
     const focus=path?.groups[0];
     const color=tier>=7?4:tier>=5?0:tier>=3?GOLD:tier===2?3:(focus||cells[0]).c;
     const accent=color===GOLD?7:color===4?3:GOLD;
     // A power draws its own line of fire; the big flower is for plain matches.
-    if(n>=3&&!fired.length){
+    if(n>=3){
       // Centre the burst on a real matched tile, including disconnected
       // groups on opposite sides of the board.
       let centre=focus;

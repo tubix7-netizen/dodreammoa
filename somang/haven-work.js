@@ -642,7 +642,12 @@
  }
  function markTool(i){
    if(!kit)return;
-   for(let j=0;j<N*N;j++)$('cells').children[j].classList.toggle('toolTarget',inRange(i,j));
+   // The pieces it would reach lift a little; nothing is drawn under them.
+   for(let j=0;j<N*N;j++){
+     const on=inRange(i,j);$('cells').children[j].classList.toggle('toolTarget',on);
+     $('w'+board[j]?.id)?.classList.toggle('aimed',on);
+   }
+   ItemShow.aim(kit.tool,canAim(i)?i:-1);
  }
  function armTool(kind){
    if(!kit||busy||pointer||!lesson.tools.includes(kind))return;
@@ -662,39 +667,43 @@
    const res=placed||kind==='clock'?null:kind==='brush'?Puzzle.brush(board,i,COLORS,task?.rockets,priority(task,R)):
      Puzzle.use(board,i,kind,COLORS,task?.rockets,priority(task,R));
    if(!res&&!placed&&kind!=='clock'){if(kind==='brush')tip('무지개가 끼어 있어요. 다른 칸을 칠해 봐요!');return}
-   busy=true;clearHint();
+   busy=true;clearHint();markTool(-1);
    kit.charge-=prices[kind];drawKit();moveTotal=0;
    if(kind==='clock'){
-     moves+=CLOCK;showMoves();opts.sound('clock');announce('손길 +'+CLOCK+'!',3);
-     await wait(260);
+     opts.sound('clock');
+     if(!calm.matches)ItemShow.helper(kind,24,{once});
+     await wait(300);
+     if(token!==run)return;
+     moves+=CLOCK;showMoves();
+     const box=document.querySelector('#work .moves')?.getBoundingClientRect();
+     if(box)plus(box.left+box.width/2,box.bottom+14,'손길 +'+CLOCK,'#e07b00','dbl');
+     await wait(180);
      if(token!==run)return;
    }else if(placed){
+     if(!calm.matches){
+       ItemShow.helper(kind,i,{once});opts.sound('twinkle');
+       await wait(kind==='wand'?210:200);
+       if(token!==run)return;
+     }
      board=board.map((v,j)=>j===i?{...v,p:placed}:v);
-     layout(board);popPiece(board[i].id,POWER[placed]);opts.sound('twinkle');
+     layout(board);popPiece(board[i].id,POWER[placed]);
      await wait(200);
      if(token!==run)return;
    }else{
-     if(kind==='magnet'&&!calm.matches){
-       const rect=$('board').getBoundingClientRect(),s=rect.width/N;
-       const end=$('w'+board[i].id).getBoundingClientRect();
-       board.forEach((v,j)=>{
-         if(!inRange(i,j)||i===j)return;
-         const pin=document.createElement('b');pin.className='magnetSpark';
-         pin.style.cssText='left:'+(rect.left+(j%N+.5)*s)+'px;top:'+(rect.top+(Math.floor(j/N)+.5)*s)+'px';
-         layer().append(pin);
-         once(pin,[{transform:'scale(.4)'},{transform:'translate('+(end.x+s/2-parseFloat(pin.style.left))+'px,'+(end.y+s/2-parseFloat(pin.style.top))+'px) scale(1.5)'}],205);
-       });
-       await wait(185);
-     }
      if(kind==='brush'&&!calm.matches){
        // Show the paint before it bursts.
-       opts.sound('brush');layout(res.swapped,board,120);
-       Puzzle.brushCells(i).forEach((j,k)=>anim($('w'+res.swapped[j].id)?.firstChild,[{transform:'scale(1)'},{transform:'scale(1.25) rotate(8deg)',filter:'brightness(1.6)',offset:.5},{transform:'scale(1)'}],230,'ease-out',k*22));
-       await wait(260);
+       opts.sound('brush');
+       const path=Puzzle.brushCells(i),old=board.map(v=>'art/'+R[v.c]?.gem+'.webp');
+       ItemShow.helper(kind,i,{once,cells:path});layout(res.swapped,board,120);
+       // Each piece keeps its old look until the brush gets there.
+       path.forEach((j,k)=>{const img=$('w'+res.swapped[j].id)?.querySelector('.gem>img'),now=img?.src;if(!img||!old[j])return;img.src=old[j];setTimeout(()=>{img.src=now},k*48+70)});
+       Puzzle.brushCells(i).forEach((j,k)=>anim($('w'+res.swapped[j].id)?.firstChild,[{transform:'scale(1)'},{transform:'scale(1.25) rotate(8deg)',filter:'brightness(1.6)',offset:.5},{transform:'scale(1)'}],230,'ease-out',k*48+40));
+       await wait(path.length*48+130);
        if(token!==run)return;
      }
      if(TOOL_SOUND[kind])opts.sound(TOOL_SOUND[kind]);
      if(['hammer','cross','bomb','magnet'].includes(kind))aimed={i,kind};
+     if(kind==='shuffle'&&!calm.matches)ItemShow.helper(kind,24,{once});
      const depth=await cascade(res,token,instant[kind]?-1:i);
      if(token!==run)return;
      board=res.board;
@@ -949,13 +958,13 @@
    anim(s,[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.25)',filter:'brightness(1.25)',offset:.3},{transform:'scale(1)',filter:'brightness(1)'}],280);
  }
  // Matched pieces arc into their slot; the count rises as each one lands.
- function fly(groups,size){
+ function fly(groups,size,late=0){
    const L=layer(),token=run,total=[...groups.values()].reduce((a,g)=>a+g.cells.length,0);
    for(const [c,g] of groups){
      const id=R[c].id,target=lesson.focusGoal?$('trailGoals'):slot(id)?.querySelector('img');
      if(calm.matches||!target){credit(id,g.n);continue}
      const to=target.getBoundingClientRect(),tx=to.left+to.width/2,ty=to.top+to.height/2;
-     const k=Math.max(1,Math.min(g.cells.length,Math.round(FLYERS*g.cells.length/total)));
+     const k=late?1:Math.max(1,Math.min(g.cells.length,Math.round(FLYERS*g.cells.length/total)));
      let left=g.n;
      for(let j=0;j<k;j++){
        const cell=g.cells[Math.floor(j*g.cells.length/k)],n=j===k-1?left:Math.floor(g.n/k);left-=n;
@@ -967,29 +976,31 @@
        const cx=dx/2-dy/len*side,cy=dy/2+dx/len*side-size*.8,frames=[];
        for(let f=0;f<=8;f++){
          const t=f/8,u=1-t,x=2*u*t*cx+t*t*dx,y=2*u*t*cy+t*t*dy,s=t<.18?1+t*1.6:1.29-(t-.18)*.95;
-         frames.push({transform:'translate('+x+'px,'+y+'px) scale('+s+') rotate('+(t*side/len*240)+'deg)',opacity:t>.92?.6:1});
+         frames.push({transform:'translate('+x+'px,'+y+'px) scale('+(late?.7:1)*s+') rotate('+(t*side/len*240)+'deg)',opacity:late&&!f?0:t>.92?.6:1});
        }
-       once(el,frames,520+Math.random()*160,'cubic-bezier(.45,.05,.75,.45)',j*26,()=>{
+       if(late)frames.splice(1,0,{...frames[0],opacity:1,offset:.01});
+       once(el,frames,520+Math.random()*160,'cubic-bezier(.45,.05,.75,.45)',late+j*26,()=>{
          if(token!==run||settled)return;
          credit(id,n);opts.sound('collect',++picked);
        });
      }
    }
  }
- function plus(x,y,text,color,cls=''){
+ function plus(x,y,text,color,cls='',late=0){
    const el=document.createElement('b');el.className='plus '+cls;el.textContent=text;
    el.style.cssText='left:'+x+'px;top:'+y+'px;color:'+color;
    layer().append(el);
    const w=el.offsetWidth*1.2/2+6;el.style.left=Math.max(w,Math.min(innerWidth-w,x))+'px';
    once(el,[{opacity:0,transform:'translate(-50%,-20%) scale(.4)'},{opacity:1,transform:'translate(-50%,-70%) scale(1.2)',offset:.18},
-     {opacity:1,transform:'translate(-50%,-110%) scale(1)',offset:.65},{opacity:0,transform:'translate(-50%,-160%) scale(.9)'}],900);
+     {opacity:1,transform:'translate(-50%,-110%) scale(1)',offset:.65},{opacity:0,transform:'translate(-50%,-160%) scale(.9)'}],900,undefined,late);
  }
 
  // ---------------------------------------------------------------- show
- function announce(text,level,ms=900+level*150){
+ function announce(text,level,ms=900+level*150,at=0){
    const wrap=document.querySelector('.boardWrap');if(!wrap||calm.matches)return;
    wrap.querySelectorAll('.announce').forEach(e=>e.remove());
    const el=document.createElement('div');el.className='announce lv'+level;el.innerHTML='<span>'+text+'</span>';
+   if(at)el.style.top=at*100+'%';
    wrap.append(el);
    anim(el.firstChild,[{opacity:0,transform:'translate(-50%,-50%) scale(.3) rotate(-8deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.22) rotate(3deg)',offset:.16},
      {opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(0)',offset:.3},{opacity:1,transform:'translate(-50%,-56%) scale(1)',offset:.78},
@@ -1042,7 +1053,7 @@
  }
 
  // ---------------------------------------------------------------- resolve
- function burst(step,depth,origin,from=[]){
+ function burst(step,depth,origin,from,at){
    const ropes=task?.trial&&new Set(task.trial.vines),lamps=task?.trial&&new Set(task.trial.lamps.keys());
    if(gift>=0&&(step.removed.includes(gift)||step.made.includes(gift)))openGift();
    roundFired+=step.fired.length;
@@ -1087,40 +1098,39 @@
      }
    }
    if(!task&&!kit.tool&&depth===1&&step.made.length){kit.charge=Math.min(cap,kit.charge+1);drawKit()}
-   const rect=$('board').getBoundingClientRect(),s=rect.width/N,cells=[],groups=new Map();
+   const rect=$('board').getBoundingClientRect(),s=rect.width/N,cells=[],groups=new Map(),joining=ItemShow.joins(step);
    for(const i of step.removed){
      const t=step.before[i];
      if(t.c==null||!R[t.c])continue;
      const id=R[t.c].id,n=id===opts.site.res?2:1;
      gains[id]=(gains[id]||0)+n;moveTotal+=n;
      const cell={i,x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[t.c]};
-     if(from.length)cell.wait=arrives(i,from);
+     const goes=at.get(i);if(goes)cell.wait=goes.t;
      cells.push(cell);
      const g=groups.get(t.c)||{cells:[],n:0};g.cells.push(cell);g.n+=n;groups.set(t.c,g);
      const el=$('w'+t.id);
      if(!el)continue;
-     // Swelling while the star is on its way, so nothing ever stands still.
-     const d=cell.wait||0,ms=150+d,at=v=>(d+v)/ms;
-     anim(el.firstChild,d>30?[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.17) rotate('+(i%2?5:-5)+'deg)',filter:'brightness(1.3)',offset:at(0)},{transform:'scale(1.4)',filter:'brightness(1.7)',offset:at(55)},{transform:'scale(0)',opacity:0}]:
-       [{transform:'scale(1)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'scale(0)',opacity:0}],ms)?.finished?.then(()=>{el.style.visibility='hidden'},()=>{});
+     const way=joining.has(i)?ItemShow.join(i,joining.get(i)):goes?ItemShow.leave(i,goes):{ms:150,frames:[{transform:'scale(1)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'scale(0)',opacity:0}]};
+     anim(el.firstChild,way.frames,way.ms,'linear')?.finished?.then(()=>{el.style.visibility='hidden'},()=>{});
    }
    combo++;best=Math.max(best,combo);
    const power=!!(step.made.length||step.fired.length);
    if(step.rockets.length>2){
-     if(!calm.matches)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,2),finale:true});
+     if(!calm.matches&&!from.length)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,2),finale:true});
    }
    opts.sound(power?'power':'pop',Math.min(9,combo));
-   if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo,rect,reduced:false})}catch{}
+   if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo,rect,quiet:from.length>0,reduced:false})}catch{}
    // The largest groups say how much they brought.
    [...groups].sort((a,b)=>b[1].n-a[1].n).slice(0,2).forEach(([c,g])=>{
      const x=g.cells.reduce((a,p)=>a+p.x,0)/g.cells.length,y=g.cells.reduce((a,p)=>a+p.y,0)/g.cells.length;
-     plus(x,y,'+'+g.n,INK[c],R[c].id===opts.site.res?'dbl':'');
+     plus(x,y,'+'+g.n,INK[c],R[c].id===opts.site.res?'dbl':'',from.length?Math.max(0,...g.cells.map(q=>q.wait||0))+90:0);
    });
-   fly(groups,s);
-   if(step.fired.some(f=>f.p==='rainbow'))flash('#fff6d6',.22);
+   // While an item is at work the pieces set off for the counters afterwards.
+   fly(groups,s,Math.max(0,...[...at.values()].map(a=>a.t))+(from.length?110:0));
    if(depth>=4)heat(true);
    if(depth===1)titled=!!step.duet;
-   if(step.duet)announce(step.duet.title||'합주!',2,560);
+   // The words stand on the other half of the board from the item.
+   if(step.duet)announce(step.duet.title||'합주!',2,560,(step.duet.b/N|0)<3?.8:.14);
    // One word at a time, and none for a plain first match.
    else if(!calm.matches&&cells.length&&!(titled&&depth<3)&&(depth>1||step.rockets.length>1)){
      // Above the canvas. Offset from the impact so even a big combo leaves
@@ -1141,45 +1151,7 @@
        {opacity:0,transform:'translate(-50%,-108%) scale(.94) rotate(-5deg)'}],440+20*d);
    }
  }
- // "여기 터져요~" · A power never makes the board wait. A star runs out along
- // its way with a rainbow behind it; every piece it will take twinkles and
- // swells, and then they burst one after another as the star goes by.
- let aimed=null,titled=false,stride=42;
- function sources(step,tool){
-   const {i:spot,kind}=tool||{},own=kind==='cross'?[{i:spot,p:'row'},{i:spot,p:'col'}]:kind==='bomb'?[{i:spot,p:'bomb'}]:kind==='magnet'?[{i:spot,p:'rainbow'}]:[];
-   return [...own,...step.fired]
- }
- const farOff=(i,j)=>Math.max(Math.abs(i%N-j%N),Math.abs((i/N|0)-(j/N|0)));
- // When cell i goes, in milliseconds after the first.
- const arrives=(i,from)=>from.length?Math.min(stride*5.5,Math.min(...from.map(f=>farOff(i,f.i)))*stride):0;
- const lane=(id,over)=>{let el=$(id);if(!el){el=document.createElement('div');el.id=id;el.className='sweep';el.setAttribute('aria-hidden','true');if(over)$('board').append(el);else $('board').insertBefore(el,$('pieces'))}return el};
- function sweep(from,step){
-   if(!from.length||calm.matches)return;
-   const under=lane('sweep',false),over=lane('sweepTop',true),u=100/N,seen=new Set();
-   const put=(host,cls,css,frames,ms,ease,delay=0)=>{const e=document.createElement('i');e.className=cls;e.style.cssText=css;host.append(e);once(e,frames,ms,ease,delay)};
-   // Nothing square under the pieces: each one twinkles by itself just before it goes.
-   step.removed.slice(0,30).forEach(i=>put(over,'glint','left:'+i%N*u+'%;top:'+(i/N|0)*u+'%',
-     [{transform:'scale(0)',opacity:1},{transform:'scale(1.05) rotate(35deg)',opacity:1,offset:.5},{transform:'scale(0) rotate(80deg)',opacity:1}],230,'ease-out',Math.max(0,arrives(i,from)-90)));
-   for(const {i,p,targets} of from.slice(0,6)){
-     const x=i%N,y=i/N|0;
-     // One star each way, from the power to the rim of the board.
-     const run=(vx,vy)=>{
-       const n=Math.min(!vx?N:vx<0?x:N-1-x,!vy?N:vy<0?y:N-1-y)+.5,key=vx+','+vy+':'+(vy===0?y:vx===0?x:i);if(n<1||seen.has(key))return;seen.add(key);
-       const ms=Math.max(130,n*stride),turn=Math.atan2(vy,vx),len=n*Math.hypot(vx,vy)*u,css='left:'+(x+.5)*u+'%;top:'+(y+.5)*u+'%;';
-       put(under,'tail'+(vx?'':' cool'),css+'width:'+len+'%',[{transform:'rotate('+turn+'rad) scaleX(.05)',opacity:1},{transform:'rotate('+turn+'rad) scaleX(1)',opacity:1,offset:.6},{transform:'rotate('+turn+'rad) scale(1,.2)',opacity:0}],ms/.6,'linear');
-       put(over,'star','left:'+x*u+'%;top:'+y*u+'%',[{transform:'scale(.7)',opacity:1},{transform:'translate('+vx*n*100+'%,'+vy*n*100+'%) scale(1.25) rotate('+(vx<0?-1:1)*300+'deg)',opacity:1}],ms,'linear')
-     };
-     if(p==='row'||p==='cross'){run(-1,0);run(1,0)}
-     if(p==='col'||p==='cross'){run(0,-1);run(0,1)}
-     if(p==='prism')for(const vx of [-1,1])for(const vy of [-1,1])run(vx,vy);
-     if(p==='bomb')put(over,'hoop','left:'+(x-1.1)*u+'%;top:'+(y-1.1)*u+'%',[{transform:'scale(.15)',opacity:1},{transform:'scale(1)',opacity:1,offset:.6},{transform:'scale(1.15)',opacity:0}],330,'cubic-bezier(.2,.7,.4,1)');
-     // The rainbow and the magnet throw a little star at each of their own.
-     if(p==='rainbow')step.removed.filter(j=>j!==i).slice(0,14).forEach(j=>{
-       const dx=(j%N-x)*100,dy=((j/N|0)-y)*100,ms=Math.max(110,arrives(j,[{i}]));
-       put(over,'star small','left:'+x*u+'%;top:'+y*u+'%',[{transform:'scale(.4)',opacity:1},{transform:'translate('+dx/2+'%,'+(dy/2-45)+'%) scale(1) rotate(150deg)',offset:.5},{transform:'translate('+dx+'%,'+dy+'%) scale(.8) rotate(300deg)',opacity:1}],ms,'linear')
-     })
-   }
- }
+ let aimed=null,titled=false;
  async function cascade(res,token,origin=-1,swap=false,closing=false){
    if(token!==run)return 0;
    const before=pair?.left,link=pair&&StarThread.turn(pair,res.steps,swap);
@@ -1195,12 +1167,12 @@
        if(token!==run)return depth;
      }
      const source=closing?(step.fired[0]?.i??-1):(depth===0?origin:-1);
-     const from=sources(step,depth?null:aimed);aimed=null;
-     stride=closing||fever?26:depth?40:56;
-     sweep(from,step);
-     burst(step,++depth,source,from);
-     // The last ones to go still get to burst before the rest falls.
-     const late=calm.matches?0:Math.max(0,...step.removed.map(i=>arrives(i,from)));
+     const from=ItemShow.sources(step,depth?null:aimed);aimed=null;
+     const stride=closing||fever?26:depth?42:56,at=ItemShow.plan(step,from,stride);
+     if(!calm.matches)ItemShow.play(step,from,at,stride,{once,small:closing});
+     burst(step,++depth,source,from,at);
+     // The last ones to go still get to leave before the rest falls.
+     const late=calm.matches?0:Math.max(0,...[...at.values()].map(a=>a.t));
      crack(step);
      if(closing)tip(FINALE_TIP);
      if(link?.wave===depth-1){
@@ -1208,7 +1180,7 @@
        else StarThread.draw(pair);
        if(!calm.matches)try{Juice.link({rect:$('board').getBoundingClientRect(),...link})}catch{}
      }
-     await wait(step.fired.some(f=>f.p==='butterfly')?280:late?Math.max(135,late+95):step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
+     await wait(step.fired.some(f=>f.p==='butterfly')?280:late?Math.max(135,late+120):step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
      if(token!==run)return depth;
      const dt=fever?135:Math.max(145,178-6*depth);layout(step.after,step.before,dt);
      if(step.made.length){
@@ -1328,8 +1300,6 @@
    const duet=res.steps[0]?.duet;
    if(duet){
      opts.sound('duet',duet.rainbow?2:1);
-     if(duet.rainbow&&!calm.matches)try{Juice.duet({rect:$('board').getBoundingClientRect(),a:duet.a,b:duet.b,marks:duet.marks,rainbow:true})}catch{}
-     if(duet.rainbow)await wait(220);
    }
    moveTotal=0;
    const depth=await cascade(res,token,b,true);
