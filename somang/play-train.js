@@ -18,7 +18,7 @@ globalThis.PlayTrain=(()=>{
    heart:['튼튼한 바퀴','하트가 하나 늘어요','heart'],steam:['칙칙폭폭','기적이 가득 차요','traina'],time:['느긋한 비','시간이 15초 늘어요','clockq2'],pull:['맛있는 냄새','멀리서도 달려와요','carrot'],
    star:['별 손님 둘','누구하고나 짝이 돼요','star'],calm:['포근한 담요','야생 친구가 얌전해요','wagonp'],gold:['황금 기차','동전이 두 배','goldcoin'],luck:['몰라몰라','대박 아니면 꽝','g-box-luck']};
  // How long the rain leaves for each voyage, found with the robot below.
- const TIME=[45,45,55,50,80,65,115,80,55,90,60,90,75,75,150,100,150,115,70,80,95,80,90,100,165,110,150,150,80,125,115,105,110,150,150,90,150,115,80,100,150,140,150,150,170,150,165,150,115,150];
+ const TIME=[45,45,55,50,80,65,115,80,55,90,60,90,75,75,150,100,165,115,70,80,95,80,90,95,180,110,150,125,80,125,115,105,110,180,165,90,150,140,80,95,150,140,150,180,180,165,165,175,115,150];
  const plan=level=>{
    if(!level)return {level:0,run:true,land:0,k:0,boss:false,D:.25,kin:FOLK[0].slice(0,5),want:[],time:60,A:6.2,B:7.6,many:7,foes:[],trees:6,cages:0,wild:.4,third:'multi'};
    const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10,D=(level-1)/49,m=Math.round,F=FOLK[land],s0=level*3%F.length,kin=[],want=[];
@@ -32,14 +32,14 @@ globalThis.PlayTrain=(()=>{
      case 4:want.push({k:'multi',t:2+(land>1?1:0),n:2+(land&1)+(land>2?1:0)});break;
      case 5:want.push({k:'free',n:Math.min(5,2+land)},{k:'pair',n:m(N*.6)});break;
      case 6:want.push({k:'kin',t:kin[0],n:m(N*.28)},{k:'kin',t:kin[1],n:m(N*.28)},{k:'kin',t:kin[2],n:m(N*.24)});break;
-     case 7:want.push({k:'score',n:m(mix(90,275,D)/10)*10});break;
-     case 8:want.push({k:'multi',t:3+(land===3?1:0),n:1+(land>1?1:0)},{k:'foe',n:Math.min(4,2+land)});break;
+     case 7:want.push({k:'score',n:m(mix(90,225,D)/10)*10});break;
+     case 8:want.push({k:'multi',t:3+(land===3?1:0),n:1+(land>1?1:0)},{k:'foe',n:Math.min(3,2+land)});break;
      case 9:want.push({k:'kin',t:kin[1],n:m(N*.38)},{k:'pair',n:m(N*.55)});break}
    const foe=['slime','crab','cactling','ghosty','drake'][land],nf=level<3?0:boss?land>1?1:0:k===3||k===8?2+(land>1?1:0):land||k>4?1+(k>6?1:0):0,foes=Array(nf).fill(foe);if(land>1&&k>3&&!boss)foes.push('slime');if(land===4&&(k===3||k===8))foes.splice(0,9,'slime','drake','slime');
    return {level,land,k,boss,D,kin,want,foes,time:TIME[level-1],A:mix(5.4,6.8,D)+(boss?.4:0),B:mix(6.8,8.6,D),many:level<3?5:5+Math.min(4,kin.length-1)+(boss?-1:0),trees:level<2?2:3+Math.min(6,land+Math.floor(k/2)),mud:land===2&&k>2?2:0,portal:land===3&&k>1&&!boss?1:0,storm:land===4&&!boss&&k!==3&&k!==8?1:0,cages:k===5?Math.min(5,2+land):0,wild:level<4?0:mix(.25,1,D),hp:boss?m(mix(9,27,D)):0,third:['multi','swift','safe'][(level+land)%3]}
  };
- const multiOf=P=>P.level<12?2:P.level<32?3:4,swiftOf=P=>Math.max(8,Math.round(P.time*.22));
- const third=P=>P.third==='multi'?{t:'한 번에 '+multiOf(P)+'쌍 태우기',pic:'pairq'}:P.third==='swift'?{t:swiftOf(P)+'초 남기기',pic:'clockq2'}:{t:'기차 안 끊기기',pic:'wagonp'};
+ const cutsOf=P=>P.level<13?0:P.level<27?1:P.level<41?2:3,multiOf=P=>P.level<12?2:P.level<32?3:4,swiftOf=P=>Math.max(8,Math.round(P.time*.22));
+ const third=P=>P.third==='multi'?{t:'한 번에 '+multiOf(P)+'쌍 태우기',pic:'pairq'}:P.third==='swift'?{t:swiftOf(P)+'초 남기기',pic:'clockq2'}:{t:cutsOf(P)?['','한','두','세'][cutsOf(P)]+' 번까지만 끊기기':'기차 안 끊기기',pic:'wagonp'};
  const goals=level=>{const P=plan(level);return [{t:P.boss?'대장 이기기':'친구들 태우기',pic:P.boss?LORDPIC[P.land]:'arkq'},{t:'하트 두 개 남기기',pic:'heart'},third(P)]};
 
  function model(level,dice,skill=[0,0,0,0],quiet=false,opt={}){
@@ -227,7 +227,7 @@ globalThis.PlayTrain=(()=>{
      if(!P.run&&m.want.every(w=>w.left<=0)&&!m.board){m.done={won:true};m.spare=m.left;coin(Math.min(10,Math.round(m.left*.15)),m.x,m.z);say('won');return}
      if(m.left<=0){m.left=0;m.done={won:false,why:'time'};say('lost',{why:'time'})}
    }
-   const marks=()=>[m.done?.won?1:0,m.done?.won&&m.hearts>=2?1:0,m.done?.won&&(P.third==='multi'?m.best>=multiOf(P):P.third==='swift'?m.spare>=swiftOf(P):m.cuts<1)?1:0];
+   const marks=()=>[m.done?.won?1:0,m.done?.won&&m.hearts>=2?1:0,m.done?.won&&(P.third==='multi'?m.best>=multiOf(P):P.third==='swift'?m.spare>=swiftOf(P):m.cuts<=cutsOf(P))?1:0];
    const part=()=>P.run?1:Math.min(.99,m.want.reduce((a,w)=>a+(w.k==='boss'?1-m.lord.hp/m.lord.max:1-w.left/w.n),0)/m.want.length);
    const last=()=>{const c=m.cars[m.cars.length-1];return c&&!c.pair&&c.k>=0?c.k:-1};
    return Object.assign(m,{tick,whistle,choose,at,shore,shoreN,dock,marks,part,last,reach,free,P})
@@ -322,8 +322,8 @@ globalThis.PlayTrain=(()=>{
    }
    // ------------------------------------------------ the eye goes ahead of the engine
    function lay(w,h,dt){
-     const wide=V.wide=w>h*1.02;V.u=Math.min(w/(wide?11.5:8.4),h/(wide?7.4:11.5),wide?104:92);V.ox=w/2;V.oy=h*(wide?.54:.50);const u=V.u,a=P.A,b=P.B,hx=w/2/u,up=(V.oy-(wide?58:176))/(u*SP),dn=(h-V.oy-(wide?16:92))/(u*SP),lead=m.boost>0?1.7:1.25;
-     const X=m.x+Math.cos(m.a)*lead,Z=m.z+Math.sin(m.a)*lead,fit=(v,lo,hi)=>lo>hi?(lo+hi)/2:cl(v,lo,hi),x=fit(X,-a-1.1+hx,a+1.1-hx),z=fit(Z,-b-1.0+dn,b+3.6-up);
+     const wide=V.wide=w>h*1.02;V.u=Math.min(w/(wide?11.5:8.4),h/(wide?7.4:11.5),wide?104:92);V.ox=w/2;V.oy=h*(wide?.54:.50);const u=V.u,a=P.A,b=P.B,hx=w/2/u,up=(V.oy-(wide?58:250))/(u*SP),dn=(h-V.oy-(wide?16:92))/(u*SP),lead=m.boost>0?1.7:1.25;
+     const X=m.x+Math.cos(m.a)*lead,Z=m.z+Math.sin(m.a)*lead,fit=(v,lo,hi)=>lo>hi?(lo+hi)/2:cl(v,lo,hi),x=fit(X,-a-1.1+hx,a+1.1-hx),z=cl(Z,Math.min(-b-1.0+dn,b+3.6-up),Math.max(-b-1.0+dn,b+3.6-up));
      if(!V.set){V.set=true;V.cx=x;V.cz=z}else{const k=1-Math.exp(-dt*3.4);V.cx+=(x-V.cx)*k;V.cz+=(z-V.cz)*k}V.X=V.ox-V.cx*u;V.Y=V.oy+V.cz*u*SP;
      const r=wide?Math.min(50,h*.13):Math.min(47,w*.12);B[2]=r;B[0]=w-r-(wide?26:18);B[1]=h-r-(wide?22:Math.max(26,h*.034))}
    function tick(dt,stick,w,h){
@@ -368,7 +368,7 @@ globalThis.PlayTrain=(()=>{
    // the wishes of this voyage
    function wishes(c,w,h,wide,y0){
      if(m.lord){const L=Math.min(260,w*.58),x=w/2-L/2+16,y=y0+4;c.fillStyle='rgba(50,30,70,.46)';pen.round(c,x-34,y-4,L+42,30,15);c.fill();c.fillStyle='#fff';pen.round(c,x,y+4,L,14,7);c.fill();const g=c.createLinearGradient(x,0,x+L,0);g.addColorStop(0,'#ff5a6a');g.addColorStop(1,'#ffb03a');c.fillStyle=g;if(hpBar>.02){pen.round(c,x+2,y+6,Math.max(10,(L-4)*hpBar),10,5);c.fill()}toy(c,LORDPIC[P.land],0,x-14,y+27,42);return}
-     if(P.run)return;const l=m.want,bw=l.length>2?86:102,bh=38,gap=7;l.forEach((q,i)=>{const x=wide?w-bw-14:w/2+(i-(l.length-1)/2)*(bw+gap)-bw/2,y=wide?y0+i*(bh+gap):y0,done=q.left<=0,s=1+(q.hit||0)*.14;c.save();c.translate(x+bw/2,y+bh/2);c.scale(s,s);c.fillStyle='rgba(60,34,80,.30)';pen.round(c,-bw/2,-bh/2+3,bw,bh,bh/2);c.fill();c.fillStyle=done?'#d8f7c0':'#fffaf2';pen.round(c,-bw/2,-bh/2,bw,bh,bh/2);c.fill();
+     if(P.run)return;const l=m.want,bw=l.length>2?86:102,bh=38,gap=7;l.forEach((q,i)=>{const x=wide?w-bw-14:10,y=y0+i*(bh+gap),done=q.left<=0,s=1+(q.hit||0)*.14;c.save();c.translate(x+bw/2,y+bh/2);c.scale(s,s);c.fillStyle='rgba(60,34,80,.30)';pen.round(c,-bw/2,-bh/2+3,bw,bh,bh/2);c.fill();c.fillStyle=done?'#d8f7c0':'#fffaf2';pen.round(c,-bw/2,-bh/2,bw,bh,bh/2);c.fill();
        const p=picGoal(q);if(q.k==='multi'){toy(c,'pairq',0,-bw/2+22,13,38);pen.round(c,-bw/2+30,2,17,15,7);c.fillStyle='#ff5a8a';c.fill();text(c,''+q.t,-bw/2+38.5,10,13,'#fff',null)}else if(q.k==='pair'||q.k==='kin')toy(c,p,0,-bw/2+22,14,q.k==='pair'?40:36);else toy(c,p,0,-bw/2+21,14,32);if(done){c.strokeStyle='#4ab03a';c.lineWidth=6;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(8,1);c.lineTo(16,9);c.lineTo(31,-9);c.stroke()}else text(c,q.k==='score'?''+q.left:'×'+q.left,19,2,20,'#6a3b14',null);c.restore()})
    }
    // ------------------------------------------- without the graphics card

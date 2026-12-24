@@ -42,7 +42,7 @@ globalThis.PlaySnow=(()=>{
      trees:[],logs:[],foods:[],pads:[],pals:[],foes:[],shots:[],balls:[],zones:[],stars:[],rocks:[],ice:[],boss:null,storm:0,stormIn:34-hard*8,gust:{x:0,y:0,t:0},
      soups:0,buff:0,froze:0,found:0,downs:0,met:new Set(),spring:0,drumT:4,spawnIn:P.k<2&&!P.land?16:9,tend:0};
    const say=(k,o)=>m.events.push({k,...o}),card=k=>m.cards[k]||0;
-   m.need=()=>Math.round(((P.k<3&&!P.land?[4,7,9][m.fire]:[6,9,12,15][m.fire]||15)+hard*4+Math.min(8,rise*3))*(tw==='wood'?1.8:1));
+   m.need=()=>Math.round(((P.k<3&&!P.land?[4,7,9][m.fire]:[6,9,12,15][m.fire]||15)+hard*6+Math.min(8,rise*3))*(tw==='wood'?1.8:1));
    m.warm=()=>(118+m.fire*46+Math.min(1,m.fed/m.need())*30)*(1+card('glow')*.12)*(.8+.2*Math.min(1,m.fuel/40));
    m.cap=()=>5+skill[3]+card('bag')*3+(tw==='wood'?4:0);
    if(G.orbit)m.cards.orbit=1+gw('orbit');m.spare=gw('scarf');m.bloomIn=9;m.twist=tw;m.gear=G;
@@ -82,9 +82,9 @@ globalThis.PlaySnow=(()=>{
    function win(){if(m.done)return;m.done={won:true};m.zones.length=m.balls.length=0;for(const f of m.foes)if(!f.gone){f.gone=true;say('down',{x:f.x,y:f.y,kind:f.kind})}say('spring',{})}
    function spawn(kind,near){
      const a=dice()*TAU,d=near||Math.min(R+30,m.warm()+300),f={kind,x:Math.cos(a)*d,y:Math.sin(a)*d*.94,...FOES[kind],t:dice()*9,ouch:0,wait:0,dx:0,mode:'come'};
-     f.hp=f.full=Math.max(1,Math.round(f.hp*(1+hard*1.2)*(1+rise)*(tw==='giant'?2.3:tw==='crowd'?.5:1)));if(tw==='giant'){f.s*=1.34;f.r*=1.25;f.v*=.9}else if(tw==='crowd'){f.s*=.82;f.v*=1.08}m.foes.push(f);m.met.add(kind);say('foe',{kind,x:f.x,y:f.y});return f
+     f.hp=f.full=Math.max(1,Math.round(f.hp*(1+hard*1.2)*(1+rise)*(tw==='giant'?2.3:tw==='crowd'?.4:1)));if(tw==='giant'){f.s*=1.34;f.r*=1.25;f.v*=.9}else if(tw==='crowd'){f.s*=.82;f.v*=1.08}m.foes.push(f);m.met.add(kind);say('foe',{kind,x:f.x,y:f.y});return f
    }
-   function bring(){const kind=['bigman','seal','owl','golem','frost'][P.land],a=-Math.PI/2+(dice()-.5)*.8,q=BOSS[kind],hp=Math.round(q.hp*(1+hard*.5)*(1+rise));
+   function bring(){const kind=['bigman','seal','owl','golem','frost'][P.land],a=-Math.PI/2+(dice()-.5)*.8,q=BOSS[kind],hp=Math.round(q.hp*(1+hard*.5)*(1+rise*.45));
      m.boss={kind,boss:true,x:Math.cos(a)*(m.warm()+210),y:Math.sin(a)*(m.warm()+210),hp,full:hp,v:q.v,r:78,s:q.s,t:0,ouch:0,wait:2.2,dx:0,mode:'come',n:0,wind:0,blow:0,run:null};m.foes.push(m.boss);m.met.add(kind);say('boss',{kind})}
    function grow(){
      m.fed-=m.need();m.fed=Math.max(0,m.fed);m.fire++;m.fuel=Math.min(100,m.fuel+26);say('step',{fire:m.fire});

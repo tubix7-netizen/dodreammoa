@@ -17,7 +17,7 @@ globalThis.PlayNest=(()=>{
    more:['간식 바구니','공이 여덟 개 더','ballpile'],big:['쑥쑥 간식','큰 친구가 더 자주','carrot'],gold:['황금 둥지','동전이 두 배','goldcoin'],luck:['몰라몰라','대박 아니면 꽝','g-box-luck']};
  // How many drops a friend of kind t is worth when kinds 0 to top come in turn.
  const worth=(t,top)=>Math.pow(2,t)/((Math.pow(2,top+1)-1)/(top+1));
- const DROPS=[38,35,30,42,28,34,47,21,74,48,42,49,40,54,28,38,54,28,66,63,58,68,32,44,76,32,58,38,88,76,64,76,56,67,39,40,62,25,79,86,72,89,58,68,46,33,69,54,58,92];
+ const DROPS=[38,35,30,42,32,34,47,26,74,48,42,49,40,54,34,38,54,28,66,63,58,68,42,44,34,32,58,44,88,76,64,76,46,67,44,40,62,48,79,86,72,89,62,68,64,36,69,78,58,92];
  const plan=level=>{
    if(!level)return {level:0,run:true,land:0,k:0,boss:false,D:.2,top:4,want:[],drops:Infinity,start:[],toss:0,third:'chain'};
    const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10,D=(level-1)/49,top=level<4?2:level<9?3:4,want=[],start=[],add=(what,n,hp=1)=>{for(let i=0;i<n;i++)start.push({what,hp:i%2?1:hp})};
@@ -27,14 +27,14 @@ globalThis.PlayNest=(()=>{
    else switch(k){
      case 1:want.push({k:'make',t:level===1?4:T,n:level===1?2:1},...(level>1?[{k:'make',t:3,n:2+land}]:[]));break;
      case 2:want.push({k:'make',t:level===2?3:T-2,n:level===2?4:part(T-2,.95)});break;
-     case 3:want.push({k:'stone',n:m(mix(5,11,D))},{k:'make',t:T-2,n:1+(land>1?1:0)});add('stone',m(mix(5,11,D)),land>2?2:1);break;
+     case 3:want.push({k:'stone',n:m(mix(5,11,D))},{k:'make',t:land?T-1:T-2,n:1});add('stone',m(mix(5,11,D)),land>2?2:1);break;
      case 4:want.push({k:'make',t:T-1,n:2});if(land>1)add('stone',land+1);break;
-     case 5:want.push({k:'free',n:m(mix(5,10,D))},{k:'make',t:T-2,n:1+(land>1?1:0)});add(['ice','bubble','ice','bubble','ice'][land],m(mix(5,10,D)),land>1?2:1);break;
+     case 5:want.push({k:'free',n:m(mix(5,10,D))},{k:'make',t:land?T-1:T-2,n:1});add(['ice','bubble','ice','bubble','ice'][land],m(mix(5,10,D)),land>1?2:1);break;
      case 6:want.push({k:'make',t:T-1,n:1},{k:'make',t:T-2,n:1},{k:'make',t:T-3,n:3});break;
      case 7:want.push({k:'score',n:Math.round(mix(200,1000,D)/10)*10});if(land)add('bubble',land+1);break;
-     case 8:want.push({k:'stone',n:m(mix(3,7,D))},{k:'free',n:m(mix(3,6,D))},{k:'make',t:T-2,n:1});add('stone',m(mix(3,7,D)),land>1?2:1);add(land%2?'bubble':'ice',m(mix(3,6,D)),land>2?2:1);break;
-     case 9:want.push({k:'make',t:Math.min(9,T+(D<.85?1:0)),n:1});if(land)add(land%2?'ice':'stone',land+1);break}
-   if(land===4&&!boss&&k>2)add('curse',k>6?2:1);
+     case 8:want.push({k:'stone',n:m(mix(3,5,D))},{k:'free',n:m(mix(3,6,D))},{k:'make',t:land?T-1:T-2,n:1});add('stone',m(mix(3,5,D)),land>1?2:1);add(land%2?'bubble':'ice',m(mix(3,6,D)),land>2?2:1);break;
+     case 9:want.push({k:'make',t:Math.min(9,T+(D<.85?1:0)),n:1});if(land)add(land%2?'ice':'stone',Math.min(3,land+1));break}
+   if(land===4&&!boss&&k>2)add('curse',k===9?2:1);
    const drops=DROPS[level-1];
    return {level,land,k,boss,D,top,want,drops,start,toss:level<14?0:m(mix(17,10,D)),hp:boss?m(mix(90,430,D)):0,third:['chain','swift','big'][(level+land)%3]}
  };

@@ -117,11 +117,13 @@ globalThis.HavenGear=(()=>{
  // ------------------------------------------------------------- the endless road
  const farOpen=(S,k)=>GAMES.includes(k)&&best(S,k)>=10,far=(S,k)=>box(S).far[k];
  const pickOf=(k,i)=>{const l=Object.keys(TWIST[k]);return l[((i%l.length)+l.length)%l.length]};
+ // The tide of a land: a gentle start, two climbs with a rest after each, a chief.
+ const TIDE=[.55,.80,.98,1.08,1.14,.80,.98,1.12,.84,1.06];
  // Everything about a stage: which one it is built like, how much harder the
  // grumps are, its twist, and the strength that makes it a fair match.
  function stage(k,level){
    if(!GAMES.includes(k))return {base:level,rise:0,hard:null,twist:'',rec:0,far:0};
-   if(level<=LAST){const land=Math.floor((level-1)/10),j=(level-1)%10+1;return {base:level,rise:STEEP[k]*[0,.12,.32,.6,.92][land],hard:null,twist:level>13&&(j===4||j===8)?pickOf(k,land*2+(j===8)):'',rec:level<11?0:Math.round(25+(level-10)*3.6),far:0}}
+   if(level<=LAST){const land=Math.floor((level-1)/10),j=(level-1)%10+1;return {base:level,rise:STEEP[k]*Math.pow((level-1)/49,1.55)*TIDE[j-1],hard:null,twist:level>13&&(j===4||j===8)?pickOf(k,land*2+(j===8)):'',rec:level<11?0:Math.round(25+(level-10)*3.6),far:0}}
    const f=level-LAST,page=Math.floor((f-1)/10),j=(f-1)%10;
    if(j===9)return {base:(page%5+1)*10,rise:rise(k,f),hard:Math.min(1,.4+f*.02),twist:'',rec:rec(f),far:f};
    const land=(page+j*3+1)%5;return {base:land*10+4+(j*5+page)%6,rise:rise(k,f),hard:Math.min(1,.35+f*.02),twist:j%3===2?'':pickOf(k,j+page),rec:rec(f),far:f}
@@ -129,7 +131,7 @@ globalThis.HavenGear=(()=>{
  // A stage that has nothing new to show comes back with a twist.
  const plan=(S,k,level)=>{const st=stage(k,level),b=S.play;return !st.twist&&!st.far&&level>5&&level%10&&GAMES.includes(k)&&b.marks?.[k]?.[level-1]===7?{...st,twist:pickOf(k,(b.way?.n||0)+level),again:true}:st};
  // How much stronger the grumps of a floor are; every game feels it differently.
- const STEEP={snow:1.95,road:.85,tower:1,fair:1.3,sky:.9,stairs:.8,jump:.8,nest:.8,train:.8},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
+ const STEEP={snow:1.95,road:.55,tower:1,fair:2.0,sky:.75,stairs:1.1,jump:.9,nest:.8,train:.8},rise=(k,f)=>STEEP[k]*(.035*f+.0005*f*f),rec=f=>Math.round(20+f*5.5);
 
  // ------------------------------------------------------------- small pictures
  const id=(()=>{let n=0;return ()=>'pg'+(n=(n+1)%9999)})();

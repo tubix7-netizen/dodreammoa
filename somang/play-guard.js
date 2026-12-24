@@ -69,7 +69,7 @@ globalThis.PlayGuard=(()=>{
  // `par` follows it slowly, so a lucky door is felt for a while, and so is a
  // bad one.
  function dealer(m,level,dice){
-   const hard=m.hard??Math.min(1,(level-1)/44),up=1+m.rise,f=((level<4?2.3:3)+hard*2.1)*up,late=((level<4?3.8:4.6)+hard*2.6)*up,waves=m.waves,P=m.plan,mid=Math.ceil(waves/2);let gifts=0,odd=2;
+   const hard=m.hard??(level-1)/49*.86*[.76,.90,1,1.04,1.08,.86,.98,1.06,.90,1.02][(level-1)%10],up=1+m.rise,f=((level<4?2.3:3)+hard*2.1)*up,late=((level<4?3.8:4.6)+hard*2.6)*up,waves=m.waves,P=m.plan,mid=Math.ceil(waves/2);let gifts=0,odd=2;
    const bag=['stream','doors','boxes','twin','hide',...(level>1?['arch','snake']:[]),...(level>2?['wheel','runners','three']:[]),...(level>3?['hoops','bombs','giant']:[]),...(level>4?['gold','heart']:[]),...(level>6?['squeeze','wall']:[])];
    let par=Math.log(m.n),wave=0,next=.3,deck=[],last='',phase='waves',dry=0,turn=dice()<.5?-1:1;
    const side=()=>turn=dice()<.72?-turn:turn;

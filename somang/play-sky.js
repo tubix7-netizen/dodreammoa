@@ -19,7 +19,7 @@ globalThis.PlaySky=(()=>{
    pierce:['뚫는 불꽃','하나를 뚫고 지나가요','sword'],heart:['하트 하나','하트 +1','heart'],shield:['구름 방패','한 번 막아 줘요','shield'],pull:['왕자석','멀리서도 끌어와요','magnet'],storm:['불꽃 폭풍','폭풍이 바로 가득','star'],luck:['몰라몰라','대박 아니면 꽝','g-box-luck']};
  const plan=level=>{
    const land=Math.min(4,Math.floor((level-1)/10)),k=(level-1)%10+1,boss=k===10,D=(level-1)/49;
-   return {level,land,k,boss,D,mid:k===5,waves:boss?3:6+Math.floor(k/3)+Math.floor(land/2),hp:1+D*1.5,speed:1.7+D*.5+k*.02,safe:boss?3:2,third:['all','gem','combo'][(level+land)%3],rate:boss?.6:.7,gems:boss?2:3+Math.floor(k/4),combo:8+Math.floor(k*.6)+land*2}
+   return {level,land,k,boss,D,mid:k===5,waves:boss?3:6+Math.floor(k/3)+Math.floor(land/2),hp:1+D*1.5,speed:1.7+D*.5+k*.02,safe:(boss?3:2)+(land>2),third:['all','gem','combo'][(level+land)%3],rate:boss?.6:Math.round((.7-D*.2)*10)/10,gems:boss?2:3+Math.floor(k/4),combo:boss?6+land:8+Math.floor(k*.4)+land}
  };
  const goals=level=>{const P=plan(level);return [{t:P.boss?'대장 이기기':'하늘 끝까지 날기',pic:P.boss?LORD[P.land]:'g-icon-fire'},{t:'하트 '+P.safe+'개 넘게 안 잃기',pic:'heart'},P.third==='all'?{t:'열에 '+Math.round(P.rate*10)+' 물리치기',pic:'drake'}:P.third==='gem'?{t:'별 '+P.gems+'개 모으기',pic:'star'}:{t:P.combo+'번 잇따라',pic:'g-icon-bolt'}]};
 
@@ -52,7 +52,7 @@ globalThis.PlaySky=(()=>{
      else if(w==='gap'){for(let j=0;j<3;j++){const g=Math.floor(dice()*cols);for(let i=0;i<cols;i++)if(i!==g)foe('drake',lane(i),D+1+j*2.5*near,{hp:3.6*hpK,tier:tier(),row:true})}}
      else if(w==='meteor'){for(let i=0;i<4+Math.floor(P.D*4)+extra*2;i++)stone(i*.62,i%3===1?m.x:lane(Math.floor(dice()*cols)));for(let i=0;i<4;i++)foe(F.stream,lane(Math.floor(dice()*cols)),D+1.5+i*1.5*near,{hp:2.6*hpK})}
      else if(w==='gift'){for(let i=0;i<(tw==='gold'?3:1);i++)foe('thief',pick([-1,1])*W*.3,D+1+i,{how:'run',wait:0,hp:14*hpK,r:.5,big:1.15,gift:true,life:8})}
-     else if(w==='elite')foe(F.shoot,0,D+1.4,{how:'hover',stay:D*.76,cool:1.2,hp:95*hpK,r:1.0,big:2.4,elite:true})
+     else if(w==='elite')foe(F.shoot,0,D+1.4,{how:'hover',stay:D*.76,cool:1.2,hp:(95-P.D*22)*hpK,r:1.0,big:2.4,elite:true})
      // one of every wave carries a star, one a bit of fire
      const l=m.foes.filter(f=>f.t===0&&!f.gem&&f.kind!=='ice');if(l.length&&w!=='gift'&&w!=='elite'){pick(l).star=true;if(m.wave%2===0||m.power<2)pick(l).orb=true}
    }

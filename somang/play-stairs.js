@@ -30,7 +30,7 @@ globalThis.PlayStairs=(()=>{
 
  function model(level,dice,skill=[0,0,0,0],quiet=false,opt={}){
    const P=plan(level),G=opt.gear||{},gv=k=>G[k]?.v||0,gw=k=>G[k]?.w||0,tw=opt.twist||'',rise=opt.rise||0;
-   const full=3+Math.floor(skill[1]/2)+(skill[1]>0)+Math.floor(gv('heart')+1e-6),lung=(1+skill[0]*.06)*(1+gv('lung'))/(1+rise*.35)/(tw==='rush'?1.18:1);let lungs=P.full*lung;
+   const full=3+Math.floor(skill[1]/2)+(skill[1]>0)+Math.floor(gv('heart')+1e-6),lung=(1+skill[0]*.06)*(1+gv('lung'))/(1+rise*.42)/(tw==='rush'?1.18:1);let lungs=P.full*lung;
    const m={plan:P,steps:[],n:0,dir:1,t:0,went:0,hearts:full,full,air:1,combo:0,comboT:0,best:0,coins:0,picked:0,kills:0,hits:0,fever:0,heat:0,shield:gw('guard'),wing:0,auto:0,autoT:0,stun:0,inv:0,rolls:[],lord:null,offer:null,done:null,over:false,events:[],met:new Set(),boons:{deep:0,gold:0,shoes:0,flame:0,fist:0},revive:gw('heart'),drums:0,rollT:6,bird:gv('bird'),birdT:4,still:0};
    const say=(k,o={})=>quiet?0:m.events.push({k,...o}),pick=l=>l[Math.floor(dice()*l.length)];
    // ---- the stair grows as it is climbed
@@ -45,7 +45,7 @@ globalThis.PlayStairs=(()=>{
      else if(!P.boss&&i===P.goal){s.kind='goal'}
      else if(P.run?q100>69&&q100<95&&(q100-70)%8===0:P.boss&&i>6&&i%(12-Math.min(2,P.land))===0){s.item='drum';calm=1}
      else if(calm<=0&&(P.boss||i<P.goal-1)){
-       const r=dice(),q=.13+Z.D*.13+(tw==='thorny'?.10:0);
+       const r=dice(),q=.13+Z.D*.13+(tw==='thorny'?.10:0)+Math.min(.08,rise*.07);
        if(r<q){const l=['foe','foe'];if(L>3)l.push('crack','crack');if(L>5)l.push('spring');if(P.bouncy||tw==='bouncy')l.push('spring','spring');if(L>11)l.push('ice','ice');if(L>14||tw==='thorny')l.push('thorn');if(L>21||tw==='thorny')l.push('thorn');
          const w=pick(l);if(w==='foe'){s.foe={kind:pick(F),hp:L>24&&dice()<.35?2:1};s.foe.max=s.foe.hp;calm=2}else{s.kind=w;calm=w==='crack'?0:2;if(w==='crack')s.set=true}}
        else if(r<q+.30+skill[2]*.012)s.item='coin';
@@ -55,7 +55,7 @@ globalThis.PlayStairs=(()=>{
      m.steps.push(s)
    }
    const ahead=(k=14)=>{while(m.steps.length<m.n+k)grow()},want=()=>Math.sign(m.steps[m.n+1].x-m.steps[m.n].x),step=()=>m.steps[m.n];
-   if(P.boss)m.lord={kind:LORD[P.land],hp:4+Math.min(3,P.land),i:8,t:2.6,act:'',at:0,hit:0,angry:0};if(m.lord)m.lord.max=m.lord.hp;
+   if(P.boss)m.lord={kind:LORD[P.land],hp:5+P.land,i:8,t:2.6,act:'',at:0,hit:0,angry:0};if(m.lord)m.lord.max=m.lord.hp;
    ahead();m.dir=want();
    const thorn=s=>s.kind==='thorn'?((m.t*1+s.i*.37)%2.1):0,up=s=>thorn(s)>1.30,soon=s=>thorn(s)>.85;
    function coin(n,s){const k=n*(1+m.boons.gold)*(m.fever>0?2:1)*(tw==='gold'?1.5:1);m.coins+=k;m.picked+=n;say('coin',{i:s.i})}
