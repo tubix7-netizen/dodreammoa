@@ -99,6 +99,23 @@ for(const p of bankDoors){
   const was=arrived;hero.placeAt(at.x,at.y);assert.equal(arrived,was,'jumping there is not a walk');
   assert(hero.guide(at.x,at.y,()=>arrived++));step(2);assert.equal(arrived,was+1);step(90);checkCamera()
 }
+// Building is an errand: Dream trots to the site by itself, along dry ground,
+// and stands near enough for the mallet; the stick can call the walk off.
+{
+  const stands=pl=>Math.hypot((pl.x-hero.x)*2,pl.y+2-hero.y)<=(pl.big?7:5);
+  let longest=0;
+  hero.placeAt(T.start.x,T.start.y);
+  for(const pl of [...T.places,...T.places.slice(0,12).reverse()]){
+    let there=0,n=0;assert(hero.guide(pl.x,pl.y+1.6,()=>there++,true));
+    while(!there&&n<1500){step(1);n++;if(n%4===0)checkPoint({x:hero.x,y:hero.y},T.blocks(),level)}
+    longest=Math.max(longest,n);
+    assert(there===1&&stands(pl),'the errand to '+JSON.stringify(pl)+' ended at '+hero.x+','+hero.y+' after '+n);still(10)
+  }
+  assert(longest<1200,'the longest errand took '+longest+' frames');
+  const far=T.places.reduce((a,b)=>d(hero,a)>d(hero,b)?a:b);let there=0;
+  hero.guide(far.x,far.y+1.6,()=>there++,true);step(20);
+  const k={key:'ArrowLeft',target:map};page.fire('keydown',k);step(6);page.fire('keyup',k);still(60);assert(!there,'the stick takes over');
+}
 // Approach each crossing from the village, then hold a direction across it.
 for(const bridge of T.bridges){
   const [left,right]=T.bank(bridge.y)[bridge.side],west=bridge.side==='w';

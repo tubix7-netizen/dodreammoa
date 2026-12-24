@@ -14,7 +14,7 @@
  const ZOOM=globalThis.TownPlan?.zoom||1,BIG=globalThis.TownPlan?.big||1,SPEED=23.5/ZOOM*1.5,TOP=9,BOTTOM=94,LEFT=2,RIGHT=98;
  const calm=matchMedia('(prefers-reduced-motion:reduce)');
  // How far a drum beat carries, and how near a guided walk has to come.
- const REACH=26/ZOOM,THERE=7/ZOOM;
+ const REACH=26/ZOOM,THERE=7/ZOOM,NEXT=.7;
  const clamp=(a,v,b)=>Math.max(a,Math.min(b,v));
  const dist=(a,b)=>Math.hypot((a.x-b.x)*2,a.y-b.y);
  const open=(side,level)=>side==='w'?level>=4:side==='e'?level>=6:true;
@@ -424,6 +424,7 @@
      const pad=o.inside?.()?null:input();
      // Nobody walks while doing their own thing. Between two strokes, and out
      // of Dream's own happy tune, the stick puts the drum away first.
+     if(drumming&&solo&&aim?.go){drum(false);ease=0;run=0}
      if(drumming&&pad&&Math.hypot(pad.vx,pad.vy)>.12&&(solo||now-lastStroke>(fresh(pad)?HIT:restFor))){drum(false);ease=0;run=0}
      if(!o.frozen()&&!o.inside?.()&&!drumming&&!trick&&now>busy){
        if(escape){
@@ -433,12 +434,23 @@
        }else if(pad){
          const m=Math.hypot(pad.vx,pad.vy);
          if(m>.12){
+           if(aim)aim.go=false;
            const scale=1/Math.max(1,m);
            run=Math.min(1,m)>.85?Math.min(1,run+dt*1.6):Math.max(0,run-dt*4);
            speed=SPEED*(.55+.62*Math.min(1,m*1.35)+.28*run);
            ease=Math.min(1,ease+dt*6);speed*=.3+.7*ease;
            steer(pad.vx*scale,pad.vy*scale,speed*dt,dt);
          }
+       }else if(aim?.go&&aim.leg){
+         // On an errand Dream trots there without the stick; the stick takes over at once.
+         const q=aim.leg,left=dist({x,y},q),bx=x,by=y;
+         if(left>.02){
+           run=Math.min(1,run+dt*1.6);ease=Math.min(1,ease+dt*6);
+           speed=SPEED*(1.17+.28*run)*(.3+.7*ease);
+           const f=Math.min(speed*dt,left);steer((q.x-x)*2/left,(q.y-y)/left,f,dt)
+         }
+         aim.stuck=dist({x,y},{x:bx,y:by})<.002?(aim.stuck||0)+dt:0;
+         if(aim.stuck>.9)aim.go=false;
        }else run=0;
      }
      if(aim&&!o.frozen())point(now);
@@ -486,13 +498,14 @@
    // arrow turns towards the next corner of the road there.
    function point(now){
      const left=dist({x,y},aim);
-     if(left<THERE){const then=aim.then;forget();hop();then?.();return}
+     if(left<(aim.go?NEXT:THERE)){const then=aim.then;forget();hop();then?.();return}
      if(now>aim.until)return forget();
      if(now<aim.next)return;
      aim.next=now+320;
      const way=nav.route({x,y},aim);
      let q=aim;
-     for(const w of way.slice(1))if(dist({x,y},w)>THERE*.5){q=w;break}
+     for(const w of way.slice(1))if(dist({x,y},w)>(aim.go?.9:THERE*.5)){q=w;break}
+     aim.leg=q;if(aim.go){arrow.hidden=true;aim.next=now+90;return}
      arrow.style.setProperty('--turn',(Math.atan2(q.y-y,(q.x-x)*2)*180/Math.PI).toFixed(1)+'deg');
      arrow.hidden=false;
    }
@@ -529,12 +542,13 @@
    function wake(){if(!raf)raf=requestAnimationFrame(tick)}
 
    // ------------------------------------------------------------ actions
-   function guide(px,py,then){
+   // `go`: walk there without being led; otherwise the arrow shows the way.
+   function guide(px,py,then,go=false){
      if(!Number.isFinite(px)||!Number.isFinite(py))return false;
      refreshNavigation();forget();
      const k=region(px,py);
      if(!open(k,o.level())){o.blocked?.(k);return false}
-     aim={...settle(px,py),then,next:0,until:performance.now()+90000};
+     aim={...settle(px,py),then,go,next:0,until:performance.now()+90000};
      mark.style.left=aim.x+'%';mark.style.top=aim.y+'%';mark.classList.add('on');
      wake();return true;
    }

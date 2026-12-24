@@ -84,7 +84,7 @@ globalThis.Cutscene=(()=>{
    if(!L&&!noLight&&globalThis.PlayLight&&globalThis.PlayField){L=PlayLight.create(el.view,el.glass,el.words);noLight=!L}
    const lit=()=>!!L?.ok&&!noLight,F=lit()?PlayField.of(L,[FILE]):null,plain=el.view.getContext('2d'),pics={};
    root.hidden=false;root.classList.add('in');document.body.classList.add('cutOn');const before=document.activeElement;
-   let raf=0,last=0,t=0,part=-1,P,set,line=-1,actors=[],things=[],text='',shown=0,said_=0,cardT=0,card='',closing=0,ready=false,wait=0,look={x:0,z:1},want={x:0,z:1},air=null,talker=null,slow=0,fine=0,over=false,crowd=0;
+   let raf=0,last=0,t=0,part=-1,P,set,line=-1,actors=[],things=[],text='',told=[],shown=0,said_=0,cardT=0,card='',closing=0,ready=false,wait=0,look={x:0,z:1},want={x:0,z:1},air=null,talker=null,slow=0,fine=0,over=false,crowd=0;
    const K=globalThis.PlayLight?.KIND;
    const has=n=>actors.find(a=>a.n===n);
    function place(){const l=actors.filter(a=>!a.gone),s=seat(l.length);const o=[...l].sort((a,b)=>a.side-b.side||a.no-b.no);o.forEach((a,i)=>{a.tx=s[Math.min(i,s.length-1)][0];a.tz=s[Math.min(i,s.length-1)][1]})}
@@ -114,8 +114,12 @@ globalThis.Cutscene=(()=>{
      else{card='';cardT=0;el.cutTitle.hidden=true;step()}
      paintBg=null
    }
-   function say(s,who){text=s;shown=0;said_=0;el.cutSay.hidden=!s;const b=el.cutSay.children[0],p=el.cutSay.children[1];b.textContent=who?(CALL[who]||who):'';b.style.background=who?CAST[who][2]:'';el.cutSay.classList.toggle('told',!who);p.innerHTML='';if(s){const a=document.createElement('span'),z=document.createElement('span');z.className='yet';z.textContent=s;p.append(a,z)}el.cutSay.classList.remove('all')}
-   function type(k){const p=el.cutSay.children[1];if(!text||p.children.length<2)return;p.children[0].textContent=text.slice(0,k);p.children[1].textContent=text.slice(k)}
+   function say(s,who){text=s;shown=0;said_=0;el.cutSay.hidden=!s;const b=el.cutSay.children[0],p=el.cutSay.children[1];b.textContent=who?(CALL[who]||who):'';b.style.background=who?CAST[who][2]:'';el.cutSay.classList.toggle('told',!who);p.innerHTML='';told=[];
+     // Every sentence keeps its own box, already as wide as it will be when it is read out.
+     let at=0;s.split('\n').forEach((row,i)=>{const L=document.createElement('span');L.className='cutRow';at=s.indexOf(row,at);
+       (globalThis.Phrase?Phrase.split(row):[row]).forEach((t,j)=>{if(!t)return;at=s.indexOf(t,at);const b=document.createElement('span'),a=document.createElement('span'),z=document.createElement('span');b.className='ph';z.className='yet';z.textContent=t;b.append(a,z);if(j)L.append(' ');L.append(b);told.push({a,z,t,at,n:0});at+=t.length});p.append(L)});
+     el.cutSay.classList.remove('all')}
+   function type(k){for(const q of told){const n=Math.max(0,Math.min(q.t.length,k-q.at));if(n!==q.n){q.n=n;q.a.textContent=q.t.slice(0,n);q.z.textContent=q.t.slice(n)}}}
    function step(){
      line++;let s=P.lines[line];if(s===undefined){finish();return}
      const re=/^\[([+\->&<])([^\]]+)\]/;for(let m;(m=re.exec(s));s=s.slice(m[0].length)){if(m[1]==='+')put(m[2]);else if(m[1]==='-')things.forEach(o=>{if(o.p===m[2])o.gone=1});else if(m[1]==='>')enter(m[2]);else{const a=has(m[2]);if(a){a.gone=1;a.tx=a.side<0?-3.2:3.2;place()}}}

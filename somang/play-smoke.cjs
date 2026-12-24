@@ -14,7 +14,7 @@ let day='2026-1-1';
 class Clock extends Date{constructor(...a){a.length?super(...a):super(day)}}
 const ctx=vm.createContext({document:{},console,Math,Date:Clock});ctx.globalThis=ctx;
 ctx.HavenToolbox={TICKETS:[],ticket(S){if((S.tickets||0)>=2)return false;S.tickets=(S.tickets||0)+1;return true},left:S=>S.left||['a','b','c'],box:S=>({tickets:S.tickets||0})};
-for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
+for(const f of ['play-art.js','playground.js','luck.js','play-gear.js','play-trail.js','play-luck.js','play-snow.js','play-guard.js','play-tower.js','play-fair.js','play-sky.js','play-stairs.js','play-jump.js','hymn-songs.js','play-hymn.js','play-disc.js','treasure.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),ctx,{filename:f});
 const {HavenPlay:P,HavenArt:A,PlaySnow:Snow,PlayGuard:Guard,PlayTower:Tower,PlayFair:Fair,PlaySky:Sky,PlayStairs:Stairs,PlayJump:Jump,PlayHymn:Hymn,HavenTreasure:T,HavenGear:G,PlayTrail:W}=ctx;
 const plain=o=>JSON.parse(JSON.stringify(o)),LAST=P.GAMES.snow.last,each=f=>{for(let l=1;l<=LAST;l++)f(l)};
 const bits=m=>assert(m.length===3&&m[0]===1&&m.every(v=>v===0||v===1),'three tasks');
@@ -25,6 +25,9 @@ frame(){
     assert.equal(open(),'road,snow');assert.equal(P.later(S),'tower');assert.equal(P.until(S),35);S.post.cleared=35;assert.equal(open(),'road,snow,stairs,tower');S.post.cleared=75;assert.equal(P.KINDS.filter(k=>P.opened(S,k)).length,Math.min(6,P.KINDS.length));S.post.cleared=1080;assert.equal(open(),[...P.KINDS].sort().join());assert.equal(P.later(S),'');
     const old={post:{cleared:3},play:{best:{fair:4},stars:{fair:[1,2,3,1]},marks:{fair:[1,3,7,1]}}};assert(P.opened(old,'fair')&&!P.opened(old,'tower'));
     for(let i=0;i<40;i++){const w=ctx.PlayTrail.box(old);for(const q of w.ask){assert(!q.k||P.opened(old,q.k));assert.notEqual(q.id,'song')}w.ask.length=0}delete ctx.Seven}
+  // Lucky cards: one stage in five, once; every game that deals them asks the same rule.
+  assert.equal(Array.from({length:50},(_,i)=>ctx.PlayLuck.holds(i+1)).filter(Boolean).length,10);
+  for(const f of ['snow','guard','tower','fair','sky','stairs','jump'])assert.match(fs.readFileSync(path.join(__dirname,'play-'+f+'.js'),'utf8'),/PlayLuck\.holds\(level\)/,f+' deals seldom');
   assert.equal(LAST,50);for(const k of P.KINDS){assert.equal(P.GAMES[k].last,k==='hymn'?175:50);assert.equal(P.GAMES[k].lands.length,5);assert.equal(P.SKILLS[k].length,k==='hymn'?0:4)}
   // Every strip lies inside its sheet, and every picture that is asked for is there.
   const sizes={},size=n=>sizes[n]??=(()=>{const b=fs.readFileSync(path.join(__dirname,'art',n+'.webp'));assert.equal(b.toString('latin1',8,12),'WEBP');const k=b.toString('latin1',12,16);if(k==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(k==='VP8L'){const v=b.readUInt32LE(21);return [1+(v&16383),1+(v>>>14&16383)]}return [b.readUInt16LE(26)&16383,b.readUInt16LE(28)&16383]})();
@@ -125,19 +128,19 @@ road(){
   // 성문을 지켜라: a game of luck. Every battle is dealt anew, so what is asked
   // is how often it is held, how often the attack changes and how rare ×99 is.
   function guard(level,seed,steer=Guard.pilot,skill=[0,0,0,0],pace=.12,dt=1/30){
-    const m=Guard.model(level,seed,skill);let to=0,think=0,lv=0;const seen={arms:[],waves:[],luck:0,great:0,cards:[],zones:0,hits:0,rage:0,moves:new Set(),swaps:0};
+    const m=Guard.model(level,seed,skill);let to=0,think=0,lv=0;const seen={arms:[],waves:[],luck:0,great:0,cards:[],zones:0,hits:0,rage:0,moves:new Set(),swaps:0,asked:0};
     while(!m.done&&m.t<160){
-      if(m.offer){const l=m.offer.slice();assert(l.length===3&&new Set(l).size===3&&l.every(k=>Guard.CARDS[k]));const t=m.t;m.step(dt,to);assert.equal(m.t,t,'the battle waits for the card');const k=l[(seed+seen.cards.length)%3];m.choose(l.indexOf(k));seen.cards.push(k)}
+      if(m.offer){const l=m.offer.slice();assert(l.length===3&&new Set(l).size===3&&l.every(k=>Guard.CARDS[k]));const t=m.t;m.step(dt,to);assert.equal(m.t,t,'the battle waits for the card');const k=l[seed%3];m.choose(l.indexOf(k));seen.asked++}
       if((think-=dt)<=0){think=pace;to=steer(m)}
       m.step(dt,to);assert(Number.isSafeInteger(m.n)&&m.n>=1&&Math.abs(m.x)<=1&&m.gate>=0&&m.gate<=m.full,'road '+level+' '+seed);
       assert(m.shots.length<460&&m.foes.length<340,'nothing piles up '+m.shots.length+' '+m.foes.length);
       for(const e of m.events){
-        if(e.k==='arm')seen.arms.push(e.arm);if(e.k==='wave')seen.waves.push(e.kind);if(e.k==='evolve')assert.equal(e.lv,++lv,'the attack grows one step at a time');if(e.k==='sign')seen.great=e.m;if((e.k==='gate'||e.k==='crate')&&e.o.was)seen.luck++;
+        if(e.k==='arm')seen.arms.push(e.arm);if(e.k==='card')seen.cards.push(e.card);if(e.k==='wave')seen.waves.push(e.kind);if(e.k==='evolve')assert.equal(e.lv,++lv,'the attack grows one step at a time');if(e.k==='sign')seen.great=e.m;if((e.k==='gate'||e.k==='crate')&&e.o.was)seen.luck++;
         if(e.k==='zone'){seen.zones++;seen.hits+=e.hit}if(e.k==='rage')seen.rage++;if(e.k==='blow')seen.moves.add(e.mv);if(e.k==='swap')seen.swaps++
       }
       m.events.length=0
     }
-    assert(m.done,'road '+level+' '+seed+' comes to an end');bits(plain(m.marks()));return {m,l:level,won:m.done.won,...seen}
+    assert(m.done,'road '+level+' '+seed+' comes to an end');assert(seen.asked<=1&&(!seen.asked||ctx.PlayLuck.holds(level)),'a lucky card is a rare guest');bits(plain(m.marks()));return {m,l:level,won:m.done.won,...seen}
   }
   const runs=[];each(l=>runs.push(guard(l,l+(l%2?0:500))));
   const part=(list,f)=>list.filter(f).length/list.length,mean=f=>runs.reduce((a,r)=>a+f(r),0)/runs.length,say=runs.map(r=>r.won?'':r.l).filter(Boolean).join();

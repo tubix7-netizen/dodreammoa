@@ -112,7 +112,7 @@ globalThis.SomangKeepsakes=[];
    const e=S.embroidery;
    if(!e)return '';
    return '<div class="threadPurse"><b>✦ 금빛 실 '+e.thread+'개</b> · 뒷이야기 '+e.stitched.length+' / 432'+
-     '<small>퍼즐에서 두 별을 잇고 성공하면 실을 받아요.<br>이야기 우표에 수를 놓아 뒷이야기를 열어 보세요.</small></div>';
+     '<small>퍼즐에서 두 별을 잇고 성공하면 실을 받아요. 이야기 우표에 수를 놓아 뒷이야기를 열어 보세요.</small></div>';
  }
  function panel(S,i,l){
    const e=S.embroidery,k=page(i);

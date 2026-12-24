@@ -89,9 +89,11 @@ globalThis.PlaySnow=(()=>{
    function grow(){
      m.fed-=m.need();m.fed=Math.max(0,m.fed);m.fire++;m.fuel=Math.min(100,m.fuel+26);say('step',{fire:m.fire});
      if(m.fire>=m.top){if(P.boss)bring();else return win()}
-     if(m.fire<=m.top){const deck=dice.mix(Object.keys(CARDS).filter(k=>card(k)<3&&(k!=='crew'||m.pals.some(p=>p.free))&&(k!=='soup'||level>1)&&(k!=='drum'||card(k)<2)));m.offer=deck.slice(0,3)}
+     if(m.fire<=m.top){const deck=dice.mix(Object.keys(CARDS).filter(k=>card(k)<3&&(k!=='crew'||m.pals.some(p=>p.free))&&(k!=='soup'||level>1)&&(k!=='drum'||card(k)<2)));m.offer=deck.slice(0,3);
+       // One night in five asks; on the others the fire itself hands something over.
+       if(!(PlayLuck.holds(level)&&m.fire===2))m.choose(0,true)}
    }
-   m.choose=i=>{const k=m.offer?.[i];if(!k)return;m.cards[k]=card(k)+1;m.offer=null;say('card',{card:k})};
+   m.choose=(i,auto=false)=>{const k=m.offer?.[i];if(!k)return;m.cards[k]=card(k)+1;m.offer=null;say('card',{card:k,auto})};
    const feed=()=>{m.fuel=Math.min(100,m.fuel+7+hard*2);if(m.fire<m.top){m.fed++;if(m.fed>=m.need())grow()}};
    // The six tasks of a night: what a boss's blow lands on.
    function zone(o){m.zones.push({t:0,...o});say('warn',{x:o.x,y:o.y})}
@@ -320,7 +322,7 @@ globalThis.PlaySnow=(()=>{
        else if(k==='step'){host.sound('power');host.sound('cheer');host.flash(.45);host.shake(8);host.slow(.35);host.punch(.05);host.buzz(40);fx.rays(0,-30,R*.8,'#fff0a0',1.1);fx.add({kind:'wave',x:0,y:-10,r:smooth+170,life:.7,color:'#ffd86a'});for(let i=0;i<14;i++)fx.add({kind:'streak',x:0,y:-40,vx:Math.cos(i/14*T)*620,vy:Math.sin(i/14*T)*560,drag:3.4,life:.5,r:44,color:'#ffcf5a'});cheer=1.3;fx.ring(0,-10,smooth+90,'#fff3a0',.9);fx.ring(0,-10,smooth+40,'#a9ec6a',.7);pop(0,-60,46,{colors:['#ffd84a','#ff9ac0','#fff','#a9ec6a'],v:330,up:180,life:1.2});shout(e.fire>=m.top?(P.boss?'':'봄이 와요!'):'봄이 넓어져요!','#53b63a')}
        else if(k==='bloom'){host.sound('glide');host.sound('twinkle');fx.ring(0,-10,e.r,'#ffc2dc',.9);fx.ring(0,-10,e.r*.7,'#fff3a0',.7);for(let i=0;i<22;i++){const a=i/22*T;fx.add({kind:'heart',x:Math.cos(a)*50,y:Math.sin(a)*44-20,vx:Math.cos(a)*e.r*.9,vy:Math.sin(a)*e.r*.85,g:0,life:.95,r:7+i%3*2,color:['#ff9cc4','#ffd0e4','#fff0a0'][i%3]})}}
        else if(k==='spare'){host.sound('power');host.flash(.3);pop(e.x,e.y-50,26,{colors:['#ffb36b','#ffe14a','#fff']});shout('목도리가 지켰어요!','#ff7a2e')}
-       else if(k==='card'){host.sound('bonus');hitT=t;pop(m.me.x,m.me.y-60,24,{});fx.ring(m.me.x,m.me.y-50,80,'#ff9ac0')}
+       else if(k==='card'){if(e.auto)shout(CARDS[e.card][0]+'!','#ff8a2e');host.sound('bonus');hitT=t;pop(m.me.x,m.me.y-60,24,{});fx.ring(m.me.x,m.me.y-50,80,'#ff9ac0')}
        else if(k==='rub')host.sound('glide');
        else if(k==='thaw'){host.sound('buddy');for(const p of m.pals)if(hyp(p.x-e.x,p.y-e.y)<12)bumped.set(p,t);host.sound('hello');host.flash(.2);host.punch(.03);host.kick(0,3);host.buzz(24);host.hold(.05);fx.impact(e.x,e.y-46,78,{color:'#7fc8ff',chunk:['#dff4ff','#9ad4ff','#c4e8ff'],floor:e.y+8,n:1.5,dust:'#eef8ff'});fx.rays(e.x,e.y-50,120,'#dff4ff',.8);for(let i=0;i<7;i++)fx.add({kind:'heart',x:e.x+(Math.random()-.5)*50,y:e.y-70,vx:(Math.random()-.5)*60,vy:-60-Math.random()*60,life:1.2,r:7,color:'#ff7fae'});shout('고마워!','#f25f99')}
        else if(k==='shot'||k==='spit')host.sound('bolt',.35);else if(k==='throw')host.sound('swish');else if(k==='toss')host.sound('swish');

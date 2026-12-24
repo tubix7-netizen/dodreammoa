@@ -206,7 +206,7 @@
        '<p role="status" class="frSpeech">'+talk+'</p>'+story+gift+
        '<div class="frSkill"><b>동행 효과</b> '+boost(i)+
        (j===2?'<div><b>단짝 효과</b> '+goods(keepsake(i))+' +3'+(max?'':' · ♥ 8에 시작')+'</div>':'')+
-       (max&&!bff&&t[0]!=='gift'?'':'<small>함께 재료 24개 이상을 모으거나 도전에 성공하면<br>'+
+       (max&&!bff&&t[0]!=='gift'?'':'<small>함께 재료 24개 이상을 모으거나 도전에 성공하면 '+
        (max?'재료 선물을 받아요.':t[0]==='gift'?'♥ +1과 재료 선물을 받아요.':'♥ +1을 받아요.')+'</small>')+'</div>'+
        (walk||'<small class="frFoot">첫 이야기를 마치면 함께 걸을 수 있어요.</small>')+'</div></section>');
    }

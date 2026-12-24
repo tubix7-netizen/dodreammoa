@@ -213,7 +213,7 @@
  function confirmReset(item){
    const id=item.id;
    sheet('<div class="saveSlots slotConfirm"><h2 id="sheetTitle">'+id+'번 여행 초기화</h2>'+
-     '<p>'+slotInfo(item)+'</p><p>'+id+'번 여행의 모든 마을과 편지, 재료를 지울까요?<br>이 작업은 되돌릴 수 없어요.</p>'+
+     '<p>'+slotInfo(item)+'</p><p>'+id+'번 여행의 모든 마을과 편지, 재료를 지울까요? 이 작업은 되돌릴 수 없어요.</p>'+
      '<button class="mini green" data-cancel>취소</button> <button class="mini danger" data-erase>'+id+'번만 지우기</button></div>');
    dlg.querySelector('[data-cancel]').onclick=()=>slotMenu();
    dlg.querySelector('[data-erase]').onclick=()=>{
@@ -671,6 +671,7 @@
    });
    const locked=!!dlg.querySelector('[data-locked]');
    dlg.querySelector('.x').hidden=locked;
+   globalThis.Phrase?.fix(dlg);
    if(!dlg.open)dlg.showModal();
    dlg.querySelector('.sheetBody').animate?.([{transform:'scale(.92)',opacity:0},{transform:'none',opacity:1}],{duration:calm.matches?1:180,easing:'ease-out'});
  }
@@ -810,7 +811,7 @@
  function toast(text,ms=2600){
    const t=$('toast');t.style.width='';
    // A number stays on the line of its thing, and the box hugs two lines too.
-   t.textContent=String(text).replace(/ ([+×]\d)/g,'\u00a0$1');
+   t.textContent=String(text).replace(/ ([+×]\d)/g,'\u00a0$1');globalThis.Phrase?.fix(t);
    if(document.createRange){
      const r=document.createRange();r.selectNodeContents(t);
      const c=getComputedStyle(t),w=r.getBoundingClientRect().width;
@@ -1040,7 +1041,7 @@
      case 'levels':levelsSheet();break;
      case 'settings':settingsSheet();break;
      case 'help':helpSheet();break;
-     case 'story':talk(STORY.opening,()=>render(),'시작하기');break;
+     case 'story':if(!cut(Cutscenes(c=>c.plays(0,'start')),()=>render()))talk(STORY.opening,()=>render(),'시작하기');break;
      case 'toggle':S[b.dataset.key]=!S[b.dataset.key];save();applySound();settingsSheet();break;
      case 'wild':wild?.work(i);break;
      case 'ledger':ledgerSheet();break;
@@ -1408,14 +1409,17 @@
    HavenSight.attach({map:$('map'),wrap:$('mapWrap'),village:$('village')});
    hero.refresh();friends.render();fair.paint();paintTunes();
    view3d(!flatView());
+   // A new village opens with the play of chapter one, right after the start button.
+   const opening=then=>{const seen=()=>{Cutscenes(c=>c.due(S,0,'start'));save();then()};
+     if(S.intro||S.post.cleared||!cut(Cutscenes(c=>c.plays(0,'start')),seen))then()};
    if(atFair==='explore'){
-     S.intro=true;S.walkTip=true;save();walkTip()
+     opening(()=>{S.intro=true;S.walkTip=true;save();walkTip()})
    }else if(atFair==='post'){
      if(S.intro&&S.post.cleared>=2)manna();
-     if(!S.intro){S.intro=true;S.walkTip=true;save()}
-     post.open();
+     opening(()=>{if(!S.intro){S.intro=true;S.walkTip=true;save()}post.open()});
    }else if(!S.intro){
-     talk(STORY.opening,()=>{S.intro=true;S.walkTip=true;save();render();if(atFair)fair.hub();else walkTip()},atFair?'축제 초대장 열기':'시작하기');
+     const start=()=>{S.intro=true;S.walkTip=true;save();render();if(atFair)fair.hub();else walkTip()};
+     if(atFair)talk(STORY.opening,start,'축제 초대장 열기');else opening(start);
    }else{if(S.post.cleared>=2||can("build"))manna();advance();render();if(atFair&&!dlg.open)fair.hub();else if(!S.walkTip){S.walkTip=true;save();walkTip()}}
    if(oldVillage&&!dlg.open)toast('가꾼 마을은 마른샘터에 있어요. 지도에서 다른 마을로 떠나 보세요!',4600);
    setInterval(()=>{if(!$('village').hidden&&!dlg.open)render()},30000);
@@ -1435,7 +1439,7 @@
    const entry=task?task.title:Seven.home(p);
    const icon=button.querySelector('img'),pic=art(moment?.art||'goods2');
    if(icon.getAttribute('src')!==pic)icon.setAttribute('src',pic);
-   button.querySelector('span').textContent=entry;
+   button.querySelector('span').textContent=button.id==='startPost'&&!active.state?'게임 시작':entry;
    const place=task?Seven.names[task.town]:finale?'별마중나루':n>=1080?'무한 여정':Seven.names[Seven.where(n).town];
    button.setAttribute('aria-label',place+' · '+entry);
    if(button.id==='startPost'&&n){

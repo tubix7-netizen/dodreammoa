@@ -105,7 +105,7 @@ globalThis.PlaySky=(()=>{
    }
    const CARD=()=>{const l=Object.keys(BOONS).filter(k=>k!=='luck'&&!(k==='pierce'&&m.boons.pierce>1)&&!(k==='pull'&&m.boons.pull)&&!(k==='heart'&&m.hearts>=m.full+2)&&!(k==='pal'&&m.boons.pal>3)),o=[];while(o.length<2){const k=pick(l);if(!o.includes(k))o.push(k)}o.splice(Math.floor(dice()*3),0,'luck');return o};
    function gain(k){if(k==='heart')m.hearts++;else if(k==='shield')m.shield++;else if(k==='storm')m.gauge=1;else m.boons[k]++}
-   m.choose=i=>{const k=m.offer?.[i];m.offer=null;if(!k)return;if(k!=='luck'){gain(k);say('boon',{good:true,id:k});return}if(dice()<.45){say('boon',{good:false,id:k});return}m.power=Math.min(8,m.power+2);gain(pick(['twin','big','pal']));say('boon',{good:true,id:k,jack:true})};
+   m.choose=(i,auto=false)=>{const k=m.offer?.[i];m.offer=null;if(!k)return;if(k!=='luck'){gain(k);say('boon',{good:true,id:k,auto});return}if(dice()<.45){say('boon',{good:false,id:k});return}m.power=Math.min(8,m.power+2);gain(pick(['twin','big','pal']));say('boon',{good:true,id:k,jack:true})};
    m.lead=(x,y)=>{m.tx=cl(x,-W/2+.35,W/2-.35);m.ty=cl(y,.55,D*.72)};
    function take(q){
      if(q.kind==='coin'){m.coins+=1;m.gauge=Math.min(1,m.gauge+.003)}else if(q.kind==='star'){m.stars++;m.coins+=3}else if(q.kind==='orb'){if(m.power<8)m.power++;else{m.coins+=5;m.gauge=1}}
@@ -161,7 +161,7 @@ globalThis.PlaySky=(()=>{
        if(!busy)m.rest-=dt;
        if(!busy&&m.rest<=0){
          m.wave++;m.part_=Math.max(m.part_,m.wave/(m.script.length+(P.boss?3:0)));m.rest=.55;
-         if(m.wave===Math.ceil(m.script.length/2)&&!m.gave){m.gave=true;m.offer=CARD();m.wave--;say('offer');return}
+         if(m.wave===Math.ceil(m.script.length/2)&&!m.gave){m.gave=true;m.offer=CARD();if(PlayLuck.holds(level)){m.wave--;say('offer');return}m.choose(m.offer.findIndex(k=>k!=='luck'),true)}
          if(m.wave<m.script.length){launch(m.script[m.wave]);say('wave',{n:m.wave,kind:m.script[m.wave]})}
          else if(P.boss){if(!m.lordCame){m.lordCame=true;lordStart()}}else if(!m.foes.length)finish();else m.wave--
        }
@@ -235,7 +235,7 @@ globalThis.PlaySky=(()=>{
          case 'phase':host.sound('roar');host.shake(18);host.flash(.4);host.slow(.4);if(deep())war.blast(e.x,e.y,ONE*2,'#ff3a2a',.3);shout(e.n>1?'화가 났어요!':'으르렁!','#ff4a3a');break;
          case 'wind':host.sound('clock',.5);break;case 'mark':host.sound('roar',.5);break;case 'dash':host.sound('jump');host.shake(12);break;
          case 'beaten':host.sound('win');host.sound('hammer');host.flash(.8);host.shake(26);host.slow(.9);host.buzz(120);for(let i=0;i<9;i++)wait(i*.11,()=>{const X=e.x+(Math.random()-.5)*2.4,Y=e.y+(Math.random()-.5)*2;host.sound('stone');if(deep())war.blast(X,Y,ONE*(.9+Math.random()),i%2?'#ff6a1a':'#ffd03a',.3);else fx.impact(...pt(X,.2,Y),60,{color:'#ffb03a'})});shout('대장을 이겼다!','#ff8a1e');break;
-         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.jack)shout('대박!','#ffab1c');if(e.good&&deep())war.ring(m.x,m.y,150,'#ffe27a');break;
+         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.jack)shout('대박!','#ffab1c');else if(e.auto)shout(BOONS[e.id][0]+'!','#ff8a2e');if(e.good&&deep())war.ring(m.x,m.y,150,'#ffe27a');break;
          case 'won':host.sound('win');host.sound('cheer');me.glad=true;if(!P.boss)shout('하늘 끝까지 왔다!','#ff9a1e');for(let k=0;k<6;k++)wait(k*.2,()=>fx.burst(...pt((Math.random()-.5)*m.W,1,Math.random()*m.D),26,{kind:'paper',color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff','#c9a6ff'],r:7,speed:240,up:60}));break;
          case 'lost':host.sound('lose');break
        }

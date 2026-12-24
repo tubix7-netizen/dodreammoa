@@ -485,7 +485,7 @@
  function callOut(info,scene){
    document.querySelector('#work .storyCall')?.remove();
    const el=document.createElement('div');el.className='storyCall';
-   el.innerHTML=opts.img(info.letter.face)+'<p><b>'+info.letter.name+'</b>'+scene.request+'</p>';
+   el.innerHTML=opts.img(info.letter.face)+'<p><b>'+info.letter.name+'</b>'+scene.request+'</p>';whole(el);
    $('board').parentNode.append(el);
    const gone=()=>{removeEventListener('pointerdown',gone,true);removeEventListener('keydown',gone,true);el.classList.add('gone');setTimeout(()=>el.remove(),300)};
    setTimeout(()=>{addEventListener('pointerdown',gone,true);addEventListener('keydown',gone,true)},350);
@@ -1289,7 +1289,7 @@
    if(!calm.matches)try{Juice.hit({cells:[{x,y,c:PAL[R.findIndex(r=>r.id===id)]}],size:s,made:[i],power:true,combo:2,rect})}catch{}
  }
  // Two short sentences read best as two lines.
- function tip(t){$('workTip').textContent=t.replace(/^([^.!?]{6,}[.!?]) (?=[^.!?]{6,}[.!?]$)/,'$1\n')}
+ function tip(t){const el=$('workTip');el.textContent=t;whole(el)}
  function finish(){
    clearHint();clearTimeout(twinkleTimer);pointer=null;busy=true;
    const token=run;
@@ -1326,7 +1326,7 @@
    if(threadText){
      const line=document.createElement('p');line.className='threadPrize';line.textContent='✦ '+threadText;
      if(task?.stage.post?.n===0&&pair?.done){
-       line.insertAdjacentHTML('beforeend','<small>몽실이가 파란 실에 금빛 실을 묶어 줬어.<br>“우표가 오면 여기에 수를 놓자!”</small>');
+       line.insertAdjacentHTML('beforeend','<small>몽실이가 파란 실에 금빛 실을 묶어 줬어. “우표가 오면 여기에 수를 놓자!”</small>');
      }
      box.querySelector('.total').after(line);
    }
@@ -1433,6 +1433,7 @@
    else if(Object.hasOwn(prices,a))armTool(a);
  });
 
+ const whole=el=>{globalThis.Phrase?.fix(el);return el};
  // One picture and one name each; the words wait inside.
  function guide(){
    if(busy||pointer)return;
@@ -1456,7 +1457,7 @@
    for(const k of lesson.tools)items.push(topic(k,toolNames[k]+' <b class="pips">'+'<i></i>'.repeat(prices[k])+'</b>',toolTip[k]+' 손길을 쓰지 않아요.'));
    book.innerHTML='<h2>퍼즐 수첩</h2>'+(task&&lesson.simple?'<p class="gdGoal">'+task.stage.goal+'<small>'+task.stage.tip+'</small></p>':'')+
      '<div class="gdMakes">'+makes+'</div><div class="help">'+items.join('')+'</div><button class="big green">퍼즐로 돌아가기</button>';
-   $('work').append(book);book.querySelector('button').onclick=()=>book.close();
+   $('work').append(whole(book));book.querySelector('button').onclick=()=>book.close();
    book.onclose=()=>book.remove();book.showModal();
  }
  function start(o){

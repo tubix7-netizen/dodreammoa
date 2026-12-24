@@ -71,7 +71,7 @@
          '<strong>'+(locked?'잠김':m.sign===k?'✓':'')+'</strong>',k,'mnSign'+(m.sign===k?' chosen':''),locked);
      }).join('');
      return '<div>'+stage()+'<p class="mnBrief"><b>오늘 밤은 어떤 간판을 걸까요?</b>'+
-       '간식을 만들고 손님을 톡! 세 팀이 찾아와요.<br>같은 간식이 든 주문을 잇고 팁을 받아요.</p></div>'+
+       '간식을 만들고 손님을 톡! 세 팀이 찾아와요. 같은 간식이 든 주문을 잇고 팁을 받아요.</p></div>'+
        '<div class="mnStack">'+pick+'<p class="mnTip">'+
        (extra?'우리 가게에서 '+extra+' 한 개씩 도착!':'빵집 · 주스 가게 · 천문대를 지으면 간식이 와요.')+'</p>'+
        btn('start',(m.night+1)+'번째 밤 열기 · 무료','','mnGo')+'</div>';

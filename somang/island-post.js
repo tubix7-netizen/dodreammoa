@@ -179,7 +179,7 @@
        '<div class="sixLights">'+Campaign.subjects.map((s,i)=>'<span class="'+(p.cleared>=(i+1)*180?'lit':'')+'">★<small>'+s+'</small></span>').join('')+'</div>'+
        (p.ending?'<button class="mini" data-act="ending" data-i="0">엔딩 다시 보기</button>':'')+
        (pages?'<p class="sub">우표를 눌러 편지를 다시 읽어요.</p><div class="stampGrid">'+pages+'</div>':
-       '<div class="firstStamp">'+img('goods2')+'<p>아기 구름에게 자리를 내어 주면<br>첫 우표를 붙여 줄게!</p></div>')+
+       '<div class="firstStamp">'+img('goods2')+'<p>아기 구름에게 자리를 내어 주면 첫 우표를 붙여 줄게!</p></div>')+
        (last>0?'<div class="paging"><button class="mini" data-act="postbook" data-i="'+(page-1)+'" '+(!page?'disabled':'')+'>‹ 이전</button> '+(page+1)+' / '+(last+1)+' <button class="mini" data-act="postbook" data-i="'+(page+1)+'" '+(page===last?'disabled':'')+'>다음 ›</button></div>':'')+
        (p.recent.length?'<h3>무한 여정 · 최근 열두 섬</h3><div class="stampGrid">'+p.recent.map((c,j)=>stamp(c,216+j)).join('')+'</div>':'')+
        '<button class="big blue" data-act="post">'+(gate()?.title||home())+' ›</button></div>');

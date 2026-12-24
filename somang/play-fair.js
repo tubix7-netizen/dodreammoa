@@ -128,13 +128,14 @@ globalThis.PlayFair=(()=>{
    }
    function feast(){m.party=m.long=9*(1+gv('drum'));m.parties++;say('party',{})}
    function gift(){
-     m.gifted=true;const l=Object.keys(BOONS).filter(k=>k!=='pal'||S.some(s=>s.t==='b')),out=[];while(out.length<3){const k=l.splice(dice.int(0,l.length-1),1)[0];out.push(k)}m.offer=out
+     m.gifted=true;const l=Object.keys(BOONS).filter(k=>k!=='pal'||S.some(s=>s.t==='b')),out=[];while(out.length<3){const k=l.splice(dice.int(0,l.length-1),1)[0];out.push(k)}m.offer=out;
+     if(!PlayLuck.holds(level)){m.offer=out.filter(k=>k!=='dice');m.choose(0,true)}
    }
-   m.choose=i=>{
+   m.choose=(i,auto=false)=>{
      const k=m.offer?.[i];if(!k)return;m.offer=null;m.cards[k]=(m.cards[k]||0)+1;let good=true;
      if(k==='time')m.left+=12;else if(k==='plate')pant.clean++;else if(k==='party')feast();else if(k==='calm')for(const g of m.seats)if(g)g.full*=1.25;
      if(k==='pal')m.pal=S.filter(s=>s.t==='b').map(s=>s.i)[0];if(k==='dice'){good=dice()<.55;m.coins=good?m.coins*2:m.coins}
-     say('boon',{good,id:k})
+     say('boon',{good,id:k,auto})
    };
    const end=won=>{if(m.done)return;m.done={won,coins:m.coins};m.way=null;say(won?'won':'closed',{})};
 
@@ -355,7 +356,7 @@ globalThis.PlayFair=(()=>{
          case 'stay':host.sound('gift');break;
          case 'stomp':host.sound('roar');host.shake(22);host.flash(.35);shout('쿵! 시간 -8','#e0406a');break;
          case 'party':host.sound('cheer');host.sound('win');host.flash(.4);shout('잔치다!','#ff5a9a');for(let i=0;i<5;i++)wait(i*.18,()=>{const [a,b]=point((Math.random()-.5)*R.W,2+Math.random(),Math.random()*R.H);fx.burst(a,b,22,{kind:'paper',color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff','#c9a6ff'],r:7,speed:220,up:60})});break;
-         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.id==='dice')shout('팁이 두 배!','#ffab1c');break;
+         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.id==='dice')shout('팁이 두 배!','#ffab1c');else if(e.auto)shout(BOONS[e.id][0]+'!','#ff8a2e');break;
          case 'no':if(e.why&&WHY[e.why]){host.sound('invalid');bounce(e.i,.6);const [a,b]=point(WX(m.x),1.5,WZ(m.y));fx.say(a,b,WHY[e.why],17,'#ffe58a','#6a3414')}else if(e.why==='')host.sound('swish');break;
          case 'won':host.sound('win');host.sound('cheer');shout(P.boss?'대장이 활짝!':'오늘 장사 끝!','#ff9a1e');for(let k=0;k<6;k++)wait(k*.22,()=>{const [a,b]=point((Math.random()-.5)*R.W,2.4+Math.random(),Math.random()*R.H);fx.burst(a,b,28,{kind:'paper',color:['#ff9cc0','#ffd84a','#8fe08a','#9ad0ff','#c9a6ff'],r:7,speed:240,up:60})});break;
          case 'closed':host.sound('curtain');break

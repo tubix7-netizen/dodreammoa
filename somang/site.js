@@ -1,5 +1,5 @@
 // 뚝딱 터: nothing springs up by itself. Choosing what to build lays out the
-// ground with its materials; Dream walks there and builds it with the mallet,
+// ground with its materials; Dream trots there and builds it with the mallet,
 // stroke by stroke. While a site is near, the round drum button is the mallet.
 // A site is {town, at, n, need, cost} and what it becomes: b (a building),
 // home (a neighbour's house) or up (the next level of what stands there).
@@ -27,12 +27,13 @@ globalThis.HavenSite=(()=>{
      q={town:o.town(),n:0,...q};q.need=need(q,pl.big);
      S.sites.push(q);o.save();o.closeSheet();o.render();
      o.sound('dig');lead(q);
-     if(S.sites.length===1||!S.siteTip){S.siteTip=true;o.save();o.toast('터를 잡았어요! 화살표를 따라가서 뚝딱뚝딱 지어요',3200)}
+     if(S.sites.length===1||!S.siteTip){S.siteTip=true;o.save();o.toast('터를 잡았어요! 가서 뚝딱뚝딱 지어요',3200)}
      return true
    }
    function lead(q){
      const pl=PLACES[q.at],hero=o.hero();o.closeSheet();
-     if(hero&&!close(q,hero.x,hero.y))hero.guide(pl.x,pl.y+1.6);
+     // Dream trots over by itself; the mallet button is ready on arrival.
+     if(hero&&!close(q,hero.x,hero.y))hero.guide(pl.x,pl.y+1.6,null,true);
      else hero?.hop();
      return true
    }

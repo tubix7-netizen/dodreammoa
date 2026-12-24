@@ -102,7 +102,7 @@ globalThis.PlayJump=(()=>{
      if(m.y>m.high){m.high=m.y}
      if(L.kind==='crack'&&L.at==null)L.at=m.t;
      if(L.kind==='ice')m.slip=m.vx*.55*(1-gw('sole')*.5);m.vx=0;
-     if(L.kind==='rest'&&!L.used){L.used=true;m.met.add('flagq');m.rope+=gw('rope');say('rest');const l=Object.keys(BOONS).filter(k=>k!=='luck'&&!(m.boons[k]>1)),o=[];while(o.length<2){const k=pick(l);if(!o.includes(k))o.push(k)}o.push(dice()<.5?'luck':pick(l.filter(k=>!o.includes(k))));m.offer=o;say('offer')}
+     if(L.kind==='rest'&&!L.used){L.used=true;m.met.add('flagq');m.rope+=gw('rope');say('rest');const l=Object.keys(BOONS).filter(k=>k!=='luck'&&!(m.boons[k]>1)),o=[];while(o.length<2){const k=pick(l);if(!o.includes(k))o.push(k)}o.push(dice()<.5?'luck':pick(l.filter(k=>!o.includes(k))));m.offer=o;m.rests=(m.rests||0)+1;if(P.run?PlayLuck.rest(m.rests):PlayLuck.holds(level)&&m.rests===1)say('offer');else choose(0,true)}
      if(L.kind==='bell'&&!L.used){L.used=true;m.met.add('towbell');ring(L)}
      if(L.kind==='goal'){if(m.lord&&m.lord.hp>0)strike(m.lord.hp);if(!m.done){m.done={won:true};m.met.add('skygate');say('won')}}
      if(P.run)ahead();
@@ -126,9 +126,10 @@ globalThis.PlayJump=(()=>{
    }
    // A leap of fire carries Dream over several ledges at once.
    function soar(n){const to=m.L[Math.min(m.L.length-1,m.n+n)];let g=to;while(g.i>m.n+1&&(g.kind==='crack'||g.kind==='spring'||g.foe||g.thorn))g=m.L[g.i-1];m.rocket={x:m.x,y:m.y,L:g,t:0,T:.45+n*.10};m.air=true;m.on=null;m.from=m.y;say('soar',{x:m.x,y:m.y})}
-   function choose(i){const k=m.offer?.[i];m.offer=null;if(!k)return;let good=true,id=k,jack=false;if(k==='luck'){const r=dice();if(r<.45)good=false;else{id=pick(Object.keys(BOONS).filter(k=>k!=='luck'&&!(m.boons[k]>1)));jack=r>.82}}
+   // `auto`: handed over in passing, without a card to choose.
+   function choose(i,auto=false){const k=m.offer?.[i];m.offer=null;if(!k)return;let good=true,id=k,jack=false;if(k==='luck'){const r=dice();if(r<.45)good=false;else{id=pick(Object.keys(BOONS).filter(k=>k!=='luck'&&!(m.boons[k]>1)));jack=r>.82}}
      if(good)for(let j=0;j<(jack?2:1);j++){if(id==='rocket'){if(!m.rocket)soar(5)}else if(id==='rope'){m.rope+=2}else m.boons[id]++}
-     say('boon',{good,id,jack})}
+     say('boon',{good,id,jack,auto})}
    function knock(x,why){if(m.rocket||m.inv>0)return;m.inv=1;m.hold=0;m.power=0;m.from=Math.max(m.from,m.y);m.on=null;m.air=true;m.off=null;m.vy=6.4;m.vx=(m.x>=x?1:-1)*3.4;m.stun=.35;m.streak=0;say('knock',{x:m.x,y:m.y,why})}
    function step(dt){
      m.t+=dt;m.inv=Math.max(0,(m.inv||0)-dt);m.stun=Math.max(0,m.stun-dt);m.squat=Math.max(0,m.squat-dt);m.offT=Math.max(0,(m.offT||0)-dt);
@@ -230,7 +231,7 @@ globalThis.PlayJump=(()=>{
          case 'flap':host.sound('swish');host.sound('jump');hero.pop=1;halo(x,y+.2,.9,'#fff3d0',.4);if(deep())for(let i=0;i<5;i++)way.form(5,spot(x,y)[0]+(Math.random()-.5)*50,spot(x,y)[1],10,'#fff3d0',{vx:(Math.random()-.5)*160,vy:40+Math.random()*60});break;
          case 'crumble':host.sound('stone');break;
          case 'rest':host.sound('chirp');host.sound('hello');break;case 'offer':break;
-         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.jack)shout('대박!','#ffab1c');if(e.good)halo(m.x,m.y+.5,1.8,'#ffe27a');break;
+         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.jack)shout('대박!','#ffab1c');else if(e.auto)shout(BOONS[e.id][0]+'!','#ff8a2e');if(e.good)halo(m.x,m.y+.5,1.8,'#ffe27a');break;
          case 'bell':host.sound('hammer');host.sound('twinkle');host.sound('mallet');host.shake(10);host.flash(.3);host.punch(.035);host.buzz(60);if(m.on)m.on.swing=1;if(deep()&&m.lord)way.toll(x-1.2,y+.7,m.lord.ox??0,(m.lord.oy??y+5)+.6);word('댕~!',38,'#ffe14a','#a03a10',2.2,x-1.0,y);break;
          case 'strike':wait(.3,()=>{const l=m.lord;host.sound('stone');host.shake(14);host.buzz(40);flower(l.ox??0,(l.oy??m.y+5)+.7,1.2,'#ffb03a',14)});break;
          case 'angry':host.sound('roar');host.shake(12);shout('화가 났어요!','#ff4a3a');break;

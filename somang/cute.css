@@ -3,6 +3,10 @@
    somang-icons.woff2 for every star, heart, note, arrow and tick. */
 @font-face{font-family:"Somang Icons";src:url(fonts/somang-icons.woff2?v=grow1) format("woff2");font-weight:100 1000;font-display:block}
 @font-face{font-family:Jua;src:url(fonts/jua.woff2?v=jp1) format("woff2");font-weight:100 1000;font-display:swap}
+/* A word is never cut in two, and a sentence starts on a line of its own when
+   it does not fit beside the last one (phrase.js). */
+html{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+.ph{display:inline-block;max-width:100%;text-wrap:balance}
 :root{font-family:"Somang Icons",Jua,ui-rounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:.005em}
 input,select,textarea{font-family:inherit}
 

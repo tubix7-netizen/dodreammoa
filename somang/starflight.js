@@ -302,8 +302,8 @@
         '</small></span>'+badges(rank(i))+(ready?'<em>›</em>':'')+'</button>';
      }).join('');
      sheet('<section class="sfMenu"><h2 id="sheetTitle">별똥별 소풍</h2><div class="sfBanner">'+img('festival0','sfAir')+
-       '<div><b>'+summary()+'</b><span>별 셋을 이으면 별자리 완성!<br>두 번 완성하면 반짝 자석이 켜져요.</span></div></div>'+
-       '<div class="sfCourses">'+rows+'</div><p>먹구름에 닿으면 연속 기록과 자석 충전이 끊겨요.<br>하늘에서 주운 사과는 마을로 가져가요!</p>'+
+       '<div><b>'+summary()+'</b><span>별 셋을 이으면 별자리 완성! 두 번 완성하면 반짝 자석이 켜져요.</span></div></div>'+
+       '<div class="sfCourses">'+rows+'</div><p>먹구름에 닿으면 연속 기록과 자석 충전이 끊겨요. 하늘에서 주운 사과는 마을로 가져가요!</p>'+
        '<button class="mini" data-sf="back">‹ 축제로</button></section>');
      controls(dlg.querySelector('.sfMenu'));
    }

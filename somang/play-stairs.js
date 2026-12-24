@@ -101,15 +101,16 @@ globalThis.PlayStairs=(()=>{
      say('step',{i:s.i,by});if(s.foe){smash(s,'fire')}if(s.item)give(s);if(m.done)return;
      for(const r of m.rolls)if(!r.gone&&r.at-m.n<.6){r.gone=true;m.met.add('rock');say('smash',{i:s.i});coin(1,s)}
      if(s.kind==='goal'){win();return}
-     if(s.kind==='rest'){m.air=1;m.auto=0;if(!s.used){s.used=true;const l=Object.keys(BOONS).filter(k=>k!=='luck'&&!(m.boons[k]>1)),o=[];while(o.length<2){const k=pick(l);if(!o.includes(k))o.push(k)}o.push(dice()<.5?'luck':pick(l.filter(k=>!o.includes(k))));m.offer=o;say('offer')}}
+     if(s.kind==='rest'){m.air=1;m.auto=0;if(!s.used){s.used=true;const l=Object.keys(BOONS).filter(k=>k!=='luck'&&!(m.boons[k]>1)),o=[];while(o.length<2){const k=pick(l);if(!o.includes(k))o.push(k)}o.push(dice()<.5?'luck':pick(l.filter(k=>!o.includes(k))));m.offer=o;m.rests=(m.rests||0)+1;if(P.run?PlayLuck.rest(m.rests):PlayLuck.holds(level)&&m.rests===1)say('offer');else choose(0,true)}}
      if(!m.auto){if(s.kind==='spring'){say('spring',{i:s.i});fly(5)}else if(s.kind==='crack'){s.at=m.t}
        else if(s.kind==='ice'&&!m.steps[m.n+1].foe&&want()===m.dir&&m.steps[m.n+1].kind!=='thorn'){m.slide=.10;say('slide',{i:s.i})}
        else if(s.kind==='thorn'&&up(s)&&m.fever<=0)ouch('thorn')}
      if(!m.auto)m.auto=0
    }
-   function choose(i){const k=m.offer?.[i];m.offer=null;if(!k)return;let good=true,id=k,jack=false;if(k==='luck'){const r=dice();if(r<.45)good=false;else{id=pick(['deep','gold','shoes','flame','fist','heart'].filter(k=>!(m.boons[k]>1)));jack=r>.82}}
+   // `auto`: handed over in passing, without a card to choose.
+   function choose(i,auto=false){const k=m.offer?.[i];m.offer=null;if(!k)return;let good=true,id=k,jack=false;if(k==='luck'){const r=dice();if(r<.45)good=false;else{id=pick(['deep','gold','shoes','flame','fist','heart'].filter(k=>!(m.boons[k]>1)));jack=r>.82}}
      if(good)for(let j=0;j<(jack?2:1);j++){if(id==='heart'){m.full++;m.hearts++}else if(id==='shield')m.shield++;else if(id==='wings')fly(20);else m.boons[id]++}
-     say('boon',{good,id,jack});m.dir=want();m.stun=.05}
+     say('boon',{good,id,jack,auto});m.dir=want();m.stun=.05}
    // The two thumbs: turn=false climbs the way Dream looks, turn=true turns round and climbs.
    function act(turn){
      if(m.done||m.offer||m.stun>0||m.auto>0||m.slide>0)return false;
@@ -201,7 +202,7 @@ globalThis.PlayStairs=(()=>{
          case 'take':host.sound('power');host.buzz(16);host.punch(.016);{const q={heart:['하트!','#ff9ac0','#8a1a4a'],shield:['방패!','#a8e4ff','#1a4a8a'],puffer:['후우, 시원해!','#c8f8ff','#1a6a7a'],wing:['날개!','#ffe08a','#a04a10']}[e.kind];word(...[q[0],26,q[1],q[2],1.7]);if(deep()){way.ring(x,y,ONE*1.1,q[1]);way.pop(x,y,ONE*.6,q[1],10)}else spark(x,y,14)}break;
          case 'gift':host.sound('gift');if(deep())way.pop(x,y,ONE*.8,'#c88aff',10);break;case 'empty':host.sound('invalid');word('꽝!',28,'#e0c8ff','#4a2a7a',1.7);break;
          case 'offer':host.sound('hello');break;
-         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.jack)shout('대박!','#ffab1c');if(e.good&&deep())way.ring(...put(m.n,.5),ONE*1.8,'#ffe27a');break;
+         case 'boon':host.sound(e.good?'power':'invalid');if(!e.good)shout('꽝!','#8a5ad8');else if(e.jack)shout('대박!','#ffab1c');else if(e.auto)shout(BOONS[e.id][0]+'!','#ff8a2e');if(e.good&&deep())way.ring(...put(m.n,.5),ONE*1.8,'#ffe27a');break;
          case 'roll':host.sound('roar',.4);teachOnce('roll','돌이 굴러와요! 눌러서 깨요');break;
          case 'drum':host.sound('beat',3);host.sound('mallet');host.shake(10);host.flash(.25);host.punch(.035);host.buzz(50);if(deep()&&m.lord){const l=m.steps[Math.round(m.lord.i)];way.beat(m.steps[m.n].x,m.n,l?.x||0,m.lord.i)}word('둥!',36,'#ffe14a','#a03a10',1.9);break;
          case 'strike':wait(.26,()=>{host.sound('stone');host.shake(12);host.buzz(40);const [a,b]=put(Math.round(e.i),.7);flower(a,b,ONE*1.2,'#ffb03a',14)});break;

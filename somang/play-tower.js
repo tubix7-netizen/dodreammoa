@@ -216,14 +216,14 @@ globalThis.PlayTower=(()=>{
      if(z===undefined){m.events.push({k:'locked',i});return 'locked'}
      if(z===null){if(!FOE(r)){m.events.push({k:'short',i,v});return 'short'}m.hearts--;m.lost++;m.events.push({k:'bump',i,v,n:m.n});m.met.add(r.k);if(gw('lamp')&&!m.lit){m.lit=1;m.hints++}if(!m.hearts){if(m.lives>0){m.lives--;m.hearts=Math.min(m.full,2);m.events.push({k:'again'})}else m.done={won:false}}return 'bump'}
      m.past.push({i,n:m.n,sh:m.sh,saved:m.saved,pos:m.pos,cell:m.cell,mask:m.mask});
-     const was=m.n,seen=m.seen(),block=FOE(r)&&z[1]<m.sh;m.pos=beyond(r,seen,m.pos);m.cell=r.t==='boss'?[r.x,r.y-1]:r.t==='crack'?(()=>{const s=L.isle[m.pos],dx=Math.sign(s.x*STEP-r.x),dy=Math.sign(s.y*STEP-r.y);return [r.x+dx,r.y+dy]})():r.t==='gate'||r.t==='door'||r.t==='lever'||r.t!=='foe'||1?[r.x,r.y]:m.cell;
-     m.mask|=1<<i;m.n=z[0];m.sh=z[1];m.won++;if(FOE(r)){m.met.add(r.k);if(gw('potion')&&r.big)m.n=Math.min(CAP,Math.round(m.n*(1+.04*gw('potion'))))}else if(r.t==='shield')m.met.add('shield');else if(r.t==='chest'){m.met.add('chest1');m.offer=dice.mix(Object.keys(BOONS).filter(k=>!(BOONS[k][3]&&dice()<.5)&&!(k==='heart'&&m.hearts>=m.full+2))).slice(0,3);if(gw('lamp')>1)m.hints++}
+     let chest=false;const was=m.n,seen=m.seen(),block=FOE(r)&&z[1]<m.sh;m.pos=beyond(r,seen,m.pos);m.cell=r.t==='boss'?[r.x,r.y-1]:r.t==='crack'?(()=>{const s=L.isle[m.pos],dx=Math.sign(s.x*STEP-r.x),dy=Math.sign(s.y*STEP-r.y);return [r.x+dx,r.y+dy]})():r.t==='gate'||r.t==='door'||r.t==='lever'||r.t!=='foe'||1?[r.x,r.y]:m.cell;
+     m.mask|=1<<i;m.n=z[0];m.sh=z[1];m.won++;if(FOE(r)){m.met.add(r.k);if(gw('potion')&&r.big)m.n=Math.min(CAP,Math.round(m.n*(1+.04*gw('potion'))))}else if(r.t==='shield')m.met.add('shield');else if(r.t==='chest'){m.met.add('chest1');m.offer=dice.mix(Object.keys(BOONS).filter(k=>!(BOONS[k][3]&&dice()<.5)&&!(k==='heart'&&m.hearts>=m.full+2))).slice(0,3);if(gw('lamp')>1)m.hints++;chest=!(PlayLuck.holds(level)&&!m.asked);m.asked=true}
      if(r.t==='pal')m.saved++;
      const last=r.t==='boss'&&r.phase===r.phases-1;m.events.push({k:r.t,i,gain:m.n-was,v,n:m.n,who:r.who,block,op:r.op,zap:r.zap,phase:r.phase,last});
      if(last){m.done={won:true};if(P.boss)m.met.add('crown')}
-     check();return 'ok'
+     if(chest){m.offer=m.offer.filter(k=>k!=='dice');m.choose(0,true)}else check();return 'ok'
    };
-   m.choose=j=>{const k=m.offer?.[j];if(!k)return false;m.offer=null;const from=m.n;let good=true;if(k==='apple')m.n=Math.min(CAP,m.n+Math.max(2,Math.round(m.n*.12)));else if(k==='heart'){m.hearts++;m.full=Math.max(m.full,m.hearts)}else if(k==='mirror')m.free+=1;else if(k==='lamp')m.hints+=1;else if(k==='shield')m.sh=Math.min(3,m.sh+1);else if(k==='sword'){m.met.add('sword');edge.foe+=.06}else if(dice()<.5)m.n=Math.min(CAP,m.n*2);else good=false;m.events.push({k:'boon',boon:k,from,n:m.n,good});check();return k};
+   m.choose=(j,auto=false)=>{const k=m.offer?.[j];if(!k)return false;m.offer=null;const from=m.n;let good=true;if(k==='apple')m.n=Math.min(CAP,m.n+Math.max(2,Math.round(m.n*.12)));else if(k==='heart'){m.hearts++;m.full=Math.max(m.full,m.hearts)}else if(k==='mirror')m.free+=1;else if(k==='lamp')m.hints+=1;else if(k==='shield')m.sh=Math.min(3,m.sh+1);else if(k==='sword'){m.met.add('sword');edge.foe+=.06}else if(dice()<.5)m.n=Math.min(CAP,m.n*2);else good=false;m.events.push({k:'boon',boon:k,from,n:m.n,good,auto});check();return k};
    m.undo=()=>{const p=m.past.pop();if(!p||m.done)return false;m.offer=null;m.n=p.n;m.sh=p.sh;m.saved=p.saved;m.pos=p.pos;m.cell=p.cell;m.mask=p.mask;m.won--;if(m.free>0)m.free--;else m.undos++;if(gw('mirror')&&m.hearts<m.full)m.hearts=Math.min(m.full,m.hearts+gw('mirror'));m.stuck=false;check();m.events.push({k:'undo',i:p.i});return true};
    // A next step that still leads to the demon; -1 when there is none.
    m.best=()=>{for(const all of pals?[true,false]:[false]){const s=solve(L,m.n,{mask:m.mask,sh:m.sh,pos:m.pos,edge,pals:all});if(s.ok)return s.best.first}return -1};
@@ -286,7 +286,7 @@ globalThis.PlayTower=(()=>{
        if(boss){host.flash(e.last?.7:.35);host.sound(e.last?'curtain':'roar');if(e.last){host.sound('cheer');host.hold(.4)}else{const n=m.objs.findIndex(q=>q.pre===i);if(n>=0){state[n].rise=0;setTimeout(()=>{host.sound('roar');host.shake(18)},420);shout(P.land===4&&r.phase===0?'마왕이 나타났다!':'더 화났어요!','#e0406a')}}}
        return
      }
-     if(r.t==='chest'){host.sound('gift');host.sound('twinkle');host.punch(.03);fx.rays(x,y,130,'#ffe27a',.9);pop(x,y,24,{kind:'star'});return}
+     if(r.t==='chest'){host.sound('gift');host.sound('twinkle');host.punch(.03);fx.rays(x,y,130,'#ffe27a',.9);pop(x,y,24,{kind:'star'});const b=a.ev.find(q=>q.k==='boon');if(b){shout(BOONS[b.boon][0]+'!','#ff8a2e');if(b.n>b.from)fx.say(x,y-60,'+'+short(b.n-b.from),30,'#ffe14a','#c04a20')}return}
      if(r.t==='gate'||r.t==='door'){host.sound(r.t==='door'?'gift':'stone');host.sound('knock');host.shake(6);fx.dust(x,fl,50,'#efe6ff',12);pop(x,y,14,{color:r.t==='door'?['#ffd84a','#fff']:['#8fe8ff','#fff']});if(r.t==='door')fx.say(x,y-50,'찰칵!',24,'#ffe58a','#8a4a1a');return}
      if(r.t==='crack'){host.sound('stone');return}
      if(r.t==='lever'){host.sound('knock');host.sound('stone');host.shake(8);host.buzz(24);pop(x,y,14,{});fx.say(x,y-40,'덜컹!',24,'#ffe58a','#8a4a1a');return}

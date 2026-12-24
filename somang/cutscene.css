@@ -13,7 +13,8 @@
 .cutSay[hidden]{display:none}
 .cutSay>b{position:absolute;left:1.3em;top:-.95em;padding:.34em .95em .28em;border-radius:1.2em;color:#fff;font-weight:400;font-size:.98em;line-height:1.1;box-shadow:0 0 0 .15em #fffaf0,0 .22em .3em #4a2a1033}
 .cutSay>b:empty{display:none}
-.cutSay p{margin:0;font-size:1.16em;line-height:1.48;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;white-space:pre-line}
+.cutSay p{margin:0;font-size:1.16em;line-height:1.48;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.cutRow{display:block}
 .cutSay .yet{opacity:0}
 .cutSay.told{background:#5b3a63e8;color:#fff6e4;box-shadow:0 0 0 .14em #ffffff40,0 .8em 1.6em #2a143044}
 .cutSay .tail{position:absolute;top:-.62em;left:50%;width:1.15em;height:1.15em;translate:-50% 0;rotate:45deg;background:#fffaf0;border-radius:.3em 0 0 0;box-shadow:-.17em -.17em 0 #f0c98c}

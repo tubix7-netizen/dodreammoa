@@ -310,7 +310,7 @@ globalThis.HavenHouse=(()=>{
      burst(me.x,2.2+ground.height(me.x,me.z),me.z+.1,'note',3)
    }
    // --------------------------------------------------------- words, sparkle
-   function say(a,text,ms=2000){sayWho=a;bubble.textContent=text;bubble.classList.remove('on');void bubble.offsetWidth;bubble.classList.add('on');clearTimeout(sayT);sayT=setTimeout(hush,ms)}
+   function say(a,text,ms=2000){sayWho=a;bubble.textContent=text;globalThis.Phrase?.fix(bubble);bubble.classList.remove('on');void bubble.offsetWidth;bubble.classList.add('on');clearTimeout(sayT);sayT=setTimeout(hush,ms)}
    function hush(){clearTimeout(sayT);sayWho=null;bubble?.classList.remove('on')}
    function puff(x,y,z,kind){bits.push({x,y,z,kind,t:0,life:1.2,vx:(Math.random()-.5)*.7,vy:1.1,spin:(Math.random()-.5)*2,s:1,i:bits.length})}
    function burst(x,y,z,kind,n){if(o.calm())n=2;for(let i=0;i<n;i++)bits.push({x:x+(Math.random()-.5)*1.2,y:y+Math.random()*.4,z,kind,t:-i*.05,life:1+Math.random()*.6,vx:(Math.random()-.5)*2,vy:1.2+Math.random()*1.2,spin:(Math.random()-.5)*5,s:.7+Math.random()*.6,i})}

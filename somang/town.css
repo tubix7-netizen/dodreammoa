@@ -110,6 +110,8 @@
   background:linear-gradient(#fffaf0f2,#fff0c8f2);box-shadow:0 .2em .6em #4a2a1040,inset 0 0 0 .12em #f2d9a8;color:#5b2c0c;
   transition:opacity .35s,transform .35s cubic-bezier(.3,1.5,.5,1)}
 #quarterSign.on{opacity:1;transform:translate(-50%,0)}
+/* On a phone the round buttons stand on the right, so the sign keeps to the left. */
+@media(max-width:700px){#quarterSign{left:.7em;max-width:52vw;transform:translate(0,-.6em)}#quarterSign.on{transform:none}}
 #quarterSign b{font-size:clamp(16px,2.6vh,22px);font-weight:1000}
 #quarterSign span,#quarterSign small{font-size:clamp(11px,1.5vh,13px);color:#8a5a33}
 #quarterSign em{font-style:normal;font-weight:900;color:#f08c00}

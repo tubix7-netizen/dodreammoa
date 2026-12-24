@@ -149,12 +149,12 @@ globalThis.PlayGuard=(()=>{
          if(!deck.length)deck=dice.mix(bag);
          let k=deck.pop();if(k===last&&deck.length){deck.unshift(k);k=deck.pop()}
          if(!wave&&level<3)k=level<2?'stream':'boxes';
-         if(wave===mid&&!gifts){gifts=1;m.deal();next=m.t+.1;deck.push(k);return}
+         if(wave===mid&&!gifts){gifts=1;m.deal(!PlayLuck.holds(level));next=m.t+.1;deck.push(k);return}
          m.wave=++wave;if(level>2&&--odd<=0){odd=dice()<.5?2:3;twist[P.land]()}if(m.has('star'))add('meteor',1.6,{n:3+2*m.has('star')});const long=kinds[k]();if(m.twist==='gold'&&k!=='gold')add('foe',.8,{x:0,hp:nice(can(1.1)),k:3,gold:1,sp:1.15});m.waved();next=m.t+long*(1-hard*.12);last=k;m.events.push({k:'wave',n:wave,kind:k});
          if(wave>1&&dice()<.16)chance();return
        }
        // The last breath before the storm: once in a while the great door.
-       if(P.boss&&gifts<2){gifts=2;m.deal();next=m.t+.1;return}
+       if(P.boss&&gifts<2){gifts=2;m.deal(true);next=m.t+.1;return}
        m.wave=waves+1;const s=side(),rare=dice()<(m.n<Math.exp(par)*.8?.3:.2);
        if(rare){
          const v=draw(dice,[[45,99],[30,50],[25,30]])[1];m.great=v;add('sign',.1,{m:v});
@@ -233,7 +233,8 @@ globalThis.PlayGuard=(()=>{
    // Good luck: now and then fate rolls twice and keeps the better one.
    const score=q=>q[1]==='×'?q[2]:q[1]==='÷'?-2:q[1]==='+'?(q[2]>0?1.5:q[2]?-1:0):q[1]==='none'?0:q[1]==='bird'?6:2;
    const fateful=list=>{const a=draw(dice,list);if(dice()>=m.luck)return a;const b=draw(dice,list);return score(b)>score(a)?b:a};
-   m.deal=()=>{m.offer=dice.mix(Object.keys(CARDS).filter(k=>!(CARDS[k][3]&&dice()<.55)&&!(['twin','magnet','mercy','bird'].includes(k)&&m.has(k))&&!(k==='grow'&&m.lv>=TOP)&&!(k==='wall'&&m.gate>m.full-4)&&m.has(k)<2)).slice(0,3)};
+   // A card is chosen in one stage out of five; elsewhere the gift is simply there.
+   m.deal=(gift=false)=>{m.offer=dice.mix(Object.keys(CARDS).filter(k=>!(CARDS[k][3]&&dice()<.55)&&!(['twin','magnet','mercy','bird'].includes(k)&&m.has(k))&&!(k==='grow'&&m.lv>=TOP)&&!(k==='wall'&&m.gate>m.full-4)&&!(gift&&(k==='arm'||k==='dice'))&&m.has(k)<2)).slice(0,3);if(gift)m.choose(0)};
    const deal=dealer(m,level,dice);
    function spawn(q){
      if(q.t==='sign'){say('sign',{m:q.m});return}
