@@ -83,14 +83,14 @@ globalThis.PlayField=(()=>{
  float bank(vec2 w){vec2 g=vec2(w.x,w.y*flat_);float d=warm(g),c=cold(g),h=n1(w*.035)*1.1+n1(w*.12)*.34+n1(w*.55)*.045;h=mix(h*.35,h,smoothstep(0.,1.2,min(d,c)));
   h+=.30*smoothstep(-.02,.15,d)*(1.+.5*exp(-d*3.))+.16*smoothstep(-.02,.16,c)*(1.+.4*exp(-max(c,0.)*4.));return h;}
  void main(){vec2 w=vw.xz;vec3 v=normalize(eyeAt-vw);vec3 o;float sh=shade(vs);
-  if(kind==0||kind==3){
+  if(kind==0||kind==3||kind==7){
    vec2 a=w*.13+vec2(t*.010,t*.016),b=w*.21-vec2(t*.013,-t*.007);float e=.02;
    float h=n1(a)+n1(b*1.7)*.6,hx=n1(a+vec2(e,0.))+n1(b*1.7+vec2(e,0.))*.6,hz=n1(a+vec2(0.,e))+n1(b*1.7+vec2(0.,e))*.6;vec3 n=normalize(vec3((h-hx)*2.2,1.,(h-hz)*2.2));
    float fr=.04+.96*pow(1.-max(0.,dot(n,v)),4.);vec3 deep=pow(mix(lo,hi,smoothstep(.55,1.15,h)),vec3(2.2));
    o=deep*(sunCol*.28*(.5+.5*sh)+skyCol*.7);o=mix(o,skyCol*1.25,fr*.75);vec3 r=reflect(-v,n);o+=sunCol*pow(max(0.,dot(r,sunDir)),90.)*2.2*sh;
    // foam along the piers, and caustic light
    float c=abs(n1(w*.30+t*.012)-n1(w*.33-t*.014+.4));o+=pow(hi,vec3(2.2))*smoothstep(.045,.0,c)*.55*(kind==3?.5:1.);
-   float edge=abs(w.x)-1.25-.10*sin(t*1.1+w.y*2.)-(n1(w*.4+t*.02)-.5)*.6;o=mix(o,vec3(.85,.92,.95)*(kind==3?.35:1.),smoothstep(.20,.0,abs(edge))*.6);
+   if(kind!=7){float edge=abs(w.x)-1.25-.10*sin(t*1.1+w.y*2.)-(n1(w*.4+t*.02)-.5)*.6;o=mix(o,vec3(.85,.92,.95)*(kind==3?.35:1.),smoothstep(.20,.0,abs(edge))*.6);}
    for(int i=0;i<8;i++){vec3 q=lamp[i].xyz-vw;float l=dot(q,q);o+=lampCol[i]*.10*max(0.,1.-l/(lamp[i].w*lamp[i].w*2.))*(.4+h*.4);}
   }else if(kind==5){
    vec2 g=vec2(w.x,w.y*flat_);float e=.035,h=bank(w),hx=bank(w+vec2(e,0.)),hz=bank(w+vec2(0.,e));vec3 n=normalize(vec3((h-hx)/e*.55,1.,(h-hz)/e*.55));float d=warm(g),c=cold(g);
@@ -108,9 +108,13 @@ globalThis.PlayField=(()=>{
     vec3 col=warnB[i].z>.5?vec3(.02,.32,.95):vec3(.95,.015,.05);float full=L2>0.?step(u,k):step(x,k),in_=smoothstep(1.02,.99,x);o=mix(o,col*(.55+.45*full),in_*(.34+.34*full));o=mix(o,mix(col,vec3(1.),.25)*1.5,smoothstep(.90,.93,x)*in_);if(L2>0.){float s=fract(u*sqrt(L2)*1.1-t*1.6+abs(x)*.35);o=mix(o,vec3(1.,.8,.7),smoothstep(.42,.5,s)*smoothstep(.62,.54,s)*step(x,.7)*.7);}}
    // how much is left in the fire: a burning line around it
    if(ring.x>0.){vec2 q=g/vec2(1.,.74);float x=length(q)-ring.x,on=step(abs(atan(q.x,-q.y))/3.14159,ring.y);float line=smoothstep(.075,.055,abs(x));o=mix(o,mix(vec3(.02,.05,.02),ringCol*2.2,on),line*mix(.55,1.,on));o+=ringCol*on*exp(-abs(x)*9.)*.5;}
-  }else if(kind==4){
-   vec2 u=w*.16+vec2(t*.004,-t*.010);float a=n1(u+vec2(n1(u*1.3+t*.006),n1(u*1.1-t*.005))*.22),b=n1(u*3.1+a*.3);float c=smoothstep(.42,.60,a*.75+b*.25);
-   vec3 crust=vec3(.020,.012,.014)*(.6+b);vec3 hot=mix(vec3(1.9,.16,.02),vec3(3.4,1.5,.24),smoothstep(.52,.20,a));o=mix(hot,crust,c)+vec3(1.3,.22,.02)*smoothstep(.10,.0,abs(c-.5)-.3)*(1.-c)*.8;
+  }else if(kind==6){ // a sea of clouds far below
+   vec2 u=w*.045+vec2(t*.0022,t*.0014);float a=n1(u+n1(u*2.1)*.12)*.62+n1(u*2.7+.3)*.26+n1(u*6.3-t*.002)*.12,e=.02,b=n1(u+vec2(e,e)+n1(u*2.1)*.12)*.62+n1((u+e)*2.7+.3)*.26+n1((u+e)*6.3-t*.002)*.12;
+   float c=smoothstep(.36,.62,a)*.86,l=clamp(.78+(a-b)*5.,.45,1.2);o=mix(pow(lo,vec3(2.2)),pow(hi,vec3(2.2))*(.55+.55*l),c)*(sunCol*.40+skyCol*.75)*1.15;
+   f=vec4(tone(o),1.);return;
+  }else if(kind==4||kind==8){
+   vec2 u=w*.16+vec2(t*.004,-t*.010);float a=n1(u+vec2(n1(u*1.3+t*.006),n1(u*1.1-t*.005))*.22),b=n1(u*3.1+a*.3);float c=kind==8?smoothstep(.27,.42,a*.75+b*.25):smoothstep(.42,.60,a*.75+b*.25);
+   vec3 crust=vec3(.020,.012,.014)*(.6+b);vec3 hot=mix(vec3(1.9,.16,.02),vec3(3.4,1.5,.24),smoothstep(.52,.20,a));o=mix(hot,crust,c)+vec3(1.3,.22,.02)*smoothstep(.10,.0,abs(c-.5)-.3)*(1.-c)*.8;if(kind==8)o*=.62;
   }else{
    float a=n1(w*.11),b=texture(N,w*.6).g,d=n1(w*1.9);vec3 A=pow(lo,vec3(2.2)),B=pow(hi,vec3(2.2));
    if(kind==1){float s=smoothstep(.35,.65,a*.6+b*.4);o=mix(A,B,s)*(.55+.9*d);float path=smoothstep(.62,.74,n1(w*.07+.31));o=mix(o,vec3(.20,.13,.07)*(.7+.6*b),path*.7);}

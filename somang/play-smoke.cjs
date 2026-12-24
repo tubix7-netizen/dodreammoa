@@ -1,10 +1,10 @@
-// node somang/play-smoke.cjs            everything, seven parts side by side
+// node somang/play-smoke.cjs            everything, its parts side by side
 // node somang/play-smoke.cjs tower      one part: frame gear snow road tower fair hymn
 // The playground without a screen: every stage of the five games can be won,
 // its three tasks can be done, prizes, skills, stickers and saves hold, and
 // the puzzle's winning run and gift boxes count what they should.
 'use strict';
-const PARTS=['frame','gear','snow','road','tower','fair','hymn'],ONLY=process.argv[2];
+const PARTS=['frame','gear','snow','road','tower','tower1','tower2','fair','hymn'],ONLY=process.argv[2];
 if(!ONLY){
   const {spawn}=require('node:child_process');let left=PARTS.length,bad=0;
   for(const p of PARTS){const c=spawn(process.execPath,[__filename,p],{stdio:'inherit'});c.on('exit',code=>{bad+=!!code;if(!--left){console.log(bad?'playground: '+bad+' parts failed':'playground: all parts passed');process.exit(bad?1:0)}})}
@@ -20,6 +20,11 @@ const plain=o=>JSON.parse(JSON.stringify(o)),LAST=P.GAMES.snow.last,each=f=>{for
 const bits=m=>assert(m.length===3&&m[0]===1&&m.every(v=>v===0||v===1),'three tasks');
 const parts={
 frame(){
+  // Two games stand open; every finished chapter opens one more, and nobody loses a game already played.
+  {const seven={where:n=>({town:Math.floor(n/150),chapter:[0,35,75,115].filter(b=>n%150>=b).length-1})};ctx.Seven=seven;const S={post:{cleared:0},play:{}},open=()=>P.KINDS.filter(k=>P.opened(S,k)).sort().join();
+    assert.equal(open(),'road,snow');assert.equal(P.later(S),'tower');assert.equal(P.until(S),35);S.post.cleared=35;assert.equal(open(),'road,snow,tower');S.post.cleared=75;assert.equal(open(),'hymn,road,snow,tower');S.post.cleared=1080;assert.equal(open(),[...P.KINDS].sort().join());assert.equal(P.later(S),'');
+    const old={post:{cleared:3},play:{best:{fair:4},stars:{fair:[1,2,3,1]},marks:{fair:[1,3,7,1]}}};assert(P.opened(old,'fair')&&!P.opened(old,'tower'));
+    for(let i=0;i<40;i++){const w=ctx.PlayTrail.box(old);for(const q of w.ask){assert(!q.k||P.opened(old,q.k));assert.notEqual(q.id,'song')}w.ask.length=0}delete ctx.Seven}
   assert.equal(LAST,50);for(const k of P.KINDS){assert.equal(P.GAMES[k].last,k==='hymn'?175:50);assert.equal(P.GAMES[k].lands.length,5);assert.equal(P.SKILLS[k].length,k==='hymn'?0:4)}
   // Every strip lies inside its sheet, and every picture that is asked for is there.
   const sizes={},size=n=>sizes[n]??=(()=>{const b=fs.readFileSync(path.join(__dirname,'art',n+'.webp'));assert.equal(b.toString('latin1',8,12),'WEBP');const k=b.toString('latin1',12,16);if(k==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(k==='VP8L'){const v=b.readUInt32LE(21);return [1+(v&16383),1+(v>>>14&16383)]}return [b.readUInt16LE(26)&16383,b.readUInt16LE(28)&16383]})();
@@ -159,29 +164,33 @@ road(){
   // A wheel door slows down on its way and shows one of its own faces.
   {const o={list:[{v:1},{v:2},{v:3}],ph:1.4,z:9};let last=null,near=0,far=0;for(;o.z>0;o.z-=.02){const f=Guard.face(o);assert(o.list.includes(f));if(last&&f!==last)o.z>5?far++:near++;last=f}assert(far>near*1.5);assert.equal(Guard.face({...o,z:0}).v,2)}
 },
-tower(){
-  // 용기 숫자탑: there is always a way up, but not by any order at all.
-  let careless=0;const met=new Set(),rooms=new Set();
+tower(third=0){
+  // 마왕을 찾아서: there is always a way to the castle, but not by any order at all.
+  let careless=0,tried=0;const met=new Set(),seen=new Set();
   each(l=>{
-    const fresh=sk=>Tower.model(l,P.dice(l*131+11),sk),m=fresh(),p=m.plan;let g=0;
-    assert(Tower.solve(m.towers,m.n).length,'tower '+l+' has a way up');
-    for(const t of m.towers)for(const r of t.rooms){rooms.add(r.t);const n=Tower.NEW[r.t==='key'?'key':r.grow?'grow':r.t];assert(!n||l>=n[0],'tower '+l+' shows '+r.t+' too early');assert(Number.isSafeInteger(r.v)&&r.v>=0)}
-    for(const [k,[at]] of Object.entries(Tower.NEW))if(at===l)assert(m.towers.some(t=>t.rooms.some(r=>r.t===k||k==='grow'&&r.grow)),'tower '+l+' brings '+k);
-    while(!m.done&&g++<80){if(m.offer){assert.equal(new Set(m.offer).size,m.offer.length);m.choose(0);continue}if(m.idle()&&(m.star||p.third!=='star')){m.onward();continue}const i=m.best();if(i<0){assert(m.onward(),'tower '+l+' is not stuck');continue}assert.equal(m.enter(i),'ok');assert(!m.stuck||m.done,'the hint never leads astray '+l);assert(Number.isSafeInteger(m.n)&&m.n>0)}
-    assert(m.done?.won,'tower '+l);assert.deepEqual(plain(m.marks()),[1,1,1],'all three tasks of tower '+l);for(const id of m.met)met.add(id);
+    if(l%3!==third)return;
+    const fresh=sk=>Tower.model(l,P.dice(l*131+11),sk),m=fresh(),p=m.plan,L=m.stage;let g=0;
+    // Every place stands on the ground, no two on the same spot, and all of it hangs together.
+    const at=new Set(L.cells.map(c=>c.x+','+c.y));assert.equal(at.size,L.cells.length,'no cell twice '+l);const spots=new Set();
+    m.objs.forEach((r,i)=>{const k=r.x+','+r.y;assert(at.has(k),'way '+l+' '+r.t+' stands on the ground');if(r.pre==null){assert(!spots.has(k),'way '+l+' two things on '+k);spots.add(k)}seen.add(r.t);if(r.grow)seen.add('grow');if(r.zap)seen.add('zap');const n=Tower.NEW[r.t==='door'?'key':r.t==='sink'||r.t==='lift'?'lever':r.grow?'grow':r.t];assert(!n||l>=n[0],'way '+l+' shows '+r.t+' too early');if(r.v!=null)assert(Number.isSafeInteger(r.v)&&r.v>=0)});
+    for(const [k,[at]] of Object.entries(Tower.NEW))if(at===l)assert(m.objs.some(r=>r.t===k||k==='grow'&&r.grow||k==='zap'&&r.zap||r.t==='mul'&&k.startsWith('mul')),'way '+l+' brings '+k);
+    assert.equal(m.objs.filter(r=>r.t==='boss'&&!r.pre&&r.pre!==0).length,1,'one lord '+l);
+    while(!m.done&&g++<90){if(m.offer){assert.equal(new Set(m.offer).size,m.offer.length);m.choose(0);continue}const i=m.best();assert(i>=0,'way '+l+' is not stuck');const r=m.objs[i];assert(m.near(i),'the hint can be reached '+l);assert(m.route(r.x,r.y),'and walked to '+l);assert.equal(m.enter(i),'ok');assert(!m.stuck||m.done,'the hint never leads astray '+l);assert(Number.isSafeInteger(m.n)&&m.n>0);assert(m.floor(...m.cell),'Dream stands on the ground '+l)}
+    assert(m.done?.won,'way '+l);assert.deepEqual(plain(m.marks()),[1,1,1],'all three tasks of way '+l);for(const id of m.met)met.add(id);
     if(p.boss)assert(m.met.has(P.GAMES.tower.boss[p.land]));
     // Taking the smallest number first is not always enough.
-    const q=fresh();g=0;while(!q.done&&g++<80){if(q.offer){q.choose(0);continue}if(q.idle()){q.onward();continue}const can=q.tower().rooms.map((r,i)=>[r,i]).filter(([r,i])=>q.can(i)&&!['sub','star'].includes(r.t));if(!can.length)break;can.sort(([a],[b])=>a.v-b.v);q.enter(can[0][1])}careless+=!q.done?.won;
-    // A step back gives the same tower again.
-    const u=fresh(),n=u.n,i=u.best();u.enter(i);if(!u.done){assert(u.undo());assert.equal(u.n,n);assert(!u.towers[0].rooms[i].done);assert.equal(u.marks()[2],p.third==='star'?0:0)}
+    const q=fresh();g=0;while(!q.done&&!q.stuck&&g++<90){if(q.offer){q.choose(0);continue}const can=q.objs.map((r,i)=>[r,i]).filter(([r,i])=>q.can(i)&&!['way','portal'].includes(r.t));if(!can.length)break;can.sort(([a],[b])=>(a.v||0)-(b.v||0));q.enter(can[0][1])}tried++;careless+=!q.done?.won;
+    // A step back gives the same map again.
+    const u=fresh(),n=u.n,i=u.best(),c=String(u.cell);u.enter(i);if(!u.done&&!u.offer){assert(u.undo());assert.equal(u.n,n);assert(!u.isDone(i));assert.equal(String(u.cell),c)}
   });
-  assert(careless>=10,'the order matters on '+careless+' stages');assert(['foe','boss','add','mul','sub','key','box','shield','bomb','mirror','star'].every(k=>rooms.has(k)),[...rooms].join());
+  assert(careless>=5,'the order matters on '+careless+' of '+tried);if(third===0)for(const k of ['foe','boss','add','mul','sub','key','door','box','shield','bomb','gate','crack','lever','chest','pal','grow'])assert(seen.has(k),'never seen: '+k);
   // Too strong costs a heart; three times and it is over; skills give more.
-  const m=Tower.model(4,P.dice(9)),big=m.towers[0].rooms.findIndex(r=>r.t==='foe'&&r.v>=m.n);if(big>=0){assert.equal(m.enter(big),'bump');assert.equal(m.hearts,2);m.enter(big);m.enter(big);assert.equal(m.done.won,false)}
-  assert.equal(Tower.model(4,P.dice(9),[4,2,1,0]).hearts,5);const u=Tower.model(4,P.dice(9),[0,1,0,0]);u.enter(u.best());u.undo();assert.equal(u.undos,0,'a mirror undoes for free');
-  const q={keys:0,bombs:0,count:0};assert.deepEqual(plain(Tower.meet(5,0,{t:'foe',v:3},q)),[8,0]);assert.equal(Tower.meet(5,0,{t:'foe',v:5},q),null);assert.deepEqual(plain(Tower.meet(5,1,{t:'foe',v:9},q)),[5,0]);assert.equal(Tower.meet(5,1,{t:'boss',v:9},q),null);assert.deepEqual(plain(Tower.meet(19,0,{t:'mirror'},q)),[91,0]);assert.equal(Tower.meet(5,0,{t:'mul',v:2,lock:true},q),undefined);assert.equal(Tower.worth({t:'foe',v:9,grow:2},{keys:0,bombs:1,count:3}),8);
-  assert(P.BOOK.tower.filter(id=>!met.has(id)).length<=2,'stickers left: '+P.BOOK.tower.filter(id=>!met.has(id)));
+  let hit=0;for(let l=2;l<9&&!hit;l++){const m=Tower.model(l,P.dice(9)),big=m.objs.findIndex((r,i)=>r.t==='foe'&&m.near(i)&&m.worth(r)>=m.n);if(big>=0){hit=1;assert.equal(m.enter(big),'bump');assert.equal(m.hearts,2);m.enter(big);m.enter(big);assert.equal(m.done.won,false)}}assert(hit,'somebody is too strong');
+  assert.equal(Tower.model(4,P.dice(9),[4,2,1,0]).hearts,5);const u=Tower.model(4,P.dice(9),[0,1,0,0]);assert.equal(u.free,1);u.enter(u.best());u.undo();assert.equal(u.free,0,'a mirror undoes for free');
+  assert(P.BOOK.tower.filter(id=>!met.has(id)).length<=8,'stickers left: '+P.BOOK.tower.filter(id=>!met.has(id)));
 },
+tower1(){parts.tower(1)},
+tower2(){parts.tower(2)},
 fair(){
   // 시끌벅적 장날: a quick hand pleases every guest, idle hands nobody.
   const run=(l,think,skill=[0,0,0,0])=>{const m=Fair.model(l,P.dice(l*61+17),skill,{});let t=0,wait=0,hold=null;while(!m.done&&t<220){

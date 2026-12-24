@@ -78,10 +78,11 @@
 .phGame .beats{width:7em;height:7em;background:url(art/drumbeats.webp?v=2) 0 0/400% 300%;animation:phBeats .9s step-end infinite}
 @keyframes phBeats{0%{background-position:0 0}12.5%{background-position:33.33% 0}25%{background-position:66.67% 0}37.5%{background-position:100% 0}50%{background-position:66.67% 50%}62.5%{background-position:100% 50%}75%,100%{background-position:0 100%}}
 /* five games: the last one takes the whole row */
+.phGame.lock{filter:saturate(.45)}.phGame.lock .art>.toy{filter:brightness(.25) opacity(.32)}.phGame.lock .key{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:5}.phGame.lock .key .toy{position:static}.phGame.lock>small{white-space:nowrap}
 .phGames:has(>:nth-child(5)){gap:.7em .8em}.phGames:has(>:nth-child(5)) .art{height:7.4em}.phGames:has(>:nth-child(5)) .art .toy{zoom:.84}
 @media (orientation:portrait),(min-height:521px){
- .phGame:nth-child(5):last-child{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr auto auto 1fr;justify-items:center;column-gap:.4em;padding:.5em 1em .6em .5em}
- .phGame:nth-child(5):last-child .art{grid-area:1/1/5/2;height:6.6em}.phGame:nth-child(5):last-child>b{grid-area:2/2;font-size:1.36em}.phGame:nth-child(5):last-child>small{grid-area:3/2}.phGame:nth-child(5):last-child .phBar{grid-area:4/2;margin-top:.2em}
+ .phGame:nth-child(odd):last-child{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr auto auto 1fr;justify-items:center;column-gap:.4em;padding:.5em 1em .6em .5em}
+ .phGame:nth-child(odd):last-child .art{grid-area:1/1/5/2;height:6.6em}.phGame:nth-child(odd):last-child>b{grid-area:2/2;font-size:1.36em}.phGame:nth-child(odd):last-child>small{grid-area:3/2}.phGame:nth-child(odd):last-child .phBar{grid-area:4/2;margin-top:.2em}
  .phGame:nth-child(5) .art .toy{zoom:.92}.phGame:nth-child(5) .b{right:4%}.phGame:nth-child(5) .c{left:5%}
 }
 @media (orientation:portrait) and (max-height:700px){.phGames:has(>:nth-child(5)){gap:.55em .7em;margin:.5em auto}.phGames:has(>:nth-child(5)) .art{height:5.9em}.phGames:has(>:nth-child(5)) .art .toy{zoom:.7}}

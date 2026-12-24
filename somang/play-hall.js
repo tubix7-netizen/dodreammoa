@@ -63,22 +63,22 @@ globalThis.PlayHall=(()=>{
        '<button class="phTool'+(P.KINDS.some(k=>P.pageDone(S,k)&&!box().page.includes(k))?' new':'')+'" data-play="book">'+chip('rabbit-cheer',2.5,{frame:3})+'<b>스티커</b></button>'+
        '<button class="phTool chest'+(wait?' new':'')+'" data-play="chest"'+(wait?'':' disabled')+'>'+chip(wait?'chest1':'chest',2.3)+'<b>'+(wait?'열기!':part+'/'+P.STEP)+'</b><u style="width:'+100*part/P.STEP+'%"></u></button></div>'
    };
+   const art=k=>({snow:chip('dream-chop',7.4,{run:.95,cls:'a'})+chip('fir0',5.6,{cls:'b'})+chip('camp1',3.4,{cls:'c'}),road:chip('g-king',8.4,{run:.7,cls:'a'})+chip('g-box-luck',3.3,{cls:'b'})+chip('g-foe1',3.6,{run:.5,cls:'c'}),
+         tower:chip('dream-smash',7.8,{run:1,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('chest1',3.2,{cls:'c'}),fair:chip('dream-cook',7,{run:.9,cls:'a'})+chip('bread0-ok',3.9,{cls:'b'})+chip('cup12',4.2,{cls:'c'}),hymn:'<i class="toy a beats"></i>'+chip('bear-cheer',4.8,{run:.9,cls:'b'})+chip('rabbit-cheer',4.6,{run:.9,cls:'c'})})[k]||'';
    function plaza(note=''){
      mode='plaza';panel='';back=null;
      const b=box();
      el.className='plaza';
      el.innerHTML=bar()+'<div class="phGames">'+games().map(k=>{
        const g=P.GAMES[k],got=b.stars[k].reduce((a,n)=>a+n,0),q=P.land(P.next(S,k));
-       const art={snow:chip('dream-chop',7.4,{run:.95,cls:'a'})+chip('fir0',5.6,{cls:'b'})+chip('camp1',3.4,{cls:'c'}),road:chip('g-king',8.4,{run:.7,cls:'a'})+chip('g-box-luck',3.3,{cls:'b'})+chip('g-foe1',3.6,{run:.5,cls:'c'}),
-         tower:chip('dream-smash',7.8,{run:1,cls:'a'})+chip('drake',5.2,{run:.6,cls:'b'})+chip('chest1',3.2,{cls:'c'}),fair:chip('dream-cook',7,{run:.9,cls:'a'})+chip('bread0-ok',3.9,{cls:'b'})+chip('cup12',4.2,{cls:'c'}),hymn:'<i class="toy a beats"></i>'+chip('bear-cheer',4.8,{run:.9,cls:'b'})+chip('rabbit-cheer',4.6,{run:.9,cls:'c'})}[k];
-       return '<button class="phGame '+k+'" data-play="map" data-key="'+k+'"><span class="art">'+art+'</span><b>'+g.name+'</b><small>'+(k==='hymn'?chip('crown',1.3)+' '+num(P.scores(S)):Gear.far(S,k)?'별길 '+Gear.far(S,k)+'층':g.lands[q])+'</small><i class="phBar"><u style="width:'+Math.round(100*got/(g.last*3))+'%"></u></i>'+(b.got.includes(k)?'':'<em>오늘 ×'+(k==='fair'?'1.5':'2')+'</em>')+'</button>'
-     }).join('')+'</div>'+feet()+(note?'<div class="phNote" role="status">'+note+'</div>':'');
+       return '<button class="phGame '+k+'" data-play="map" data-key="'+k+'"><span class="art">'+art(k)+'</span><b>'+g.name+'</b><small>'+(k==='hymn'?chip('crown',1.3)+' '+num(P.scores(S)):Gear.far(S,k)?'별길 '+Gear.far(S,k)+'층':g.lands[q])+'</small><i class="phBar"><u style="width:'+Math.round(100*got/(g.last*3))+'%"></u></i>'+(!b.stars[k].some(Boolean)&&k!=='snow'&&k!=='road'?'<em>새 놀이</em>':b.got.includes(k)?'':'<em>오늘 ×'+(k==='fair'?'1.5':'2')+'</em>')+'</button>'
+     }).join('')+(P.later(S)?'<div class="phGame lock '+P.later(S)+'"><span class="art">'+art(P.later(S))+'<i class="key">'+chip('lock',3.2)+'</i></span><b>다음 놀이</b><small>편지 '+P.until(S)+'통 뒤에 열려요</small></div>':'')+'</div>'+feet()+(note?'<div class="phNote" role="status">'+note+'</div>':'');
      warm(['pl-dream','pl-snow','pl-kit','pl-fair','pl-mobs','gate-big','gate-folk','gate-toys'])
    }
    function map(k,p=P.land(P.next(S,k)),from=0){
      if(from)p=from>P.LAST?P.LANDS:P.land(from);
      mode='map';kind=tab=k;panel='';pick=0;if(songs()){warm(['pl-kit','gate-toys']);disc.size(W,H);disc.open(from);return}page=p;aim=P.nextIn(S,k,page);walk=from||aim;if(from)cheer=.01;
-     warm(['pl-dream','pl-snow','pl-kit','pl-mobs','pl-pals','pl-fair','pl-bossa','pl-bossb','gate-folk','gate-big','gate-toys','pl-shop'+page%5].filter((n,i)=>i<8||k!=='snow'||n==='pl-bossa'));
+     warm(['pl-dream','pl-snow','pl-kit','pl-mobs','pl-pals','pl-fair','pl-bossa','pl-bossb','gate-folk','gate-big','gate-toys',k==='tower'?'pl-isle':'pl-shop'+page%5].filter((n,i)=>i<8||k!=='snow'||n==='pl-bossa'));
      frame()
    }
    const openTo=()=>P.openTo(S,kind);

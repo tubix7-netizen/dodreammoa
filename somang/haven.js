@@ -930,6 +930,7 @@
      if(continuePost)return post.open();
      if(n)setTimeout(()=>flyGains(gains,$('goal')),120);
      advance();render();
+     const fresh=can('play')&&play.news();if(fresh)setTimeout(()=>{sound('gift');toast('새 놀이가 열렸어요! · '+fresh,3400)},900)
    }});
    if(partner){
      const perk={tool:'도구 +1',beat:'불꽃북 +2',gift:'재료 선물'};

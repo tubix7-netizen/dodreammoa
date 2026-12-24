@@ -27,12 +27,12 @@ globalThis.PlayTrail=(()=>{
    const b=P().box(S),w=b.way&&typeof b.way==='object'?b.way:b.way={};
    Object.assign(w,{n:whole(w.n,1e6),last:P().KINDS.includes(w.last)?w.last:'',made:whole(w.made,1e6)});
    w.ask=(Array.isArray(w.ask)?w.ask:[]).filter(q=>q&&ASK[q.id]&&(!ASK[q.id].kinds||G().GAMES.includes(q.k))).slice(0,3).map(q=>({id:q.id,k:q.k||'',have:Math.min(ASK[q.id].need-1,whole(q.have,9))}));
-   while(w.ask.length<3)w.ask.push(wish(w));
+   while(w.ask.length<3)w.ask.push(wish(w,S));
    return w
  }
  // The next wish: never one that is already waiting.
- function wish(w){
-   let q;do{const i=w.made++,id=ORDER[i%ORDER.length];q={id,k:ASK[id].kinds?G().GAMES[(i*7>>1)%4]:'',have:0}}while(w.ask.some(o=>o.id===q.id));return q
+ function wish(w,S){
+   const mine=G().GAMES.filter(k=>P().opened(S,k));let q;do{const i=w.made++,id=ORDER[i%ORDER.length];q={id,k:ASK[id].kinds?mine[(i*7>>1)%mine.length]:'',have:0}}while(w.ask.some(o=>o.id===q.id)||q.id==='song'&&!P().opened(S,'hymn'));return q
  }
  const at=S=>box(S).n%LONG,lap=S=>Math.floor(box(S).n/LONG);
  // Told beforehand on the map, so that one looks forward to it.
@@ -64,7 +64,7 @@ globalThis.PlayTrail=(()=>{
      q.have+=n;if(q.have<a.need)return;
      done.push({id:q.id,k:q.k,line:a.line(q.k),pic:a.pic(q.k),pay:pay(S,a.pay)});w.ask[i]=null
    });
-   for(let i=0;i<3;i++)if(!w.ask[i]){w.ask[i]={id:'',k:'',have:0};w.ask[i]=wish(w)}
+   for(let i=0;i<3;i++)if(!w.ask[i]){w.ask[i]={id:'',k:'',have:0};w.ask[i]=wish(w,S)}
    return done
  }
  // Everything a finished game tells the wishes.

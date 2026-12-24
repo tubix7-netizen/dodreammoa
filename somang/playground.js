@@ -12,11 +12,11 @@
 //   spot: the land of the hymn drum played last, top:[best score of each song], gear: see play-gear.js}.
 globalThis.HavenPlay=(()=>{
  'use strict';
- const KINDS=['snow','road','tower','fair','hymn'],LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
+ const KINDS=['snow','road','tower','fair','hymn'],TURN=['tower','hymn','fair','sky','stairs','nest'].filter(k=>KINDS.includes(k)),LAND=10,LANDS=5,LAST=LAND*LANDS,SONGS=175;
  const GAMES={
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
-   tower:{name:'용기 숫자탑',pic:'dream-smash',lands:['꽃밭 탑','바다 탑','사막 탑','구름 탑','용의 탑'],boss:['g-king','queen','sheriff','thunder','dragon'],last:LAST},
+   tower:{name:'마왕을 찾아서',pic:'dream-smash',lands:['꽃구름 들판','반짝 바다','모래 유적','하늘 신전','마왕의 성'],boss:['g-king','queen','sheriff','thunder','dragon'],last:LAST},
    fair:{name:'시끌벅적 장날',pic:'dream-cook',lands:['빵 가게','주스 가게','꽃집','우체국','장난감 가게'],boss:['bear-cheer','elephant-cheer','rabbit-cheer','penguin-cheer','lion-cheer'],last:LAST},
    hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:SONGS,free:true}
  };
@@ -66,8 +66,15 @@ globalThis.HavenPlay=(()=>{
    if(b.day!==key){b.day=key;b.got=[]}
    return Object.assign(b,{best,stars,marks,skill,candy:Math.min(99999,(old?all:whole(b.candy,99999))+back),song:whole(b.song,SONGS),top:Array.from({length:SONGS},(_,i)=>whole(Array.isArray(b.top)?b.top[i]:0,1e8)),
      book:Array.isArray(b.book)?[...new Set(b.book)].filter(id=>KINDS.some(k=>BOOK[k].includes(id))):[],page:Array.isArray(b.page)?[...new Set(b.page)].filter(k=>KINDS.includes(k)):[],
-     got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99),spot:Math.min(LANDS-1,whole(b.spot,LANDS))})
+     told:Array.isArray(b.told)?[...new Set(b.told)].filter(k=>KINDS.includes(k)):null,got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99),spot:Math.min(LANDS-1,whole(b.spot,LANDS))})
  }
+ // Two games stand open from the start; each chapter of the letters that is
+ // finished opens one more. Whatever was played before stays open.
+ const chapters=S=>{if(!globalThis.Seven||!S?.post)return 99;const w=Seven.where(Math.min(1079,whole(S.post.cleared,1080)));return S.post.cleared>=1080?99:w.town*4+w.chapter};
+ const opened=(S,k)=>{const i=TURN.indexOf(k);return i<0||i<chapters(S)||box(S).best[k]>0||box(S).stars[k].some(Boolean)};
+ const later=S=>TURN.find(k=>!opened(S,k))||'';
+ // How many letters still to go until the next one opens.
+ const until=S=>{const n=whole(S.post?.cleared,1080),i=TURN.indexOf(later(S));if(i<0)return 0;for(let m=n+1;m<=1080;m++)if(chapters({post:{cleared:m}})>i)return m-n;return 0};
  const total=S=>{const b=box(S);return KINDS.reduce((n,k)=>n+b.stars[k].reduce((a,c)=>a+c,0),0)};
  const chests=S=>Math.max(0,Math.floor(total(S)/STEP)-box(S).chest);
  // Most games open one stage after another. In a free game everything is open
@@ -389,7 +396,7 @@ globalThis.HavenPlay=(()=>{
    let L=null,noLight=!globalThis.PlayLight,drags=0;
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn};
    let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
-   const open=()=>!root.hidden,games=()=>KINDS.filter(k=>k!=='fair'||shops().length);
+   const open=()=>!root.hidden,games=()=>KINDS.filter(k=>opened(S,k));
    // About a million dots are plenty for a hand-held screen, and far lighter.
    const best=()=>Math.max(1.5,Math.min(2,Math.sqrt(1.05e6/(w*h))));
    function fit(){
@@ -608,8 +615,10 @@ globalThis.HavenPlay=(()=>{
      },end.wait??700)
    }
    function chest(){const got=openChest(S);if(!got)return;save();sound('gift');celebrate(innerWidth/2,innerHeight*.5,170);render();hub(img('coin')+' +'+got.coins)}
-   return {hub,start,leave,chest,open,map:k=>{kind=k;toMap()},waiting:()=>chests(S),fresh:()=>games().some(k=>!box(S).got.includes(k)),pick:choose,
+   return {hub,start,leave,chest,open,map:k=>{kind=k;toMap()},waiting:()=>chests(S),fresh:()=>games().some(k=>!box(S).got.includes(k)),
+     // A game that has just been opened is announced once.
+     news(){const b=box(S),all=games();if(!b.told){b.told=all;save();return ''}const k=all.find(k=>!b.told.includes(k));if(k){b.told.push(k);save()}return k?GAMES[k].name:''},pick:choose,
      get game(){return game},get level(){return level},get hall(){return hall}}
  }
- return Object.freeze({KINDS,GAMES,LAND,LANDS,LAST,STEP,COST,SKILLS,BOOK,land,boss,box,total,chests,next,nextIn,may,did,openTo,prize,record,score,scores,stick:stickers,skill,price,raise,pageDone,pagePrize,openChest,dice,pen,sparks,create})
+ return Object.freeze({KINDS,GAMES,LAND,LANDS,LAST,STEP,COST,SKILLS,BOOK,land,boss,box,total,chests,next,nextIn,may,did,opened,later,until,openTo,prize,record,score,scores,stick:stickers,skill,price,raise,pageDone,pagePrize,openChest,dice,pen,sparks,create})
 })();
