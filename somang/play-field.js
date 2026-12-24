@@ -33,9 +33,10 @@ globalThis.PlayField=(()=>{
  const DVS=HEAD+`flat out float bd;out vec3 vo;void main(){vec3 w,m,o;pose(w,m,o);vo=o;bd=D.z;gl_Position=sun*vec4(w,1.);}`;
  const DFS=`#version 300 es
  precision mediump float;flat in float bd;in vec3 vo;uniform sampler2D N;void main(){if(bd>0.&&texture(N,vo.xy*.23+vo.z*.17).r<bd)discard;}`;
- const LIGHT=`uniform vec3 sunDir,sunCol,skyCol,lowCol,fog,eyeAt;uniform vec4 fogs;uniform vec4 lamp[8];uniform vec3 lampCol[8];uniform float t;uniform sampler2D N;uniform highp sampler2DShadow M;
+ const LIGHT=`uniform vec3 sunDir,sunCol,skyCol,lowCol,fog,eyeAt;uniform vec4 fogs;uniform vec4 lamp[8];uniform vec3 lampCol[8];uniform float t,mild;uniform sampler2D N;uniform highp sampler2DShadow M;
  float shade(vec3 s){if(s.x<.0||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;s.z-=.0016;const float r=1./1024.;float a=texture(M,s)*2.;a+=texture(M,s+vec3(r,r*.4,0.))+texture(M,s+vec3(-r*.4,r,0.))+texture(M,s+vec3(-r,-r*.4,0.))+texture(M,s+vec3(r*.4,-r,0.));return a/6.;}
- vec3 tone(vec3 x){x*=.92;return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2));}
+ // mild: the even honey light of the village, colours as they were painted
+ vec3 tone(vec3 x){if(mild>0.){x=max(mix(vec3(dot(x,vec3(.3,.59,.11))),x,1.08),0.);x=min(x,.72)+(1.-exp(-max(x-.72,0.)*2.2))*.30;return pow(clamp(x,0.,1.),vec3(1./2.2));}x*=.92;return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2));}
  vec3 mist(vec3 c,vec3 w){float d=length(w-eyeAt);float k=1.-exp(-pow(max(0.,d-fogs.x)*fogs.y,1.5));k=max(k,(1.-smoothstep(fogs.z,fogs.z+1.1,w.y+(texture(N,w.xz*.05+vec2(t*.008,0.)).r-.5)*.8))*fogs.w*smoothstep(9.,18.,d));vec3 f=fog*(1.+.35*pow(max(0.,dot(normalize(w-eyeAt),sunDir)),6.));return mix(c,f,clamp(k,0.,1.));}
  `;
  const FS=`#version 300 es
@@ -54,8 +55,14 @@ globalThis.PlayField=(()=>{
   else if(vm==5){b*=.66+.72*grain(vo,vn,1.4);spec=.05;}
   else if(vm==6){float q=grain(vo,vn,.8);n=normalize(n+(vec3(q,grain(vo+.1,vn,1.1),q)-.5)*.22);b=mix(b,vec3(1.),.35)*(.86+.22*q);spec=.10;gloss=12.;}
   else if(vm==7){gloss=70.;spec=1.4;b*=.75+.5*g;}
-  b=mix(b,pow(vt.rgb,vec3(2.2)),vt.a);
-  float sh=shade(vs),nl=dot(n,sunDir);float wrap=vm==6?.45:vm==4||vm==5||vm==0?.22:.0;float d=clamp((nl+wrap)/(1.+wrap),0.,1.)*sh;
+  // the round square of a village: rings of tiles and a star; the tint paints the bright ones
+  if(vm==8){vec2 q=vo.xz;float r=length(q),a=atan(q.y,q.x),w=fwidth(r)*1.2+.004;float R0=.58,k=floor((r-R0)/.36),c=(r-R0)/.36-k,m=10.+6.*k,s=a/6.2831853*m+.5*mod(k,2.),i=floor(s),e=min(min(c,1.-c)*.36,min(fract(s),1.-fract(s))*6.2831853*r/m);
+   float hue=fract(sin(k*17.3+mod(i,m)*41.7)*4375.5);vec3 base=pow(vc.rgb,vec3(2.2));b=base*(.90+.18*hue);if(mod(i+k*2.,5.)<1.||k==1.)b=mix(b,pow(vt.rgb,vec3(2.2)),k==1.?.55:.80);
+   float gap=1.-smoothstep(.010,.010+w,e);b=mix(b,base*vec3(.62,.50,.38),gap*.75);
+   if(r<R0){float t5=mod(a+1.5708+.62832,1.256637)-.62832;float star=r*(cos(t5)+.62*abs(sin(t5))*1.18);b=mix(base*1.03,pow(vec3(1.,.78,.30),vec3(2.2)),smoothstep(.31+w,.31,star));b=mix(b,pow(vec3(.93,.68,.30),vec3(2.2)),smoothstep(.030+w,.030,abs(r-R0+.03)));}
+   b=mix(b,pow(vec3(.94,.72,.36),vec3(2.2)),smoothstep(.045+w,.045,abs(r-2.30)));b*=.94+.12*grain(vo,vn,1.3);spec=.03;
+  }else b=mix(b,pow(vt.rgb,vec3(2.2)),vt.a);
+  float sh=mix(1.,shade(vs),1.-.22*mild),nl=dot(n,sunDir);float wrap=mild>0.?.55:vm==6?.45:vm==4||vm==5||vm==0?.22:.0;float d=clamp((nl+wrap)/(1.+wrap),0.,1.)*sh;
   vec3 hemi=mix(lowCol,skyCol,n.y*.5+.5)*ao;vec3 L=sunCol*d+hemi;vec3 h=normalize(sunDir+v);
   vec3 S=sunCol*pow(max(0.,dot(n,h)),gloss)*sh*spec*(gloss+8.)*.030;
   float fr=pow(1.-max(0.,dot(n,v)),3.);
@@ -65,7 +72,7 @@ globalThis.PlayField=(()=>{
   L=min(L,vec3(1.4))+max(L-1.4,0.)/(1.+1.6*max(L-1.4,0.));S/=1.+.55*max(S.r,max(S.g,S.b));
   vec3 o=metal>.5?b*L*.38+b*S*1.35:b*L+S;
   // a cold edge of light lifts every figure off the ground
-  o+=skyCol*fr*(vm==1?.10:.34)*ao*(.4+.6*max(0.,n.y+.4));
+  o+=skyCol*fr*(mild>0.?.10:vm==1?.10:.34)*ao*(.4+.6*max(0.,n.y+.4));
   if(vm==4){float q=pow(1.-max(0.,dot(normalize(vn),v)),2.);o+=(b*.75+.05)*q*(sunCol*(.25+.55*sh)+skyCol*.7)*ao;}
   if(vm==3)o=b*(2.1+.35*sin(t*5.+vd.x*9.+vo.y*3.))+vec3(.05);
   if(vm==6){o+=b*skyCol*(1.-d)*.30*ao;float q=texture(N,vw.xz*3.1+vw.y*2.3).r*texture(N,vw.xz*2.3-vw.y+.4).g;o+=sunCol*smoothstep(.46,.56,q)*sh*.8*pow(max(0.,dot(n,h)),3.);}
@@ -206,7 +213,7 @@ globalThis.PlayField=(()=>{
        gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,deepTex);
        lampsN.sort((a,b)=>b[0]-a[0]);const la=new Float32Array(32),lc=new Float32Array(24);lampsN.slice(0,8).forEach((q,i)=>{la.set(q.slice(1,5),i*4);lc.set(q.slice(5),i*3)});for(let i=lampsN.length;i<8;i++)la[i*4+3]=.001;
        const [look,eye]=lens(cam);
-       const light=P=>{const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.sun,false,S);gl.uniform1i(u.N,0);gl.uniform1i(u.M,1);gl.uniform3fv(u.sunDir,m.sun);gl.uniform3fv(u.sunCol,m.sunCol);gl.uniform3fv(u.skyCol,m.skyCol);gl.uniform3fv(u.lowCol,m.lowCol);gl.uniform3fv(u.fog,m.fog);gl.uniform4fv(u.fogs,m.fogs);gl.uniform3f(u.eyeAt,...eye);gl.uniform1f(u.t,time);gl.uniform4fv(u.lamp,la);gl.uniform3fv(u.lampCol,lc);gl.uniformMatrix4fv(u.view,false,look)};
+       const light=P=>{const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.sun,false,S);gl.uniform1i(u.N,0);gl.uniform1i(u.M,1);gl.uniform3fv(u.sunDir,m.sun);gl.uniform3fv(u.sunCol,m.sunCol);gl.uniform3fv(u.skyCol,m.skyCol);gl.uniform3fv(u.lowCol,m.lowCol);gl.uniform3fv(u.fog,m.fog);gl.uniform4fv(u.fogs,m.fogs);gl.uniform3f(u.eyeAt,...eye);gl.uniform1f(u.t,time);gl.uniform1f(u.mild,m.mild||0);gl.uniform4fv(u.lamp,la);gl.uniform3fv(u.lampCol,lc);gl.uniformMatrix4fv(u.view,false,look)};
        // The picture is kept upside down, so front and back change places.
        light(body);gl.cullFace(gl.FRONT);run(body);gl.disable(gl.CULL_FACE);
        light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
