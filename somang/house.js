@@ -109,7 +109,7 @@ globalThis.HavenHouse=(()=>{
  function create(o){
    const {S,art}=o,$=i=>document.getElementById(i);
    init(S);
-   let asked=0,door=null,at=null,VW=view.w,FLOOR=1000,el,cv,c,W=1,H=1,D=1,K=1,raf=0,last=0,t=0,cam=[0,0],me,crew=[],bits=[],ground,plan,spots=[],rest=null,target=null,leaving=0,edge=0,mark,bubble,sayT=0,sayWho=null,step=0,pose=0;
+   let asked=0,door=null,at=null,VW=view.w,FLOOR=1000,el,cv,c,W=1,H=1,D=1,K=1,raf=0,last=0,t=0,cam=[0,0],me,crew=[],bits=[],ground,plan,spots=[],rest=null,target=null,leaving=0,edge=0,mark,bubble,sayT=0,sayWho=null,step=0,pose=0,beatAt=-9,hand=0;
    const pics=new Map(),pic=src=>{let i=pics.get(src);if(!i){i=new Image();i.src=src;pics.set(src,i)}return i.complete&&i.naturalWidth?i:null};
    const folk=i=>HavenCast.skin(HavenCast.look(S,i)),sheetOf=i=>HavenCast.skin(HavenCast.FOLKS[i]);
    function build(){
@@ -129,7 +129,7 @@ globalThis.HavenHouse=(()=>{
    function enter(d){
      if(door||!rooms[d.room])return false;
      build();o.hero().cancelInput();o.hero().drum(false);
-     door=d;t=0;last=0;leaving=0;crew=[];lay(d.room);
+     door=d;t=0;last=0;leaving=0;beatAt=-9;crew=[];lay(d.room);if(isDream())pic(DRUM);
      me=actor(HavenCast.skin(HavenCast.who(S)),0,3.55,{size:2.65});
      if(d.shop){
        const k=spots.find(q=>q.name==='counter'||q.name==='scope');
@@ -215,8 +215,8 @@ globalThis.HavenHouse=(()=>{
        rest.k=Math.min(1,rest.k+dt*4);
        if(on&&rest.k===1&&t-rest.t>.35){const r=rest;rest=null;me.x=r.back[0];me.z=r.back[1];o.sound('land')}
        else if(!SIT.includes(rest.kind)&&t>rest.next){rest.next=t+1.5;puff(me.x,me.y+1.7,me.z,'zzz')}
-     }else if(on){
-       const was=me.moving;walk(me,pad.vx,pad.vy,dt,SPEED);
+     }else if(on&&!(drumming()&&t-beatAt<.4)){
+       beatAt=-9;const was=me.moving;walk(me,pad.vx,pad.vy,dt,SPEED);
        if(me.moving){step+=dt;if(!was||step>.27){step=0;o.sound('step',pose++%2+1)}}
        // Walking on over the mat goes out of the door.
        edge=pad.vy>.5&&me.z>ground.exit&&Math.abs(me.x)<1.5?edge+dt:0;if(edge>.16){plan.down?climb():leave();return}
@@ -303,10 +303,14 @@ globalThis.HavenHouse=(()=>{
      if(!o.calm())me.pop=t;
      say(me,pick(lines,n));return true
    }
-   // The drum is heard indoors too: everybody hops.
+   // Dream takes the drum out indoors too, and everybody hops to it. Only
+   // Dream drums: whoever else is walking hops along with their own sound.
+   const DRUM='art/drumbeats.webp?v=2',AWAY=1.3,isDream=()=>HavenCast.who(S)===HavenCast.DREAM,drumming=()=>t-beatAt<AWAY;
    function drum(n){
      if(!door||leaving||o.frozen())return;
-     o.sound('beat',n%4===3?3:n%2+1);if(!o.calm())for(const a of [me,...crew])if(a!==me||!rest)a.pop=t;
+     if(isDream()){hand=drumming()?6-hand:0;beatAt=t;me.moving=false;me.row=me.q.row.rest}
+     if(isDream())o.sound('beat',n%4===3?3:n%2+1);else o.sound(...(me.q.act?.sound?.[0]||['jump']).slice(0,2).map(v=>v??undefined));
+     if(!o.calm())for(const a of [me,...crew])if(a!==me||!rest&&!isDream())a.pop=t;
      burst(me.x,2.2+ground.height(me.x,me.z),me.z+.1,'note',3)
    }
    // --------------------------------------------------------- words, sparkle
@@ -338,6 +342,12 @@ globalThis.HavenHouse=(()=>{
      if(!(a===me&&rest)){c.fillStyle='rgba(60,30,20,.22)';c.beginPath();c.ellipse(px,py,size*.24,size*.085,0,0,TAU);c.fill()}
      if(!im)return;
      const cw=im.naturalWidth/q.cols,ch=im.naturalHeight/q.rows,f=Math.floor(a.moving?a.phase*q.cols:(t*.55+a.phase)*q.cols)%q.cols;
+     // The drumming sheet: twelve drawings, the sticks land on the first and the seventh.
+     const beat=a===me&&drumming()&&pic(DRUM);
+     if(beat){
+       const g=hand+Math.min(5,Math.floor((t-beatAt)/.038)),w=beat.naturalWidth/4,h=beat.naturalHeight/3;
+       c.drawImage(beat,(g%4)*w,Math.floor(g/4)*h,w,h,px-size*.475,py-size*(q.foot-.007),size*.95,size*.95);return
+     }
      const row=a.moving?a.row:q.row.rest,hop=a.pop&&t-a.pop<.3?Math.sin((t-a.pop)/.3*Math.PI):0;
      c.save();c.translate(px,py-hop*s*.3);if(sleepy)c.rotate(-.3+Math.sin(t*2)*.03);c.scale(a.face,1+(sleepy?Math.sin(t*2)*.02:0));
      c.drawImage(im,f*cw,row*ch,cw,ch,-size/2,-size*q.foot,size,size);c.restore()
