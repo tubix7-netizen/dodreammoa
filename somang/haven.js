@@ -30,7 +30,14 @@
  }
  function view3d(on){
    if(on&&!village3d){
-     if(!globalThis.Village3D){addEventListener('load',()=>{if(S&&!flatView())view3d(true)},{once:true});return}
+     // Nearly a megabyte that most players never use: fetched when it is chosen.
+     if(!globalThis.Village3D){
+       if(view3d.asked)return;
+       const el=document.createElement('script');el.src='village3d.js?v=door1';view3d.asked=true;
+       el.onload=()=>{view3d.asked=false;if(!flatView()){view3d(true);if(dlg.open&&dlg.querySelector('[data-act="view3d"]'))settingsSheet()}};
+       el.onerror=()=>{view3d.asked=false;el.remove();try{localStorage.setItem('somang.view','flat')}catch{}toast('3D 마을을 불러오지 못했어요.',2400)};
+       document.head.append(el);return effects()
+     }
      TownTerrain.setFlat(true);
      village3d=Village3D.attach({map:$('map'),wrap:$('mapWrap'),area:$('mapArea'),village:$('village'),
        hero:()=>hero,state:()=>S,plan:TownPlan,terrain:TownTerrain});
@@ -449,7 +456,7 @@
    // Terrain, courtyard plantings and bridge gates depend on the town level.
    $('map').classList.toggle('heaven',!!S.heaven);
    TownPlan.occupy(S.places);
-   TownTerrain.render(S,can('fair'),can('build'),art);
+   TownTerrain.render(S,can('fair'),can('build'),art,'cover');
    townAtlas.paint();
    // lots
    const h=[];
@@ -1080,7 +1087,7 @@
        const on=!village3d;
        try{localStorage.setItem('somang.view',on?'3d':'flat')}catch{}
        view3d(on);settingsSheet();
-       if(on&&!village3d)toast('이 기기에서는 3D 마을을 그릴 수 없어요.',2400);
+       if(on&&!village3d&&!view3d.asked)toast('이 기기에서는 3D 마을을 그릴 수 없어요.',2400);
        break
      }
      case 'shep':shepTalk();break;
@@ -1431,6 +1438,16 @@
    hero?.cheer();
  }
  titleSlot();
+ // While the title is on show, the village of this journey is painted ahead.
+ function foresee(){
+   if(S||leaving||!active.state)return;
+   try{
+     const s=structuredClone(active.state);
+     SomangPace.init(s,true);TownJourney.init(s);TownPlan.occupy(s.places);
+     TownTerrain.render(s,SomangPace.can(s,'fair'),SomangPace.can(s,'build'),art,'ahead')
+   }catch{}
+ }
+ if(document.readyState==='complete')setTimeout(foresee,60);else addEventListener('load',()=>setTimeout(foresee,60),{once:true});
  function showLetter(button,p){
    const n=Number.isSafeInteger(p?.cleared)&&p.cleared>=0?p.cleared:0;
    const finale=n===Campaign.length&&!p?.ending;

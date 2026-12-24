@@ -61,7 +61,8 @@ globalThis.HavenShade=(()=>{
        const el=document.createElement('canvas');el.width=112;el.height=Math.max(1,Math.round(112*i.naturalHeight/i.naturalWidth));
        const c=el.getContext('2d');c.drawImage(i,0,0,el.width,el.height);
        c.globalCompositeOperation='source-in';c.fillStyle='#3a2208';c.fillRect(0,0,el.width,el.height);
-       done('url('+el.toDataURL()+')')
+       if(!el.toBlob)return done('url('+el.toDataURL()+')');
+       el.toBlob(b=>b?done('url('+URL.createObjectURL(b)+')'):no())
      };
      i.src=src
    }));

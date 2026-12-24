@@ -392,3 +392,14 @@ button.who{pointer-events:auto;padding:0}
   .workDone .stars i{width:1.9em;height:1.9em}.workDone .stars i:nth-child(2){width:2.3em;height:2.3em}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* While a village is being painted for the first time (town-terrain.js). */
+#paintWait{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;background:linear-gradient(#fff7e2,#ffeec8);display:flex;align-items:center;justify-content:center;gap:.7em}
+#mapArea.painting>#paintWait{opacity:1;visibility:visible;transition:none}
+#mapArea.painting #map{content-visibility:hidden}
+#mapArea.painting>.fxSky,#mapArea.painting>.fxRays{visibility:hidden}
+#paintWait i{width:.8em;height:.8em;border-radius:50%;background:#ff9fb8}
+#paintWait i:nth-child(2){background:#ffd05a}#paintWait i:nth-child(3){background:#8fd49a}
+.painting #paintWait i{animation:paintHop .9s ease-in-out infinite}
+.painting #paintWait i:nth-child(2){animation-delay:.15s}.painting #paintWait i:nth-child(3){animation-delay:.3s}
+@keyframes paintHop{0%,60%,100%{transform:none}30%{transform:translateY(-.8em)}}
+@media(prefers-reduced-motion:reduce){.painting #paintWait i{animation:none}}

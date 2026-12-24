@@ -367,7 +367,7 @@ globalThis.VillageFX=(()=>{
    raf=0;
    if(!on)return;
    raf=requestAnimationFrame(frame);
-   if(document.hidden||village.hidden||game?.classList.contains('sheetOpen'))return;
+   if(document.hidden||village.hidden||game?.classList.contains('sheetOpen')||area?.classList.contains('indoors'))return;
    const gap=now-(seen||now);seen=now;pace(gap);
    fit();
    if(!w||!h){MW=0;return}

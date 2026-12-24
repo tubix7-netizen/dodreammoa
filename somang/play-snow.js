@@ -519,7 +519,7 @@ globalThis.PlaySnow=(()=>{
      // everything that stands, from far to near
      const LS=PlayDepth.long(pen,L.ink),FS=PlayDepth.flung(pen),reach=smooth*1.7,glowing=(m.done&&!m.done.won?0:.35+.65*m.fuel/100);
      // From the sky a long one to one side; near the fire one that points away from it.
-     const under=(x,y,s,tall=1)=>{if(s<.5)return;const d=hyp(x,y);c.globalAlpha=.62;lay(c,LS,x-50*s,y+16*s,s*.9*tall);if(d<reach&&d>30){const a=Math.atan2(y,x);c.globalAlpha=(1-d/reach)*.85*glowing;c.translate(x,y);c.rotate(a);lay(c,FS,(20+d*.10)*s+14,0,s*(.5+d/reach*.8)*tall,s*.62);c.rotate(-a);c.translate(-x,-y)}c.globalAlpha=1};
+     const under=(x,y,s,tall=1)=>{if(s<.5)return;const d=hyp(x,y);if(!host.poor){c.globalAlpha=.62;lay(c,LS,x-50*s,y+16*s,s*.9*tall)}if(d<reach&&d>30){const a=Math.atan2(y,x);c.globalAlpha=(1-d/reach)*.85*glowing;c.translate(x,y);c.rotate(a);lay(c,FS,(20+d*.10)*s+14,0,s*(.5+d/reach*.8)*tall,s*.62);c.rotate(-a);c.translate(-x,-y)}c.globalAlpha=1};
      for(const q of m.trees)if(!(q.down>0)&&seen(q.x,q.y,200))under(q.x,q.y,q.s,1);
      for(const r of m.rocks)if(seen(r.x,r.y,170))under(r.x,r.y,r.s*.6,.8);
      for(const p of m.pals)if(p.free&&seen(p.x,p.y))under(p.x,p.y,.42);for(const f of m.foes)if(!f.boss&&seen(f.x,f.y))under(f.x,f.y,.4);under(m.me.x,m.me.y,.46);

@@ -549,8 +549,9 @@ globalThis.PlayGuard=(()=>{
    // In three dimensions (play-siege.js), if this device can.
    const war=G()&&globalThis.PlaySiege?PlaySiege.create({m,P,at:(x,d)=>at(x,d),light:o.light,air,K,hue:HUE,fx,count,word:q=>word(q),face,text,FONT:pen.FONT,flat:()=>L.w>L.h,foes:FOES[P.land]}):null,deep=()=>war&&!war.lost&&!!G();let wasDeep=!!deep();
    // What every attack looks like (play-arms.js), while the graphics card draws the light.
-   const arms=G()&&globalThis.PlayArms?PlayArms.create({light:G(),K,air,m,at:(x,d)=>at(x,d),war,deep:()=>deep()}):null;
-   if(arms)fx.flower=(x,y,r,col,n)=>arms.bang(x,y,r,col,n);
+   // On a phone that has to do without the light, the painted attacks come back.
+   const kit=G()&&globalThis.PlayArms?PlayArms.create({light:G(),K,air,m,at:(x,d)=>at(x,d),war,deep:()=>deep()}):null;
+   let arms=null;const flower=(x,y,r,col,n)=>arms.bang(x,y,r,col,n),dress=()=>{arms=G()?kit:null;fx.flower=arms?flower:null};dress();
    // Words never run off the sides.
    const say0=fx.say.bind(fx);fx.say=(x,y,s,z=24,...q)=>{const e=Math.min(innerWidth*.48,s.length*z*.5+8);say0(L?Math.max(e,Math.min(L.w-e,x)):x,y,s,z,...q)};
    const shout=(s,color='#fff',sec=1.1)=>banner={s,color,t:0,sec};
@@ -1045,7 +1046,7 @@ globalThis.PlayGuard=(()=>{
    }
    let near=null,seenFace='';
    function tick(dt,stick,w,h){
-     layout(w,h);t+=dt;arms?.tick(dt);puffs=Math.max(0,puffs-dt*60);
+     dress();layout(w,h);t+=dt;arms?.tick(dt);puffs=Math.max(0,puffs-dt*60);
      // Nobody marches before the toys are out of their box.
      if(!ready){wait+=dt;if((deep()?war.ready:warm().every(Boolean))||wait>(deep()?20:7)){ready=1;land=L=null;layout(w,h)}else return}
      if(stick?.x)m.to+=stick.x*3.9*dt;
@@ -1071,6 +1072,7 @@ globalThis.PlayGuard=(()=>{
        c.globalCompositeOperation='lighter';for(const [x,y,u] of pts)light(x,y,u*.62,'#6a74ff',.42*k)
    }
    function draw(c,w,h){
+     dress();
      // The light went out (a weak device, or a lost picture): lay the plain one out afresh.
      if(wasDeep!==!!deep()){wasDeep=!!deep();L=null;land=null}
      layout(w,h);
