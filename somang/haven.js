@@ -1297,9 +1297,9 @@
  }
  function heroPoke(){
    const p=S.post;
-   const first=['파닥파닥…?','내가 녹여 줄게!','누가 울고 있지?',p.branch?'깃털이 간지러워!':'쿵쿵, 들렸어!','옆에 앉자!','발자국이다!'];
+   const first=['우물에 뭐가 있지?','얼음을 녹이자!','누가 울고 있지?','배가 고픈가 봐!','꽃방석을 만들자!'];
    const last=p.cleared===Campaign.length&&!p.ending;
-   const thought=last?'내 자리도 있어?':first[p.cleared]||StoryMoments.at(p.cleared,p.branch).title+'…';
+   const thought=last?'내 자리도 있을까?':first[p.cleared]||StoryMoments.at(p.cleared,p.branch).title+'…';
    glad(34);
    hero.say(pokeN++%2?pokes[Math.floor((pokeN-1)/2)%pokes.length]:thought)
  }

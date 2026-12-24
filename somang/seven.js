@@ -65,7 +65,6 @@ globalThis.Seven=(()=>{
    const w=where(index*5);
    if(!w.main){
      const note=step===2&&SideNotes[index];
-     if(index===3&&step===4)base.request='밀가루 풀로 문패를 붙여 줘. 이젠 먼 섬에서도 편지를 보내올 수 있어!';
      return note?{...base,advisor:{name:note[0],face:face(note[0]),line:note[1]}}:base
    }
    const [island,left,right,...lines]=TownScripts[w.town].episodes[w.task];
@@ -77,7 +76,7 @@ globalThis.Seven=(()=>{
    const old=StoryMoments.at(n,b);
    if(n>=1080)return old;
    const w=where(n);
-   if(!w.main)return {...old,request:n===19?letter(3,4,b).request:old.request,island:'이웃 편지 · '+old.island,next:n%5===4?'다음 에피소드':old.next,teaser:n%5===4?'':old.teaser};
+   if(!w.main)return {...old,island:'이웃 편지 · '+old.island,next:n%5===4?'다음 에피소드':old.next,teaser:n%5===4?'':old.teaser};
    const step=n%5,l=letter(w.index,step,b),t=tasks(w.town)[w.task];
    const next=step===4?t.title:letter(w.index,step+1,b).action;
    return {title:n<5?old.title:l.title,island:l.island,name:l.name,face:l.face,request:l.request,

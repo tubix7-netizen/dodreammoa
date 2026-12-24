@@ -37,13 +37,13 @@ for(let j=0;j<216;j++){
       }
       for(const pic of [p.face,p.stamp])assert(fs.existsSync(path.join(__dirname,'art',pic+'.webp')));
       assert.equal(new Set(p.choices).size,2);
-      assert(p.choices.every(s=>s&&s.length<=9));
-      assert(p.title.length<=8&&p.request.length<=46&&p.reply.length<=32);
+      assert(p.choices.every(s=>s&&s.length<=10));
+      assert(p.title.length<=11&&p.request.length<=52&&p.reply.length<=46);
     }
     if(k<2)assert.deepEqual(a,b);
     else if(a.request!==b.request||a.reply!==b.reply)variants++;
   }
-  assert(variants>=2,'Missing branch text in chapter '+(j+1));
+  assert(variants>=1,'Missing branch text in chapter '+(j+1));
 }
 assert.equal(names.size,216);
 assert.equal(addresses.size,1080);

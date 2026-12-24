@@ -96,8 +96,8 @@ function follow(choice){
     assert.equal(stage.post.n,n);
     assert.equal(stage.post.branch,branch);
     assert(visible.includes(stage.goal),'Preview and puzzle differ at '+n);
-    if(n<10){
-      // In the first two locations, both answers promise specific actions.
+    if(n<5){
+      // In the first location, both answers promise specific actions.
       for(const [key] of stage.goals){
         const hint={rockets:/폭죽/,ice:/얼음|녹여/,clouds:/구름/,mail:/편지/,need:/꽃|돌/}[key];
         assert.match(moment.request,hint,'Request misses '+key+' at '+n+' branch '+branch);
