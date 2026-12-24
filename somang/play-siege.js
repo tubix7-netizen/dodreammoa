@@ -159,9 +159,9 @@ globalThis.PlaySiege=(()=>{
      get load(){return F.load3}
    };
    function hero(S){
-     const p=at(m.x,.34),u=p.u,lv=m.lv,arm=m.arm,c={snow:'#5ab4ff',wind:'#44d0a4',beam:'#d088ff',love:'#ff6fa6',bolt:'#ffc83e'}[arm]||'#ff8230',s=.225*(1+S.flare*.12),beat=S.kick>.1?S.kick:0;
+     const p=at(m.x,.34),u=p.u,lv=m.lv,arm=m.arm,c={snow:'#5ab4ff',wind:'#44d0a4',beam:'#d088ff',love:'#ff6fa6',bolt:'#ffc83e'}[arm]||'#ff8230',s=.178*(1+S.flare*.12),beat=S.kick>.1?S.kick:0;
      F.add('dream',m.x,S.joy?Math.abs(Math.sin(t*8))*.22:0,.34,{s,yaw:Math.PI+(S.joy>.5?Math.PI+Math.sin(t*3)*.4:S.lean*.7),step:t*(Math.abs(S.lean)>.05?15:11),walk:S.sad?.1:.75,blow:beat?-(.5+beat*1.4):S.joy>.5?-1.8:0,side:S.lean*-.35,ahead:S.sad?.5:.06,hot:S.sore>0?.22:S.flare*.10});
-     if(S.sad)return;const z=u*(.120+lv*.023)*(1+S.flare*.5+S.kick*.14),y=p.y-u*(.92*s/.47)-(S.joy?Math.abs(Math.sin(t*8))*u*.22:0),x=p.x+S.lean*u*.12;
+     if(S.sad)return;const z=u*(.096+lv*.018)*(1+S.flare*.5+S.kick*.14),y=p.y-u*(.92*s/.47)-(S.joy?Math.abs(Math.sin(t*8))*u*.22:0),x=p.x+S.lean*u*.12;
      for(const [dx,k,q] of lv>1?[[-.24,.70,-.36],[.24,.70,.36],[0,1,0]]:[[0,1,0]])light.put(K.FLAME,x+dx*z+Math.sin(q-S.lean*.5)*z*.62*k,y-Math.cos(q)*z*.62*k,z*.50*k,z*.80*k,q-S.lean*.7,.8,c,1,dx*3+2);
      F.lamp(m.x,.85,.30,1.5,lin(c).map(v=>v*.45+.24),1.0+S.kick*.5);light.put(K.SIGIL,p.x,p.y,u*(.30+.035*lv),u*(.13+.014*lv),0,.3,c,.22+.05*lv,1);
      if(Math.random()<.5)air.emit({kind:K.MOTE,x:x+(Math.random()-.5)*z*.5,y:y-z*.6,vx:(Math.random()-.5)*u*.4,vy:-u*(.5+Math.random()*.6),g:-u*.3,life:.5+Math.random()*.4,s0:u*.028,s1:u*.008,color:c,fade:2})

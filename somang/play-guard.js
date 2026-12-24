@@ -894,19 +894,19 @@ globalThis.PlayGuard=(()=>{
    }
    const HEAD={fan:'fan',love:'rose',beam:'rose',bird:'rose'};
    function captain(c){
-     const p=at(m.x,LEAD),u=p.u,H=u*.65*(1+flare*.22),hop=joy?Math.abs(Math.sin(t*8))*u*.2:Math.abs(Math.sin(t*7))*u*.025,y=p.y-hop,[a,b]=HUE[m.arm];
+     const p=at(m.x,LEAD),u=p.u,H=u*.52*(1+flare*.22),hop=joy?Math.abs(Math.sin(t*8))*u*.2:Math.abs(Math.sin(t*7))*u*.025,y=p.y-hop,[a,b]=HUE[m.arm];
      dark(c,p.x,p.y,u*.21,u*.08,.6);cast(c,p.x,p.y,u*.40);
-     const S=u*.70*(1+flare*.22),side=Math.abs(lean)>.05;
+     const S=u*.56*(1+flare*.22),side=Math.abs(lean)>.05;
      if(sad)pen.toy(c,'dream-dizzy',t*8,p.x,p.y,S);else if(joy>.5)pen.toy(c,'dream-cheer',t*12,p.x,y,S);else if(sore>0)pen.toy(c,'dream-hurt',(1-sore/.5)*5,p.x,y,S);
      else pen.toy(c,m.arm==='drum'&&kick>.1?'dream-chopn':side?'dream-ne':'dream-n',m.arm==='drum'&&kick>.1?(1-kick)*8:t*(side?16:11),p.x,y,S,{flip:side&&lean<0,sx:1+kick*.09-Math.sin(t*22)*.03-pen.jelly(t-growT,-.1),sy:1-kick*.09+Math.sin(t*22)*.03+pen.jelly(t-growT,-.1),rot:Math.max(-.14,Math.min(.14,lean*.5))});
      // A little fire on the head, taller with every step.
      if(!sad&&G()){
-       const z=u*(.25+m.lv*.045)*(1+flare*.5+kick*.12),top=y-H*.735,g=G(),col=m.arm==='snow'?'#4ab4ff':m.arm==='wind'?'#2fd8a4':m.arm==='beam'?'#c46aff':m.arm==='love'?'#ff5a9a':m.arm==='bolt'?'#ffc42a':'#ff7a22';
+       const z=u*(.20+m.lv*.036)*(1+flare*.5+kick*.12),top=y-H*.735,g=G(),col=m.arm==='snow'?'#4ab4ff':m.arm==='wind'?'#2fd8a4':m.arm==='beam'?'#c46aff':m.arm==='love'?'#ff5a9a':m.arm==='bolt'?'#ffc42a':'#ff7a22';
        for(const [dx,s_,q] of m.lv>1?[[-.24,.70,-.36],[.24,.70,.36],[0,1,0]]:[[0,1,0]])g.put(K.FLAME,p.x+dx*z+Math.sin(q-lean*.5)*z*.62*s_,top-Math.cos(q)*z*.62*s_,z*.52*s_,z*.80*s_,q-lean*.7,.8,col,1,dx*3+2);
        g.lamp(p.x,top,u*1.25,col,.75);g.lamp(p.x,p.y,u*1.1,col,.40,.45);
        if(Math.random()<.35)air.emit({kind:K.MOTE,x:p.x+(Math.random()-.5)*z*.5,y:top-z*.6,vx:(Math.random()-.5)*u*.4,vy:-u*(.5+Math.random()*.6),g:-u*.3,life:.5+Math.random()*.4,s0:u*.028,s1:u*.008,color:col,fade:2})
      }else if(!sad){
-       const z=u*(.22+m.lv*.05)*(1+flare*.5+kick*.12),top=y-H*.755;
+       const z=u*(.18+m.lv*.04)*(1+flare*.5+kick*.12),top=y-H*.755;
        for(const [dx,s,r] of m.lv>1?[[-.22,.72,-.34],[.22,.72,.34],[0,1,0]]:[[0,1,0]]){c.save();c.translate(p.x+dx*z,top);c.rotate(r+Math.sin(t*9+dx*4)*.06);c.scale(1,-1);toy(c,HEAD[m.arm]||'fire',t*16+dx*9,0,0,z*s,.16);c.restore()}
      }
    }

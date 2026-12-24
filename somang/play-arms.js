@@ -53,7 +53,7 @@ globalThis.PlayArms=(()=>{
      },
      // The rainbow from Dream's little fire to whatever stands in its way.
      ray(a,b,end){
-       const y0=a.y-a.u*.36,y1=b.y-b.u*.2,w=a.u*(.115+m.lv*.018)*(1+.05*Math.sin(t*34)),h=(y0-y1)/2,mx=(a.x+b.x)/2,my=(y0+y1)/2,tilt=Math.atan2(b.x-a.x,y0-y1);
+       const y0=a.y-a.u*.29,y1=b.y-b.u*.2,w=a.u*(.115+m.lv*.018)*(1+.05*Math.sin(t*34)),h=(y0-y1)/2,mx=(a.x+b.x)/2,my=(y0+y1)/2,tilt=Math.atan2(b.x-a.x,y0-y1);
        g.put(K.GLOW,mx,my,w*2.6,h*1.05,tilt,0,'#f0b8ff',.32);g.put(K.RIBBON,mx,my,w,h*1.03,tilt,0,'#ffffff',1,1);
        if(deep())for(let i=0;i<4;i++)war.lampAt(m.x,.4,.6+(m.beam-.6)*(i+.5)/4,1.05,null,.8,POOL.beam);
        g.put(K.POP,a.x,y0,w*1.9,w*1.9,t*2,.30+.10*Math.sin(t*20),'#ffc0e4',.9,3.2);
