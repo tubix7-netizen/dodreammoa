@@ -10,7 +10,7 @@ globalThis.PlayPick=(()=>{
  const TAU=Math.PI*2,D=globalThis.PlayDepth;
  const SCENE=['valley','bay','desert','castle','night'],FRIEND=['rabbit','bear','chick','fox','cat','puppy','panda','elephant'];
  const BALL=[['#ffc4dc','#f0568e','#a02a5e'],['#ffe08a','#f4a021','#a86008'],['#bfe6ff','#3f9be6','#1f5a9c'],['#e0c8ff','#9a66e8','#5a30a0']];
- const GOODS=[['bread0-ok','bread1-ok','bread2-ok'],['cup01','cup12','cup20'],['flower0','flower1','flower2'],['parcel0','gift','parcel2'],['toy0-1','toy1-2','toy2-3']];
+ const GOODS=[['k-salad','k-bur0','k-bur2'],['k-fish','k-soupt','k-soupf'],['k-pizza0','k-soupm','k-pizza2'],['k-sweet','k-cake0','k-cake1'],['k-bur1','k-pizza1','k-cake2']];
  const AWN=['#ef6a4a','#8f7bf4','#54b86a','#4f86e0','#f0a02e'];
  const TREES=[['palm','beach','reef'],['gfir','apple','tulips'],['cacti','palm','sandrock'],['starfir','glowshroom','crystal'],['lavatree','ember','sandrock']];
  const PAPER=['#f8e7bd','#f6e8c6','#f7dfae','#e9dcc8','#efd5b4'];

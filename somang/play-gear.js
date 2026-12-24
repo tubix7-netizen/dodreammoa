@@ -27,15 +27,15 @@ globalThis.HavenGear=(()=>{
      q('sword','별빛 칼','sword',1,.03,.012,v=>pc(v)+' 센 심술이도 거뜬',['대장에게도 통해요','칼이 더 날카로워요']),q('mirror','시간 거울','mirror',1,1,.35,v=>'되돌리기 +'+n(v),['되돌리면 하트도 하나','되돌리면 하트도 둘']),
      q('crown','수호 왕관','crown',2,1,.2,v=>'방패로 시작 '+n(v)+'번',['방패가 대장도 막아요','방패를 둘씩']),q('heart','용의 심장','heart',3,1,.15,v=>'하트 +'+n(v),['한 번 다시 일어나요','두 번 다시 일어나요'])],
    fair:[q('cloud','폭신 구름 방석','cloud',0,.05,.02,v=>'기다림 +'+pc(v),['가려던 손님 한 명 더','가려던 손님 두 명 더']),q('coin','황금 동전','g-coin',0,.08,.035,v=>'팁 +'+pc(v),['황금 손님이 자주','황금 손님이 더 자주']),
-     q('magnet','척척 자석','magnet',1,.05,.02,v=>'기계 +'+pc(v),['접시 +1','접시 +2']),q('clock','딱딱 시계','clock',1,.08,.03,v=>'완벽이 '+pc(v)+' 쉽게',['실수 한 번 봐줘요','실수 세 번 봐줘요']),
-     q('helper','꼬마 도우미','chick-work',2,10,-.45,v=>(+v.toFixed(1))+'초마다 도와줘요',['한 번에 두 가지','한 번에 세 가지']),q('drum','잔치 북','drum',3,.10,.06,v=>'잔치가 '+pc(v)+' 길게',['잔치가 더 빨리','잔치가 훨씬 빨리'])]
+     q('magnet','척척 자석','magnet',1,.05,.02,v=>'썰기·굽기 +'+pc(v),['접시 +1','접시 +2']),q('clock','딱딱 시계','clock',1,.08,.03,v=>'따끈하게 '+pc(v)+' 쉽게',['불에 조금 더 느긋','불에 훨씬 느긋']),
+     q('helper','꼬마 도우미','chick-work',2,10,-.45,v=>(+v.toFixed(1))+'초마다 썰어 줘요',['설거지도 도와줘요','한 번에 세 가지']),q('drum','잔치 북','drum',3,.10,.06,v=>'잔치가 '+pc(v)+' 길게',['잔치가 더 빨리','잔치가 훨씬 빨리'])]
  };
  // What a floor or a stage may bring along: [name, picture, what it does].
  const TWIST={
    snow:{storm:['쌩쌩 눈보라','g-icon-snow','눈보라가 안 그쳐요'],crowd:['심술이 떼','imp','작은 심술이가 잔뜩'],giant:['왕눈덩이','yeti','크고 튼튼한 심술이'],wood:['장작 풍년','log','장작이 두 배, 불도 두 배로 먹어요']},
    road:{hide:['몰라몰라 문','g-box-luck','문이 모두 물음표'],rush:['와르르','g-run','심술이가 빨라요'],gold:['황금 사냥','g-gold','물결마다 황금 심술이'],spark:['불꽃 축제','g-icon-fire','센 불꽃, 적은 군사']},
    tower:{grow:['쑥쑥 심술이','potion2','모두 조금씩 자라요'],veil:['가면 심술이','mystery','숫자가 안 보여요'],care:['조심조심','heart','하트 하나, 도움말 하나 더']},
-   fair:{crowd:['바글바글','rabbit-idle','손님이 몰려와요'],gold:['황금 손님','g-coin','급하지만 팁이 커요'],imp:['장난꾸러기 소동','imp','자꾸만 와요'],pair:['둘씩 둘씩','bread0-ok','한 번에 두 가지']}
+   fair:{crowd:['바글바글','rabbit-idle','손님이 몰려와요'],gold:['황금 손님','g-coin','급하지만 팁이 커요'],imp:['장난꾸러기 소동','imp','자꾸만 와요'],pair:['둘씩 둘씩','k-bur0','한 번에 두 가지']}
  };
  const whole=(v,max=1e6)=>Number.isSafeInteger(v)&&v>0?Math.min(max,v):0,each=f=>Object.fromEntries(GAMES.map(k=>[k,f(k)]));
  const six=(list,max)=>Array.from({length:6},(_,i)=>whole(Array.isArray(list)?list[i]:0,max));

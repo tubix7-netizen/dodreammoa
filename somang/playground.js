@@ -17,7 +17,7 @@ globalThis.HavenPlay=(()=>{
    snow:{name:'눈나라 모닥불',pic:'dream-chop',lands:['눈꽃 숲','꽁꽁 호수','별빛 골짜기','수정 동굴','눈도깨비 성'],boss:['bigman','seal','owl','golem','frost'],last:LAST},
    road:{name:'성문을 지켜라',pic:'g-king',lands:['푸른 바닷길','꽃들판','노을 언덕','별밤 성벽','용의 화산'],boss:['seal','g-king','golem','owl','dragon'],last:LAST},
    tower:{name:'마왕을 찾아서',pic:'dream-smash',lands:['꽃구름 들판','반짝 바다','모래 유적','하늘 신전','마왕의 성'],boss:['g-king','queen','sheriff','thunder','dragon'],last:LAST},
-   fair:{name:'시끌벅적 장날',pic:'dream-cook',lands:['빵 가게','주스 가게','꽃집','우체국','장난감 가게'],boss:['bear-cheer','elephant-cheer','rabbit-cheer','penguin-cheer','lion-cheer'],last:LAST},
+   fair:{name:'우당탕 주방',pic:'dream-cook',lands:['들꽃 분식집','바닷가 식당','화덕 마을','구름 디저트','용의 부엌'],boss:['bear-cheer','seal','golem','thunder','dragon'],last:LAST},
    hymn:{name:'둥둥 찬송 북',pic:'drum',lands:['순한맛','보통맛','매운맛','불꽃맛','천둥맛'],boss:['g-king','bigman','golem','dragon','thunder'],last:SONGS,free:true}
  };
  // Songs beyond the fiftieth know their flavour from the song list.
@@ -30,7 +30,7 @@ globalThis.HavenPlay=(()=>{
    snow:[['따뜻한 목도리','scarf','온기 +12%'],['씽씽 장화','boots','걸음 +5%'],['불씨 사랑','g-icon-fire','불씨 힘 +15%'],['든든한 가방','bag','장작 +1']],
    road:[['튼튼한 성문','shield','성문 +2'],['활활 불꽃','g-icon-ball','불꽃 힘 +7%'],['행운의 상자','g-box-luck','좋은 운 +6%'],['용감한 군사','g-pal1','처음 군사 +1']],
    tower:[['하트 주머니','heart','두 번마다 하트 +1'],['시간 거울','mirror','공짜 되돌리기 +1'],['지혜의 별','star','도움말 +1'],['보물 냄새','chest1','재료 +6%']],
-   fair:[['느긋한 손님','clock','기다림 +6%'],['척척 기계','magnet','기계 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','soup','두 번마다 접시 +1']],
+   fair:[['느긋한 손님','clock','기다림 +6%'],['척척 손놀림','i-knifeq','썰기·굽기 +6%'],['반짝 팁','chest1','팁 +6%'],['넓은 쟁반','i-plateq','두 번마다 접시 +1']],
    hymn:[]
  };
  // Everyone and everything there is to meet, a page for each game.
@@ -38,7 +38,7 @@ globalThis.HavenPlay=(()=>{
    snow:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','imp','puff','bat','snowman','yeti','bigman','seal','owl','golem','frost','soup','star'],
    road:['g-foe0','g-foe1','g-foe2','g-foe3','g-foe4','g-shield','g-run','g-bomb','g-gold','g-giant','g-king','seal','golem','owl','dragon','g-bird'],
    tower:['slime','ghost','cactus','crab','jelly','cloud','drake','g-king','queen','sheriff','thunder','dragon','chest1','sword','shield','crown'],
-   fair:['bread0-ok','bread1-ok','bread2-ok','cup01','cup12','cup20','flower0','flower1','flower2','parcel0','parcel1','parcel2','toy0-1','toy1-2','toy2-3','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer'],
+   fair:['k-salad','k-feast','k-bur0','k-bur1','k-bur2','k-fry','k-fish','k-soupt','k-soupm','k-soupf','k-soupc','k-pizza0','k-pizza1','k-pizza2','k-cake0','k-cake1','k-cake2','k-sweet','imp'],
    hymn:['rabbit-cheer','bear-cheer','chick-cheer','cat-cheer','panda-cheer','puppy-cheer','fox-cheer','elephant-cheer','penguin-cheer','lion-cheer','irum-cheer','unicorn-cheer','frog-cheer','pig-cheer','turtle-cheer','haebom-cheer','horse-cheer','haenaem-cheer','g-king','bigman','golem','dragon','thunder']
  };
  const STEP=12; // stars for each chest
@@ -498,8 +498,10 @@ globalThis.HavenPlay=(()=>{
    }
    const at=e=>{const r=view.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
    view.addEventListener('pointerdown',e=>{
-     if(!game||ended||finger||choice||waiting)return;e.preventDefault();
+     if(!game||ended||choice||waiting)return;e.preventDefault();
      const [x,y]=at(e);
+     // A button painted on the stage answers at once, and to a second finger too.
+     if(finger?game.second?.(x,y):game.grab?.(x,y))return;if(finger)return;
      if(game.multi)return game.down(x,y,w,h,e.pointerId,e.timeStamp);          // both thumbs at once
      finger={id:e.pointerId,x0:x,y0:y,x,y};
      try{view.setPointerCapture(e.pointerId)}catch{}

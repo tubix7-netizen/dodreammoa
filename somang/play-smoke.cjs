@@ -192,14 +192,27 @@ tower(third=0){
 tower1(){parts.tower(1)},
 tower2(){parts.tower(2)},
 fair(){
-  // 시끌벅적 장날: a quick hand pleases every guest, idle hands nobody.
-  const run=(l,think,skill=[0,0,0,0])=>{const m=Fair.model(l,P.dice(l*61+17),skill,{});let t=0,wait=0,hold=null;while(!m.done&&t<220){
-    if(m.offer){assert(m.offer.length>0);m.choose(0)}m.step(1/60);t+=1/60;m.events.length=0;assert(Number.isSafeInteger(m.coins)&&m.coins>=0);if(think>9)continue;
-    if(hold!=null){if(!m.pour)hold=null;else if(m.pour.fill>=.98){m.hold(hold,false);hold=null;wait=think}continue}
-    if((wait-=1/60)<=0){const a=m.advice();if(a){if(m.key==='juice'&&a[0]==='a'){hold=+a[1];m.hold(hold,true)}else m.tap(a);wait=think}}}return m};
-  const met=new Set();let slow=0;
-  each(l=>{const m=run(l,.35);assert(m.done?.won,'fair '+l);assert(m.coins>0);bits(plain(m.marks()));for(const id of m.met)met.add(id);if(l%4===1){assert(!run(l,99).done?.won,'nobody is served by waiting');slow+=!!run(l,.7).done?.won}});
-  assert(slow>=8,'a calm hand manages most days: '+slow);assert(P.BOOK.fair.filter(id=>!met.has(id)).length<=3,'stickers left: '+P.BOOK.fair.filter(id=>!met.has(id)));
+  // 우당탕 주방: whoever follows the slips feeds every guest in all fifty kitchens, tall and wide; idle hands feed nobody.
+  const met=new Set(),all=[0,0,0];let slow=0;
+  each(l=>{for(const flat of[false,true]){
+    const mk=(o={})=>Fair.model(l,P.dice(l*61+17),[0,0,0,0],{},false,{flat,...o}),q=mk(),R=q.room;
+    // Every spot that matters can be walked up to, and every dish can be made here.
+    const has=t=>R.st.some(s=>s.t===t&&q.route(s.x,s.y));for(const t of['h','d','s','x','b'])assert(has(t),'kitchen '+l+' '+t);for(const s of R.st)if(!['c','w','h'].includes(s.t))assert(q.route(s.x,s.y),'out of reach '+l+' '+s.t+(s.of||''));
+    for(const d of q.plan.menu)for(const p of Fair.DISH[d])for(const r of Fair.FROM[p]?Fair.FROM[p][1]:[p]){assert(R.st.some(s=>s.t==='i'&&s.of===(Fair.RAW[r]||r)),'food for '+d+' in '+l);if(Fair.FROM[p])assert(has(Fair.FROM[p][0]),'fire for '+d+' in '+l)}
+    const m=Fair.pilot(mk(),.4);assert(m.done?.won,'kitchen '+l+(flat?' wide':'')+' '+m.served);assert(Number.isSafeInteger(m.coins)&&m.coins>0);bits(plain(m.marks()));for(const id of m.met)met.add(id);
+    if(!flat){let best=[0,0,0];for(const s of[17,5,99,41,7,63]){const n=Fair.pilot(Fair.model(l,P.dice(l*61+s),[1,1,0,1],{},false,{flat}),.12);n.marks().forEach((v,i)=>best[i]|=v)}best.forEach((v,i)=>all[i]+=v);
+      const z=mk();for(let i=0;i<9000&&!z.done;i++){if(z.offer)z.choose(0);z.step(1/30,null)}assert(z.done&&!z.done.won&&z.served===0,'nobody is fed by waiting '+l);slow+=!!Fair.pilot(mk(),1.6).done?.won}
+  }});
+  console.log('  kitchen tasks done',all.join(' '),'slow hands',slow);assert(all.every(n=>n>=44),'all three tasks can be done: '+all);
+  const left=P.BOOK.fair.filter(id=>!met.has(id));assert(left.length<=1,'stickers left: '+left);
+  // One press after another, by hand: fetch, chop, plate, serve.
+  const m=Fair.model(1,P.dice(78),[0,0,0,0],{},false,{}),S=m.room.st,at=t=>S.find(s=>s.t===t),press=(s,go=true)=>{assert(m.send(s.i,go));for(let i=0,q=0;i<600&&q<9;i++){q=m.way||m.busy>=0?0:q+1;m.step(1/60,null)}};
+  for(let i=0;i<60;i++)m.step(1/60,null);assert(m.seats[0]);const box=S.find(s=>s.of==='lettuce'),b=at('b');press(box);assert.equal(m.held.id,'lettuce');press(b);assert.equal(b.item.id,'lettuce1');assert(!m.held);
+  press(at('d'));assert.equal(m.held.id,'plate');press(b);assert.deepEqual(plain(m.held.on),['lettuce1']);const c=at('h');press(c);assert.equal(m.served,1);assert(!m.held);
+  // The stick runs, worktops stop it, and nobody ends up inside one.
+  const w=Fair.model(24,P.dice(5),[0,0,0,0],{},false,{}),rnd=P.dice(9);let sx=0,sy=0;for(let i=0;i<4000;i++){if(i%25===0){const a=rnd()*6.283;sx=Math.cos(a);sy=Math.sin(a)}w.step(1/60,{x:sx,y:sy});if(rnd()<.05)w.act(w.target);assert(w.room.floor(Math.round(w.x),Math.round(w.y)),'inside a worktop');w.offer=null;if(w.done)break}
+  // Food left on the fire burns; standing there puts it out.
+  const f=Fair.model(9,P.dice(3),[0,0,0,0],{},false,{}),pan=f.room.st.find(s=>s.t==='pan');pan.in=['meat1'];for(let i=0;i<60*30&&!pan.fire;i++)f.step(1/60,null);assert(pan.fire>0&&f.burnt===1);f.send(pan.i,false);for(let i=0;i<60*8;i++)f.step(1/60,null);assert(pan.fire===0&&pan.soot,'the fire is out');
 },
 hymn(){
   // 둥둥 찬송 북: 35 discs in five flavours, each with notes made out of its own melody.
