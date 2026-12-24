@@ -7,6 +7,9 @@
  const $=id=>document.getElementById(id);
  const N=7,COLORS=6,MOVES=20,BLESS=2,FLYERS=12;
  // effects.js palette rows for wood, stone, wheat, fruit, water, flower.
+ // The lit pieces are ready before the first match.
+ if(globalThis.Image)for(const k of ['plank','stone','p9','apple','tile3','flower'])(new Image).src='art/lit-'+k+'.webp';
+ if(globalThis.Image)for(const k of ['gold','ice','rainbow','bolt'])(new Image).src='art/stream-'+k+'.webp';
  const PAL=[5,6,1,0,3,7],INK=['#d9731f','#6f8fb0','#e0a100','#f0394f','#1f9fe8','#f0529f'];
  const POWER={butterfly:'소망나비!',prism:'별 프리즘!',row:'줄무늬 조각!',col:'줄무늬 조각!',bomb:'폭죽 조각!',rainbow:'무지개 조각!'};
  const PRAISE=['','','','좋아요!','멋져요!','대단해요!','굉장해요!','넘치는 복!'];
@@ -1105,12 +1108,22 @@
      const id=R[t.c].id,n=id===opts.site.res?2:1;
      gains[id]=(gains[id]||0)+n;moveTotal+=n;
      const cell={i,x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[t.c]};
-     const goes=at.get(i);if(goes)cell.wait=goes.t;
+     const goes=at.get(i),way=joining.has(i)?ItemShow.join(i,joining.get(i)):goes?ItemShow.leave(i,goes):ItemShow.POP;
+     if(goes)cell.wait=goes.t;
+     cell.lag=way.lag;cell.push=way.push;
+     if(way.pull)cell.pull=way.pull.map(v=>v*s);
+     if(way.to!=null)cell.joins=[(way.to%N-i%N)*s,(Math.floor(way.to/N)-Math.floor(i/N))*s];
      cells.push(cell);
      const g=groups.get(t.c)||{cells:[],n:0};g.cells.push(cell);g.n+=n;groups.set(t.c,g);
      const el=$('w'+t.id);
      if(!el)continue;
-     const way=joining.has(i)?ItemShow.join(i,joining.get(i)):goes?ItemShow.leave(i,goes):{ms:150,frames:[{transform:'scale(1)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'scale(0)',opacity:0}]};
+     if(!calm.matches&&!t.box){
+       // The same piece, lit from inside, fades in over it.
+       const lit=document.createElement('i');lit.className='lit';lit.style.backgroundImage='url(art/'+R[t.c].gem.replace('gem-','lit-')+'.webp)';
+       el.firstChild.append(lit);
+       const on=Math.max(0,way.t-60);
+       anim(lit,[{opacity:0,offset:0},{opacity:0,offset:on/way.ms},{opacity:1,offset:Math.min(.98,(way.t+50)/way.ms)},{opacity:1,offset:1}],way.ms,'linear');
+     }
      anim(el.firstChild,way.frames,way.ms,'linear')?.finished?.then(()=>{el.style.visibility='hidden'},()=>{});
    }
    combo++;best=Math.max(best,combo);
@@ -1119,7 +1132,7 @@
      if(!calm.matches&&!from.length)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,2),finale:true});
    }
    opts.sound(power?'power':'pop',Math.min(9,combo));
-   if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo,rect,quiet:from.length>0,reduced:false})}catch{}
+   if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo,rect,quiet:from.length>0,shows:ItemShow.shows(step,from,at,i=>({x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[step.before[i].c]??1})),reduced:false})}catch{}
    // The largest groups say how much they brought.
    [...groups].sort((a,b)=>b[1].n-a[1].n).slice(0,2).forEach(([c,g])=>{
      const x=g.cells.reduce((a,p)=>a+p.x,0)/g.cells.length,y=g.cells.reduce((a,p)=>a+p.y,0)/g.cells.length;

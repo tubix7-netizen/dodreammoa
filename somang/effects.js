@@ -342,14 +342,124 @@
       .then(bitmap=>{ sprites=bitmap; atlas.width=atlas.height=1; })
       .catch(()=>{}); // Canvas is already usable while decoding or as fallback.
   }
+
+  // ---- Light. Each material bursts in its own way: juice, water, petals,
+  // grain, chips or crystal, thrown out of a flash with soft shafts, a
+  // rainbow-edged halo and twinkles that hang in the air for a moment.
+  const M=128,GLOW=0,FAN=1,HALO=2,FLARE=3,BOKEH=4,BIT=5,BIT2=6;
+  const WOOD=0,STONE=1,WHEAT=2,FRUIT=3,WATER=4,BLOSSOM=5;
+  const matter={5:WOOD,6:STONE,1:WHEAT,0:FRUIT,3:WATER,7:BLOSSOM};
+  const hues=[['#ff9d42','#ffe3ad','#b9551d'],['#8fb0ff','#f1f5ff','#6478d8'],['#ffc42b','#fff4b8','#df8900'],
+    ['#ff4f6d','#ffc9cf','#c4163b'],['#38c2ff','#d6f7ff','#1476dd'],['#ff7ac0','#ffe3f2','#d63a90']];
+  let lux=document.createElement('canvas');
+  lux.width=8*M;lux.height=6*M;
+  (()=>{
+    const l=lux.getContext('2d');if(!l)return;
+    const poly=(pts,fill)=>{l.beginPath();for(let i=0;i<pts.length;i+=2)l.lineTo(pts[i],pts[i+1]);l.closePath();l.fillStyle=fill;l.fill()};
+    const at=(col,row)=>l.setTransform(1,0,0,1,(col+.5)*M,(row+.5)*M);
+    const radial=(r,stops)=>{const q=l.createRadialGradient(0,0,0,0,0,r);for(const [p,c] of stops)q.addColorStop(p,c);l.fillStyle=q;l.beginPath();l.arc(0,0,r,0,TAU);l.fill()};
+    const curve=(pts,fill)=>{l.beginPath();l.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=6)l.bezierCurveTo(...pts.slice(i,i+6));l.closePath();l.fillStyle=fill;l.fill()};
+    hues.forEach(([main,pale,deep],row)=>{
+      at(BOKEH,row);
+      radial(56,[[0,main+'2e'],[.78,main+'50'],[.9,pale+'c0'],[1,pale+'00']]);
+    });
+    const shiny=(col,row,draw)=>{at(col,row);l.lineJoin='round';draw(...hues[row])};
+    const dot=(x,y,w,h,ink,turn=0)=>{l.beginPath();l.ellipse(x,y,w,h,turn,0,TAU);l.fillStyle=ink;l.fill()};
+    const fade=(a,b,c)=>{const q=l.createLinearGradient(-20,-40,20,40);q.addColorStop(0,a);q.addColorStop(.5,b);q.addColorStop(1,c);return q};
+    const leaf=()=>{curve([-46,8,-22,-34,24,-34,46,-10,26,28,-16,34,-46,8],fade('#d8ff9a','#7ddc4e','#37a23a'));poly([-40,8,30,-10,-36,12],'#f3ffd0')};
+    const drop=(a,b,c)=>{curve([46,0,14,-6,2,-30,-20,-28,-52,-24,-52,24,-20,28,2,30,14,6,46,0],fade(a,b,c));dot(-22,-11,10,6,'#ffffffe8',-.5)};
+    shiny(BIT,WOOD,(m,p,d)=>{poly([-44,-12,34,-24,46,-4,38,16,-36,22],fade(p,m,d));poly([-38,-7,32,-18,36,-12,-37,1],'#fff3d3')});
+    shiny(BIT2,WOOD,leaf);
+    shiny(BIT,STONE,(m,p,d)=>{poly([0,-50,24,-12,14,40,-12,46,-26,-6],fade('#ffffff',m,d));poly([0,-50,-26,-6,-6,2],'#ffffff');poly([0,-50,24,-12,-6,2],p);poly([-6,2,24,-12,14,40],'#c3b5ff')});
+    shiny(BIT2,STONE,()=>{poly([0,-46,28,0,0,46,-28,0],fade('#ffffff','#bfe4ff','#a99bff'));poly([0,-46,0,46,-28,0],'#ffffffb0')});
+    shiny(BIT,WHEAT,(m,p,d)=>{curve([-48,0,-20,-32,22,-28,48,0,22,28,-20,32,-48,0],fade(p,m,d));poly([-36,-1,34,-3,34,1,-36,3],'#fffbe0')});
+    const star=(a,b,c)=>{const pts=[];for(let i=0;i<10;i++){const v=i*TAU/10-TAU/4,q=i%2?22:46;pts.push(Math.cos(v)*q,Math.sin(v)*q)}l.lineWidth=9;l.strokeStyle='#fffbe2';l.beginPath();for(let i=0;i<20;i+=2)l.lineTo(pts[i],pts[i+1]);l.closePath();l.stroke();poly(pts,fade(a,b,c))};
+    shiny(BIT2,WHEAT,()=>star('#fff6b5','#ffcf33','#ff9d1c'));
+    shiny(BIT,FRUIT,(m,p,d)=>drop(p,m,d));
+    shiny(BIT2,FRUIT,leaf);
+    shiny(BIT,WATER,(m,p,d)=>drop(p,m,d));
+    shiny(BIT2,WATER,(m,p)=>{radial(44,[[0,p+'30'],[.7,m+'55'],[.88,'#ffffffe0'],[1,m+'00']]);dot(-14,-16,10,6,'#ffffff',-.7)});
+    shiny(BIT,BLOSSOM,(m,p,d)=>{curve([-46,0,-14,-42,34,-36,44,-6,34,2,40,8,42,12,22,36,-20,30,-46,0],fade(p,m,d));poly([-40,0,16,-10,20,-4,-36,4],'#fff4fa')});
+    shiny(BIT2,BLOSSOM,()=>star('#fffbd0','#ffe066','#ffb03a'));
+    // The radiance itself is a picture of smooth falloffs, computed beforehand.
+    const flat=()=>{if(window.createImageBitmap)window.createImageBitmap(lux).then(b=>{lux=b}).catch(()=>{})};
+    if(window.Image){const pic=new Image;pic.onload=()=>{l.setTransform(1,0,0,1,0,0);l.drawImage(pic,0,0);flat()};pic.onerror=flat;pic.src='art/light.webp'}else flat();
+  })();
+  const glows=Array.from({length:250},()=>({end:0}));
+  let nextGlow=0;
+  function shed(kind,row,t,life,x,y,size,dx=0,dy=0,fall=0,rot=0,spin=0,alpha=1){
+    const p=glows[nextGlow];nextGlow=(nextGlow+1)%glows.length;
+    p.kind=kind;p.row=row;p.start=t;p.life=life;p.end=t+life;p.x=x;p.y=y;p.size=size;
+    p.dx=dx;p.dy=dy;p.fall=fall;p.rot=rot;p.spin=spin;p.alpha=alpha;
+  }
+  function luxStamp(kind,row,x,y,d,angle,alpha){
+    if(alpha<.012||d<1)return;
+    const u=Math.cos(angle)*ratio,v=Math.sin(angle)*ratio;
+    g.setTransform(u,v,-v,u,x*ratio,y*ratio);g.globalAlpha=Math.min(1,alpha);
+    g.drawImage(lux,kind*M+1,row*M+1,M-2,M-2,-d/2,-d/2,d,d);
+  }
+  // Light adds up, the bits lie over it, and the twinkles come last.
+  function shine(now){
+    let live=false;
+    for(let pass=0;pass<3;pass++){
+      g.globalCompositeOperation=pass===1?'source-over':'lighter';
+      for(const p of glows){
+        if(p.end<=now)continue;live=true;
+        const layer=p.kind===FLARE?2:p.kind>=BIT?1:0;
+        if(layer!==pass||now<p.start)continue;
+        const t=(now-p.start)/p.life,left=1-t,out=1-left**3,s=p.size;
+        const x=p.x+p.dx*out,y=p.y+p.dy*out+p.fall*t*t,r=p.rot+p.spin*t;
+        if(p.kind===GLOW)luxStamp(GLOW,p.row,x,y,s*(.55+.45*out),0,p.alpha*left**1.4);
+        else if(p.kind===FAN)luxStamp(FAN,p.row,x,y,s*(.3+.7*out),r,p.alpha*left**1.1);
+        else if(p.kind===HALO)luxStamp(HALO,p.row,x,y,s*(.18+.82*out),r,p.alpha*left**1.3);
+        else if(p.kind===BOKEH)luxStamp(BOKEH,p.row,x,y,s*(.6+.4*out),0,p.alpha*Math.sin(Math.PI*t));
+        else if(p.kind===FLARE)luxStamp(FLARE,p.row,x,y,s*Math.sin(Math.PI*Math.min(1,t*1.15+.12)),r,p.alpha*Math.min(1,left*3));
+        else luxStamp(p.kind,p.row,x,y,s*(1-.45*t*t),r,p.alpha*Math.min(1,left*2.8));
+      }
+    }
+    g.globalCompositeOperation='source-over';
+    return live;
+  }
+  // How the bits of a material travel: reach, lift, fall, life, spin, size.
+  const travel=[[1.05,.35,1.5,430,7,.3],[1.25,.1,.45,360,3,.31],[1.2,.2,.7,430,4,.24],[1.1,.3,1.25,410,0,.25],[.9,.75,1.9,450,0,.26],[1.15,.25,.35,620,4,.33]];
+  // One piece goes. `push` leans the bits the way the item is moving.
+  function shatter(x,y,row,s,t,{bits=6,tw=2,rich=true,push,power=1}={}){
+    const [reach,lift,fall,life,spin,size]=travel[row],turn=random()*TAU;
+    shed(GLOW,row,t,rich?230:190,x,y,s*(rich?2.5:1.9)*power,0,0,0,0,0,rich?1:.75);
+    if(rich){
+      shed(FAN,row,t,340,x,y,s*3*power,0,0,0,turn,.35,.85);
+    }
+    for(let k=0;k<bits;k++){
+      const dir=turn+(k+random()*.6)*TAU/bits,far=s*reach*power*(.65+random()*.6);
+      let dx=Math.cos(dir)*far,dy=Math.sin(dir)*far-s*lift;
+      if(push){dx=dx*.6+push[0]*s*.9;dy=dy*.6+push[1]*s*.9}
+      // Drops point the way they fly; the rest tumble.
+      shed(k%3===2?BIT2:BIT,row,t+random()*22,life*(.85+random()*.35),x,y,s*size*(1+random()*.7),dx,dy,s*fall,spin?random()*TAU:Math.atan2(dy,dx),(random()-.5)*2*spin);
+    }
+    for(let k=0;k<tw;k++){
+      const dir=random()*TAU,far=s*(.35+random()*.85)*power;
+      shed(FLARE,row,t+60+random()*170,240+random()*170,x+Math.cos(dir)*far,y+Math.sin(dir)*far,s*(.4+random()*.4),0,-s*.12,0,0,.25);
+    }
+  }
+  // The big one: bomb, duet, the magnet's catch or the heart of a chain.
+  function flourish(x,y,rows,s,t,size,{sparks=12,soft=1}={}){
+    const row=rows[0],turn=random()*TAU;
+    shed(GLOW,row,t,360,x,y,s*size*1.2,0,0,0,0,0,.9*soft);
+    shed(FAN,row,t,460,x,y,s*size*1.45,0,0,0,turn,.4,.9*soft);
+    shed(FAN,rows[1%rows.length],t+35,400,x,y,s*size*1.1,0,0,0,turn+.22,-.4,.7*soft);
+    shed(HALO,row,t+15,400,x,y,s*size,0,0,0,turn,.8,.95*soft);
+    shed(HALO,rows[1%rows.length],t+90,380,x,y,s*size*.72,0,0,0,-turn,-.8,.7*soft);
+    shed(FLARE,row,t,300,x,y,s*Math.min(2.4,size*.6),0,0,0,0,.2);
+    for(let k=0;k<sparks;k++){
+      const dir=turn+(k+random()*.4)*TAU/sparks,far=s*size*(k%2?.36:.5)*(.85+random()*.3),r=rows[k%rows.length],[,,fall,life,spin,z]=travel[r];
+      shed(k%2?BIT:FLARE,r,t+(k%2?0:30),k%2?life*1.15:430,x,y,s*(k%2?z*1.15:.55),Math.cos(dir)*far,Math.sin(dir)*far,s*(k%2?fall*.6:.35),spin?random()*TAU:dir,k%2?spin*.6:.4);
+    }
+    for(let k=0;k<3;k++){const dir=random()*TAU,far=s*size*.33;shed(BOKEH,rows[k%rows.length],t+70+k*45,560,x+Math.cos(dir)*far,y+Math.sin(dir)*far,s*(.35+random()*.4),0,-s*.45,0,0,0,.5)}
+  }
   const pool=Array.from({length:280},()=>({end:0}));
-  // Keep a few guaranteed slots for the main explosions. A 49-cell hit can
-  // otherwise recycle the last of the three launches before it even lands.
-  const blooms=Array.from({length:10},()=>({end:0}));
   // A delivery has to reach its destination even during a 49-tile cascade.
   const couriers=Array.from({length:3},()=>({end:0,type:COURIER,alpha:1}));
   let nextCourier=0;
-  let nextBloom=0;
   let cursor=0, frame=0, ratio=1, edge=null, nova=null, score=null, camera=null, recoil=null;
   function stop() {
     if(frame) cancelAnimationFrame(frame);
@@ -359,7 +469,7 @@
     recoil?.cancel(); recoil=null;
     edge=nova=score=null;
     for(const p of pool) p.end=0;
-    for(const b of blooms) b.end=0;
+    for(const p of glows) p.end=0;
     for(const p of couriers) p.end=0;
     if(g){ g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,canvas.width,canvas.height); }
   }
@@ -391,64 +501,10 @@
     const tile=tiles[type][color];
     g.drawImage(sprites,tile.x+1,tile.y+1,tile.d-2,tile.d-2,-w*.5,-h*.5,w,h);
   }
-  function bloom(x,y,color,size,start,angle=0){
-    const b=blooms[nextBloom];
-    nextBloom=(nextBloom+1)%blooms.length;
-    b.x=x;b.y=y;b.color=color;b.size=size;b.start=start;b.end=start+485;b.angle=angle;
-  }
-  function firework(b,t){
-    const {x,y,color:c,size:s}=b;
-    const u=1-(1-t)**3, r=b.angle+.14*u, d=s*(.1+.9*u);
-    const alpha=Math.min(1,(1-t)*2.2), fall=s*t*t*.145;
-    const accent=c===GOLD?0:GOLD;
-    // A fast circular wave overtakes the sparks. The long and short tips
-    // separate under gravity while the centre clears for falling pieces.
-    if(t<.56){
-      const q=1-t/.56, wave=s*(1.17-q*q);
-      stamp(RING,c,x,y,wave,wave,0,.85*q);
-      stamp(LIGHT,accent,x,y,d*.8,d*.8,0,.45*q);
-      stamp(GLINT,WHITE,x,y,d*.64,d*.64,-r,.9*q);
-    }
-    stamp(CROWN,c,x,y+fall,d,d,r,alpha*(1-t*t));
-    stamp(CROWN,accent,x,y+fall*.65,d*.78,d*.78,Math.PI/12+r,.92*alpha*(1-t));
-    stamp(EMBERS,c,x,y+fall,d,d,r,alpha);
-    if(t>.21){
-      const second=s*(.44+.52*u);
-      stamp(EMBERS,accent,x,y+fall*1.36,second,second,Math.PI/12+r,alpha*Math.min(1,(t-.21)*5));
-    }
+  function bloom(x,y,color,size,start){
+    flourish(x,y,[matter[color]??BLOSSOM,WHEAT],size/3,start,2.3,{sparks:8,soft:.85});
   }
 
-  // The matched group punches out a single bright, scalloped core, then
-  // separates into three rings. The centre opens before the next drop.
-  function impact(b,t){
-    const {x,y,c,accent,size:s,tier,spin}=b;
-    const u=1-(1-t)**4, d=s*(.25+.75*u), r=spin*(.2+.33*u);
-    const fade=Math.min(1,2.1*(1-t));
-    if(t<.66){
-      const wave=t/.66, strength=1-wave*wave;
-      const rim=s*(.18+.9*(1-(1-wave)**2));
-      stamp(SPOKES,c,x,y,d,d,r,strength);
-      stamp(SPOKES,accent,x,y,d*.83,d*.83,r+TAU/32,.92*strength);
-      stamp(RING,c,x,y,rim*.8,rim*.8,0,.83*(1-wave));
-      if(tier>=2)stamp(SWIRL,accent,x,y,rim,rim,spin*wave*1.8,.8*strength);
-      if(tier>=4)stamp(SWIRL,3,x,y,rim*.9,rim*.9,-spin*wave*1.45,.69*strength);
-      if(tier>=6)stamp(SPOKES,7,x,y,rim*1.11,rim*1.11,-r,.87*strength);
-    }
-    if(t<.46){
-      const p=t/.46, w=s*(.23+.36*Math.sin(p*Math.PI*.93));
-      const opacity=Math.min(1,(1-p)*2.7);
-      stamp(LIGHT,accent,x,y,w*1.55,w*1.55,0,.8*opacity);
-      stamp(POP,c,x,y,w,w,r,opacity);
-      stamp(GLINT,WHITE,x,y,w*.95,w*.95,-r,opacity);
-    }
-    const fall=s*t*t*.14;
-    stamp(CONSTELLATION,c,x,y+fall,d,d,r,fade);
-    if(t>.13){
-      const spread=Math.min(s*(.24+.77*u),b.cell*(4.9+tier*.21));
-      stamp(GARLAND,b.garland,x,y+fall*.55,spread,spread,r+TAU/24,
-        Math.min(1,(t-.13)*5)*fade);
-    }
-  }
   // The swap launches one charm regardless of how many cells clear. It
   // follows the centre of a real match and springs inward at the board rim.
   // No extra timers or free-floating particles survive the next impact.
@@ -460,10 +516,6 @@
     const s=b.cell*(.6+Math.min(7,b.tier)*.05)*scale;
     const turn=b.spin*(.27*Math.sin(u*5.9)-.15);
     const x=b.x+up*b.dx,y=b.y+up*b.dy+s*.31*u*u;
-    if(b.tier>=2){
-      const ring=s*(1.04+.85*up),angle=.87*u*b.spin;
-      stamp(GARLAND,b.tier>3?3:0,x,y,ring,ring,angle,.89*alpha);
-    }
     stamp(LIGHT,b.accent,x,y,s*1.66,s*1.66,0,.64*alpha);
     if(hero){
       const flap=.81+.27*Math.sin(u*14);
@@ -494,7 +546,7 @@
       if(!v) break;
     }
     stamp(LIGHT,c,headX,headY,s*2,s*2,0,.65*alpha);
-    stamp(STAR,c,headX,headY,s,s,p.rot+t*p.spin,alpha);
+    luxStamp(FLARE,matter[c]??WHEAT,headX,headY,s*2.6,p.rot+t*p.spin,alpha);
   }
   // Two notes circle the swap axis, then split as the star opens.
   function chord(p,t) {
@@ -565,20 +617,18 @@
         size:s*(bonus?1.01:.84),fall:side*s*Math.min(1.44,.46+.17*dist/s),bonus});
     }
     const arrival=t+life,c=bonus?GOLD:ink;
-    add(RING,c,arrival,146,x,y,s*(bonus?2.42:1.7));
-    add(GLINT,WHITE,arrival,137,x,y,s*1.47,0,0,0,.15,.52);
-    add(bonus?HEART:STAR,bonus?7:c,arrival,146,x,y,s*(bonus ? .99 : .61),0,-s*.42,0,-.23,.35);
-    if(bonus)add(CONSTELLATION,GOLD,arrival,146,x,y,s*2.1,0,0,0,.12,.3);
+    flourish(x,y,[matter[c]??WHEAT,BLOSSOM],s,arrival-20,bonus?2.6:1.9,{sparks:bonus?10:6});
+    if(bonus)add(HEART,7,arrival,300,x,y,s*.8,0,-s*.42,0,-.23,.35);
   }
   function paint(now) {
     frame=0;
     if (document.hidden || motion.matches) { stop(); return; }
     g.setTransform(1,0,0,1,0,0);
     g.clearRect(0,0,canvas.width,canvas.height);
-    let active=false;
+    let active=shine(now);
     if(edge && now<edge.end) {
       const {x,y,w,h,d,start,end,color}=edge;
-      const t=Math.max(0,(now-start)/(end-start)), strength=(1-t)*(1-t)*.88;
+      const t=Math.max(0,(now-start)/(end-start)), strength=(1-t)*(1-t)*.5;
       stamp(EDGE,color,x+w/2,y,w*.9,d,0,strength);
       stamp(EDGE,color,x+w/2,y+h,w*.9,d,0,strength);
       stamp(EDGE,color,x,y+h/2,h*.9,d,Math.PI/2,strength);
@@ -592,7 +642,6 @@
     }
     if(nova && now<nova.end){
       active=true;
-      if(now>=nova.start)impact(nova,(now-nova.start)/(nova.end-nova.start));
     }
     for (let k=0;k<pool.length;k++) {
       const p=pool[k];
@@ -658,11 +707,6 @@
         } else if(p.type===RIBBON || p.type===PETAL) h*=.2+.8*Math.abs(Math.cos(t*9+p.rot));
         stamp(p.type,c,x,y,d,h,r,alpha);
       }
-    }
-    for(const b of blooms){
-      if(b.end<=now)continue;
-      active=true;
-      if(now>=b.start)firework(b,(now-b.start)/(b.end-b.start));
     }
     if(nova&&now>=nova.start&&now<nova.end)cheer(nova,(now-nova.start)/(nova.end-nova.start));
     if(score&&now>=score.end)score=null;
@@ -734,6 +778,7 @@
     // A newly formed power gathers light inward. Firing releases it outward.
     for(const i of made.slice(0,4)) {
       const x=cx(i),y=cy(i);
+      flourish(x,y,[WHEAT,BLOSSOM,WATER],s,t+130,2.5,{sparks:8});
       for(let j=0;j<4;j++) {
         const angle=j*TAU/4+.46,dx=Math.cos(angle)*s,dy=Math.sin(angle)*s;
         add(DART,GOLD,t+16,150,x+dx,y+dy,s*.74,-dx,-dy,0,angle+Math.PI);
@@ -993,7 +1038,7 @@
     }
     return {groups,links,delays};
   }
-  function hit({cells,size:s,power=false,combo=1,rect,reduced=false,fired=[],made=[],rockets=[],origin=-1,quiet=false}) {
+  function hit({cells,size:s,power=false,combo=1,rect,reduced=false,fired=[],made=[],rockets=[],origin=-1,quiet=false,shows=[]}) {
     if(!cells?.length || !(s>0)) return;
     const box=prepare(reduced);
     if(!box) return;
@@ -1014,10 +1059,13 @@
       const cell=cells[i],cx=cell.x-box.left,cy=cell.y-box.top;
       x+=cx; y+=cy;
       const delay=cell.wait??path?.delays.get(cell.i)??Math.min(i*16,68);
-      // With an item at work, only a soft puff where each piece was.
-      if(quiet)add(LIGHT,cell.c,t+delay+40,190,cx,cy,s*1.25,0,0,0,0,0,.34);
-      else blossom(cx,cy,cell.c,s,t+delay,level,count,n>9);
+      // Each piece has just filled with light; now it bursts.
+      const row=matter[cell.c]??WHEAT;
+      if(cell.joins)shed(GLOW,row,t+30,170,cx,cy,s*1.3,cell.joins[0],cell.joins[1],0,0,0,.8);
+      else if(cell.pull)shed(FLARE,row,t+delay+20,230,cx,cy,s*.8,cell.pull[0],cell.pull[1],0,0,1);
+      else shatter(cx,cy,row,s,t+delay+(cell.lag??75),n>24?{bits:3,tw:1,rich:false,push:cell.push}:n>10?{bits:4,tw:1,rich:i%2===0,push:cell.push}:{bits:n>6?5:7,tw:n>6?2:3,push:cell.push,power:1+Math.min(6,tier-1)*.05});
     }
+    for(const o of shows)flourish(o.x-box.left,o.y-box.top,(o.colors||[1]).map(c=>matter[c]??WHEAT),s,t+o.at,o.size,{sparks:o.sparks,soft:o.soft});
     if(quiet){
       const wings=fired.filter(f=>f.p==='butterfly');
       if(rect&&(wings.length||made.length))specials(wings,made,cells,rect.left-box.left,rect.top-box.top,s,t,box);
@@ -1050,6 +1098,7 @@
       const col=(x-(rect?rect.left-box.left:0))/s,row=(y-(rect?rect.top-box.top:0))/s;
       const dx=s*(col<1.5?.89:col>5.5?-.89:.27*spin);
       const dy=s*(row<1.8?1:-1)*(.94+Math.min(7,tier)*.095);
+      flourish(x,y,[matter[ink]??WHEAT,matter[tier>1?color:ink]??BLOSSOM,WHEAT],s,start+60,2.5+Math.min(6,tier)*.3,{sparks:Math.min(16,6+tier*2),soft:.8});
       nova={x,y,c:color,accent,size,tier,spin,start,end:start+445+12*tier,
         face,garland,cell:s,dx,dy};
       if(path){
@@ -1090,7 +1139,7 @@
         const color=source?({row:5,col:3,rainbow:4,bomb:0,butterfly:7,prism:3}[source.p]??7):cell.c;
         bloom(px,py,color,s*(1.9+.08*level),t+18+j*78,.34*combo+j*.22);
       }
-      if(n>=3||power){
+      if(tier>=3){
         edge={x:l,y:top,w,h,d:s*(.39+.065*tier),color,start:t,end:t+297+tier*21};
         for(let i=0;i<4;i++){
           const f=(i+random())/4;

@@ -44,23 +44,39 @@ globalThis.ItemShow=(()=>{
    }
    return at
  }
- // How one piece leaves, after `d` milliseconds of being about to.
+ // How one piece leaves: it fills with light when the item reaches it, leans
+ // the way it is struck and bursts (`lag` later). `push` is that way.
  function leave(j,{f,p,t}){
    const i=f.i,dx=X(j)-X(i),dy=Y(j)-Y(i),len=Math.hypot(dx,dy)||1;
-   const tail=p==='magnet'?210:p==='hammer'||p==='bolt'?200:180,ms=t+tail,o=v=>(t+v)/ms;
-   const start=t>30?[{transform:'none',offset:0},{transform:'scale(1.07)',offset:o(0)}]:[{transform:'none',offset:0}];
-   const go=(x,y,s,turn,mid=.35)=>[{transform:'translate('+x*mid+'%,'+y*mid+'%) scale(1.08) rotate('+turn*mid+'deg)',opacity:1,offset:o(tail*.4)},{transform:'translate('+x+'%,'+y+'%) scale('+s+') rotate('+turn+'deg)',opacity:0,offset:1}];
-   let end;
-   if(i===j&&p!=='hammer')end=[{transform:'scale(1.15)',offset:o(tail*.4)},{transform:'scale(0)',opacity:0,offset:1}];
-   else if(p==='row')end=go(sign(dx)*95,0,.45,sign(dx)*70);
-   else if(p==='col')end=go(0,sign(dy)*95,.45,sign(dy)*70);
-   else if(p==='prism')end=go(sign(dx)*75,sign(dy)*75,.45,sign(dx)*70);
-   else if(p==='bomb')end=go(dx/len*110,dy/len*110,.5,(dx||dy)*80);
-   else if(p==='magnet')end=[{transform:'translate('+-dx*22+'%,'+-dy*22+'%) scale(1)',offset:o(tail*.4)},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(.3)',opacity:1,offset:.98},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(0)',opacity:0,offset:1}];
-   else if(p==='hammer')end=[{transform:'translateY(32%) scale(1.35,.3)',opacity:1,offset:o(60)},{transform:'translateY(34%) scale(1.45,.18)',opacity:0,offset:1}];
-   else if(p==='bolt')end=[{transform:'translateX(-9%)',filter:'brightness(1.5)',offset:o(35)},{transform:'translateX(9%)',filter:'brightness(1.5)',offset:o(75)},{transform:'translateX(-6%) scale(.95)',filter:'brightness(1.3)',opacity:1,offset:o(110)},{transform:'scale(.4)',filter:'none',opacity:0,offset:1}];
-   else end=[{transform:'scale(1.18)',offset:o(tail*.4)},{transform:'scale(0)',opacity:0,offset:1}];
-   return {frames:[...start,...end],ms}
+   const tail=p==='magnet'?150:p==='hammer'?120:115,ms=t+tail,o=v=>(t+v)/ms;
+   const start=t>30?[{transform:'none',offset:0},{transform:'none',offset:o(0)}]:[{transform:'none',offset:0}];
+   const gone=(x,y,s=1.32)=>[{transform:'translate('+x*.5+'%,'+y*.5+'%) scale(1.2)',opacity:1,offset:o(60)},{transform:'translate('+x+'%,'+y+'%) scale('+s+')',opacity:0,offset:1}];
+   let end,push=null,lag=70;
+   if(p==='magnet'&&i!==j)end=[{transform:'translate('+-dx*22+'%,'+-dy*22+'%) scale(1.1)',offset:o(tail*.4)},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(.35)',opacity:1,offset:.98},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(0)',opacity:0,offset:1}];
+   else if(p==='hammer'){lag=30;end=[{transform:'translateY(30%) scale(1.35,.32)',opacity:1,offset:o(45)},{transform:'translateY(34%) scale(1.6,.15)',opacity:0,offset:1}]}
+   else if(p==='bolt')end=[{transform:'translateX(-9%) scale(1.08)',offset:o(25)},{transform:'translateX(9%) scale(1.14)',offset:o(50)},{transform:'scale(1.22)',opacity:1,offset:o(75)},{transform:'scale(1.35)',opacity:0,offset:1}];
+   else{
+     push=i===j?null:p==='row'?[sign(dx),0]:p==='col'?[0,sign(dy)]:p==='prism'?[sign(dx)*.7,sign(dy)*.7]:p==='bomb'?[dx/len,dy/len]:null;
+     end=gone(push?push[0]*26:0,push?push[1]*26:0)
+   }
+   return {frames:[...start,...end],ms,t,push,lag,pull:p==='magnet'&&i!==j?[-dx,-dy]:null}
+ }
+ // The plain match: a breath of light, then the burst.
+ const POP={t:0,ms:130,lag:62,frames:[{transform:'scale(1)'},{transform:'scale(1.24)',opacity:1,offset:.5},{transform:'scale(1.36)',opacity:0}]};
+ // Where the item itself goes off, and how large.
+ function shows(step,from,at,cellOf){
+   const out=[],big=step.duet?1.5:0;
+   for(const f of from.slice(0,6)){
+     const mine=[...at.values()].filter(a=>a.f===f),last=Math.max(0,...mine.map(a=>a.t)),c=cellOf(f.i),all=[1,7,3,0,5];
+     const put=(size,time,colors,sparks)=>out.push({...c,size,at:time,colors,sparks});
+     if(f.p==='bomb')put(3.7+big,lead(f)+10,[5,1,0],16);
+     else if(f.p==='magnet')put(3.4,last+125,[c.c,1,7],16);
+     else if(f.p==='rainbow')put(3.2+big,Math.max(60,last*.4),all,14);
+     else if(f.p==='bolt')put(2.6,LEAD.bolt-10,[1,6],10);
+     else if(f.p==='prism')put(2.4+big,20,[6,3,7],8);
+     else if(f.p==='row'||f.p==='col')put(1.9+big,10,[1,5],6)
+   }
+   return out.slice(0,4)
  }
  function lane(id,over){
    let el=document.getElementById(id);
@@ -128,7 +144,7 @@ globalThis.ItemShow=(()=>{
  }
  function join(j,m){
    const x=(X(m)-X(j))*100,y=(Y(m)-Y(j))*100;
-   return {ms:150,frames:[{transform:'none',opacity:1},{transform:'translate('+x*-.06+'%,'+y*-.06+'%) scale(1.08)',offset:.25},{transform:'translate('+x+'%,'+y+'%) scale(.6)',opacity:1,offset:.95},{transform:'translate('+x+'%,'+y+'%) scale(0)',opacity:0}]}
+   return {ms:150,t:0,to:m,frames:[{transform:'none',opacity:1},{transform:'translate('+x*-.06+'%,'+y*-.06+'%) scale(1.08)',offset:.25},{transform:'translate('+x+'%,'+y+'%) scale(.6)',opacity:1,offset:.95},{transform:'translate('+x+'%,'+y+'%) scale(0)',opacity:0}]}
  }
  // Helpers that change the board rather than break it.
  function helper(kind,i,{once,cells=[]}){
@@ -152,5 +168,5 @@ globalThis.ItemShow=(()=>{
    const low=Y(i)<1;
    el.style.cssText='left:'+X(i)*U+'%;top:'+(Y(i)+(low?.75:-.85))*U+'%'
  }
- return {sources,plan,leave,play,joins,join,helper,aim}
+ return {sources,plan,leave,play,shows,POP,joins,join,helper,aim}
 })();

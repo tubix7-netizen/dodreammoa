@@ -1,15 +1,15 @@
 /* Items at work · soft, clear shapes; the look follows the pieces themselves. */
 .sweep{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 #sweepTop{z-index:5}
-.sweep>i{position:absolute;will-change:transform,opacity;--line:#ffb52e;--core:#fffbe6}
-.sweep>.ice{--line:#8fa8ff;--core:#f4f6ff}
-.sweep>.ray{height:4.4%;margin-top:-2.2%;transform-origin:0 50%;border-radius:9em;background:linear-gradient(var(--line),var(--core) 38% 62%,var(--line))}
+.sweep>i{position:absolute;will-change:transform,opacity}
+.sweep>.ray{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-gold.webp) 0/100% 100%}
+.sweep>.ray.ice{background-image:url(art/stream-ice.webp)}
 .sweep>.tip{width:14.2857%;height:14.2857%}
-.sweep>.tip:after{content:'';position:absolute;inset:16%;background:var(--line);clip-path:polygon(18% 0,100% 50%,18% 100%,38% 50%)}
-.sweep>.tip:before{content:'';position:absolute;z-index:1;inset:28% 27% 28% 31%;background:var(--core);clip-path:polygon(18% 0,100% 50%,18% 100%,38% 50%)}
-.sweep>.thread{height:1.7%;margin-top:-.85%;transform-origin:0 50%;border-radius:9em;background:linear-gradient(90deg,#ff7eb0,#ffc04d,#7fe0a0,#7cc6ff)}
-.sweep>.zig{height:9%;margin-top:-4.5%;transform-origin:0 50%;background:0 50%/auto 100% repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath d='M0 15L10 5L22 25L32 9L40 15' fill='none' stroke='%23ffb52e' stroke-width='9'/%3E%3Cpath d='M0 15L10 5L22 25L32 9L40 15' fill='none' stroke='%23fffbe6' stroke-width='4'/%3E%3C/svg%3E")}
-.sweep>.boom{border-radius:50%;background:radial-gradient(closest-side,#fffbe6 30%,#ffe08a 58%,#ffb35c 84%,#ffb35c00)}
+.sweep>.tip:after{content:'';position:absolute;inset:-55%;background:url(art/light.webp) 100% 40%/400% 600%}
+.sweep>.tip.ice:after{background-position-y:20%}
+.sweep>.thread{height:9%;margin-top:-4.5%;transform-origin:0 50%;background:url(art/stream-rainbow.webp) 0/100% 100%}
+.sweep>.zig{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-bolt.webp) 0/100% 100%}
+.sweep>.boom{background:url(art/light.webp) 0 40%/400% 600%}
 .sweep>.itemHero{width:14.2857%;height:14.2857%;font-size:1em}
 .itemHero>.gem,.itemHero>.gearIcon{position:absolute;inset:0;width:100%;height:100%;animation:none}
 .itemHero>.gearIcon{filter:drop-shadow(0 .15em .1em #10300f77)}
@@ -21,3 +21,4 @@
 @keyframes aimBob{to{transform:translateY(-9%) rotate(-7deg)}}
 #trailTools button[aria-pressed="true"] .gearIcon{animation:aimBob .5s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){#aimTool>.gearIcon,#trailTools button[aria-pressed="true"] .gearIcon{animation:none}}
+.gem>.lit{position:absolute;z-index:3;inset:-12%;background:center/contain no-repeat}
