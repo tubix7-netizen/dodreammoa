@@ -14,9 +14,9 @@ globalThis.ItemShow=(()=>{
  const far=(i,j)=>Math.max(Math.abs(X(i)-X(j)),Math.abs(Y(i)-Y(j)));
  const TOOLS={hammer:'hammer',cross:'bolt',magnet:'magnet',bomb:'bomb'};
  // A bomb piece swells inside its ring; everything it does starts as it bursts.
- const FUSE=230;
+ const FUSE=165;
  // Tools move before they strike; a swapped power has already moved.
- const LEAD={hammer:150,bolt:150,magnet:130,bomb:190},lead=f=>f.tool?LEAD[f.p]:f.p==='bomb'?FUSE:0;
+ const LEAD={hammer:135,bolt:130,magnet:110,bomb:160},lead=f=>f.tool?LEAD[f.p]:f.p==='bomb'?FUSE:0;
  function sources(step,tool){
    const own=tool&&TOOLS[tool.kind]?[{i:tool.i,p:TOOLS[tool.kind],tool:tool.kind}]:[];
    const wide=step.duet?.title==='왕번개 합주!'?step.duet.a:-1;
@@ -65,20 +65,24 @@ globalThis.ItemShow=(()=>{
    }
    return {frames:[...start,...end],ms,t,push,lag,pull:p==='magnet'&&i!==j?[-dx,-dy]:null}
  }
- // The plain match: a breath of light, then the burst.
- const POP={t:0,ms:130,lag:62,frames:[{transform:'scale(1)'},{transform:'scale(1.24)',opacity:1,offset:.5},{transform:'scale(.08) rotate(50deg)',opacity:.9}]};
+ // The plain match: a fruit or a log drinks in the light, swelling all the
+ // while so that nothing ever stands still, and then it bursts.
+ function pop(quick=1){
+   const lag=Math.round(205*quick),ms=lag+95,o=v=>v/ms;
+   return {t:0,ms,lag,charge:true,frames:[{transform:'scale(1)'},{transform:'scale(.95)',offset:o(lag*.2)},{transform:'scale(1.09)',offset:o(lag*.62)},{transform:'scale(1.27)',opacity:1,offset:o(lag)},{transform:'scale(.08) rotate(50deg)',opacity:.9,offset:1}]}
+ }
  // Where the item itself goes off, and how large.
  function shows(step,from,at,cellOf){
    const out=[],big=step.duet?1.5:0;
    for(const f of from.slice(0,6)){
      const mine=[...at.values()].filter(a=>a.f===f),last=Math.max(0,...mine.map(a=>a.t)),c=cellOf(f.i),all=[1,7,3,0,5];
      const put=(size,time,colors,sparks)=>out.push({...c,size,at:time,colors,sparks});
-     if(f.p==='bomb')put(3.7+big,lead(f),[c.c,c.c,5],16);
-     else if(f.p==='magnet')put(3.4,last+125,[c.c],16);
-     else if(f.p==='rainbow')put(3.2+big,Math.max(60,last*.4),all,14);
-     else if(f.p==='bolt')put(2.6,LEAD.bolt-10,[1,6],10);
-     else if(f.p==='prism')put(2.4+big,20,[6,3,7],8);
-     else if(f.p==='row'||f.p==='col')put(1.9+big,10,[c.c],6)
+     if(f.p==='bomb')put(4.7+big,lead(f),[c.c,c.c,5],18);
+     else if(f.p==='magnet')put(4.3,last+125,[c.c],18);
+     else if(f.p==='rainbow')put(4.2+big,Math.max(60,last*.4),all,16);
+     else if(f.p==='bolt')put(3.5,LEAD.bolt-10,[1,6],12);
+     else if(f.p==='prism')put(3.2+big,20,[6,3,7],10);
+     else if(f.p==='row'||f.p==='col')put(2.7+big,10,[c.c],8)
    }
    return out.slice(0,4)
  }
@@ -115,7 +119,7 @@ globalThis.ItemShow=(()=>{
      put(over,'tip '+tone,box(i),[{transform:'rotate('+turn+'rad) scale(.6)',opacity:1},{transform:'translate('+vx*n*100+'%,'+vy*n*100+'%) rotate('+turn+'rad) scale(1)',opacity:1,offset:t/(t+90)},{transform:'translate('+vx*(n+.3)*100+'%,'+vy*(n+.3)*100+'%) rotate('+turn+'rad) scale(.7)',opacity:0}],t+90)
    };
    // A star lands on a piece the item has picked out.
-   const star=(j,tone,t,size=1.3)=>put(over,'hit '+tone,box(j,(size-1)/2)+'width:'+size*U+'%;height:'+size*U+'%',[{transform:'scale(.2) rotate(-40deg)',opacity:0},{transform:'scale(1)',opacity:1,offset:.45},{transform:'scale(.3) rotate(45deg)',opacity:0}],240,'ease-out',Math.max(0,t-105));
+   const star=(j,tone,t,size=1.65)=>put(over,'hit '+tone,box(j,(size-1)/2)+'width:'+size*U+'%;height:'+size*U+'%',[{transform:'scale(.2) rotate(-40deg)',opacity:0},{transform:'scale(1)',opacity:1,offset:.45},{transform:'scale(.3) rotate(45deg)',opacity:0}],240,'ease-out',Math.max(0,t-105));
    from.slice(0,10).forEach((f,order)=>{
      const {i,p,wide}=f,mine=[...at].filter(([j,a])=>a.f===f&&j!==i),last=Math.max(0,...mine.map(([,a])=>a.t));
      // The stream of light has the colour of the piece it came from.
@@ -129,7 +133,7 @@ globalThis.ItemShow=(()=>{
        if(!f.tool)put(over,'reach '+tone,box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.35)',opacity:0},{transform:'scale(1.04)',opacity:.75,offset:.45},{transform:'scale(.98)',opacity:.9}],FUSE,'ease-out');
        // One round wave that stops just where its reach stops.
        put(over,'reach '+tone,box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.15)',opacity:1},{transform:'scale(1.02)',opacity:1,offset:.55},{transform:'scale(1.1)',opacity:0}],460,'cubic-bezier(.15,.75,.35,1)',lead(f));
-       put(over,'flash',box(i,.5)+'width:'+2*U+'%;height:'+2*U+'%',[{transform:'scale(.4)',opacity:1},{transform:'scale(1.5)',opacity:0}],170,'ease-out',lead(f));
+       put(over,'flash',box(i,1)+'width:'+3*U+'%;height:'+3*U+'%',[{transform:'scale(.4)',opacity:1},{transform:'scale(1.5)',opacity:0}],170,'ease-out',lead(f));
        put(under,'boom',box(i,k)+'width:'+(2*k+1)*U+'%;height:'+(2*k+1)*U+'%',[{transform:'scale(.25)',opacity:1},{transform:'scale(1)',opacity:1,offset:.38},{transform:'scale(1.06)',opacity:0}],420,'ease-out',lead(f))}
      if(p==='rainbow'){
        // Its colours open out in a ring, all the way to the farthest piece.
@@ -139,8 +143,8 @@ globalThis.ItemShow=(()=>{
      if(p==='rainbow')mine.slice(0,20).forEach(([j,a])=>{const dx=X(j)-X(i),dy=Y(j)-Y(i);line(i,Math.atan2(dy,dx),Math.hypot(dx,dy),'thread',Math.max(60,a.t),0)});
      if((p==='rainbow'||p==='magnet')&&!small)mine.slice(0,20).forEach(([j,a])=>star(j,'c'+(step.before[j].c??2),a.t));
      // Everything else leaves a twinkle where it was.
-     else if(!small&&p!=='hammer')mine.slice(0,12).forEach(([j,a])=>star(j,'c'+(step.before[j].c??2),a.t+150,.95));
-     if(p==='hammer')star(i,tone,LEAD.hammer+70,2);
+     else if(!small&&p!=='hammer')mine.slice(0,12).forEach(([j,a])=>star(j,'c'+(step.before[j].c??2),a.t+150,1.3));
+     if(p==='hammer')star(i,tone,LEAD.hammer+70,2.6);
      if(p==='bolt'){
        arrow(i,-1,0,'gold');arrow(i,1,0,'gold');arrow(i,0,-1,'gold');arrow(i,0,1,'gold');
        const zig=(turn,n)=>n&&line(i,turn,n+.5,'zig',90,LEAD.bolt-20);
@@ -210,5 +214,5 @@ globalThis.ItemShow=(()=>{
    const low=Y(i)<1;
    el.style.cssText='left:'+X(i)*U+'%;top:'+(Y(i)+(low?.75:-.85))*U+'%'
  }
- return {sources,plan,leave,play,shows,POP,joins,join,helper,aim}
+ return {sources,plan,leave,play,shows,pop,joins,join,helper,aim}
 })();

@@ -2,7 +2,7 @@
 .sweep{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 #sweepTop{z-index:5}
 .sweep i{position:absolute;will-change:transform,opacity}
-.sweep>.ray{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-2.webp) 0/100% 100%}
+.sweep>.ray{height:22%;margin-top:-11%;transform-origin:0 50%;background:url(art/stream-2.webp) 0/100% 100%}
 .sweep>.tip:after{content:'';position:absolute;inset:-55%;background:url(art/light.webp) 100% 40%/400% 600%}
 .sweep>.ray.c0{background-image:url(art/stream-0.webp)}.sweep>.tip.c0:after{background-position-y:0%}
 .sweep>.ray.c1{background-image:url(art/stream-1.webp)}.sweep>.tip.c1:after{background-position-y:20%}
@@ -13,16 +13,16 @@
 .sweep>.ray.ice{background-image:url(art/stream-ice.webp)}
 .sweep>.tip{width:14.2857%;height:14.2857%}
 .sweep>.tip.ice:after{background-position-y:20%}
-.sweep>.thread{height:9%;margin-top:-4.5%;transform-origin:0 50%;background:url(art/stream-rainbow.webp) 0/100% 100%}
-.sweep>.zig{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-bolt.webp) 0/100% 100%}
+.sweep>.thread{height:12%;margin-top:-6%;transform-origin:0 50%;background:url(art/stream-rainbow.webp) 0/100% 100%}
+.sweep>.zig{height:24%;margin-top:-12%;transform-origin:0 50%;background:url(art/stream-bolt.webp) 0/100% 100%}
 .sweep>.boom{background:url(art/light.webp) 0 40%/400% 600%}
 .sweep>.itemHero{width:14.2857%;height:14.2857%;font-size:1em}
 .itemHero>.gem,.itemHero>.gearIcon{position:absolute;inset:0;width:100%;height:100%;animation:none}
 .itemHero>.gearIcon{filter:drop-shadow(0 .15em .1em #10300f77)}
 /* The rule in light: a streak where a rocket flew, a round wave as far as a
    bomb reaches, a glint on every piece picked out. */
-.sweep .band{height:14.2857%;margin-top:-7.14285%;transform-origin:0 50%;background:center/100% 100%}
-.sweep .band.slim{height:9.5%;margin-top:-4.75%}
+.sweep .band{height:19%;margin-top:-9.5%;transform-origin:0 50%;background:center/100% 100%}
+.sweep .band.slim{height:13%;margin-top:-6.5%}
 .sweep>.rocket{width:14.2857%;height:14.2857%}
 .sweep>.rocket:after{content:'';position:absolute;inset:-6%;background:url(art/item-rocket.webp) center/contain no-repeat;filter:drop-shadow(0 .1em .1em #10300f66)}
 .sweep .reach,.sweep .hit{background:center/100% 100% no-repeat}

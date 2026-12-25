@@ -350,7 +350,7 @@
   // ---- Light. Each material bursts in its own way: juice, water, petals,
   // grain, chips or crystal, thrown out of a flash with soft shafts, a
   // rainbow-edged halo and twinkles that hang in the air for a moment.
-  const M=128,GLOW=0,FAN=1,HALO=2,FLARE=3,BOKEH=4,BIT=5,BIT2=6;
+  const M=128,GLOW=0,FAN=1,HALO=2,FLARE=3,BOKEH=4,BIT=5,BIT2=6,SWELL=7;
   const WOOD=0,STONE=1,WHEAT=2,FRUIT=3,WATER=4,BLOSSOM=5;
   const matter={5:WOOD,6:STONE,1:WHEAT,0:FRUIT,3:WATER,7:BLOSSOM};
   const hues=[['#ff8a24','#ffe3ad','#b9551d'],['#7c9cff','#f1f5ff','#6478d8'],['#ffc42b','#fff4b8','#df8900'],
@@ -409,11 +409,12 @@
       g.globalCompositeOperation=pass===1?'source-over':'lighter';
       for(const p of glows){
         if(p.end<=now)continue;live=true;
-        const layer=p.kind===FLARE?2:p.kind>=BIT?1:0;
+        const layer=p.kind===FLARE?2:p.kind===BIT||p.kind===BIT2?1:0;
         if(layer!==pass||now<p.start)continue;
         const t=(now-p.start)/p.life,left=1-t,out=1-left**3,s=p.size;
         const x=p.x+p.dx*out,y=p.y+p.dy*out+p.fall*t*t,r=p.rot+p.spin*t;
         if(p.kind===GLOW)luxStamp(GLOW,p.row,x,y,s*(.55+.45*out),0,p.alpha*left**1.4);
+        else if(p.kind===SWELL)luxStamp(GLOW,p.row,x,y,s*(.7+.3*t),0,p.alpha*Math.min(t*1.6,left*3.2,1));
         else if(p.kind===FAN)luxStamp(FAN,p.row,x,y,s*(.3+.7*out),r,p.alpha*left**1.1);
         else if(p.kind===HALO)luxStamp(HALO,p.row,x,y,s*(.18+.82*out),r,p.alpha*left**1.3);
         else if(p.kind===BOKEH)luxStamp(BOKEH,p.row,x,y,s*(.6+.4*out),0,p.alpha*Math.sin(Math.PI*t));
@@ -426,8 +427,16 @@
   }
   // How the bits of a material travel: reach, lift, fall, life, spin, size.
   const travel=[[1.05,.35,1.5,430,7,.3],[1.25,.1,.45,360,3,.31],[1.2,.2,.7,430,4,.24],[1.1,.3,1.25,410,0,.25],[.9,.75,1.9,450,0,.26],[1.15,.25,.35,620,4,.33]];
+  // The light a piece takes in before it goes: it wells up round it, brightest at the burst.
+  function charge({cells,size:s,ms,reduced=false}){
+    if(!cells?.length||!(s>0))return;
+    const box=prepare(reduced);if(!box)return;
+    const t=performance.now(),soft=cells.length>24?.55:1;
+    for(const c of cells)if(!c.joins)shed(SWELL,matter[c.c]??WHEAT,t,ms*1.3,c.x-box.left,c.y-box.top,s*1.75,0,0,0,0,0,.62*soft);
+  }
   // One piece goes. `push` leans the bits the way the item is moving.
   function shatter(x,y,row,s,t,{bits=6,tw=2,rich=true,push,power=1}={}){
+    power*=1.28;
     const [reach,lift,fall,life,spin,size]=travel[row],turn=random()*TAU;
     shed(GLOW,row,t,rich?230:190,x,y,s*(rich?2.5:1.9)*power,0,0,0,0,0,rich?1:.75);
     if(rich){
@@ -438,7 +447,7 @@
       let dx=Math.cos(dir)*far,dy=Math.sin(dir)*far-s*lift;
       if(push){dx=dx*.6+push[0]*s*.9;dy=dy*.6+push[1]*s*.9}
       // Drops point the way they fly; the rest tumble.
-      shed(k%3===2?BIT2:BIT,row,t+random()*22,life*(.85+random()*.35),x,y,s*size*(1+random()*.7),dx,dy,s*fall,spin?random()*TAU:Math.atan2(dy,dx),(random()-.5)*2*spin);
+      shed(k%3===2?BIT2:BIT,row,t+random()*22,life*(.85+random()*.35),x,y,s*size*1.16*(1+random()*.7),dx,dy,s*fall,spin?random()*TAU:Math.atan2(dy,dx),(random()-.5)*2*spin);
     }
     for(let k=0;k<tw;k++){
       const dir=random()*TAU,far=s*(.35+random()*.85)*power;
@@ -1205,5 +1214,5 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   window.addEventListener('resize',stop);
   motion.addEventListener?.('change',()=>{if(motion.matches) stop();});
-  globalThis.Juice=Object.freeze({duet,hit,salvo,concert,celebrate,link});
+  globalThis.Juice=Object.freeze({duet,hit,charge,salvo,concert,celebrate,link});
 })();

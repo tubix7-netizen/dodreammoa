@@ -1056,7 +1056,7 @@
  }
 
  // ---------------------------------------------------------------- resolve
- function burst(step,depth,origin,from,at){
+ function burst(step,depth,origin,from,at,quick=1){
    const ropes=task?.trial&&new Set(task.trial.vines),lamps=task?.trial&&new Set(task.trial.lamps.keys());
    if(gift>=0&&(step.removed.includes(gift)||step.made.includes(gift)))openGift();
    roundFired+=step.fired.length;
@@ -1102,15 +1102,16 @@
    }
    if(!task&&!kit.tool&&depth===1&&step.made.length){kit.charge=Math.min(cap,kit.charge+1);drawKit()}
    const rect=$('board').getBoundingClientRect(),s=rect.width/N,cells=[],groups=new Map(),joining=ItemShow.joins(step);
+   const swell=ItemShow.pop(quick),hold=from.length||calm.matches?0:swell.lag,token=run;
    for(const i of step.removed){
      const t=step.before[i];
      if(t.c==null||!R[t.c])continue;
      const id=R[t.c].id,n=id===opts.site.res?2:1;
      gains[id]=(gains[id]||0)+n;moveTotal+=n;
      const cell={i,x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[t.c]};
-     const goes=at.get(i),way=joining.has(i)?ItemShow.join(i,joining.get(i)):goes?ItemShow.leave(i,goes):ItemShow.POP;
+     const goes=at.get(i),way=joining.has(i)?ItemShow.join(i,joining.get(i)):goes?ItemShow.leave(i,goes):swell;
      if(goes)cell.wait=goes.t;
-     cell.lag=way.lag;cell.push=way.push;
+     cell.lag=way.charge?0:way.lag;cell.push=way.push;
      if(way.pull)cell.pull=way.pull.map(v=>v*s);
      if(way.to!=null)cell.joins=[(way.to%N-i%N)*s,(Math.floor(way.to/N)-Math.floor(i/N))*s];
      cells.push(cell);
@@ -1121,8 +1122,8 @@
        // The same piece, lit from inside, fades in over it.
        const lit=document.createElement('i');lit.className='lit';lit.style.backgroundImage='url(art/'+R[t.c].gem.replace('gem-','lit-')+'.webp)';
        el.firstChild.append(lit);
-       const on=Math.max(0,way.t-60);
-       anim(lit,[{opacity:0,offset:0},{opacity:0,offset:on/way.ms},{opacity:1,offset:Math.min(.98,(way.t+50)/way.ms)},{opacity:1,offset:1}],way.ms,'linear');
+       const on=Math.max(0,way.t-120),full=way.charge?way.lag*.92:way.t+45;
+       anim(lit,[{opacity:0,offset:0},{opacity:0,offset:on/way.ms},{opacity:1,offset:Math.min(.98,full/way.ms)},{opacity:1,offset:1}],way.ms,'linear');
      }
      anim(el.firstChild,way.frames,way.ms,'linear')?.finished?.then(()=>{el.style.visibility='hidden'},()=>{});
    }
@@ -1131,15 +1132,19 @@
    if(step.rockets.length>2){
      if(!calm.matches&&!from.length)Juice.salvo?.({rect,size:s,marks:step.rockets.slice(0,2),finale:true});
    }
-   opts.sound(power?'power':'pop',Math.min(9,combo));
-   if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo,rect,quiet:from.length>0,shows:ItemShow.shows(step,from,at,i=>({x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[step.before[i].c]??1})),reduced:false})}catch{}
+   // A plain match sounds and flies apart once its pieces are full of light.
+   const beat=combo,strike=()=>{
+   opts.sound(power?'power':'pop',Math.min(9,beat));
+   if(!calm.matches)try{Juice.hit({cells,origin,rockets:step.rockets,size:s,fired:step.fired,made:step.made,power,combo:beat,rect,quiet:from.length>0,shows:ItemShow.shows(step,from,at,i=>({x:rect.left+(i%N+.5)*s,y:rect.top+(Math.floor(i/N)+.5)*s,c:PAL[step.before[i].c]??1})),reduced:false})}catch{}
+   };
+   if(hold){try{Juice.charge({cells,size:s,ms:hold})}catch{}setTimeout(()=>{if(token===run)strike()},hold)}else strike();
    // The largest groups say how much they brought.
    [...groups].sort((a,b)=>b[1].n-a[1].n).slice(0,2).forEach(([c,g])=>{
      const x=g.cells.reduce((a,p)=>a+p.x,0)/g.cells.length,y=g.cells.reduce((a,p)=>a+p.y,0)/g.cells.length;
-     plus(x,y,'+'+g.n,INK[c],R[c].id===opts.site.res?'dbl':'',from.length?Math.max(0,...g.cells.map(q=>q.wait||0))+90:0);
+     plus(x,y,'+'+g.n,INK[c],R[c].id===opts.site.res?'dbl':'',from.length?Math.max(0,...g.cells.map(q=>q.wait||0))+90:hold);
    });
    // While an item is at work the pieces set off for the counters afterwards.
-   fly(groups,s,Math.max(0,...[...at.values()].map(a=>a.t))+(from.length?110:0));
+   fly(groups,s,Math.max(0,...[...at.values()].map(a=>a.t))+(from.length?110:hold));
    if(depth>=4)heat(true);
    if(depth===1)titled=!!step.duet;
    // The words stand on the other half of the board from the item.
@@ -1181,9 +1186,11 @@
      }
      const source=closing?(step.fired[0]?.i??-1):(depth===0?origin:-1);
      const from=ItemShow.sources(step,depth?null:aimed);aimed=null;
-     const stride=closing?34:fever?40:depth?74:96,at=ItemShow.plan(step,from,stride);
+     // Items work fast; it is the pieces themselves that take a breath.
+     const quick=closing||fever?.6:Math.max(.68,1-depth*.08);
+     const stride=closing?26:fever?30:depth?48:60,at=ItemShow.plan(step,from,stride);
      if(!calm.matches)ItemShow.play(step,from,at,stride,{once,small:closing});
-     burst(step,++depth,source,from,at);
+     burst(step,++depth,source,from,at,quick);
      // The last ones to go still get to leave before the rest falls.
      const late=calm.matches?0:Math.max(0,...[...at.values()].map(a=>a.t));
      crack(step);
@@ -1193,7 +1200,7 @@
        else StarThread.draw(pair);
        if(!calm.matches)try{Juice.link({rect:$('board').getBoundingClientRect(),...link})}catch{}
      }
-     await wait(step.fired.some(f=>f.p==='butterfly')?Math.max(280,late+120):late?Math.max(135,late+120):step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
+     await wait(step.fired.some(f=>f.p==='butterfly')?Math.max(280,late+120):late?Math.max(135,late+105):Math.max(step.rockets.length>=3?fever?150:185:0,ItemShow.pop(quick).lag+40));
      if(token!==run)return depth;
      const dt=fever?135:Math.max(145,178-6*depth);layout(step.after,step.before,dt);
      if(step.made.length){
