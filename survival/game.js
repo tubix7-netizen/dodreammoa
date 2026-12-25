@@ -282,6 +282,186 @@ shovel:{n:"삽",ic:"⛏️",c:"w",w:1.2,tool:1,dmg:14,rng:1.4,cd:.82,dur:80,kb:1
 meal:{n:"마르지 않는 가루통",ic:"🫙",c:"s",w:.6,d:"엘리야 때 사르밧 과부의 가루통처럼 (왕상 17:16) 매일 아침 가루와 기름이 생겨요."},
 scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"처음 얻은 구절마다 능력이 자랍니다. 읽으면 두려움이 가라앉고, 신약 말씀은 믿음을 키워요."}
 };
+
+/* 살아남는 데 쓰는 물건 백 가지, 귀한 물건 열 가지, 그 밖의 물건 쉰 가지.
+   aid: 지니기만 해도 듣는 힘. use: 가방이나 단축칸에서 쓰는 힘.
+   at: 나오는 곳과 흔한 정도 (곳:무게x최대 개수). like: 움직임과 쓰임이 같은 도구. */
+var MORE={
+// 먹을거리와 양념
+spelt:{n:"쌀보리",c:"m",w:.12,at:"farm:5x3,stores:4x3,bake:3x2",d:"거친 땅에서도 자라는 곡식이에요 (출 9:32). 가루나 부푼 떡을 만들어요."},
+radish:{n:"무",c:"f",w:.2,h:5,th:3,sp:10080,at:"kitchen:4x2,farm:5x2,market:4x2",d:"아삭하고 물기가 많아요. 국으로 끓이면 속이 따뜻해요."},
+turnip:{n:"순무",c:"f",w:.2,h:6,th:2,sp:11520,at:"kitchen:3x2,farm:4x3,stores:3x2",d:"오래 두고 먹는 뿌리채소예요."},
+beet:{n:"근대",c:"f",w:.12,h:5,th:2,sp:4320,at:"farm:4x2,market:3x2,kitchen:2x2",d:"잎이 넓은 채소예요. 초를 뿌려 무쳐 먹어요."},
+cabbage:{n:"양배추",c:"f",w:.45,h:10,th:4,sp:8640,at:"kitchen:3x1,farm:4x1,market:3x1",d:"한 통이면 온 식구 국거리가 돼요."},
+pea:{n:"완두콩",c:"m",w:.1,at:"kitchen:4x2,farm:4x3,stores:3x2",d:"콩죽을 끓이는 초록 콩이에요."},
+fava:{n:"누에콩",c:"m",w:.12,at:"kitchen:4x2,farm:4x2,stores:4x3",d:"푹 삶아 으깨 먹는 큼직한 콩이에요."},
+caper:{n:"풍조목 열매",c:"f",w:.03,h:3,at:"kitchen:3x2,herb:3x2,market:2x2",d:"돌담 틈에서 자라는 짭짤한 꽃봉오리예요."},
+thyme:{n:"백리향",c:"m",w:.02,at:"herb:4x2,kitchen:3x1,shep:3x1",d:"고기 냄새를 잡아 주는 향풀이에요."},
+sage:{n:"샐비어",c:"m",w:.02,at:"herb:4x2,kitchen:2x1,holy:2x1",d:"말려서 태우거나 달여 마시는 잎이에요."},
+saffron:{n:"번홍화",c:"m",w:.01,at:"trade:2x1,herb:1.6x1,market:1x1",d:"꽃술만 모은 귀한 양념이에요 (아 4:14)."},
+ginger:{n:"생강",c:"m",w:.05,at:"trade:4x2,herb:3x1,market:2x1",d:"먼 길을 온 매운 뿌리예요. 몸을 덥혀요."},
+sesame:{n:"참깨",c:"m",w:.04,at:"bake:4x2,kitchen:3x1,trade:3x2",d:"볶으면 고소한 냄새가 퍼져요."},
+leaven:{n:"누룩",c:"m",w:.05,at:"bake:6x2,kitchen:3x1",d:"가루 서 말을 전부 부풀게 하는 누룩이에요 (마 13:33)."},
+apple:{n:"사과",c:"f",w:.15,h:9,th:5,sp:11520,at:"market:5x3,kitchen:3x2,farm:3x2",d:"은쟁반에 어울리는 붉은 열매예요 (잠 25:11)."},
+quince:{n:"모과",c:"f",w:.2,h:5,th:2,sp:14400,at:"market:3x2,farm:2x2",d:"날로는 떫지만 졸이면 향긋해요."},
+apricot:{n:"살구",c:"f",w:.1,h:8,th:5,sp:4320,at:"market:4x3,farm:3x2",d:"새콤달콤한 여름 열매예요."},
+plum:{n:"자두",c:"f",w:.1,h:8,th:6,sp:4320,at:"market:4x3,kitchen:2x2",d:"한 입 물면 물이 뚝뚝 떨어져요."},
+citron:{n:"시트론",c:"f",w:.2,h:6,th:10,fe:-3,sp:17280,at:"market:3x1,holy:2x1,trade:2x1",d:"초막절에 드는 향기로운 열매예요."},
+jujube:{n:"멧대추",c:"f",w:.05,h:6,at:"wood:4x3,camp:3x2,shep:2x2",d:"가시덤불에서 따는 작은 열매예요. 마른 채로 오래 가요."},
+pinenut:{n:"잣",c:"f",w:.05,h:9,en:2,at:"wood:4x2,trade:3x2,market:2x2",d:"솔방울에서 꺼낸 고소한 알갱이예요."},
+hazelnut:{n:"개암",c:"f",w:.05,h:8,en:2,at:"wood:4x3,market:3x2",d:"딱 소리 나게 깨 먹는 열매예요."},
+chestnut:{n:"밤",c:"f",w:.08,h:5,sp:20160,at:"wood:4x3,camp:3x2,market:3x2",d:"불에 구우면 훨씬 달고 든든해요."},
+mushroom:{n:"들버섯 (날것)",c:"f",w:.08,h:3,raw:1,sp:2880,at:"wood:4x2,ruins:3x2",d:"반드시 익혀 먹어야 해요."},
+clam:{n:"조개 (날것)",c:"f",w:.2,h:2,raw:1,sp:1440,at:"fisher:5x3",d:"물가 모래에서 캐요. 끓여야 안전해요."},
+crab:{n:"게 (날것)",c:"f",w:.3,h:3,raw:1,sp:1440,at:"fisher:4x1",d:"옆으로 달아나기 전에 잡았어요. 쪄 먹어요."},
+goatmeat:{n:"염소고기 (날것)",c:"f",w:.5,h:4,raw:1,sp:1440,at:"shep:3x1,market:1.6x1",d:"푹 끓이면 부드러워지는 고기예요."},
+pigeon:{n:"산비둘기 (날것)",c:"f",w:.25,h:3,raw:1,sp:1440,at:"farm:2x1,market:2x1,camp:1.4x1",d:"가난한 이가 드리던 새예요 (눅 2:24). 구워 먹어요."},
+marrow:{n:"사골",c:"m",w:.5,at:"shep:4x1,kitchen:2x1,market:2x1",d:"오래 고면 뽀얀 국물이 나와요."},
+syrup:{n:"포도 조청",c:"f",w:.25,h:13,en:7,at:"kitchen:2x1,trade:3x1,bake:2x1",d:"포도즙을 졸인 달콤한 청이에요. 상하지 않아요."},
+jerky:{n:"말린 고기",c:"f",w:.12,h:26,en:4,at:"camp:3x1,guard:3x2,shep:2x1",d:"가볍고 상하지 않아서 먼 길에 좋아요."},
+hardtack:{n:"군용 건빵",c:"f",w:.12,h:21,at:"guard:6x3,arms:4x2,camp:2x1",d:"로마 병사가 지니고 다니는 딱딱한 떡이에요. 상하지 않아요."},
+driedfig:{n:"말린 무화과",c:"f",w:.08,h:15,en:3,at:"kitchen:3x2,trade:4x2,camp:3x1",d:"실에 꿰어 말린 무화과예요. 상하지 않아요."},
+driedapri:{n:"말린 살구",c:"f",w:.06,h:13,at:"trade:4x3,kitchen:2x2",d:"쫀득하게 말린 살구예요. 상하지 않아요."},
+pickle:{n:"소금 절인 감람",c:"f",w:.15,h:12,at:"kitchen:4x1,stores:4x2,market:3x1",d:"소금물에 절여 오래 먹어요."},
+cured:{n:"소금 절인 양고기",c:"f",w:.35,h:36,en:6,at:"stores:2x1,shep:2x1",d:"소금에 절여 말려 상하지 않아요."},
+// 약과 치료
+honeywrap:{n:"꿀 바른 붕대",c:"h",w:.07,heal:12,stop:1,wash:90,at:"herb:4x1,room:1.4x1",d:"피를 멈추고 상처가 곪지 않게 해요."},
+splint:{n:"부목 묶음",c:"h",w:.4,heal:3,bone:1,at:"herb:2x1,carp:3x1,guard:2x1",d:"부러진 팔다리를 단단히 고정해요. 골절이 두 배 빨리 나아요."},
+willow:{n:"버들껍질",c:"h",w:.03,heal:12,fe:-4,at:"herb:4x2,fisher:3x2",d:"달여 마시면 욱신거림이 가라앉아요."},
+aloe:{n:"침향 잎",c:"h",w:.08,heal:16,wash:60,at:"herb:4x1,trade:2x1",d:"잎을 갈라 상처에 문질러요 (요 19:39)."},
+yarrow:{n:"서양톱풀",c:"h",w:.02,heal:6,stop:1,at:"herb:4x2,shep:2x1",d:"짓찧어 붙이면 피가 멎어요. 붕대가 없을 때 좋아요."},
+poultice:{n:"약초 찜질포",c:"h",w:.12,heal:26,wash:130,at:"herb:3x1",d:"따뜻한 약초를 베에 싸서 상처에 얹어요."},
+salve:{n:"밀랍 연고",c:"h",w:.08,heal:20,wash:110,at:"herb:3x1,bathe:3x1",d:"밀랍에 약초를 개어 만든 연고예요."},
+chamomile:{n:"카밀레",c:"h",w:.02,heal:3,fe:-24,at:"herb:4x2,bathe:2x1,room:1.4x1",d:"작고 하얀 꽃이에요. 향을 맡으면 마음이 놓여요."},
+wormwood:{n:"쑥",c:"h",w:.02,heal:3,ease:240,at:"herb:4x2,shep:3x1",d:"아주 쓰지만 배탈을 4시간 줄여요."},
+licorice:{n:"감초",c:"h",w:.03,heal:5,ease:180,en:8,at:"herb:3x1,trade:3x1",d:"배탈을 3시간 줄이고 기운이 나요."},
+coalpowder:{n:"숯가루약",c:"h",w:.04,heal:2,ease:480,at:"herb:3x1,smith:2x1",d:"나쁜 것을 먹었을 때 삼켜요. 배탈이 8시간 줄어요."},
+tonic:{n:"강장 탕약",c:"h",w:.25,heal:8,en:38,hot:12,at:"herb:2x1,trade:1x1",d:"졸음과 피로를 쫓는 진한 탕약이에요."},
+sponge:{n:"해면",c:"h",w:.04,heal:4,wash:55,at:"bathe:5x2,fisher:4x2",d:"상처와 몸을 깨끗이 닦아요."},
+suture:{n:"봉합 실",c:"h",w:.02,heal:16,stop:1,wash:160,at:"herb:1.8x1,arms:1.4x1",d:"깊은 상처를 꿰매 가장 빨리 아물게 해요."},
+// 물과 불
+gourd:{n:"호리병박",c:"d",w:.1,cap:2,at:"farm:3x1,market:3x1,camp:2x1",d:"아주 가벼운 물통이에요. 물을 2번 담아요."},
+bigskin:{n:"큰 가죽부대",c:"d",w:.5,cap:8,at:"shep:2x1,trade:2x1,stores:2x1",d:"물을 8번 담는 넉넉한 부대예요."},
+amphora:{n:"손잡이 항아리",c:"d",w:1.6,cap:12,at:"stores:2.4x1,kitchen:1.2x1,trade:1.4x1",d:"물을 12번 담아요. 무거워서 집에 두기 좋아요."},
+finesand:{n:"고운 모래",c:"m",w:.2,at:"fisher:4x2,smith:3x2,ruins:2x2",d:"숯과 함께 물을 맑게 거르는 모래예요."},
+tinder:{n:"부싯깃",c:"m",w:.02,at:"camp:5x2,wood:4x2,guard:3x2",d:"바싹 말린 이끼예요. 부싯돌 없이도 숯불을 살려요."},
+firebow:{n:"활비비",c:"t",w:.4,at:"camp:2x1,shep:2x1,carp:1.6x1",tip:"부싯돌 없이 불 피우기",d:"활로 막대를 돌려 불씨를 내요. 지니면 부싯돌 없이 모닥불을 피워요."},
+tallow:{n:"기름덩이",c:"m",w:.2,at:"shep:4x2,kitchen:2x1,smith:2x1",d:"양 기름을 굳힌 덩이예요. 초와 비누를 만들어요."},
+beeswax:{n:"밀랍",c:"m",w:.1,at:"holy:4x2,herb:3x1,market:2x1",d:"벌집에서 짜낸 노란 밀이에요."},
+waxcandle:{n:"밀랍 초",c:"m",w:.12,use:{lb:"등불에 넣기 · 가득",lamp:100},at:"holy:4x1,trade:1.6x1,room:1x1",tip:"등불을 가득",d:"오래 타는 좋은 초예요. 등불을 가득 채워요."},
+dung:{n:"쇠똥 땔감",c:"m",w:.25,at:"farm:5x3,shep:4x3,camp:2x2",d:"말려 둔 땔감이에요. 통나무 대신 태워요 (겔 4:15)."},
+brazier:{n:"휴대용 화로",c:"t",w:1.1,aid:{warm:14},at:"guard:1.6x1,trade:1x1,smith:1.4x1",d:"숯을 담아 들고 다니는 작은 화로예요."},
+pitchwood:{n:"관솔",c:"m",w:.15,at:"wood:5x2,carp:3x2",d:"송진이 밴 소나무 옹이예요. 불이 잘 붙어요."},
+// 옷과 가방
+sandals:{n:"가죽 샌들",c:"a",w:.35,slot:"feet",spd:.05,qt:.06,at:"room:2x1,closet:3x1,market:1.6x1",d:"먼지 나는 길을 걷기 좋은 신이에요."},
+feltshoes:{n:"양털 덧신",c:"a",w:.25,slot:"feet",spd:0,qt:.3,warm:6,at:"weave:3x1,shep:2x1,closet:2x1",d:"바닥에 양털을 대서 발소리가 거의 안 나요."},
+strawshoes:{n:"짚신",c:"a",w:.15,slot:"feet",spd:.02,qt:.16,at:"farm:3x1,camp:2x1",d:"가볍고 조용해요. 갈대만 있으면 엮어요."},
+longboots:{n:"목 긴 가죽신",c:"a",w:.7,slot:"feet",spd:.07,qt:.05,def:.03,warm:5,at:"arms:1.6x1,guard:1.2x1,trade:1x1",d:"발목까지 감싸는 튼튼한 신이에요."},
+hood:{n:"두건",c:"a",w:.15,slot:"head",warm:6,rain:.12,hue:"#8a7a5c",at:"closet:3x1,room:2x1,camp:2x1",d:"머리를 감싸 바람과 비를 막아요."},
+woolcap:{n:"양털 모자",c:"a",w:.15,slot:"head",warm:12,hue:"#d9cdb4",at:"shep:3x1,weave:3x1,closet:2x1",d:"추운 밤에 귀까지 덮어요."},
+leathercap:{n:"가죽 투구",c:"a",w:.4,slot:"head",def:.07,wd:.2,warm:3,hue:"#8a5230",at:"arms:3x1,guard:2x1",d:"두꺼운 가죽으로 만든 머리 보호대예요."},
+bronzecap:{n:"청동 투구",c:"a",w:.9,slot:"head",def:.11,wd:.35,metal:1,at:"arms:1.4x1",d:"로마 병사가 쓰던 투구예요. 단단하지만 묵직해요."},
+sash:{n:"베 허리띠",c:"a",w:.1,slot:"belt",cap:3,sr:.08,at:"closet:3x1,room:2x1,weave:2x1",d:"허리에 둘러 작은 짐을 꽂아요."},
+ropebelt:{n:"밧줄 허리띠",c:"a",w:.25,slot:"belt",cap:5,sr:.05,at:"farm:2x1,fisher:2x1,stores:2x1",d:"고리에 짐을 매달 수 있어요."},
+toolbelt:{n:"연장 허리띠",c:"a",w:.4,slot:"belt",cap:6,sr:.12,aid:{craft:.1},at:"carp:2x1,smith:2x1",d:"연장을 꽂아 두는 띠예요. 손이 빨라져요."},
+sheepcoat:{n:"양가죽 외투",c:"a",w:1.4,slot:"body",hue:"#e2d2b0",def:.07,warm:36,rain:.35,qt:-.04,at:"shep:1.6x1,closet:.6x1",d:"가장 추운 밤도 견디는 외투예요."},
+raincape:{n:"갈대 도롱이",c:"a",w:.6,slot:"body",hue:"#b8a04c",def:.02,warm:6,rain:.92,qt:-.14,at:"fisher:2x1,farm:1.4x1",d:"빗물이 갈대를 타고 흘러내려요."},
+padcoat:{n:"누비 갑옷",c:"a",w:1.2,slot:"body",hue:"#6f7f9a",def:.11,warm:18,at:"arms:2x1,weave:1.2x1",d:"베를 겹겹이 누벼 칼날을 무디게 받아요."},
+satchel:{n:"어깨 가방",c:"a",w:.3,slot:"back",cap:6,at:"room:1.4x1,trade:2x1,closet:1.4x1",d:"보자기보다 넉넉한 가방이에요. 짐 +6."},
+framepack:{n:"지게",c:"a",w:1.8,slot:"back",cap:15,at:"farm:1x1,stores:1.4x1,carp:1.2x1",d:"나무틀에 짐을 높이 쌓아 져요. 짐 +15."},
+// 도구
+kettle:{n:"청동 솥",c:"t",w:.9,aid:{cook:.2},at:"kitchen:1.6x1,camp:1x1,shep:1x1",d:"국과 죽이 빨리 끓는 솥이에요."},
+ladle:{n:"나무 국자",c:"t",w:.1,aid:{cook:.08},at:"kitchen:3x1,bake:2x1",d:"젓고 뜨고 간을 보는 국자예요."},
+sieve:{n:"체",c:"t",w:.2,at:"bake:3x1,farm:2x1,kitchen:1.4x1",tip:"가루를 더 많이",d:"맷돌에서 간 가루를 곱게 쳐요. 보리 셋으로 가루 둘을 내요."},
+awl:{n:"송곳",c:"t",w:.1,aid:{craft:.15},at:"carp:4x1,weave:2x1,smith:2x1",d:"가죽과 나무에 구멍을 내요."},
+pliers:{n:"집게",c:"t",w:.4,aid:{craft:.12},at:"smith:4x1,arms:2x1",d:"뜨거운 쇠를 집는 대장장이의 집게예요."},
+plane:{n:"대패",c:"t",w:.6,aid:{craft:.1},at:"carp:3x1",tip:"판자를 더 많이 · 제작 10% 빠르게",d:"나무를 얇고 곧게 밀어요. 톱과 함께 쓰면 판자가 네 장 나와요."},
+fishhook:{n:"낚싯바늘",c:"t",w:.02,aid:{fish:.15},at:"fisher:5x1,camp:1.4x1",d:"그물이나 작살을 던질 때 물고기를 꾀어요 (마 17:27)."},
+bait:{n:"미끼 통",c:"t",w:.15,aid:{fish:.12},at:"fisher:4x1",d:"물가에 뿌리면 물고기가 모여요."},
+gatherbag:{n:"채집 바구니",c:"t",w:.35,aid:{glean:.35},at:"farm:3x1,herb:3x1,market:1.6x1",d:"허리에 차고 들나물과 열매를 모아요."},
+crowbar:{n:"쇠지레",c:"t",w:.8,aid:{search:.3},at:"smith:2x1,stores:2x1,guard:1.4x1",d:"뚜껑과 상자를 금방 들어 올려요."},
+bedroll:{n:"돗자리",c:"t",w:.7,aid:{rest:.25},at:"room:1.6x1,camp:3x1,closet:2x1",d:"어디에 깔아도 등이 덜 배겨요."},
+pillow:{n:"베개",c:"t",w:.3,aid:{rest:.15,calm:.05},at:"room:2x1,closet:2x1,weave:1.6x1",d:"양털을 채운 폭신한 베개예요."},
+earplug:{n:"밀랍 귀마개",c:"t",w:.02,aid:{calm:.2},at:"smith:2x1,room:1x1",d:"무서운 소리가 멀게 들려요. 두려움이 덜 쌓여요."},
+mittens:{n:"양털 장갑",c:"t",w:.1,aid:{warm:8},at:"shep:3x1,weave:3x1,closet:2x1",d:"손끝이 시리지 않게 해 줘요."},
+tent:{n:"작은 천막",c:"t",w:1.7,aid:{rest:.2,warm:6},at:"shep:2x1,camp:2x1,trade:1.4x1",d:"바울이 짓던 것과 같은 가죽 천막이에요 (행 18:3). 어디서 자도 바람을 막아 줘요."},
+// 재료와 무기
+rope:{n:"밧줄",c:"m",w:.3,at:"fisher:4x1,stores:4x2,farm:2x1,ruins:2x1",d:"굵게 꼰 튼튼한 줄이에요."},
+reed:{n:"갈대",c:"m",w:.05,at:"fisher:5x4,farm:3x3,weave:2x2",d:"물가에서 베어 엮는 갈대예요."},
+flax:{n:"아마 다발",c:"m",w:.15,at:"weave:6x2,farm:3x2",d:"두드리고 빗으면 고운 실이 돼요 (잠 31:13)."},
+sinew:{n:"힘줄",c:"m",w:.03,at:"shep:3x2,arms:3x1,camp:2x1",d:"질기고 잘 늘어나는 끈이에요."},
+ironaxe:{n:"쇠도끼",c:"w",w:1.5,tool:1,dmg:22,rng:1.15,cd:.78,dur:130,kb:1.1,like:"axe",at:"smith:1x1,arms:1x1,carp:.8x1",tip:"벌목 · 공격 22",d:"물에 빠지면 누구나 울상이 될 귀한 쇠도끼예요 (왕하 6:5)."},
+club:{n:"가시 몽둥이",c:"w",w:1,dmg:17,rng:1.1,cd:.66,dur:55,kb:1.2,like:"pestle",at:"camp:1.4x1,shep:1.4x1,ruins:1x1",tip:"공격 17",d:"참나무 옹이를 그대로 살린 몽둥이예요."},
+dagger:{n:"청동 단검",c:"w",w:.35,dmg:15,rng:1,cd:.4,dur:75,kb:.4,like:"knife",at:"guard:1.6x1,arms:2x1,trade:1x1",tip:"빠른 공격 15",d:"품에 숨기기 좋은 짧은 칼이에요."},
+/* 고급 */
+medchest:{n:"상아 약상자",c:"t",w:.8,fine:1,aid:{mend:.5},use:{lb:"온몸 치료하기 · 하루 한 번",rest:1440,hp:45,med:1,t:2.4},d:"모든 상처를 싸매고 감염을 씻고 체력을 45 채워요. 하루에 한 번 쓰고, 지니기만 해도 상처가 빨리 나아요."},
+glassshade:{n:"유리 등갓",c:"t",w:.3,fine:1,aid:{fuel:.66},d:"알렉산드리아 유리로 만든 등갓이에요. 등불이 세 배 오래 타요."},
+courierboots:{n:"전령의 장화",c:"a",w:.5,slot:"feet",fine:1,spd:.17,qt:.4,warm:6,d:"페르시아 전령이 신던 장화예요. 가장 빠르고 가장 조용해요."},
+scalemail:{n:"비늘 갑옷",c:"a",w:2.6,slot:"body",hue:"#c8903c",fine:1,def:.28,warm:9,rain:.2,qt:-.1,d:"청동 비늘을 촘촘히 꿰맨 갑옷이에요. 가장 많이 막아 줘요."},
+purplepack:{n:"대상의 큰 배낭",c:"a",w:.8,slot:"back",cap:20,fine:1,d:"자색 실로 꿰맨 큰 배낭이에요. 짐을 20만큼 더 들어요."},
+steelblade:{n:"다메섹 강철검",c:"w",w:.8,dmg:27,rng:1.3,cd:.46,dur:260,kb:.8,fine:1,like:"ehud",tip:"공격 27 · 아주 튼튼함",d:"물결무늬가 있는 강철검이에요. 빠르고 좀처럼 닳지 않아요."},
+silverflask:{n:"은 물병",c:"d",w:.4,cap:8,fine:1,pure:1,tip:"담으면 저절로 맑아져요",d:"은이 물을 맑게 해요. 어떤 물을 담아도 바로 마실 수 있어요."},
+greycloak:{n:"은둔자의 회색 망토",c:"a",w:.7,slot:"body",hue:"#87897f",fine:1,def:.06,warm:22,rain:.6,qt:.25,aid:{hide:.35},d:"돌과 흙빛을 닮은 망토예요. 입고 있으면 적이 훨씬 늦게 알아봐요."},
+masterkit:{n:"장인의 연장 상자",c:"t",w:1.2,fine:1,fix:1,aid:{craft:.4},d:"만드는 시간이 크게 줄고, 재료 없이 무기를 끝까지 고쳐요."},
+sandjar:{n:"젖은 모래 항아리",c:"t",w:1,fine:1,aid:{keep:.8},d:"항아리 사이의 젖은 모래가 음식을 식혀요. 가방 속 음식이 다섯 배 오래 가요."},
+/* 그 밖: 음식 */
+radishsoup:{n:"무 맑은국",c:"f",w:.4,h:24,th:18,hot:14,ease:120,sp:2880,d:"시원하고 맑은 국이에요."},
+cabbageroll:{n:"양배추 쌈",c:"f",w:.4,h:46,th:6,en:5,sp:2880,d:"다진 고기를 양배추로 돌돌 말아 쪘어요."},
+peasoup:{n:"완두콩 죽",c:"f",w:.45,h:42,th:12,hot:14,sp:2880,d:"고운 초록빛 콩죽이에요."},
+favadip:{n:"누에콩 으깸",c:"f",w:.35,h:38,en:4,sp:2880,d:"감람유를 두른 부드러운 콩 요리예요."},
+saffronmillet:{n:"번홍화 기장밥",c:"f",w:.4,h:62,en:12,fe:-10,sp:2880,d:"잔칫날에나 먹는 노란 밥이에요."},
+quincejam:{n:"모과 조림",c:"f",w:.3,h:22,fe:-8,d:"꿀에 졸인 모과예요. 상하지 않아요."},
+roastchest:{n:"군밤",c:"f",w:.12,h:18,hot:10,fe:-4,sp:5760,d:"호호 불어 까 먹는 따끈한 밤이에요."},
+mushsoup:{n:"버섯국",c:"f",w:.4,h:30,th:12,hot:16,sp:2880,d:"향이 진한 국이에요."},
+clamsoup:{n:"조개 맑은탕",c:"f",w:.45,h:34,th:18,hot:16,sp:1440,d:"뽀얗고 시원한 바다 맛이에요."},
+crabboil:{n:"찐 게",c:"f",w:.35,h:40,en:6,sp:1440,d:"발라 먹는 재미가 있어요."},
+goatstew:{n:"염소고기 찜",c:"f",w:.6,h:66,hot:20,en:12,sp:2880,d:"백리향을 넣고 오래 푹 익혔어요."},
+pigeonc:{n:"비둘기 구이",c:"f",w:.22,h:32,en:4,sp:2880,d:"노릇하게 구운 산비둘기예요."},
+sesamecake:{n:"참깨 꿀떡",c:"f",w:.12,h:24,en:8,fe:-6,d:"고소한 참깨를 꿀에 버무렸어요. 상하지 않아요."},
+risenbread:{n:"부푼 밀떡",c:"f",w:.35,h:44,fe:-4,sp:4320,d:"누룩으로 폭신하게 부풀린 떡이에요."},
+bonebroth:{n:"뽀얀 사골국",c:"f",w:.5,h:36,th:20,hot:26,en:10,sp:2880,d:"언 몸이 스르르 녹는 국이에요."},
+barleytea:{n:"구수한 보리차",c:"f",w:.25,h:2,th:32,hot:8,sp:4320,d:"보리를 볶아 끓였어요. 갈증이 싹 가셔요."},
+grapejuice:{n:"포도즙",c:"f",w:.3,h:8,th:26,en:8,sp:2880,d:"갓 짠 달콤한 포도즙이에요."},
+gingertea:{n:"생강 꿀차",c:"f",w:.25,h:5,th:22,hot:34,sp:4320,d:"속부터 뜨끈해지는 차예요. 온기가 크게 올라요."},
+bakedapple:{n:"구운 사과",c:"f",w:.18,h:22,th:4,hot:10,fe:-8,sp:2880,d:"계피를 뿌려 구운 달콤한 사과예요."},
+beetsalad:{n:"근대 무침",c:"f",w:.25,h:18,th:8,ease:120,sp:1440,d:"신 포도주로 새콤하게 무쳤어요."},
+// 한 번 쓰는 물건
+smokepot:{n:"연기 항아리",c:"m",w:.5,use:{lb:"연기 피우기",smoke:7,nz:3},at:"guard:2x1,smith:1.6x1",tip:"쫓는 적 따돌리기",d:"짙은 연기를 뿜어 쫓아오던 적이 나를 놓쳐요."},
+caltrops:{n:"마름쇠",c:"m",w:.3,use:{lb:"뿌리기",trip:4.2,nz:4},at:"arms:3x1,guard:2.4x1",tip:"쫓는 적 넘어뜨리기",d:"뾰족한 쇠를 뿌려 가까이 쫓아온 적을 넘어뜨려요. 말은 피해 가요."},
+claywhistle:{n:"흙 호루라기",c:"m",w:.05,use:{lb:"담 너머로 던져 울리기",lure:19},at:"room:2x1,market:2x1,camp:1.4x1",tip:"소리로 꾀어내기",d:"멀리 던지면 삑 소리를 내며 적을 불러 모아요."},
+incense:{n:"향 묶음",c:"m",w:.05,use:{lb:"피우고 기도하기",fear:-34,t:1.6},at:"holy:5x2,trade:2x1",tip:"두려움 −34",d:"향이 올라가듯 기도가 올라가요 (시 141:2)."},
+warmstone:{n:"데운 돌 주머니",c:"m",w:.3,use:{lb:"품에 넣기",warm:32},at:"camp:2x1,shep:2x1",tip:"온기 +32",d:"불에 달군 돌을 양털로 쌌어요."},
+drycloth:{n:"마른 수건",c:"m",w:.08,use:{lb:"물기 닦기",dry:60},at:"bathe:5x2,closet:3x1,room:1.6x1",tip:"젖음 −60",d:"젖은 옷과 몸을 금방 말려요."},
+softsoles:{n:"기름 먹인 발싸개",c:"m",w:.08,use:{lb:"신에 감기 · 2시간",hush:120},at:"camp:2x1,guard:1.4x1",tip:"2시간 동안 발소리 −40%",d:"신에 감으면 두 시간 동안 발소리가 줄어요."},
+soot:{n:"그을음 단지",c:"m",w:.08,use:{lb:"얼굴에 바르기 · 2시간",hide:120},at:"smith:3x1,ruins:3x1",tip:"2시간 동안 눈에 덜 띔",d:"얼굴과 손에 바르면 두 시간 동안 어둠에 섞여요."},
+// 마음을 달래는 물건 (하루에 한 번)
+woodduck:{n:"나무 오리",c:"s",w:.15,use:{lb:"굴려 보기",rest:1440,fear:-16,say:"바퀴가 달그락거린다. 어느 집 아이의 것이었을까."},at:"room:2x1,carp:1x1",d:"바퀴 달린 작은 오리예요. 꼬리에 이름이 새겨져 있어요."},
+ragdoll:{n:"헝겊 인형",c:"s",w:.1,use:{lb:"꼭 안아 보기",rest:1440,fear:-18,say:"누군가 매일 안고 잔 냄새가 난다."},at:"room:2x1,closet:1.6x1",d:"겉옷 자락으로 만든 인형이에요."},
+reedpipe:{n:"갈대 피리",c:"s",w:.05,use:{lb:"불어 보기",rest:1440,fear:-20,snd:"harp",say:"양을 부르던 가락이다."},at:"shep:3x1,market:1x1",d:"목자가 양을 부르던 피리예요."},
+tambour:{n:"소고",c:"s",w:.3,use:{lb:"가만히 두드리기",rest:1440,fear:-18,sta:1,say:"미리암도 이렇게 두드렸을까."},at:"holy:1.4x1,market:1x1",d:"손바닥만 한 북이에요 (출 15:20). 다시 뛸 힘이 나요."},
+spintop:{n:"팽이",c:"s",w:.05,use:{lb:"돌려 보기",rest:1440,fear:-14,say:"쓰러질 듯, 쓰러질 듯… 아직 돈다."},at:"room:2x1,carp:1.4x1",d:"잘 깎은 나무 팽이예요."},
+marbles:{n:"구슬 주머니",c:"s",w:.1,use:{lb:"세어 보기",rest:1440,fear:-14,say:"하나, 둘, 셋… 모두 열두 개."},at:"room:2x1,market:1x1",d:"흙으로 빚은 구슬 열두 개예요."},
+familytile:{n:"가족 그림 조각",c:"s",w:.1,use:{lb:"들여다보기",rest:1440,fear:-22,say:"이 사람들도 어딘가에 살아 있기를."},at:"room:1.4x1,ruins:1.4x1",d:"네 식구가 손을 잡고 있는 질그릇 조각이에요."},
+dryflower:{n:"말린 꽃",c:"s",w:.02,use:{lb:"향기 맡기",rest:1440,fear:-15,ene:4,say:"풀은 마르고 꽃은 시들어도, 남는 것이 있다."},at:"room:2x1,herb:1.6x1",d:"두루마리 사이에 끼워 둔 들꽃이에요 (사 40:8)."},
+shellchain:{n:"조개 목걸이",c:"s",w:.05,use:{lb:"귀에 대 보기",rest:1440,fear:-15,say:"파도 소리가 들린다."},at:"fisher:3x1,room:1x1",d:"바닷가 아이들이 꿰어 만든 목걸이예요."},
+scentbag:{n:"향주머니",c:"s",w:.05,use:{lb:"품에 품기",rest:1440,fear:-20,say:"몰약 향이 천천히 번진다."},at:"bathe:2x1,closet:1.4x1,trade:1.4x1",d:"품에 품는 몰약 향주머니예요 (아 1:13)."},
+childsketch:{n:"아이의 낙서판",c:"s",w:.15,use:{lb:"따라 그려 보기",rest:1440,fear:-16,say:"삐뚤빼뚤한 물고기 한 마리."},at:"room:2x1,holy:1x1",d:"물고기 그림이 가득한 나무판이에요."},
+gameboard:{n:"나무 말판",c:"s",w:.3,use:{lb:"혼자 한 판 두기",rest:1440,fear:-14,ene:3,say:"오늘은 내가 이겼다. 상대도 나지만."},at:"guard:2x1,room:1x1",d:"병사들이 두던 말판 놀이예요."},
+// 쓸모 있는 귀중품
+mirror:{n:"청동 거울",c:"s",w:.2,use:{lb:"햇빛 비추기 · 6시간마다",rest:360,sun:1,stun:9},at:"closet:1.6x1,bathe:2x1,trade:1.4x1",tip:"가까운 적 눈부시게",d:"낮에 햇빛을 비추면 가까운 적이 눈이 부셔 비틀거려요."},
+mapscrap:{n:"지도 조각",c:"m",w:.02,use:{lb:"맞춰 보기",stash:1},at:"camp:1.4x1,guard:1.4x1,ruins:1.4x1",tip:"숨긴 곳 찾기",d:"누군가 물건을 숨긴 곳이 그려져 있어요."},
+waxtablet:{n:"목수의 서판",c:"m",w:.2,use:{lb:"읽고 익히기",xp:["carp",16],t:2.4},at:"carp:2.4x1,holy:1x1",tip:"목공 경험",d:"집 짓는 치수를 적은 밀랍판이에요. 목공 솜씨가 늘어요."},
+herbbook:{n:"약초꾼의 두루마리",c:"m",w:.1,use:{lb:"읽고 익히기",xp:["fora",16],t:2.4},at:"herb:2.4x1,holy:1x1",tip:"채집 경험",d:"풀과 열매 그림이 빼곡해요. 채집 솜씨가 늘어요."},
+coins:{n:"로마 동전 꾸러미",c:"m",w:.2,at:"trade:4x2,room:1.4x1,guard:2x1",d:"황제 얼굴이 찍힌 동전이에요 (마 22:20). 녹이면 청동이 돼요."},
+silver:{n:"은 조각",c:"m",w:.1,at:"trade:2x1,holy:1x1",d:"부러진 은팔찌예요. 귀한 물건을 만들 때 써요."},
+glassbead:{n:"유리 조각",c:"m",w:.08,at:"trade:2.4x2,bathe:1x1,ruins:1.4x1",d:"바다빛이 도는 유리예요. 등갓을 만들 수 있어요."},
+purple:{n:"자색 옷감",c:"m",w:.15,at:"trade:2x1,weave:1.2x1",d:"두아디라의 자색 옷감이에요 (행 16:14)."},
+ivory:{n:"상아 조각",c:"m",w:.1,at:"trade:1.6x1,arms:.4x1",d:"매끄러운 상아예요. 약상자를 만들 때 써요."},
+iron:{n:"쇳덩이",c:"m",w:.5,at:"smith:4x2,arms:3x1,stores:1.6x1",d:"청동보다 단단한 쇠예요. 쇠도끼와 마름쇠를 만들어요."}
+};
+Object.keys(MORE).forEach(function(id){MORE[id].ic="";IT[id]=MORE[id]});
+// A weapon that is held and swung like an older one.
+function kin(id){return IT[id]&&IT[id].like||id}
 var WOFF={lamp:1,torch:1,shield:1};
 /* ---------- 말씀 (개역한글) ---------- e: 특별 효과 */
 var VS=[
@@ -1407,7 +1587,7 @@ function lootPrefControls(it){
 var packStock={flint:2,bandage:4,obandage:3,balm:3,hyssop:2,figcake:2,purifier:3,cloth:4,nails:8,oil:2,
   flour:2,barley:3,lentil:2,wool:3,leather:3,thread:3,needle:1,resin:2,charcoal:3,candle:2,whetstone:1,bell:2,chickpea:2,bean:2,millet:2,
   mint:2,dill:2,cumin:2,coriander:2,mustard:2,cinnamon:2,soap:2,vinegar:2,salt:2,stone:5,arrow:12,cord:2,scroll:2,note:3,diary:1};
-var prizedGear=['pack','belt','helm','breast','shoes','shield','sword','meal','ehud','jaw','loaves','harp','shofar'];
+var prizedGear=['pack','belt','helm','breast','shoes','shield','sword','meal','ehud','jaw','loaves','harp','shofar'].concat(Object.keys(MORE).filter(function(id){return MORE[id].fine}));
 function replacesMelee(it,other){
   var gear=IT[it.id];
   return gear.c==='w'&&!gear.rngd&&gear.dmg>=other.dmg&&(!gear.faith||skill('faith')>=gear.faith)
@@ -1497,7 +1677,7 @@ function carryName(){return isCarryBag(P.eq.back)?IT[P.eq.back.id].n:usesBag()?"
 function carryLimit(bag){
   var c=bagLimit()+(trait("strong")?5:0)+(talent("search",1)?3:0);
   if(bag)c+=IT[bag.id].cap||0;
-  if(P.eq.belt)c+=IT.belt.cap;
+  if(P.eq.belt)c+=IT[P.eq.belt.id].cap||0;
   if(keyPerk("escape"))c+=4;
   return c
 }
@@ -1515,7 +1695,7 @@ function retieBag(it){
   sfx("rustle");toast(IT[it.id].n+"에 짐을 옮겼어요. 한도 "+capW(),"good");saveGame()
 }
 function cnt(id){var n=0;P.inv.forEach(function(it){if(it.id===id)n+=it.n||1});return n}
-function hasTool(id){return P.inv.some(function(it){return it.id===id})}
+function hasTool(id){return P.inv.some(function(it){return it.id===id||IT[it.id].tool&&IT[it.id].like===id})}
 function isEq(it){for(var k in P.eq)if(P.eq[k]===it)return k;return null}
 function take(id,n){for(var i=P.inv.length-1;i>=0&&n>0;i--){var it=P.inv[i];if(it.id!==id||isEq(it))continue;var q=Math.min(n,it.n||1);it.n-=q;n-=q;if(it.n<=0)P.inv.splice(i,1)}
   for(i=P.inv.length-1;i>=0&&n>0;i--){it=P.inv[i];if(it.id!==id)continue;q=Math.min(n,it.n||1);it.n-=q;n-=q;if(it.n<=0){unEq(it);P.inv.splice(i,1)}}return n<=0}
@@ -1559,8 +1739,8 @@ function itSub(it){var d=IT[it.id],s=[];if(d.c==="d")s.push((it.bad===2?"독이 
     if(!spoiled(it))s.push("🕒 "+leanRemaining(it.sp)+" 뒤 상함")
   }else if(it.sp!==undefined&&!spoiled(it)){var left=(it.sp-G.T)/60;s.push(left<24?"🕒 "+Math.max(1,Math.round(left))+"시간 뒤 상함":"🕒 "+Math.round(left/24)+"일 뒤 상함")}return s.join(" · ")}
 /* 장비 효과 */
-function defK(){var d=0;if(P.eq.head)d+=IT.helm.def;if(P.eq.body)d+=IT[P.eq.body.id].def||0;return d}
-function fullArmor(){return !!(P.eq.head&&P.eq.body&&P.eq.body.id==="breast"&&P.eq.belt&&P.eq.feet&&P.eq.off&&P.eq.off.id==="shield"&&P.eq.main&&P.eq.main.id==="sword")}
+function defK(){var d=0;[P.eq.head,P.eq.body,P.eq.feet].forEach(function(it){if(it)d+=IT[it.id].def||0});return d}
+function fullArmor(){return !!(P.eq.head&&P.eq.head.id==="helm"&&P.eq.body&&P.eq.body.id==="breast"&&P.eq.belt&&P.eq.belt.id==="belt"&&P.eq.feet&&P.eq.feet.id==="shoes"&&P.eq.off&&P.eq.off.id==="shield"&&P.eq.main&&P.eq.main.id==="sword")}
 function armorCount(){var n=0;["helm","breast","belt","shoes","shield","sword"].forEach(function(id){if(P.inv.some(function(it){return it.id===id}))n++});return n}
 function weapon(){var w=P.eq.main;return w?IT[w.id]:{n:"맨손",dmg:0,rng:1.4,cd:.73,kb:0,ic:"✋"}}
 function lightR(){var o=P.eq.off;if(!o||!P.lampOn)return 0;var d=IT[o.id];if(!d.lr||o.c<=0)return 0;return d.lr}
@@ -1796,6 +1976,7 @@ function sightR(e){
   if(G.flashT>0&&nk>.4)r=Math.max(r,8);
   var w=weatherAir();r*=1-.35*w.fog-.15*w.rain;
   r*=skyEnemySight();
+  r*=(1-aid("hide"))*(P.buf.hide>G.T?.75:1)*(P.buf.smoke>G.T?.35:1);
   // The same radius feeds the patrol overlays and the simulation.
   if(P.grassLeft>0&&P.sneak&&!lit&&!hordeGlow)
     r=Math.min(r,grassAt(I(P.x|0,P.y|0))?1.35:2.05);
@@ -2583,15 +2764,15 @@ function updPlayer(dt,gm){
   WCT-=dt;if(WCT<=0){WCT=.4;WCACHE=invW()}
   footwork(dt,gn);
   if(P.nzBT>0)P.nzBT-=dt;
-  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*(1+scriptureBonus("breath")/100)*climateRest()*markBreath()*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+IT.belt.sr:1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
+  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*(1+scriptureBonus("breath")/100)*climateRest()*markBreath()*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+(IT[P.eq.belt.id].sr||0):1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
   /* 등불 */
-  var o=P.eq.off;if(o&&P.lampOn&&IT[o.id].burn){o.c-=gm/IT[o.id].burn*100*(1-scriptureBonus("fuel")/100)*(o.id==="torch"&&skyId()==="sWind"&&skyOutside()?2:1);if(o.c<=0){o.c=0;P.lampOn=false;if(o.id==="torch"){rmInst(o);toast("횃불이 다 타 버렸어요","bad")}else toast("등불의 기름이 떨어졌어요 · 🧴 감람유로 채워요","bad");say("앗, 불이 꺼졌어…")}}
+  var o=P.eq.off;if(o&&P.lampOn&&IT[o.id].burn){o.c-=gm/IT[o.id].burn*100*(1-scriptureBonus("fuel")/100)*(o.id==="torch"?skyId()==="sWind"&&skyOutside()?2:1:1-aid("fuel"));if(o.c<=0){o.c=0;P.lampOn=false;if(o.id==="torch"){rmInst(o);toast("횃불이 다 타 버렸어요","bad")}else toast("등불의 기름이 떨어졌어요 · 🧴 감람유로 채워요","bad");say("앗, 불이 꺼졌어…")}}
   /* 두려움 */
   var fg=0,nk=nightK(),inside=bid[I(P.x|0,P.y|0)]>=0;
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var dd=hyp(e.x-P.x,e.y-P.y);if(dd<7&&visE(e))fg+=e.s==="chase"?1.7:.9;if(ET[e.t].fear&&dd<4.5)fg+=ET[e.t].fear}
   fg=Math.min(fg,9);if(nk>.6&&!inside&&!lightR()&&!nearFire(P.x,P.y))fg+=.45;
   fg*=(talent("faith",0)?.75:1)*(trait("brave")?.55:1)*(1-.09*skill("faith"))*(fullArmor()?.5:1);
-  if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt*(1-scriptureBonus("calm")/100)*markCalm());else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
+  if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt*(1-scriptureBonus("calm")/100)*markCalm()*(1-aid("calm")));else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
   heartTick(dt);
   /* 시간 걸리는 행동 */
   if(P.act){var a=P.act;a.t+=dt;heartSlip(a);if(a.nz){a.nt=(a.nt||0)-dt;if(a.nt<=0){a.nt=1;noise(P.x,P.y,a.nz)}}if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
@@ -2601,7 +2782,7 @@ function updPlayer(dt,gm){
 function sleepStrain(){return clamp(((P.awake||0)-960)/360,0,1)}
 function restTick(gm){
   var before=P.awake||0;
-  P.awake=clamp(before+gm*(P.sleep?-bundleRest():1),0,1800);
+  P.awake=clamp(before+gm*(P.sleep?-bundleRest()*(1+aid("rest")):1),0,1800);
   if(!P.sleep&&before<960&&P.awake>=960)
     toast("눈꺼풀이 무거워져요. 잠을 미루면 기력이 더 빨리 닳고 지구력 회복이 느려져요.","bad")
 }
@@ -2614,15 +2795,15 @@ function restInfo(){
     (P.awake>=960?"수면 부족 · 기력이 더 빨리 닳고 지구력 회복이 느려져요.":"16시간 넘게 깨어 있으면 몸이 무거워져요. 짧은 잠도 도움이 돼요.")+'</div>'
 }
 function needs(dts,gm){var sl=P.sleep,rn=P.running&&!sl;
-  restTick(gm);
+  restTick(gm);goodsKeep(gm);
   // A full stomach lasts about two and a half days and a full drink about one
   // and two thirds, so meals punctuate the day instead of interrupting it.
   P.hun=Math.max(0,P.hun-gm*(1-scriptureBonus("food")/100)*provisionPressure()*((trait("strong")?125:100)/3600)*(sl?.5:1)*(rn?1.2:1));P.thi=Math.max(0,P.thi-gm*(1-scriptureBonus("water")/100)*(talent("fora",0)?.82:1)*((trait("swift")?125:100)/2400)*(sl?.5:1)*(rn?1.3:1));
-  if(sl)P.ene=Math.min(100,P.ene+gm*100/400*(1+scriptureBonus("sleep")/100));else P.ene=Math.max(0,P.ene-gm*(1-scriptureBonus("vigor")/100)*(talent("faith",1)?.82:1)*(100/1900)*(rn?1.4:1)*(1+1.15*sleepStrain()));
+  if(sl)P.ene=Math.min(100,P.ene+gm*100/400*(1+scriptureBonus("sleep")/100)*(1+aid("rest")));else P.ene=Math.max(0,P.ene-gm*(1-scriptureBonus("vigor")/100)*(talent("faith",1)?.82:1)*(100/1900)*(rn?1.4:1)*(1+1.15*sleepStrain()));
   if(P.hun<=0){P.hp-=gm*.12;if(P.hp<=0)return die("굶주림")}if(P.thi<=0){P.hp-=gm*.2;if(P.hp<=0)return die("목마름")}
   // Blood loss tracks wound duration in game minutes, independent of the day speed.
   if(medTick(gm/4.5,gm))return;
-  if(P.hun>35&&P.thi>35&&!P.bleed&&P.hp<100)P.hp=Math.min(100,P.hp+gm*(1+scriptureBonus("mend")/100)*(sl?.2:.045)*(skill("faith")>=5?1.6:1)*(fullArmor()?1.6:1))}
+  if(P.hun>35&&P.thi>35&&!P.bleed&&P.hp<100)P.hp=Math.min(100,P.hp+gm*(1+scriptureBonus("mend")/100)*(sl?.2:.045)*(1+aid("mend"))*(skill("faith")>=5?1.6:1)*(fullArmor()?1.6:1))}
 /* 보이는 곳 계산 */
 function wxK(){
   if(inCave())return "";
@@ -3265,8 +3446,8 @@ function fieldGain(id,n){
   }
   WCACHE=invW();CTT=HUDT=0
 }
-function harvF(o){return function(){var f=FT[o.k];startAct("열매 따는 중",1.6,function(){if(o.rp>G.T)return;var n=(scarcity()?1:f.a+Math.floor(Math.random()*(f.b-f.a+1)))+(skill("fora")>=3?1:0);if(skyId()==="sBloom")n++;fieldGain(f.it,n);o.rp=G.T+f.rg*DAYMIN*(scarcity()?2+scarcity():1)*(.8+Math.random()*.4);addXP("fora",2);sfx("pick");toast(IT[f.it].ic+" "+IT[f.it].n+" ×"+n+" 땄어요")},{snd:"rustle",si:.4})}}
-function chopF(k,o){return function(){var ax=P.inv.find(function(it){return it.id==="axe"});startAct("나무 베는 중",5,function(){if(!ax||P.inv.indexOf(ax)<0)return;if(o){var i=OB.indexOf(o);if(i>=0){OB.splice(i,1);oid.fill(-1);OB.forEach(function(b,j){oid[I(b.x,b.y)]=j})}}st[k]=STUMP;fieldGain("log",2);fieldGain("stick",1);ax.c-=2;if(ax.c<=0){rmInst(ax);toast("도끼가 부서졌어요!","bad")}addXP("carp",1);sfx("crack");toast("🪵 통나무 2개를 얻었어요");PFT=0},{nz:7,snd:"chop",si:.55})}}
+function harvF(o){return function(){var f=FT[o.k];startAct("열매 따는 중",1.6,function(){if(o.rp>G.T)return;var n=(scarcity()?1:f.a+Math.floor(Math.random()*(f.b-f.a+1)))+(skill("fora")>=3?1:0);if(skyId()==="sBloom")n++;if(Math.random()<aid("glean"))n++;fieldGain(f.it,n);o.rp=G.T+f.rg*DAYMIN*(scarcity()?2+scarcity():1)*(.8+Math.random()*.4);addXP("fora",2);sfx("pick");toast(IT[f.it].ic+" "+IT[f.it].n+" ×"+n+" 땄어요")},{snd:"rustle",si:.4})}}
+function chopF(k,o){return function(){var ax=P.inv.find(function(it){return kin(it.id)==="axe"});startAct("나무 베는 중",5,function(){if(!ax||P.inv.indexOf(ax)<0)return;if(o){var i=OB.indexOf(o);if(i>=0){OB.splice(i,1);oid.fill(-1);OB.forEach(function(b,j){oid[I(b.x,b.y)]=j})}}st[k]=STUMP;fieldGain("log",2);fieldGain("stick",1);ax.c-=2;if(ax.c<=0){rmInst(ax);toast("도끼가 부서졌어요!","bad")}addXP("carp",1);sfx("crack");toast("🪵 통나무 2개를 얻었어요");PFT=0},{nz:7,snd:"chop",si:.55})}}
 function stickF(k){return function(){var key=k+"s";if(!cdOk(key))return toast("여기엔 쓸 만한 가지가 더 없어요");startAct("가지 꺾는 중",1.2,function(){FG[key]=G.T+2*DAYMIN;fieldGain("stick",1);sfx("crack");toast("🥢 막대기를 얻었어요");if(st[k]===BUSH&&Math.random()<gleanChance(.18)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}},{snd:"rustle",si:.4})}}
 function rockF(k){return function(){var key=k+"r";if(!cdOk(key))return toast("아무것도 없어요");startAct("바위 틈 살피는 중",1.5,function(){
   if(ignitionLean()&&(!cdOk(key)||st[k]!==ROCK||!lootReach(k%MW+.5,(k/MW|0)+.5,1.8)))return;
@@ -3286,7 +3467,7 @@ function fishF(k){return function(){
     if(!hasTool(spear?"harpoon":"net")||fl[k]!==WATER||!lootReach(k%MW+.5,(k/MW|0)+.5,2.2))return;
     if(!netReady(k))return toast("물고기가 흩어졌어요");
     var shoal=skyId()==="sShoal";
-    if(shoal||Math.random()<.45+.07*skill("fora")){
+    if(shoal||Math.random()<.45+.07*skill("fora")+aid("fish")){
       restPatch(k,WATER,"fish",NET_REST);
       var n=shoal&&!spear?3:Math.random()<.2&&!spear?2:1;
       fieldGain("fish",n);toast("🐟 물고기를 "+n+"마리 잡았어요!","good");addXP("fora",3);sfx("splash")
@@ -3330,6 +3511,7 @@ function eatIt(it,confirmed){
 function take1(it){if((it.n||1)>1)it.n--;else rmInst(it)}
 function drinkIt(it,confirmed){
   if(!it||P.inv.indexOf(it)<0||IT[it.id].c!=="d")return;
+  if(IT[it.id].pure)delete it.bad;
   if(!(it.c>0))return toast("물이 비었어요 · 우물이나 강에서 채워요","bad");
   if(it.bad===2)return toast("독이 든 물이에요. 식수와 불씨에서 정수하거나 끓이세요.","bad");
   if(it.bad&&!confirmed)return provisionWarning(it,"탁한 물");
@@ -3473,6 +3655,104 @@ function bellIt(it){
   if(hyp(x-P.x,y-P.y)<1.5)return toast("앞이 막혀 굴릴 수 없어요");
   take1(it);sfxAt("bell",x,y,1);noise(x,y,17);if(!OPT.low)part(x,y,"#e9bd62",6,1);
   toast("방울이 굴러가며 딸랑거려요")
+}
+/* What a thing does just by being carried: the sum over different things, with
+   a ceiling for each kind of help. Clothes only help while they are worn. */
+var aidTop={craft:.5,cook:.35,rest:.45,calm:.3,glean:.35,fish:.27,search:.3,warm:26},aidMemo={who:null};
+function aid(k){
+  if(!P||!P.inv||!G)return 0;
+  var m=aidMemo;
+  if(m.who!==P||m.n!==P.inv.length||!(Math.abs(G.T-m.at)<.5)){
+    var sum={},seen={};
+    P.inv.forEach(function(it){
+      var d=MORE[it.id];if(!d||seen[it.id]||d.slot&&!isEq(it))return;seen[it.id]=1;
+      for(var q in d.aid)sum[q]=(sum[q]||0)+d.aid[q];
+      if(d.warm&&d.slot!=="body")sum.warm=(sum.warm||0)+d.warm
+    });
+    m=aidMemo={who:P,n:P.inv.length,at:G.T,sum:sum}
+  }
+  return Math.min(aidTop[k]||1,m.sum[k]||0)
+}
+function fixKit(){return P.inv.some(function(it){return IT[it.id].fix})}
+function goodsKeep(gm){
+  var cool=aid("keep");
+  P.inv.forEach(function(it){
+    var d=IT[it.id];
+    if(it.bad&&d.pure)delete it.bad;
+    if(cool&&d.c==="f"&&it.id!=="manna"&&it.sp>G.T)it.sp+=gm*cool
+  })
+}
+function goodEffect(d){
+  var out=[],pc=function(v){return Math.round(v*100)+"%"},a=d.aid||{};
+  if(d.tip)out.push(d.tip);
+  if(d.def)out.push("받는 피해 −"+pc(d.def));if(d.wd)out.push("부상 −"+pc(d.wd));
+  if(d.spd)out.push("이동 +"+pc(d.spd));if(d.qt)out.push("발소리 −"+pc(d.qt));if(d.warm)out.push("보온 +"+d.warm);if(d.rain)out.push("빗물 젖음 −"+pc(d.rain));
+  if(d.cap&&d.c==="a")out.push("적재량 +"+d.cap);if(d.sr)out.push("지구력 회복 +"+pc(d.sr));
+  [["craft","제작 %s 빠르게"],["cook","요리 %s 빠르게"],["search","수색 %s 빠르게"],["rest","잠의 피로 회복 +%s"],["calm","두려움 −%s"],["glean","채집 +%s"],["fish","물고기 잡을 확률 +%s"],["mend","상처 회복 +%s"]].forEach(function(q){if(a[q[0]]&&!(d.tip&&q[0]==="craft"))out.push(q[1].replace("%s",pc(a[q[0]])))});
+  if(a.warm)out.push("보온 +"+a.warm);if(a.fuel)out.push("등불이 세 배 오래");if(a.keep)out.push("음식이 다섯 배 오래");
+  if(d.use&&!d.tip&&d.use.fear)out.push("두려움 −"+-d.use.fear+" · 하루 한 번");
+  return out.join(" · ")
+}
+function goodWait(id){return Math.max(0,(G.ev.goodAt&&G.ev.goodAt[id]||0)-G.T)}
+// One plain use for each thing. Those with a rest are kept, the others are spent.
+function useGood(it){
+  if(!it||P.inv.indexOf(it)<0||P.act||P.sleep||G.over)return;
+  var d=IT[it.id],u=d.use,wait=goodWait(it.id);if(!u)return;
+  if(wait>0)return toast(provisionTime(wait)+" 뒤에 다시 쓸 수 있어요");
+  var lamp=u.lamp&&P.inv.filter(function(q){return q.id==="lamp"}).sort(function(a,b){return +(P.eq.off===b)-+(P.eq.off===a)||a.c-b.c})[0];
+  if(u.lamp&&!lamp)return toast("초를 꽂을 등불이 없어요","bad");
+  if(u.lamp&&lamp.c>=99)return toast("등불이 이미 가득해요");
+  if(u.med&&P.hp>=100&&!medCount())return toast("지금은 쓸 필요가 없어요");
+  if(u.sun&&(!skyOutside()||nightK()>.3||weatherAir().rain>.2))return toast("햇빛이 비치는 낮에 밖에서 써야 해요");
+  if(u.warm&&climateState().warm>=96)return toast("이미 몸이 따뜻해요");
+  if(u.dry&&climateState().wet<4)return toast("젖은 곳이 없어요");
+  if(u.fear&&P.fear<=0&&!u.sta&&!u.ene)return toast("마음이 이미 편안해요");
+  if(u.stash&&!OB.some(function(o){return o.t==="stash"&&!o.ruinCache&&!o.rev}))return toast("그려진 곳을 이미 모두 찾았어요");
+  closePanel();
+  if(u.t)startAct(d.n+" 쓰는 중",u.t,function(){goodDone(it,lamp)},{snd:u.xp?"page":"rustle",si:.6});
+  else goodDone(it,lamp)
+}
+function goodDone(it,lamp){
+  if(P.inv.indexOf(it)<0||G.over)return;
+  var d=IT[it.id],u=d.use,c=climateState(),word=[],n=0,x=P.x,y=P.y;
+  function near(r,fn){EN.forEach(function(e){if(!e.dead&&!(e.fall>0)&&hyp(e.x-x,e.y-y)<r&&fn(e)!==false)n++})}
+  if(u.rest)(G.ev.goodAt=G.ev.goodAt||{})[it.id]=G.T+u.rest;else take1(it);
+  if(u.fear){P.fear=Math.max(0,P.fear+u.fear);word.push("두려움 −"+-u.fear)}
+  if(u.ene){P.ene=Math.min(100,P.ene+u.ene);word.push("기력 +"+u.ene)}
+  if(u.sta){P.sta=100;word.push("지구력 가득")}
+  if(u.warm){c.warm=Math.min(100,c.warm+u.warm);word.push("몸이 따뜻해졌어요")}
+  if(u.dry){c.wet=Math.max(0,c.wet-u.dry);word.push("물기를 닦았어요")}
+  if(u.hp){P.hp=Math.min(100,P.hp+u.hp);word.push("체력 +"+u.hp)}
+  if(u.med){var w=medState();w.forEach(function(b){if(!b)return;medClean(b);if(b.kind==="골절")b.splint=true;else medWrap(b,720)});medSync(w);word.push("모든 상처를 돌봤어요")}
+  if(u.lamp){lamp.c=Math.min(100,lamp.c+u.lamp);word.push("등불을 가득 채웠어요")}
+  if(u.hush){P.buf.hush=G.T+u.hush;word.push("두 시간 동안 발소리가 줄어요")}
+  if(u.hide){P.buf.hide=G.T+u.hide;word.push("두 시간 동안 눈에 덜 띄어요")}
+  if(u.xp){addXP(u.xp[0],u.xp[1]);word.push(SKN[u.xp[0]][1]+" 경험 +"+u.xp[1])}
+  if(u.stash)revealStash("지도 조각");
+  if(u.smoke){
+    P.buf.smoke=G.T+9;P.grabT=0;
+    near(u.smoke,function(e){if(e.s!=="chase")return false;stealthForget(e);e.grab=e.lunge=e.wind=e.seen=e.lk=0;e.lost=0;e.s="wander";e.stun=Math.max(e.stun||0,1.7);e.tx=x;e.ty=y});
+    part(x,y,"#b9bcc0",22,1.7);part(x,y,"#8d9096",16,1.1);FX.push({k:"ring",x:x,y:y,t:0,max:1.3,c:"190,194,200",r:u.smoke*.7});
+    word.push(n?"쫓던 적이 나를 놓쳤어요":"짙은 연기가 피어올라요")
+  }
+  if(u.trip){
+    near(u.trip,function(e){if(e.t==="rider")return false;e.grab=e.lunge=e.wind=0;e.fall=2.6});
+    part(x,y,"#a9b4ba",12,2);word.push(n?n+"명이 걸려 넘어졌어요":"바닥에 뿌렸지만 아무도 걸리지 않았어요")
+  }
+  if(u.stun){
+    near(u.stun,function(e){if(Math.abs(angD(Math.atan2(e.y-y,e.x-x),P.fa))>1.1||!visE(e))return false;e.grab=e.lunge=e.wind=0;e.stun=Math.max(e.stun||0,2.4)});
+    FX.push({k:"flash",x:x+Math.cos(P.fa),y:y+Math.sin(P.fa),t:0,max:.5});word.push(n?n+"명이 눈부셔 비틀거려요":"햇빛이 번쩍였어요")
+  }
+  if(u.lure){
+    var tx=x,ty=y;
+    for(var r=2;r<=10;r+=.5){var a=x+Math.cos(P.fa)*r,b=y+Math.sin(P.fa)*r;if(!inb(a|0,b|0))break;if(!solidXY(a|0,b|0)){tx=a;ty=b}}
+    sfxAt("bell",tx,ty,1);noise(tx,ty,u.lure);part(tx,ty,"#e9bd62",7,1);word.push("삑! 저쪽에서 소리가 울려요")
+  }
+  if(u.nz)noise(x,y,u.nz);
+  if(!u.lure)sfx(u.snd||(u.smoke?"fire":u.trip?"nail":u.hp?"heal":"rustle"),.8);
+  if(u.say)say(u.say);
+  WCACHE=invW();HC={};CTT=HUDT=0;
+  if(word.length)toast(d.n+" · "+word.join(" · "),"good")
 }
 function dropIt(it){if(usesBag()&&it===P.eq.back)return;rmInst(it);GI.push({x:P.x+(Math.random()-.5)*.4,y:P.y+(Math.random()-.5)*.4,it:it});sfx("tap")}
 /* 제작 */
@@ -4263,6 +4543,106 @@ var stonePalette=[
   ['#d7cab2','#c5b396','#847360','#59483e','#49625a'],
   ['#857770','#5f5651','#403a37','#262323','#352c29']
 ];
+// 새로 들어온 것들로 만드는 것.
+RC=RC.concat([
+{id:"flour",n:1,req:[["spelt",2]],t:3,cat:"c",st:"mill",lb:"쌀보리 갈기",d:"쌀보리 두 줌으로 가루를 내요."},
+{id:"flour",n:2,req:[["barley",3]],t:4,cat:"c",st:"mill",tool:"sieve",lb:"체로 친 가루",d:"곱게 쳐서 버리는 것 없이 가루 둘을 내요."},
+{id:"radishsoup",n:1,req:[["radish",2],["water",1]],t:3.4,cat:"c",st:"cook"},
+{id:"radishsoup",n:1,req:[["turnip",2],["water",1]],t:3.4,cat:"c",st:"cook",lb:"순무 맑은국"},
+{id:"cabbageroll",n:1,req:[["cabbage",1],["lamb",1],["onion",1]],t:5,cat:"c",st:"cook"},
+{id:"peasoup",n:1,req:[["pea",2],["onion",1],["water",1]],t:4,cat:"c",st:"cook"},
+{id:"favadip",n:1,req:[["fava",2],["oil",1]],t:4,cat:"c",st:"cook"},
+{id:"saffronmillet",n:1,req:[["millet",2],["saffron",1],["water",1]],t:4.5,cat:"c",st:"cook"},
+{id:"quincejam",n:2,req:[["quince",2],["honey",1]],t:4,cat:"c",st:"cook"},
+{id:"roastchest",n:2,req:[["chestnut",2]],t:2.4,cat:"c",st:"cook"},
+{id:"mushsoup",n:1,req:[["mushroom",2],["water",1]],t:3.4,cat:"c",st:"cook"},
+{id:"clamsoup",n:1,req:[["clam",2],["water",1]],t:3.4,cat:"c",st:"cook"},
+{id:"crabboil",n:1,req:[["crab",1]],t:3,cat:"c",st:"cook"},
+{id:"goatstew",n:1,req:[["goatmeat",1],["thyme",1],["water",1]],t:5,cat:"c",st:"cook"},
+{id:"pigeonc",n:1,req:[["pigeon",1]],t:3,cat:"c",st:"cook"},
+{id:"sesamecake",n:2,req:[["sesame",1],["honey",1]],t:3,cat:"c",st:"cook"},
+{id:"risenbread",n:2,req:[["flour",2],["leaven",1],["water",1]],t:5,cat:"c",st:"cook"},
+{id:"bonebroth",n:2,req:[["marrow",1],["water",2]],t:5.5,cat:"c",st:"cook"},
+{id:"barleytea",n:2,req:[["barley",1],["water",2]],t:2.6,cat:"c",st:"cook"},
+{id:"grapejuice",n:1,req:[["grapes",2]],t:2,cat:"c"},
+{id:"gingertea",n:2,req:[["ginger",1],["honey",1],["water",2]],t:3,cat:"c",st:"cook"},
+{id:"bakedapple",n:2,req:[["apple",2],["cinnamon",1]],t:3,cat:"c",st:"cook"},
+{id:"beetsalad",n:1,req:[["beet",2],["vinegar",1]],t:1.8,cat:"c"},
+{id:"driedfig",n:1,req:[["fig",2]],t:2.4,cat:"c",st:"cook",lb:"무화과 말리기"},
+{id:"driedapri",n:1,req:[["apricot",2]],t:2.4,cat:"c",st:"cook",lb:"살구 말리기"},
+{id:"pickle",n:2,req:[["olive",4],["salt",1]],t:2.4,cat:"c"},
+{id:"cured",n:1,req:[["lamb",1],["salt",1]],t:3,cat:"c"},
+{id:"jerky",n:2,req:[["goatmeat",1],["salt",1]],t:4,cat:"c",st:"cook",lb:"고기 말리기"},
+{id:"syrup",n:1,req:[["grapes",3]],t:4,cat:"c",st:"cook",lb:"포도 조청 졸이기"},
+{id:"honeywrap",n:2,req:[["bandage",2],["honey",1]],t:2,cat:"h"},
+{id:"splint",n:1,req:[["stick",2],["cloth",1]],t:2,cat:"h"},
+{id:"poultice",n:1,req:[["cloth",1],["yarrow",1],["mallow",1]],t:2.4,cat:"h",st:"cook"},
+{id:"salve",n:2,req:[["beeswax",1],["aloe",1]],t:2.6,cat:"h",st:"cook"},
+{id:"coalpowder",n:2,req:[["charcoal",1]],t:2,cat:"h",tool:"pestle"},
+{id:"tonic",n:1,req:[["licorice",1],["ginger",1],["water",1]],t:3,cat:"h",st:"cook"},
+{id:"suture",n:2,req:[["sinew",1],["vinegar",1]],t:2,cat:"h",tool:"needle"},
+{id:"purifier",n:2,req:[["finesand",1],["charcoal",1],["cloth",1]],t:3,cat:"t",lb:"모래 거름망",d:"모래와 숯을 켜켜이 담아 물통 둘을 정수해요."},
+{id:"campfire",n:1,req:[["log",1],["charcoal",1],["tinder",2]],t:3,cat:"t",place:1,lb:"부싯깃으로 불 피우기",d:"부싯돌이 없어도 불씨를 살려요."},
+{id:"campfire",n:1,req:[["log",2]],t:4.5,cat:"t",tool:"firebow",place:1,lb:"활비비로 불 피우기",d:"막대를 돌려 불씨를 내요. 부싯돌이 필요 없어요."},
+{id:"campfire",n:1,req:[["dung",3],["tinder",1]],t:3.5,cat:"t",place:1,lb:"쇠똥 땔감 피우기",d:"나무가 없는 들판에서도 불을 피워요."},
+{id:"firebow",n:1,req:[["stick",2],["sinew",1]],t:3,cat:"t"},
+{id:"candle",n:3,req:[["tallow",1],["thread",1]],t:2.4,cat:"t",lb:"기름덩이 초"},
+{id:"soap",n:2,req:[["tallow",1],["charcoal",1]],t:3,cat:"h",lb:"기름덩이 비누"},
+{id:"waxcandle",n:2,req:[["beeswax",1],["thread",1]],t:2.4,cat:"t"},
+{id:"torch",n:1,req:[["stick",1],["pitchwood",1]],t:1.6,cat:"t",lb:"관솔 횃불",d:"기름도 베도 없이 횃불을 만들어요."},
+{id:"rope",n:1,req:[["thread",3]],t:2.4,cat:"t"},
+{id:"rope",n:1,req:[["reed",4]],t:2.8,cat:"t",lb:"갈대 밧줄"},
+{id:"thread",n:3,req:[["flax",1]],t:2,cat:"t",lb:"아마 실 잣기"},
+{id:"linen",n:1,req:[["flax",3]],t:4,cat:"t",lb:"세마포 짜기"},
+{id:"sling",n:1,req:[["sinew",1],["cloth",1]],t:2,cat:"t",lb:"힘줄 물매"},
+{id:"sandals",n:1,req:[["leather",1],["thread",1]],t:3,cat:"a",tool:"needle"},
+{id:"strawshoes",n:1,req:[["reed",4]],t:2.6,cat:"a"},
+{id:"feltshoes",n:1,req:[["wool",2],["thread",1]],t:3,cat:"a",tool:"needle"},
+{id:"longboots",n:1,req:[["leather",3],["sinew",1]],t:4.4,cat:"a",tool:"needle"},
+{id:"hood",n:1,req:[["cloth",2]],t:2,cat:"a"},
+{id:"woolcap",n:1,req:[["wool",2]],t:2.4,cat:"a",tool:"needle"},
+{id:"leathercap",n:1,req:[["leather",2],["thread",1]],t:3.4,cat:"a",tool:"awl"},
+{id:"sash",n:1,req:[["cloth",2]],t:1.6,cat:"a",lb:"베 허리띠 접기"},
+{id:"ropebelt",n:1,req:[["rope",1]],t:1.8,cat:"a"},
+{id:"toolbelt",n:1,req:[["leather",2],["bronze",1]],t:3.4,cat:"a",tool:"awl"},
+{id:"sheepcoat",n:1,req:[["leather",2],["wool",3],["thread",1]],t:5,cat:"a",tool:"needle"},
+{id:"raincape",n:1,req:[["reed",6],["thread",1]],t:4,cat:"a"},
+{id:"padcoat",n:1,req:[["cloth",4],["wool",1],["thread",2]],t:5,cat:"a",tool:"needle"},
+{id:"satchel",n:1,req:[["cloth",2],["leather",1]],t:3,cat:"a",tool:"needle"},
+{id:"framepack",n:1,req:[["stick",4],["rope",2]],t:5,cat:"a",tool:"axe",xp:"carp",nz:4},
+{id:"plank",n:4,req:[["log",1]],t:4.4,cat:"t",tool:"plane",xp:"carp",nz:4,lb:"대패로 민 판자",d:"버리는 나무 없이 판자 네 장을 얻어요."},
+{id:"ladle",n:1,req:[["stick",1]],t:1.6,cat:"t",tool:"knife"},
+{id:"kettle",n:1,req:[["bronze",3]],t:5,cat:"t",tool:"hammer",xp:"carp",nz:9},
+{id:"fishhook",n:1,req:[["nails",1],["thread",1]],t:1.6,cat:"t"},
+{id:"tent",n:1,req:[["leather",3],["stick",2],["rope",1]],t:5,cat:"t",tool:"needle"},
+{id:"bait",n:1,req:[["fish",1],["ejar",1]],t:1.6,cat:"t"},
+{id:"gatherbag",n:1,req:[["reed",4],["rope",1]],t:3,cat:"t"},
+{id:"crowbar",n:1,req:[["iron",1]],t:4,cat:"t",tool:"hammer",xp:"carp",nz:9},
+{id:"bedroll",n:1,req:[["reed",6]],t:3,cat:"t"},
+{id:"pillow",n:1,req:[["cloth",1],["wool",2]],t:2.4,cat:"t",tool:"needle"},
+{id:"earplug",n:1,req:[["beeswax",1]],t:1.4,cat:"t"},
+{id:"mittens",n:1,req:[["wool",2]],t:2.4,cat:"t",tool:"needle"},
+{id:"bigskin",n:1,req:[["leather",3],["sinew",1]],t:4,cat:"t",tool:"needle"},
+{id:"ironaxe",n:1,req:[["iron",2],["stick",1]],t:5,cat:"t",tool:"hammer",xp:"carp",nz:9},
+{id:"club",n:1,req:[["log",1],["nails",4]],t:3.4,cat:"t",tool:"axe",xp:"carp",nz:6},
+{id:"dagger",n:1,req:[["bronze",1],["leather",1]],t:4,cat:"t",tool:"hammer",xp:"carp",nz:8},
+{id:"bronze",n:1,req:[["coins",2]],t:3,cat:"t",st:"cook",lb:"동전 녹이기"},
+{id:"smokepot",n:1,req:[["ejar",1],["resin",1],["reed",1]],t:2.4,cat:"t"},
+{id:"caltrops",n:2,req:[["iron",1]],t:3.4,cat:"t",tool:"hammer",xp:"carp",nz:8},
+{id:"incense",n:2,req:[["sage",1],["frankin",1]],t:2,cat:"t"},
+{id:"warmstone",n:1,req:[["stone",1],["wool",1]],t:2,cat:"t",st:"cook"},
+{id:"drycloth",n:1,req:[["linen",1]],t:1.2,cat:"t"},
+{id:"softsoles",n:1,req:[["cloth",1],["tallow",1]],t:1.6,cat:"t"},
+{id:"soot",n:1,req:[["charcoal",1],["oil",1]],t:1.6,cat:"t"},
+// 귀한 물건은 귀한 재료로.
+{id:"medchest",n:1,req:[["ivory",2],["salve",2],["suture",2],["plank",1]],t:7,cat:"t",tool:"hammer",xp:"carp",nz:4},
+{id:"glassshade",n:1,req:[["glassbead",4],["bronze",2]],t:6,cat:"t",tool:"pliers",st:"cook",xp:"carp"},
+{id:"purplepack",n:1,req:[["purple",2],["leather",4],["rope",2]],t:7,cat:"t",tool:"needle"},
+{id:"silverflask",n:1,req:[["silver",4]],t:6,cat:"t",tool:"pliers",st:"cook",xp:"carp",nz:6},
+{id:"greycloak",n:1,req:[["wool",6],["soot",2],["thread",3]],t:7,cat:"t",tool:"needle"},
+{id:"sandjar",n:1,req:[["ejar",2],["finesand",4]],t:5,cat:"t"},
+{id:"courierboots",n:1,req:[["leather",4],["silver",1],["sinew",3]],t:7,cat:"t",tool:"awl"}
+]);
 function stoneTile(style,side,opening,cut,tall,seed) {
   // A bounded resolution avoids re-baking every wall during a wheel zoom.
   var pxScale=Z*DPR;
@@ -5423,7 +5803,7 @@ function preloadActors(){
 // Cache only the currently worn set of dyed clothing on memory-limited phones.
 var actorOutfit="";
 function actorClothing(id){
-  var next=id==="cloak"||id==="robe"?"cloak":id==="tunic"||id==="breast"?"tunic":"";
+  var next=/^(cloak|robe|greycloak|raincape|sheepcoat)$/.test(id)?"cloak":/^(tunic|breast|padcoat|scalemail)$/.test(id)?"tunic":"";
   if(next&&next!==actorOutfit){
     for(var i=0;i<8;i++){
       if(actorOutfit)delete actorImages[actorOutfit+"-"+i];
@@ -5509,11 +5889,61 @@ function actorSprite(name,face,row,tint){
     cx.drawImage(actorFlash,0,0,w,h,dx,dy,dw,dh);
   }else drawCell(cx,im,w*face,h*row,w,h,dx,dy,dw,dh);
 }
+/* The red mantle or blue tunic dyed in the colour of the garment really worn.
+   Only that cloth changes, so skin, hair and bag stay as painted. A few
+   dozen small tiles are kept; the oldest give way. */
+var dyedTiles=new Map(),dyeOff=false;
+function actorDyed(name,face,row,hue){
+  if(!actorImages["pilgrim-0"])preloadActors();
+  var im=actorImages[name+"-"+Math.floor(row/20)];
+  if(dyeOff||!im||!im.complete||!im.naturalWidth)return actorSprite(name,face,row,"");
+  var key=name+face+"/"+row+hue,tile=dyedTiles.get(key),w=im.naturalWidth/8,h=Math.round(w*200/168);
+  if(!tile){
+    tile=dyedTiles.size>95?dyedTiles.get(dyedTiles.keys().next().value):document.createElement("canvas");
+    if(dyedTiles.size>95)dyedTiles.delete(dyedTiles.keys().next().value);
+    tile.width=w;tile.height=h;
+    var f=tile.getContext("2d",{willReadFrequently:true});
+    try{
+      f.drawImage(im,w*face,h*(row%20),w,h,0,0,w,h);
+      var px=f.getImageData(0,0,w,h),d=px.data,n=parseInt(hue.slice(1),16),R=n>>16,G2=n>>8&255,B=n&255;
+      for(var i=0;i<d.length;i+=4){
+        if(!d[i+3])continue;
+        var r=d[i],g=d[i+1],b=d[i+2],blue=name==="tunic",red=blue?clamp((b-r*1.3-10)/22,0,1):clamp((r-Math.max(g,b)*1.75)/22,0,1);
+        if(!red)continue;
+        var k=Math.min(1.35,((blue?b:r)*.72+g*.2+(blue?r:b)*.08)/(blue?138:118));
+        d[i]+=(Math.min(255,R*k)-r)*red;d[i+1]+=(Math.min(255,G2*k)-g)*red;d[i+2]+=(Math.min(255,B*k)-b)*red
+      }
+      f.putImageData(px,0,0)
+    }catch(e){dyeOff=true;return actorSprite(name,face,row,"")}
+    dyedTiles.set(key,tile)
+  }
+  cx.drawImage(tile,0,0,w,h,-84/74,-158/74,168/74,200/74)
+}
 function actorShadow(fallen,enemy){
   var c=enemy?"12,13,14":"24,19,13",w=fallen?.747:.309;
   actorOval(-.024,0,w*1.57,.195,"rgba("+c+",.11)");
   actorOval(-.008,0,w*1.17,.145,"rgba("+c+",.20)");
   actorOval(0,0,w,.109,"rgba("+c+",.29)");
+}
+// Hoods and caps follow the crown; leather and bronze keep the helmet's shape.
+function actorHat(id,face,pin,front){
+  var d=IT[id];
+  if(!d||id==="helm")return actorGear(0,face,pin);
+  if(d.metal||id==="leathercap"){
+    cx.save();cx.translate(pin[0],pin[1]);actorSprite("gear",face,0,d.metal?"rgba(150,92,34,.42)":"rgba(104,58,30,.80)");cx.restore();return
+  }
+  var x=pin[0],y=pin[1];
+  cx.save();cx.translate(x,y);
+  var front2=front>.2,w=.158,low=front2?.075:.125;
+  cx.beginPath();cx.moveTo(-w,low);cx.bezierCurveTo(-w-.03,-.245,w+.03,-.245,w,low);
+  // The brow stays free in front; behind, the cloth falls to the neck.
+  if(front2)cx.bezierCurveTo(w*.62,-.035,-w*.62,-.035,-w,low);else cx.quadraticCurveTo(0,low+.075,-w,low);
+  cx.closePath();cx.fillStyle=d.hue;cx.fill();
+  cx.save();cx.clip();cx.fillStyle="rgba(40,26,16,.24)";cx.beginPath();cx.ellipse(.10,.03,.115,.20,0,0,7);cx.fill();
+  cx.fillStyle="rgba(255,248,228,.30)";cx.beginPath();cx.ellipse(-.065,-.05,.055,.075,.5,0,7);cx.fill();
+  if(id==="woolcap"){cx.fillStyle="rgba(255,255,255,.55)";for(var i=0;i<9;i++){cx.beginPath();cx.arc(-.13+.13*(i%3)+.04*(i/3|0),-.07+.055*(i/3|0),.021,0,7);cx.fill()}}
+  cx.restore();cx.lineWidth=.011;cx.strokeStyle="rgba(44,30,18,.5)";cx.stroke();
+  cx.restore()
 }
 function actorGear(index,dir,pin){
   cx.save();cx.translate(pin[0],pin[1]);actorSprite("gear",dir,index);cx.restore()
@@ -5530,6 +5960,7 @@ var weaponForms={
   ehud:["stab","hewR","lunge"],goad:["lunge","rise","lunge"],jaw:["rise","hewR","pound"],
   sickle:["reap","reapR","rise"],mattock:["pound","hewR","pound"],knife:["stab","stab","rise"],harpoon:["lunge","lunge","pound"],
   fork:["lunge","rise","swing"],flail:["whirl","whirl","whirl"],spear:["lunge","swingR","lunge"],pan:["hew","hewR","pound"],
+  club:["hew","rise","pound"],dagger:["stab","rise","lunge"],ironaxe:["hew","hewR","spin"],steelblade:["swing","rise","lunge"],
   pestle:["pound","rise","pound"],oar:["swing","swingR","spin"],shovel:["rise","rise","pound"]
 };
 // First row and length of the body motion, then the weapon: time, bearing,
@@ -5585,7 +6016,7 @@ function armsReady(name){
 }
 function actorWeapon(id,A,B,projection,form){
   var dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
-  var sheet=actorImages.tools,ix=actorTools.indexOf(id);
+  var sheet=actorImages.tools,ix=actorTools.indexOf(kin(id));
   cx.save();cx.translate(A[0],A[1]);
   if(sheet&&sheet.complete&&sheet.naturalWidth&&ix>=0){
     if(id==="bow"){
@@ -5664,7 +6095,7 @@ function drawPlayer(){
   function project(r,f,u){var depth=f*c-r*s;return [-r*c-f*s,depth*.5-u*.8660254,depth]}
   function pin(i){var v=actorSockets[frame];i*=3;return project(v[i]*.001,v[i+1]*.001,v[i+2]*.001)}
   var right=pin(0),left=pin(1),head=pin(2),pack=pin(3),chest=pin(4),belt=pin(5);
-  var yaw=.55,pitch=.86,reach=actorReach[actorTools.indexOf(main)]||.8;
+  var yaw=.55,pitch=.86,reach=actorReach[actorTools.indexOf(kin(main))]||.8;
   if(form){yaw=form.yaw;pitch=form.pitch}
   else if(sw){
     if(heavy){yaw=.08;pitch=2.11+.28*clamp(progress/.21,0,1)-2.96*sweep}
@@ -5719,12 +6150,14 @@ function drawPlayer(){
   if(offBack)secondary();
   if(P.eq.back&&pack[2]<=.025&&!P.sleep)actorGear(2,face,pack);
   var bodyId=P.eq.body&&P.eq.body.id;
-  actorSprite(actorClothing(bodyId),face,frame,P.hurtT>0?"rgba(255,140,92,"+Math.min(.65,P.hurtT*2.7)+")":"");
+  var dye=bodyId&&MORE[bodyId]&&MORE[bodyId].hue;
+  if(dye&&!(P.hurtT>0))actorDyed(actorClothing(bodyId),face,frame,dye);
+  else actorSprite(actorClothing(bodyId),face,frame,P.hurtT>0?"rgba(255,140,92,"+Math.min(.65,P.hurtT*2.7)+")":"");
   if(!P.sleep){
     if(P.eq.back&&pack[2]>.025)actorGear(2,face,pack);
-    if(bodyId==="breast"&&c>.45)actorGear(1,face,chest);
+    if((bodyId==="breast"||bodyId==="scalemail")&&c>.45)actorGear(1,face,chest);
     if(P.eq.belt&&c>.45)actorGear(4,face,belt);
-    if(P.eq.head)actorGear(0,face,head);
+    if(P.eq.head)actorHat(P.eq.head.id,face,head,c);
   }
   if(!mainBack)armament();
   if(!offBack)secondary();
@@ -6309,6 +6742,156 @@ var INV_ART=(function(){
   draw('pan','M18 18l3-3 10 11-3 3Z','6b4a35',dot(12,12,11),'4a4f57',dot(12,12,8.4),'2c3036','M5 11q1-6 8-6-5 2-8 6Z','8f9aa3');
   draw('pestle','M14 14L25 2q5 0 4 5L17 17Z','c08548','M5 26Q3 19 9 15l5-2 4 4-2 5q-4 6-11 4Z','a5683a','M7 22q0-5 6-7-4 4-6 7Z','e7b478','M12 13l6 6 1-2-5-5Z','6b3b22');
   draw('oar','M4 31l-2-2L17 13l3 3Z','a5683a','M15 14Q17 5 29 1q3 2 1 5Q25 16 18 18Z','cf9550','M17 13Q20 6 29 2 23 8 19 14Z','f3cf92','M13 15l4 4-2 1-3-3Z','3f7f86');
+  // Shapes shared by finds of one family; colours and small marks tell them apart.
+  function fruit(id,body,light,dark,leaf){draw(id,'M16 8Q28 4 29 17q-1 12-13 12T3 17Q4 4 16 8Z',body,'M9 11q-5 4-3 11-4-10 3-11Z',light,'M27 11q3 14-11 17 14 1 13-11 0-4-2-6Z',dark,'M15 9q0-5 3-8l2 1q-3 3-3 7Z','7a4a24','M19 6q4-6 10-3-3 6-10 3Z',leaf||'6ea64e')}
+  function sack(id,body,light,dark,mark,mc){draw(id,'M9 9Q3 17 4 24q2 6 12 6t12-6q1-7-5-15Z',body,'M10 11Q5 18 7 26q-4-6 1-13Z',light,'M23 11q7 12 0 17 7-2 5-9-1-4-5-8Z',dark,'M9 3q7 4 14 0l-1 6H10Z',light,'M8 8h16v3H8Z','865236',mark||bits,mc||light)}
+  function jar(id,body,light,dark,cap,mark,mc){draw(id,'M11 4h10v5q7 4 6 12-1 9-11 9T5 21Q4 13 11 9Z',body,'M11 11q-5 4-3 13-4-8 3-13Z',light,'M21 11q5 8 0 17 8-4 5-12-1-3-5-5Z',dark,'M9 2h14v4H9Z',cap,mark||'M7 18h18v3H7Z',mc||cap)}
+  function sprig(id,stem,leaf,light,bloom,at){draw(id,'M15 31L16 7h1l1 24Z',stem,'M16 17Q6 16 5 8q9 0 11 9Zm1 0q1-9 10-9-1 9-10 9ZM16 26Q6 26 4 19q9-2 12 7Zm1 0q2-9 11-7-2 7-11 7Z',leaf,'M14 15L7 9l8 5Zm5 0 7-5-6 6ZM13 25l-7-5 8 4Zm6 0 8-5-7 6Z',light,at||pods([[16,5],[11,7],[21,7],[16,10]],2.8),bloom)}
+  function nuts(id,c,light,dark,r){r=r||6;draw(id,pods([[10,21],[21,21],[15,11]],r),c,pods([[8,18.5],[19,18.5],[13,8.5]],r*.36),light,'M7 25q4 2 7-1-2 5-7 1Zm11 0q4 2 7-1-2 5-7 1ZM12 15q4 1 6-2-1 5-6 2Z',dark)}
+  function loaf(id,body,light,dark,mark,mc){draw(id,'M3 18Q4 7 16 7t13 11q0 8-13 8T3 18Z',body,'M7 15q2-6 9-6 6 0 8 3-10-2-17 3Z',light,'M4 20q12 7 24 0-2 7-12 7T4 20Z',dark,mark,mc)}
+  function cut(id,body,light,dark,bone){draw(id,'M4 18Q3 7 14 5q13-1 13 9 0 9-11 11-10 1-12-7Z',body,'M7 17q0-8 9-9 6 0 7 5-6-3-10 1-3 5-6 3Z',light,'M10 23q14 2 16-11 2 12-9 13-4 1-7-2Z',dark,'M18 21l7 8q3 2 4-1 3-1 1-4l-8-6Z',bone||'f6ead0')}
+  function cloth(id,body,light,dark,band){draw(id,'M4 10q12-6 24 0v14q-12 6-24 0Z',body,'M6 11q10-4 20 0v3q-10-4-20 0Z',light,'M4 21q12 6 24 0v3q-12 6-24 0Z',dark,'M12 7h4v20h-4Z',band)}
+  function boot(id,body,light,dark,tall){draw(id,'M8 '+tall+'h9v13q10 1 11 6v4H8Z',body,'M10 '+(tall+2)+'h2v15h-2Z',light,'M8 26h20v4H8Z',dark,'M8 '+tall+'h9v3H8Zm6 14 5-2 1 2-5 2Z',light)}
+  function cap(id,body,light,dark,mark){draw(id,'M4 23Q3 5 16 5t12 18Z',body,'M8 19Q8 9 16 8q-5 4-5 11Z',light,'M3 21q13 5 26 0v5q-13 5-26 0Z',dark,mark||'M15 4h2v17h-2Z',light)}
+  function coat(id,body,light,dark,mark,mc){draw(id,'M10 3h12l7 8-4 5-1-2v16H8V14l-1 2-4-5Z',body,'M10 5l-5 7 2 2 4-6v20H9V12Z',light,'M22 5l5 7-2 2-3-4v20h2V13Z',dark,'M11 3l5 7 5-7-3-1h-4Z',dark,mark,mc)}
+  function strap(id,body,light,buckle,extra,ec){draw(id,'M2 11q14 7 28 0v9q-14 7-28 0Z',body,'M3 13q13 6 26 0v2q-13 6-26 0Z',light,'M11 13h10v11H11Zm3 3v5h4v-5Z',buckle,extra,ec)}
+  function pack(id,body,light,dark,flap,mark,mc){draw(id,'M5 10Q6 3 16 3t11 7v19H5Z',body,'M7 11q1-5 6-6-3 4-3 23H7Z',light,'M23 8q4 1 4 6v15h-4Z',dark,'M5 12h22v8q-11 5-22 0Z',flap,mark||'M14 17h4v5h-4Z',mc||'f1bd64')}
+  function stick(id,shaft,light,head,hc,shine,sc){draw(id,'M3 28L20 9l3 3L6 31Z',shaft,'M4 28L20 10l1 1L5 29Z',light,head,hc,shine,sc)}
+  function mug(id,cup,drink,mark,mc){draw(id,'M5 9h18l-2 19q-7 3-14 0Z',cup,'M22 12q8 0 7 6-1 6-8 5v-3q5 1 5-3 0-3-4-2Z',cup,'M5 9q9 5 18 0-9-5-18 0Z',drink,'M8 13l1 13H8L6 12Z','fff6df','M10 1q3 2 0 5h-2q3-3 0-5Zm7 0q3 2 0 5h-2q3-3 0-5Z','fff3d2',mark||bits,mc||drink)}
+  var spots=pods([[11,17],[17,20],[21,16],[14,23],[19,25]],1.3),star='M16 12l2 4 4 1-3 3 1 5-4-3-4 3 1-5-3-3 4-1Z',cross='M14 13h4v4h4v4h-4v4h-4v-4h-4v-4h4Z',drop='M16 12q5 6 5 9a5 5 0 0 1-10 0q0-3 5-9Z';
+  // Food from field, orchard and shore.
+  sprig('spelt','b78a3a','e0b45c','fff0b0','c98a35','M16 1l3 7-3 5-3-5ZM9 4l3 6-4 2-2-5Zm14 0-3 6 4 2 2-5Z');
+  draw('radish','M16 10q12 0 9 10-3 7-8 11-6-3-10-11-2-10 9-10Z','f4f0e2','M10 14q-2 6 4 13-9-7-4-13Z','ffffff','M24 14q2 9-7 17 11-7 9-14Z','cfd8b0','M16 11Q8 9 9 2q6 2 7 7-1-6 3-8 2 5-1 9 3-6 8-5 0 6-10 6Z','5f9a47');
+  draw('turnip','M16 10q13-1 12 8-2 9-12 10l-2 4-1-4Q4 26 4 18q-1-9 12-8Z','f2ead8','M4 17q0-8 12-7 12-1 12 7-12-4-24 0Z','a75a96','M8 14q3-3 6-2-6 1-7 5Z','e0a8d2','M15 11Q7 8 9 1q6 3 7 8 0-7 6-8 3 6-5 10Z','5f9a47');
+  draw('beet','M14 31l-1-13h6l-1 13Z','c03a58','M16 21Q4 21 4 10 6 2 13 3q3-3 7 0 8 0 8 8 0 10-12 10Z','4f8f48','M8 7q-3 6 2 11-7-5-2-11Z','8cc46e','M15 21L16 5h1l1 16Zm0-6L8 9l1-1 7 5Zm3 0 7-6-1-1-6 5Z','d64a68');
+  draw('cabbage',dot(16,17,13),'8fbf5f','M16 5q-9 4-8 14 1 8 8 11-12-1-13-13Q4 6 16 5Z','c9e39a','M17 5q10 4 8 15-1 7-7 10 11-2 11-13Q28 7 17 5Z','5f9445','M16 6l1 23h-2ZM16 14l6-5-5 7Zm0 6-7-6 7 8Z','eef6cf');
+  draw('pea','M3 22Q12 2 29 8 27 27 9 28q-5 0-6-6Z','5f9f48','M6 21Q14 7 27 10 23 22 9 25q-3-1-3-4Z','3f7a38',pods([[11,20],[16.5,16.5],[22,13]],3.6),'9fd46a',pods([[10,19],[15.5,15.5],[21,12]],1.1),'e2f7b4');
+  nuts('fava','a9b26a','dde5a4','6f7a3c');
+  sprig('caper','5d7d3b','7ea650','c4de8a','e9d98a');sprig('thyme','6a7a4a','86a066','d3dfae','c79ad6');sprig('sage','6f8478','9db3a2','e6f0e2','8a86d0');
+  draw('saffron','M15 31l1-14h1l1 14Z','5f8f47','M16 19Q4 14 8 3q7 3 8 12 1-9 8-12 4 11-8 16Z','a77ad0','M16 18Q9 12 12 2h1q0 9 3 12 3-3 4-12h1q2 10-5 16Z','d7b8f0','M15 16Q11 9 9 7l1-1q5 4 6 9 1-6 6-9l1 1q-4 4-6 9Z','e8542c');
+  draw('ginger','M3 20q1-6 7-5 1-8 7-6 5 1 3 6 9-5 9 2 0 5-7 6 0 6-6 5-3-1-4-4-9 3-9-4Z','d3a565','M6 19q2-3 5-2 1-6 5-6-3 3-2 8-4 2-8 0Z','f2d59c','M20 15q4-2 7 1-1 4-7 5-1-3 0-6Z','a87838','M10 15l2 5-1 1-2-5Zm9 0 2 6h-1l-2-5Z','8a5a28');
+  sack('sesame','e6d3a6','fff3d0','b8995c','M10 17l3-1-1 3Zm6 2 3-1-1 3Zm4-4 3-1-1 3Zm-7 9 3-1-1 3Zm7-1 3-1-1 3Z','8a6a34');
+  jar('leaven','c98a55','f0c290','8f5a30','f0e6cc','M8 14q8-7 16 0-8 5-16 0Z','fbf3dc');
+  fruit('apple','d8412f','ff9a80','9c2420');fruit('quince','e8c53c','fff2a0','b88c1e');fruit('apricot','f0983c','ffd29a','c4682a');fruit('plum','6a3a86','b48ad0','452060');
+  draw('citron','M5 27Q1 15 11 8q9-7 18-4 1 12-6 19Q14 31 5 27Z','f0d23a','M8 23Q6 14 14 9q5-3 9-3Q11 11 8 23Z','fff6a8','M10 28q14 0 18-20 1 11-6 17-6 5-12 3Z','c49a1e',spots,'c49a1e','M26 6q-1-5 4-5 2 4-2 6Z','6ea64e');
+  nuts('jujube','a8432c','e08a6a','6d2418',5.4);draw('pinenut','M10 4q8 8 5 15-3 6-9 3-4-7 4-18Z','ead2a0','M23 9q7 9 3 16-4 5-9 1-3-7 6-17Z','dcbc84','M9 8q3 6 1 11-5-3-1-11Zm13 5q3 6 0 11-4-3 0-11Z','fff3d2','M5 21l5 2-4 1Zm12 5 5 2-5 0Z','8a5a34');
+  draw('hazelnut',dot(11,19,8)+dot(23,20,7),'b97a3e','M3 17q0-8 8-9t9 8q-9-4-17 1Zm14 2q0-7 6-7t7 7q-6-3-13 0Z','7f9a4a','M7 21q0-3 3-4-1 5 0 8-3-1-3-4Zm13 1q0-3 2-3v7q-2-1-2-4Z','ecb878');
+  draw('chestnut','M16 4q3 4 9 7 7 9 1 16-10 4-20 0-6-7 1-16 6-3 9-7Z','7a3a20','M15 9q-9 3-9 12-3-8 9-12Z','c4744a','M5 23q11-4 22 0-1 3-2 4-9 4-18 0-2-2-2-4Z','d9b482','M22 13q4 3 3 8-1-5-3-8Z','4e2110');
+  draw('mushroom','M13 15h7l2 13q-6 3-11 0Z','f0e2c4','M2 16Q4 3 16 3t14 13q-14 5-28 0Z','a8643a','M6 13Q8 6 15 5 9 8 8 14Z','dc9e6c','M3 16q13 5 26 0-1 3-6 4H9q-5-1-6-4Z','d9c09a','M18 17l1 11 2-1-1-10Z','c4a878');
+  draw('clam','M16 28Q1 24 3 13 7 3 16 4t13 9q2 11-13 15Z','c7a88f','M15 26L7 8l3-2 6 19 6-19 3 2-8 18Z','f4e2cc','M15 27L3 14l1-3Zm2 0 11-13 0-3Z','8f6c5a','M13 25h6l2 4H11Z','a9836a');
+  draw('crab','M6 17q2-8 10-8t10 8q0 8-10 9T6 17Z','d4603a','M9 15q3-4 7-4-3 2-4 6Z','ffae84','M7 13Q1 12 2 4q2 3 4 2 1-4 4-4 0 6-3 8Zm18 0q6-1 5-9-2 3-4 2-1-4-4-4 0 6 3 8ZM6 20l-5 3 1 2 5-3Zm20 0 5 3-1 2-5-3ZM8 24l-4 5 2 1 4-5Zm16 0 4 5-2 1-4-5Z','b84a2c',dot(13,10,1.6)+dot(19,10,1.6),'2e1a14');
+  cut('goatmeat','b8453c','e88a78','7d2826');draw('pigeon','M4 16Q3 6 11 5q6 0 7 6 9 0 12 8-6 9-16 8-9-1-10-11Z','8f9aa8','M12 14q8 0 13 5-7 5-12 0Z','c6d0da','M7 8q2-2 5-1l0 5q-5 2-5-4Z','6d9a86','M4 9l-3 1 3 2Zm9 18-1 4h2l1-4Zm5 0 0 4h2l0-5Z','d9863c',dot(8,9,1.1),'26202a');
+  draw('marrow','M9 7q-1-6 4-5 1-3 5-1 3 3-1 6l3 14q6 0 4 5 1 5-4 4-3 3-6 0-3-3 0-6L11 10q-4 1-2-3Z','efe2c6','M12 8L17 24l1-1L14 8Z','ffffff','M10 6q0-3 3-3l0 3Zm7 19q3-2 5 0-1 3-4 2Z','c98a7a');
+  jar('syrup','6a2a4a','c07a9c','401428','e8d49a',drop,'e2a3c0');
+  draw('jerky','M4 8l22-5 2 6L6 15Z','8a3a26','M6 17l21-5 2 6L8 24Z','9c4a30','M8 25l19-4 1 5-18 4Z','7a3020','M7 10l17-4 0 1L8 12Zm3 9 16-4v1l-15 4Zm1 8 14-3v1l-13 3Z','d98a68');
+  draw('hardtack','M5 7l20-3 3 19-21 5Z','d9ac68','M7 9l17-3 1 2L8 11Z','f6dba6','M7 24l20-4 1 3-21 5Z','a87838',pods([[11,14],[17,13],[23,12],[12,20],[18,19],[24,17]],1.2),'8a5a28');
+  draw('driedfig',pods([[8,10],[17,7],[25,13],[22,23],[11,23]],5),'8a5a4a',pods([[7,9],[16,6],[24,12],[21,22],[10,22]],1.7),'cf9c86','M3 4Q14 1 28 9q4 9-5 17l-13 1 0-1 12-1q8-7 5-15Q15 3 4 5Z','e8d9b0');
+  nuts('driedapri','d9782e','ffc07e','9c4c18');
+  jar('pickle','a9b870','e4eebc','74843e','c98a55',pods([[11,17],[17,16],[21,20],[13,23],[18,25]],2.3),'5f7a34');cut('cured','8a3f36','c47a68','57221f');
+  // For wounds, stomachs and nerves.
+  draw('honeywrap',dot(16,16,13),'f4ecd8',dot(16,16,9),'e4d5b4',dot(16,16,5),'a9845c','M5 9q8-7 17-3l3 7q-4-1-4 3-3 0-3-5-4 3-5-1-4 2-8-1Z','f0a92e','M8 8q6-3 11-1l-9 3Z','ffe08a');
+  draw('splint','M6 2l5-1 4 29-5 1Zm12 0 5-1 4 28-5 1Z','c98d4c','M7 3l2 0 4 26-1 1Zm12 0 2 0 4 25-1 1Z','f0c890','M4 9l21-3 1 5L5 14Zm2 11 22-3 1 5L7 25Z','f4ecd8','M5 12l21-3 0 2L5 14Zm2 11 22-3v2L7 25Z','c4b48e');
+  draw('willow','M6 30Q3 16 10 3l6 2Q9 18 12 31Z','8f6a44','M16 30Q14 17 21 4l5 3q-7 11-4 24Z','a98058','M9 5l2 1Q5 18 8 29Zm12 2 2 1q-6 9-5 20Z','d9b488','M20 6q0-5 8-4-1 6-8 4ZM9 5Q4 5 3 1q6-1 6 4Z','8fb85a');
+  draw('aloe','M14 30Q3 23 3 9q9 6 12 17Q12 12 16 1q5 11 2 25 3-12 11-17 1 14-11 21Z','5f9f6a','M15 27Q11 14 16 4q2 10 1 23Zm-2 0Q6 20 5 13q5 6 9 14Zm5 0q3-10 9-14-1 8-8 14Z','a7dba0','M13 28h6l-1 3h-4Z','c8905a');
+  sprig('yarrow','6b8a48','86a85c','cfe0a0','fbf6e6',pods([[9,6],[14,4],[19,4],[24,6],[12,8.5],[17,8],[21,9]],2.6));
+  cloth('poultice','dfe6cc','fbfff0','a9b88a','6fa05a');draw('salve','M4 14h24l-2 13q-10 4-20 0Z','c98a55','M4 14q12-7 24 0-12 7-24 0Z','f2dc8a','M8 14q7-4 13-1-6 0-11 3Z','fff8cf','M5 19q11 5 22 0v2q-11 5-22 0Z','8f5a30','M20 11q5-7 9-5 0 6-8 7Z','6fa85a');
+  draw('chamomile','M15 31l1-15h1l1 15Z','5f8f47',pods([[16,5],[21.5,8],[21.5,14],[16,17],[10.5,14],[10.5,8]],4),'ffffff',dot(16,11,4.2),'f2b92e',dot(15,10,1.5),'ffe68a','M16 27q-8 0-9-6 8 0 9 6Zm2 0q7 0 8-6-7 0-8 6Z','86b85e');
+  sprig('wormwood','7a8a70','a9b89c','e0e8d4','c9cf86');draw('licorice','M3 25L23 4l4 3L8 29Z','8a5a34','M10 30L28 13l3 3-17 15Z','a4703f','M5 25L23 6l1 1L6 26Zm7 5L28 15l1 1-15 15Z','dba86a','M22 5l4-2 3 3-3 2Zm5 9 3-2 2 3-2 2Z','f0d060');
+  jar('coalpowder','d9cfb8','fff8e6','a3977c','865236','M8 17q8-4 16 0v5q-8 4-16 0Z','3a3a42');mug('tonic','8f4a34','5a2a1a',spots,'e8a94a');
+  draw('sponge','M4 18Q3 7 14 6q15-2 15 10 0 11-13 12Q5 28 4 18Z','e8bf6a','M8 15q1-6 8-7-4 4-5 9Z','fff0b8',pods([[11,19],[17,14],[22,19],[16,24],[24,13]],1.9),'a87a34','M7 24q9 5 20-3-3 7-11 7-6 0-9-4Z','c4933f');
+  draw('suture','M5 7Q20 1 26 13t-9 16l-1-2q9-4 7-13T6 9Z','d8dfe2','M4 3l4 4-2 2-4-4Z','f1bd64','M7 26q5-8 9-4t7-4l2 1q-3 8-9 5-4-3-8 4Z','c9483f');
+  // Water and fire.
+  draw('gourd','M16 6q6 1 4 7 8 3 7 10-1 7-11 7T5 23q-1-7 7-10-2-6 4-7Z','c98d3e','M12 16q-5 3-3 9-4-6 3-9Z','f4cf86','M22 15q5 5 0 13 7-3 5-8-1-3-5-5Z','8f5f24','M14 1h4v6h-4Z','6b4426','M11 13q5 3 10 0v2q-5 3-10 0Z','c9483f');
+  draw('bigskin','M19 1l9 6-3 4q5 14-10 19C1 32-1 12 11 9Z','8f5430','M7 20q-3-8 6-9-5 3-6 9Z','d29a68','M24 12q3 12-9 17-7 1-11-3 5 6 13 4 12-6 7-18Z','5a3018','M18 3l2-2 9 6-2 2Z','f1bd64','M9 17l10 5-1 2-10-5Z','e8c890');
+  draw('amphora','M12 2h8v7q8 4 7 11-3 8-9 11h-4Q8 28 5 20 4 13 12 9Z','c4703f','M12 5Q3 5 5 14l2-1Q6 8 12 8Zm8 0q9 0 7 9l-2-1q1-5-5-5Z','a4552c','M11 12q-5 5 0 14-7-9 0-14Z','f0b080','M7 17h18v3H7Z','f6e2b4','M10 1h12v3H10Z','e09a62');
+  sack('finesand','e9d29a','fff4cc','b8985a',spots,'c4a25e');draw('tinder','M3 24Q2 14 10 15 9 6 17 9q8-3 8 6 7 2 4 10-12 6-26-1Z','a98a4c','M6 22q1-6 6-5-1-6 5-5-6 4-5 10Z','e4cf90','M18 26q-2-8 5-10-1 5 4 7-3 4-9 3Z','74602c','M16 8q-3-4 1-7 0 3 3 4 1 4-4 3Z','f08a34');
+  draw('firebow','M4 26Q3 9 24 4l1 2Q7 11 7 27Z','9c6234','M5 27L25 5l1 1L6 28Z','f4ecd8','M17 6l3-1 5 22-3 1Z','c98d4c','M14 27h16v4H14Z','7a4a24','M23 23q4 2 1 5-4-1-1-5Z','ff9a34');
+  draw('tallow','M4 13l13-6 11 6v9l-12 7-12-7Z','f0e6cc','M4 13l13-6 11 6-12 6Z','fffbea','M16 19l12-6v9l-12 7Z','cbbb94','M4 20l12 7 12-7v2l-12 7-12-7Z','a87f4a');
+  draw('beeswax','M9 5h14l7 11-7 12H9L2 16Z','eab53c','M9 5h14l3 5H6Z','ffe28a','M10 10l4-2 4 2v5l-4 2-4-2Zm8 5 4-2 4 2v5l-4 2-4-2Zm-9 3 4-2 4 2v5l-4 2-4-2Z','c48a1c','M9 28L2 16h2l6 10h13l-1 2Z','a8701a');
+  draw('waxcandle','M8 13h7v16H8Zm9-3h7v19h-7Z','f4c94e','M13 13h2v16h-2Zm9-3h2v19h-2Z','c4912a','M5 28h22v3H5Z','865236','M11 4q5 5 0 8-5-3 0-8Zm9-3q5 5 0 8-5-3 0-8Z','ff9a2e','M11 8q2 2 0 4-2-2 0-4Zm9-3q2 2 0 4-2-2 0-4Z','fff6c2');
+  draw('dung','M4 20q0-7 12-7t12 7-12 7-12-7Z','7d5c34','M8 13q0-6 9-6t9 6-9 6-9-6Z','937044','M10 12q2-4 8-4-5 2-5 6Z','c4a068','M6 22q10 6 21-1-3 6-11 6-7 0-10-5Z','523a1c','M14 17l6-1 0 1-6 1Zm-4 6 8-1v1l-8 1Z','d9c078');
+  draw('brazier','M4 13h24l-4 9H8Z','6a5a52','M8 22l-3 8h3l3-8Zm13 0 3 8h3l-3-8Z','4a3c36','M5 13q11-6 22 0-11 5-22 0Z','e8602c',pods([[11,12],[17,11],[22,13]],2),'ffd060','M4 13q12 6 24 0v2q-12 6-24 0Z','a08a7c','M11 1q4 3 1 7-3-3-1-7Zm9 0q4 3 1 7-3-3-1-7Z','fff3d2');
+  draw('pitchwood','M3 25L22 5l5 4L9 29Z','a85a28','M12 30L29 15l2 5-14 11Z','c47434','M5 25L22 7l1 1L7 26Zm9 5L29 18v1L15 31Z','f0b070','M13 14q5 1 4 6-4 1-5-2 0-2 1-4Zm9 7q3 1 1 4-3 0-1-4Z','ffc23a');
+  // Clothes, belts and bags.
+  draw('sandals','M9 3q6 0 6 8 0 6-2 11-1 7-5 7t-4-8q1-7 1-12 0-6 4-6Zm15 0q5 1 4 8-1 6-1 10 0 8-5 8t-4-8q1-5 0-10 0-7 6-8Z','c08a54','M8 6q3 0 4 5l-1 9H7q1-5 0-9 0-4 1-5Zm15 1q3 0 2 5l-1 9h-3l0-10q0-4 2-4Z','e6bc88','M5 11l9 4 0 2-9-3Zm9-1-9 6v-2l9-6Zm5 1 9 4v2l-9-3Zm9-1-9 6v-2l9-6Z','6b3a1e');
+  boot('feltshoes','e6dcc4','ffffff','9c8a68',12);draw('strawshoes','M8 4q6 0 6 9 0 13-6 14T3 14Q3 4 8 4Zm15 1q6 0 6 9 0 13-6 14t-6-14q0-9 6-9Z','d9b45c','M5 10h7v2H5Zm-1 5h9v2H4Zm1 5h7v2H5Zm15-9h7v2h-7Zm-1 5h9v2h-9Zm1 5h7v2h-7Z','fbe6a0','M8 8L4 14l1 1 3-5 4 5 1-1Zm15 1-4 6 1 1 3-5 3 5 1-1Z','8f6a28');
+  boot('longboots','7a4326','c08050','40200f',2);cap('hood','8a7a5c','c4b48c','5a4c34','M8 25q8-9 16 0-3 6-8 6t-8-6Z');cap('woolcap','e9e0ca','ffffff','b8a988',pods([[9,16],[14,11],[20,13],[24,18],[16,18]],2));cap('leathercap','8a5230','c88a5c','4e2a14','M5 17q11-4 22 0v2q-11-4-22 0Z');
+  cap('bronzecap','c8903c','ffdf94','8a5a1e','M14 1h4v20h-4ZM4 26l4 0 1 5-4 0Zm24 0-4 0-1 5 4 0Z');
+  strap('sash','c8586a','f0a0a8','8a2c40','M19 21l6 9-4 1-4-9Z','c8586a');strap('ropebelt','c4a062','f4dca0','8f6a34','M5 13l3 7h-2l-3-6Zm19 0 3-1-3 9h-2Z','8f6a34');strap('toolbelt','7a4326','b8784c','f1bd64','M4 16l5 1 0 10-4-1Zm19 1 5-1-1 10-4 1Z','4e2a14');
+  coat('sheepcoat','e2d2b0','fffbea','a88f62',pods([[10,28],[14,29],[18,29],[22,28],[13,5],[19,5]],2.4),'ffffff');coat('raincape','b8a04c','eadb8e','7a6628','M10 14l1 16h-1l-1-15Zm4 1 0 16h-1V15Zm5 0 0 16h1V15Zm3-1-1 16h1l2-15Z','6f5c20');coat('padcoat','6f7f9a','b8c6da','465268','M9 14l14 14-1 1L8 15Zm14 0L9 28l1 1 14-14Zm-7 0 7 7-1 1-7-7-6 7-1-1Z','d8e0ec');
+  pack('satchel','c49a62','f0d09c','8a6434','a87a44');draw('framepack','M7 2h3v28H7Zm15 0h3v28h-3Z','7a4a24','M5 9q11-5 22 0v13q-11 5-22 0Z','d0b684','M7 11q8-3 14-1-7 0-12 3v9l-2-1Z','fbecc0','M5 13h22v2H5Zm0 6h22v2H5Z','8a5a34','M5 26h22v3H5Z','9c6234');
+  // Tools.
+  draw('kettle','M4 13h24q2 16-12 16T4 13Z','b8783a','M7 15q0 9 6 12-9-2-8-12Z','f4c07c','M3 11h26v4H3Z','8a5424','M7 11Q8 1 16 1t9 10h-2Q22 4 16 4T9 11Z','5a3a20','M12 30l2-3h5l2 3Z','e8602c');
+  stick('ladle','c08548','f0c890','M17 4q9-5 13 2 2 8-7 9-8-3-6-11Z','a5683a','M19 5q6-3 9 2 0 5-6 5-4-2-3-7Z','5f3a1c');
+  draw('sieve',dot(16,16,13.5),'a5683a',dot(16,16,10),'f0e4c4','M9 9h1v14H9Zm4-3h1v20h-1Zm4 0h1v20h-1Zm4 2h1v16h-1ZM7 12h18v1H7Zm-1 4h20v1H6Zm1 4h18v1H7Z','b89a64','M5 9q5-7 13-6Q8 5 5 14Z','e0aa70');
+  stick('awl','8a4e2c','c88858','M20 11L31 1l-9 13Z','c3d5d7','M2 26l5-5 5 5-4 5q-6 1-6-5Z','c9483f');
+  draw('pliers','M9 30L6 28 17 13l3 3Zm14 0 3-2L15 13l-3 3Z','6b4a35','M13 14Q7 6 12 1l3 2q-2 4 2 9Zm6 0q6-8 1-13l-3 2q2 4-2 9Z','9fb2b8',dot(16,14,3.4),'5c6c74',dot(15.4,13.4,1.2),'e8f2f2');
+  draw('plane','M2 20h28v7H2Z','b87440','M2 20h28v2H2Z','ecb884','M2 25h28v3H2Z','7a4420','M12 21L18 6l5 2-4 13Z','b8cace','M4 20q-1-9 6-9l-1 9Zm20 0q0-6 5-6v6Z','8f5428','M19 27q7 1 7 4-5 0-10-4Z','f4dca8');
+  draw('fishhook','M20 3h3v15q0 11-9 11-8 0-8-9l5-5 1 5-3 0q0 6 5 6 6 0 6-8Z','a9bcc2','M20 6h1v12q0 9-7 9 6-2 6-9Z','f4fcfa',dot(21.5,4,3),'8a9ca2',dot(21.5,4,1.4),'2b2621','M23 2q6 2 7 9l-1 0q-2-6-7-7Z','d9675a');
+  draw('bait','M6 12h20l-2 16q-8 3-16 0Z','a5683a','M6 12q10-6 20 0-10 6-20 0Z','5a3a1c','M9 11q4-6 6 0 3-6 6 0l-2 2q-2-5-4 0-2-4-4 0Z','e08a94','M7 17h18v2H7Zm1 6h16v2H8Z','e8c078');
+  draw('gatherbag','M4 14h24l-4 15H8Z','c49648','M4 14q12-6 24 0-12 6-24 0Z','7a5420','M8 13Q8 1 16 1t8 12h-2Q22 4 16 4t-6 9Z','a5743a',pods([[11,12],[21,12]],3),'d64a3a','M14 12q0-6 6-6-1 6-6 6Z','6ea64e','M6 19h20l0 2H7Zm1 5h18v2H8Z','f0cf8a');
+  stick('crowbar','5c6c74','a9bcc2','M18 10Q19 1 28 2l2 4-4 1q-4 0-4 6Z','7c8e96','M20 9q1-6 7-6l1 1q-6 0-7 6Z','e8f2f2');
+  draw('bedroll','M6 9h22v14H6Z','d9b87a','M6 9h22v3H6Z','fbe6b8','M6 20h22v3H6Z','a07a40',dot(7,16,7),'c49a58',dot(7,16,4.6),'f0d49a',dot(7,16,2),'8f6a34','M14 9h3v14h-3Zm8 0h3v14h-3Z','c9483f');
+  draw('pillow','M4 8q12 4 24 0 4 8 0 16-12-4-24 0-4-8 0-16Z','e4d9ec','M7 11q9 2 14 1-9 2-13 8-2-4-1-9Z','ffffff','M27 10q3 7 0 13-11-3-22 0 16-6 22-13Z','b09cc4','M4 8l-3-3 5 1Zm24 0 3-3-5 1ZM4 24l-3 3 5-1Zm24 0 3 3-5-1Z','f1bd64');
+  draw('earplug','M4 12q0-6 6-5 6 2 5 8-1 6-5 13-3-7-5-11Zm14-3q3-6 8-3 5 4 2 10-3 5-8 10-1-8-2-12Z','eac058','M7 11q2-3 5-1-4 2-4 8Zm14-2q2-3 5-1-4 2-5 8Z','fff0b4');
+  draw('mittens','M4 9q6-4 10 0l1 9q-1 9-7 9T3 20Zm14 0q4-4 10 0l1 11q-1 7-6 7t-7-9Z','d6604a','M13 12q4 0 4 5t-3 4Zm5 0q-4 0-2 6l3 3Z','b84a38','M3 6q6-3 12 0v4q-6-3-12 0Zm14 0q6-3 12 0v4q-6-3-12 0Z','fbeecb','M7 14l2 2-2 2-2-2Zm16 0 2 2-2 2-2-2Z','ffd0b8');
+  // Raw goods and weapons.
+  draw('rope',dot(16,17,13),'c49a58',dot(16,17,8),'8f6a34',dot(16,17,5),'e8c98a','M4 13l4 3-1 2-4-3Zm6-8 3 5-2 1-3-5Zm10-1-1 6h-2l1-6Zm8 7-6 3-1-2 6-3Zm1 9-6-1 0-2 6 1Zm-6 8-3-5 2-1 3 5Zm-10 2 1-6h2l-1 6Zm-7-6 5-3 1 2-5 3Z','fbe6b0');
+  draw('reed','M7 31L5 6l3 0 2 25Zm7 0-1-26h3l1 26Zm8 0 2-24h3l-2 24Z','9caf52','M6 14Q2 10 3 6l5 8Zm10-3q6-3 8-10-8 2-9 9Zm9 6q4-2 5-7l-5 4Z','6f8a38','M5 1q4 0 3 8H5Q3 3 5 1Zm9-1q4 0 3 8h-3q-2-5 0-8Zm11 2q4 1 2 8h-3q-1-6 1-8Z','8a5428');
+  draw('flax','M10 31Q15 18 5 3l4-2q6 11 7 18Q18 9 22 1l5 2Q17 18 22 31Z','d9c070','M9 5q6 12 5 25h-1Q14 17 8 5Zm14 0q-7 13-5 25h1q-1-13 5-25Z','fff0b0','M9 17h14v4H9Z','8f5a34',pods([[5,4],[11,2],[21,2],[27,4]],2.2),'7aa6e0');
+  draw('sinew','M4 6q8-5 12 4t12 4l1 3q-10 5-15-4T5 10Z','e8d2b4','M3 15q8-3 12 5t13 2l1 3q-10 5-16-3t-9-3Z','d4b48c','M5 7q6-3 10 4t12 4q-8 1-13-5T5 8Zm-1 9q6-1 10 4t13 3q-8 3-14-3t-9-3Z','fffaea');
+  stick('ironaxe','7a4a2a','c08a5a','M13 2q8-1 11 5 6 2 7 9-7 4-12 1-1-6-7-8 0-4 1-7Z','7e8f98','M24 7q6 2 7 9-3 2-6 2 2-5-1-11Z','f4fcfc');
+  draw('club','M3 28L16 12l5 5L7 31Z','8a5630','M14 12Q17 2 26 3q6 4 3 11-6 7-12 5-5-2-3-7Z','a36a3a','M17 11q2-6 8-6-5 2-6 8Z','e0a870','M14 8l-4-3 5 0Zm6-5 1-3 2 3Zm9 5 3-1-2 4Zm-3 9 2 4-4-3Zm-9 2 0 4-2-4Z','d8d0c0');
+  draw('dagger','M9 19L27 2l3 0 0 3-17 18Z','d79a44','M11 19L28 3l1 1Z','ffe6a0','M5 15l12 12-2 2L3 17Z','8a5a1e','M2 27l6-6 4 4-6 6q-5 0-4-4Z','6b2e24',dot(4,29,2.2),'f1bd64');
+  // Ten treasures.
+  draw('medchest','M3 11h26v17H3Z','f6ecd6','M3 11q0-7 13-7t13 7Z','fffaf0','M3 25h26v4H3Zm0-15h26v3H3Z','c9a05a','M13 15h6v3h3v5h-3v3h-6v-3h-3v-5h3Z','3f9a7a','M14 9h4v4h-4Z','f1bd64');
+  draw('glassshade','M8 9q-4 14 2 18h12q6-4 2-18Z','8fd0dc','M11 11q-3 9 0 14-5-6 0-14Z','f0ffff','M16 13q6 6 0 12-6-6 0-12Z','ffb03a','M16 18q3 3 0 6-3-3 0-6Z','fff8d0','M7 6h18v4H7Zm2 20h14v4H9Zm5-25h4v5h-4Z','c8903c');
+  boot('courierboots','3f7a9a','a4e0f0','f1bd64',3);
+  draw('scalemail','M8 3l5 3h6l5-3 6 8-5 4 1 14H6l1-14-5-4Z','8a5a1e',pods([[10,12],[16,12],[22,12],[13,16],[19,16],[10,20],[16,20],[22,20],[13,24],[19,24],[10,27],[16,28],[22,27]],3.2),'d79a44',pods([[9.5,11],[15.5,11],[21.5,11],[12.5,15],[18.5,15],[9.5,19],[15.5,19],[21.5,19],[12.5,23],[18.5,23]],1.3),'fff0b0','M10 4q6 6 12 0l-2 5h-8Z','6b2e24');
+  pack('purplepack','7a3a9a','c08ae0','4a1c66','9a56bc',star,'f1bd64');
+  draw('steelblade','M10 20L27 2l4-1-1 4-16 19Z','b8cad8','M11 20L28 3l1 0Z','ffffff','M16 15l3 0-1 3 3-1-1-3 3 0-1-3 3 0-1-3 2-1-10 12Z','7a92a8','M5 15l12 12-2 2L3 17Z','f1bd64','M2 27l6-6 4 4-6 6q-5 0-4-4Z','2c4a7a');
+  draw('silverflask','M13 3h6v7q8 3 8 11 0 9-11 9T5 21q0-8 8-11Z','c4d0da','M12 13q-6 5-2 13-7-7 2-13Z','ffffff','M21 12q6 8-1 17 8-3 7-9-1-6-6-8Z','8496a4','M12 1h8v4h-8Z','f1bd64',drop,'5ab0dc');
+  coat('greycloak','7f8a86','b8c4be','525c58','M14 9h4v3h-4Z','f1bd64');
+  draw('masterkit','M2 14h28v14H2Z','a5683a','M2 14h28v4H2Z','d99a5c','M10 14Q10 7 16 7t6 7h-3q0-4-3-4t-3 4Z','6b3a1e','M5 12L9 2l3 1-4 10Zm17 1 3-11h3l-2 11Z','b8cad0','M2 26h28v3H2ZM13 17h6v5h-6Z','f1bd64');
+  draw('sandjar','M7 6h18l3 14q-2 10-12 10T4 20Z','b8683c','M9 9q-4 9 0 17-7-8 0-17Z','eea878','M6 6h20v4H6Z','e8d090','M11 5q5-6 10 0Z','5fae5a','M8 14l4 3 4-3 4 3 4-3v3l-4 3-4-3-4 3-4-3Z','7ac8dc');
+  // From the hearth.
+  bowl('radishsoup','eef0d8','c4cc9c','M9 12l4-2 3 2-4 2Zm9-1 4-1 2 2-4 2Z','ffffff',1);bowl('cabbageroll','c9d88a','94ac54','M7 12q4-4 7 0-3 4-7 0Zm8-1q4-4 8 0-4 4-8 0Z','8fbf5f',1);bowl('peasoup','8fbe4e','5f8a30',bits,'d4f09a',1);bowl('favadip','d3c987','a39a54','M10 13q6-5 12 0-2 2-4 0-3-2-5 1Z','8a9a34');
+  bowl('saffronmillet','f4c838','c4902a',bits,'d8522c',1);jar('quincejam','e8963a','ffd694','a85a1a','f4ecd8',star,'fff0b4');
+  draw('roastchest','M5 14h22l-3 15H8Z','d8b88a','M5 14l5-2 5 3 6-3 6 2-3 4H8Z','f4e2bc',pods([[10,11],[17,9],[23,12]],4.4),'7a3a20','M9 8l3 4-1 1-3-4Zm7-2 3 4-1 1-3-4Zm7 3 2 4-1 1-2-4Z','f0c870');
+  bowl('mushsoup','c4985c','8a6432','M8 12q3-5 6 0l-2 0v2h-2v-2Zm9 0q3-5 6 0h-2v2h-2v-2Z','7a4a2c',1);bowl('clamsoup','dfe6dc','a9b8ae','M8 13q3-6 7 0Zm9 0q3-6 7 0Z','c49a7c',1);
+  draw('crabboil','M2 21h28q-3 9-14 9T2 21Z','a9643f','M7 17q2-9 9-9t9 9q0 6-9 6t-9-6Z','e8522c','M10 14q3-4 6-4-3 2-4 6Z','ffb090','M8 13Q2 12 3 4q2 3 4 2 1-4 4-4 0 6-3 9Zm16 0q6-1 5-9-2 3-4 2-1-4-4-4 0 6 3 9Z','c83e20',dot(13,9,1.5)+dot(19,9,1.5),'2e1a14');
+  bowl('goatstew','8a4226','5a2614','M7 12l5-3 4 2-4 3Zm9 0 5-3 3 2-4 3Z','e0a078',1);draw('pigeonc','M5 17Q5 7 15 7t12 10q-1 9-12 9T5 17Z','c4742c','M9 15q1-5 7-5-4 2-4 7Z','f6c078','M23 21l5 6q3 1 3-2l-6-7ZM8 22l-5 5q-3 0-2-3l5-5Z','a8561c','M1 25q15 8 30 0l-3 5H4Z','f0e2c4');
+  draw('sesamecake','M4 13l12-6 12 6v8l-12 7-12-7Z','e0a040','M4 13l12-6 12 6-12 6Z','ffd880','M16 19l12-6v8l-12 7Z','a8691c',pods([[10,12],[15,10],[20,13],[15,15],[9,18],[21,20]],1),'fffbe8');
+  loaf('risenbread','d9984c','ffdca0','9c5c24','M9 11l3 6-2 1-3-6Zm6-1 3 7-2 1-3-7Zm7 1 2 6-2 1-2-6Z','fff0cc');bowl('bonebroth','fbf4e4','d8c8a4','M9 12l5-2 1 2-5 2Zm9 0 4-2 1 2-4 2Z','c49a6a',1);
+  mug('barleytea','d8c4a0','b8843c');mug('grapejuice','cfe0e4','7a2f78',pods([[12,17],[16,18],[14,21]],2),'a860a4');mug('gingertea','e0a864','e8b83c',leaf,'c9803a');
+  draw('bakedapple','M3 24q13 8 26 0l-2 5H5Z','a9643f','M16 9q11-4 11 7-1 10-11 10T5 16Q5 5 16 9Z','a83e20','M10 11q-4 4-2 10-4-8 2-10Z','f0a070','M10 9q6 5 12 0 0 6-4 5 0 6-3 0-5 1-5-5Z','f0b83c','M15 8q0-4 3-6l1 1q-2 2-2 5Z','6b3a1e');bowl('beetsalad','c8486a','8f2444',leaf,'7ab85a');
+  // Used once.
+  jar('smokepot','5c5650','9c948a','34302c','2a2622','M12 3Q4 0 9 0q7-1 7 2 5-4 9 0-1 4-8 2Z','c8ccd0');draw('caltrops','M10 3l3 9 8-1-7 5 3 9-7-5-7 5 2-9-6-4 8-1Zm14 11 2 6 6 0-5 4 2 6-5-3-5 3 1-6-4-4h6Z','8fa2ac','M10 3l1 10 9-1-8 3Zm14 11 1 7 6 0-6 2Z','f0f8f8');
+  draw('claywhistle','M3 17q0-8 9-8h9l8-4 1 5-6 3q3 12-9 13T3 17Z','c4703f','M7 16q1-5 7-5-4 3-4 8Z','f4b48a',dot(13,17,2)+dot(19,17,2),'5a2a14','M3 2l3 4-1 1-4-4Zm8-1 0 5H9V1Z','fff3d2');
+  draw('incense','M8 30l3-19 2 0-2 19Zm7 0V9h2v21Zm8 0-3-19 2 0 3 19Z','8a5a34','M8 22h16v5H8Z','c9483f','M11 11q-4-4 0-6 3-2 0-5 5 3 2 7-2 2-1 4Zm6-2q-3-3 0-5 2-2 0-4 5 2 2 6-2 1-1 3Zm5 2q-1-3 2-5 2-3 0-5 5 3 2 7-3 1-3 3Z','dfe6ea');
+  sack('warmstone','d8c8a8','fffaea','a48f68','M16 13q6 6 0 12-6-6 0-12Z','f0762c');cloth('drycloth','8fcbd8','e4faff','5a98a8','ffffff');draw('softsoles','M4 11q12-5 20 2 7 6 5 11-14 5-23-1Q1 18 4 11Z','c4a878','M6 13q9-3 16 3-9-2-15 2Z','f4e4c0','M7 24q12 5 22-1l0 3q-12 5-22 1Z','7a6038','M9 11l5 13-2 0L7 12Zm7 1 5 12-2 0-5-12Z','8f7448');jar('soot','4a4642','847e76','262320','c98a55',spots,'1a1816');
+  // Kept for the heart.
+  draw('woodduck','M3 16q2-3 6-2-3-9 4-10 7 0 6 9 6-1 11-4 1 13-11 13-13 0-13-3Z','d9a24c','M9 9q1-3 4-3-3 3-1 9-4-2-3-6Z','fbdc98','M4 11l-3 2 4 2 3-1Z','e0602c',dot(12,8,1.2),'2b1a12',dot(11,26,4)+dot(21,26,4),'8a4e2c',dot(11,26,1.4)+dot(21,26,1.4),'f1bd64');
+  draw('ragdoll',dot(16,8,6.5),'f0d2a8','M9 14h14l5 8-3 2-3-3 2 9H8l2-9-3 3-3-2Z','6fa0b8','M9 8Q8 1 16 1t7 7q-6-4-14 0Z','8a4e2c',dot(13.5,9,1)+dot(18.5,9,1),'3a241a','M14 12q2 1 4 0-2 3-4 0ZM13 17h6v2h-6Z','c9483f');
+  stick('reedpipe','c4a04c','fbe6a0','M10 18l3-3 2 2-3 3Zm5-5 3-3 2 2-3 3Z','6b4a1c','M19 8l5-6 5 4-6 6Z','a5743a');draw('tambour',dot(16,16,14),'a5683a',dot(16,16,11),'f6e8c8','M9 10q4-5 9-4-6 2-8 9Z','ffffff',pods([[3.5,16],[28.5,16],[16,3.5],[16,28.5]],2.6),'f1bd64',star,'c9483f');
+  draw('spintop','M5 12h22q-3 9-11 17Q8 21 5 12Z','c9483f','M5 12q11-6 22 0-11 5-22 0Z','f0a890','M7 17h18l-2 4H9Z','f4d26a','M15 2h3v9h-3Z','8a4e2c','M9 13q0 6 5 12-7-6-7-11Z','ffd0b8');sack('marbles','8a6a94','c8a8d4','584060',pods([[11,18],[18,17],[14,24],[22,23]],2.8),'f4c86a');
+  draw('familytile','M4 5l20-3 5 20-9 8-16-4Z','d8a878','M6 7l17-3 1 2L7 9Z','f8dcb4',pods([[9,13],[14,12],[19,12],[23,15]],2),'7a3a20','M8 16h3l1 7H7Zm5-1h3l1 8h-4Zm5 0h3l1 7h-3Zm5 2h2l1 5h-3Z','7a3a20');
+  draw('dryflower','M8 31L17 15l1 1-8 15Zm9 0 1-16h1l0 16Z','8a8a4c',pods([[13,8],[19,5],[24,9],[22,15],[15,15]],4.2),'d88a94',dot(18.5,10.5,3.4),'e8c25a','M10 24q-6-1-7-6 7 0 7 6Zm9 1q6-1 8-6-7 0-8 6Z','a8a868');
+  draw('shellchain','M4 4q-2 20 12 21Q30 24 28 4l-2 0q1 17-10 18Q5 21 6 4Z','c49a62',pods([[5.5,12],[9,19],[23,19],[26.5,12]],3),'fbeedd','M16 31q-7-3-6-9 6-3 12 0 1 6-6 9Z','f0a894','M16 30l-3-8h1l2 6 2-6h1Z','fff3e4');
+  sack('scentbag','b86a94','f0b8d0','7a3a5c','M16 14q5-4 5 1 0 4-5 8-5-4-5-8 0-5 5-1Z','fff0f4');
+  draw('childsketch','M4 4h24v24H4Z','a5743a','M7 7h18v18H7Z','ecd4a0','M9 17q6-8 13-1l3-3v7l-3-2q-7 5-13-1Z','5a3a24','M11 16q5-5 9 0-5 4-9 0Z','ecd4a0',dot(13,16,1),'5a3a24','M9 9h5v1H9Zm11 13 3-1v1l-3 1Z','c9483f');
+  draw('gameboard','M3 5h26v23H3Z','8a5630','M5 7h22v19H5Z','ecd4a0','M5 7h5v5H5Zm11 0h5v5h-5Zm-6 5h6v5h-6Zm11 0h6v5h-6ZM5 17h5v5H5Zm11 0h5v5h-5Zm-6 5h6v4h-6Zm11 0h6v4h-6Z','a5683a',dot(13,9.5,2)+dot(24,19.5,2),'c9483f',dot(8,14.5,2)+dot(18.5,24,2),'f8f4e8');
+  // Worth keeping.
+  draw('mirror',dot(16,11,10.5),'c8903c',dot(16,11,8),'f4e2a8','M11 7q4-4 8-2-7 2-8 9-2-4 0-7Z','ffffff','M14 21h4l1 10h-6Z','a86a24','M13 24h6v2h-6Z','ffdf94');
+  draw('mapscrap','M4 6l8-3 7 3 9-3-2 14 3 8-10 4-6-3-10 3 2-12Z','e8d4a0','M12 3l1 23-2 1L10 4Zm7 3 1 22-2-1-1-21Z','c4a868','M6 20q5-6 9-3t9-7l1 1q-4 9-10 7-3-2-8 3Z','8a5a34','M21 17l2 2 2-2 1 1-2 2 2 2-1 1-2-2-2 2-1-1 2-2-2-2Z','c9483f');
+  draw('waxtablet','M3 5h26v23H3Z','8a5630','M6 8h20v17H6Z','3f3a34','M8 21V12l6-3 6 3v9h-2v-8l-4-2-4 2v8Zm14-10h2v11h-2Z','e8d49a','M3 5h26v2H3Z','d09a62');
+  draw('herbbook','M6 5h20v22H6Z','f4e6c0','M3 3h26v5H3Zm0 21h26v5H3Z','a5743a','M4 4h24v1H4Zm0 21h24v1H4Z','e8bc80','M16 22l-1-6Q9 15 9 10q6 0 7 5 1-5 7-5 0 5-6 6v6Z','5f9a47');
+  draw('coins',dot(11,20,8.5),'c8903c',dot(21,13,8.5),'e4b04c',dot(11,20,6)+dot(21,13,6),'f8d87c','M20 9q3-1 4 2l-1 5h-5q2-2 1-4Z','a86a24','M8 17q4-1 4 3l2 3H7Z','a86a24');
+  draw('silver','M5 20Q2 5 18 4q11 1 11 12l-5 1q0-8-7-8-8 1-7 9Z','c4d0da','M7 17Q7 7 17 6q8 1 9 8-3-6-9-6-8 0-10 9Z','ffffff','M12 24l5-3 3 4-5 4Zm10-3 5-1 1 4-5 2Z','a4b4c0','M10 18l-5 2 0-2 5-2Zm14-1 5-1v2l-5 1Z','74868f');
+  draw('glassbead','M3 20L10 6l8 4-4 15Z','6fc0cc','M17 13l9-6 4 12-9 9-5-4Z','8fd8dc','M5 19l6-11 2 1-5 11Zm14-5 7-5 0 3-6 5Z','f0ffff','M14 25l4-15 1 3-3 11Zm7 3 9-9-7 6Z','3f8a9a');
+  cloth('purple','8a3aa8','d89aee','56186e','f1bd64');draw('ivory','M4 27Q2 14 14 7 21 2 29 3 26 8 20 12 12 18 12 28q-5 3-8-1Z','f8efdc','M7 25Q6 14 16 8q5-3 9-4Q8 12 9 27Z','ffffff','M12 28q0-10 8-16 6-4 9-9-1 8-8 13-6 5-6 11Z','d0bc94');
+  draw('iron','M3 18l5-8 17-3 5 9-4 10-18 2Z','7e8f98','M8 10l17-3 5 9-17 3Z','b8c8ce','M13 19l17-3-4 10-14 2Z','55656e','M10 12l12-3 1 1-12 3Z','f4fcfc');
+  draw('tent','M16 4L31 28H1Z','c08a54','M16 4L10 28H1Z','e6bc88','M16 4L31 28H25Z','7a4a24','M16 12L22 28H11Z','3a241a','M14 1l2 4 2-4 1 1-3 5-3-5ZM1 27h30v2H1Z','865236');
   return icons;
 })();
 function itemArt(id){return INV_ART[id]||(IT[id]||OT[id]||{}).ic||""}
@@ -6325,15 +6908,17 @@ function gearEffect(it){
   if(d.c==='w')return '공격 '+d.dmg+' · 거리 '+d.rng;
   if(d.c==='d')return !it.c?'':it.bad?'정수 필요':'수분 +28';
   if(d.c==='f')return d.raw?'날것 · 배탈 위험':'포만감 +'+leanHunger(it)+(d.th?' · 물 +'+d.th:'')+(d.en?' · 기력 +'+d.en:'')+(d.hot?' · 온기 +'+d.hot:'');
-  if(d.c==='h')return '체력 +'+d.heal+(d.stop?' · 지혈':'')+(d.wash?' · 상처 세척':'')+(d.fe<-20?' · 두려움 '+d.fe:'');
+  if(d.c==='h')return '체력 +'+d.heal+(d.stop?' · 지혈':'')+(d.wash?' · 상처 세척':'')+(d.fe<-20?' · 두려움 '+d.fe:'')+(d.bone?' · 골절 고정':'')+(d.ease?' · 배탈 완화':'')+(d.en?' · 기력 +'+d.en:'')+(d.hot?' · 온기 +'+d.hot:'');
   if(d.slot==='body'){
     var effects=[];
     if(d.warm)effects.push('보온 +'+d.warm);
     if(d.qt)effects.push('발소리 '+(d.qt>0?'−':'+')+Math.round(Math.abs(100*d.qt))+'%');
     if(d.rain)effects.push('빗물 젖음 −'+Math.round(100*d.rain)+'%');
     if(d.def)effects.push('피해 −'+Math.round(100*d.def)+'%');
+    if(d.aid&&d.aid.hide)effects.push('눈에 덜 띔');
     return effects.join(' · ');
   }
+  if(MORE[it.id])return goodEffect(d);
   if(d.def)return '받는 피해 −'+Math.round(100*d.def)+'%';
   if(d.c==='a'&&d.cap)return '적재량 +'+d.cap;
   return '';
@@ -6406,7 +6991,7 @@ function lootSearch(o,quiet){
   var fromBag=PANEL==='bag';
   if(PANEL)closePanel();
   P.fa=Math.atan2(o.y+.5-P.y,o.x+.5-P.x);
-  startAct(furnishingName(o)+(quiet?' 살피는 중':' 뒤지는 중'),quiet?1.6:.65,function(){
+  startAct(furnishingName(o)+(quiet?' 살피는 중':' 뒤지는 중'),(quiet?1.6:.65)*(1-aid("search")),function(){
     if(nearConts().indexOf(o)<0||G.over)return;
     var note=goodsReveal(o);
     if(!PANEL&&o.inv.length){
@@ -6670,7 +7255,10 @@ var SALVAGE={
   staff:{stick:2},goad:{stick:2},bow:{stick:1,cloth:1},torch:{stick:1},
   axe:{stick:1},hammer:{stick:1},shovel:{stick:1},blanket:{wool:2},jerkin:{leather:2},
   sickle:{stick:1},mattock:{bronze:1,stick:1},harpoon:{stick:1,thread:1},fork:{stick:2},flail:{stick:2},
-  spear:{bronze:1,stick:1},pan:{bronze:1},pestle:{stick:1},oar:{stick:2}
+  spear:{bronze:1,stick:1},pan:{bronze:1},pestle:{stick:1},oar:{stick:2},
+  sheepcoat:{leather:1,wool:2},padcoat:{cloth:2},raincape:{reed:3},hood:{cloth:1},woolcap:{wool:1},leathercap:{leather:1},bronzecap:{bronze:1},sash:{cloth:1},ropebelt:{rope:1},
+  satchel:{cloth:1,leather:1},framepack:{stick:2,rope:1},longboots:{leather:2},feltshoes:{wool:1},strawshoes:{reed:2},bedroll:{reed:3},pillow:{wool:2},tent:{leather:2,stick:1},
+  kettle:{bronze:2},crowbar:{iron:1},ironaxe:{iron:1},club:{stick:1},dagger:{bronze:1},brazier:{bronze:1}
 };
 function salvageLabel(parts){
   return Object.keys(parts).map(function(id){return IT[id].n+(parts[id]>1?' ×'+parts[id]:'')}).join(' + ');
@@ -6680,16 +7268,17 @@ function lootWork(it,key){
   if(P.act||isEq(it)||P.inv.indexOf(it)<0)return;
   if(repair){
     if(!d.dur||it.c>=d.dur||it.id==='stick')return;
-    if(!cnt('cloth')||!cnt('stick'))return toast('막대기 하나와 베 조각 하나가 필요해요','bad');
+    if(!fixKit()&&(!cnt('cloth')||!cnt('stick')))return toast('막대기 하나와 베 조각 하나가 필요해요','bad');
   }else if(!parts||(tear&&it.id!=='robe'))return;
-  var soft=tear||['robe','tunic','cloak','net','pack','sling'].includes(it.id);
+  var soft=tear||d.slot||['robe','tunic','cloak','net','pack','sling'].includes(it.id);
   closePanel();
   startAct(d.n+(repair?' 수리 중':soft?' 찢는 중':' 분해 중'),repair?2.2:soft?1.8:1.5,function(){
     if(isEq(it)||P.inv.indexOf(it)<0)return;
     if(repair){
-      if(!cnt('cloth')||!cnt('stick')||it.c>=d.dur)return;
-      take('cloth',1);take('stick',1);
-      it.c=Math.min(d.dur,it.c+Math.ceil(d.dur*(.4+.04*skill('carp'))));
+      var kit=fixKit();
+      if(!kit&&(!cnt('cloth')||!cnt('stick'))||it.c>=d.dur)return;
+      if(!kit){take('cloth',1);take('stick',1)}
+      it.c=kit?d.dur:Math.min(d.dur,it.c+Math.ceil(d.dur*(.4+.04*skill('carp'))));
       addXP('carp',1);toast(d.n+' 수리 · 내구도 '+Math.round(it.c/d.dur*100)+'%','good');
     }else{
       take1(it);Object.keys(parts).forEach(function(id){give(id,parts[id])});
@@ -6705,14 +7294,14 @@ function itActs(it){var d=IT[it.id],A=[],eq=isEq(it);
   if(it.id==="flint")A.push(["watercare","식수와 불씨"]);
   if(it.id==="candle")A.push(["candle","등불에 넣기 · +45%"]);
   if(it.id==="whetstone")A.push(["whet",P.eq.main&&IT[P.eq.main.id].dur?IT[P.eq.main.id].n+" 갈기":"든 무기 갈기"]);
-  if(it.id==="bell")A.push(["bell","앞으로 굴리기"]);
+  if(it.id==="bell")A.push(["bell","앞으로 굴리기"]);if(d.use)A.push(["use",d.use.lb+(goodWait(it.id)>0?" ("+provisionTime(goodWait(it.id))+" 뒤)":"")]);
   if(d.c==="d"||it.id==="purifier")A.push(["watercare","물 관리 · 정수와 끓이기"]);
   if(usesBag()&&isCarryBag(it)){if(!eq)A.push(["eq","짐을 옮겨 메기 · 한도 "+carryLimit(it)])}else if(d.c==="w"||d.slot)A.push(["eq",d.slot==="body"?(eq?"벗기":P.eq.body?"갈아입기":"입기"):eq?"장착 해제":(d.c==="w"?"손에 들기":"착용하기")]);if(d.burn&&eq==="off")A.push(["lamp",P.lampOn?"불 끄기":"불 켜기"]);if(it.id==="lamp")A.push(["oil","기름 채우기"]);
   if(it.id==="scroll")A.push(["read","읽기"]);if(it.id==="stone")A.push(["lure","던져서 유인하기"]);if(it.id==="shofar")A.push(["shofar","불기"]);if(it.id==="harp")A.push(["harp","연주하기"]);if(it.id==="gideon")A.push(["gideon","던지기"]);if(it.id==="note")A.push(["note","읽기"]);if(it.id==="diary")A.push(["diary","읽기"]);
   if((beltAllowed(it.id)&&!(d.c==='f'&&spoiled(it)))||P.hot.indexOf(it.id)>=0)A.push(['hot',P.hot.indexOf(it.id)>=0?'단축칸 바꾸기 · 빼기':'단축칸에 넣기']);
   if(!eq){
     if(it.id==='robe')A.push(['tear','찢기 → 붕대 ×2']);
-    if(d.dur&&it.c<d.dur&&it.id!=='stick')A.push(['repair','수리 · 베 조각 + 막대기'+(P.eq.main&&P.eq.main.id==='stick'&&cnt('stick')===1?' (장착 중)':'')]);
+    if(d.dur&&it.c<d.dur&&it.id!=='stick')A.push(['repair',fixKit()?'장인의 연장으로 새것처럼 수리':'수리 · 베 조각 + 막대기'+(P.eq.main&&P.eq.main.id==='stick'&&cnt('stick')===1?' (장착 중)':'')]);
     if(SALVAGE[it.id])A.push(['salvage',(d.slot==='body'?'찢기':'분해')+' → '+salvageLabel(SALVAGE[it.id])]);
     var related=RC.filter(function(r){return usesMaterial(r,it.id)}).length;
     if(related)A.push(['uses','제작법 보기 · '+related+'가지']);
@@ -6740,7 +7329,7 @@ function openCM(rowEl,i){
 }
 function itAct(i,k){var it=P.inv[i];if(!it)return;CMI=-1;switch(k){
   case"hookStore":markHookStore();return;
-  case"candle":candleIt(it);break;case"whet":whetIt(it);break;case"bell":closePanel();bellIt(it);return;
+  case"candle":candleIt(it);break;case"whet":whetIt(it);break;case"bell":closePanel();bellIt(it);return;case"use":useGood(it);if(P.act||!PANEL)return;break;
   case"watercare":provisionOpen();return;case"eat":eatIt(it);break;case"drink":drinkIt(it);break;case"heal":healIt(it);break;case"eq":equipIt(it);break;case"lamp":lampToggle();break;case"oil":refillLamp(it);break;
   case"read":readIt(it);return;case"tear":case"salvage":case"repair":lootWork(it,k);return;
   case"uses":CRAFT_MAT=it.id;openCraft("uses");return;
@@ -6759,7 +7348,7 @@ function restoreBelt(){
 }
 function beltAllowed(id){
   var d=IT[id];
-  return !!d&&(d.c==="w"||d.c==="h"||d.c==="d"||d.c==="f"&&!d.raw||d.slot&&id!=="robe"||
+  return !!d&&(!!d.use||d.c==="w"||d.c==="h"||d.c==="d"||d.c==="f"&&!d.raw||d.slot&&id!=="robe"||
     ["candle","whetstone","bell","purifier","scroll","stone","shofar","harp","gideon","diary","note"].includes(id))
 }
 function beltSet(n,id){
@@ -6890,6 +7479,7 @@ function useHot(n){
     drinkIt(slot.it)
   }else if(d.c==="h")healIt(slot.it);
   else if(id==='purifier')provisionOpen();
+  else if(d.use)useGood(slot.it);
   else if(id==='candle')candleIt(slot.it);
   else if(id==='whetstone')whetIt(slot.it);
   else if(id==='bell')bellIt(slot.it);
@@ -9059,7 +9649,7 @@ function seedRansackedTown(){
     if(oven)addTo(oven.inv,"bread",1,{sp:T0+36*60})
   }
 }
-function gleanChance(p){return p*(scarcity()===2?.25:scarcity()?.45:1)}
+function gleanChance(p){return p*(1+aid("glean"))*(scarcity()===2?.25:scarcity()?.45:1)}
 function restPatch(k,terrain,key,minutes){
   if(!scarcity())return;
   var radius=scarcity()===2?2:1;
@@ -11272,7 +11862,7 @@ function climateSite(){
      los(P.x,P.y,scene.point.x,scene.point.y))fire=true;
   var wx=wxK(),air=weatherAir(),coat=P.eq.body&&IT[P.eq.body.id];
   return {fire:fire,in:shelter,wx:wx,rain:shelter?0:air.rain,fog:shelter?0:air.fog,
-    night:nightK(),coat:coat,shield:coat&&coat.rain||0};
+    night:nightK(),coat:coat,shield:Math.min(.96,(coat&&coat.rain||0)+(P.eq.head&&IT[P.eq.head.id].rain||0))};
 }
 function climateLoad(){
   var c=climateState(),cold=clamp((50-c.warm)/40,0,1),soaked=clamp((c.wet-65)/35,0,1);
@@ -11296,7 +11886,7 @@ function climateTick(dt,gm){
   var target=s.fire?96:s.in?84+(sleep?10:0):88-40*s.night-5*s.fog-8*s.rain;
   if(front==="sFrost"&&!s.in&&!s.fire)target=29-15*s.night;
   if(!s.fire)target-=c.wet*(.39-.28*s.shield);
-  target=clamp(target+(s.coat&&s.coat.warm||0)+(P.running&&!sleep?8:0),8,100);
+  target=clamp(target+(s.coat&&s.coat.warm||0)+aid("warm")+(P.running&&!sleep?8:0),8,100);
   var rate=c.warm>target?(s.rain||c.wet>45?.22:.105):s.fire?1.36:s.in?.49:.35;
   if(front==="sFrost"&&target<c.warm)rate=Math.max(rate,.34);
   c.warm+=clamp(target-c.warm,-gm*rate,gm*rate);
@@ -11393,7 +11983,7 @@ function medCount(){var w=medState(),n=0;for(var i=0;i<6;i++)if(w[i])n++;return 
 function medCure(){var w=medState();w.fill(null);medSync(w)}
 function medHurt(e,dm,hold){
   var w=medState(),risk=(G.mode==="d7"?.29:.38)+(hold?.1:0)+(dm>14?.14:0);
-  risk*=(challenge()==="story"?.66:challenge()==="hard"?1.2:1)*(P.eq.head?1-IT.helm.wd:1);
+  risk*=(challenge()==="story"?.66:challenge()==="hard"?1.2:1)*(P.eq.head?1-(IT[P.eq.head.id].wd||0):1);
   if(G.ev.med.next>G.T||Math.random()>=risk){
     if(Math.random()<.25)say("윽!");
     return;
@@ -11450,7 +12040,7 @@ function medTick(dts,gm){
       if(!b.infected&&b.dirt>=100){b.infected=true;toast(medParts[i]+" · 상처가 감염됐어요","bad")}
       if(b.infected&&b.dirt<=10){b.infected=false;toast(medParts[i]+" · 감염이 나았어요","good")}
     }
-    var recovery=(P.sleep?1.8:P.running?.75:1)*(P.hun>35&&P.thi>35?1:.72)*(medic?1.25:1);
+    var recovery=(P.sleep?1.8:P.running?.75:1)*(P.hun>35&&P.thi>35?1:.72)*(medic?1.25:1)*(1+aid("mend"));
     b.left-=gm*recovery*(b.infected?.48:1)*(b.splint?2.1:b.wrap>0?1.7:1);
     if(b.left<=0){w[i]=null;toast(medParts[i]+" · 다 나았어요","good")}
   }
@@ -11481,14 +12071,20 @@ function medUse(it,index){
     if(infected!==-1){i=infected;b=w[i]}
   }
   var msg="";
-  if(id==="obandage"){
+  if(d.bone){
+    var broken=b&&b.kind==="골절"?b:w.find(function(v){return v&&v.kind==="골절"&&!v.splint});
+    if(broken&&!broken.splint){broken.splint=true;msg="부목을 단단히 댔어요"}
+  }else if(id==="obandage"){
     for(var n=0;n<6;n++)if(w[n]&&w[n].kind!=="골절"){medWrap(w[n],720);msg="모든 상처를 싸맸어요"}
   }else if(b&&b.kind!=="골절"&&d.stop&&b.wrap<=0){
-    medWrap(b,id==="figcake"?210:265);msg=medParts[i]+"의 상처를 싸맸어요";
+    medWrap(b,id==="figcake"?210:265);if(d.wash){medClean(b);b.left=Math.max(1,b.left-d.wash)}msg=medParts[i]+"의 상처를 싸맸어요";
   }else if(b&&(id==="hyssop"||id==="balm"||d.wash)){
     medClean(b);b.left=Math.max(1,b.left-(d.wash||(id==="balm"?200:65)));msg=medParts[i]+"의 회복을 도왔어요";
   }
-  if(!msg&&P.hp>=100&&!(d.fe&&P.fear>0))return toast("지금은 쓸 필요가 없어요");
+  var ill=d.ease&&provisionState().ill>0;
+  if(!msg&&(P.hp>=100||d.bone)&&!(d.fe&&P.fear>0)&&!ill&&!(d.en&&P.ene<96)&&!(d.hot&&climateState().warm<80))return toast("지금은 쓸 필요가 없어요");
+  if(ill){var gut=provisionState();gut.ill=Math.max(0,gut.ill-d.ease);msg=gut.ill?"배탈 회복까지 "+provisionTime(gut.ill):"속이 편안해졌어요"}
+  if(d.en)P.ene=Math.min(100,P.ene+d.en);if(d.hot)climateState().warm=Math.min(100,climateState().warm+d.hot);
   take1(it);P.hp=Math.min(100,P.hp+(d.heal||0));if(d.fe)P.fear=Math.max(0,P.fear+d.fe);
   medSync(w);sfx("heal");G.T+=5;if(!lesson)restTick(5);toast(d.ic+" "+d.n+" · "+(msg||"기운을 되찾았어요"),"good");
 }
@@ -11520,6 +12116,13 @@ function medOptions(b){
     if(cnt(id))add(id,IT[id].n+"로 씻기","감염 해소 · 체력 +"+IT[id].heal,1.2)
   });
   if(cnt("myrrh")&&(b||P.hp<100))add("myrrh","몰약 바르기","감염 해소 · 체력 +24",1.5);
+  Object.keys(MORE).forEach(function(id){
+    var d=MORE[id],heal=" · 체력 +"+d.heal;if(d.c!=="h"||!cnt(id))return;
+    if(bone){if(d.bone&&!b.splint)add(id,d.n+" 대기","움직임 개선 · 회복 촉진",1.8)}
+    else if(b&&d.stop&&b.wrap<=0)add(id,d.n+" 쓰기",(d.wash?"지혈 · 감염 해소":"지혈")+heal,1.3);
+    else if(b&&d.wash&&!d.stop&&(b.infected||b.dirt>0))add(id,d.n+" 쓰기","감염 해소"+heal,1.3);
+    else if(!b&&P.hp<100&&d.heal>9)add(id,d.n+" 쓰기",heal.slice(3),1.3)
+  });
   return opts.sort(function(a,b){return Number(b.ok)-Number(a.ok)});
 }
 function medCare(i,k){
@@ -12561,7 +13164,11 @@ var MOVES={
   pan:[.86,1,2,.76,6,.60,"smash"],
   shovel:[.80,1,2,.78,8,.66,"smash"],
   pestle:[.72,1,1,.77,7,.60,"smash"],
-  oar:[1.30,3,4,.80,10,.66,"cut"]
+  oar:[1.30,3,4,.80,10,.66,"cut"],
+  club:[.86,1,2,.78,9,.70,"smash"],
+  dagger:[.64,1,1,.66,3.5,.68,"thrust"],
+  ironaxe:[.98,2,3,.76,11,.78,"smash"],
+  steelblade:[1.16,2,4,.72,6,.84,"cut"]
 };
 function meleeReach(w,heavy){return w.rng+(heavy?.48:.40)}
 function nextReach(w){
@@ -14405,7 +15012,7 @@ function footwork(dt,handful){
     var pace=facing<0?.58:.79;
     speed/=Math.sqrt(facing*facing/(pace*pace)+P.strafe*P.strafe/(.68*.68))||1;
   }
-  if(!rider&&P.eq.feet)speed*=1+IT.shoes.spd;
+  if(!rider&&P.eq.feet)speed*=1+(IT[P.eq.feet.id].spd||0);
   speed*=1-.08*clamp((load-.8)/.2,0,1)-.28*excess;
   if(P.ene<12)speed*=.82;
   speed*=1-.08*sleepStrain();
@@ -14496,7 +15103,7 @@ function footwork(dt,handful){
   var nr=P.sneak?.42:P.sprinting?10.5:P.running?7:2.5;
   nr*=1-scriptureBonus("quiet")/100;
   nr*=glass?1.65:brush?1.33:wood?1.19:stone?1.05:sand?.76:1;
-  if(P.eq.feet)nr*=1-IT.shoes.qt;
+  if(P.eq.feet)nr*=1-(IT[P.eq.feet.id].qt||0);if(P.buf.hush>G.T)nr*=.6;
   if(profession("scout"))nr*=.77;if(trait("brave"))nr*=1.28;
   if(rain)nr*=.65;
   if(P.sneak&&talent("quiet",0))nr*=.7;nr*=climateStep()*(1+excess*.26)*skyStepNoise();
@@ -21668,6 +22275,28 @@ var GOODS_AT={house:["room",.42],home:null,farm:["farm",.72],shep:["shep",.85],f
   weaver:["weave",.9],herbalist:["herb",.9],synagogue:["holy",.55],archive:["holy",.4],scribe:["holy",.35],bakery:["bake",.75],inn:["kitchen",.62],bath:["bathe",.8],
   oils:["herb",.6],potter:["kitchen",.5],rope:["weave",.6],stable:["farm",.5],caravan:["trade",.8],granary:["farm",.65],warehouse:["stores",.62],customs:["trade",.6],
   armory:["arms",.55],barracks:["arms",.5],tower:["guard",.5]};
+Object.keys(MORE).forEach(function(id){
+  (MORE[id].at||"").split(",").forEach(function(q){var m=q.match(/^(\w+):([\d.]+)x(\d+)$/);if(m)GOODS[m[1]].push([id,+m[2]*.8,1,+m[3]])})
+});
+// Ground shapes in the colours of the picture in the pack.
+(function(){
+  var forms={
+    one:"cabbage citron clam crab goatmeat pigeon marrow cured sponge honeywrap iron pigeonc crabboil",
+    round:"radish turnip fava apple quince apricot plum jujube pinenut hazelnut chestnut mushroom pea driedfig driedapri dung marbles glassbead silver coins caltrops roastchest bakedapple earplug",
+    jar:"leaven syrup pickle coalpowder tonic gourd bigskin amphora quincejam smokepot soot silverflask barleytea grapejuice gingertea bait sandjar glassshade",
+    heap:"saffron ginger sesame finesand tinder salve warmstone scentbag kettle gatherbag brazier",
+    dish:"radishsoup cabbageroll peasoup favadip saffronmillet mushsoup clamsoup goatstew bonebroth beetsalad",
+    herb:"spelt beet caper thyme sage aloe yarrow chamomile wormwood dryflower flax",
+    long:"splint willow licorice reed sinew firebow ladle awl pliers fishhook crowbar reedpipe incense pitchwood jerky plane",
+    fold:"poultice suture rope sandals feltshoes strawshoes longboots courierboots hood woolcap leathercap bronzecap sash ropebelt toolbelt sheepcoat raincape padcoat scalemail greycloak satchel framepack purplepack bedroll pillow mittens drycloth softsoles purple ragdoll shellchain mapscrap tent"};
+  Object.keys(MORE).forEach(function(id){
+    var c=groundPaint[id],form="block";if(!c||MORE[id].c==="w")return;
+    Object.keys(forms).forEach(function(k){if((" "+forms[k]+" ").indexOf(" "+id+" ")>=0)form=k});
+    var row=[form==="one"?"round":form,"#"+c[1],"#"+c[3],"#"+c[5]];
+    if(form==="one")row.push(1,.125);if(form==="round")row.push(4,.062);if(form==="long")row.push(3,.024);
+    goodsShape[id]=row
+  })
+})();
 function goodsRoll(T,r){
   for(var sum=0,i=0;i<T.length;i++)sum+=T[i][1];
   var roll=r()*sum;
@@ -21699,8 +22328,26 @@ function stockGoods(){
       swap++;return false
     });
     while(swap-->0)add();
-    if(r()<p*(mode==="hard"?.6:1))add()
-  })
+    if(r()<p*(mode==="hard"?.6:1))add();
+    if(r()<p*(mode==="hard"?.12:.4))add()
+  });
+  stockFine(mulberry(G.seed^0x2f6e2b1),mode)
+}
+// Ten things worth a risk. A journey holds four to six of them, most behind a
+// guarded wall, the rest where somebody buried what was dearest.
+function stockFine(r,mode){
+  var ids=Object.keys(MORE).filter(function(id){return MORE[id].fine}),guarded=[],buried=[];
+  OB.forEach(function(o){
+    if(!o.inv||o.t==="holy"||o.hookStore||o.ruinCache||o.t==="oven"||o.t==="bed")return;
+    var b=BL[o.b];
+    if(o.t==="stash")buried.push(o);
+    else if(b&&/^(armory|customs|warehouse|barracks|tower)$/.test(b.type)||o.lt==="safe")guarded.push(o)
+  });
+  for(var n=mode==="story"?6:mode==="hard"?4:5;n>0;n--){
+    var from=r()<.7&&guarded.length||!buried.length?guarded:buried;if(!from.length)return;
+    var o=from.splice(Math.floor(r()*from.length),1)[0];
+    addTo(o.inv,ids.splice(Math.floor(r()*ids.length),1)[0],1)
+  }
 }
 // Every gate of every town has its own men, posted there day and night.
 function landWatch(n,rng){
@@ -27131,7 +27778,7 @@ function benchRun(order){
   var text=lb+(r.lb?"":" 만드는 중")+(n>1?"　"+(order.completed+1)+" / "+n:"");
   function stopped(){toast("작업 중단 · 재료와 작업 장소를 확인하세요.","bad")}
   // A sharp knife shortens every bit of kitchen work.
-  return startAct(text,r.cat==="c"&&hasTool("knife")?r.t*.65:r.t,function(){
+  return startAct(text,r.t*(r.cat==="c"?(hasTool("knife")?.65:1)*(1-aid("cook")):1-aid("craft")),function(){
     if(!benchApply(order))return stopped();
     if(r.place)return benchPlace(r);
     give(r.id,r.n);WCACHE=invW();if(r.xp)addXP(r.xp,2);sfx("craft");homesteadBake(r);
@@ -30756,6 +31403,7 @@ function neighborModel(kind,m){
 // First-person gear is modelled from the middle of the palm. +Y strikes
 // forward and +Z follows the handle. Attach the whole object to the grip.
 function playerGear(id,m){
+  id=kin(id);
   var iron="#475565",steel="#8396a2",cool="#c1d4d7",edge="#f8f7e0",ink="#29252a",
       brass="#c88538",gold="#ecae47",bronze="#874022",sun="#ffe598",leather="#65311f",
       hide="#3b211c",wood="#a96333",ash="#c98544",heart="#e7af66",thread="#eacc98",
@@ -33988,7 +34636,7 @@ function findMesh(id,m){
   if(id==="dispatch")return courierMesh(m);
   var clue=id==="keepsake"||id==="keepsake0"||id==="keepsake1"||id==="keepsake2";
   if(!clue&&id!=="codex"&&id.slice(0,5)!=="drop:")return false;
-  var k=clue?"keepsake":id==="codex"?id:id.slice(5),fine=m.detail,n=fine?10:6;
+  var k=clue?"keepsake":id==="codex"?id:kin(id.slice(5)),fine=m.detail,n=fine?10:6;
   var flax="#e8ca89",linen="#fff0c9",bread="#d79043",honey="#f7b546",clay="#bb5e35",rust="#973d27",
       wine="#9e3029",bronze="#a1632e",brass="#edb355",hide="#6c3626",deep="#462b22",wood="#985027",
       iron="#43505c",steel="#a9bec3",bone="#f2dfb1",green="#6b8e36",teal="#247979",sea="#345860";
@@ -41439,12 +42087,17 @@ function bondRumour(m,opts){
 /* 반가움. The first face behind a door, and the first good thing in a chest. */
 var JOYS={pack:"가죽 배낭이다! 이제 훨씬 많이 들 수 있다.",robe:"겉옷이다. 오늘 밤은 덜 춥겠다.",cloak:"기름 먹인 망토다! 비가 와도 걸을 수 있다.",balm:"길르앗의 유향… 이 귀한 게 아직 남아 있었다.",purifier:"물을 맑히는 돌이다! 이제 강물도 마실 수 있다.",
   obandage:"기름 바른 붕대다. 깊은 상처도 견딜 수 있다.",honey:"석청이다! 혀끝에 단맛이 닿자 눈물이 핑 돈다.",ehud:"양날 칼이다. 손에 꼭 맞는다.",sword:"성령의 검이다…! 손이 떨린다.",bow:"활이다! 이제 멀리서도 지킬 수 있다.",sling:"물매다. 돌만 있으면 된다.",
-  helm:"투구다! 머리를 지킬 수 있다.",breast:"흉배다! 이제 쉽게 쓰러지지 않는다.",belt:"튼튼한 허리띠다.",shoes:"성한 신이다! 발이 이렇게 가벼울 수가.",shield:"방패다! 막을 수 있다. 막을 수 있어.",saw:"톱이다! 이제 판자를 켤 수 있다.",axe:"도끼다! 나무도 문도 문제없다.",harp:"수금이다. 줄이 아직 살아 있다.",shofar:"양각나팔이다. 숨을 크게 들이쉰다.",loaves:"떡 다섯에 물고기 둘… 누군가 나눌 만큼을 남겨 두었다."};
+  helm:"투구다! 머리를 지킬 수 있다.",breast:"흉배다! 이제 쉽게 쓰러지지 않는다.",belt:"튼튼한 허리띠다.",shoes:"성한 신이다! 발이 이렇게 가벼울 수가.",shield:"방패다! 막을 수 있다. 막을 수 있어.",saw:"톱이다! 이제 판자를 켤 수 있다.",axe:"도끼다! 나무도 문도 문제없다.",harp:"수금이다. 줄이 아직 살아 있다.",shofar:"양각나팔이다. 숨을 크게 들이쉰다.",loaves:"떡 다섯에 물고기 둘… 누군가 나눌 만큼을 남겨 두었다.",
+  medchest:"상아 약상자다! 약병이 하나도 깨지지 않았다. 이제 다쳐도 살 수 있다.",glassshade:"유리 등갓이라니…! 이 등불은 쉽게 꺼지지 않겠다.",courierboots:"왕의 전령이 신던 장화다! 바람처럼 달릴 수 있겠다.",
+  scalemail:"비늘 갑옷이다…! 이 무게가 이렇게 든든할 수가.",purplepack:"대상의 큰 배낭이다! 온 집안 살림도 담겠다.",steelblade:"다메섹 강철검이다. 물결무늬가 살아 움직이는 것 같다.",
+  silverflask:"은 물병이다! 이제 어떤 물도 두렵지 않다.",greycloak:"돌과 똑같은 빛깔이다. 이 망토라면 눈앞을 지나가도 모르겠다.",masterkit:"장인의 연장 상자다! 무엇이든 새것처럼 고칠 수 있다.",
+  sandjar:"젖은 모래 항아리다! 이제 음식이 쉽게 상하지 않겠다.",ironaxe:"쇠도끼다! 물에 빠뜨리면 정말 울고 말 거다.",sheepcoat:"양가죽 외투다. 오늘 밤은 정말 따뜻하겠다."};
 function joyTick(){
   if(lesson||G.over)return;var J=G.ev.joy,fresh=!J;if(!J)J=G.ev.joy={};
   if(bondEye.first!==G){bondEye.first=G;bondEye.say=null}
   P.inv.forEach(function(it){
     if(!JOYS[it.id]||J[it.id])return;J[it.id]=1;if(fresh)return;
+    if(IT[it.id].fine){toast("귀한 물건을 찾았어요 · "+IT[it.id].n,"good");P.fear=Math.max(0,P.fear-14);if(!OPT.low)part(P.x,P.y,"#ffd36a",16,2.2);setTimeout(function(){sfx("lvl",.5)},420)}
     sfx("lvl",.7);setTimeout(function(){sfx("holy",.35)},180);P.fear=Math.max(0,P.fear-8);
     FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1.1,c:"255,221,130",r:2.6});bondEye.say=JOYS[it.id]
   });
