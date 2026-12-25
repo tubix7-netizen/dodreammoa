@@ -3230,7 +3230,7 @@ function eatIt(it,confirmed){
   var d=IT[it.id],sp=spoiled(it),value=leanHunger(it);
   if(sp&&leanDays())return toast("상한 음식은 먹거나 요리에 쓸 수 없어요.","bad");
   if((sp||d.raw)&&!confirmed)return provisionWarning(it,sp?"상한 음식":"익히지 않은 음식");
-  take1(it);G.stats.eat++;sfx("eat");G.T+=4;if(!lesson)restTick(4);
+  take1(it);P.sipT=1.1;G.stats.eat++;sfx("eat");G.T+=4;if(!lesson)restTick(4);
   if(sp||d.raw){
     P.hun=Math.min(100,P.hun+(d.h||0)*(sp?.35:1));
     provisionIll(sp?540:300);return
@@ -3252,7 +3252,7 @@ function drinkIt(it,confirmed){
   if(it.bad===2)return toast("독이 든 물이에요. 식수와 불씨에서 정수하거나 끓이세요.","bad");
   if(it.bad&&!confirmed)return provisionWarning(it,"탁한 물");
   if(lesson&&!it.bad)lesson.drank=true;
-  var dirty=it.bad;provisionDrain(it,1);P.thi=Math.min(100,P.thi+28);sfx("drink");G.T+=3;if(!lesson)restTick(3);
+  var dirty=it.bad;provisionDrain(it,1);P.sipT=1.1;P.thi=Math.min(100,P.thi+28);sfx("drink");G.T+=3;if(!lesson)restTick(3);
   if(dirty)provisionIll(360);else toast("수분 +28 · 남은 물 "+it.c+"/"+IT[it.id].cap)
 }
 function healIt(it){medUse(it)}
@@ -3346,13 +3346,13 @@ function prayAct(){
     P.prayT=G.T;P.prayN=(P.prayN||0)+1;
     P.hp=Math.min(100,P.hp+r.hp);P.ene=Math.min(100,P.ene+r.ene);P.sta=Math.min(100,P.sta+r.sta);
     P.fear=Math.max(0,P.fear-r.peace);
-    townPrayer();heartEase(r.xp*5,true);sfx("holy");
+    var drove=stalkPrayer();townPrayer();heartEase(r.xp*5,true);sfx("holy");
     FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1,c:"255,236,170",r:2.5});
     var lines=[];
     function gain(name,n){if(n>=.05)lines.push(name+" +"+Math.round(n*10)/10)}
     gain("체력",r.hp);gain("기력",r.ene);gain("지구력",r.sta);gain("평안",before-P.fear);
     toast(lines.length?lines.join(" · "):"잠시 고요히 기도했어요.","good");
-    say(["주님, 함께해 주세요.","아멘.","제게 새 힘을 주세요."][P.prayN%3]);
+    if(!drove)say(["주님, 함께해 주세요.","아멘.","제게 새 힘을 주세요."][P.prayN%3]);
     HUDT=0;saveGame()
   },{snd:"hum",si:.9})
 }
@@ -5038,7 +5038,7 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   for(i=0;i<FX.length;i++)if(FX[i].k==="flash")drawFX(FX[i]);
   packDraw();
   drawLight(nk);taleColumn();
-  if(x1===MW-1&&landWide())farSea();drawWeather(nk);skyDraw();
+  if(x1===MW-1&&landWide())farSea();drawWeather(nk);skyDraw();dreadEyes();
   viewEdges(nk);
   if(nk>.3||wxK()==="fog")drawSenses(true);
   if(hiding())nookFrame(hideObject());
@@ -5062,8 +5062,8 @@ function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r)
 function dazeMark(x,y,z,e){
   var most=e.faint||4.2,left=clamp(e.fall/most,0,1),u=clamp(z,.8,1.9),top=y-13*u;
   cx.save();cx.lineCap="round";
-  cx.strokeStyle="#18141cb8";cx.lineWidth=3.4*u;cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,0,6.284);cx.stroke();
-  cx.strokeStyle=e.fall<2?"#ff8767":e.faint?"#ffe08a":"#f3d9a4";cx.lineWidth=1.9*u;
+  cx.strokeStyle="#18141c6b";cx.lineWidth=2.6*u;cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,0,6.284);cx.stroke();
+  cx.strokeStyle=e.fall<2?"#ff8767":e.faint?"#ffe08a":"#f3d9a4";cx.lineWidth=1.5*u;
   cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,-1.571,-1.571+6.283*left);cx.stroke();
   cx.fillStyle="#fff1a5";cx.strokeStyle="#4a3417";cx.lineWidth=.8*u;
   for(var j=0;j<(e.faint?4:2);j++){
@@ -5248,7 +5248,7 @@ function drawMarkers(){visionHearing();stealthMarkers()}
 
 /* ---------- 사람 모델 (관절 · 쿼터뷰 투영) ---------- */
 var VPM=20;
-var actorSockets=[[249,53,727,-249,53,727,0,65,1598,0,-182,1167,0,144,1129,0,142,973],[233,99,772,-242,99,790,26,126,1603,11,-156,1195,9,165,1129,3,149,975],[243,-3,749,-216,198,800,32,124,1586,-2,-157,1178,19,164,1112,13,149,958],[242,-77,728,-187,264,797,29,124,1552,-14,-156,1144,25,163,1078,20,148,924],[241,-103,721,-174,287,791,18,125,1536,-22,-155,1127,24,163,1061,21,148,907],[247,-77,737,-185,264,789,3,127,1552,-25,-154,1144,16,164,1078,17,148,924],[251,-3,765,-210,197,785,-14,128,1586,-21,-155,1178,4,165,1112,8,149,958],[242,99,790,-233,99,772,-26,126,1603,-11,-156,1195,-9,165,1129,-3,149,975],[216,198,800,-243,-3,749,-32,124,1586,2,-157,1178,-19,164,1112,-13,149,958],[187,264,797,-242,-77,728,-29,124,1552,14,-156,1144,-25,163,1078,-20,148,924],[174,287,791,-241,-103,721,-18,125,1536,22,-155,1127,-24,163,1061,-21,148,907],[185,264,789,-247,-77,737,-3,127,1552,25,-154,1144,-16,164,1078,-17,148,924],[210,197,785,-251,-3,765,14,128,1586,21,-155,1178,-4,165,1112,-8,149,958],[223,133,818,-233,133,848,45,171,1603,20,-137,1214,14,179,1128,4,154,975],[237,-32,783,-174,287,884,59,165,1575,0,-138,1186,34,176,1099,23,152,947],[223,-147,763,-110,379,904,58,162,1518,-19,-136,1129,45,174,1043,35,150,890],[213,-185,762,-87,407,905,42,165,1490,-34,-133,1101,44,174,1014,38,149,861],[226,-147,779,-115,380,892,14,172,1518,-39,-132,1129,31,177,1043,31,151,890],[246,-33,810,-173,287,860,-17,174,1575,-34,-134,1186,10,179,1099,15,153,947],[233,133,848,-223,133,818,-45,171,1603,-20,-137,1214,-14,179,1128,-4,154,975],[174,287,884,-237,-32,783,-59,165,1575,0,-138,1186,-34,176,1099,-23,152,947],[110,379,904,-223,-147,763,-58,162,1518,19,-136,1129,-45,174,1043,-35,150,890],[87,407,905,-213,-185,762,-42,165,1490,34,-133,1101,-44,174,1014,-38,149,861],[115,380,892,-226,-147,779,-14,172,1518,39,-132,1129,-31,177,1043,-31,151,890],[173,287,860,-246,-33,810,17,174,1575,34,-134,1186,-10,179,1099,-15,153,947],[240,34,573,-246,34,583,13,307,1381,7,-73,1060,4,220,912,1,164,768],[246,-46,576,-231,116,565,27,306,1367,1,-73,1046,15,220,898,10,164,754],[247,-78,576,-220,150,550,24,306,1353,-6,-72,1033,17,219,885,13,164,740],[250,-46,584,-226,116,558,8,307,1367,-9,-72,1046,10,220,898,9,164,754],[246,34,583,-240,34,573,-13,307,1381,-7,-73,1060,-4,220,912,-1,164,768],[231,116,565,-246,-46,576,-27,306,1367,-1,-73,1046,-15,220,898,-10,164,754],[220,150,550,-247,-78,576,-24,306,1353,6,-72,1033,-17,219,885,-13,164,740],[226,116,558,-250,-46,584,-8,307,1367,9,-72,1046,-10,220,898,-9,164,754],[508,136,1176,-99,418,821,31,34,1533,-129,-138,1096,94,101,1066,95,102,911],[451,357,1253,-206,363,766,84,140,1516,-72,-121,1123,91,152,1040,79,131,887],[319,526,1301,-295,276,733,79,233,1491,-33,-97,1138,65,192,1017,51,152,868],[144,603,1319,-354,173,720,32,274,1480,-10,-88,1142,24,210,1008,19,161,861],[-36,576,1309,-382,68,722,-24,245,1491,10,-102,1138,-20,202,1017,-15,160,868],[-180,458,1262,-384,-34,730,-49,155,1516,43,-134,1123,-54,169,1040,-46,146,887],[-255,299,1177,-360,-129,738,-23,40,1533,94,-164,1096,-68,120,1066,-69,121,911],[93,-112,1880,-137,47,1869,-22,-42,1533,-103,-198,1069,48,93,1082,58,112,928],[166,170,1815,-25,262,1793,16,45,1533,-64,-177,1096,47,130,1066,48,131,911],[162,416,1644,9,456,1625,30,138,1521,-32,-146,1119,36,166,1046,32,147,892],[102,574,1401,-24,583,1393,20,232,1496,-9,-109,1136,17,198,1021,13,159,871],[20,616,1130,-96,611,1137,-15,320,1460,3,-66,1147,-11,223,993,-8,165,850],[-39,549,879,-170,535,897,-72,395,1412,4,-22,1153,-44,241,962,-30,165,828],[167,412,1210,-167,412,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[161,540,1210,-161,540,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[156,599,1264,-156,599,1264,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[-3,479,1268,-108,204,1411,-10,64,1532,29,-179,1101,-23,142,1063,-23,140,907],[24,557,948,-47,421,727,0,319,1332,0,-67,1019,0,223,866,0,165,722],[24,560,955,-31,501,836,0,319,1332,0,-67,1019,0,223,866,0,165,722],[31,501,836,-24,560,955,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,421,727,-24,557,948,0,319,1332,0,-67,1019,0,223,866,0,165,722],[48,416,721,-33,493,824,0,319,1332,0,-67,1019,0,223,866,0,165,722],[33,493,824,-48,416,721,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,452,1112,-47,452,1112,0,319,1332,0,-67,1019,0,223,866,0,165,722],[282,228,791,-220,321,1073,132,-137,1575,42,-253,1101,52,70,1154,24,111,1007],[486,26,346,-486,26,346,0,-714,308,0,-286,56,0,-243,381,0,-88,376],[303,254,943,-111,370,937,23,131,1505,-27,-151,1099,29,165,1030,26,148,875],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884]];
+var actorSockets=[[249,53,727,-249,53,727,0,65,1598,0,-182,1167,0,144,1129,0,142,973],[233,99,772,-242,99,790,26,126,1603,11,-156,1195,9,165,1129,3,149,975],[243,-3,749,-216,198,800,32,124,1586,-2,-157,1178,19,164,1112,13,149,958],[242,-77,728,-187,264,797,29,124,1552,-14,-156,1144,25,163,1078,20,148,924],[241,-103,721,-174,287,791,18,125,1536,-22,-155,1127,24,163,1061,21,148,907],[247,-77,737,-185,264,789,3,127,1552,-25,-154,1144,16,164,1078,17,148,924],[251,-3,765,-210,197,785,-14,128,1586,-21,-155,1178,4,165,1112,8,149,958],[242,99,790,-233,99,772,-26,126,1603,-11,-156,1195,-9,165,1129,-3,149,975],[216,198,800,-243,-3,749,-32,124,1586,2,-157,1178,-19,164,1112,-13,149,958],[187,264,797,-242,-77,728,-29,124,1552,14,-156,1144,-25,163,1078,-20,148,924],[174,287,791,-241,-103,721,-18,125,1536,22,-155,1127,-24,163,1061,-21,148,907],[185,264,789,-247,-77,737,-3,127,1552,25,-154,1144,-16,164,1078,-17,148,924],[210,197,785,-251,-3,765,14,128,1586,21,-155,1178,-4,165,1112,-8,149,958],[223,133,818,-233,133,848,45,171,1603,20,-137,1214,14,179,1128,4,154,975],[237,-32,783,-174,287,884,59,165,1575,0,-138,1186,34,176,1099,23,152,947],[223,-147,763,-110,379,904,58,162,1518,-19,-136,1129,45,174,1043,35,150,890],[213,-185,762,-87,407,905,42,165,1490,-34,-133,1101,44,174,1014,38,149,861],[226,-147,779,-115,380,892,14,172,1518,-39,-132,1129,31,177,1043,31,151,890],[246,-33,810,-173,287,860,-17,174,1575,-34,-134,1186,10,179,1099,15,153,947],[233,133,848,-223,133,818,-45,171,1603,-20,-137,1214,-14,179,1128,-4,154,975],[174,287,884,-237,-32,783,-59,165,1575,0,-138,1186,-34,176,1099,-23,152,947],[110,379,904,-223,-147,763,-58,162,1518,19,-136,1129,-45,174,1043,-35,150,890],[87,407,905,-213,-185,762,-42,165,1490,34,-133,1101,-44,174,1014,-38,149,861],[115,380,892,-226,-147,779,-14,172,1518,39,-132,1129,-31,177,1043,-31,151,890],[173,287,860,-246,-33,810,17,174,1575,34,-134,1186,-10,179,1099,-15,153,947],[240,34,573,-246,34,583,13,307,1381,7,-73,1060,4,220,912,1,164,768],[246,-46,576,-231,116,565,27,306,1367,1,-73,1046,15,220,898,10,164,754],[247,-78,576,-220,150,550,24,306,1353,-6,-72,1033,17,219,885,13,164,740],[250,-46,584,-226,116,558,8,307,1367,-9,-72,1046,10,220,898,9,164,754],[246,34,583,-240,34,573,-13,307,1381,-7,-73,1060,-4,220,912,-1,164,768],[231,116,565,-246,-46,576,-27,306,1367,-1,-73,1046,-15,220,898,-10,164,754],[220,150,550,-247,-78,576,-24,306,1353,6,-72,1033,-17,219,885,-13,164,740],[226,116,558,-250,-46,584,-8,307,1367,9,-72,1046,-10,220,898,-9,164,754],[508,136,1176,-99,418,821,31,34,1533,-129,-138,1096,94,101,1066,95,102,911],[451,357,1253,-206,363,766,84,140,1516,-72,-121,1123,91,152,1040,79,131,887],[319,526,1301,-295,276,733,79,233,1491,-33,-97,1138,65,192,1017,51,152,868],[144,603,1319,-354,173,720,32,274,1480,-10,-88,1142,24,210,1008,19,161,861],[-36,576,1309,-382,68,722,-24,245,1491,10,-102,1138,-20,202,1017,-15,160,868],[-180,458,1262,-384,-34,730,-49,155,1516,43,-134,1123,-54,169,1040,-46,146,887],[-255,299,1177,-360,-129,738,-23,40,1533,94,-164,1096,-68,120,1066,-69,121,911],[93,-112,1880,-137,47,1869,-22,-42,1533,-103,-198,1069,48,93,1082,58,112,928],[166,170,1815,-25,262,1793,16,45,1533,-64,-177,1096,47,130,1066,48,131,911],[162,416,1644,9,456,1625,30,138,1521,-32,-146,1119,36,166,1046,32,147,892],[102,574,1401,-24,583,1393,20,232,1496,-9,-109,1136,17,198,1021,13,159,871],[20,616,1130,-96,611,1137,-15,320,1460,3,-66,1147,-11,223,993,-8,165,850],[-39,549,879,-170,535,897,-72,395,1412,4,-22,1153,-44,241,962,-30,165,828],[167,412,1210,-167,412,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[161,540,1210,-161,540,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[156,599,1264,-156,599,1264,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[-3,479,1268,-108,204,1411,-10,64,1532,29,-179,1101,-23,142,1063,-23,140,907],[24,557,948,-47,421,727,0,319,1332,0,-67,1019,0,223,866,0,165,722],[24,560,955,-31,501,836,0,319,1332,0,-67,1019,0,223,866,0,165,722],[31,501,836,-24,560,955,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,421,727,-24,557,948,0,319,1332,0,-67,1019,0,223,866,0,165,722],[48,416,721,-33,493,824,0,319,1332,0,-67,1019,0,223,866,0,165,722],[33,493,824,-48,416,721,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,452,1112,-47,452,1112,0,319,1332,0,-67,1019,0,223,866,0,165,722],[282,228,791,-220,321,1073,132,-137,1575,42,-253,1101,52,70,1154,24,111,1007],[486,26,346,-486,26,346,0,-714,308,0,-286,56,0,-243,381,0,-88,376],[303,254,943,-111,370,937,23,131,1505,-27,-151,1099,29,165,1030,26,148,875],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[216,445,929,-248,477,1039,9,244,1520,26,-102,1165,-10,201,1046,-13,160,897],[-4,697,896,-111,727,1020,-30,485,1293,25,31,1099,-32,262,873,-27,165,751],[-1,818,516,-126,856,603,-49,645,865,3,151,855,-30,283,557,-21,149,479],[-41,900,165,-35,959,249,-37,711,386,-5,236,530,-18,271,205,-11,119,172],[-65,897,140,24,955,180,-24,717,219,-3,263,419,-12,259,92,-7,104,78],[-65,868,141,51,929,170,-16,718,179,-2,270,394,-9,255,66,-5,100,57],[-47,843,139,34,910,168,-15,718,176,-1,270,391,-8,255,63,-5,100,55],[-9,797,143,-16,868,174,-15,718,180,-1,269,393,-8,256,65,-5,101,55],[80,708,17,-107,753,33,-11,703,380,1,219,491,-7,277,168,-5,127,125],[180,404,-8,-201,421,1,-7,670,550,2,175,581,-5,284,272,-4,144,205],[191,350,141,-190,357,141,0,670,707,0,174,738,0,284,429,0,144,362],[128,500,439,-261,230,287,-33,461,1018,5,14,805,-22,258,588,-16,167,462],[186,323,586,-279,124,517,-14,325,1314,12,-63,1004,-15,224,848,-13,165,705],[249,79,707,-252,53,702,0,103,1570,0,-166,1153,0,157,1097,0,147,943],[374,220,882,-150,379,1128,66,-111,1566,-15,-242,1094,47,78,1130,35,114,979],[444,170,964,3,295,1293,67,-213,1483,-47,-265,1002,67,33,1075,56,90,931],[196,330,1052,-110,379,917,98,135,1488,4,-149,1092,54,166,1015,35,148,862],[216,239,824,-240,190,756,27,116,1558,1,-160,1146,15,161,1084,10,148,930],[37,239,1408,-249,108,739,-3,74,1589,7,-177,1161,-6,148,1118,-6,143,963],[84,114,1539,-249,138,765,0,10,1598,4,-203,1149,-3,125,1136,-3,135,981],[136,211,1193,-242,301,903,64,-63,1542,-2,-227,1079,39,98,1095,26,123,942],[113,315,1012,-269,233,571,76,189,1343,13,-128,965,36,184,868,21,155,716],[103,327,734,-282,118,374,49,184,1207,3,-130,826,26,183,732,17,155,579],[159,289,433,-292,103,298,88,256,1107,16,-96,764,41,204,636,24,160,488],[219,254,166,-237,327,236,207,476,876,72,29,708,77,258,473,33,164,358],[219,613,-67,-149,439,-71,260,660,352,132,197,480,72,265,164,14,125,129],[168,753,27,-358,54,63,262,668,167,138,239,383,70,245,62,11,101,56],[83,376,1010,-83,376,1010,0,145,1503,0,-148,1102,0,171,1028,0,151,874],[32,410,936,-59,407,936,-7,223,1306,4,-113,941,-6,196,831,-5,159,680],[30,391,933,-49,389,933,-5,204,1217,3,-122,843,-5,190,741,-4,157,589],[44,335,948,-44,335,948,0,150,1151,0,-146,753,0,173,676,0,152,522],[50,360,932,-50,360,932,0,201,1129,0,-123,753,0,189,653,0,157,501],[243,62,733,-251,62,744,17,65,1604,7,-182,1173,6,144,1134,2,142,979],[251,79,733,-261,59,742,9,76,1601,12,-177,1174,-2,148,1130,-4,143,975],[257,81,731,-264,52,731,-4,80,1596,10,-175,1171,-8,149,1125,-8,144,970],[259,66,726,-258,46,718,-15,75,1593,2,-177,1165,-10,148,1122,-7,143,967],[254,44,722,-246,44,710,-17,65,1592,-7,-182,1161,-6,144,1122,-2,142,967],[245,27,721,-236,46,713,-10,54,1595,-12,-186,1160,1,141,1126,4,141,971],[238,26,724,-233,52,724,3,49,1599,-10,-187,1163,8,139,1132,8,140,976],[238,41,729,-239,59,737,14,53,1603,-2,-186,1168,10,140,1135,7,140,980]];
 /* Blender/Cycles, 8방향. 첫 배열은 각 동작의 손 · 머리 · 등 · 흉부 · 허리 소켓 좌표(mm). */
 var ELK={shade:{sc:1,w:1},runner:{sc:.96,w:.94},brute:{sc:1.18,w:1.22},whisper:{sc:1.04,w:1},legion:{sc:1.01,w:1.02},rider:{sc:1,w:1},informer:{sc:.99,w:.98},host:{sc:1,w:1}};
 var actorImages=Object.create(null),actorFlash;
@@ -5260,7 +5260,7 @@ function loadActorPage(key){
 }
 function preloadActors(){
   if(actorImages["pilgrim-0"])return;
-  ["pilgrim-0","tools","pilgrim-1","pilgrim-2","pilgrim-3","gear","town","legion","informer"].forEach(loadActorPage);
+  ["pilgrim-0","tools","pilgrim-1","pilgrim-2","pilgrim-3","gear","town","legion","informer","pilgrim-4","pilgrim-5","legion-fall","informer-fall"].forEach(loadActorPage);
 }
 // The linen pages are always available while a different garment is loading.
 // Cache only the currently worn set of dyed clothing on memory-limited phones.
@@ -5268,7 +5268,7 @@ var actorOutfit="";
 function actorClothing(id){
   var next=id==="cloak"||id==="robe"?"cloak":id==="tunic"||id==="breast"?"tunic":"";
   if(next&&next!==actorOutfit){
-    for(var i=0;i<4;i++){
+    for(var i=0;i<6;i++){
       if(actorOutfit)delete actorImages[actorOutfit+"-"+i];
       loadActorPage(next+"-"+i);
     }
@@ -5278,6 +5278,47 @@ function actorClothing(id){
 }
 function actorFacing(fa){return Math.round((fa||0)*4/Math.PI-1)&7}
 function actorCycle(t,n){return (Math.round((t||0)*n/(Math.PI*2))%n+n)%n}
+// The later pages hold whole-body motion. Until one has arrived the older
+// single pictures stand in for it.
+function actorHas(key){var im=actorImages[key];return !!(im&&im.complete&&im.naturalWidth)}
+function actorMotion(row){return actorHas("pilgrim-"+Math.floor(row/20))}
+/* Rows 80-93 trip, lie and get up. 94-97 a blow taken. 98-99 hand to mouth.
+   100-106 the last fall. 107-111 down on both knees. 112-119 breathing. */
+function playerPose(){
+  if(P.dropAt&&G.over===1)return actorMotion(100)?100+Math.round(6*clamp((performance.now()-P.dropAt)/950,0,1)):58;
+  if(P.sleep||P.shoveT>0||P.swing>0)return 0;
+  if(P.tumbleT>0)return actorMotion(80)?80+Math.round(13*clamp(1-P.tumbleT/tumbleTime,0,1)):P.tumbleT>.42?58:0;
+  if(P.stumbleT>.12&&!(P.grabT>0)&&!(P.hurtT>.16)&&actorMotion(80))return P.stumbleT>.36?80:P.stumbleT>.24?81:92;
+  if(P.hurtT>.08&&!(P.grabT>0)&&actorMotion(80))return P.hurtT>.34?94:P.hurtT>.25?95:P.hurtT>.17?96:P.mv>.07?0:97;
+  if(P.stumbleT>.18||P.hurtT>.16||P.grabT>0)return 57;
+  if(P.act){
+    if(/기도/.test(P.act.lb))return actorMotion(107)?107+Math.round(4*clamp(Math.min(P.act.t,P.act.d-P.act.t)/.42,0,1)):56;
+    if(/마시|먹는/.test(P.act.lb)&&actorMotion(98))return 98+(P.act.t%.7>.24?1:0);
+    return 0
+  }
+  if(P.sipT>0&&!(P.mv>.07)&&actorMotion(98))return P.sipT>.72||P.sipT<.16?98:99;
+  return 0
+}
+function playerBreath(){
+  // Short of breath or afraid, the chest rises faster.
+  if(OPT.low||stillView&&stillView.matches||!actorMotion(112))return 0;
+  var q=P.winded||P.sta<18?6.4:P.fear>60?3.6:1.7,t=performance.now()*.001;
+  playerLungs.p+=clamp(t-playerLungs.t,0,.1)*q;playerLungs.t=t;
+  return 112+actorCycle(playerLungs.p,8)
+}
+var playerLungs={p:0,t:0};
+/* A foe goes down heels first, lies where it fell, and gathers itself again
+   in the last second before it stands. */
+var fallBook=new WeakMap();
+function fallRow(e){
+  var b=fallBook.get(e),now=TM;
+  if(!b||now-b.seen>.4||now<b.seen)fallBook.set(e,b={at:now,seen:now,hit:false});
+  b.seen=now;
+  var k=clamp((now-b.at)/.72,0,1);
+  if(!b.hit&&k>.52){b.hit=true;if(!OPT.low)part(e.x,e.y,"#a58c66",5,1.2);foleyPlay("weight",e.x,e.y,.5)}
+  if(!e.dead&&e.fall<.95&&k>=1)return 10+Math.round(7*clamp(1-e.fall/.95,0,1));
+  return Math.round(9*k)
+}
 function actorSprite(name,face,row,tint){
   if(!actorImages["pilgrim-0"])preloadActors();
   var hero=name==="pilgrim"||name==="cloak"||name==="tunic",gear=name==="gear";
@@ -5358,8 +5399,10 @@ function drawPlayer(){
   var progress=sw?clamp((P.swA||0)/Math.max(.01,P.swDur||w.cd*.9),0,1):0;
   var heavy=P.combo===3,reverse=P.combo===2,peak=w.rngd&&!heavy?.28:P.contactFrame||.28;
   var sweep=clamp((progress-peak)*2.30+.5,0,1),returning=clamp((progress-.67)*3,0,1);
-  var active=!P.sleep&&!(P.shoveT>0)&&!P.act;
-  var guard=active&&!sw&&fightFocused();
+  var pose=playerPose(),felled=P.dropAt&&G.over===1;
+  // Whatever was in the hands is let go while the hands save the body.
+  var active=!P.sleep&&!(P.shoveT>0)&&!P.act&&!felled&&!(P.sipT>0&&pose>=98&&pose<100);
+  var guard=active&&!sw&&!pose&&fightFocused();
   // Rows 59–79 hold the ready pose, side steps and guarded advance.
   // Hysteresis keeps the feet planted when the cursor grazes the diagonal.
   P.sideStep=guard&&P.mv>.07&&!P.sneak&&Math.abs(P.strafe||0)>(P.sideStep?.59:.71);
@@ -5369,9 +5412,8 @@ function drawPlayer(){
     if(w.rngd&&!heavy)frame=49;
     else if(heavy)frame=40+Math.round(sweep*5);
     else frame=33+Math.round((reverse?1-sweep:sweep)*6);
-  }else if(P.tumbleT>.42)frame=58;
-  else if(P.stumbleT>.18||P.hurtT>.16||P.grabT>0)frame=57;
-  else if(P.act)frame=/기도/.test(P.act.lb)?56:50+actorCycle(TM*9,6);
+  }else if(pose)frame=pose;
+  else if(P.act)frame=50+actorCycle(TM*9,6);
   else if(guard&&P.mv<=.07)frame=w.rngd?49:59;
   else if(P.sideStep){
     var lateral=(P.strafe<0?-1:1)*(P.backpedal?-1:1);
@@ -5379,6 +5421,7 @@ function drawPlayer(){
   }else if(guard&&!P.sneak)frame=70+actorCycle(P.walkPh,10);
   else if(P.mv>.07)frame=P.sneak?25+actorCycle(P.walkPh,8):(P.running?13:1)+actorCycle(P.walkPh,12);
   else if(P.sneak&&(P.grassStill>0||P.grassLeft>0))frame=25;
+  else if(!P.sneak)frame=playerBreath();
 
   // 화면과 같은 30° 정사영을 써서 무기와 장구가 매 프레임 손을 따라간다.
   function project(r,f,u){var depth=f*c-r*s;return [-r*c-f*s,depth*.5-u*.8660254,depth]}
@@ -5430,7 +5473,7 @@ function drawPlayer(){
     actorShadow(true,false);cx.restore()
   }else{
     cx.scale(Z*24.55,Z*22.6);
-    actorShadow(P.sleep,false)
+    actorShadow(P.sleep||frame>=83&&frame<=89||frame>=104&&frame<=106,false)
   }
   if(P.grabT>0)cx.rotate(Math.sin(TM*21)*.035);
   var mainBack=right[2]+tip[2]*.27<-.04,offBack=left[2]<-.031;
@@ -5469,6 +5512,7 @@ function drawEnemy(e,ghost){
     // The outstretched arm, the hurried run home, the idle stroll.
     frame=e.job==="point"?11:e.vel>2.5?17+actorCycle((e.ph||0)*1.25,8):e.vel>.09?1+actorCycle(gait,10):0
   }else if(prone){
+    var limp=(type==="legion"||type==="informer")&&actorHas(type+"-fall")?fallRow(e):-1;
     var fall=e.dead?Math.max(0,time*4.6):Math.min(e.fall/.31,impact&&!impact.low?impact.t*5.7:1);
     frame=13+Math.round(3*clamp(fall,0,1));
   }else if(e.stun>0||e.fl>0)frame=13;
@@ -5499,14 +5543,19 @@ function drawEnemy(e,ghost){
   }
   if(type==="whisper"&&!prone)cx.rotate(.026*Math.sin(gait+e.id));
   var flash=e.fl>0?"rgba(246,185,139,"+Math.min(.74,e.fl*5.9)+")":"";
-  if(type==="informer")actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
+  if(limp>=0)actorSprite(type+"-fall",face,limp,ghost?"rgba(17,14,35,.85)":flash);
+  else if(type==="informer")actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
   else if(type==="legion"){
     if(!ghost&&e.watch)watchTorch.sprite(e,face,false);
     actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
     if(!ghost&&!flash&&!prone&&!OPT.low)eveningRim(e,face,frame);
     if(!ghost&&e.watch)watchTorch.sprite(e,face,true)
   }
-  else{cx.save();fpFurniture.isometricEnemy(e,ghost);cx.restore()}
+  else{
+    if(!ghost)murkDraw(e,0);
+    cx.save();fpFurniture.isometricEnemy(e,ghost);cx.restore();
+    if(!ghost)murkDraw(e,1)
+  }
   if(!ghost&&!prone&&(e.raid||e.party||e.post&&type==="legion"))searchBadge(e);
   if(!ghost&&!prone&&e.stun>0&&e.stun<5){
     for(var j=0;j<3;j++){
@@ -5515,6 +5564,64 @@ function drawEnemy(e,ghost){
     }
   }
   cx.restore();
+}
+
+/* The dark host is not quite solid. Thin black vapour leaves the shoulders and
+   the hem, hangs for a moment and stays behind when the body runs. Nothing is
+   stored: each wisp is a function of the clock and of who it belongs to. */
+var murkWisp=null,MURK=11,murkP={x:0,y:0,h:0,r:0,a:0};
+function murkAt(e,i){
+  var q=murkP,id=(e.id||0)*.618,age=(TM*(.21+.025*i)+i*.377+id)%1,big=e.t==="brute"?1.25:1;
+  var turn=i*2.4+id*9,drag=Math.min(3.4,e.vel||0)*.21*age,fade=e.dead?clamp((e.dt||0)*1.6,0,1):0;
+  var low=e.fall>0||e.dead?.3:1,side=.24+.07*Math.sin(TM*.9+i*1.7)+.2*age+.35*fade;
+  q.x=Math.cos(turn)*side*big-Math.cos(e.fa||0)*drag;
+  q.y=Math.sin(turn)*side*big-Math.sin(e.fa||0)*drag;
+  q.h=((.3+1.25*((i*.29+id)%1))*low+(.85+.5*fade)*age)*big;
+  q.r=(.2+.36*age+.2*fade)*big;
+  q.a=Math.sin(Math.PI*age)*(e.s==="chase"?.95:.78);
+  return q
+}
+function murkDraw(e,front){
+  var n=OPT.low?3:MURK;
+  if(!murkWisp){
+    murkWisp=document.createElement("canvas");murkWisp.width=murkWisp.height=64;
+    var w=murkWisp.getContext("2d");
+    // A cold grey skirt keeps the black readable on unlit ground.
+    [[32,32,31,"62,55,78",.34],[29,35,24,"12,9,17",.85],[39,25,16,"7,5,11",.75]].forEach(function(b){
+      var g=w.createRadialGradient(b[0],b[1],0,b[0],b[1],b[2]);
+      g.addColorStop(0,"rgba("+b[3]+","+b[4]+")");g.addColorStop(.5,"rgba("+b[3]+","+b[4]*.68+")");g.addColorStop(1,"rgba("+b[3]+",0)");
+      w.fillStyle=g;w.fillRect(0,0,64,64)
+    })
+  }
+  var alpha=cx.globalAlpha;
+  for(var i=0;i<n;i++){
+    var q=murkAt(e,i);
+    if((q.x+q.y>0?1:0)!==front)continue;
+    cx.globalAlpha=alpha*q.a;
+    cx.drawImage(murkWisp,(q.x-q.y)*.72-q.r,(q.x+q.y)*.36-q.h*.95-q.r,q.r*2,q.r*2.2)
+  }
+  cx.globalAlpha=alpha
+}
+// The same vapour in first person, laid into the picture behind walls and doors.
+function murkFirst(r,person){
+  var e=person.actor,n=OPT.low?3:MURK,w=r.w,h=r.h,pix=r.main.data;
+  if(!e||e.t!=="shade"&&e.t!=="runner"&&e.t!=="brute"&&e.t!=="whisper"||person.distance>15)return;
+  for(var i=0;i<n;i++){
+    var m=murkAt(e,i),p=fpProject(e.x+m.x,e.y+m.y,m.h),a=m.a*(e.al===undefined?1:clamp(e.al,0,1));
+    if(!p||p.d<.35||a<.03)continue;
+    var u=p.x*w/CW,v=p.y*h/CH,rad=Math.min(h*.3,m.r*1.15*p.scale*w/CW),d=p.d-.12;
+    if(rad<1)continue;
+    var x0=Math.max(0,Math.floor(u-rad)),x1=Math.min(w,Math.ceil(u+rad)),y0=Math.max(0,Math.floor(v-rad)),y1=Math.min(h,Math.ceil(v+rad)),ir=1/(rad*rad);
+    for(var y=y0;y<y1;y++){
+      var dy=y+.5-v,base=1-dy*dy*ir;
+      for(var x=x0,j=y*w+x;x<x1;x++,j++){
+        var dx=x+.5-u,t=base-dx*dx*ir;
+        if(t<=0||r.wallQ[x]*d>1||r.fDepth[j]*d>1)continue;
+        t*=t*a;var k=1-t,c=pix[j];
+        pix[j]=fpRGB((c&255)*k+24*t,((c>>8)&255)*k+20*t,((c>>16)&255)*k+32*t)
+      }
+    }
+  }
 }
 
 // An angry neighbour: the same person as before, now with raised fists.
@@ -5755,7 +5862,7 @@ function loneTick(t,calm,night,cave){
   var p="music/lone"+k;
   svLoad(p).then(function(b){
     if(!b||!AC||LONE.node||STATE!=="play"||!P||foleyPaused())return;
-    var g=AC.createGain();g.gain.value=night||cave?.5:.6;g.connect(foleyScene().air);
+    var g=AC.createGain();g.gain.value=night||cave?.5:.6;g.connect(foleyScene().tune);
     var s=svPlay(p,1,g);if(!s){g.disconnect();return}
     LONE.node=g;s.onended=function(){if(LONE.node===g)LONE.node=null;try{g.disconnect()}catch(e){}}
   })
@@ -5765,7 +5872,7 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
   th.dread=Math.max(th.dread,dread.swell);
   if(!DRONE&&play){DRONE={};svLoad("music/dread");svLoad("music/chase")}
   if(DRONE){
-    var air=foleyScene().air,duck=1-.55*th.dread,dayK=clamp(1-nk*1.25,0,1);
+    var air=foleyScene().tune,duck=1-.55*th.dread,dayK=clamp(1-nk*1.25,0,1);
     if(!DRONE.bed&&play&&!cave)DRONE.bed=svLoop("music/day",air,0);
     if(!DRONE.night&&play&&!cave&&nk>.05)DRONE.night=svLoop("music/night",air,0);
     if(!DRONE.cave&&cave)DRONE.cave=svLoop("music/cave",air,0);
@@ -5774,7 +5881,7 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
     if(DRONE.cave)DRONE.cave.g.gain.setTargetAtTime(cave?lv*1.1*duck:0,t,1.5);
     // Both threat layers start on one beat once both files are ready.
     if(!DRONE.dread&&play&&SVA.buf["music/dread"]&&SVA.buf["music/chase"]){
-      var at=t+.1,out=foleyScene().out;
+      var at=t+.1,out=foleyScene().song;
       DRONE.dread=svLoop("music/dread",out,0,0,at);DRONE.chase=svLoop("music/chase",out,0,0,at)
     }
     if(DRONE.dread){
@@ -5806,7 +5913,19 @@ function toast(m,kind){if(!ROOT)return;var box=$s("svtoast");if(!box)return;var 
   while(box.children.length>2)(Array.from(box.children).find(function(n){return n!==d&&!n.classList.contains("bad")})||box.firstChild).remove();
   setTimeout(function(){d.classList.add("out");setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},500)},kind?3800:3000)}
 function closePanel(){catchGame=catchChoice=null;benchMenu=null;PANEL=null;LOOT=null;var p=$s("svpan");if(p){p.innerHTML="";p.className="wl"}}
-function layer(kind,html){resetControls();PANEL=kind;var line=$s("svTale");if(line)line.className="";var p=$s("svpan");p.className="wl on";p.innerHTML=html}
+/* Windows without a button of their own share one strip of tabs; the pack
+   opens the first of them. */
+var packTabs=[["bag","소지품"],["char","건강"],["craft","제작"],["skills","숙련"],["settlers","공동체"],["chronicle","소식"],["nightBook","밤 수첩"],["tales","사연"],["finales","결말"]];
+function packStripTabs(kind,html){
+  if(lesson||!P||!G||!/^<div class="win /.test(html)||!packTabs.some(function(t){return t[0]===kind}))return html;
+  var strip='<nav class="pack-tabs svscroll" aria-label="창 바꾸기">'+packTabs.map(function(t){
+    if(t[0]==="tales"&&!G.ev.tales||t[0]==="settlers"&&(inCave()||!G.ev.camp||!G.ev.camp.crew.length))return "";
+    var perk=t[0]==="skills"&&Object.keys(branches).some(function(k){return trainFree(k)});
+    return '<button data-a="packTab" data-k="'+t[0]+'"'+(t[0]===kind?' class="on" aria-current="true"':'')+'>'+t[1]+(perk?'<em></em>':'')+'</button>'
+  }).join("")+'</nav>';
+  return html.replace(/^<div class="win ([^>]*)>/,'<div class="win tabbed $1>'+strip.replace(/\$/g,"$$$$"))
+}
+function layer(kind,html){resetControls();PANEL=kind;html=packStripTabs(kind,html);var line=$s("svTale");if(line)line.className="";var p=$s("svpan"),was=packStripTabs.x||0;p.className="wl on";p.innerHTML=html;var tabs=p.querySelector&&p.querySelector(".pack-tabs"),on=tabs&&tabs.querySelector(".on");if(on){tabs.scrollLeft=was;var l=on.offsetLeft,w=tabs.clientWidth;if(l<was+30||l+on.offsetWidth>was+w-30)tabs.scrollLeft=l-(w-on.offsetWidth)/2;packStripTabs.x=tabs.scrollLeft}}
 function win(cls,title,sub,body,foot,bid2){return '<div class="win '+cls+'"><div class="wh"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'<button class="x" data-a="close">'+ico("close")+'</button></div><div class="wb svscroll"'+(bid2?' id="'+bid2+'"':'')+'>'+body+'</div>'+(foot?'<div class="wf">'+foot+'</div>':'')+'</div>'}
 function bar(v,c){return '<i><u style="width:'+clamp(v,0,100)+'%;background:'+c+'"></u></i>'}
 /* ----- 가방 · 주변 ----- */
@@ -6085,7 +6204,7 @@ function openInv(o){
   if(plan.n)take+=' · '+(delay?panSeconds(delay)+'초':plan.n+'개')+(w+plan.w>cap?' (과적)':'');
   if(locked)take=P.sneak?'은신 수색 · 소음 1.4m':'일반 수색 · 소음 7m';
   if(!locked&&!src.length)take='닫기';
-  var controls='<button class="bt" data-a="char">건강</button><button class="bt" data-a="climate">옷차림</button><button class="bt" data-a="craft">제작</button>';
+  var controls=lesson?'<button class="bt" data-a="char">건강</button><button class="bt" data-a="craft">제작</button>':'<button class="bt" data-a="climate">옷차림</button>';
   var apply='<button class="bt p" data-a="lall"'+(src.length&&!plan.n?' disabled':'')+'>'+take+' <kbd>E</kbd></button>';
   if(rec){
     apply=supplyButton(rec,false,'lall')+
@@ -6958,7 +7077,7 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
     '<button class="bt" data-a="savequit">저장하고 처음 화면으로</button>')+'</div>'+
   '<div style="padding:0 12px 10px;font-size:11px;color:var(--tx2)">'+(lesson?'탈출 연습 · 본편의 저장 기록은 그대로 유지돼요.':
     activeSlot+'번 칸 자동 저장 · '+MODES[G.mode].n+' · '+day()+'일째 '+clockStr())+'</div></div>';
-  layer("menu",win("S","일시 정지","",b))}
+  layer("menu",win("S","설정","",b))}
 var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라”<br>요한복음 16:33</p><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 새 여정의 목표는 40일 생존입니다. 두 번 결말을 보면 기한이 없는 무한 모드가 열려요. 배를 타고 떠난 여정도 포함됩니다.</p>'+
 '<h3>말씀과 기도</h3><p>두루마리를 처음 챙기면 그 구절에 맞는 능력이 이번 여정 내내 오릅니다. 같은 구절은 한 번만 적용돼요. <b>말씀 노트(Shift+P)</b>에서 구절을 읽고 효과를 살펴보세요. 기도는 <b>P</b>나 두 손 모양을 한 번 누르면 바로 시작돼요. 기도를 마치면 체력, 기력, 지구력과 평안이 회복돼요. 기도 사이에 게임 시간으로 90분이 지나면 온전히 회복 효과를 받습니다. 출혈 중에는 체력이 회복되지 않으니 상처를 먼저 싸매세요.</p>'+
 '<h3>다리를 저는 나귀</h3><p>지도 → 밤 수첩에서 나귀를 찾으세요. 붕대나 유향으로 다리를 돌보고 보리 이삭, 대추야자, 무화과를 먹여 보세요. 건강 55, 포만감 12부터 탈 수 있어요. 달리면 발굽 소리가 멀리 퍼집니다.</p><h3>여섯 집의 살림</h3><p>지도 → 밤 수첩에서 살림 도구를 고르세요. 표시한 집을 돌며 도구의 두 부분을 모으면 집에서 고쳐 쓸 수 있어요. 가방 속 신선한 재료만 맡길 수 있고, 완성된 물건은 집으로 돌아가야 찾아갈 수 있어요.</p>'+
@@ -6986,12 +7105,12 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>함께 사는 사람들</h3><p>동료는 쉽게 따라나서지 않아요. 마음을 열고, 며칠 <b>밥을 함께 먹고</b>, <b>잃어버린 것</b>을 찾아 주고, <b>하룻밤 집을 지켜</b> 준 다음, 마음속 물음에 <b>신약 말씀</b>으로 답해야 해요. 집을 지키는 이웃들도 잃어버린 것이 있어요. 믿는 사이가 되면 보물의 소문도 들려줘요.</p><p>함께 살게 되면 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>로마병을 아는 사람은 멀리서도 병사를 알아보고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p><p>이웃 곁에서 <b>부탁하기</b>를 누르면 세 가지를 고를 수 있어요. <b>따라오기</b>는 나와 똑같이 걷고 뛰고 숨어요. <b>이 집에 머물기</b>는 내가 들어가 있는 집에서 지내게 해요. 어느 빈집이든 함께 들어가 누르세요. 밖에서는 그 자리에서 기다려요. <b>자유롭게 지내기</b>는 빈집을 구해 스스로 살아가요. 적은 이웃의 모습과 발소리도 알아차리니 위험한 길에는 두고 가세요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
-'<h3>1인칭으로 걷기</h3><p>여정 준비 또는 일시 정지에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 화면 왼쪽을 누르면 걷는 스틱이, 오른쪽을 누르면 둘러보는 스틱이 나타나요. 누른 채 밀고 있으면 계속 돌아봐요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활과 물매는 공격 버튼을 꾹 눌러 겨누고, 원이 맞으면 떼세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
+'<h3>1인칭으로 걷기</h3><p>여정 준비 또는 설정(⋯)에서 시점을 바꿀 수 있어요. 같은 장소와 가방, 기록을 이어 씁니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요.<br>• 휴대폰에서는 화면 왼쪽을 누르면 걷는 스틱이, 오른쪽을 누르면 둘러보는 스틱이 나타나요. 누른 채 밀고 있으면 계속 돌아봐요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활과 물매는 공격 버튼을 꾹 눌러 겨누고, 원이 맞으면 떼세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
 '<h3>로마병과 악귀</h3><p>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• <b>로마병</b>은 칼을 두 번 이어서 휘둘러요. 한 발 물러서거나 첫 칼을 밀쳐서 막으세요. <b>기병</b>은 아주 빠르지만 집 안에는 못 들어와요. <b>화살이나 물매</b>로만 말에서 떨어뜨릴 수 있어요. 로마병은 죽지 않고 기절만 해요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
 '<h3>활과 물매</h3><p>• 공격 버튼을 <b>꾹 누르면</b> 보이는 적을 바로 잡아 겨눠요. 바깥 원이 줄어들어 조준점과 맞으면 <b>지금!</b>이 떠요. 그때 손을 떼면 쏩니다. 맞는 순간 바로 떼면 더 아파요.<br>• 원이 맞기 전에 떼면 쏘지 않고 거둬요. 걷거나 맞으면 원이 늦게 줄어요.<br>• 누른 채 다른 적 쪽으로 끌면 대상을 바꿔요. 물매는 베 2장으로 만들고, 매끄러운 돌은 강가에서 주워요.</p>'+
 '<h3>앞잡이와 옥</h3><p>• 보라색 두건을 쓴 <b>앞잡이</b>는 싸우지 않아요. 나를 보면 소리치고 병사에게 달려가 알려요. 그러면 <b>나를 본 자리</b>로 수색대가 와요. 지도에 붉은 원이 뜨면 그 근처를 피하세요.<br>• 달려가기 전에 두 번 밀치면 기절해요. 곁에서 <b>앞잡이 업기</b>를 누르거나 따라오는 이웃에게 부탁하세요. 업은 사람은 뛰거나 싸울 수 없어요. 아무 데나 내려놓으면 깨어나 달아나요.<br>• <b>옥</b>은 집 마당에 직접 지어요(V). 두 사람까지 가둘 수 있고 한 사람에게 <b>하루 한 끼</b>를 줘야 해요. 사흘 굶기면 달아나 집을 알려요. 사흘을 먹이면 마음이 열려서, 풀어 줄 때 병사들이 선 자리를 알려 줍니다.</p>'+
 '<h3>마당에 짓기</h3><p>V에서 건물을 고르고 <b>터를 잡은 뒤</b> 재료를 나르세요. 한 번에 다 없어도 돼요. 세 단계로 올라가고, 지을수록 목공이 늘어 다음 건물이 열려요. 같은 건물은 하나씩만 지을 수 있어요. 취소하면 아직 쓰지 않은 재료는 모두, 쓴 재료는 절반을 돌려받아요.</p>'+
-'<h3>몰래 다니기</h3><p>• 일시 정지에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
+'<h3>몰래 다니기</h3><p>• 설정(⋯)에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
 '<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 성벽마다 무너진 틈이 한 군데씩 있으니 멀리서 살핀 뒤 돌아 들어가세요.</p>'+
 '<h3>사연이 있는 집</h3><p>마을과 성읍의 집, 가게, 망대에 사람들이 남긴 기록이 있어요. 끝까지 읽으면 두려움이 가라앉고 남겨 둔 것을 받습니다. <b>편지, 깎다 만 배, 뒤집힌 조개</b>는 챙겨서 기다리는 집에 놓아 주세요. 지도에 자리가 표시되고, 하루 뒤 다시 가 보면 달라진 것이 있어요. <b>지도 → 사연</b>에서 다시 읽을 수 있습니다.</p><p>• 읽은 사연은 <b>단서</b>가 됩니다. 갈 곳은 지도에 노란 표로 나오고, 어떤 것은 알고만 있어도 도움이 돼요. 단서끼리 이어지면 새 단서가 열립니다.<br>• 집 안의 흔적이 <b>문밖으로 이어지면</b> 따라가 보세요. 숨겨 둔 꾸러미와 다음 사연이 있는 집을 알 수 있어요.</p>'+
@@ -7023,6 +7142,7 @@ function hud(){if(!G||!P||STATE!=="play")return;var a=amb(),wk=wxK();
   setHtml("svmood",M.map(function(m){var cls=m[2]==="g"?"g":"l"+m[2];return '<div class="md pe '+cls+(now-(MNEW[m[1]]||0)<3500?" new":"")+'" data-a="mood" data-k="'+m[1]+'"><i>'+moodIcon(m)+'</i><span>'+m[1]+'</span></div>'}).join(""));
   for(var i=0;i<2;i++){var c=CTX[i],el=$s("svctx"+(i+1));if(!el)continue;var label=c&&c.lb;var t=c?c.ic+label+(c.fn?1:0):"";if(HC["ctx"+i]!==t){HC["ctx"+i]=t;el.innerHTML=c?'<i>'+fieldCue(c)+'</i>'+escH(label)+(i?' <kbd>'+(OPT.oldKeys?'Q':'G')+'</kbd>':' <kbd>E</kbd>'):"";el.style.display=c?"":"none";el.classList.toggle("dis",!!(c&&!c.fn))}}
   if(!hiding())pursuitHud();
+  var off=$s("sveq2");if(off&&off.classList)off.classList.toggle("emp",!P.eq.off);
   var r=$s("svrun"),s2=$s("svsneak");if(r)r.classList.toggle("on",!!P.run);if(s2)s2.classList.toggle("on",!!P.sneak);
   var w=P.eq.main,wi=w?IT[w.id].ic:ico("hand");setHtml("svatki",w?itemArt(w.id):wi);
   var wd=w&&IT[w.id].dur?Math.round(w.c/IT[w.id].dur*100):-1,amt=w&&IT[w.id].rngd?cnt(IT[w.id].ammo):-1;
@@ -8634,7 +8754,7 @@ function newGame(mode,seed){
 function contGame(){if(lesson||!slotActivate(activeSlot))return;var o=hasSave();if(!o)return showTitle();try{loadGame(o);slotRemember()}catch(e){window.__svErr=String(e&&e.stack||e);toast("저장된 게임을 불러오지 못했어요","bad");return showTitle()}
   FX=[];NZ=[];CAMX=P.x;CAMY=P.y;PFT=0;computeVis();STATE="play";sessionStart(false);if(codexState().result){G.over=2;showEnding();return}if(G.ev.fallen){G.over=1;if(!useNewLife())showDeath(G.ev.fallen);return}hideScr();toast(day()+"일째 · "+clockStr());sfx("rustle",.38)}
 function hideScr(){var s=$s("svscr");if(s){s.className="scr";s.innerHTML=""}if(ROOT)ROOT.classList.remove("scr-on");HC={};hud()}
-function die(cause){if(lesson){P.hp=30;return}if(G.over)return;if(doorPeeking())peekOff();G.over=1;P.hp=0;P.sleep=false;P.act=null;SHK=1.2;sfx("hurt");setTimeout(function(){sfx("night")},400);routeRemember(16);rec(false);if(profile().death==="legacy"){G.ev.fallen=cause||"검은 무리";saveGame()}else delSave();closePanel();setTimeout(function(){if(G&&G.over===1)showDeath(cause)},1800)}
+function die(cause){if(lesson){P.hp=30;return}if(G.over)return;if(doorPeeking())peekOff();G.over=1;P.dropAt=performance.now();P.hp=0;P.sleep=false;P.act=null;P.swing=P.shoveT=P.tumbleT=0;SHK=1.2;sfx("hurt");setTimeout(function(){sfx("night")},400);routeRemember(16);rec(false);if(profile().death==="legacy"){G.ev.fallen=cause||"검은 무리";saveGame()}else delSave();closePanel();setTimeout(function(){if(G&&G.over===1)showDeath(cause)},1800)}
 function rec(clear){var r=getRec(),m=G.T-T0;r.best=r.best||{};r.clear=r.clear||{};if(!r.best[G.mode]||m>r.best[G.mode])r.best[G.mode]=m;if(clear&&(!G.ev.testimony||["survive","gospel"].includes(G.ev.testimony.result)))r.clear[G.mode]=(r.clear[G.mode]||0)+1;r.kills=(r.kills||0)+G.stats.kills-(G.recK||0);G.recK=G.stats.kills;r.verses=r.verses||[];G.stats.read.forEach(function(v){if(r.verses.indexOf(v)<0)r.verses.push(v)});routeKeep(r);setRec(r)}
 function ending(exit){
   if(lesson||!G||G.over)return;
@@ -9248,7 +9368,7 @@ function update(dt){
   var mul=P.sleep?28:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   nightWatchTick();
   if(P.sleep){var n=Math.max(1,Math.ceil(dt*mul/.12)),sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
-  spoorTick(dt);streetPass(dt);taleTick(dt);keyTick(dt);bondTick(dt);siegeTick(dt);informerClock();carryTick(dt);stairTick(dt);boltTick(dt);
+  spoorTick(dt);streetPass(dt);taleTick(dt);keyTick(dt);bondTick(dt);siegeTick(dt);informerClock();carryTick(dt);stairTick(dt);stalkTick(dt);boltTick(dt);
   if(!ignitionLean())for(i=OB.length-1;i>=0;i--){var o=OB[i];if(o.t==="campfire"&&o.fuel>0){o.fuel-=gm;if(o.fuel<=0){o.fuel=0}}}
   VT-=dt;if(VT<=0){VT=.07;computeVis()}CTT-=dt;if(CTT<=0){CTT=.07;findCtx()}
   var md=MODES[G.mode];if(md.days&&G.T>=md.days*DAYMIN+T0&&!G.over&&keyLastLight())return ending();
@@ -9443,6 +9563,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="calm"){OPT.calm=OPT.calm===0?1:0;saveOpt();calmWake();openMenu();return}
   if(a==="dread"){OPT.dread=OPT.dread===0?1:0;saveOpt();openMenu();return}
   if(a==="linger"){OPT.linger=OPT.linger===0?1:0;saveOpt();openMenu();return}
+  if(a==="packTab"){if(k!==PANEL||$s("svBeltPicker")){sfx("page",.5);act(k,ROOT,ev)}return}
   if(a==="gateArt"){OPT.cover=(coverMode()+1)%4;saveOpt();openMenu();return}
   if(G&&G.over&&!$s("svscr").classList.contains("on"))return;
   if(a==="beltSet"||a==="beltExit"||a==="beltBag")return beltAction(a,+i,k,el);
@@ -13539,6 +13660,7 @@ var fieldGlyph={
   noise:"M2 15V9h4l5-4v14l-5-4zM15 9q3 3 0 6M18 5q7 7 0 14",
   spark:"M13 2 5 14h6l-1 8 9-13h-6Z",
   target:"M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0M10 12h4m-2-2v4",
+  more:"M5 12h.01M12 12h.01M19 12h.01",
   pray:"M12 3v18M12 3C10 7 9 10 8 13l-4 3 3 5h10l3-5-4-3c-1-3-2-6-4-10M8 13l1 4m7-4-1 4",
   pack:"M8 6V5a4 3 0 0 1 8 0v1M4 21V11q0-5 5-5h6q5 0 5 5v10zM4 12h16M8 10v5m8-5v5",
   compass:"M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0ZM9 15l2-5 5-2-2 5zM12 1v3m0 16v3M1 12h3m16 0h3",
@@ -13550,8 +13672,8 @@ function sigil(n){
   return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+fieldGlyph[n]+'" stroke-linejoin="round" stroke-linecap="round"/></svg>'
 }
 function toolRow(){
-  return [["menu","pause","멈춤","Esc"],["bag","pack","가방","I"],["char","heart","건강","H"],["craft","hammer","제작","K"],["skills","skills","숙련","U"],["settlers","camp","공동체","N"],["prayNow","pray","바로 기도하기","P"],["pray","book","말씀 노트","⇧P"],["map","map","지도","M"],["lure","stone","돌로 유인","R"]].map(function(row){
-    return '<button data-a="'+row[0]+'" aria-label="'+row[2]+'" '+(row[0]==="lure"?'id="svlure"':'')+'>'+sigil(row[1])+'<span>'+row[2]+'</span><i>'+row[3]+'</i></button>'
+  return [["map","map","지도","M"],["pray","book","말씀 노트","⇧P"],["prayNow","pray","바로 기도하기","P"],["menu","more","설정","Esc"]].map(function(row){
+    return '<button data-a="'+row[0]+'" aria-label="'+row[2]+'">'+sigil(row[1])+'<span>'+row[2]+'</span><i>'+row[3]+'</i></button>'
   }).join("")
 }
 function hudLayout(){
@@ -13596,7 +13718,7 @@ function hudDetail(){
   $s("dayarc").style.left=(hourF()*100/24)+"%";
   var r=$s("svrun");r.classList.toggle("on",!!jogHeld());r.classList.toggle("spr",!!sprintHeld());
   var perks=Object.keys(branches).filter(trainFree).length;
-  ROOT.querySelector('.tb [data-a=skills]').classList.toggle("notice",perks>0);
+  ROOT.querySelector('.belt [data-a=bag]').classList.toggle("notice",perks>0);
   var armed=armedForStrike();
   if(HC.armed!==armed){
     HC.armed=armed;
@@ -13943,7 +14065,7 @@ function footwork(dt,handful){
   if(P.ene<12)speed*=.82;
   speed*=1-.08*sleepStrain();
   if(P.hp<25)speed*=.88;
-  if(P.stumbleT>0)speed*=P.tumbleT>.42?.05:.32;
+  if(P.stumbleT>0)speed*=P.tumbleT>tumbleTime*.8?.62:P.tumbleT>.42?.04:.32;
   speed*=1-P.plant*.57;
   if(glass)speed*=.48;else if(brush)speed*=.69;else if(sand)speed*=jogging?.82:.91;
   else if(ground===FIELD)speed*=.93;
@@ -23571,7 +23693,7 @@ function newsTitle(e){
 function newsHud(){
   var c=chronicleReady(),b=$s("svnews");if(!b)return;
   b.hidden=!c;
-  if(!c)return;
+  if(!c){return}
   var p=chronicleHour(day()),main=c.active,side=c.errand,next=p&&p.active;
   var raid=main&&main.id==="search",warning=next&&next.start>G.T&&c.alert===next.start;
   var e=warning?next:raid?main:side&&!side.done&&(!main||!chronicleDef(main.id).danger)?side:main;
@@ -23582,6 +23704,7 @@ function newsHud(){
   if(raid)sub=chapterAt(e.end)+" 철수";
   if(!e&&courierBag()){name="전령 가방";icon="letter";sub="위치 표시"}
   b.classList.toggle("urgent",!!hot);
+  // News that has just come stays for a moment, an alarm for as long as it lasts.
   setHtml("svnews",newsIcon(icon)+"<b>"+escH(name)+'</b><small>'+sub+'</small><i>›</i>')
 }
 function newsMap(){
@@ -25958,10 +26081,12 @@ function foleyMix(){
     f.out.gain.setTargetAtTime(paused?0:1,AC.currentTime,paused?.012:.052);
     f.paused=paused
   }
+  var playing=!!ROOT&&!!OPT.snd&&!document.hidden&&STATE==="play"&&!!G&&!G.over;
+  if(playing!==f.playing){f.song.gain.setTargetAtTime(playing?1:0,AC.currentTime,playing?.052:.012);f.playing=playing}
   // Let quiet steps and close pursuers come forward without making them louder.
   var level=dread.hush&&P?.05:P&&hiding()?.25:AC.currentTime<f.threat?.53:P&&P.sneak?.71:1;
   if(f.level!==level){
-    f.air.gain.setTargetAtTime(level,AC.currentTime,level<f.level?dread.hush?.6:.084:.45);f.level=level
+    [f.air,f.tune].forEach(function(n){n.gain.setTargetAtTime(level,AC.currentTime,level<f.level?dread.hush?.6:.084:.45)});f.level=level
   }
   if(cave!==f.cave){
     f.cave=cave;
@@ -25979,7 +26104,9 @@ function foleyScene(){
     wet=AC.createGain();wet.gain.value=0;
     dry.connect(delay);delay.connect(low);low.connect(wet);wet.connect(out)
   }
-  foleyRoom={out:out,dry:dry,wet:wet,live:new Set(),times:Object.create(null),
+  // The score has its own way out: a window hushes steps and voices, not it.
+  var song=AC.createGain(),tune=AC.createGain();song.gain.value=0;song.connect(MG);tune.connect(song);
+  foleyRoom={out:out,dry:dry,wet:wet,song:song,tune:tune,playing:false,live:new Set(),times:Object.create(null),
     next:0,air:air,level:1,threat:0};
   foleyMix();return foleyRoom
 }
@@ -26791,6 +26918,7 @@ function pursuitHud(){
     c=spoorBook.near>.55?"r":"y";title=fresh==="lost"||fresh==="comb"||fresh==="nook"?"주변을 뒤져요":"흔적을 쫓아와요";
     sub=({foot:"발자국을 찾았어요",blood:"핏자국을 찾았어요",door:"열린 문을 봤어요",box:"뒤진 자리를 봤어요",slip:"헷갈려 하고 있어요",lost:"흔적이 끊겼어요"})[fresh]||"수색병 "+spoorBook.men+"명"
   }
+  else if(stalk.on&&stalk.owner===P&&hyp(stalk.x-P.x,stalk.y-P.y)<6.5){c="r";title="등 뒤에 무언가";sub=stalk.seen?"마주 보면 멈춰요":"기도하면 물러가요"}
   else if(notice>.06){c="y";title="눈치채는 중";sub="의심 "+Math.floor(notice*100)+"%"}
   else if(eyed){c="y";title=hostAsleep(eyed)?"집주인이 뒤척여요":"집주인이 눈치채요";sub="기척 "+Math.floor(eyed.tie.aw*100)+"%"}
   else if(G.ev.cave&&G.ev.cave.tail&&!lesson){c="r";title="뒤따라와요";sub="계단에서 발소리"}
@@ -29288,7 +29416,8 @@ var fpFurniture=(function(){
     var duck=g.duck||0,guard=g.wary||0;
     height-=.235*duck+.033*guard;
     bend+=.37*duck+.06*guard;
-    var twist=hand*(.51*ready-.50*reach)+.14*stride;
+    var fold=4*down*(1-down);bend+=.62*fold;
+    var twist=hand*(.51*ready-.50*reach)+.14*stride+.3*fold*hand;
     var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down],1.565*down,0,0);
     var impact=obj.enemy&&strikeNow(e),force=impact?strikeForce(impact)*(1-down):0;
     var lean=side-.17*g.hurt;
@@ -29323,7 +29452,7 @@ var fpFurniture=(function(){
       var swing=-s*stride*(.40+.35*running);
       var upper=(fiend?.03:-.12)+swing+.04*relax+.22*g.hurt;
       var lower=upper+(fiend?.15:.27)+.47*running;
-      var spreadArm=(brute?.19:fiend?.123:.145)+.20*force;
+      var spreadArm=(brute?.19:fiend?.123:.145)+.20*force+.75*fold+.5*down;
       var elbowTurn=0,palmTurn=0;
       if(active){
         upper+=ready*(fiend?1.55:-.62)+reach*(fiend?1.08:1.53);
@@ -35873,6 +36002,7 @@ function marketModel(id,m){
       var person=r.people[i];
       skin(person);drawModel(r,person,co,si,f,hz)
     }
+    for(var i=0;i<r.people.length;i++)murkFirst(r,r.people[i]);
     if(r.people.length)emberEyes(r,co,si,f,hz);
     for(var i=0;i<r.people.length;i++)if(r.people[i].actor.watch)watchTorch.halo(r,r.people[i],point)
   }
@@ -37907,7 +38037,7 @@ function dreadReset(now){
 }
 function moodFlash(name){
   var m=$s("svMood");if(!m)return;
-  m.classList.remove(name);void m.offsetWidth;m.classList.add(name)
+  ["jolt","blow",name].forEach(function(k){m.classList.remove(k)});void m.offsetWidth;m.classList.add(name)
 }
 // One heading in the middle of the picture: a night, an hour, an escape.
 function chapterCard(title,sub,kind){
@@ -37973,15 +38103,44 @@ function dreadSpot(){
   }
   return null
 }
+function dreadWraith(x,y,fa,max){
+  var f={k:"wraith",x:x,y:y,t:0,max:max,e:{t:"shade",x:x,y:y,fa:fa,hp:9,s:"wander",ph:0,al:0,at:0,fl:0,fall:0,stun:0,wind:0,grab:0,id:-7,kx:0,ky:0,mvx:0,mvy:0}};
+  FX.push(f);return f
+}
+// Pairs of eyes just past the edge of the light.
+function dreadEyesAt(){
+  var out=[],want=1+Math.floor(foleyRand()*3);
+  for(var i=0;i<60&&out.length<want;i++){
+    var a=foleyRand()*6.283,d=5+foleyRand()*3.5,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,k=I(x|0,y|0);
+    if(inb(x|0,y|0)&&!solid(k)&&fl[k]!==WATER&&(inCave()||bid[k]<0)&&!out.some(function(q){return hyp(q[0]-x,q[1]-y)<2}))out.push([x,y,foleyRand()*5])
+  }
+  return out
+}
+function dreadEyes(){
+  var c=dread.cue;if(!c||!c.eyes||fpActive())return;
+  var age=(performance.now()-c.t)/1000-2.6,fade=clamp(age/1.2,0,1)*clamp((9-2.6-age)/.5,0,1);
+  if(fade<=0)return;
+  cx.save();cx.globalCompositeOperation="lighter";
+  c.eyes.forEach(function(q){
+    var blink=Math.sin(age*1.3+q[2])>.955?.08:1,x=sx(q[0],q[1]),y=sy(q[0],q[1])-25*Z;
+    for(var i=-1;i<2;i+=2){
+      cx.globalAlpha=fade*.34;cx.fillStyle="#ff5a4a";cx.beginPath();cx.ellipse(x+i*3.6*Z,y,3.6*Z,3.1*Z*blink,0,0,6.283);cx.fill();
+      cx.globalAlpha=fade*.95;cx.fillStyle="#ffd9c4";cx.beginPath();cx.ellipse(x+i*3.6*Z,y,1.35*Z,1.1*Z*blink,0,0,6.283);cx.fill()
+    }
+  });
+  cx.restore()
+}
 function dreadCueStart(now){
   var kinds=[],house=dreadHouse(),v=G.ev.vigil;
   if(house){
     if(house.door!=null&&v&&!v.knock&&!searchDay(day()))kinds.push("knock","knock");
-    kinds.push("roof","quiet")
+    kinds.push("roof","scratch","nape");
+    if(lightR()>0)kinds.push("gutter")
   }else{
     if(P.mv>.4)kinds.push("steps","steps");
-    if(!inCave())kinds.push("figure","figure");
-    kinds.push("quiet")
+    if(!inCave())kinds.push("figure","figure","dash","cry");
+    kinds.push("eyes","eyes","nape","quiet");
+    if(lightR()>0)kinds.push("gutter")
   }
   kinds=kinds.filter(function(k){return k!==dread.lastCue});
   var kind=kinds.length?kinds[Math.floor(foleyRand()*kinds.length)]:"quiet";
@@ -37991,7 +38150,7 @@ function dreadCueStart(now){
 }
 function dreadCueEnd(){
   var c=dread.cue;dread.cue=null;dread.hush=0;dread.swell=0;
-  if(c&&c.fx)c.fx.max=Math.min(c.fx.max,c.fx.t+.5);
+  if(c&&c.fx)c.fx.max=Math.min(c.fx.max,c.fx.t+.35);
   var m=$s("svMood");if(m)m.classList.remove("hush")
 }
 function dreadCueTick(now,danger){
@@ -38023,15 +38182,157 @@ function dreadCueTick(now,danger){
       var p=dreadSpot();
       if(!p){c.k="quiet";return}
       var fa=Math.atan2(P.y-p[1],P.x-p[0]);
-      c.fx={k:"wraith",x:p[0],y:p[1],t:0,max:7.5,e:{t:"shade",x:p[0],y:p[1],fa:fa,hp:9,s:"wander",ph:0,al:0,at:0,fl:0,fall:0,stun:0,wind:0,grab:0,id:-7,kx:0,ky:0,mvx:0,mvy:0}};
-      FX.push(c.fx);c.gone=Math.min(4.3,hyp(p[0]-P.x,p[1]-P.y)*.74);sfx("sting",.3);return
+      c.fx=dreadWraith(p[0],p[1],fa,7.5);c.gone=Math.min(4.3,hyp(p[0]-P.x,p[1]-P.y)*.74);sfx("sting",.3);return
     }
     var gap=hyp(c.fx.x-P.x,c.fx.y-P.y);
     c.fx.e.fa=Math.atan2(P.y-c.fx.y,P.x-c.fx.x);
     if(gap>c.gone&&c.fx.t<6.6)return;
     sfx("gust",.5);say(gap<=c.gone?"…아무도 없다":"방금, 누가 서 있었는데")
+  }else if(c.k==="scratch"){
+    if(c.n<4){
+      var dx=c.door!=null?c.door%MW+.5:P.x,dy=c.door!=null?(c.door/MW|0)+.5:P.y;
+      if(c.n<3)sfxAt("scratch",dx,dy,.5+c.n*.22);else foleyPlay("drag",dx,dy,.9,.8,"stalk",.1);
+      c.at=now+(c.n===2?2100:900);c.n++;return
+    }
+    say("문 바깥에… 무언가 있다")
+  }else if(c.k==="nape"){
+    if(!c.n){c.n=1;c.at=now+1300;foleyPlay("breath",null,null,1.15,.72,"stalk",.1);moodFlash("jolt");return}
+    say("…목덜미에 숨결이 닿았다");sfx("heart",.7)
+  }else if(c.k==="gutter"){
+    if(!c.n){c.n=1;c.at=now+2300;moodFlash("gutter");sfx("gust",.6);return}
+    sfx("heart",.5);say("불빛이… 흔들렸다")
+  }else if(c.k==="cry"){
+    if(!c.n){c.n=1;c.at=now+2800;sfx("scream",.24);return}
+    sfx("howl",.3);say("…비명?")
+  }else if(c.k==="dash"){
+    if(!c.fx){
+      var s=dreadSpot();
+      if(!s){c.k="quiet";return}
+      var side=foleyRand()<.5?1:-1,go=Math.atan2(s[1]-P.y,s[0]-P.x)+1.571*side;
+      c.fx=dreadWraith(s[0]-Math.cos(go)*2.6,s[1]-Math.sin(go)*2.6,go,1);c.go=go;c.last=now;
+      sfx("gust",.7);sfx("sting",.3);foleyPlay("tread",s[0],s[1],1.1,1.3,"stalk",.05);return
+    }
+    if(c.fx.t<c.fx.max)return;
+    say("방금 뭐였지…")
+  }else if(c.k==="eyes"){
+    if(!c.eyes){
+      c.eyes=dreadEyesAt();
+      if(!c.eyes.length){c.k="quiet";return}
+      c.at=now+1500;sfx("howl",.13);return
+    }
+    if(now-c.t<9000&&!c.eyes.some(function(q){return hyp(q[0]-P.x,q[1]-P.y)<3.2}))return;
+    say("…나를 보고 있었다")
   }else if(now-c.t<5200)return;
-  dreadCueEnd();dread.next=now+52000+foleyRand()*56000
+  dreadCueEnd();dread.next=now+(30000+foleyRand()*36000)*(1-.3*Math.min(1,day()/25))
+}
+
+/* ---- 등 뒤 ----
+   One thing at night does not hunt by sight or sound. It walks in the
+   survivor's own footsteps while their back is turned and stands still when
+   they look at it. A lamp held up to it, a fire, a house or a prayer ends it.
+   It is no foe on the map: it calls nobody and nothing can strike it. */
+var stalk={owner:null,on:false,trail:[],wait:0,due:0,x:0,y:0,fx:null,held:0,age:0,step:0,beat:0,seen:false,home:0};
+function stalkReset(){
+  if(stalk.fx)stalk.fx.max=Math.min(stalk.fx.max,stalk.fx.t+.5);
+  stalk={owner:P,on:false,trail:[],wait:0,due:22+foleyRand()*30,x:0,y:0,fx:null,held:0,age:0,step:0,beat:0,seen:false,home:0}
+}
+function stalkNight(){
+  var d=day()-(G.T%DAYMIN<360?1:0),q=G.ev.stalk||(G.ev.stalk={d:0,n:0});
+  if(q.d!==d){q.d=d;q.n=0}
+  return q
+}
+function stalkMay(){
+  return dreadOn()&&day()>=(challenge()==="story"?3:2)&&(nightK()>.6||inCave())&&!siegeOn()&&!P.sleep&&!hiding()&&!nearFire(P.x,P.y)
+}
+function stalkSees(){
+  var a=Math.atan2(stalk.y-P.y,stalk.x-P.x);
+  return VIS[I(stalk.x|0,stalk.y|0)]===VST&&Math.abs(angD(P.fa,a))<1.2
+}
+function stalkEnd(line,kind){
+  if(!stalk.on)return;
+  if(line)say(line);
+  if(kind==="light"||kind==="prayer"){
+    FX.push({k:"ring",x:stalk.x,y:stalk.y,t:0,max:1.1,c:"255,236,170",r:kind==="prayer"?4:2.4});
+    sfx("poof",.7);P.fear=Math.max(0,P.fear-(kind==="prayer"?15:6))
+  }
+  dread.next=Math.max(dread.next,performance.now()+25000);
+  stalkReset()
+}
+function stalkPrayer(){
+  if(!stalk.on)return false;
+  addXP("faith",4);stalkEnd("기도 소리에… 물러갔다","prayer");return true
+}
+function stalkStrike(){
+  var risk=challenge(),x=stalk.x,y=stalk.y;
+  P.hp=Math.max(1,P.hp-(risk==="story"?5:risk==="hard"?16:10));P.fear=Math.min(100,P.fear+30);P.hurtT=.6;
+  if(P.act)cancelAct();
+  vigilHurt();SHK=Math.max(SHK,1);moodFlash("jolt");sfx("scream",.85);sfx("sting",.8);sfx("hurt",.6);
+  noise(P.x,P.y,5);stalkEnd("…!!");
+  FX.push({k:"ring",x:x,y:y,t:0,max:.6,c:"150,30,30",r:2.2})
+}
+function stalkTick(dt){
+  if(!G||!P||lesson||G.over)return;
+  var s=stalk,last;
+  if(s.owner!==P){stalkReset();return}
+  // Its road is the survivor's own.
+  last=s.trail[s.trail.length-1];
+  if(last&&hyp(P.x-last[0],P.y-last[1])>2.5){stalkReset();return}
+  if(!last||hyp(P.x-last[0],P.y-last[1])>.55){s.trail.push([P.x,P.y,inCave()?-1:bid[I(P.x|0,P.y|0)]]);if(s.trail.length>60&&!s.on)s.trail.shift()}
+  if(!stalkMay()){if(s.on)stalkEnd(nearFire(P.x,P.y)?"불빛 앞에서 발소리가 멎었다":"");else s.wait=0;return}
+  if(!s.on){
+    if(dangerNear()||P.act||bid[I(P.x|0,P.y|0)]>=0&&!inCave())return;
+    if((s.wait+=dt)<s.due||stalkNight().n>=(challenge()==="hard"?2:1))return;
+    // Far enough back along the trail, out of doors and not in view.
+    for(var i=0;i<s.trail.length;i++){
+      var q=s.trail[i],d=hyp(q[0]-P.x,q[1]-P.y);
+      if(d<6.5||d>13||q[2]>=0||VIS[I(q[0]|0,q[1]|0)]===VST&&Math.abs(angD(P.fa,Math.atan2(q[1]-P.y,q[0]-P.x)))<1.4)continue;
+      s.trail.splice(0,i+1);s.on=true;s.x=q[0];s.y=q[1];s.held=s.age=s.home=0;stalkNight().n++;
+      if(dread.cue)dreadCueEnd();
+      s.fx=dreadWraith(s.x,s.y,0,1e6);
+      sfx("howl",.3);break
+    }
+    return
+  }
+  s.age+=dt;
+  if(FX.indexOf(s.fx)<0){stalkReset();return}
+  if(dread.cue)dreadCueEnd();
+  if(s.age>85||EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<9})){stalkEnd("");return}
+  d=hyp(s.x-P.x,s.y-P.y);
+  dread.next=Math.max(dread.next,performance.now()+9000);dread.swell=Math.max(dread.swell,clamp(1.05-d/10,0,.95));
+  s.seen=stalkSees();
+  var e=s.fx.e;e.fa=Math.atan2(P.y-s.y,P.x-s.x);
+  if((s.beat-=dt)<=0&&d<8){s.beat=.5+d*.1;sfx("heart",clamp(1.1-d/9,.15,.95))}
+  var g=stalkNight();
+  if(!g.told&&d<6.2){
+    g.told=1;say("…누가 따라온다");
+    toast("등을 보이면 다가와요. 마주 보면 멈추고, 기도하면 물러가요.","bad")
+  }
+  // Behind a closed door it waits a little, scratches, and goes.
+  if(!inCave()&&bid[I(P.x|0,P.y|0)]>=0){
+    var next0=s.trail[0];
+    if(next0&&next0[2]>=0){
+      if((s.home+=dt)>14){stalkEnd("…돌아갔다");return}
+      if((s.step-=dt)<=0){s.step=3.6;sfxAt("scratch",s.x,s.y,.8)}
+      e.al=.85;return
+    }
+  }else s.home=0;
+  if(s.seen){
+    s.step=.5;
+    if(lightR()>0&&d<5){s.held+=dt;if(s.held>3){stalkEnd("빛 앞에서 흩어졌다","light");return}}
+  }else{
+    s.held=Math.max(0,s.held-dt*.5);
+    var go=dt*(challenge()==="story"?1.6:challenge()==="hard"?2.3:2)*(P.act?.45:1);
+    if((s.step-=dt)<=0){s.step=.72;foleyPlay(d<4?"drag":"tread",s.x,s.y,1.25-d*.05,.8,"stalk",.12)}
+    while(go>0&&s.trail.length){
+      q=s.trail[0];var w=hyp(q[0]-s.x,q[1]-s.y);
+      if(w<=go){s.x=q[0];s.y=q[1];go-=w;s.trail.shift()}
+      else{s.x+=(q[0]-s.x)/w*go;s.y+=(q[1]-s.y)/w*go;go=0}
+      e.ph+=dt*5
+    }
+    if(hyp(s.x-P.x,s.y-P.y)<.8){stalkStrike();return}
+  }
+  s.fx.x=e.x=s.x;s.fx.y=e.y=s.y;
+  e.al=.92*Math.min(1,s.age/.8)*(1-.75*clamp(s.held/3,0,1))
 }
 
 /* After a long chase the body notices first that it is over. */
@@ -38069,7 +38370,10 @@ function vigilTick(now){
   // A kill that ends the fight earns the slow breath; one of many does not.
   if(G.stats.kills>dread.kills&&!run&&dreadOn()&&(dread.run>4||P.hp<45)&&now>dread.slow+9000){dread.slow=now+700;moodFlash("blow")}
   if(run){
-    if(!dread.run)dread.from=dread.kills;
+    if(!dread.run){
+      dread.from=dread.kills;
+      if(dreadOn()&&now>(dread.jolt||0)){dread.jolt=now+22000;moodFlash("jolt");sfx("sting",.55);sfx("heart",.8)}
+    }
     dread.run+=dt;dread.still=0;
     if(P.hp<35||P.grabT>0)dread.peril=1
   }else if(dread.run>0){
@@ -38082,7 +38386,7 @@ function vigilTick(now){
   dread.kills=G.stats.kills;
   // How the picture itself feels.
   var nk=inCave()?.5:nightK(),inside=bid[I(P.x|0,P.y|0)]>=0,h=hourF(),goal=0;
-  if(dreadOn()&&!P.sleep)goal=clamp(nk*(.2+(inside?0:.13)+(lightR()>0||nearFire(P.x,P.y)?0:.15)+(nk>.6&&!farLamps(day())?.07:0)+(h>=3&&h<5?.12:0))+th.dread*.42+(dread.cue?.24:0),0,.95);
+  if(dreadOn()&&!P.sleep)goal=clamp(nk*(.3+(inside?0:.16)+(lightR()>0||nearFire(P.x,P.y)?0:.15)+(nk>.6&&!farLamps(day())?.07:0)+(h>=3&&h<5?.12:0))+th.dread*.42+(dread.cue?.24:0),0,.95);
   dread.v+=(goal-dread.v)*(1-Math.exp(-dt*(goal>dread.v?1.5:.8)));
   if(Math.abs(dread.v-dread.shown)>.012){
     dread.shown=dread.v;var m=$s("svMood");if(m&&m.style)m.style.setProperty("--dread",dread.v.toFixed(3))
@@ -38174,7 +38478,13 @@ function vigilFrame(now){
   }
   // Fade the standing figure with the frame, not with the slower tick.
   var f=dread.cue&&dread.cue.fx;
-  if(f)f.e.al=.85*Math.min(1,f.t/1.1,Math.max(0,f.max-f.t)/.5);
+  if(f&&dread.cue.go!=null){
+    // It crosses the view and is gone.
+    var gone=Math.min(.05,(now-dread.cue.last)/1000);dread.cue.last=now;
+    f.x=f.e.x+=Math.cos(dread.cue.go)*5.6*gone;f.y=f.e.y+=Math.sin(dread.cue.go)*5.6*gone;f.e.ph+=gone*13;
+    f.e.al=.85*Math.min(1,f.t/.12,Math.max(0,f.max-f.t)/.25)
+    if(hyp(f.x-P.x,f.y-P.y)<3){dreadCueEnd();dread.next=Math.max(dread.next,now+20000)}
+  }else if(f)f.e.al=.85*Math.min(1,f.t/1.1,Math.max(0,f.max-f.t)/.5);
   if(now-dread.last>=95)vigilTick(now);
   if(PANEL||G.over)return;
   if(dawnReady()&&now>=dread.hold){
@@ -39678,7 +39988,15 @@ function heartMode(){var c=challenge();return c==="story"?.5:c==="hard"?1.35:1}
 function heartPanic(){return lesson||!P?0:clamp((P.fear-60)/40,0,1)}
 function heartHunted(r){return EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<r})}
 function heartTick(dt){
-  if(P.tumbleT>0)P.tumbleT=Math.max(0,P.tumbleT-dt);
+  if(P.sipT>0)P.sipT=Math.max(0,P.sipT-dt);
+  if(P.tumbleT>0){
+    P.tumbleT=Math.max(0,P.tumbleT-dt);
+    // The chest meets the ground: dust, the weight of it, a shaken picture.
+    if(!P.fellHard&&P.tumbleT<tumbleTime*.74){
+      P.fellHard=true;SHK=Math.max(SHK,.8);foleyPlay("weight",P.x,P.y,.9);
+      part(P.x+Math.cos(P.fa)*.45,P.y+Math.sin(P.fa)*.45,"#b79a6c",9,1.5)
+    }
+  }
   if(lesson||G.over)return;
   var h=heart(),floor=HEART_FLOOR[h.lv];
   if(P.fear<floor)P.fear=Math.min(floor,P.fear+dt*6);
@@ -39734,8 +40052,9 @@ function heartTrip(dt,sprint,jogging){
   P.tripK=0;P.tripAt=.75+Math.random()*.7;
   heartFall(sprint||Math.random()<.3+.4*k);return true
 }
+var tumbleTime=1.5;
 function heartFall(full){
-  P.stumbleT=full?1.3:.5;P.tumbleT=full?1.3:0;P.stumbleSafe=full?5:3;
+  P.stumbleT=full?tumbleTime:.5;P.tumbleT=full?tumbleTime:0;P.fellHard=false;P.stumbleSafe=full?5:3;
   P.sta=Math.max(0,P.sta-(full?14:6));P.effortT=.6;P.fastT=0;P.swing=0;P.strike=null;
   noise(P.x,P.y,full?8:4.5);sfx(full?"grab":"tock",.8);SHK=Math.max(SHK,full?.95:.4);
   if(full){
@@ -39747,8 +40066,9 @@ function heartFall(full){
 }
 // How far the body is down: 0 standing, 1 flat on the ground.
 function heartDown(){
+  if(P.dropAt&&G.over===1)return smoothUnit((performance.now()-P.dropAt)/950);
   if(!(P.tumbleT>0))return 0;
-  var t=1-P.tumbleT/1.3;return t<.16?t/.16:t>.58?Math.max(0,1-(t-.58)/.42):1
+  var t=1-P.tumbleT/tumbleTime;return t<.16?t/.16:t>.58?Math.max(0,1-(t-.58)/.42):1
 }
 /* Hands. Everything but prayer and reading takes longer and may slip once. */
 function heartHands(a){

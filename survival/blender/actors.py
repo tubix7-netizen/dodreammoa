@@ -1,5 +1,6 @@
 """Build Acts - Pilgrims and Pursuers sprite sheets in Blender 4.3.
 Run with blender -b -t 3 -P actors.py -- output-directory [pilgrim|tunic|cloak|legion|informer|shade|runner|brute|whisper|town|gear|tools|scene]
+The same garments also have a -more sheet, and legion and informer a -fall sheet.
 See actors.sh for the transfer into the browser build.
 """
 import bpy, sys, os, math, json
@@ -7,7 +8,8 @@ from math import sin, cos, sqrt, pi, radians
 from mathutils import Vector, Matrix
 args=sys.argv[sys.argv.index('--')+1:]
 out=args[0]; os.makedirs(out,exist_ok=True)
-names=args[1:] or ['pilgrim','tunic','cloak','legion','informer','shade','runner','brute','whisper','town','gear','tools']
+names=args[1:] or ['pilgrim','tunic','cloak','legion','informer','shade','runner','brute','whisper','town','gear','tools',
+    'pilgrim-more','tunic-more','cloak-more','legion-fall','informer-fall']
 test='test' in names
 if test: names=['test']
 W,H=168,200
@@ -328,7 +330,7 @@ def arm(m,kind,s,angle,spread,bend,swivel):
             horn(hand,[((j-1)*.031,.016,-.026,.019),((j-1)*.054,.036,-.104,.014),((j-1)*.061,.082,-.167+.021*abs(j-1),.002)],['A28A65','C6AC87'])
     else:ball(hand,skinlight,(-s*.037,.046,.014),(.029,.051,.033),n=8)
     return hand.translation
-def legionary(m,head,action,ph,t,amount):
+def legionary(m,head,action,ph,t,amount,limbs=None):
     # Foot soldier in iron shoulder plates, short madder tunic and a
     # bronze-trimmed helmet with neck guard and cheek plates.
     red='932D21'; iron='*66645D'; rim='*BD9A59'; bright='*A3A29C'
@@ -402,6 +404,15 @@ def legionary(m,head,action,ph,t,amount):
     elif action=='hit':way=aim['over']
     elif action=='fall':way=aim['idle'].lerp(V(.62,.02,-.78),min(1,t*1.6))
     else:way=aim['idle']
+    if limbs:
+        # Falling and rising move the arms from the shoulder.
+        for v in (1,-1):
+            angle,spread,bend,swivel=limbs[v]
+            q=T((v*.227,0,.423))@rz(swivel)@ry(-v*spread)@rx(angle)
+            end=(q@T((0,0,-.31))@rx(bend))@V(0,0,-.31)
+            if v>0:right=end
+            else:left=end
+        way=aim['idle'].lerp(V(.62,.02,-.78),min(1,t*1.6) if action=='knock' else min(1,2.4-2.4*t))
     for v,end in ((-1,left),(1,right)):
         root=V(v*.227,0,.423)
         dv=end-root; pole=V(v*.51,-.24,-.77)
@@ -424,6 +435,81 @@ def legionary(m,head,action,ph,t,amount):
     profile(q,'*C9D2D6',[(.12,.062,.018),(.24,.05,.017),(.42,.06,.016),(.55,.055,.013),(.69,.002,.002)],4)
     profile(q,'*F4F8F8',[(.13,.012,.024),(.5,.012,.021),(.66,.002,.003)],4)
     return [m@right,m@left]
+# Whole-body motion, written as key poses and blended in between:
+# time, pelvis height, lean, turn, roll, nod, right foot (y, lift), left foot,
+# right arm (angle, spread, bend, swivel), left arm.
+# A positive lean goes forward. Feet are measured from the pelvis.
+MOTION={
+ # The toe catches, the hands go out, the body lands on its chest, then it
+ # gathers itself: palms, knees, one foot, both feet.
+ 'tumble':[
+  (0,.845,.30,.10,.05,-.1,(-.40,.13),(.24,0),(.75,.55,.75,.1),(1.05,.62,.6,-.1)),
+  (.09,.76,.72,.16,.09,-.3,(-.60,.20),(.02,0),(1.65,.50,.35,.1),(1.95,.62,.25,-.1)),
+  (.17,.53,1.12,.10,.06,-.5,(-.68,.24),(-.42,.05),(1.95,.32,.20,.05),(2.15,.42,.15,-.05)),
+  (.25,.25,1.44,.05,.03,-.45,(-.66,.42),(-.70,.20),(2.25,.42,.55,.1),(2.55,.45,.35,-.1)),
+  (.33,.20,1.53,.03,.03,.1,(-.74,.16),(-.78,.05),(2.45,.55,.95,.1),(2.70,.55,.60,-.1)),
+  (.41,.19,1.55,.02,.02,.2,(-.78,0),(-.785,0),(2.45,.60,1.05,.1),(2.70,.60,.70,-.1)),
+  (.55,.19,1.54,.02,.02,0,(-.78,0),(-.785,0),(2.20,.55,1.45,.1),(2.45,.50,1.20,-.1)),
+  (.67,.27,1.16,.02,.02,-.35,(-.66,0),(-.75,0),(1.12,.22,.30,.05),(1.18,.22,.26,-.05)),
+  (.77,.45,1.16,0,0,-.35,(-.42,0),(-.50,0),(1.10,.16,.12,.05),(1.12,.16,.10,-.05)),
+  (.86,.47,.62,.10,.02,-.15,(.24,0),(-.46,0),(.95,.10,.75,.05),(.60,.20,.30,-.05)),
+  (.94,.70,.40,.08,.02,0,(.17,0),(-.30,.02),(.50,.16,.60,.05),(.25,.22,.40,-.05)),
+  (1,.86,.10,0,0,0,(.05,0),(-.08,0),(.05,.16,.36,.08),(0,.16,.34,-.08))],
+ # Struck: the head snaps back, one foot catches the weight.
+ 'reel':[
+  (0,.86,-.18,-.18,.12,-.2,(.08,0),(-.10,0),(.55,.42,.30,.04),(.80,.45,.55,-.1)),
+  (.35,.80,-.30,-.32,.19,-.3,(.24,.05),(-.32,0),(.72,.58,.42,.04),(1.05,.55,.80,-.1)),
+  (.7,.79,.18,-.18,.10,.1,(.17,0),(-.33,0),(.70,.22,1.35,.3),(.55,.32,.95,-.2)),
+  (1,.85,.12,-.05,.03,0,(.06,0),(-.15,0),(.30,.18,.80,.15),(.20,.20,.55,-.1))],
+ # A hand to the mouth, and the head tips back.
+ 'sip':[
+  (0,.875,.06,.04,0,.1,(.03,0),(-.05,0),(1.02,.02,1.75,.55),(.10,.16,.42,-.08)),
+  (1,.88,-.03,.02,0,-.34,(.03,0),(-.05,0),(1.38,.02,1.92,.58),(.12,.17,.45,-.08))],
+ # The strength goes: knees, then the side, then still.
+ 'drop':[
+  (0,.83,-.12,-.12,.10,-.2,(.06,0),(-.12,0),(.60,.30,1.5,.45),(.40,.36,.60,-.1)),
+  (.2,.64,.26,-.10,.08,.2,(-.02,0),(-.20,0),(.72,.16,1.7,.5),(.30,.30,.45,-.1)),
+  (.42,.45,.20,-.08,.03,.4,(-.40,0),(-.44,0),(.50,.12,1.2,.4),(.05,.22,.20,-.1)),
+  (.6,.43,.52,-.18,.16,.5,(-.42,0),(-.46,0),(.35,.18,.60,.2),(.30,.30,.20,-.1)),
+  (.78,.27,1.25,-.32,.26,.3,(-.58,.04),(-.62,0),(1.30,.38,.30,.1),(1.50,.50,.35,-.1)),
+  (.9,.20,1.53,-.36,.22,.1,(-.62,.05),(-.76,0),(2.05,.75,.75,.1),(.60,.42,.30,-.1)),
+  (1,.19,1.56,-.38,.20,.25,(-.60,0),(-.775,0),(2.15,.80,.95,.1),(.30,.36,.25,-.1))],
+ # Down to both knees, hands folded, head bowed.
+ 'kneel':[
+  (0,.80,.16,0,0,.1,(.08,0),(-.10,0),(.75,.08,1.05,.30),(.75,.08,1.05,-.30)),
+  (.35,.58,.30,.04,0,.2,(.18,0),(-.36,0),(.95,.03,1.35,.42),(.95,.03,1.35,-.42)),
+  (.7,.45,.16,0,0,.35,(-.40,0),(-.42,0),(1.10,0,1.55,.48),(1.10,0,1.55,-.48)),
+  (1,.44,.24,0,0,.62,(-.41,0),(-.42,0),(1.12,0,1.62,.49),(1.12,0,1.62,-.49))],
+ # Thrown on the back: heels skid, seat, shoulders, a small bounce, limp.
+ 'knock':[
+  (0,.83,-.26,-.14,.10,-.3,(.12,0),(-.05,0),(.70,.45,.40,.05),(.95,.50,.40,-.05)),
+  (.16,.70,-.52,-.18,.12,-.25,(.40,.05),(.22,0),(1.35,.70,.35,.05),(1.55,.80,.30,-.05)),
+  (.34,.38,-.80,-.14,.08,.35,(.62,.16),(.52,.03),(1.10,.85,.30,.05),(1.30,.95,.25,-.05)),
+  (.48,.22,-1.36,-.10,.05,.45,(.60,.40),(.62,.22),(1.75,.95,.25,.05),(1.50,1.05,.25,-.05)),
+  (.6,.20,-1.56,-.08,.04,-.2,(.66,.26),(.70,.10),(1.10,1.15,.25,.05),(.85,1.15,.25,-.05)),
+  (.72,.21,-1.46,-.07,.05,.25,(.72,.05),(.62,.03),(.16,1.10,.22,.05),(.14,1.0,.20,-.05)),
+  (1,.19,-1.55,-.06,.05,.1,(.775,0),(.50,0),(-.04,1.02,.10,.05),(-.02,.52,.16,-.05))],
+ # Back on the feet: elbows, seat, a hand on the ground, one knee.
+ 'rise':[
+  (0,.19,-1.55,-.06,.05,.1,(.775,0),(.50,0),(-.04,1.02,.10,.05),(-.02,.52,.16,-.05)),
+  (.2,.21,-1.12,-.04,.06,.45,(.74,0),(.46,0),(-.55,.35,.95,.05),(-.45,.35,.85,-.05)),
+  (.4,.23,-.30,.04,.05,.3,(.66,0),(.42,0),(-.30,.40,.20,.05),(.55,.24,.45,-.05)),
+  (.6,.42,.72,.12,.06,-.1,(.24,0),(-.30,0),(.62,.22,.12,.05),(.80,.16,.70,-.05)),
+  (.8,.63,.52,.08,.03,-.05,(.22,0),(-.24,0),(.55,.18,.55,.05),(.45,.20,.50,-.05)),
+  (1,.86,.09,0,0,0,(.05,0),(-.08,0),(.05,.16,.36,.08),(0,.16,.34,-.08))]}
+def motion(action,t):
+    keys=MOTION[action]
+    for a,b in zip(keys,keys[1:]):
+        if t<=b[0]:break
+    k=max(0,min(1,(t-a[0])/(b[0]-a[0]))); k=k*k*(3-2*k)
+    def mix(p,q):return tuple(mix(x,y) for x,y in zip(p,q)) if isinstance(p,tuple) else p+(q-p)*k
+    return mix(a,b)[1:]
+def acted(base,kind,feet,amount):
+    for s,(y,lift) in zip((1,-1),feet):
+        # Keep the ankle within the reach of a straight leg.
+        rise=.105+lift-base.translation.z
+        reach=sqrt(max(.0001,.80**2-rise*rise)); y=max(-reach,min(reach,y))
+        leg(base,kind,s,y,lift,False,0,0)
 def pose(kind,action,t):
     bad=kind in ('shade','runner','brute','whisper')
     run=action=='run' or kind=='runner'
@@ -510,17 +596,26 @@ def pose(kind,action,t):
     if action=='fall':
         lean=-1.51*t;pelvis=.77-.537*t
         for s in (-1,1):A[s]=(.24,.69,.02,0)
+    nod=0;feet=None
+    if action in MOTION:
+        pelvis,lean,turn,roll,nod,rf,lf,A[1],A[-1]=motion(action,t);feet=(rf,lf)
+    if action=='rest':
+        # Breath, and the weight going slowly from one foot to the other.
+        pelvis+=.006*cos(ph);lean+=.022*sin(ph);turn=.055*sin(ph);roll=.024*cos(ph);nod=.05*sin(ph+.8)
+        for s in (-1,1):A[s]=(-.02+.035*sin(ph),.151+.03*sin(ph),.345+.05*cos(ph),s*.08)
     base=T((0,0,pelvis))
-    for s in (-1,1):
-        leg(base,kind,s,wave*s if action!='fall' else .705*t,max(0,cos(ph)*s)*rise if action!='fall' else .04*t,run,crawl,strike,side)
+    if feet:acted(base,kind,feet,amount)
+    else:
+      for s in (-1,1):
+          leg(base,kind,s,wave*s if action!='fall' else .705*t,max(0,cos(ph)*s)*rise if action!='fall' else .04*t,run,crawl,strike,side)
     top=base@rz(turn)@ry(roll)@rx(-lean)
     top=top@Matrix.Diagonal((1.08 if kind=='brute' else .86,.91 if kind=='brute' else .81,1.1,1))
     if kind!='legion':body(top,kind,ph,amount,lean)
     # Neck and head are independent of the mantle and its width.
     pipe(top,cinder[kind] if bad else skin,(0,0,.498),(0,.043,.636),.083,.071)
-    head=top@T((0,.079 if bad else .039,.652))@rx(lean*.64- (.073 if bad else .002))@rz(-turn*.68)
+    head=top@T((0,.079 if bad else .039,.652))@rx(lean*.64- (.073 if bad else .002))@rz(-turn*.68)@rx(-nod)
     head=head@Matrix.Diagonal((1.07,1.26,1,1))
-    if kind=='legion':return legionary(top,head,action,ph,t,amount)
+    if kind=='legion':return legionary(top,head,action,ph,t,amount,A if feet else None)
     if action=='fall' and kind=='runner':head=head@Matrix.Diagonal((.96,.71,.94,1))
     if bad:hood(head,kind)
     else:face(head,kind)
@@ -550,6 +645,10 @@ def light(name,loc,power,tint,softness):
     data.energy=power; data.color=color(tint)[:3]; data.angle=radians(softness)
 def anim(kind,action,n,loop=False):return [(kind,action,i/(n if loop else max(1,n-1))) for i in range(n)]
 def frames(kind):
+    kind,_,sheet=kind.partition('-')
+    if sheet=='fall':return anim(kind,'knock',10)+anim(kind,'rise',8)
+    if sheet=='more':return (anim(kind,'tumble',14)+anim(kind,'reel',4)+anim(kind,'sip',2)+
+                             anim(kind,'drop',7)+anim(kind,'kneel',5)+anim(kind,'rest',8,True))
     if kind=='test':
         return [('pilgrim','idle',0),('pilgrim','run',.24),('pilgrim','cut',.5)]+[(k,'walk',.24) for k in ['shade','runner','whisper','brute']]+[('widow','idle',0)]
     if kind in ('pilgrim','tunic','cloak'):
@@ -782,7 +881,7 @@ for name in names:
             continue
         S=Sculpt()
         points=gear(row) if name=="gear" else pose(*params)
-        if name=='pilgrim':anchors.append([round(v*1000) for p in points for v in p])
+        if name in ('pilgrim','pilgrim-more'):anchors.append([round(v*1000) for p in points for v in p])
         mesh=S.mesh('_'.join((params[0],params[1],str(row))))
         for col in range(8):
             ob=bpy.data.objects.new(mesh.name+'_%02d'%col,mesh)
@@ -798,5 +897,5 @@ for name in names:
     scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
     scene.render.filepath=os.path.join(out,'actors-'+name+'.png')
     if anchors:
-        with open(os.path.join(out,'actors-pins.json'),'w') as f:json.dump(anchors,f,separators=(',',':'))
+        with open(os.path.join(out,'actors-pins.json' if name=='pilgrim' else 'actors-pins-more.json'),'w') as f:json.dump(anchors,f,separators=(',',':'))
     bpy.ops.render.render(write_still=True)

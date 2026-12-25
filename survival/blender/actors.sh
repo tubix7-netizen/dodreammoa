@@ -15,15 +15,19 @@ fi
 for name in pilgrim tunic cloak; do
     magick "$render/actors-$name.png" -channel RGB -blur 0x.44 +channel -crop 1344x4000 +repage -filter Lanczos -resize 75% -channel RGB -unsharp 0x.76+1.06+.03 +channel -quality 86 -define webp:method=4 "art/actors-$name-%d.webp"
 done
-for name in shade brute runner whisper archer town; do
+# Falling, rising, kneeling, drinking and breathing: two more pages each.
+for name in pilgrim tunic cloak; do
+    magick "$render/actors-$name-more.png" -channel RGB -blur 0x.44 +channel -crop 1344x4000 +repage -filter Lanczos -resize 75% -channel RGB -unsharp 0x.76+1.06+.03 +channel -quality 86 -define webp:method=4 -scene 4 "art/actors-$name-%d.webp"
+done
+for name in shade brute runner whisper town legion informer legion-fall informer-fall; do
     magick "$render/actors-$name.png" -channel RGB -blur 0x.52 +channel -filter Lanczos -resize 62.5% -channel RGB -unsharp 0x.72+1+.03 +channel -define webp:method=4 -quality 83 "art/actors-$name.webp"
 done
 magick "$render/actors-gear.png" -channel RGB -blur 0x.52 +channel -filter Lanczos -resize 75% -channel RGB -unsharp 0x.85+.9+.03 +channel -quality 91 art/actors-gear.webp
 magick "$render/actors-tools.png" -channel RGB -blur 0x.52 +channel -quality 92 art/actors-tools.webp
-node - "$render/actors-pins.json" <<'JS'
+node - "$render/actors-pins.json" "$render/actors-pins-more.json" <<'JS'
 const fs=require('fs');
 const path="game.js";
-const pins=fs.readFileSync(process.argv[2],"utf8");
+const pins=JSON.stringify(process.argv.slice(2,4).flatMap(f=>JSON.parse(fs.readFileSync(f,"utf8"))));
 const code=fs.readFileSync(path,"utf8");
 fs.writeFileSync(path,code.replace(/^var actorSockets=.*;$/m,"var actorSockets="+pins+";"));
 JS
