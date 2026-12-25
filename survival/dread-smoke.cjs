@@ -56,7 +56,7 @@ function tests(){
    assert.equal(packStripTabs('map','<div class="win C">'),'<div class="win C">');assert.equal(packStripTabs('bag','<div id="svBeltPicker">'),'<div id="svBeltPicker">')}
   // A fall is a whole movement: hands out, down, palms, knee, up again.
   for(const n of ['pilgrim-4','pilgrim-5','legion-fall'])actorImages[n]={complete:true,naturalWidth:1008};
-  assert.equal(actorSockets.length,120);assert(actorSockets.every(r=>r.length===18));
+  assert.equal(actorSockets.length,160);assert(actorSockets.every(r=>r.length===18));
   const root=ROOT;ROOT=null;start();ROOT=root;P.stumbleT=P.tumbleT=0;heartFall(true);const rows=[];
   for(;P.tumbleT>0;P.tumbleT-=D)rows.push(playerPose());
   assert.equal(rows[0],80);assert(rows.at(-1)>=92);assert(new Set(rows).size>=12);assert(rows.every((r,i)=>!i||r>=rows[i-1]));

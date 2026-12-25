@@ -9,7 +9,7 @@ from mathutils import Vector, Matrix
 args=sys.argv[sys.argv.index('--')+1:]
 out=args[0]; os.makedirs(out,exist_ok=True)
 names=args[1:] or ['pilgrim','tunic','cloak','legion','informer','shade','runner','brute','whisper','town','gear','tools',
-    'pilgrim-more','tunic-more','cloak-more','legion-fall','informer-fall']
+    'pilgrim-more','tunic-more','cloak-more','pilgrim-arms','tunic-arms','cloak-arms','legion-fall','informer-fall']
 test='test' in names
 if test: names=['test']
 W,H=168,200
@@ -497,6 +497,39 @@ MOTION={
   (.6,.42,.72,.12,.06,-.1,(.24,0),(-.30,0),(.62,.22,.12,.05),(.80,.16,.70,-.05)),
   (.8,.63,.52,.08,.03,-.05,(.22,0),(-.24,0),(.55,.18,.55,.05),(.45,.20,.50,-.05)),
   (1,.86,.09,0,0,0,(.05,0),(-.08,0),(.05,.16,.36,.08),(0,.16,.34,-.08))]}
+# Weapon work: a lunge, a quick stab, a two-handed pound, a rising cut, a low
+# reaping stroke and a full two-handed swing. .3 is the wind-up, .55 contact.
+MOTION.update({
+ 'lunge':[(0,.80,.10,-.45,0,0,(-.18,0),(.16,0),(.15,.2,1.3,-.1),(1.05,.05,.75,-.5)),
+          (.3,.79,.0,-.92,.03,.05,(-.27,0),(.12,0),(-.5,.2,1.5,-.1),(1.3,.03,.4,-.6)),
+          (.55,.70,.46,.42,0,-.2,(-.40,.02),(.38,0),(1.5,.04,.08,.1),(1.05,.1,1.0,-.3)),
+          (.74,.71,.43,.38,0,-.18,(-.39,.02),(.37,0),(1.44,.05,.14,.1),(1.0,.1,1.05,-.3)),
+          (1,.80,.12,-.3,0,0,(-.18,0),(.16,0),(.35,.2,1.25,-.1),(.9,.08,.9,-.45))],
+ 'stab': [(0,.80,.12,-.2,0,0,(.10,0),(-.14,0),(.3,.15,1.4,0),(.55,.16,1.2,-.15)),
+          (.3,.80,.05,-.7,.03,0,(.04,0),(-.17,0),(-.55,.14,1.85,0),(.95,.12,1.2,-.3)),
+          (.55,.74,.32,.62,0,-.12,(.34,0),(-.30,.02),(1.52,.02,.03,.12),(-.1,.32,.95,-.1)),
+          (1,.80,.12,-.15,0,0,(.12,0),(-.14,0),(.45,.15,1.3,0),(.5,.16,1.2,-.15))],
+ 'pound':[(0,.81,.02,-.15,0,0,(-.10,0),(.14,0),(1.6,.06,1.3,.15),(1.5,.05,1.45,-.3)),
+          (.33,.87,-.26,-.22,0,.2,(-.12,0),(.16,.05),(2.9,.04,1.15,.14),(2.85,.04,1.2,-.24)),
+          (.55,.73,.60,.08,0,-.15,(-.24,.03),(.32,0),(1.42,.03,.16,.12),(1.36,.03,.26,-.3)),
+          (.76,.64,.84,.10,0,-.25,(-.26,.04),(.33,0),(.98,.03,.12,.12),(.94,.03,.2,-.3)),
+          (1,.79,.18,-.1,0,0,(-.12,0),(.18,0),(.9,.08,1.1,.1),(.9,.06,1.2,-.3))],
+ 'rise': [(0,.80,.12,-.3,0,0,(-.08,0),(.14,0),(.3,.2,1.0,-.05),(.6,.16,1.1,-.12)),
+          (.32,.65,.50,-.80,.05,.15,(-.16,0),(.24,0),(-.55,.18,.3,-.05),(.9,.16,.9,-.2)),
+          (.55,.79,.05,.35,0,.05,(-.18,0),(.26,0),(1.6,.06,.3,.1),(.2,.36,.8,-.1)),
+          (.76,.88,-.20,.68,-.05,.2,(-.18,.05),(.24,0),(2.65,.04,.2,.12),(-.2,.42,.7,-.1)),
+          (1,.80,.12,-.1,0,0,(-.08,0),(.14,0),(.6,.2,1.0,-.05),(.55,.16,1.1,-.12))],
+ 'reap': [(0,.76,.22,-.4,0,0,(-.06,0),(.16,0),(.5,.3,.8,-.2),(.6,.16,1.1,-.12)),
+          (.3,.62,.46,-1.0,.05,.15,(-.10,0),(.26,0),(.85,.75,.25,-.55),(.8,.2,1.2,-.2)),
+          (.55,.59,.58,.08,0,.1,(-.12,0),(.28,0),(1.05,.12,.25,.15),(.3,.42,1.0,-.1)),
+          (.78,.63,.44,.86,-.04,.1,(-.12,0),(.26,0),(.95,-.12,.85,.7),(-.25,.5,.8,0)),
+          (1,.77,.20,-.1,0,0,(-.06,0),(.16,0),(.5,.25,.95,-.1),(.55,.16,1.1,-.12))],
+ 'swing2':[(0,.80,.10,-.5,0,0,(-.10,0),(.16,0),(.8,.14,.9,-.2),(1.0,.02,.9,-.5)),
+          (.3,.79,.02,-1.22,.06,0,(-.16,0),(.18,0),(1.05,.3,.55,-.35),(1.35,-.16,.4,-.72)),
+          (.55,.74,.24,.06,0,0,(-.24,.02),(.30,0),(1.42,.04,.1,.1),(1.38,.03,.24,-.34)),
+          (.8,.79,.08,1.16,-.06,0,(-.18,.05),(.28,0),(1.3,-.14,.5,.55),(1.05,.26,.6,.2)),
+          (1,.80,.10,-.1,0,0,(-.10,0),(.16,0),(.7,.14,1.0,-.1),(.9,.04,1.0,-.4))]
+})
 def motion(action,t):
     keys=MOTION[action]
     for a,b in zip(keys,keys[1:]):
@@ -649,6 +682,9 @@ def frames(kind):
     if sheet=='fall':return anim(kind,'knock',10)+anim(kind,'rise',8)
     if sheet=='more':return (anim(kind,'tumble',14)+anim(kind,'reel',4)+anim(kind,'sip',2)+
                              anim(kind,'drop',7)+anim(kind,'kneel',5)+anim(kind,'rest',8,True))
+    # Rows 120-159: 7 lunge, 5 stab, 7 pound, 7 rise, 7 reap, 7 swing.
+    if sheet=='arms':return (anim(kind,'lunge',7)+anim(kind,'stab',5)+anim(kind,'pound',7)+anim(kind,'rise',7)+
+                             anim(kind,'reap',7)+anim(kind,'swing2',7))
     if kind=='test':
         return [('pilgrim','idle',0),('pilgrim','run',.24),('pilgrim','cut',.5)]+[(k,'walk',.24) for k in ['shade','runner','whisper','brute']]+[('widow','idle',0)]
     if kind in ('pilgrim','tunic','cloak'):
@@ -796,6 +832,77 @@ def handtool(i):
                 last=p
         rod((0,-.106),(0,.106),.056,leather)
         rod((last[0],-.516),(last[0],.516),.011,cloth)
+    elif i==10:   # sickle: short grip, hooked blade with a bright inner edge
+        shaft(-.145,.30,.042,calf,.036);grip();shaft(.27,.32,.05,bronze)
+        last=(.31,0)
+        for j in range(1,13):
+            a=j*pi/11.5
+            p=(.31+.05*j/12+.235*sin(a),.205*(1-cos(a))-.02*sin(a))
+            w=.046*(1-j/13.5)+.006
+            rod(last,p,w,steel,w*.92)
+            k=((last[0]-.5)*.90+.5,(last[1]-.2)*.88+.2);h=((p[0]-.5)*.90+.5,(p[1]-.2)*.88+.2)
+            rod(k,h,w*.62,shine,w*.55)
+            last=p
+    elif i==11:   # mattock: broad blade one side, pick the other
+        shaft(-.40,.98,.043,calf,.05);grip()
+        block(m,blade,(.90,0,0),(.074,.072,.08));shaft(.83,.855,.062,bronze)
+        rod((.90,-.05),(.86,-.33),.055,steel,.012);rod((.89,-.18),(.862,-.32),.03,shine,.01)
+        q=m@T((.90,0,.2))
+        block(q,steel,(-.008,0,-.05),(.05,.05,.12));block(q,steel,(-.03,0,.09),(.03,.10,.06));block(q,shine,(-.042,0,.145),(.018,.105,.02))
+    elif i==12:   # kitchen knife: straight back, deep belly
+        shaft(-.12,.10,.04,calf,.036)
+        for x in (-.07,.0,.06):ball(m,gold,(x,-.036,0),(.014,.012,.014),n=8)
+        shaft(.09,.125,.046,bronze)
+        q=m@ry(pi*.5)@Matrix.Translation((0,0,0))
+        # Profile rings are symmetric, so the belly is a second, lower blade.
+        profile(q,steel,[(.12,.036,.022),(.16,.05,.02),(.42,.05,.016),(.53,.026,.012),(.60,.001,.001)],4)
+        profile(q@T((.034,0,0)),steel,[(.125,.03,.02),(.18,.062,.016),(.40,.058,.013),(.50,.03,.01),(.57,.001,.001)],4)
+        profile(q@T((.066,-.006,0)),shine,[(.14,.012,.014),(.20,.03,.012),(.40,.028,.01),(.53,.001,.001)],4)
+    elif i==13:   # harpoon: three barbed tines
+        shaft(-.55,1.02,.036,calf,.032);grip()
+        shaft(.93,1.06,.05,bronze)
+        for w in (-1,0,1):
+            rod((1.02,0),(1.09,.082*w),.024,blade);rod((1.09,.082*w),(1.33,.088*w),.021,steel,.004)
+            rod((1.285,.088*w),(1.225,.088*w+.035*(w or 1)),.013,shine,.003)
+        for t in (.84,.88):shaft(t,t+.02,.046,cloth)
+    elif i==14:   # threshing fork: forked branch, four wooden prongs
+        shaft(-.55,.92,.037,calf,.036);grip()
+        shaft(.86,.93,.05,leather)
+        for w in (-1.5,-.5,.5,1.5):
+            rod((.90,0),(1.03,.088*w),.032,'BE7E42',.028);rod((1.03,.088*w),(1.36,.105*w),.027,'D39A58',.009)
+    elif i==15:   # flail: the beater hangs from a leather link at x=.80
+        shaft(-.45,.78,.037,calf,.036);grip();shaft(.72,.79,.048,bronze)
+        rod((.78,0),(.86,0),.02,leather);rod((.86,0),(1.36,0),.05,'8A5128',.058)
+        for t in (.90,1.08,1.29):shaft(t,t+.028,.066,hilt)
+    elif i==16:   # soldier's spear: leaf blade and butt spike
+        shaft(-.56,1.05,.034,'7A4322',.031);grip();shaft(-.62,-.53,.012,steel,.036)
+        shaft(1.0,1.09,.044,bronze)
+        q=m@ry(pi*.5)
+        profile(q,steel,[(1.07,.02,.022),(1.15,.075,.022),(1.25,.05,.018),(1.41,.001,.001)],4)
+        profile(q,shine,[(1.10,.012,.03),(1.24,.012,.022),(1.38,.001,.001)],4)
+        for t in (.42,.52):shaft(t,t+.03,.041,cloth)
+    elif i==17:   # griddle: long iron handle, shallow round pan
+        shaft(-.13,.36,.032,blade,.03);shaft(-.12,.10,.044,leather)
+        q=m@T((.62,0,0))@rx(pi*.5)
+        profile(q,blade,[(-.035,.20,.20),(-.02,.265,.265),(.03,.285,.285),(.042,.272,.272)],28)
+        profile(q,'2E333B',[(.03,.25,.25),(.046,.246,.246),(.05,.20,.20),(.052,.001,.001)],28)
+        profile(q,steel,[(.03,.288,.288),(.044,.288,.288),(.05,.27,.27),(.044,.25,.25)],28)
+        shaft(.30,.42,.044,steel)
+    elif i==18:   # pestle: a heavy double-ended pounder
+        shaft(-.40,.74,.05,calf,.05);grip()
+        shaft(.44,.62,.055,'8A5128',.094);shaft(.62,.86,.094,'8A5128',.088)
+        shaft(.86,.90,.088,'B4773D',.05);shaft(.60,.632,.1,hilt);shaft(-.46,-.38,.07,'8A5128',.055)
+    elif i==19:   # oar
+        shaft(-.56,.86,.038,calf,.036);grip();shaft(-.60,-.54,.06,'8A5128')
+        for t in (.70,.75):shaft(t,t+.026,.047,cloth)
+        q=m@T((1.09,0,0))
+        block(q,'C28A4C',(0,0,0),(.27,.026,.098));block(q,'DDAE6C',(.0,-.012,0),(.23,.02,.022))
+        block(q,'8A5128',(.245,0,0),(.03,.032,.1))
+    elif i==20:   # shovel
+        shaft(-.45,.86,.037,calf,.036);grip();shaft(.80,.90,.05,bronze)
+        q=m@ry(pi*.5)
+        profile(q,steel,[(.88,.07,.03),(.95,.125,.03),(1.12,.125,.024),(1.22,.07,.016),(1.28,.004,.004)],14,.7)
+        profile(q,shine,[(.98,.014,.04),(1.12,.012,.034),(1.2,.002,.002)],6)
     else:
         for s in (-1,1):rod((0,0),(.401,s*.051),.019,leather)
         ball(m,calf,(.424,0,0),(.096,.058,.066))
@@ -830,7 +937,7 @@ for name in names:
             ob=bpy.data.objects.new(role,S.mesh(role))
             scene.collection.objects.link(ob)
             ob.matrix_world=T(((i-4)*1.189,0,0))@rz(pi-.42)
-        for i,item in enumerate(['stick','hammer','axe','staff','sword','ehud','goad','jaw','bow','sling']):
+        for i,item in enumerate(['stick','hammer','axe','staff','sword','ehud','goad','jaw','bow','sling','sickle','mattock','knife','harpoon','fork','flail','spear','pan','pestle','oar','shovel']):
             S=Sculpt();handtool(i)
             ob=bpy.data.objects.new(item,S.mesh(item))
             scene.collection.objects.link(ob)
@@ -867,13 +974,14 @@ for name in names:
         specs=[('gear','gear',i) for i in range(7)]
     if name=='tools':
         W,H,M,anchor,C=224,128,104,64,5
-        specs=[('tools','tools',i) for i in range(2)]
+        specs=[('tools','tools',i) for i in range(5)]
     rows=len(specs); hw=W/M; hh=H/M
     anchors=[]
     for row,params in enumerate(specs):
         if name=='tools':
             for col in range(C):
                 S=Sculpt()
+                if row*C+col>20:continue
                 handtool(row*C+col)
                 ob=bpy.data.objects.new('tool',S.mesh('tool'))
                 scene.collection.objects.link(ob)
@@ -881,7 +989,7 @@ for name in names:
             continue
         S=Sculpt()
         points=gear(row) if name=="gear" else pose(*params)
-        if name in ('pilgrim','pilgrim-more'):anchors.append([round(v*1000) for p in points for v in p])
+        if name in ('pilgrim','pilgrim-more','pilgrim-arms'):anchors.append([round(v*1000) for p in points for v in p])
         mesh=S.mesh('_'.join((params[0],params[1],str(row))))
         for col in range(8):
             ob=bpy.data.objects.new(mesh.name+'_%02d'%col,mesh)
@@ -897,5 +1005,5 @@ for name in names:
     scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
     scene.render.filepath=os.path.join(out,'actors-'+name+'.png')
     if anchors:
-        with open(os.path.join(out,'actors-pins.json' if name=='pilgrim' else 'actors-pins-more.json'),'w') as f:json.dump(anchors,f,separators=(',',':'))
+        with open(os.path.join(out,{'pilgrim':'actors-pins.json','pilgrim-more':'actors-pins-more.json'}.get(name,'actors-pins-arms.json')),'w') as f:json.dump(anchors,f,separators=(',',':'))
     bpy.ops.render.render(write_still=True)

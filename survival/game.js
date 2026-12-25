@@ -179,6 +179,74 @@ goad:{n:"소 모는 막대기",ic:"🏒",c:"w",w:1.6,dmg:14,rng:1.8,cd:.78,dur:7
 jaw:{n:"나귀의 새 턱뼈",ic:"🦴",c:"w",w:.6,dmg:21,rng:1.1,cd:.6,dur:45,kb:.8,d:"삼손이 나귀의 새 턱뼈로 천 명을 쳤어요 (삿 15:15). 아주 강해요!"},
 ehud:{n:"에훗의 양날 칼",ic:"🗡️",c:"w",w:.5,dmg:18,rng:1.1,cd:.4,dur:90,kb:.5,d:"길이가 한 규빗 되는 좌우에 날선 칼이에요 (삿 3:16). 아주 빨라요."},
 sword:{n:"성령의 검",ic:"⚔️",c:"w",w:1,dmg:42,rng:1.6,cd:.42,dur:0,kb:1.5,arc:2.8,faith:3,d:"성령의 검 곧 하나님의 말씀 (엡 6:17). 넓게 베고 절대 부러지지 않아요. 믿음 3단계부터 들 수 있어요."},
+sickle:{n:"낫",ic:"",c:"w",w:.5,dmg:13,rng:1.1,cd:.48,dur:60,kb:.6,d:"낮게 끌어당겨 베는 낫이에요. 갖고 있으면 보리와 들나물을 더 많이 거둬요."},
+mattock:{n:"곡괭이",ic:"",c:"w",w:1.7,tool:1,dmg:20,rng:1.2,cd:.95,dur:80,kb:1.1,d:"머리 위로 들어 내리찍어요. 느리지만 묵직해요. 땅도 금방 파요."},
+knife:{n:"부엌칼",ic:"",c:"w",w:.25,dmg:12,rng:.95,cd:.34,dur:55,kb:.3,d:"가볍고 재빠르게 찔러요. 갖고 있으면 요리를 더 빨리 끝내요."},
+harpoon:{n:"작살",ic:"",c:"w",w:1.1,dmg:16,rng:1.75,cd:.72,dur:55,kb:.7,d:"세 갈래 미늘이 달렸어요. 멀리서 찌르고, 그물 없이도 물고기를 잡아요."},
+fork:{n:"타작 갈퀴",ic:"",c:"w",w:1.1,dmg:12,rng:1.75,cd:.76,dur:60,kb:1.7,d:"네 갈래로 넓게 밀어내요. 몰려드는 적과 거리를 벌리기 좋아요."},
+flail:{n:"도리깨",ic:"",c:"w",w:1.3,dmg:18,rng:1.5,cd:.9,dur:65,kb:1.1,d:"한 바퀴 돌려 후려쳐요. 갖고 있으면 맷돌 없이 보리를 타작해 가루를 내요."},
+spear:{n:"로마 병사의 창",ic:"",c:"w",w:1.4,dmg:21,rng:1.95,cd:.8,dur:75,kb:.8,d:"성읍 병기고에서만 나와요. 누구보다 멀리서 깊게 찔러요."},
+pan:{n:"무쇠 번철",ic:"",c:"w",w:1.2,dmg:11,rng:.95,cd:.6,dur:120,kb:1,d:"머리를 맞으면 한참 비틀거려요. 부침과 볶음 요리에 꼭 필요해요."},
+pestle:{n:"절굿공이",ic:"",c:"w",w:1,dmg:14,rng:1.05,cd:.64,dur:90,kb:1,d:"묵직하게 내리찧어요. 콩을 으깨고 양념을 빻을 때 써요."},
+oar:{n:"노",ic:"",c:"w",w:1.8,dmg:13,rng:1.85,cd:.92,dur:70,kb:1.6,d:"크게 휘둘러 여럿을 한꺼번에 밀쳐내요. 마지막엔 온몸으로 한 바퀴 돌아요."},
+onion:{n:"양파",ic:"",c:"f",w:0.12,h:4,d:"애굽에서도 그리워하던 채소예요 (민 11:5). 끓이면 훨씬 든든해요."},
+garlic:{n:"마늘",ic:"",c:"f",w:0.05,h:2,d:"한 알만 넣어도 국물 맛이 달라져요 (민 11:5)."},
+leek:{n:"부추",ic:"",c:"f",w:0.08,h:4,sp:5760,d:"향긋한 부추예요 (민 11:5). 달걀과 부치면 잘 어울려요."},
+cucumber:{n:"오이",ic:"",c:"f",w:0.15,h:5,th:10,sp:5760,d:"아삭하고 물이 많아요 (민 11:5)."},
+melon:{n:"수박",ic:"",c:"f",w:0.7,h:12,th:26,sp:5760,d:"무겁지만 갈증을 시원하게 풀어 줘요 (민 11:5)."},
+mallow:{n:"아욱",ic:"",c:"f",w:0.08,h:3,sp:4320,d:"들판에서 나는 순한 나물이에요 (욥 30:4). 국을 끓이면 속이 편해요."},
+wheat:{n:"밀 이삭",ic:"",c:"f",w:0.2,h:3,d:"볶아 먹거나 맷돌에 갈아요. 보리보다 가루가 많이 나와요."},
+almond:{n:"아몬드",ic:"",c:"f",w:0.05,h:9,d:"껍질째 두면 오래가는 고소한 열매예요 (창 43:11)."},
+walnut:{n:"호두",ic:"",c:"f",w:0.05,h:9,d:"단단한 껍질 속이 고소해요 (아 6:11). 상하지 않아요."},
+pistachio:{n:"피스타치오",ic:"",c:"f",w:0.05,h:8,d:"야곱이 애굽에 선물로 보낸 열매예요 (창 43:11)."},
+carob:{n:"쥐엄열매",ic:"",c:"f",w:0.08,h:8,d:"둘째 아들이 배고파 먹으려던 꼬투리예요 (눅 15:16). 상하지 않아요."},
+mulberry:{n:"오디",ic:"",c:"f",w:0.08,h:6,th:5,sp:2880,d:"까맣게 익은 새콤달콤한 열매예요."},
+sycamore:{n:"돌무화과",ic:"",c:"f",w:0.1,h:7,sp:4320,d:"아모스가 기르던 뽕나무 열매예요 (암 7:14)."},
+butter:{n:"버터",ic:"",c:"f",w:0.15,h:10,sp:7200,d:"젖을 저어 굳힌 버터예요 (잠 30:33). 떡에 바르면 든든해요."},
+lamb:{n:"양고기 (날것)",ic:"",c:"f",w:0.5,h:5,raw:1,sp:1440,d:"꼭 익혀 먹어야 해요. 금방 상해요."},
+chickpea:{n:"병아리콩",ic:"",c:"m",w:0.2,d:"으깨거나 부치면 고기처럼 든든해요."},
+bean:{n:"콩",ic:"",c:"m",w:0.2,d:"에스겔의 떡에도 들어간 콩이에요 (겔 4:9). 푹 익혀요."},
+millet:{n:"기장",ic:"",c:"m",w:0.2,d:"젖을 넣고 끓이면 부드러운 죽이 돼요 (겔 4:9)."},
+mint:{n:"박하",ic:"",c:"m",w:0.03,d:"물에 띄우면 속이 편해지는 향이 나요 (마 23:23)."},
+dill:{n:"회향",ic:"",c:"m",w:0.03,d:"생선 비린내를 잡아 주는 풀이에요 (마 23:23)."},
+cumin:{n:"근채",ic:"",c:"m",w:0.03,d:"콩과 고기에 뿌리는 향긋한 씨앗이에요 (마 23:23)."},
+coriander:{n:"고수 씨",ic:"",c:"m",w:0.03,d:"만나가 이 씨처럼 생겼대요 (출 16:31). 콩을 부칠 때 넣어요."},
+mustard:{n:"겨자씨",ic:"",c:"m",w:0.03,d:"톡 쏘는 씨앗이에요 (마 13:31). 절인 생선에 곁들여요."},
+cinnamon:{n:"계피",ic:"",c:"m",w:0.05,d:"먼 나라에서 온 귀한 향이에요 (출 30:23). 꿀물에 넣어요."},
+roasted:{n:"볶은 곡식",ic:"",c:"f",w:0.2,h:28,d:"보아스가 룻에게 건넨 곡식이에요 (룻 2:14). 상하지 않아요."},
+onionsoup:{n:"양파국",ic:"",c:"f",w:0.4,h:28,th:14,hot:12,sp:2880,d:"푹 끓인 달큰한 국이에요. 몸이 따뜻해져요."},
+mallowsoup:{n:"아욱국",ic:"",c:"f",w:0.4,h:24,th:12,hot:8,ease:240,sp:2880,d:"순한 나물국이에요. 배탈이 4시간 빨리 나아요."},
+beanpot:{n:"마늘 콩조림",ic:"",c:"f",w:0.4,h:46,en:5,sp:4320,d:"마늘 향이 밴 콩이 듬뿍 들었어요."},
+spicestew:{n:"근채 렌즈콩죽",ic:"",c:"f",w:0.45,h:58,th:6,hot:14,en:6,sp:2880,d:"양파와 근채를 넣은 진한 콩죽이에요."},
+hummus:{n:"으깬 병아리콩",ic:"",c:"f",w:0.3,h:42,en:6,sp:4320,d:"콩을 찧고 기름과 마늘로 버무렸어요. 불이 없어도 만들어요."},
+falafel:{n:"콩 부침",ic:"",c:"f",w:0.2,h:30,en:6,sp:4320,d:"병아리콩을 빚어 번철에 노릇하게 부쳤어요."},
+omelet:{n:"부추 달걀부침",ic:"",c:"f",w:0.25,h:38,en:8,sp:2880,d:"부추를 송송 썰어 넣은 달걀부침이에요."},
+herbfish:{n:"회향 생선구이",ic:"",c:"f",w:0.35,h:42,fe:-8,sp:2880,d:"회향을 얹어 구운 향긋한 생선이에요."},
+mustfish:{n:"겨자 절임 생선",ic:"",c:"f",w:0.35,h:36,en:10,d:"새콤하고 톡 쏘아요. 먼 길에도 상하지 않아요."},
+lambc:{n:"구운 양고기",ic:"",c:"f",w:0.4,h:46,en:8,hot:8,sp:2880,d:"겉은 바삭하고 속은 촉촉해요."},
+lambpot:{n:"양고기 콩죽",ic:"",c:"f",w:0.6,h:72,th:12,hot:24,en:14,fe:-6,sp:2880,d:"고기와 콩을 함께 푹 끓인 잔치 음식이에요."},
+milletpot:{n:"기장 우유죽",ic:"",c:"f",w:0.4,h:44,th:10,hot:16,fe:-6,sp:2880,d:"부드럽고 따뜻한 죽이에요."},
+butterbread:{n:"버터 바른 떡",ic:"",c:"f",w:0.35,h:42,en:10,sp:4320,d:"따끈한 떡에 버터를 발랐어요."},
+salad:{n:"오이 박하 무침",ic:"",c:"f",w:0.3,h:18,th:28,en:5,sp:1440,d:"새콤하고 시원해요. 더위에 지쳤을 때 좋아요."},
+nutcake:{n:"견과 꿀과자",ic:"",c:"f",w:0.2,h:44,en:22,fe:-14,d:"꿀과 견과를 굳힌 귀한 과자예요. 상하지 않아요."},
+datebar:{n:"대추 호두 단자",ic:"",c:"f",w:0.15,h:30,en:12,d:"대추야자로 호두를 뭉쳤어요. 걸으며 먹기 좋아요."},
+mintwater:{n:"박하 물",ic:"",c:"f",w:0.25,h:4,th:32,en:6,ease:120,sp:4320,d:"시원한 박하 향이 올라와요. 배탈이 2시간 빨리 나아요."},
+cinntea:{n:"계피 꿀물",ic:"",c:"f",w:0.25,h:8,th:24,hot:24,fe:-12,sp:4320,d:"추운 밤에 몸을 녹이는 따뜻한 물이에요."},
+wool:{n:"양털",ic:"",c:"m",w:0.2,d:"이불과 따뜻한 옷의 재료예요. 목자의 집에 많아요."},
+leather:{n:"가죽 조각",ic:"",c:"m",w:0.3,d:"배낭, 가죽부대, 조끼를 만들어요."},
+thread:{n:"실타래",ic:"",c:"m",w:0.05,d:"바느질과 그물에 써요. 베 조각을 풀어서도 얻어요."},
+needle:{n:"바늘",ic:"",c:"t",w:0.02,d:"실과 함께 옷과 가방을 꿰매요. 잃지 않으면 계속 써요."},
+resin:{n:"송진",ic:"",c:"m",w:0.1,d:"기름 대신 횃불에 발라요. 나무에서 나와요."},
+charcoal:{n:"숯",ic:"",c:"m",w:0.15,d:"불을 오래 살리고, 베에 싸면 물을 거를 수 있어요."},
+candle:{n:"초",ic:"",c:"m",w:0.1,d:"등불에 넣으면 45%를 채워요."},
+whetstone:{n:"숫돌",ic:"",c:"t",w:0.5,uses:3,d:"무뎌진 무기를 갈아 다시 튼튼하게 해요. 세 번 써요."},
+bell:{n:"방울",ic:"",c:"s",w:0.1,d:"앞으로 멀리 굴려 검은 무리를 그쪽으로 꾀어요."},
+soap:{n:"잿물 비누",ic:"",c:"h",w:0.1,heal:5,wash:40,d:"상처의 더러움을 씻어요 (렘 2:22)."},
+vinegar:{n:"신 포도주",ic:"",c:"h",w:0.3,heal:4,wash:70,d:"상처를 소독해요. 오이 무침과 절임에도 써요 (룻 2:14)."},
+myrrh:{n:"몰약",ic:"",c:"h",w:0.05,heal:24,fe:-10,wash:150,d:"상처를 낫게 하고 아픔을 덜어 주는 귀한 향료예요 (요 19:39)."},
+frankin:{n:"유향 향료",ic:"",c:"h",w:0.05,heal:2,fe:-38,d:"피우면 마음이 고요해져요 (마 2:11). 두려움이 크게 줄어요."},
+blanket:{n:"양털 담요",ic:"",c:"a",w:0.9,slot:"body",def:0.03,warm:30,rain:0.2,qt:0.05,d:"두르면 가장 따뜻해요. 발소리도 조금 줄어요."},
+jerkin:{n:"가죽 조끼",ic:"",c:"a",w:1.1,slot:"body",def:0.14,warm:9,rain:0.3,d:"두꺼운 가죽이 칼날을 막아 줘요."},
 sling:{n:"다윗의 물매",ic:"🪢",c:"w",w:.2,rngd:1,dmg:28,rng:7.5,cd:1.0,ammo:"stone",stun:1.4,d:"물매를 가지고 블레셋 사람에게로 나아가니라 (삼상 17:40). 매끄러운 돌을 날려요."},
 bow:{n:"요나단의 활",ic:"🏹",c:"w",w:.8,rngd:1,dmg:22,rng:9.5,cd:.8,ammo:"arrow",stun:.5,d:"요나단의 활은 물러가지 아니하였도다 (삼하 1:22). 화살을 쏴요."},
 stone:{n:"매끄러운 돌",ic:"🪨",c:"m",w:.15,d:"시내에서 매끄러운 돌 다섯을 골라 (삼상 17:40). 강가 모래밭에서 주워요. 물매로 쏘거나 던져서 무리를 유인해요. 돌 2개에 베 1개를 묶으면 착지 4초 뒤에 소리가 나요."},
@@ -210,7 +278,7 @@ rel6:{n:"낡은 겉옷 자락",ic:"🧥",c:"s",w:.05,d:"늙은 목자 엘리가 
 rel7:{n:"싹 난 살구나무 가지",ic:"🌿",c:"s",w:.05,d:"말라 죽은 줄 알았던 가지에 밤사이 꽃이 피었대요. 대장장이 디모는 이 가지를 보고 칼 대신 낫을 벼렸어요 (민 17:8, 렘 1:11)."},
 rel8:{n:"광주리 손잡이 매듭",ic:"🧺",c:"s",w:.05,d:"빵집 딸 루디아가 '남은 조각을 하나도 버리지 말자'며 엮은 매듭이에요. 모임이 끝나면 광주리마다 빵이 남아 이웃에게 돌렸대요 (요 6:12-13)."},
 rel9:{n:"그물 한 자락",ic:"🕸️",c:"s",w:.05,d:"어부 바르나의 오래된 그물 조각이에요. 밤새 아무것도 못 잡은 날, 말씀대로 다시 던진 그물이래요. 매듭 사이에 쪽지가 끼어 있어요. '나루에서 다시 만나자.' (눅 5:5-6)"},
-shovel:{n:"삽",ic:"⛏️",c:"t",w:1.2,d:"땅을 빨리 팔 수 있어요. 감추인 보화를 캘 때 좋아요."},
+shovel:{n:"삽",ic:"⛏️",c:"w",w:1.2,tool:1,dmg:14,rng:1.4,cd:.82,dur:80,kb:1.2,d:"땅을 빨리 파요. 감추인 보화를 캘 때 좋고, 손에 들면 퍼 올리듯 후려쳐요."},
 meal:{n:"마르지 않는 가루통",ic:"🫙",c:"s",w:.6,d:"엘리야 때 사르밧 과부의 가루통처럼 (왕상 17:16) 매일 아침 가루와 기름이 생겨요."},
 scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"처음 얻은 구절마다 능력이 자랍니다. 읽으면 두려움이 가라앉고, 신약 말씀은 믿음을 키워요."}
 };
@@ -558,7 +626,7 @@ function ruinUncover(o){
       !P.sleep&&!hiding()&&!G.over&&lootReach(o.x+.5,o.y+.5,1.75)
   }
   if(!near())return;
-  startAct("숨겨 둔 짐을 꺼내는 중",hasTool("shovel")?1.9:4.7,function(){
+  startAct("숨겨 둔 짐을 꺼내는 중",hasTool("shovel")||hasTool("mattock")?1.9:4.7,function(){
     if(!near())return;
     o.dug=1;CTT=HUDT=0;saveGame();openLoot(o)
   },{nz:3})
@@ -1337,7 +1405,8 @@ function lootPrefControls(it){
     }).join('')+'</div></div>'
 }
 var packStock={flint:2,bandage:4,obandage:3,balm:3,hyssop:2,figcake:2,purifier:3,cloth:4,nails:8,oil:2,
-  flour:2,barley:3,lentil:2,salt:2,stone:5,arrow:12,cord:2,scroll:2,note:3,diary:1};
+  flour:2,barley:3,lentil:2,wool:3,leather:3,thread:3,needle:1,resin:2,charcoal:3,candle:2,whetstone:1,bell:2,chickpea:2,bean:2,millet:2,
+  mint:2,dill:2,cumin:2,coriander:2,mustard:2,cinnamon:2,soap:2,vinegar:2,salt:2,stone:5,arrow:12,cord:2,scroll:2,note:3,diary:1};
 var prizedGear=['pack','belt','helm','breast','shoes','shield','sword','meal','ehud','jaw','loaves','harp','shofar'];
 function replacesMelee(it,other){
   var gear=IT[it.id];
@@ -1404,8 +1473,12 @@ function supplyTag(it){
 }
 function supplySummary(it){
   var id=it.id,d=IT[id],sub=itSub(it).replace('🕒 ',''),tag=supplyTag(it);
-  var detail={flint:'꺼진 불 다시 피우기',net:'강가에서 낚시',saw:'통나무 → 판자',hammer:'바리케이드',axe:'벌목 · 공격 17',shovel:'보물 발굴',
+  var detail={flint:'꺼진 불 다시 피우기',net:'강가에서 낚시',saw:'통나무 → 판자',hammer:'바리케이드',axe:'벌목 · 공격 17',shovel:'보물 발굴 · 공격 14',
     lamp:'밤길 조명',oil:'등불 · 상처',purifier:'물 1통 정수',meal:'매일 가루와 기름',shoes:'이동 +12%',shield:'정면 방어',
+    wool:'담요 재료',leather:'배낭 · 조끼',thread:'바느질 · 그물',needle:'옷과 가방 꿰매기',resin:'송진 횃불',charcoal:'숯불 · 정수',candle:'등불 +45%',
+    whetstone:'무기 손질',bell:'소리로 꾀어내기',chickpea:'부침 · 무침',bean:'콩조림',millet:'우유죽',mint:'박하 물 · 무침',dill:'생선구이',cumin:'콩죽 양념',
+    coriander:'콩 부침',mustard:'생선 절임',cinnamon:'꿀물',mattock:'땅 파기 · 공격 20',sickle:'거두기 · 공격 13',harpoon:'물고기 · 공격 16',flail:'타작 · 공격 18',
+    pan:'부침 요리 · 공격 11',pestle:'찧기 · 공격 14',knife:'빠른 요리 · 공격 12',lentil:'콩죽',flour:'떡 재료',
     cloth:'붕대 · 가림막',nails:'판자 고정',salt:'생선 보존',barley:'가루 · 파종',cord:'집 보호',diary:'생존 기록',note:'은닉처 단서'}[id];
   if(goodsWarn(it))return [tag,sub].filter(Boolean).join(' · ');
   return [tag,detail||gearEffect(it)||(!sub&&catLabel(d)),sub].filter(Boolean).join(' · ')
@@ -1493,7 +1566,7 @@ function weapon(){var w=P.eq.main;return w?IT[w.id]:{n:"맨손",dmg:0,rng:1.4,cd
 function lightR(){var o=P.eq.off;if(!o||!P.lampOn)return 0;var d=IT[o.id];if(!d.lr||o.c<=0)return 0;return d.lr}
 /* 저장 */
 function packI(inv){return inv.map(function(it){leanDate(it);var a=[it.id,it.n||1];if(it.c!==undefined||it.sp!==undefined||it.b!==undefined)a.push(it.c===undefined?null:Math.round(it.c*10)/10,it.sp===undefined?null:leanDays()?it.sp:Math.round(it.sp),it.b===undefined?null:it.b);if(it.bad&&it.c>0)a[5]=it.bad===2?2:1;return a})}
-function unpackI(a){return (a||[]).map(function(q){var it={id:q[0],n:q[1]||1};if(q[2]!=null)it.c=q[2];if(q[3]!=null)it.sp=q[3];if(q[4]!=null)it.b=q[4];if((q[5]===1||q[5]===2)&&it.c>0)it.bad=q[5];return it}).filter(function(it){return !!IT[it.id]})}
+function unpackI(a){return (a||[]).map(function(q){var it={id:q[0],n:q[1]||1};if(q[2]!=null)it.c=q[2];if(q[3]!=null)it.sp=q[3];if(q[4]!=null)it.b=q[4];if(it.c==null&&IT[it.id]&&IT[it.id].dur)it.c=IT[it.id].dur;if((q[5]===1||q[5]===2)&&it.c>0)it.bad=q[5];return it}).filter(function(it){return !!IT[it.id]})}
 function packBits(a){var s="",C="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";for(var i=0;i<a.length;i+=6){var v=0;for(var j=0;j<6;j++)if(a[i+j])v|=1<<j;s+=C[v]}return s}
 function unpackBits(s,a){var C="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";for(var i=0;i<s.length;i++){var v=C.indexOf(s[i]);for(var j=0;j<6;j++)if(i*6+j<a.length)a[i*6+j]=(v>>j)&1}}
 function saveGame(){if(lesson||!G||G.over&&!G.ev.fallen)return;try{
@@ -2183,7 +2256,7 @@ function attack(tx,ty,stomp,bufferedAngle){
   if(!down)aim+=strikeWild();
   P.fa=aim;
   var fresh=P.chainT>0&&P.chainId===id&&!ranged,move=MOVES[id]||MOVES.fist;
-  P.combo=down?3:ranged?0:fresh&&P.combo<3?P.combo+1:1;
+  P.downBlow=!!down;P.combo=down?3:ranged?0:fresh&&P.combo<3?P.combo+1:1;
   var heavy=P.combo===3,tired=P.sta<6||P.ene<12||P.stumbleT>.1;
   var trained=(id==="staff"||id==="sling")&&profession("shepherd");
   P.chainId=id;P.chainT=0;P.queueStrike=null;
@@ -2248,10 +2321,12 @@ function resolveStrike(s){
       damage=Math.max(1,Math.round(damage*.72));kb=Math.max(kb,.86);
     }
     if(sweet){damage=Math.round(damage*1.13);kb*=1.4}
-    var crush=(id==="hammer"||id==="axe"||s.counter||sweet)&&foe.t==="brute"&&foe.wind>0;
+    var crush=(/^(hammer|axe|mattock|flail|pestle)$/.test(id)||s.counter||sweet)&&foe.t==="brute"&&foe.wind>0;
     if(foeCover(foe,s,sneak,s.aim)){hit++;quiet=false;continue}
     hitE(foe,damage,kb,heavy||sneak||crush||s.counter,sneak?"sneak":s.down?"down":crush?"break":s.counter?"parry":heavy?"finish":id,s.aim,move[6],id);
     if(sweet&&!foe.dead&&foe.t!=="brute")foe.stun=Math.max(foe.stun,.62);
+    // A griddle to the head rings, and leaves them reeling.
+    if(id==="pan"&&!s.down&&!foe.dead&&foe.t!=="brute"&&foe.t!=="rider"){foe.stun=Math.max(foe.stun,heavy?1.25:.7);if(!hit)sfx("bang",.55)}
     if(!sneak)quiet=false;
     hit++;
   }
@@ -2656,8 +2731,9 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
     else if(s===0&&oid[k]>=0&&OB[oid[k]].t==="stash"){var so=OB[oid[k]];if(so.ruinCache&&so.rev&&!so.dug)A.push({lb:"숨겨 둔 짐 꺼내기",ic:"⛏️",fn:ruinDigF(so)});
       else if(so.rev&&!so.dug)A.push({lb:"땅 파기 · 감추인 보화",ic:"⛏️",fn:digF(so)});else if(so.dug)offerGoods(so,A)}
     else if(s===0){if(fl[k]===WATER){A.push(seaAt(k)?{lb:"바닷물 · 짜서 마실 수 없어요",ic:"💧",fn:null}:{lb:"강물 마시기 · 담기",ic:"💧",fn:drinkF(false,k)});var shoal=skyId()==="sShoal";
-      if(hasTool("net")&&!netReady(k))A.push({lb:"물고기가 흩어졌어요",ic:"🕸️",fn:null});
+      if((hasTool("net")||hasTool("harpoon"))&&!netReady(k))A.push({lb:"물고기가 흩어졌어요",ic:"🕸️",fn:null});
       else if(hasTool("net"))A.push({lb:shoal?"그물 던지기 · 세 마리":"그물 던지기",ic:"🕸️",fn:fishF(k)});
+      else if(hasTool("harpoon"))A.push({lb:"작살로 물고기 잡기",ic:"🐟",fn:fishF(k)});
       else if(shoal&&skyEvent().hand)A.push({lb:"맨손으로 잡기 · "+skyEvent().hand+"회 남음",ic:"🐟",fn:skyHandFish(k)})}
       else if(fl[k]===SAND&&d<1.2&&cdOk(k+"t"))A.push({lb:"매끄러운 돌 줍기",ic:"🪨",fn:stoneF(k)});
       else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
@@ -3204,20 +3280,21 @@ function netReady(k){
 }
 function fishF(k){return function(){
   if(!netReady(k))return toast("물고기가 흩어졌어요");
-  if(!hasTool("net")||fl[k]!==WATER)return;
-  startAct("그물 던지는 중",4,function(){
-    if(!hasTool("net")||fl[k]!==WATER||!lootReach(k%MW+.5,(k/MW|0)+.5,2.2))return;
+  if(!hasTool("net")&&!hasTool("harpoon")||fl[k]!==WATER)return;
+  var spear=!hasTool("net");
+  startAct(spear?"작살로 물고기 찌르는 중":"그물 던지는 중",4,function(){
+    if(!hasTool(spear?"harpoon":"net")||fl[k]!==WATER||!lootReach(k%MW+.5,(k/MW|0)+.5,2.2))return;
     if(!netReady(k))return toast("물고기가 흩어졌어요");
     var shoal=skyId()==="sShoal";
     if(shoal||Math.random()<.45+.07*skill("fora")){
       restPatch(k,WATER,"fish",NET_REST);
-      var n=shoal?3:Math.random()<.2?2:1;
+      var n=shoal&&!spear?3:Math.random()<.2&&!spear?2:1;
       fieldGain("fish",n);toast("🐟 물고기를 "+n+"마리 잡았어요!","good");addXP("fora",3);sfx("splash")
-    }else{toast("이번엔 빈 그물이에요… 다시 던져 봐요");addXP("fora",1);sfx("splash")}
+    }else{toast(spear?"물고기가 재빨리 달아났어요… 다시 노려 봐요":"이번엔 빈 그물이에요… 다시 던져 봐요");addXP("fora",1);sfx("splash")}
   },{snd:"splash",si:1.5})
 }}
 function stoneF(k){return function(){var key=k+"t";if(!cdOk(key))return toast("이 근처 돌은 다 주웠어요");startAct("돌 고르는 중",1.2,function(){FG[key]=G.T+DAYMIN;var n=1+(Math.random()<.5?1:0);fieldGain("stone",n);sfx("pick");toast("🪨 매끄러운 돌 ×"+n);addXP("fora",1)})}}
-function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;restPatch(k,FIELD,"b",3*DAYMIN);var n=1+(Math.random()<gleanChance(.4+.08*skill("fora"))?1:0);if(skyId()==="sBloom")n++;fieldGain("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<gleanChance(.2)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
+function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;restPatch(k,FIELD,"b",3*DAYMIN);var n=1+(Math.random()<gleanChance(.4+.08*skill("fora"))?1:0);if(skyId()==="sBloom")n++;if(hasTool("sickle"))n++;fieldGain("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<gleanChance(.34)){var side=["wheat","onion","leek","chickpea","mallow","cucumber","cumin","garlic"][Math.floor(Math.random()*8)];fieldGain(side,1);toast("밭고랑에서 "+IT[side].n+particle(IT[side].n)+" 찾았어요","good")}if(Math.random()<gleanChance(.2)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
 /* 잠 */
 function trySleep(o){if(lesson||burdened())return;var owner=o&&hostOf(bid[I(o.x,o.y)]);if(owner&&(!hostWelcome(owner)||owner.trust<34))return toast(hostName(owner)+"의 잠자리예요. 아직 그럴 사이가 아니에요.","bad");if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5)return toast("아직 졸리지 않아요");
   if(EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<16}))return toast("검은 무리가 쫓아오고 있어 잠들 수 없어요!","bad");
@@ -3237,6 +3314,11 @@ function eatIt(it,confirmed){
   }
   P.hun=Math.min(100,P.hun+value);if(d.th)P.thi=Math.min(100,P.thi+d.th);
   if(d.fe)P.fear=Math.max(0,P.fear+d.fe);if(d.en)P.ene=Math.min(100,P.ene+d.en);
+  if(d.hot)climateState().warm=Math.min(100,climateState().warm+d.hot);
+  if(d.ease&&provisionState().ill>0){
+    var ill=provisionState();ill.ill=Math.max(0,ill.ill-d.ease);
+    toast(ill.ill?"배탈 회복까지 "+provisionTime(ill.ill):"속이 편안해졌어요.","good");return
+  }
   if(it.id==="fishpot")climateState().warm=Math.min(100,climateState().warm+18);
   if(it.id==="tea"&&provisionState().ill>0){
     var p=provisionState();p.ill=Math.max(0,p.ill-240);
@@ -3365,6 +3447,33 @@ function gideonIt(it){rmInst(it);closePanel();var tg=null,bd=1e9;EN.forEach(func
 function gideonBoom(x,y){sfx("boom");noise(x,y,14);FX.push({k:"flash",x:x,y:y,t:0,max:.9});var n=0;EN.forEach(function(e){if(e.dead)return;var d=hyp(e.x-x,e.y-y);if(d<3.3){hitE(e,20,2,false);if(!e.dead){e.fall=2.6;e.tx=x;e.ty=y;e.seen=e.lk=0}n++}else if(d<6.5){e.scare=5;e.s="wander"}});toast("🏺 여호와와 기드온의 칼이다! (삿 7:20)","good")}
 function lampToggle(){var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;sfx("fire")}
 function refillLamp(it){if(cnt("oil")<1)return toast("감람유가 없어요","bad");if(it.c>=99)return toast("이미 가득해요");take("oil",1);it.c=100;sfx("drink");toast("🪔 등불에 기름을 가득 채웠어요","good")}
+// Small goods with one plain use each.
+function candleIt(it){
+  var lamp=P.inv.filter(function(q){return q.id==="lamp"}).sort(function(a,b){return +(P.eq.off===b)-+(P.eq.off===a)||a.c-b.c})[0];
+  if(!lamp)return toast("초를 꽂을 등불이 없어요","bad");
+  if(lamp.c>=99)return toast("등불이 이미 가득해요");
+  take1(it);lamp.c=Math.min(100,lamp.c+45);sfx("fire");HC={};toast("등불에 초를 꽂았어요 · "+Math.round(lamp.c)+"%","good")
+}
+function whetIt(it){
+  var main=P.eq.main,d=main&&IT[main.id];
+  if(!d||!d.dur)return toast("갈 무기를 손에 들어 주세요","bad");
+  if(main.c>=d.dur)return toast("날이 이미 잘 서 있어요");
+  main.c=Math.min(d.dur,Math.round((main.c||0)+d.dur*.45));
+  if(--it.c<=0)rmInst(it);
+  sfx("scratch");noise(P.x,P.y,3);HC={};toast(d.n+"의 날을 세웠어요","good")
+}
+function bellIt(it){
+  if(P.act||P.sleep)return;
+  var x=P.x,y=P.y;
+  for(var d=1;d<=8;d+=.5){
+    var u=P.x+Math.cos(P.fa)*d,v=P.y+Math.sin(P.fa)*d;
+    if(solidXY(Math.floor(u),Math.floor(v)))break;
+    x=u;y=v
+  }
+  if(hyp(x-P.x,y-P.y)<1.5)return toast("앞이 막혀 굴릴 수 없어요");
+  take1(it);sfxAt("bell",x,y,1);noise(x,y,17);if(!OPT.low)part(x,y,"#e9bd62",6,1);
+  toast("방울이 굴러가며 딸랑거려요")
+}
 function dropIt(it){if(usesBag()&&it===P.eq.back)return;rmInst(it);GI.push({x:P.x+(Math.random()-.5)*.4,y:P.y+(Math.random()-.5)*.4,it:it});sfx("tap")}
 /* 제작 */
 var RC=[
@@ -3411,7 +3520,55 @@ var RC=[
 {id:"saw",lb:"청동 톱",n:1,req:[["bronze",2],["plank",1]],tool:"hammer",t:5,xp:"carp",nz:9,cat:"t",d:"청동 조각 두 개로 이를 세운 톱을 만들어요."},
 {id:"shovel",lb:"청동 삽",n:1,req:[["bronze",1],["stick",1]],tool:"hammer",t:4,xp:"carp",nz:7,cat:"t",d:"보화를 빨리 캘 수 있는 삽이에요."},
 {id:"obandage",lb:"세마포 붕대",n:3,req:[["linen",1],["oil",1]],t:2.4,cat:"h",d:"고운 세마포에 기름을 먹여 붕대 세 개를 만들어요."},
-{id:"pack",lb:"세마포 배낭",n:1,req:[["linen",2],["cloth",2]],t:4,cat:"t",d:"가죽부대를 자르지 않고 배낭을 만들어요."}];
+{id:"pack",lb:"세마포 배낭",n:1,req:[["linen",2],["cloth",2]],t:4,cat:"t",d:"가죽부대를 자르지 않고 배낭을 만들어요."},
+// 들판과 부엌, 목자의 집에서 모은 것으로 만드는 것들.
+{id:"flour",n:1,req:[["barley",2]],t:4,cat:"c",lb:"도리깨로 보리 타작하기",tool:"flail",nz:3,d:"맷돌이 없는 곳에서도 보리를 털어 가루를 내요."},
+{id:"flour",n:1,req:[["wheat",1]],t:3,cat:"c",lb:"밀 갈기",st:"mill",d:"밀은 이삭 하나로도 가루가 나와요."},
+{id:"roasted",n:1,req:[["wheat",2]],t:3,cat:"c",st:"cook",tool:"pan"},
+{id:"onionsoup",n:1,req:[["onion",2],["water",1]],t:3.5,cat:"c",st:"cook"},
+{id:"mallowsoup",n:1,req:[["mallow",2],["water",1]],t:3,cat:"c",st:"cook"},
+{id:"beanpot",n:1,req:[["bean",2],["garlic",1],["water",1]],t:4,cat:"c",st:"cook"},
+{id:"spicestew",n:1,req:[["lentil",2],["onion",1],["cumin",1],["water",1]],t:4.5,cat:"c",st:"cook"},
+{id:"hummus",n:1,req:[["chickpea",2],["garlic",1],["oil",1]],t:3.5,cat:"c",tool:"pestle"},
+{id:"falafel",n:2,req:[["chickpea",2],["coriander",1],["oil",1]],t:4,cat:"c",st:"cook",tool:"pan"},
+{id:"omelet",n:1,req:[["egg",2],["leek",1]],t:2.6,cat:"c",st:"cook",tool:"pan"},
+{id:"herbfish",n:1,req:[["fish",1],["dill",1]],t:3,cat:"c",st:"cook"},
+{id:"mustfish",n:1,req:[["fishs",1],["mustard",1],["vinegar",1]],t:2.4,cat:"c"},
+{id:"lambc",n:1,req:[["lamb",1]],t:3.5,cat:"c",st:"cook"},
+{id:"lambpot",n:1,req:[["lamb",1],["lentil",1],["onion",1],["water",1]],t:5,cat:"c",st:"cook"},
+{id:"milletpot",n:1,req:[["millet",2],["milk",1]],t:4,cat:"c",st:"cook"},
+{id:"butter",n:1,req:[["milk",2]],t:4,cat:"c",lb:"젖 저어 버터 만들기"},
+{id:"butterbread",n:1,req:[["bread",1],["butter",1]],t:1.4,cat:"c"},
+{id:"salad",n:1,req:[["cucumber",2],["mint",1],["vinegar",1]],t:2,cat:"c"},
+{id:"nutcake",n:2,req:[["almond",2],["honey",1],["flour",1]],t:4,cat:"c",st:"cook"},
+{id:"nutcake",n:2,req:[["pistachio",2],["honey",1],["flour",1]],t:4,cat:"c",lb:"피스타치오 꿀과자",st:"cook"},
+{id:"datebar",n:1,req:[["dates",2],["walnut",1]],t:2,cat:"c"},
+{id:"mintwater",n:2,req:[["mint",1],["water",2]],t:1.6,cat:"c"},
+{id:"cinntea",n:2,req:[["cinnamon",1],["honey",1],["water",2]],t:3,cat:"c",st:"cook"},
+{id:"obandage",n:2,req:[["bandage",2],["myrrh",1]],t:2,cat:"h",lb:"몰약 바른 붕대"},
+{id:"soap",n:2,req:[["oil",1],["charcoal",1]],t:3,cat:"h"},
+{id:"thread",n:2,req:[["cloth",1]],t:1.6,cat:"t"},
+{id:"candle",n:2,req:[["oil",1],["thread",1]],t:2.4,cat:"t"},
+{id:"charcoal",n:3,req:[["log",1]],t:5,cat:"t",st:"cook"},
+{id:"purifier",n:1,req:[["charcoal",3],["cloth",1]],t:3,cat:"t",lb:"숯 거름망",d:"숯을 베에 겹겹이 싸서 물통 하나를 정수해요."},
+{id:"torch",n:1,req:[["stick",1],["cloth",1],["resin",1]],t:2,cat:"t",lb:"송진 횃불",d:"감람유를 아끼고 송진으로 횃불을 만들어요."},
+{id:"campfire",n:1,get req(){return ignitionLean()?[["log",1],["charcoal",2],["flint",1]]:[["log",1],["charcoal",2]]},t:3,cat:"t",place:1,lb:"숯불 피우기",ic:"",d:"통나무 하나를 숯으로 대신해요."},
+{id:"net",n:1,req:[["thread",3],["stick",1]],t:4,cat:"t",lb:"실로 엮은 그물"},
+{id:"sling",n:1,req:[["leather",1],["thread",1]],t:2,cat:"t",lb:"가죽 물매"},
+{id:"skin",n:1,req:[["leather",1],["thread",1]],t:3,cat:"t",tool:"needle",lb:"가죽부대 꿰매기"},
+{id:"pack",n:1,req:[["leather",2],["thread",2]],t:4,cat:"t",tool:"needle",lb:"가죽 배낭 꿰매기",d:"바늘과 실로 짐을 10만큼 더 들 수 있는 배낭을 지어요."},
+{id:"blanket",n:1,req:[["wool",3],["thread",1]],t:4.5,cat:"a",tool:"needle"},
+{id:"jerkin",n:1,req:[["leather",3],["thread",2]],t:5,cat:"a",tool:"needle"},
+{id:"tunic",n:1,req:[["cloth",2],["thread",1]],t:2.6,cat:"a",tool:"needle",lb:"웃옷 꿰매기"},
+{id:"knife",n:1,req:[["bronze",1],["stick",1]],t:4,cat:"t",tool:"hammer",xp:"carp",nz:8},
+{id:"sickle",n:1,req:[["bronze",1],["stick",1]],t:4,cat:"t",tool:"hammer",xp:"carp",nz:8},
+{id:"harpoon",n:1,req:[["bronze",1],["stick",1],["thread",1]],t:5,cat:"t",tool:"hammer",xp:"carp",nz:8},
+{id:"mattock",n:1,req:[["bronze",2],["stick",1]],t:5,cat:"t",tool:"hammer",xp:"carp",nz:9},
+{id:"pan",n:1,req:[["bronze",2]],t:5,cat:"t",tool:"hammer",xp:"carp",nz:9,lb:"청동 번철"},
+{id:"fork",n:1,req:[["stick",3],["thread",1]],t:4,cat:"t",tool:"axe",xp:"carp",nz:4},
+{id:"flail",n:1,req:[["stick",2],["leather",1]],t:3.5,cat:"t"},
+{id:"pestle",n:1,req:[["log",1]],t:3.5,cat:"t",tool:"axe",xp:"carp",nz:5},
+{id:"oar",n:1,req:[["plank",2]],t:4,cat:"t",tool:"saw",xp:"carp",nz:4}];
 function nearSt(kind){
   if(kind==="cook")return !!provisionHeat(30);
   return kind==="mill"&&OB.some(function(o){return o.t==="mill"&&lootReach(o.x+.5,o.y+.5,2.2)})
@@ -3454,8 +3611,8 @@ function benchPlace(r){
 /* ---------- 새 파밍 · 상호작용 ---------- */
 function alarm(k){G.alarm={x:k%MW+.5,y:((k/MW)|0)+.5,t:9,nt:0};toast("🔔 딸랑딸랑! 문에 달린 방울이 요란하게 울려요! 무리가 몰려와요","bad");say("방울이…! 빨리 피해야 해")}
 function barrelF(o){return function(){provisionOpen(o)}}
-function nestF(k){return function(){var key=k+"n";if(!cdOk(key))return toast("이 나무는 이미 살펴봤어요");startAct("나무 살피는 중",1.6,function(){FG[key]=G.T+2*DAYMIN;var r=Math.random();if(r<gleanChance(.28+.04*skill("fora"))){var n=1+(Math.random()<.3?1:0);fieldGain("egg",n);toast("🥚 새 둥지에서 새알 "+n+"개를 찾았어요","good")}else if(r<.75){fieldGain("stick",1);toast("🥢 막대기를 얻었어요")}else toast("아무것도 없었어요");addXP("fora",1);sfx("rustle")},{snd:"rustle",si:.4})}}
-function digF(o){return function(){var fast=hasTool("shovel")?2.5:hasTool("axe")||hasTool("hammer")?4.5:7;startAct("땅 파는 중",fast,function(){o.dug=1;sfx("holy");toast("💰 밭에 감추인 보화를 찾았어요! (마 13:44)","good");G.stats.stash=(G.stats.stash||0)+1;openLoot(o)},{nz:4,snd:"dig",si:.8})}}
+function nestF(k){return function(){var key=k+"n";if(!cdOk(key))return toast("이 나무는 이미 살펴봤어요");startAct("나무 살피는 중",1.6,function(){FG[key]=G.T+2*DAYMIN;var r=Math.random();if(r<gleanChance(.28+.04*skill("fora"))){var n=1+(Math.random()<.3?1:0);fieldGain("egg",n);toast("🥚 새 둥지에서 새알 "+n+"개를 찾았어요","good")}else if(r<.52&&Math.random()<gleanChance(.85)){var nut=["almond","walnut","carob","resin","mulberry","sycamore","pistachio","resin"][Math.floor(Math.random()*8)],many=nut==="resin"?1:1+(Math.random()<.5?1:0);fieldGain(nut,many);toast(IT[nut].n+" ×"+many+" · 가지 사이에서 찾았어요","good")}else if(r<.8){fieldGain("stick",1);toast("🥢 막대기를 얻었어요")}else toast("아무것도 없었어요");addXP("fora",1);sfx("rustle")},{snd:"rustle",si:.4})}}
+function digF(o){return function(){var fast=hasTool("shovel")||hasTool("mattock")?2.5:hasTool("axe")||hasTool("hammer")?4.5:7;startAct("땅 파는 중",fast,function(){o.dug=1;sfx("holy");toast("💰 밭에 감추인 보화를 찾았어요! (마 13:44)","good");G.stats.stash=(G.stats.stash||0)+1;openLoot(o)},{nz:4,snd:"dig",si:.8})}}
 function revealStash(src){var c=OB.filter(function(o){return o.t==="stash"&&!o.ruinCache&&!o.rev});if(!c.length)return false;c.sort(function(a,b){return hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y)});var o=c[Math.min(c.length-1,Math.floor(Math.random()*2))];o.rev=1;o.hid=0;toast("🗺️ "+(src||"쪽지")+"에 적힌 곳을 지도에 ✖로 표시했어요","good");return true}
 var DIARY=["셋째 날. 놈들은 소리를 듣고 온다. 맨발로 살금살금 다니니 등 뒤로 지나가도 모르더라.","문에 판자를 대고 못을 박았다. 망치 소리에 놈들이 몰려왔다. 해가 높을 때, 주변이 조용할 때 해야 한다.","놈들은 앞만 본다. 고개를 돌리는 틈을 노려 그림자 뒤로 지나가라.","만나는 아침에만 내린다. 정오가 되면 녹아 버린다. 여섯째 날엔 두 배를 거두어라.","핏빛 달이 뜨는 밤엔 놈들이 갑절로 몰려온다. 그 밤엔 절대 밖에 나가지 마라.","길에서 강도 만난 이를 보거든 지나치지 마라. 기름과 붕대를 늘 챙겨 두어라.","메뚜기 떼가 오면 지붕 아래로 숨어라. 그 소리가 놈들을 부른다.","잠긴 문에 방울이 달린 집이 있다. 문을 따는 순간 온 동네가 깨어난다."];
 function readNote(it,diary){rmInst(it);closePanel();if(diary){var t=DIARY[Math.floor(Math.random()*DIARY.length)];P.fear=Math.max(0,P.fear-8);showCard("📔 남은 자의 일기","“"+t+"”",Math.random()<.6&&revealStash("일기")?"일기 끝에 무언가 숨긴 곳이 적혀 있어요. 지도를 보세요.":"");return}
@@ -4738,7 +4895,7 @@ var strikeBook=new WeakMap();
 function strikeBind(f,angle,weapon,stroke){
   var armor=roman(f.target),shield=weapon==="shield",guard=f.target===P;
   var shove=shield||weapon==="push",floor=f.kind==="down";
-  var edge=weapon==="sword"||weapon==="axe"||weapon==="ehud"||weapon==="goad";
+  var edge=/^(sword|axe|ehud|goad|sickle|mattock|knife|harpoon|spear)$/.test(weapon);
   var style=guard?"guard":shove?weapon:floor?"floor":weapon==="arrow"?"arrow":
     edge&&stroke==="cut"?"blade":stroke==="thrust"?"point":"blunt";
   var power=(guard?1:shove?1.12:f.big?1.25:stroke==="smash"?1.08:.92)*(f.target.t==="brute"?.76:1);
@@ -5248,14 +5405,14 @@ function drawMarkers(){visionHearing();stealthMarkers()}
 
 /* ---------- 사람 모델 (관절 · 쿼터뷰 투영) ---------- */
 var VPM=20;
-var actorSockets=[[249,53,727,-249,53,727,0,65,1598,0,-182,1167,0,144,1129,0,142,973],[233,99,772,-242,99,790,26,126,1603,11,-156,1195,9,165,1129,3,149,975],[243,-3,749,-216,198,800,32,124,1586,-2,-157,1178,19,164,1112,13,149,958],[242,-77,728,-187,264,797,29,124,1552,-14,-156,1144,25,163,1078,20,148,924],[241,-103,721,-174,287,791,18,125,1536,-22,-155,1127,24,163,1061,21,148,907],[247,-77,737,-185,264,789,3,127,1552,-25,-154,1144,16,164,1078,17,148,924],[251,-3,765,-210,197,785,-14,128,1586,-21,-155,1178,4,165,1112,8,149,958],[242,99,790,-233,99,772,-26,126,1603,-11,-156,1195,-9,165,1129,-3,149,975],[216,198,800,-243,-3,749,-32,124,1586,2,-157,1178,-19,164,1112,-13,149,958],[187,264,797,-242,-77,728,-29,124,1552,14,-156,1144,-25,163,1078,-20,148,924],[174,287,791,-241,-103,721,-18,125,1536,22,-155,1127,-24,163,1061,-21,148,907],[185,264,789,-247,-77,737,-3,127,1552,25,-154,1144,-16,164,1078,-17,148,924],[210,197,785,-251,-3,765,14,128,1586,21,-155,1178,-4,165,1112,-8,149,958],[223,133,818,-233,133,848,45,171,1603,20,-137,1214,14,179,1128,4,154,975],[237,-32,783,-174,287,884,59,165,1575,0,-138,1186,34,176,1099,23,152,947],[223,-147,763,-110,379,904,58,162,1518,-19,-136,1129,45,174,1043,35,150,890],[213,-185,762,-87,407,905,42,165,1490,-34,-133,1101,44,174,1014,38,149,861],[226,-147,779,-115,380,892,14,172,1518,-39,-132,1129,31,177,1043,31,151,890],[246,-33,810,-173,287,860,-17,174,1575,-34,-134,1186,10,179,1099,15,153,947],[233,133,848,-223,133,818,-45,171,1603,-20,-137,1214,-14,179,1128,-4,154,975],[174,287,884,-237,-32,783,-59,165,1575,0,-138,1186,-34,176,1099,-23,152,947],[110,379,904,-223,-147,763,-58,162,1518,19,-136,1129,-45,174,1043,-35,150,890],[87,407,905,-213,-185,762,-42,165,1490,34,-133,1101,-44,174,1014,-38,149,861],[115,380,892,-226,-147,779,-14,172,1518,39,-132,1129,-31,177,1043,-31,151,890],[173,287,860,-246,-33,810,17,174,1575,34,-134,1186,-10,179,1099,-15,153,947],[240,34,573,-246,34,583,13,307,1381,7,-73,1060,4,220,912,1,164,768],[246,-46,576,-231,116,565,27,306,1367,1,-73,1046,15,220,898,10,164,754],[247,-78,576,-220,150,550,24,306,1353,-6,-72,1033,17,219,885,13,164,740],[250,-46,584,-226,116,558,8,307,1367,-9,-72,1046,10,220,898,9,164,754],[246,34,583,-240,34,573,-13,307,1381,-7,-73,1060,-4,220,912,-1,164,768],[231,116,565,-246,-46,576,-27,306,1367,-1,-73,1046,-15,220,898,-10,164,754],[220,150,550,-247,-78,576,-24,306,1353,6,-72,1033,-17,219,885,-13,164,740],[226,116,558,-250,-46,584,-8,307,1367,9,-72,1046,-10,220,898,-9,164,754],[508,136,1176,-99,418,821,31,34,1533,-129,-138,1096,94,101,1066,95,102,911],[451,357,1253,-206,363,766,84,140,1516,-72,-121,1123,91,152,1040,79,131,887],[319,526,1301,-295,276,733,79,233,1491,-33,-97,1138,65,192,1017,51,152,868],[144,603,1319,-354,173,720,32,274,1480,-10,-88,1142,24,210,1008,19,161,861],[-36,576,1309,-382,68,722,-24,245,1491,10,-102,1138,-20,202,1017,-15,160,868],[-180,458,1262,-384,-34,730,-49,155,1516,43,-134,1123,-54,169,1040,-46,146,887],[-255,299,1177,-360,-129,738,-23,40,1533,94,-164,1096,-68,120,1066,-69,121,911],[93,-112,1880,-137,47,1869,-22,-42,1533,-103,-198,1069,48,93,1082,58,112,928],[166,170,1815,-25,262,1793,16,45,1533,-64,-177,1096,47,130,1066,48,131,911],[162,416,1644,9,456,1625,30,138,1521,-32,-146,1119,36,166,1046,32,147,892],[102,574,1401,-24,583,1393,20,232,1496,-9,-109,1136,17,198,1021,13,159,871],[20,616,1130,-96,611,1137,-15,320,1460,3,-66,1147,-11,223,993,-8,165,850],[-39,549,879,-170,535,897,-72,395,1412,4,-22,1153,-44,241,962,-30,165,828],[167,412,1210,-167,412,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[161,540,1210,-161,540,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[156,599,1264,-156,599,1264,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[-3,479,1268,-108,204,1411,-10,64,1532,29,-179,1101,-23,142,1063,-23,140,907],[24,557,948,-47,421,727,0,319,1332,0,-67,1019,0,223,866,0,165,722],[24,560,955,-31,501,836,0,319,1332,0,-67,1019,0,223,866,0,165,722],[31,501,836,-24,560,955,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,421,727,-24,557,948,0,319,1332,0,-67,1019,0,223,866,0,165,722],[48,416,721,-33,493,824,0,319,1332,0,-67,1019,0,223,866,0,165,722],[33,493,824,-48,416,721,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,452,1112,-47,452,1112,0,319,1332,0,-67,1019,0,223,866,0,165,722],[282,228,791,-220,321,1073,132,-137,1575,42,-253,1101,52,70,1154,24,111,1007],[486,26,346,-486,26,346,0,-714,308,0,-286,56,0,-243,381,0,-88,376],[303,254,943,-111,370,937,23,131,1505,-27,-151,1099,29,165,1030,26,148,875],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[216,445,929,-248,477,1039,9,244,1520,26,-102,1165,-10,201,1046,-13,160,897],[-4,697,896,-111,727,1020,-30,485,1293,25,31,1099,-32,262,873,-27,165,751],[-1,818,516,-126,856,603,-49,645,865,3,151,855,-30,283,557,-21,149,479],[-41,900,165,-35,959,249,-37,711,386,-5,236,530,-18,271,205,-11,119,172],[-65,897,140,24,955,180,-24,717,219,-3,263,419,-12,259,92,-7,104,78],[-65,868,141,51,929,170,-16,718,179,-2,270,394,-9,255,66,-5,100,57],[-47,843,139,34,910,168,-15,718,176,-1,270,391,-8,255,63,-5,100,55],[-9,797,143,-16,868,174,-15,718,180,-1,269,393,-8,256,65,-5,101,55],[80,708,17,-107,753,33,-11,703,380,1,219,491,-7,277,168,-5,127,125],[180,404,-8,-201,421,1,-7,670,550,2,175,581,-5,284,272,-4,144,205],[191,350,141,-190,357,141,0,670,707,0,174,738,0,284,429,0,144,362],[128,500,439,-261,230,287,-33,461,1018,5,14,805,-22,258,588,-16,167,462],[186,323,586,-279,124,517,-14,325,1314,12,-63,1004,-15,224,848,-13,165,705],[249,79,707,-252,53,702,0,103,1570,0,-166,1153,0,157,1097,0,147,943],[374,220,882,-150,379,1128,66,-111,1566,-15,-242,1094,47,78,1130,35,114,979],[444,170,964,3,295,1293,67,-213,1483,-47,-265,1002,67,33,1075,56,90,931],[196,330,1052,-110,379,917,98,135,1488,4,-149,1092,54,166,1015,35,148,862],[216,239,824,-240,190,756,27,116,1558,1,-160,1146,15,161,1084,10,148,930],[37,239,1408,-249,108,739,-3,74,1589,7,-177,1161,-6,148,1118,-6,143,963],[84,114,1539,-249,138,765,0,10,1598,4,-203,1149,-3,125,1136,-3,135,981],[136,211,1193,-242,301,903,64,-63,1542,-2,-227,1079,39,98,1095,26,123,942],[113,315,1012,-269,233,571,76,189,1343,13,-128,965,36,184,868,21,155,716],[103,327,734,-282,118,374,49,184,1207,3,-130,826,26,183,732,17,155,579],[159,289,433,-292,103,298,88,256,1107,16,-96,764,41,204,636,24,160,488],[219,254,166,-237,327,236,207,476,876,72,29,708,77,258,473,33,164,358],[219,613,-67,-149,439,-71,260,660,352,132,197,480,72,265,164,14,125,129],[168,753,27,-358,54,63,262,668,167,138,239,383,70,245,62,11,101,56],[83,376,1010,-83,376,1010,0,145,1503,0,-148,1102,0,171,1028,0,151,874],[32,410,936,-59,407,936,-7,223,1306,4,-113,941,-6,196,831,-5,159,680],[30,391,933,-49,389,933,-5,204,1217,3,-122,843,-5,190,741,-4,157,589],[44,335,948,-44,335,948,0,150,1151,0,-146,753,0,173,676,0,152,522],[50,360,932,-50,360,932,0,201,1129,0,-123,753,0,189,653,0,157,501],[243,62,733,-251,62,744,17,65,1604,7,-182,1173,6,144,1134,2,142,979],[251,79,733,-261,59,742,9,76,1601,12,-177,1174,-2,148,1130,-4,143,975],[257,81,731,-264,52,731,-4,80,1596,10,-175,1171,-8,149,1125,-8,144,970],[259,66,726,-258,46,718,-15,75,1593,2,-177,1165,-10,148,1122,-7,143,967],[254,44,722,-246,44,710,-17,65,1592,-7,-182,1161,-6,144,1122,-2,142,967],[245,27,721,-236,46,713,-10,54,1595,-12,-186,1160,1,141,1126,4,141,971],[238,26,724,-233,52,724,3,49,1599,-10,-187,1163,8,139,1132,8,140,976],[238,41,729,-239,59,737,14,53,1603,-2,-186,1168,10,140,1135,7,140,980]];
+var actorSockets=[[249,53,727,-249,53,727,0,65,1598,0,-182,1167,0,144,1129,0,142,973],[233,99,772,-242,99,790,26,126,1603,11,-156,1195,9,165,1129,3,149,975],[243,-3,749,-216,198,800,32,124,1586,-2,-157,1178,19,164,1112,13,149,958],[242,-77,728,-187,264,797,29,124,1552,-14,-156,1144,25,163,1078,20,148,924],[241,-103,721,-174,287,791,18,125,1536,-22,-155,1127,24,163,1061,21,148,907],[247,-77,737,-185,264,789,3,127,1552,-25,-154,1144,16,164,1078,17,148,924],[251,-3,765,-210,197,785,-14,128,1586,-21,-155,1178,4,165,1112,8,149,958],[242,99,790,-233,99,772,-26,126,1603,-11,-156,1195,-9,165,1129,-3,149,975],[216,198,800,-243,-3,749,-32,124,1586,2,-157,1178,-19,164,1112,-13,149,958],[187,264,797,-242,-77,728,-29,124,1552,14,-156,1144,-25,163,1078,-20,148,924],[174,287,791,-241,-103,721,-18,125,1536,22,-155,1127,-24,163,1061,-21,148,907],[185,264,789,-247,-77,737,-3,127,1552,25,-154,1144,-16,164,1078,-17,148,924],[210,197,785,-251,-3,765,14,128,1586,21,-155,1178,-4,165,1112,-8,149,958],[223,133,818,-233,133,848,45,171,1603,20,-137,1214,14,179,1128,4,154,975],[237,-32,783,-174,287,884,59,165,1575,0,-138,1186,34,176,1099,23,152,947],[223,-147,763,-110,379,904,58,162,1518,-19,-136,1129,45,174,1043,35,150,890],[213,-185,762,-87,407,905,42,165,1490,-34,-133,1101,44,174,1014,38,149,861],[226,-147,779,-115,380,892,14,172,1518,-39,-132,1129,31,177,1043,31,151,890],[246,-33,810,-173,287,860,-17,174,1575,-34,-134,1186,10,179,1099,15,153,947],[233,133,848,-223,133,818,-45,171,1603,-20,-137,1214,-14,179,1128,-4,154,975],[174,287,884,-237,-32,783,-59,165,1575,0,-138,1186,-34,176,1099,-23,152,947],[110,379,904,-223,-147,763,-58,162,1518,19,-136,1129,-45,174,1043,-35,150,890],[87,407,905,-213,-185,762,-42,165,1490,34,-133,1101,-44,174,1014,-38,149,861],[115,380,892,-226,-147,779,-14,172,1518,39,-132,1129,-31,177,1043,-31,151,890],[173,287,860,-246,-33,810,17,174,1575,34,-134,1186,-10,179,1099,-15,153,947],[240,34,573,-246,34,583,13,307,1381,7,-73,1060,4,220,912,1,164,768],[246,-46,576,-231,116,565,27,306,1367,1,-73,1046,15,220,898,10,164,754],[247,-78,576,-220,150,550,24,306,1353,-6,-72,1033,17,219,885,13,164,740],[250,-46,584,-226,116,558,8,307,1367,-9,-72,1046,10,220,898,9,164,754],[246,34,583,-240,34,573,-13,307,1381,-7,-73,1060,-4,220,912,-1,164,768],[231,116,565,-246,-46,576,-27,306,1367,-1,-73,1046,-15,220,898,-10,164,754],[220,150,550,-247,-78,576,-24,306,1353,6,-72,1033,-17,219,885,-13,164,740],[226,116,558,-250,-46,584,-8,307,1367,9,-72,1046,-10,220,898,-9,164,754],[508,136,1176,-99,418,821,31,34,1533,-129,-138,1096,94,101,1066,95,102,911],[451,357,1253,-206,363,766,84,140,1516,-72,-121,1123,91,152,1040,79,131,887],[319,526,1301,-295,276,733,79,233,1491,-33,-97,1138,65,192,1017,51,152,868],[144,603,1319,-354,173,720,32,274,1480,-10,-88,1142,24,210,1008,19,161,861],[-36,576,1309,-382,68,722,-24,245,1491,10,-102,1138,-20,202,1017,-15,160,868],[-180,458,1262,-384,-34,730,-49,155,1516,43,-134,1123,-54,169,1040,-46,146,887],[-255,299,1177,-360,-129,738,-23,40,1533,94,-164,1096,-68,120,1066,-69,121,911],[93,-112,1880,-137,47,1869,-22,-42,1533,-103,-198,1069,48,93,1082,58,112,928],[166,170,1815,-25,262,1793,16,45,1533,-64,-177,1096,47,130,1066,48,131,911],[162,416,1644,9,456,1625,30,138,1521,-32,-146,1119,36,166,1046,32,147,892],[102,574,1401,-24,583,1393,20,232,1496,-9,-109,1136,17,198,1021,13,159,871],[20,616,1130,-96,611,1137,-15,320,1460,3,-66,1147,-11,223,993,-8,165,850],[-39,549,879,-170,535,897,-72,395,1412,4,-22,1153,-44,241,962,-30,165,828],[167,412,1210,-167,412,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[161,540,1210,-161,540,1210,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[156,599,1264,-156,599,1264,0,229,1498,0,-111,1135,0,197,1022,0,159,872],[-3,479,1268,-108,204,1411,-10,64,1532,29,-179,1101,-23,142,1063,-23,140,907],[24,557,948,-47,421,727,0,319,1332,0,-67,1019,0,223,866,0,165,722],[24,560,955,-31,501,836,0,319,1332,0,-67,1019,0,223,866,0,165,722],[31,501,836,-24,560,955,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,421,727,-24,557,948,0,319,1332,0,-67,1019,0,223,866,0,165,722],[48,416,721,-33,493,824,0,319,1332,0,-67,1019,0,223,866,0,165,722],[33,493,824,-48,416,721,0,319,1332,0,-67,1019,0,223,866,0,165,722],[47,452,1112,-47,452,1112,0,319,1332,0,-67,1019,0,223,866,0,165,722],[282,228,791,-220,321,1073,132,-137,1575,42,-253,1101,52,70,1154,24,111,1007],[486,26,346,-486,26,346,0,-714,308,0,-286,56,0,-243,381,0,-88,376],[303,254,943,-111,370,937,23,131,1505,-27,-151,1099,29,165,1030,26,148,875],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[335,249,908,-84,360,908,69,147,1484,-24,-140,1090,54,168,1008,42,147,855],[323,251,936,-94,364,933,51,142,1506,-26,-144,1108,45,167,1031,36,147,877],[303,254,961,-111,370,955,23,131,1523,-27,-151,1117,29,165,1048,26,148,893],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[271,255,950,-142,377,942,-19,107,1494,-27,-163,1078,5,158,1021,10,147,866],[283,255,962,-130,375,954,-3,117,1513,-27,-159,1100,14,161,1039,16,147,884],[216,445,929,-248,477,1039,9,244,1520,26,-102,1165,-10,201,1046,-13,160,897],[-4,697,896,-111,727,1020,-30,485,1293,25,31,1099,-32,262,873,-27,165,751],[-1,818,516,-126,856,603,-49,645,865,3,151,855,-30,283,557,-21,149,479],[-41,900,165,-35,959,249,-37,711,386,-5,236,530,-18,271,205,-11,119,172],[-65,897,140,24,955,180,-24,717,219,-3,263,419,-12,259,92,-7,104,78],[-65,868,141,51,929,170,-16,718,179,-2,270,394,-9,255,66,-5,100,57],[-47,843,139,34,910,168,-15,718,176,-1,270,391,-8,255,63,-5,100,55],[-9,797,143,-16,868,174,-15,718,180,-1,269,393,-8,256,65,-5,101,55],[80,708,17,-107,753,33,-11,703,380,1,219,491,-7,277,168,-5,127,125],[180,404,-8,-201,421,1,-7,670,550,2,175,581,-5,284,272,-4,144,205],[191,350,141,-190,357,141,0,670,707,0,174,738,0,284,429,0,144,362],[128,500,439,-261,230,287,-33,461,1018,5,14,805,-22,258,588,-16,167,462],[186,323,586,-279,124,517,-14,325,1314,12,-63,1004,-15,224,848,-13,165,705],[249,79,707,-252,53,702,0,103,1570,0,-166,1153,0,157,1097,0,147,943],[374,220,882,-150,379,1128,66,-111,1566,-15,-242,1094,47,78,1130,35,114,979],[444,170,964,3,295,1293,67,-213,1483,-47,-265,1002,67,33,1075,56,90,931],[196,330,1052,-110,379,917,98,135,1488,4,-149,1092,54,166,1015,35,148,862],[216,239,824,-240,190,756,27,116,1558,1,-160,1146,15,161,1084,10,148,930],[37,239,1408,-249,108,739,-3,74,1589,7,-177,1161,-6,148,1118,-6,143,963],[84,114,1539,-249,138,765,0,10,1598,4,-203,1149,-3,125,1136,-3,135,981],[136,211,1193,-242,301,903,64,-63,1542,-2,-227,1079,39,98,1095,26,123,942],[113,315,1012,-269,233,571,76,189,1343,13,-128,965,36,184,868,21,155,716],[103,327,734,-282,118,374,49,184,1207,3,-130,826,26,183,732,17,155,579],[159,289,433,-292,103,298,88,256,1107,16,-96,764,41,204,636,24,160,488],[219,254,166,-237,327,236,207,476,876,72,29,708,77,258,473,33,164,358],[219,613,-67,-149,439,-71,260,660,352,132,197,480,72,265,164,14,125,129],[168,753,27,-358,54,63,262,668,167,138,239,383,70,245,62,11,101,56],[83,376,1010,-83,376,1010,0,145,1503,0,-148,1102,0,171,1028,0,151,874],[32,410,936,-59,407,936,-7,223,1306,4,-113,941,-6,196,831,-5,159,680],[30,391,933,-49,389,933,-5,204,1217,3,-122,843,-5,190,741,-4,157,589],[44,335,948,-44,335,948,0,150,1151,0,-146,753,0,173,676,0,152,522],[50,360,932,-50,360,932,0,201,1129,0,-123,753,0,189,653,0,157,501],[243,62,733,-251,62,744,17,65,1604,7,-182,1173,6,144,1134,2,142,979],[251,79,733,-261,59,742,9,76,1601,12,-177,1174,-2,148,1130,-4,143,975],[257,81,731,-264,52,731,-4,80,1596,10,-175,1171,-8,149,1125,-8,144,970],[259,66,726,-258,46,718,-15,75,1593,2,-177,1165,-10,148,1122,-7,143,967],[254,44,722,-246,44,710,-17,65,1592,-7,-182,1161,-6,144,1122,-2,142,967],[245,27,721,-236,46,713,-10,54,1595,-12,-186,1160,1,141,1126,4,141,971],[238,26,724,-233,52,724,3,49,1599,-10,-187,1163,8,139,1132,8,140,976],[238,41,729,-239,59,737,14,53,1603,-2,-186,1168,10,140,1135,7,140,980],[330,92,897,191,343,1098,45,93,1510,-72,-149,1093,68,142,1037,64,132,883],[272,-79,854,304,244,1140,50,38,1509,-117,-140,1077,98,104,1040,95,105,885],[217,-143,826,346,183,1162,49,16,1502,-137,-130,1065,109,85,1034,107,90,879],[-9,568,837,-186,467,928,-86,304,1354,20,-65,1039,-61,214,887,-46,159,743],[-103,598,884,-252,431,910,-128,309,1342,23,-54,1038,-87,210,878,-64,153,736],[81,528,873,-134,441,961,-48,264,1402,16,-90,1060,-37,206,930,-29,159,782],[326,193,935,99,368,1054,35,112,1508,-47,-153,1096,48,155,1034,44,142,880],[262,228,965,-91,360,988,23,115,1508,-32,-157,1096,32,159,1034,29,145,880],[233,-57,944,164,325,1175,59,44,1514,-104,-146,1085,96,111,1044,90,111,889],[-128,531,944,-315,18,692,-108,211,1424,51,-94,1066,-92,177,949,-74,142,799],[11,505,954,-292,146,758,-59,190,1455,37,-119,1078,-55,180,979,-46,150,827],[253,275,983,-114,345,969,18,116,1508,-24,-158,1096,24,160,1034,22,147,880],[167,263,1514,-53,267,1487,7,45,1526,-28,-187,1089,21,136,1059,21,138,904],[145,-23,1743,-130,29,1718,-10,-55,1556,-42,-223,1090,19,99,1107,23,123,953],[105,-358,1740,-252,-265,1735,-33,-150,1571,-56,-252,1086,14,62,1147,24,106,999],[94,658,1027,-68,628,1024,-15,363,1367,2,-43,1082,-10,235,909,-7,167,770],[87,488,560,-93,453,569,-46,505,1186,-4,42,1012,-25,267,774,-15,166,656],[117,428,548,-86,406,564,-27,482,1205,-1,26,1009,-15,263,782,-9,168,660],[190,400,1075,-36,402,1106,16,159,1490,-14,-141,1095,18,175,1014,15,152,861],[320,171,840,-59,383,977,35,112,1508,-47,-153,1096,48,155,1034,44,142,880],[226,-140,586,105,429,856,153,207,1390,-45,-87,1043,115,171,917,88,135,769],[25,-328,631,252,416,738,283,238,1266,-17,-40,985,173,161,810,119,117,671],[42,511,1108,-315,190,774,-18,105,1483,36,-161,1067,-32,155,1010,-30,144,855],[-44,266,1746,-353,-57,793,1,-43,1559,107,-192,1098,-62,89,1106,-69,108,952],[-18,223,1781,-343,-30,819,5,-67,1577,102,-204,1110,-57,82,1129,-64,106,976],[274,320,947,-139,353,956,12,117,1508,-16,-159,1096,16,161,1034,15,148,880],[420,144,790,-15,402,901,73,173,1453,-51,-119,1071,72,170,977,61,143,824],[545,-107,698,180,400,833,206,193,1338,-51,-69,1004,149,152,867,112,118,720],[558,-265,648,289,363,763,302,180,1244,-31,-42,951,193,129,784,136,96,643],[200,448,529,-250,306,542,16,412,1181,1,-16,930,9,247,734,5,168,601],[-210,398,648,-373,-31,529,-185,329,1221,10,-35,945,-113,210,766,-77,148,628],[-303,265,781,-319,-182,573,-221,220,1297,38,-60,980,-150,163,830,-109,123,685],[308,291,841,-138,364,899,17,173,1467,-14,-135,1078,18,179,990,15,153,838],[429,198,1011,195,323,1114,49,90,1510,-80,-146,1093,75,138,1037,70,129,883],[517,-38,1030,354,139,1156,71,22,1508,-137,-117,1079,121,82,1038,115,84,883],[516,-186,1045,386,2,1185,65,-16,1502,-164,-89,1068,134,43,1035,131,52,880],[200,514,1008,36,499,1041,18,185,1439,-8,-130,1056,15,183,963,12,155,810],[-238,435,1081,-391,339,1026,-96,118,1464,70,-128,1066,-96,144,989,-82,128,835],[-394,141,1152,-517,-50,1041,-98,9,1502,142,-97,1080,-140,62,1031,-129,66,876],[278,338,995,6,376,1090,10,103,1510,-17,-165,1093,16,157,1037,15,146,883]];
 /* Blender/Cycles, 8방향. 첫 배열은 각 동작의 손 · 머리 · 등 · 흉부 · 허리 소켓 좌표(mm). */
 var ELK={shade:{sc:1,w:1},runner:{sc:.96,w:.94},brute:{sc:1.18,w:1.22},whisper:{sc:1.04,w:1},legion:{sc:1.01,w:1.02},rider:{sc:1,w:1},informer:{sc:.99,w:.98},host:{sc:1,w:1}};
 var actorImages=Object.create(null),actorFlash;
 function loadActorPage(key){
   if(actorImages[key])return actorImages[key];
   var im=actorImages[key]=new Image(),src="survival/art/actors-"+key+".webp";
-  im.decoding="async";im.src=src.startsWith("data:")?src:src+(key==="town"?"?v=6":key==="legion"||key==="informer"?"?v=7":"?v=5");
+  im.decoding="async";im.src=src.startsWith("data:")?src:src+(key==="town"?"?v=6":key==="legion"||key==="informer"?"?v=7":key==="tools"?"?v=6":"?v=5");
   return im;
 }
 function preloadActors(){
@@ -5268,9 +5425,9 @@ var actorOutfit="";
 function actorClothing(id){
   var next=id==="cloak"||id==="robe"?"cloak":id==="tunic"||id==="breast"?"tunic":"";
   if(next&&next!==actorOutfit){
-    for(var i=0;i<6;i++){
+    for(var i=0;i<8;i++){
       if(actorOutfit)delete actorImages[actorOutfit+"-"+i];
-      loadActorPage(next+"-"+i);
+      if(i<6)loadActorPage(next+"-"+i);
     }
     actorOutfit=next;
   }
@@ -5361,9 +5518,72 @@ function actorShadow(fallen,enemy){
 function actorGear(index,dir,pin){
   cx.save();cx.translate(pin[0],pin[1]);actorSprite("gear",dir,index);cx.restore()
 }
-var actorTools=["stick","hammer","axe","staff","sword","ehud","goad","jaw","bow","sling"];
-var actorReach=[.804,.578,.85,1.015,1.159,.607,1.324,.66,.52,.42];
-function actorWeapon(id,A,B,projection){
+var actorTools=["stick","hammer","axe","staff","sword","ehud","goad","jaw","bow","sling",
+  "sickle","mattock","knife","harpoon","fork","flail","spear","pan","pestle","oar","shovel"];
+var actorReach=[.804,.578,.85,1.015,1.159,.607,1.324,.66,.52,.42,.56,.98,.60,1.33,1.36,1.36,1.41,.90,.90,1.36,1.28];
+/* 무기마다 다른 몸놀림. Each tool has its own three blows: a lunge, a quick
+   stab, a two-handed pound, a rising cut, a low reaping stroke, a slanting hew,
+   a wide two-handed swing, a whirling flail, a full turn on the heel. "R" comes
+   back from the other side. A name missing here keeps the plain sweep. */
+var weaponForms={
+  hammer:["pound","hewR","pound"],axe:["hew","hewR","pound"],staff:["swing","swingR","spin"],sword:["swing","swingR","spin"],
+  ehud:["stab","hewR","lunge"],goad:["lunge","rise","lunge"],jaw:["rise","hewR","pound"],
+  sickle:["reap","reapR","rise"],mattock:["pound","hewR","pound"],knife:["stab","stab","rise"],harpoon:["lunge","lunge","pound"],
+  fork:["lunge","rise","swing"],flail:["whirl","whirl","whirl"],spear:["lunge","swingR","lunge"],pan:["hew","hewR","pound"],
+  pestle:["pound","rise","pound"],oar:["swing","swingR","spin"],shovel:["rise","rise","pound"]
+};
+// First row and length of the body motion, then the weapon: time, bearing,
+// pitch and how far it slides through the hands.
+var formBody={lunge:[120,7],stab:[127,5],pound:[132,7],rise:[139,7],reap:[146,7],swing:[153,7],hew:[153,7],spin:[153,7],whirl:[132,7]};
+var formTrack={
+  lunge:[[0,.35,.35,0],[.3,.12,.08,-.32],[.55,0,-.03,.2],[.74,0,-.06,.2],[1,.5,.8,0]],
+  stab:[[0,.5,.7,0],[.3,.25,.2,-.05],[.55,0,0,.07],[.75,.05,0,.03],[1,.5,.8,0]],
+  pound:[[0,.2,1.25,0],[.33,.05,2.5,0],[.55,0,.2,0],[.76,0,-.5,0],[1,.45,.8,0]],
+  rise:[[0,.4,.4,0],[.32,.5,-1,0],[.55,.05,.25,0],[.76,-.2,1.75,0],[1,.4,.86,0]],
+  reap:[[0,.9,.3,0],[.3,1.9,-.22,0],[.55,.1,-.34,0],[.78,-1.6,-.1,0],[1,.4,.8,0]],
+  swing:[[0,1,.5,0],[.3,2.15,.2,0],[.55,0,-.03,0],[.8,-2.1,.08,0],[1,.5,.8,0]],
+  hew:[[0,.9,.9,0],[.3,1.45,1.3,0],[.55,.05,.05,0],[.8,-1.3,-.6,0],[1,.5,.8,0]],
+  spin:[[0,1,.5,0],[.3,1.7,.1,0],[.55,0,-.06,0],[.8,-1.9,.05,0],[1,.5,.8,0]],
+  whirl:[[0,.3,.9,0],[.55,0,-6.1,0],[.76,0,-6.75,0],[1,.45,-5.48,0]]
+};
+function formAt(name,p,peak){
+  if(!name||p>=.94)return null;
+  var back=name.slice(-1)==="R",key=back?name.slice(0,-1):name,body=formBody[key],T=formTrack[key];
+  if(!T)return null;
+  var t=p<peak?.55*Math.pow(p/peak,.8):.55+.45*clamp((p-peak)/(.92-peak),0,1);
+  // The way back runs the body the other way round through the same contact.
+  var b=back?clamp(1.1-t,0,1):t,a,c,k,i;
+  function at(q,n){
+    for(i=1;i<T.length-1&&q>T[i][0];i++);
+    a=T[i-1];c=T[i];k=smoothUnit((q-a[0])/(c[0]-a[0]));return a[n]+(c[n]-a[n])*k
+  }
+  var turn=key==="spin"?Math.round(8*smoothUnit((t-.2)/.35))%8:0;
+  // The beater hangs back on the way up and whips over at the blow.
+  var bend=key==="whirl"?t<.55?-1.25*Math.sin(Math.PI*clamp(t/.55,0,1)):.5*Math.sin(Math.PI*clamp((t-.55)/.3,0,1)):0;
+  return {name:key,back:back,row:body[0]+Math.round(b*(body[1]-1)),yaw:at(b,1),pitch:at(t,2),slide:at(t,3),turn:turn,bend:bend,t:t}
+}
+// The same strokes put to work, with the right tool in hand.
+var formWork=[[/^나무 베는/,"axe","hew",1],[/^땅 파는/,"mattock","pound",1],[/^땅 파는/,"shovel","rise",1],[/^보리 거두는|^나물 캐는/,"sickle","reap",.9],
+  [/^작살/,"harpoon","lunge",1.4],[/^바리케이드 (치|뜯)는|작업 중$|수리 중$/,"hammer","pound",.8],[/^이중 바닥|^잠금쇠를 부수는|^빗장 깨는/,"hammer","pound",.36]];
+function workForm(){
+  var act=P&&P.act;if(!act)return null;
+  if(act.form===undefined){
+    act.form=null;
+    for(var i=0;i<formWork.length;i++){
+      var w=formWork[i],held=P.eq.main&&P.eq.main.id===w[1];
+      if(w[0].test(act.lb)&&(held||hasTool(w[1]))){act.form=w;break}
+    }
+  }
+  if(!act.form)return null;
+  return {id:act.form[1],form:act.form[2],p:act.t%act.form[3]/act.form[3]*.93}
+}
+// Those two pages are fetched once something is first held or worked with.
+function armsReady(name){
+  loadActorPage(name+"-6");loadActorPage(name+"-7");
+  if(name!=="pilgrim"){loadActorPage("pilgrim-6");loadActorPage("pilgrim-7")}
+  return actorHas("pilgrim-6")&&actorHas("pilgrim-7")
+}
+function actorWeapon(id,A,B,projection,form){
   var dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
   var sheet=actorImages.tools,ix=actorTools.indexOf(id);
   cx.save();cx.translate(A[0],A[1]);
@@ -5374,8 +5594,17 @@ function actorWeapon(id,A,B,projection){
       cx.rotate(Math.atan2(dy,dx));
       cx.scale(Math.max(.27,len/actorReach[ix]),1);
     }
+    if(form&&form.slide&&form.slide!==0)cx.translate(form.slide*.62,0);
+    // Coming back, the cutting edge turns over with the wrist.
+    if(form&&form.back&&id!=="bow")cx.scale(1,-1);
     if(id==="sword")actorOval(.56,0,.64,.102,"rgba(255,231,141,.24)");
-    cx.drawImage(sheet,ix%5*224,Math.floor(ix/5)*128,224,128,-70/104,-64/104,224/104,128/104);
+    var X=ix%5*224,Y=Math.floor(ix/5)*128;
+    if(id==="flail"){
+      // The beater swings on its leather link.
+      cx.drawImage(sheet,X,Y,156,128,-70/104,-64/104,156/104,128/104);
+      cx.translate(.82,0);cx.rotate(form?form.bend:1.1+.1*Math.sin(TM*2.3));
+      cx.drawImage(sheet,X+155,Y,69,128,.015,-64/104,69/104,128/104)
+    }else cx.drawImage(sheet,X,Y,224,128,-70/104,-64/104,224/104,128/104);
   }else{
     cx.lineCap="round";cx.lineWidth=.069;cx.strokeStyle="#8d4924";
     cx.beginPath();cx.moveTo(0,0);cx.lineTo(dx,dy);cx.stroke()
@@ -5395,18 +5624,26 @@ function drawPlayer(){
   var face=cot?actorFacing(Math.atan2(cot.fy,cot.fx)):P.sleep?6:actorFacing(P.fa);
   var theta=face*Math.PI*.25,s=Math.sin(theta),c=Math.cos(theta);
   var main=P.eq.main&&P.eq.main.id,off=P.eq.off&&P.eq.off.id;
+  var work=!P.sleep&&workForm(),form=null;if(work)main=work.id;
   var w=weapon(),frame=0,sw=P.swing>0&&!(P.shoveT>0)&&!P.sleep;
   var progress=sw?clamp((P.swA||0)/Math.max(.01,P.swDur||w.cd*.9),0,1):0;
   var heavy=P.combo===3,reverse=P.combo===2,peak=w.rngd&&!heavy?.28:P.contactFrame||.28;
   var sweep=clamp((progress-peak)*2.30+.5,0,1),returning=clamp((progress-.67)*3,0,1);
   var pose=playerPose(),felled=P.dropAt&&G.over===1;
   // Whatever was in the hands is let go while the hands save the body.
-  var active=!P.sleep&&!(P.shoveT>0)&&!P.act&&!felled&&!(P.sipT>0&&pose>=98&&pose<100);
+  if((sw&&(!w.rngd||heavy)||work)&&(P.eq.main||work)&&armsReady(actorClothing(P.eq.body&&P.eq.body.id))){
+    var list=weaponForms[main];
+    form=work?formAt(work.form,work.p,.42):formAt(w.rngd?"":P.downBlow?list&&/^(lunge|stab)$/.test(list[0])?"lunge":"pound":list&&list[clamp((P.combo||1)-1,0,2)],progress,peak);
+    if(form&&P.downBlow&&form.name==="lunge")form.pitch-=.5*clamp(form.t/.5,0,1);
+  }
+  if(form&&form.turn){face=(face+form.turn)%8;theta=face*Math.PI*.25;s=Math.sin(theta);c=Math.cos(theta)}
+  var active=!P.sleep&&!(P.shoveT>0)&&(!P.act||form)&&!felled&&!(P.sipT>0&&pose>=98&&pose<100);
   var guard=active&&!sw&&!pose&&fightFocused();
   // Rows 59–79 hold the ready pose, side steps and guarded advance.
   // Hysteresis keeps the feet planted when the cursor grazes the diagonal.
   P.sideStep=guard&&P.mv>.07&&!P.sneak&&Math.abs(P.strafe||0)>(P.sideStep?.59:.71);
   if(P.sleep)frame=58;
+  else if(form)frame=form.row;
   else if(P.shoveT>0)frame=46+Math.round(Math.sin(Math.PI*clamp(1-P.shoveT/.35,0,1))*2);
   else if(sw&&returning<.88){
     if(w.rngd&&!heavy)frame=49;
@@ -5428,7 +5665,8 @@ function drawPlayer(){
   function pin(i){var v=actorSockets[frame];i*=3;return project(v[i]*.001,v[i+1]*.001,v[i+2]*.001)}
   var right=pin(0),left=pin(1),head=pin(2),pack=pin(3),chest=pin(4),belt=pin(5);
   var yaw=.55,pitch=.86,reach=actorReach[actorTools.indexOf(main)]||.8;
-  if(sw){
+  if(form){yaw=form.yaw;pitch=form.pitch}
+  else if(sw){
     if(heavy){yaw=.08;pitch=2.11+.28*clamp(progress/.21,0,1)-2.96*sweep}
     else if(w.rngd){yaw=.03;pitch=main==="sling"?progress*7.1:0}
     else{yaw=(reverse?-1:1)*(1.46-2.92*sweep);pitch=.42-.91*sweep}
@@ -5438,7 +5676,7 @@ function drawPlayer(){
   var tip=project(Math.sin(yaw)*Math.cos(pitch)*reach,Math.cos(yaw)*Math.cos(pitch)*reach,Math.sin(pitch)*reach);
   var point=[right[0]+tip[0],right[1]+tip[1]];
   function armament(){
-    if(main&&active)actorWeapon(main,right,point,project(0,1,0))
+    if(main&&active)actorWeapon(main,right,point,project(0,1,0),form)
   }
   function secondary(){
     if(!off||!active)return;
@@ -5994,6 +6232,83 @@ var INV_ART=(function(){
   paint('torch','M6 28l11-15 4 3-11 14z',wood,['M13 13q-2-9 8-8l6-4q6 21-12 16z','M11 18l3-5 8 5-5 4zM16 13l7-5q-1 10-7 5',gold],'e57136');
   paint('grapes','M5 13q-2-7 6-6t7 1q7-4 9 4l-4 7-6 10-8-7z','9870b2',['M9 11h3v3H9zm8 1h4v4h-4zm-5 6h4v3h-4z','M15 8q3-10 11-5-3 6-11 5','d3a4c3'],'76bb66');
   paint('stew tea','M2 13h28q-3 15-14 15S4 21 2 13',brown,['M3 13Q14 3 29 13Z','M3 16h26l-2 4H5zM8 2h2v5H8zm6-1h2v4h-2zm7 1h2v5h-2z','f38f45'],cream);
+  // Finds of the field and the workshop: layers of path and colour, lowest first.
+  function draw(id){
+    var layers=[].slice.call(arguments,1),art='<svg class="inv-art" viewBox="0 0 32 32" aria-hidden="true" stroke="none">';
+    for(var i=0;i<layers.length;i+=2)art+='<path fill="#'+layers[i+1]+'" d="'+layers[i]+'"/>';
+    icons[id]=art+'</svg>';groundPaint[id]=layers
+  }
+  function dot(x,y,r){return 'M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 0 '+2*r+' 0a'+r+' '+r+' 0 1 0 '+-2*r+' 0Z'}
+  function pods(list,r){return list.map(function(q){return dot(q[0],q[1],r)}).join('')}
+  function bowl(id,food,shade,bits,bitc,steam){
+    var set=[id,'M2 14h28q-2 14-14 14S4 26 2 14Z','a9643f','M3 17h26q-3 11-13 11 8-4 10-11Z','7c432b','M3 14Q9 6 16 7T29 14Q16 20 3 14Z',food,'M3 14Q16 20 29 14Q16 17 3 14Z',shade,bits,bitc];
+    if(steam)set.push('M10 1q3 2 0 5h-2q3-3 0-5Zm7-1q3 2 0 5h-2q3-3 0-5Zm7 1q3 2 0 5h-2q3-3 0-5Z','fff3d2');
+    draw.apply(null,set)
+  }
+  var bits=pods([[10,12],[16,10.5],[21,13],[14,14.5]],1.7),leaf='M9 12q4-4 6 0-3 2-6 0Zm9 2q3-4 6-1-2 3-6 1Z';
+  draw('onion','M16 6Q19 9 25 13q7 9-3 14-6 3-12 0Q0 22 7 13q6-4 9-7Z','c9783e','M16 8q-9 9-4 19-10-2-6-11 3-5 10-8Z','f0b877','M20 11q6 8 0 16 9-3 6-11-2-3-6-5Z','8f4a2a','M15 1h2l1 8h-4Zm-3 28h8l-2 2h-4Z','e8d49a');
+  draw('garlic','M16 4q1 7 7 11 6 8-1 12-6 3-12 0-7-4-1-12 6-4 7-11Z','f6ecdc','M16 8q-5 9-2 20-9-1-6-9 2-5 8-11Z','ffffff','M18 10q5 8 1 17 7-3 4-10-1-4-5-7Z','cbb0c0','M15 2h2v5h-2Z','a8a05f');
+  draw('leek','M8 30Q4 27 7 23L20 9l4 4L11 28Z','f3f0d6','M18 11q1-7-3-9 7-1 8 5 1-5 7-5-3 3-3 7 4-1 4 5-4-2-9 1Z','5f9a47','M20 9q2-4 7-5-4 4-4 8Z','96c667','M8 25l12-13 1 1L9 27Z','c6d7a0');
+  draw('cucumber','M5 27Q1 22 6 16L18 5q7-4 10 1t-2 10L14 27q-5 4-9 0Z','5a9a45','M7 19L20 7q4-3 6 0-4 0-7 3L8 21Z','a2cf70','M13 27Q24 20 28 10q2 4-3 8L14 27Z','3b6f35',pods([[12,20],[17,15],[22,11]],1),'d8edae');
+  draw('melon','M3 12h26q0 15-13 15S3 24 3 12Z','3f8a46','M5 12h22q-1 12-11 12S5 21 5 12Z','e8f2c4','M7 12h18q-1 10-9 10T7 12Z','e2574a',pods([[12,15],[17,17],[21,14.5],[15,20]],1),'43251d');
+  draw('mallow','M16 31q-2-8 0-14h1q-1 7 1 14Z','4d7d3b','M16 19Q4 22 4 12q1-6 6-4 0-6 6-6t6 6q6-2 6 5 0 9-12 6Z','74ac56','M15 18Q7 18 7 12q4 1 8 6Zm2-1q0-9 5-10 2 6-5 10Z','a7d27d',dot(9,24,2.4)+dot(24,23,2.2),'e59ac0');
+  draw('wheat','M15 31V12h2v19Z','c08a3a','M16 24Q8 23 7 17q7-1 9 7Zm0 0q0-8 9-7-1 6-9 7ZM16 17Q8 16 8 10q7 0 8 7Zm0 0q0-7 8-7 0 6-8 7ZM16 11Q12 6 16 1q4 5 0 10Z','efc75e','M10 18q4 1 5 5Zm12 0-5 5q1-4 5-5ZM10 11l5 5Zm12 0-5 5Z','fff0b0');
+  draw('almond','M13 4q12 6 7 17-9 6-14-2Q4 8 13 4Z','c78546','M12 7q8 6 5 13-7 2-9-3 0-6 4-10Z','e3ab69','M20 13q9 1 9 10-5 6-11 2-4-6 2-12Z','a9682f','M12 9l1 9-2-1Zm8 7q5 3 4 8l-3-2Z','8f552b');
+  draw('walnut',dot(16,17,12),'a9763f','M8 9q5 8 0 17-6-8 0-17Zm6-4q6 11 0 24-4 0-5-2 5-10 1-20Zm6 1q6 11 0 22-3 1-4 1 5-12 1-24Z','d3a566','M15 5h2v24h-2Z','6f4524');
+  draw('pistachio','M4 17q1-9 10-9 5 2 3 8-3 8-9 8-4-1-4-7Z','e6d2a2','M7 17q4-7 9-6 0 6-7 8Z','8bbd4c','M15 21q3-8 10-7 5 3 3 8-4 7-9 6-5-2-4-7Z','d6bd87','M18 22q4-6 8-4-2 6-7 6Z','a7d062');
+  draw('carob','M5 29Q-1 15 13 4l4 3Q6 16 9 28Z','6b3b22','M13 30Q13 13 28 6l2 4Q17 16 17 29Z','83492a','M7 25Q4 15 14 7Q8 15 9 26Zm8 2Q16 15 28 9Q18 17 17 27Z','b77a4b');
+  draw('mulberry',pods([[12,12],[18,12],[9,17],[15,17],[21,17],[12,22],[18,22],[15,27]],4),'5a2452',pods([[11,11],[17,11],[8,16],[14,16],[20,16],[11,21],[17,21]],1.4),'b06aa4','M14 9Q12 3 22 2q0 7-8 7Z','6ea64e');
+  draw('sycamore','M16 7q13 2 11 13-3 9-11 9T5 20Q3 9 16 7Z','d98a6a','M14 10q-7 3-6 11-5-7 6-11Z','f7c6a0','M26 14q1 10-9 14 9 0 10-9Z','a4513f','M14 8q0-5 4-6l2 2-3 4Z','6f9a4a');
+  draw('butter','M3 16l14-6 12 5v8l-14 6-12-6Z','f2cf5e','M3 16l14-6 12 5-14 6Z','fff0a8','M15 21l14-6v8l-14 6Z','d9a53c','M2 23l13 6 15-6v2l-15 6-13-6Z','a86a3c');
+  draw('lamb','M4 18Q3 7 14 5q13-1 13 9 0 9-11 11-10 1-12-7Z','c9564a','M7 17q0-8 9-9 7 0 7 5-6-3-10 1-3 5-6 3Z','f0a08c','M17 21l7 8q3 2 4-1 3-1 1-4l-8-6Z','f6ead0');
+  draw('lambc','M4 18Q3 7 14 5q13-1 13 9 0 9-11 11-10 1-12-7Z','8f4a24','M7 16q0-7 8-9 7 0 8 4-7-2-10 2-3 5-6 3Z','d98a3f','M17 21l7 8q3 2 4-1 3-1 1-4l-8-6Z','f6ead0','M10 20l9-9 1 1-9 9Zm5 2 8-8 1 1-8 8Z','4e2412');
+  draw('chickpea',pods([[9,20],[18,22],[25,18],[14,13],[21,11],[8,11]],5),'d9b06a',pods([[8,19],[17,21],[24,17],[13,12],[20,10],[7,10]],2),'fbe3a6');
+  draw('bean','M5 20q-3-8 4-9 5 0 5 4 1 4 5 3 3 1 1 4-7 8-15-2Z','a4553c','M7 19q-2-6 3-6-1 6 5 8-6 2-8-2Z','dd9474','M17 11q1-7 7-6 6 2 5 8-1 5-5 4-2-1-1-3 0-3-6-3Z','c3c98c');
+  draw('millet','M4 25q1-13 12-13t12 13q-12 7-24 0Z','efc95f','M8 23q2-8 8-9-5 5-4 11Z','fff0ae',pods([[14,20],[18,17],[20,23],[23,20],[16,25]],1.2),'b98228');
+  draw('mint','M15 31l1-18h1l1 18Z','3f7a46','M16 14Q8 13 9 3q8 1 7 11Zm1 0q-1-11 7-11 1 9-7 11ZM16 24Q5 25 4 16q10-1 12 8Zm1 0q1-10 12-8-1 9-12 8Z','6cc07a','M15 12l-4-7ZM18 12l5-7-4 8ZM14 23l-8-6 9 5Zm5-1 8-5-7 6Z','c9f2c6');
+  draw('dill','M15 31L16 8h1l1 23Z','6b8f3a','M16 14L7 6l1-1 9 8 8-9 1 1-9 10Zm0 9L5 16l1-1 11 7 9-8 1 1-10 10Z','8fb64f',pods([[7,5],[16,4],[25,4],[4,15],[28,14],[11,9],[22,8]],2.1),'e9d64f');
+  draw('cumin','M3 24q3-13 13-13t13 13q-13 8-26 0Z','8a5a2e','M8 17l5-1-4 3Zm7-2 5 1-5 1Zm7 4 4 2-5 0ZM12 22l5-1-4 3Zm-6 1 4 1-4 1Zm14 1 5-1-4 3Z','d9a45e');
+  draw('coriander',pods([[8,21],[16,23],[24,20],[12,13],[20,12]],4.6),'cda055',pods([[7,20],[15,22],[23,19],[11,12],[19,11]],1.7),'f6dfa0','M20 7q0-5 6-6 1 5-6 6Z','6ea64e');
+  draw('mustard','M8 11h16l3 5q0 13-11 13T5 16Z','c08a52','M10 7h12l1 5H9Z','8f5a34',pods([[12,17],[17,20],[21,16],[14,23],[19,25]],1.9),'f4c93c');
+  draw('cinnamon','M3 24L22 5l3 3L7 28Z','9c5227','M8 28L26 9l4 3L12 31Z','c37540','M4 23L22 6l1 1L6 25Zm7 5L27 11l1 1L13 29Z','efb27a','M12 15l9 9-2 2-9-9Z','e9dcb4');
+  bowl('roasted','d69a3f','a86a24',bits,'ffe19a');bowl('onionsoup','e6b25a','b87a2c','M9 12q4-4 8 0-4 2-8 0Zm9 1q3-3 6 0-3 2-6 0Z','fff0c6',1);
+  bowl('mallowsoup','8fb357','5f8438',leaf,'d6eea2',1);bowl('beanpot','9c4a34','6d2c20',bits,'e39a72',1);bowl('spicestew','d2703a','98441f',bits,'ffd28a',1);
+  bowl('hummus','ecd29a','c49c58','M10 13q6-5 12 0-2 2-4 0-3-2-5 1Z','c98a2e');bowl('milletpot','fbe6b0','d9b468',bits,'c98238',1);
+  bowl('lambpot','a8552e','74321b','M8 12l5-3 4 2-4 3Zm11 1 4-2 2 2-4 2Z','f0b48a',1);bowl('salad','a8cf6a','6f9a40',pods([[10,12],[16,10.5],[22,13]],2.4),'f0f8cf');
+  draw('falafel',pods([[10,20],[21,21],[15,11]],7),'a8662c',pods([[8,18],[19,19],[13,9]],2.6),'e6ab58',pods([[12,22],[23,23],[17,13],[10,14]],1),'6e8a34');
+  draw('omelet','M3 18Q4 8 17 7q12 1 12 9-1 9-13 10T3 18Z','f3c64a','M7 17q2-7 10-7 7 0 8 5-9-3-18 2Z','fff0a4','M9 20l5-2-4 4Zm9-3 5 1-5 2Zm-3 6 5-1-3 3Z','5f9a47');
+  draw('herbfish','M8 14q13-12 22 3-9 13-22 2l-6 5 1-8-1-7Z','d08a44','M11 14q9-7 15 0-7-2-15 0Z','ffd598','M11 21q9 4 17-3-8 12-20 1Z','8f5226','M14 12q1-8 9-9-2 6-8 9Zm5 1q4-5 9-3-3 4-9 3Z','76ab4c');
+  draw('mustfish','M5 9h22v17q-11 5-22 0Z','b9cfc8','M5 9q11 5 22 0-11-6-22 0Z','eef6e6','M9 19q7-6 13 0 3-2 3 0-1 2-3 1-7 5-13-1Z','6f97a0',pods([[9,14],[14,25],[21,14],[23,24]],1.3),'f4c93c');
+  draw('butterbread','M4 14Q8 6 18 6t11 9q-1 11-13 11T4 14Z','d28f45','M7 14q4-5 11-5 6 0 8 5-9 5-19 0Z','f3c98a','M11 11l7-3 5 3-7 4Z','fff0a0','M5 18q11 9 23 0-3 8-12 8T5 18Z','96551f');
+  draw('nutcake','M4 13l12-6 12 6v8l-12 7-12-7Z','c47f38','M4 13l12-6 12 6-12 6Z','eebb62','M16 19l12-6v8l-12 7Z','8f4f22','M10 13l3-2 2 2-3 2Zm7 2 3-2 2 1-3 3Zm-1-6 2 1-2 1Z','fff0c4');
+  draw('datebar','M4 16q0-7 7-7h11q6 1 6 7t-6 7H10q-6 0-6-7Z','6f3a22','M7 14q1-3 5-3h9q-7 3-14 3Z','b06a40','M12 14l3 2-2 3-3-2Zm8 1 3 1-2 3-3-1Z','eac48a');
+  draw('mintwater','M7 6h18l-2 21q-7 3-14 0Z','bfe6e2','M8 11h16l-1 15q-7 3-14 0Z','72bfc4','M10 13h2l1 12h-2Z','eafcf4','M15 12Q13 3 23 3q1 8-8 9Z','6cc07a');
+  draw('cinntea','M4 11h21v9q0 8-10 8T4 20Z','c98a55','M24 13q7-1 6 5-1 5-7 5v-2q4 0 4-4 0-2-3-2Z','a46438','M4 11q10 5 21 0-10-5-21 0Z','e8a94a','M14 2l3 1-2 9-3-1Z','8f4a24');
+  draw('wool',pods([[10,12],[18,9],[24,15],[9,20],[16,17],[23,22],[16,24]],6),'efe6d2',pods([[9,10],[17,7],[22,13],[8,18],[15,15]],2.6),'ffffff','M12 27q9 2 15-5-2 8-11 8Z','bcae93');
+  draw('leather','M6 4q5 3 10 1t10-1q-3 6 2 10-5 5-1 14-6-3-11 0-5-3-11 0 4-9-1-14 5-4 2-10Z','a8623a','M9 8q7 2 13 0-2 5 1 8-9-2-16 1 4-4 2-9Z','cf8b57','M8 25q8-4 17 0Z','75402a');
+  draw('thread','M9 3h14v4H9Zm0 22h14v4H9Z','a5683a','M10 7h12v18H10Z','cf5f52','M10 9l12 3v2L10 11Zm0 5 12 3v2L10 16Zm0 5 12 3v2L10 21Z','f3a893','M21 24q6 2 7-4l1 1q-1 6-8 5Z','cf5f52');
+  draw('needle','M4 28L22 8l2 2Z','c9dcdc','M21 9q1-6 7-5 1 6-5 7Z','a7bdbf','M24 8q1-2 2-2 0 2-2 2Z','4c5a5e','M27 5q6 8-5 12T9 9l1-1q3 8 10 7t6-9Z','d9675a');
+  draw('resin','M16 3q9 11 9 17a9 9 0 0 1-18 0Q7 14 16 3Z','d98a26','M14 10q-6 8-3 14-6-4 3-14Z','ffdf8e','M22 17q2 9-6 11 9 0 9-9Z','8f4c14');
+  draw('charcoal','M3 23l3-9 9-2 5 6-3 9-9 1Z','34343a','M15 12l6-7 8 3 1 9-10 1Z','45464e','M6 14l9-2 5 6-9-1Zm15-9 8 3-7 1Z','7c8088','M10 21l5-1-2 3Zm13-8 4 1-3 2Z','e0793a');
+  draw('candle','M11 12h10v17H11Z','fbeecb','M18 12h3v17h-3Z','d8bd88','M8 28h16v3H8Z','a86a3c','M16 1q6 6 0 10-6-4 0-10Z','ffa733','M16 5q2 3 0 5-2-2 0-5Z','fff6c2');
+  draw('whetstone','M2 20l18-10 10 5-1 6-17 9-9-5Z','8d9ba0','M2 20l18-10 10 5-18 9Z','c3cfd0','M12 24l18-9-1 6-17 9Z','616e74','M9 19l11-6 1 1-11 6Z','f1f7f2');
+  draw('bell','M16 3q9 2 9 13l3 7H4l3-7Q7 5 16 3Z','dfa53a','M13 6q-5 5-4 16H6q1-13 7-16Z','ffe08c','M20 5q6 6 5 17h-4q1-10-1-17Z','a66c1f','M13 23h6q0 6-3 6t-3-6Zm1-22h4v3h-4Z','7f4d1c');
+  draw('soap','M4 14l13-5 11 5v8l-13 6-11-6Z','e4dcae','M4 14l13-5 11 5-13 6Z','fbf6d6','M15 20l13-6v8l-13 6Z','bdb27d',pods([[24,6],[28,10],[20,4]],2.4),'bfe6ec');
+  draw('vinegar','M12 3h8v7q7 4 6 13-2 7-10 7T6 23Q5 14 12 10Z','8f3f4c','M12 13q-5 4-4 10-3-6 4-10Z','e08a90','M20 12q5 8 0 17 8-3 5-11-2-4-5-6Z','5d2432','M12 2h8v3h-8Z','d9b071');
+  draw('myrrh','M5 13h22q-1 14-11 14T5 13Z','b98a4c','M5 13q11 5 22 0-11-7-22 0Z','7a4a24',pods([[11,12],[17,11],[21,13],[14,14]],2.6),'c1532c',pods([[10,11],[16,10],[20,12]],1),'ffc08a','M8 26h16v3H8Z','8a5a2e');
+  draw('frankin','M6 16h20q-1 11-10 11T6 16Z','d9a53c','M10 26h12v3H10Z','a26c24','M6 16q10 5 20 0-10-5-20 0Z','7a4a24',pods([[12,16],[17,15],[21,16]],2),'fbf0c8','M15 11q-4-4 0-6 3-2 1-5 6 3 2 7-3 2-1 4Z','d5dde0');
+  draw('blanket','M4 12q0-6 6-6h14q5 1 5 8v7q0 7-6 7H9q-5-1-5-7Z','c8584a','M9 6h15q5 1 5 8-1-5-6-5H11q-4 0-7 4 0-6 5-7Z','ec8a72','M12 9h4v19h-4Zm9 0h4v18l-4 1Z','f7e2b2','M4 14q0-5 4-5t4 5v9q0 5-4 5t-4-6Z','8a352e','M8 12q3 1 2 6t-3 5q-2-2-1-6t2-5Zm0 3q-1 2 0 5 1-3 0-5Z','ec8a72');
+  draw('jerkin','M8 4l5-1 3 5 3-5 5 1 4 9-4 3 1 13H7l1-13-4-3Z','95562f','M8 4l5-1 1 26H7l1-13-4-3Z','b87443','M15 9h2v20h-2Z','5d321c','M12 14l8 2v1l-8-2Zm0 5 8 2v1l-8-2Zm0 5 8 2v1l-8-2Z','f0d79c');
+  draw('sickle','M4 29l-2-3 9-9 3 3Z','a5683a','M11 18Q4 6 17 3q11 0 13 11Q22 5 15 9q-4 4-1 10Z','bcd0d2','M17 3q11 0 13 11-6-9-14-8Z','f3fbf8','M10 16l5 4-2 2-5-4Z','d9a54a');
+  draw('mattock','M5 30l-3-2L18 9l3 3Z','a5683a','M6 8Q17 1 30 13l-3 2Q18 7 8 12Z','8c9ea4','M6 8Q17 1 30 13 18 4 7 10Z','dbe8e6','M15 7l7 6-3 3-7-6Z','59686e');
+  draw('knife','M2 27l8-9 4 4-8 8Z','8a4e2c','M10 18L27 2q5 9-13 20Z','c3d5d7','M12 19L27 2q5 9-13 20l-1-1Q28 11 27 5Z','f5fcfa','M4 26l1-1 2 2-1 1Zm3-3 1-1 2 2-1 1Z','e9c07a');
+  draw('harpoon','M3 30l-1-2L19 11l2 2Z','a5683a','M18 14L28 1l-2 7 5-3-3 5-6 1 8 0-3 4-8 0Z','b3c7c9','M20 11L28 1l-6 12Z','f1faf8','M15 14l4 4-2 1-3-3Z','d9675a');
+  draw('fork','M4 31l-2-2L17 14l2 2Z','c08548','M16 17Q12 10 17 3l1 1q-3 5 0 9l6-9 1 1-5 10 9-6 1 1-9 8q5 2 9-1l1 1q-7 5-13 0Z','dba461','M5 29l12-13 1 1L6 30Z','f2cf96');
+  draw('flail','M5 31l-3-2L16 8l3 2Z','a5683a','M16 9q-1-6 5-6l1 2q-4 0-3 4Z','6b3b22','M20 3l4-1 6 17-4 3Z','c98d4c','M21 4l1-1 6 17-1 1Z','f0c888','M22 9l4-2 1 2-4 2Zm3 7 4-2 1 2-4 2Z','7a4a24');
+  draw('spear','M3 31l-2-2L20 10l2 2Z','8f5a34','M18 12q0-7 12-11Q27 14 20 14Z','c1d3d5','M20 12L30 1Q27 14 20 14Z','eef9f6','M16 12l4 4-3 2-3-3Z','b9443b');
+  draw('pan','M18 18l3-3 10 11-3 3Z','6b4a35',dot(12,12,11),'4a4f57',dot(12,12,8.4),'2c3036','M5 11q1-6 8-6-5 2-8 6Z','8f9aa3');
+  draw('pestle','M14 14L25 2q5 0 4 5L17 17Z','c08548','M5 26Q3 19 9 15l5-2 4 4-2 5q-4 6-11 4Z','a5683a','M7 22q0-5 6-7-4 4-6 7Z','e7b478','M12 13l6 6 1-2-5-5Z','6b3b22');
+  draw('oar','M4 31l-2-2L17 13l3 3Z','a5683a','M15 14Q17 5 29 1q3 2 1 5Q25 16 18 18Z','cf9550','M17 13Q20 6 29 2 23 8 19 14Z','f3cf92','M13 15l4 4-2 1-3-3Z','3f7f86');
   return icons;
 })();
 function itemArt(id){return INV_ART[id]||(IT[id]||OT[id]||{}).ic||""}
@@ -6009,8 +6324,8 @@ function gearEffect(it){
   if(spoiled(it))return leanDays()?'먹을 수 없음':'배탈 위험 · 포만감 감소';
   if(d.c==='w')return '공격 '+d.dmg+' · 거리 '+d.rng;
   if(d.c==='d')return !it.c?'':it.bad?'정수 필요':'수분 +28';
-  if(d.c==='f')return d.raw?'날것 · 배탈 위험':'포만감 +'+leanHunger(it)+(d.th?' · 물 +'+d.th:'');
-  if(d.c==='h')return '체력 +'+d.heal+(d.stop?' · 지혈':'');
+  if(d.c==='f')return d.raw?'날것 · 배탈 위험':'포만감 +'+leanHunger(it)+(d.th?' · 물 +'+d.th:'')+(d.en?' · 기력 +'+d.en:'')+(d.hot?' · 온기 +'+d.hot:'');
+  if(d.c==='h')return '체력 +'+d.heal+(d.stop?' · 지혈':'')+(d.wash?' · 상처 세척':'')+(d.fe<-20?' · 두려움 '+d.fe:'');
   if(d.slot==='body'){
     var effects=[];
     if(d.warm)effects.push('보온 +'+d.warm);
@@ -6353,7 +6668,9 @@ var SALVAGE={
   wrap:{cloth:1},
   robe:{cloth:3},tunic:{cloth:2},cloak:{cloth:4},pack:{cloth:3},net:{cloth:2},sling:{cloth:1},
   staff:{stick:2},goad:{stick:2},bow:{stick:1,cloth:1},torch:{stick:1},
-  axe:{stick:1},hammer:{stick:1},shovel:{stick:1}
+  axe:{stick:1},hammer:{stick:1},shovel:{stick:1},blanket:{wool:2},jerkin:{leather:2},
+  sickle:{stick:1},mattock:{bronze:1,stick:1},harpoon:{stick:1,thread:1},fork:{stick:2},flail:{stick:2},
+  spear:{bronze:1,stick:1},pan:{bronze:1},pestle:{stick:1},oar:{stick:2}
 };
 function salvageLabel(parts){
   return Object.keys(parts).map(function(id){return IT[id].n+(parts[id]>1?' ×'+parts[id]:'')}).join(' + ');
@@ -6386,6 +6703,9 @@ function itActs(it){var d=IT[it.id],A=[],eq=isEq(it);
   if(it.id==="bronzeHook"&&!inCave())A.push(["hookStore","보급창고 위치 표시"]);
   if(d.c==="f"&&!(leanDays()&&spoiled(it)))A.push(["eat","먹기"]);if(d.c==="d"&&it.bad!==2)A.push(["drink","마시기"]);if(d.c==="h")A.push(["heal",d.stop?"상처 싸매기":"바르기"]);
   if(it.id==="flint")A.push(["watercare","식수와 불씨"]);
+  if(it.id==="candle")A.push(["candle","등불에 넣기 · +45%"]);
+  if(it.id==="whetstone")A.push(["whet",P.eq.main&&IT[P.eq.main.id].dur?IT[P.eq.main.id].n+" 갈기":"든 무기 갈기"]);
+  if(it.id==="bell")A.push(["bell","앞으로 굴리기"]);
   if(d.c==="d"||it.id==="purifier")A.push(["watercare","물 관리 · 정수와 끓이기"]);
   if(usesBag()&&isCarryBag(it)){if(!eq)A.push(["eq","짐을 옮겨 메기 · 한도 "+carryLimit(it)])}else if(d.c==="w"||d.slot)A.push(["eq",d.slot==="body"?(eq?"벗기":P.eq.body?"갈아입기":"입기"):eq?"장착 해제":(d.c==="w"?"손에 들기":"착용하기")]);if(d.burn&&eq==="off")A.push(["lamp",P.lampOn?"불 끄기":"불 켜기"]);if(it.id==="lamp")A.push(["oil","기름 채우기"]);
   if(it.id==="scroll")A.push(["read","읽기"]);if(it.id==="stone")A.push(["lure","던져서 유인하기"]);if(it.id==="shofar")A.push(["shofar","불기"]);if(it.id==="harp")A.push(["harp","연주하기"]);if(it.id==="gideon")A.push(["gideon","던지기"]);if(it.id==="note")A.push(["note","읽기"]);if(it.id==="diary")A.push(["diary","읽기"]);
@@ -6420,6 +6740,7 @@ function openCM(rowEl,i){
 }
 function itAct(i,k){var it=P.inv[i];if(!it)return;CMI=-1;switch(k){
   case"hookStore":markHookStore();return;
+  case"candle":candleIt(it);break;case"whet":whetIt(it);break;case"bell":closePanel();bellIt(it);return;
   case"watercare":provisionOpen();return;case"eat":eatIt(it);break;case"drink":drinkIt(it);break;case"heal":healIt(it);break;case"eq":equipIt(it);break;case"lamp":lampToggle();break;case"oil":refillLamp(it);break;
   case"read":readIt(it);return;case"tear":case"salvage":case"repair":lootWork(it,k);return;
   case"uses":CRAFT_MAT=it.id;openCraft("uses");return;
@@ -6439,7 +6760,7 @@ function restoreBelt(){
 function beltAllowed(id){
   var d=IT[id];
   return !!d&&(d.c==="w"||d.c==="h"||d.c==="d"||d.c==="f"&&!d.raw||d.slot&&id!=="robe"||
-    ["purifier","scroll","stone","shofar","harp","gideon","diary","note"].includes(id))
+    ["candle","whetstone","bell","purifier","scroll","stone","shofar","harp","gideon","diary","note"].includes(id))
 }
 function beltSet(n,id){
   if(!Number.isInteger(n)||n<0||n>5)return false;
@@ -6569,6 +6890,9 @@ function useHot(n){
     drinkIt(slot.it)
   }else if(d.c==="h")healIt(slot.it);
   else if(id==='purifier')provisionOpen();
+  else if(id==='candle')candleIt(slot.it);
+  else if(id==='whetstone')whetIt(slot.it);
+  else if(id==='bell')bellIt(slot.it);
   else if(d.c==='w'||d.c==='a'||d.c==='l'){
     var equipped=slot.it;
     if(d.c==='l'&&isEq(equipped)==='off')lampToggle();
@@ -6616,9 +6940,15 @@ function openCraft(cat){
   }
   if(cat==='mill'||cat==='cook')CRT='c';
   else if(cat)CRT=cat;
-  var recipes=RC.map(function(r,i){return {r:r,i:i,ok:benchLimit(r,benchRows(r,benchMenu.box))>0}})
+  // What can be made now comes first, then what is only short of a little.
+  function held(r){
+    var got=0;
+    r.req.forEach(function(q){if(have(q[0])>=q[1])got++});
+    return got===r.req.length?2:got/r.req.length
+  }
+  var recipes=RC.map(function(r,i){return {r:r,i:i,near:held(r),ok:benchLimit(r,benchRows(r,benchMenu.box))>0}})
     .filter(function(e){return (!e.r.lean||leanDays())&&(CRT==='all'||(CRT==='uses'?usesMaterial(e.r,CRAFT_MAT):e.r.cat===CRT))})
-    .sort(function(a,b){return +b.ok-+a.ok||a.i-b.i});
+    .sort(function(a,b){return +b.ok-+a.ok||b.near-a.near||a.i-b.i});
   if(!recipes.length)return;
   var same=oldList&&oldList.getAttribute('data-group')===CRT;
   if(!same||!recipes.some(function(e){return e.i===CRS})){
@@ -6631,7 +6961,7 @@ function openCraft(cat){
   var rows=recipes.map(function(e){
     var r=e.r,d=IT[r.id]||{};
     return '<button class="tr rc'+(e.ok?'':' no')+(e.i===CRS?' sel':'')+'" data-a="crs" data-i="'+e.i+'">'+invArtBox(r.id)+
-      '<span class="nm">'+(r.lb||d.n)+(r.n>1?' <em>×'+r.n+'</em>':'')+'</span><span class="c">'+(e.ok?'가능':r.t+'초')+'</span></button>';
+      '<span class="nm">'+(r.lb||d.n)+(r.n>1?' <em>×'+r.n+'</em>':'')+'</span><span class="c">'+(e.ok?'가능':e.near===2?'재료 있음':r.t+'초')+'</span></button>';
   }).join('');
   if(CRS!==benchMenu.recipe){benchMenu.count=1;benchMenu.recipe=CRS}
   var r=RC[CRS],d=IT[r.id]||{},m=benchMenu,stock=benchRows(r,m.box),max=benchLimit(r,stock);
@@ -8747,7 +9077,7 @@ function newGame(mode,seed){
   if(lesson)return;
   var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;G.ev.halls=1;G.ev.fittings=1;G.ev.ruins={seen:{},read:{}};if(landWide())G.ev.land=2;P=newPlayer(st0.sx,st0.sy);
   var sk=give("skin",1);sk.c=3;give("bread",1);P.hot=[null,"skin","bread",null,null,null];
-  startKit();seedStart();seedRansackedTown();ignitionSeed();stockTowns();if(fpActive())fpStartBearing();
+  startKit();seedStart();seedRansackedTown();ignitionSeed();stockTowns();stockGoods();if(fpActive())fpStartBearing();
   var kit=lesson?[]:relicKit();if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
   EN=[];GI=[];FX=[];NZ=[];initialEnemies(Math.round(MODES[mode].init*pressure()));CAMX=P.x;CAMY=P.y;PFT=0;computeVis();
   STATE="play";sessionStart(true);saveGame();showIntro()}
@@ -8850,7 +9180,7 @@ function freeOutSpot(r,cx0,cy0,inside){
   return null
 }
 function dirName(x,y){var a=Math.atan2(y-P.y,x-P.x),sxv=Math.cos(a)-Math.sin(a),syv=Math.cos(a)+Math.sin(a);if(Math.abs(sxv)>Math.abs(syv)*1.3)return sxv>0?"동쪽(오른쪽)":"서쪽(왼쪽)";return syv>0?"남쪽(아래)":"북쪽(위)"}
-var FORT=[["bitter",4],["hyssop",2],["egg",1.5],["stick",2],["stone",1.4],["honey",.4],["fig",.8],["locust",1]];
+var FORT=[["mallow",2],["mint",1.4],["leek",1.2],["garlic",1],["mustard",1],["dill",1],["coriander",1],["mulberry",1.2],["cucumber",.7],["melon",.35],["bitter",3],["hyssop",2],["egg",1.5],["stick",2],["stone",1.4],["honey",.4],["fig",.8],["locust",1]];
 function spawnForage(){GI=GI.filter(function(g){return !g.fg});var tot=0;FORT.forEach(function(f){tot+=f[1]});var count=scarcity()?(scarcity()===2?6:9):16;for(var i=0;i<count;i++){var near=i<count*.56,p=freeOutSpot(near?18:40,near?P.x:landHub().x+3,near?P.y:landHub().y+3,false);if(!p)continue;var k=I(p[0],p[1]);if(townAt(p[0],p[1])&&fl[k]!==GRASS)continue;var r=Math.random()*tot,id="bitter";for(var j=0;j<FORT.length;j++){r-=FORT[j][1];if(r<=0){id=FORT[j][0];break}}
   var it={id:id,n:1};if(IT[id].sp)it.sp=G.T+IT[id].sp;GI.push({x:p[0]+.3+Math.random()*.4,y:p[1]+.3+Math.random()*.4,it:it,fg:1})}}
 var DSND=[["비명 소리","scream"],["북소리","drum"],["무언가 무너지는 소리","crash"],["짐승 울음소리","howl"],["나팔 소리","horn"]];
@@ -11146,7 +11476,7 @@ function medUse(it,index){
     }
     b=w[i];
   }
-  if(index==null&&(id==="hyssop"||id==="balm")){
+  if(index==null&&(id==="hyssop"||id==="balm"||d.wash)){
     var infected=w.findIndex(function(v){return v&&v.infected});
     if(infected!==-1){i=infected;b=w[i]}
   }
@@ -11155,8 +11485,8 @@ function medUse(it,index){
     for(var n=0;n<6;n++)if(w[n]&&w[n].kind!=="골절"){medWrap(w[n],720);msg="모든 상처를 싸맸어요"}
   }else if(b&&b.kind!=="골절"&&d.stop&&b.wrap<=0){
     medWrap(b,id==="figcake"?210:265);msg=medParts[i]+"의 상처를 싸맸어요";
-  }else if(b&&(id==="hyssop"||id==="balm")){
-    medClean(b);b.left=Math.max(1,b.left-(id==="balm"?200:65));msg=medParts[i]+"의 회복을 도왔어요";
+  }else if(b&&(id==="hyssop"||id==="balm"||d.wash)){
+    medClean(b);b.left=Math.max(1,b.left-(d.wash||(id==="balm"?200:65)));msg=medParts[i]+"의 회복을 도왔어요";
   }
   if(!msg&&P.hp>=100&&!(d.fe&&P.fear>0))return toast("지금은 쓸 필요가 없어요");
   take1(it);P.hp=Math.min(100,P.hp+(d.heal||0));if(d.fe)P.fear=Math.max(0,P.fear+d.fe);
@@ -11186,6 +11516,10 @@ function medOptions(b){
   if((b&&!bone&&(b.infected||b.dirt>=30))||cnt("hyssop")&&(b||P.hp<100||P.fear>0))
     add("hyssop","우슬초 쓰기",b?"감염 해소 · 체력 +8":"두려움 −15 · 체력 +8",1.2);
   if(cnt("balm")&&(b||P.hp<100||P.fear>0))add("balm","유향 쓰기",b?"감염 해소 · 체력 +35":"두려움 −10 · 체력 +35",1.5);
+  if(b&&!bone&&(b.infected||b.dirt>0))["vinegar","soap"].forEach(function(id){
+    if(cnt(id))add(id,IT[id].n+"로 씻기","감염 해소 · 체력 +"+IT[id].heal,1.2)
+  });
+  if(cnt("myrrh")&&(b||P.hp<100))add("myrrh","몰약 바르기","감염 해소 · 체력 +24",1.5);
   return opts.sort(function(a,b){return Number(b.ok)-Number(a.ok)});
 }
 function medCare(i,k){
@@ -12216,7 +12550,18 @@ var MOVES={
   goad:  [.47,2,2,.73,8,.79,"thrust"],
   jaw:   [.87,1,2,.79,8,.70,"smash"],
   ehud:  [.58,1,1,.69,4,.72,"thrust"],
-  sword: [1.40,3,5,.73,6,.86,"cut"]
+  sword: [1.40,3,5,.73,6,.86,"cut"],
+  sickle:[.98,2,3,.74,6,.70,"cut"],
+  mattock:[.62,1,2,.80,11,.72,"smash"],
+  knife:[.62,1,1,.66,3.5,.60,"thrust"],
+  harpoon:[.42,1,2,.73,7,.74,"thrust"],
+  fork:[.68,3,3,.77,8,.62,"thrust"],
+  flail:[.80,2,3,.80,9,.72,"smash"],
+  spear:[.42,2,2,.72,8,.80,"thrust"],
+  pan:[.86,1,2,.76,6,.60,"smash"],
+  shovel:[.80,1,2,.78,8,.66,"smash"],
+  pestle:[.72,1,1,.77,7,.60,"smash"],
+  oar:[1.30,3,4,.80,10,.66,"cut"]
 };
 function meleeReach(w,heavy){return w.rng+(heavy?.48:.40)}
 function nextReach(w){
@@ -18976,12 +19321,11 @@ function groundStillLife(g,x,y,asImage){
   if(!paint.tile){
     var c=document.createElement('canvas');c.width=c.height=72;
     var q=c.getContext("2d");q.scale(2,2);q.translate(2,2);
-    var a=new Path2D(paint[0]),b=new Path2D(paint[2]),d=new Path2D(paint[4]);
+    var shapes=[];
+    for(var part=0;part<paint.length;part+=2)shapes.push(new Path2D(paint[part]));
     q.lineWidth=2.35;q.lineJoin="round";q.strokeStyle="#251c14";
-    q.stroke(a);q.stroke(b);q.stroke(d);
-    q.fillStyle="#"+paint[1];q.fill(a);
-    q.fillStyle="#"+paint[3];q.fill(b);
-    q.fillStyle="#"+paint[5];q.fill(d);
+    shapes.forEach(function(shape){q.stroke(shape)});
+    shapes.forEach(function(shape,i){q.fillStyle="#"+paint[i*2+1];q.fill(shape)});
     q.globalCompositeOperation="source-atop";
     var gloss=q.createLinearGradient(0,0,7,32);
     gloss.addColorStop(0,"#f2e0a927");gloss.addColorStop(.5,"#42383226");gloss.addColorStop(1,"#30241c80");
@@ -21275,6 +21619,87 @@ function stockTowns(){
       if(lean&&IT[id].c==="f")c=1;
       addTo(o.inv,id,c,id==="scroll"?{b:wordRoll(r())}:sp?{sp:T0+(lean?leanShelfLife(id):sp)}:undefined)
     }
+  })
+}
+/* How each find lies on the ground: shape, two body colours, a detail colour,
+   count and size. */
+var goodsShape={onion:["round","#c9783e","#e0a062","#d8c78a",3,.075],garlic:["round","#f3e8dc","#dfcfd6","#b0a868",3,.062],melon:["round","#3f8a46","#5ea552","#8fc06a",1,.15],
+  walnut:["round","#a9763f","#c39455","#7a5128",4,.052],almond:["round","#c78546","#b06f34","#8f552b",4,.046],pistachio:["round","#e6d2a2","#a7d062","#8bbd4c",5,.04],sycamore:["round","#d98a6a","#c06a52","#6f9a4a",3,.07],
+  mulberry:["round","#5a2452","#7c3a72","#6ea64e",5,.045],falafel:["round","#a8662c","#c4843c","#6e8a34",4,.062],lamb:["round","#c9564a","#d9766a","#f6ead0",1,.12],lambc:["round","#8f4a24","#b8682f","#f6ead0",1,.12],charcoal:["round","#34343a","#4c4d56","#6a6d76",5,.062],
+  chickpea:["heap","#d9b06a","#fbe3a6"],bean:["heap","#a4553c","#dd9474"],millet:["heap","#efc95f","#fff0ae"],cumin:["heap","#8a5a2e","#d9a45e"],coriander:["heap","#cda055","#f6dfa0"],mustard:["heap","#f4c93c","#ffe58a"],myrrh:["heap","#c1532c","#ffc08a"],frankin:["heap","#fbf0c8","#e0cf98"],resin:["heap","#d98a26","#ffdf8e"],
+  roasted:["dish","#d69a3f","#ffe19a"],onionsoup:["dish","#e6b25a","#fff0c6"],mallowsoup:["dish","#8fb357","#d6eea2"],beanpot:["dish","#9c4a34","#e39a72"],spicestew:["dish","#d2703a","#ffd28a"],hummus:["dish","#ecd29a","#c98a2e"],milletpot:["dish","#fbe6b0","#c98238"],lambpot:["dish","#a8552e","#f0b48a"],salad:["dish","#a8cf6a","#f0f8cf"],
+  omelet:["dish","#f3c64a","#5f9a47"],herbfish:["dish","#d08a44","#76ab4c"],mustfish:["dish","#6f97a0","#f4c93c"],butterbread:["dish","#d28f45","#fff0a0"],nutcake:["block","#c47f38","#eebb62","#fff0c4"],datebar:["block","#6f3a22","#b06a40","#eac48a"],
+  butter:["block","#f2cf5e","#fff0a8"],soap:["block","#e4dcae","#fbf6d6","#bfe6ec"],whetstone:["block","#8d9ba0","#c3cfd0","#f1f7f2"],
+  mint:["herb","#4f9a58","#6cc07a"],dill:["herb","#8fb64f","#a8c860","#e9d64f"],mallow:["herb","#5f9546","#74ac56","#e59ac0"],leek:["long","#dfe6bf","#5f9a47","",3,.026],wheat:["herb","#c08a3a","#efc75e","#fff0b0"],
+  cucumber:["long","#5a9a45","#3b6f35","",2,.042],carob:["long","#6b3b22","#83492a","",3,.026],cinnamon:["long","#9c5227","#c37540","",3,.022],
+  wool:["round","#efe6d2","#dccfb4","#ffffff",5,.075],leather:["fold","#a8623a","#cf8b57","#75402a"],blanket:["fold","#c8584a","#f7e2b2","#8a352e"],jerkin:["fold","#95562f","#b87443","#f0d79c"],
+  vinegar:["jar","#8f3f4c","#5d2432","#d9b071"],mintwater:["jar","#72bfc4","#4f9aa0","#6cc07a"],cinntea:["jar","#c98a55","#a46438","#e8a94a"],bell:["bell","#dfa53a","#ffe08c"],candle:["candle","#fbeecb","#d8bd88"],thread:["spool","#cf5f52","#f3a893"],needle:["spool","#e9dcb4","#c9dcdc"]};
+/* 곳마다 다른 살림. What a place holds follows who lived or worked there, so
+   a shepherd's jar, a kitchen shelf and a fisher's chest never feel alike.
+   Own random stream: the older containers keep their seeded contents. */
+var GOODS={
+  kitchen:[["onion",7,1,2],["garlic",6,1,3],["chickpea",5,1,2],["bean",5,1,2],["millet",3,1,2],["cumin",4,1,1],["coriander",4.5,1,1],["mint",4.5,1,2],["dill",3,1,1],
+    ["mustard",3,1,1],["vinegar",4,1,1],["cucumber",3,1,2],["leek",2,1,2],["almond",2,1,2],["walnut",2,1,2],["butter",1.6,1,1],["knife",1.9,1,1],["pan",2.8,1,1],["pestle",2.2,1,1],["cinnamon",.8,1,1],["roasted",1,1,1]],
+  room:[["thread",4,1,2],["needle",2.4,1,1],["wool",3,1,2],["candle",5,1,2],["soap",4,1,1],["leather",2.5,1,1],["bell",2,1,1],["blanket",.9,1,1],["whetstone",.8,1,1],["knife",.8,1,1],["frankin",.5,1,1],["myrrh",.5,1,1],["almond",1.4,1,2]],
+  closet:[["wool",5,1,2],["thread",5,1,2],["needle",3,1,1],["blanket",1.6,1,1],["leather",3,1,1],["soap",3,1,1],["candle",3,1,1],["jerkin",.4,1,1]],
+  farm:[["wheat",7,1,3],["chickpea",5,1,3],["onion",5,1,3],["garlic",4,1,2],["cucumber",4,1,2],["melon",3,1,1],["bean",4,1,2],["leek",4,1,2],["millet",3,1,2],["cumin",2,1,1],
+    ["sickle",2.6,1,1],["fork",2,1,1],["flail",1.8,1,1],["mattock",1.4,1,1],["leather",1.5,1,1],["carob",2,1,2]],
+  shep:[["wool",9,2,4],["lamb",3,1,1],["leather",5,1,2],["butter",4,1,1],["bell",5,1,2],["blanket",2.4,1,1],["thread",2,1,2],["knife",1,1,1]],
+  fisher:[["harpoon",4,1,1],["oar",3,1,1],["thread",5,1,3],["dill",5,1,2],["mustard",4,1,2],["vinegar",4,1,1],["mustfish",2,1,1],["knife",2,1,1],["resin",3,1,2]],
+  smith:[["charcoal",8,2,4],["whetstone",4,1,1],["knife",3,1,1],["sickle",2.4,1,1],["mattock",2,1,1],["leather",3,1,2],["pan",2,1,1],["bell",2,1,1],["needle",2,1,1]],
+  carp:[["resin",7,1,3],["oar",2,1,1],["pestle",3,1,1],["whetstone",3,1,1],["flail",1.4,1,1],["fork",1.4,1,1],["charcoal",3,1,2],["thread",2,1,2]],
+  weave:[["wool",7,2,3],["thread",9,2,4],["needle",5,1,1],["blanket",3,1,1],["leather",2,1,1]],
+  herb:[["mint",6,1,3],["dill",4,1,2],["cumin",4,1,2],["coriander",4,1,2],["myrrh",3,1,1],["frankin",2.4,1,1],["mallow",4,1,2],["vinegar",4,1,1],["soap",3,1,1],["cinnamon",2,1,1],["pestle",2,1,1]],
+  holy:[["frankin",6,1,1],["candle",8,1,3],["myrrh",3,1,1],["cinnamon",2,1,1]],
+  bake:[["wheat",7,1,3],["millet",4,1,2],["butter",4,1,1],["almond",3,1,2],["pestle",2,1,1],["pan",2,1,1],["roasted",3,1,1],["butterbread",1,1,1],["cinnamon",1.6,1,1]],
+  bathe:[["soap",9,1,3],["candle",4,1,2],["mint",3,1,2],["myrrh",1.4,1,1]],
+  market:[["onion",6,1,3],["cucumber",6,1,3],["melon",4,1,1],["garlic",5,1,3],["leek",4,1,2],["almond",4,1,3],["pistachio",3,1,2],["walnut",4,1,3],["mulberry",3,1,2],["sycamore",3,1,2],["carob",3,1,2],
+    ["cumin",3,1,2],["mustard",3,1,2],["cinnamon",1.6,1,1],["chickpea",4,1,2],["butter",2,1,1],["lamb",1.8,1,1],["candle",2,1,2],["bell",1.6,1,1]],
+  trade:[["cinnamon",5,1,2],["frankin",3,1,1],["myrrh",3,1,1],["pistachio",5,1,3],["almond",5,1,3],["leather",4,1,2],["wool",4,1,3],["blanket",1.6,1,1],["whetstone",2,1,1],["bell",3,1,2],["cumin",3,1,2],["knife",1.4,1,1]],
+  stores:[["wheat",6,2,4],["chickpea",6,2,3],["bean",5,2,3],["millet",5,1,3],["charcoal",4,2,4],["leather",4,1,3],["wool",4,1,3],["thread",4,2,3],["vinegar",4,1,2],["resin",3,1,3],["candle",4,1,3],["pistachio",2,1,3],["mattock",1,1,1],["fork",1,1,1]],
+  guard:[["whetstone",5,1,1],["leather",5,1,2],["charcoal",4,1,3],["candle",4,1,2],["resin",4,1,2],["vinegar",4,1,1],["bell",3,1,1],["knife",2,1,1],["roasted",2,1,1],["jerkin",1,1,1]],
+  arms:[["spear",2.2,1,1],["jerkin",2,1,1],["whetstone",5,1,1],["leather",5,1,3],["vinegar",3,1,2],["charcoal",3,1,3],["knife",2,1,1],["mattock",1.4,1,1]],
+  camp:[["datebar",3,1,1],["walnut",4,1,2],["carob",4,1,2],["candle",3,1,1],["bell",2,1,1],["thread",3,1,2],["needle",1.4,1,1],["wool",2.4,1,2],["leather",3,1,1],["soap",2,1,1],["vinegar",2,1,1],["knife",1.4,1,1],["myrrh",.7,1,1],["whetstone",1,1,1]],
+  wood:[["resin",7,1,3],["carob",3,1,2],["walnut",3,1,2],["charcoal",3,1,2]],
+  ruins:[["charcoal",5,1,2],["resin",3,1,1],["thread",3,1,1],["bell",3,1,1],["candle",4,1,1],["leather",3,1,1],["whetstone",1.6,1,1],["carob",3,1,2],["frankin",.8,1,1],["pestle",1,1,1]]
+};
+// Table and how often a box there gives something extra.
+var GOODS_AT={house:["room",.42],home:null,farm:["farm",.72],shep:["shep",.85],fisher:["fisher",.75],fishery:["fisher",.75],smithy:["smith",.7],carpenter:["carp",.55],
+  weaver:["weave",.9],herbalist:["herb",.9],synagogue:["holy",.55],archive:["holy",.4],scribe:["holy",.35],bakery:["bake",.75],inn:["kitchen",.62],bath:["bathe",.8],
+  oils:["herb",.6],potter:["kitchen",.5],rope:["weave",.6],stable:["farm",.5],caravan:["trade",.8],granary:["farm",.65],warehouse:["stores",.62],customs:["trade",.6],
+  armory:["arms",.55],barracks:["arms",.5],tower:["guard",.5]};
+function goodsRoll(T,r){
+  for(var sum=0,i=0;i<T.length;i++)sum+=T[i][1];
+  var roll=r()*sum;
+  for(i=0;i<T.length;i++){roll-=T[i][1];if(roll<=0)break}
+  var row=T[Math.min(i,T.length-1)];
+  return [row[0],row[2]+Math.floor(r()*(row[3]-row[2]+1))]
+}
+function stockGoods(){
+  if(lesson)return;
+  var r=mulberry(G.seed^0x5be21c97),mode=challenge(),lean=leanDays();
+  var dull={oil:.5,cloth:.5,bandage:.45,robe:.55,salt:.45,linen:.3,bottle:.4};
+  OB.forEach(function(o){
+    if(!o.inv||o.t==="holy"||o.hookStore||o.ruinCache||o.t==="stash")return;
+    var b=BL[o.b],site=b&&b.type,ruin=o.lt==="ruin",at=b?GOODS_AT[site]:null;
+    if(site==="home")return;
+    var table=ruin&&!at?"ruins":at?at[0]:b?"room":{stall:"market",cart:"camp",bundle:"camp",camel:"trade",logs:"wood",press:"kitchen",chest:"camp",cavebox:"camp",jar:"camp"}[o.t],p=ruin?at?.5:.28:at?at[1]:b?.35:o.t==="stall"?.62:.34;
+    if(!table)return;
+    if(site==="house"&&/^(jar|shelf|oven)$/.test(o.t)){table="kitchen";p=o.t==="oven"?.12:.4}
+    if(site==="inn"&&o.t==="chest")table="room";
+    if(b&&closet(o)){table="closet";p=.4}
+    function add(){
+      var got=goodsRoll(GOODS[table],r),id=got[0],d=IT[id],n=lean&&d.c==="f"?1:mode==="hard"?Math.ceil(got[1]/2):got[1],life=d.sp&&leanShelfLife(id);
+      addTo(o.inv,id,n,life?{sp:T0+life}:undefined)
+    }
+    // The same few goods over and over: part of them gives way.
+    var swap=0;
+    if(!ruin)o.inv=o.inv.filter(function(it){
+      if(!dull[it.id]||r()>=dull[it.id])return true;
+      swap++;return false
+    });
+    while(swap-->0)add();
+    if(r()<p*(mode==="hard"?.6:1))add()
   })
 }
 // Every gate of every town has its own men, posted there day and night.
@@ -26705,7 +27130,8 @@ function benchRun(order){
   var r=order.r,n=order.units.length,lb=r.lb||IT[r.id].n;
   var text=lb+(r.lb?"":" 만드는 중")+(n>1?"　"+(order.completed+1)+" / "+n:"");
   function stopped(){toast("작업 중단 · 재료와 작업 장소를 확인하세요.","bad")}
-  return startAct(text,r.t,function(){
+  // A sharp knife shortens every bit of kitchen work.
+  return startAct(text,r.cat==="c"&&hasTool("knife")?r.t*.65:r.t,function(){
     if(!benchApply(order))return stopped();
     if(r.place)return benchPlace(r);
     give(r.id,r.n);WCACHE=invW();if(r.xp)addXP(r.xp,2);sfx("craft");homesteadBake(r);
@@ -29019,7 +29445,7 @@ function fpStrikeBeat(target,kind,power,push){
     side:clamp((dy*Math.cos(P.fa)-dx*Math.sin(P.fa))*1.6,-1,1),
     x:target.x,y:target.y,low:kind==="down"};
   var clip=kind==="shield"?"brace":push?"palm":
-    kind==="ehud"||kind==="sword"||kind==="axe"?"edge":"weight";
+    /^(ehud|sword|axe|sickle|knife|spear|harpoon)$/.test(kind)?"edge":"weight";
   foleyPlay(clip,target.x,target.y,.85+.2*power,1.16-.17*power,"contact",.064)
 }
 function fpKick(){
@@ -30554,6 +30980,105 @@ function playerGear(id,m){
         }
       }
     }
+  }else if(/^(sickle|mattock|knife|harpoon|fork|flail|spear|pan|pestle|oar|shovel)$/.test(id)){
+    // A thin worked plate: [y,z] pairs along its back and along its edge.
+    var plate=function(back,front,half,c1,c2,mat){
+      for(var side=-1;side<=1;side+=2)for(var i=1;i<back.length;i++){
+        var b0=back[i-1],b1=back[i],f0=front[i-1],f1=front[i],mix=.35;
+        var m0=[b0[0]*mix+f0[0]*(1-mix),b0[1]*mix+f0[1]*(1-mix)],m1=[b1[0]*mix+f1[0]*(1-mix),b1[1]*mix+f1[1]*(1-mix)];
+        m.face([[side*half,b0[0],b0[1]],[side*half,b1[0],b1[1]],[side*half*.6,m1[0],m1[1]],[side*half*.6,m0[0],m0[1]]],c1,mat||metal);
+        m.face([[side*half*.6,m0[0],m0[1]],[side*half*.6,m1[0],m1[1]],[side*.0012,f1[0],f1[1]],[side*.0012,f0[0],f0[1]]],i%2?c2:edge,mat||metal)
+      }
+      for(i=1;i<back.length;i++)m.face([[-half,back[i-1][0],back[i-1][1]],[half,back[i-1][0],back[i-1][1]],[half,back[i][0],back[i][1]],[-half,back[i][0],back[i][1]]],iron,metal)
+    };
+    var tall={sickle:.15,mattock:.44,harpoon:.62,fork:.56,flail:.62,spear:.7,pan:.17,oar:.5,shovel:.47}[id];
+    if(tall)woodGrip(tall);
+    if(id==="sickle"){
+      ring(.146,.025,.02,brass);
+      var arcIn=[],arcOut=[];
+      for(i=0;i<=8;i++){
+        a=-.25+2.9*i/8;var thick=.036*(1-Math.pow(i/8,2.2))+.002;
+        arcOut.push([.115-Math.cos(a)*.13,.225+Math.sin(a)*.135]);
+        arcIn.push([.115-Math.cos(a)*(.13-thick),.225+Math.sin(a)*(.135-thick)])
+      }
+      m.beam(0,0,.15,0,-.006,.2,.013,iron,metal,7,.009);
+      plate(arcOut,arcIn,.006,steel,cool)
+    }else if(id==="mattock"){
+      m.cyl(0,0,.42,.036,.075,iron,metal,9);ring(.462,.03,.012,brass);
+      m.beam(0,-.02,.425,0,-.21,.385,.026,steel,metal,6,.004);
+      m.beam(0,-.12,.405,0,-.212,.384,.014,cool,metal,6,.003);
+      for(s=-1;s<=1;s+=2){
+        m.face([[-.024,.02,.42+s*.018],[.024,.02,.42+s*.018],[.046,.17,.388+s*.007],[-.046,.17,.388+s*.007]],s>0?cool:shale,metal);
+        m.face([[-.046,.17,.388+s*.007],[.046,.17,.388+s*.007],[.05,.205,.376],[-.05,.205,.376]],edge,metal);
+        m.face([[s*.024,.02,.438],[s*.024,.02,.402],[s*.046,.17,.381],[s*.046,.17,.395]],steel,metal)
+      }
+      wrap(.33,.385,.0228,4,leather,"#864223")
+    }else if(id==="knife"){
+      wrap(-.09,.075,.0195,8,"#6d3a22","#8a4e2c");
+      ring(-.094,.023,.012,brass);ring(.083,.023,.014,brass);
+      plate([[-.016,.09],[-.018,.18],[-.018,.27],[.006,.355]],[[.026,.09],[.036,.17],[.034,.27],[.008,.36]],.0055,steel,cool);
+      m.face([[.0062,-.008,.12],[.0062,-.006,.25],[.0062,-.001,.25],[.0062,-.002,.12]],shale,metal)
+    }else if(id==="harpoon"){
+      wrap(.53,.6,.0225,5,wine,"#b8483a");
+      m.cyl(0,0,.635,.026,.07,iron,metal,8);ring(.605,.028,.01,brass);
+      for(i=-1;i<=1;i++){
+        x=i*.052;z=i?.8:.87;
+        if(i)m.beam(0,0,.65,x,0,.69,.011,steel,metal,6,.009);
+        m.beam(x,0,i?.69:.66,x,0,z,.009,cool,metal,6,.006);
+        m.beam(x,0,z,x,0,z+.045,.012,edge,metal,5,.001);
+        for(s=-1;s<=1;s+=2)m.beam(x,0,z+.012,x+s*.02,0,z-.028,.006,steel,metal,4,.001)
+      }
+    }else if(id==="fork"){
+      wrap(.5,.56,.0225,4,leather,"#8a4e2c");
+      m.beam(-.075,.004,.585,.075,.004,.585,.014,wood,bark,6);
+      for(i=0;i<4;i++){
+        x=(i-1.5)*.05;
+        m.beam(0,0,.55,x,.004,.6,.013,ash,bark,6,.012);
+        m.beam(x,.004,.6,x*1.12,.022,.7,.012,ash,bark,6,.01);
+        m.beam(x*1.12,.022,.7,x*1.16,.062,.8,.01,heart,bark,6,.003)
+      }
+    }else if(id==="flail"){
+      ring(.6,.027,.03,leather,cloth);
+      m.beam(0,0,.625,0,.03,.655,.009,hide,cloth,6);m.beam(0,.03,.655,0,.062,.63,.009,leather,cloth,6);
+      m.beam(0,.062,.63,0,.18,.33,.025,ash,bark,9,.034);
+      m.beam(0,.082,.58,0,.088,.565,.031,brass,metal,9);m.beam(0,.166,.366,0,.172,.35,.037,bronze,metal,9);
+      m.beam(0,.178,.334,0,.181,.326,.034,heart,"wood",9)
+    }else if(id==="spear"){
+      wrap(.58,.65,.0225,5,wine,"#7c2219");ring(.655,.025,.012,brass);
+      m.beam(0,0,.66,0,0,.745,.024,iron,metal,8,.014);
+      for(s=-1;s<=1;s+=2)for(i=-1;i<=1;i+=2){
+        m.face([[0,s*.009,.735],[i*.042,0,.79],[0,s*.007,.86]],i*s>0?steel:cool,metal);
+        m.face([[i*.042,0,.79],[0,0,.97],[0,s*.007,.86]],i*s>0?cool:edge,metal)
+      }
+      m.beam(0,0,-.14,0,0,-.19,.02,iron,metal,7,.003)
+    }else if(id==="pan"){
+      m.beam(0,0,.15,0,0,.205,.015,iron,metal,7,.02);
+      m.beam(0,-.017,.3,0,.012,.3,.108,iron,metal,16,.118);
+      m.beam(0,.0125,.3,0,.0145,.3,.119,cool,metal,16);
+      m.beam(0,.0146,.3,0,.0155,.3,.107,shale,metal,16);
+      m.beam(0,.0156,.3,0,.0162,.3,.094,ink,metal,16)
+    }else if(id==="pestle"){
+      m.lathe(0,0,[[-.14,0,leather],[-.138,.026,wood],[-.1,.028,ash,bark],[-.06,.019,wood,bark],[.12,.02,wood,bark],[.2,.031,ash,bark],[.3,.052,wood,bark],[.37,.056,ash,bark],[.4,.044,heart],[.408,0]],10);
+      wrap(-.05,.08,.0215,7,leather,"#8a4e2c");ring(.2,.034,.011,brass)
+    }else if(id==="oar"){
+      wrap(.4,.47,.0225,5,sea,"#205261");
+      m.lathe(0,0,[[.46,.02,wood,bark],[.54,.024,ash,bark],[.6,.018,ash,bark],[.86,.01,ash,bark],[.862,0]],8);
+      for(s=-1;s<=1;s+=2){
+        m.face([[-.02,s*.012,.52],[.02,s*.012,.52],[.072,s*.009,.62],[-.072,s*.009,.62]],ash,"wood");
+        m.face([[-.072,s*.009,.62],[.072,s*.009,.62],[.078,s*.007,.8],[-.078,s*.007,.8]],s>0?heart:wood,"wood");
+        m.face([[-.078,s*.007,.8],[.078,s*.007,.8],[.052,s*.005,.87],[-.052,s*.005,.87]],ash,"wood");
+        m.face([[-.0745,s*.0095,.7],[.0745,s*.0095,.7],[.075,s*.0095,.73],[-.075,s*.0095,.73]],turquoise,"wood");
+        m.face([[s*.072,-.009,.62],[s*.072,.009,.62],[s*.078,.007,.8],[s*.078,-.007,.8]],leather,"wood")
+      }
+    }else{
+      ring(.43,.026,.03,iron);
+      for(s=-1;s<=1;s+=2){
+        m.face([[-.02,s*.014,.46],[.02,s*.014,.46],[.074,s*.008+.006,.52],[-.074,s*.008+.006,.52]],steel,metal);
+        m.face([[-.074,s*.008+.006,.52],[.074,s*.008+.006,.52],[.07,s*.006+.02,.66],[-.07,s*.006+.02,.66]],s>0?cool:steel,metal);
+        m.face([[-.07,s*.006+.02,.66],[.07,s*.006+.02,.66],[0,.034,.73]],edge,metal);
+        m.beam(0,s*.012+.004,.47,0,s*.007+.018,.62,.009,iron,metal,5,.003)
+      }
+    }
   }else return false;
   return true
 }
@@ -30751,7 +31276,8 @@ function playerSupport(id,m){
   }
   function drawHands(){
     var r=handLayer(),still=fpAir.still,dt=clamp(frameTime,.001,.069);
-    var main=P.eq.main&&P.eq.main.id,off=P.eq.off&&P.eq.off.id;
+    var main=P.eq.main&&P.eq.main.id,off=P.eq.off&&P.eq.off.id,work=workForm();
+    if(work){main=work.id;if(off==="shield"||work.form!=="lunge"&&off!=="torch"&&off!=="lamp")off=null}
     var foc=+!!fightFocused(),lit=!!lightR(),fine=!OPT.low;
     if(!drawViewBody||drawViewBody.hero!==P){
       drawViewBody={hero:P,yaw:P.fa,pitch:fpPitch,hold:foc,sway:0,nod:0,main:main,off:off,swap:0,lower:0}
@@ -30762,13 +31288,13 @@ function playerSupport(id,m){
     }
     state.swap=Math.max(0,state.swap-5*dt);
     state.hold+=(foc-state.hold)*(1-Math.exp(-dt*16));
-    state.lower+=((P.act?1:0)-state.lower)*(1-Math.exp(-dt*12));
+    state.lower+=((P.act&&!work?1:0)-state.lower)*(1-Math.exp(-dt*12));
     state.sway=clamp(state.sway*Math.exp(-dt*11)-angD(P.fa,state.yaw)*.052,-.036,.036);
     state.nod=clamp(state.nod*Math.exp(-dt*12)-(fpPitch-state.pitch)*.212,-.029,.029);
     state.yaw=P.fa;state.pitch=fpPitch;
     var push=P.shoveT>0?clamp(1-P.shoveT/.35,0,1):-1;
-    var swing=push<0&&P.swing>0&&main,aim=state.hold;
-    var phase=swing?clamp((P.swA||0)/Math.max(.05,P.swDur||.5),0,1):0;
+    var swing=push<0&&(P.swing>0||work)&&main,aim=state.hold;
+    var phase=work?work.p:swing?clamp((P.swA||0)/Math.max(.05,P.swDur||.5),0,1):0;
     var beat=fpThump(),step=P.walkPh||0,pace=still?0:clamp(P.mv||0,0,1.2);
     var lift=still?0:Math.sin(TM*2.45)*.003+Math.sin(step*2)*pace*.008;
     var drift=still?0:Math.sin(step)*pace*.012+state.sway*(1-.66*aim);
@@ -30783,7 +31309,7 @@ function playerSupport(id,m){
     var ready=push<0||blocked?0:reach;
     // Ease the arms down when inspecting the ground, or gather them in
     // close quarters. The camera, the simulation and the aim point stay put.
-    var busy=foc||P.swing>0||P.strike||grab||push>=0||guard||beat||P.hurtT>0||ATKH;
+    var busy=foc||work||P.swing>0||P.strike||grab||push>=0||guard||beat||P.hurtT>0||ATKH;
     var nearHand=busy||still?0:reachPressure(fpRoom);
     var inspect=busy?0:smoothUnit((-fpPitch-.045)/.26);
     var ridingBeast=mountAnimal();
@@ -30880,14 +31406,17 @@ function playerSupport(id,m){
     function tool(){
       var move=MOVES[main]||MOVES.fist,mode=move[6],heavy=P.combo===3;
       var thrust=mode==="thrust"&&!heavy,smash=mode==="smash"||heavy;
-      var second=P.combo===2,reverse=second?-1:1;
-      var angle=main==="sword"||main==="goad"||main==="staff"?-1.01:main==="stick"?-.86:-.65;
-      var roll=main==="axe"||main==="hammer"?-.83:main==="staff"?-.32:.032;
+      // The third person's strokes, seen from behind the hands.
+      var forms=weaponForms[main],stroke=work?work.form:!swing?"":P.downBlow?thrust||mode==="thrust"?"lunge":"pound":forms?forms[clamp((P.combo||1)-1,0,2)]:"";
+      var second=stroke?stroke.slice(-1)==="R":P.combo===2,reverse=second?-1:1;stroke=stroke.replace(/R$/,"");
+      if(stroke){thrust=stroke==="lunge"||stroke==="stab";smash=stroke==="pound"}
+      var angle=/^(sword|goad|staff|harpoon|fork|spear|oar)$/.test(main)?-1.01:main==="stick"||main==="flail"||main==="shovel"?-.86:-.65;
+      var roll=main==="axe"||main==="hammer"||main==="mattock"?-.83:main==="staff"?-.32:main==="pan"?.5:.032;
       var wind=0,through=0,finish=0,drive=0;
       if(swing){
-        var peak=P.contactFrame||.28;
+        var peak=work?.42:P.contactFrame||.28;
         // A successful blow arrests the arc at its actual contact frame.
-        var after=phase-peak,stop=fpBeat&&fpBeat.owner===P&&!fpBeat.push;
+        var after=phase-peak,stop=!work&&fpBeat&&fpBeat.owner===P&&!fpBeat.push;
         var follow=stop?.25:.195;
         wind=smoothUnit(phase/(peak*.47))*(1-smoothUnit((phase-peak*.47)/(peak*.53)));
         through=smoothUnit((phase-peak*.4)/(peak*.6));
@@ -30898,14 +31427,37 @@ function playerSupport(id,m){
       var x=.202-.054*aim,y=.454+.043*aim,z=-.138+.058*aim;
       var rx=angle-.25*aim,ry=-.12+.10*aim,rz=roll;
       var lower=reach*(blocked?.065:.084);
-      if(thrust){
+      if(stroke==="stab"){
+        // Elbow back, then straight out from the shoulder.
+        x+=.03*wind-.13*drive;y+=.29*drive-.12*wind;z+=.02*wind+.075*drive;
+        rx+=(-1.16-rx)*drive-.2*wind;ry+=.22*wind+.05*drive;rz+=.5*wind+1.1*drive*(P.combo===2?-1:1)
+      }else if(stroke==="rise"){
+        x+=.075*wind-.10*drive-.09*through;y+=.15*drive-.05*wind;z-=.11*wind-.02*drive-.19*through;
+        rx+=(-2.35-rx)*wind+(-1.02-rx)*drive+.95*through;ry+=.24*wind-.16*drive-.2*through;rz+=.3*through
+      }else if(stroke==="reap"){
+        // Low and flat, drawn in towards the body.
+        x+=(second?-.36:.15)*wind-.10*drive-.27*through*reverse;y+=.17*drive-.05*wind-.05*through;z-=.05*wind+.06*drive;
+        rx+=(-1.4-rx)*wind+(-1.36-rx)*drive;ry+=(1.05*reverse-ry)*wind+(.45*reverse-ry)*drive-1.0*reverse*through;rz+=.7*reverse*(wind+drive)
+      }else if(stroke==="hew"){
+        x+=(second?-.32:.11)*wind-.11*drive-.17*through*reverse;y+=.15*drive-.09*wind;z+=.16*wind+.07*drive-.15*through;
+        rx+=(-.08-rx)*wind+(-1.06-rx)*drive-.3*through;ry+=(.62*reverse-ry)*wind+(.22*reverse-ry)*drive-.5*reverse*through;rz+=.3*reverse*through
+      }else if(stroke==="whirl"){
+        // One full turn over the shoulder before the beater lands.
+        var over=smoothUnit(phase/peak),down=(rx+2*Math.PI);
+        x-=.10*drive;y+=.13*drive-.04*wind;z+=.15*wind+.09*drive-.12*through;
+        rx=phase<peak?rx+(-1.12-2*Math.PI-rx)*over:down-2*Math.PI+(-1.12-rx)*drive-.25*through;ry+=.12*wind-.14*drive
+      }else if(stroke==="spin"){
+        x+=.17*wind-.12*drive-.34*through;y+=.17*drive-.1*wind-.04*through;z+=.05*wind+.07*drive-.03*through;
+        rx+=(-1.1-rx)*wind+(-1.16-rx)*drive;ry+=(1.3-ry)*wind+(.2-ry)*drive-1.15*through;rz+=.3*through
+      }else if(thrust){
+        if(stroke==="lunge"){y+=.1*drive-.07*wind;if(P.downBlow)rx-=.4*drive}
         x+=.045*wind-.165*drive;
         y+=.252*drive-.086*wind;z-=.048*wind-.062*drive+.028*through;
-        rx+=( -1.425-rx)*drive-.19*wind;ry+=.18*wind+.15*drive;rz+=.092*drive
+        rx+=(-1.2-rx)*drive-.12*wind;ry+=.18*wind+.15*drive;rz+=.092*drive
       }else if(smash){
         x+=.069*wind-.140*drive-.11*through;
         y+=.154*drive-.092*wind;z+=.147*wind+.092*drive-.107*through;
-        rx+=(.034-rx)*wind+(-1.505-rx)*drive-.52*through;
+        rx+=(.034-rx)*wind+(-1.14-rx)*drive-.42*through;
         ry+=.21*wind-.18*drive-.28*through;rz*=1-.78*drive
       }else{
         x+=(second?-.339:.104)*wind-.094*drive-.196*through*reverse;
@@ -33525,19 +34077,19 @@ function findMesh(id,m){
       m.cyl(0,0,2*r+.011,.032,.015,scroll?brass:linen,"",8);
       if(!scroll)for(s=0;s<2;s++)m.box(0,0,2*r+.021,s?.046:.014,s?.014:.046,.005,wine)
     }
-  }else if(/^(axe|hammer|stick|staff|jaw|ehud|sword|goad|bow|torch)$/.test(k)){
+  }else if(/^(axe|hammer|stick|staff|jaw|ehud|sword|goad|bow|torch|sickle|mattock|knife|harpoon|fork|flail|spear|pan|pestle|oar)$/.test(k)){
     // Rotate each grip onto its broadest side so blades and hooks are visible.
-    var size=k==="staff"||k==="goad"||k==="bow"?.86:1;
+    var size=/^(staff|goad|bow|harpoon|fork|flail|spear|oar)$/.test(k)?.86:1;
     if(fine){
-      var flat=k==="axe"||k==="hammer"||k==="bow";
-      var center=({stick:.185,hammer:.103,axe:.16,staff:.33,goad:.34,jaw:.15,ehud:.157,sword:.285,bow:0,torch:.079})[k];
-      var high=({stick:.023,hammer:.043,axe:.041,staff:.026,goad:.030,jaw:.032,ehud:.043,sword:.043,bow:.025,torch:.054})[k];
+      var flat=/^(axe|hammer|bow|sickle|mattock|knife|flail)$/.test(k);
+      var center=({stick:.185,hammer:.103,axe:.16,staff:.33,goad:.34,jaw:.15,ehud:.157,sword:.285,bow:0,torch:.079,sickle:.12,mattock:.15,knife:.13,harpoon:.38,fork:.33,flail:.25,spear:.4,pan:.13,pestle:.14,oar:.36})[k];
+      var high=({stick:.023,hammer:.043,axe:.041,staff:.026,goad:.030,jaw:.032,ehud:.043,sword:.043,bow:.025,torch:.054})[k]||(k==="pestle"?.056:k==="mattock"?.05:.036);
       var part=subMesh(m,flat?[-size*center,0,high*size]:[0,size*center,high*size],size,
         flat?[0,pi/2,0]:[pi/2,0,0]);
       if(!playerGear(k,part))playerSupport(k,part);
       if(k==="bow")part.beam(0,-.126,-.5,0,-.126,.5,.004,flax,cloth,5)
     }else{
-      var blade=k==="sword"||k==="ehud",long=k==="staff"||k==="bow"||k==="goad"||k==="sword";
+      var blade=k==="sword"||k==="ehud"||k==="knife"||k==="pan",long=/^(harpoon|fork|flail|spear|oar)$/.test(k)||k==="staff"||k==="bow"||k==="goad"||k==="sword";
       var span=long?.4:.28;
       rolled(0,0,.032,2*span,.029,blade?steel:wood,blade?metal:cell);
       rolled(-span+.084,0,.032,.172,.032,hide,cloth);
@@ -33715,6 +34267,43 @@ function findMesh(id,m){
       else m.box(x,y,.041,.044,.147,.082,ripe?honey:green)
     }
     if(fine)rolled(0,-.063,.041,.113,.021,wine)
+  }else if(goodsShape[k]){
+    var shape=goodsShape[k],form=shape[0],c1=shape[1],c2=shape[2],c3=shape[3]||flax;
+    if(form==="round")for(i=0;i<(shape[4]||3);i++){
+      a=i*2.4;s=shape[5]||.075;x=(shape[4]===1?0:s*1.15)*Math.cos(a);y=(shape[4]===1?0:s*1.15)*Math.sin(a);
+      oval(x,y,s*.95+(i>2?s:0),s,s,s*.95,i%2?c2:c1);
+      if(fine)cord(x,y,s*1.8+(i>2?s:0),x+.02,y+.015,s*1.8+.05+(i>2?s:0),.011,c3)
+    }else if(form==="heap"){
+      m.lathe(0,0,[[.002,0,hide],[.002,.12,wood],[.075,.17,honey],[.09,.17,deep],[.088,.15,c1],[.13,.08,c1],[.145,0]],n);
+      if(fine)for(i=0;i<7;i++){a=i*2.4;x=.024*i*.8;oval(x*Math.cos(a),x*Math.sin(a),.142-x*.35,.026,.022,.02,i%2?c2:c3)}
+    }else if(form==="dish"){
+      m.lathe(0,0,[[.002,0,hide],[.002,.09,wood,cell],[.105,.176,clay],[.124,.181,honey],[.124,.163,deep],[.106,.155,c1],[.106,0]],n);
+      if(fine)for(i=0;i<6;i++){a=i*2.1;oval(.085*Math.cos(a),.085*Math.sin(a),.112,.032,.026,.017,i%2?c2:c3)}
+    }else if(form==="herb")for(i=-2;i<=2;i++){
+      cord(-.02*i,-.18,.03,.045*i,.1,.045,.01,c1,"leaf");
+      oval(.045*i,.1-.01*i*i,.05,.04,.075,.026,i%2?c2:c1,"leaf");
+      if(fine&&shape[3])oval(.05*i,.16-.012*i*i,.056,.018,.018,.016,c3)
+    }else if(form==="long")for(i=0;i<(shape[4]||2);i++){
+      x=.07*(i-((shape[4]||2)-1)/2);
+      cord(x-.02,-.17,.045,x+.02,.16,.045,shape[5]||.036,c1,shape[4]===3?"wood":"leaf");
+      if(fine)cord(x+.02,.13,.048,x+.03,.2,.05,(shape[5]||.036)*.8,c2,"leaf")
+    }else if(form==="block"){
+      m.box(0,0,.055,.24,.17,.11,c1,"");m.box(0,0,.113,.2,.13,.008,c2,"");
+      if(fine)for(i=-1;i<=1;i++)oval(i*.06,.02*i,.12,.02,.018,.008,c3)
+    }else if(form==="fold"){
+      for(i=0;i<3;i++)rolled(0,-.06+.05*i,.05+.03*(i%2),.34-.02*i,.05,i===1?c2:c1,cloth);
+      if(fine)for(s=-1;s<=1;s+=2)cord(s*.1,-.13,.06,s*.1,.1,.1,.012,c3)
+    }else if(form==="jar"){
+      flask(c1,c3,.27,.115,false)
+    }else if(form==="bell"){
+      m.lathe(0,0,[[.012,0,deep],[.012,.118,brass,metal],[.03,.12,c1,metal],[.09,.085,c2,metal],[.16,.066,c1,metal],[.19,.03,brass,metal],[.2,0]],n);
+      m.beam(0,-.03,.2,0,.03,.2,.012,hide,cloth,5)
+    }else if(form==="candle"){
+      for(s=-1;s<=1;s+=2){m.cyl(.045*s,0,.075+.012*s,.034,.15+.024*s,c1,"",8);cord(.045*s,0,.15+.024*s,.045*s,.004,.185+.024*s,.005,deep)}
+    }else{
+      m.cyl(0,0,.09,.05,.12,c1,cloth,n);m.cyl(0,0,.02,.075,.03,wood,cell,n);m.cyl(0,0,.16,.075,.03,wood,cell,n);
+      cord(.05,0,.05,.17,.05,.012,.007,c1);if(k==="needle")cord(-.12,.08,.014,.1,-.12,.014,.006,steel,metal)
+    }
   }else if(k==="locust"){
     oval(0,0,.046,.135,.04,.042,green);
     for(s=-1;s<=1;s+=2){

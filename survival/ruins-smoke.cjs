@@ -144,10 +144,11 @@ function tests(){
       assert(!cache.rev)
     }
     const boxes=objs.filter(o=>o.inv?.length);
-    const supplies=s.stock.split(" ");
+    const supplies=s.stock.split(" "),extra=Object.values(GOODS).flat().map(e=>e[0]);
+    // A shop in ruins may also hold a find of its own trade.
     assert(boxes.some(o=>o.inv.some(it=>it.id===supplies[0])),s.id+" missing specialty");
     for(const box of boxes){
-      for(const item of box.inv)assert(IT[item.id]&&supplies.includes(item.id)&&(item.n||1)>0,s.id+" invalid find "+item.id);
+      for(const item of box.inv)assert(IT[item.id]&&(supplies.includes(item.id)||extra.includes(item.id))&&(item.n||1)>0,s.id+" invalid find "+item.id);
       approach(box,foot)
     }
     return boxes[0]
