@@ -16,9 +16,9 @@
 .workTop .workSite b{font-size:1.04em;word-break:keep-all}
 .workTop [data-work=guide]{color:#4e3572;font-weight:1000;font-size:1.02em;width:2.24em;height:2.24em}
 .gearIcon{display:block;width:2.1em;height:1.89em;background:center/contain no-repeat}
-.gearIcon.hammer{background-image:url(art/tool0.webp)}
-.gearIcon.cross{background-image:url(art/tool1.webp)}
-.gearIcon.magnet{background-image:url(art/magnet.svg)}
+.gearIcon.hammer{background-image:url(art/tool-hammer.webp)}
+.gearIcon.cross{background-image:url(art/tool-bolt.webp)}
+.gearIcon.magnet{background-image:url(art/tool-magnet.webp)}
 .gearIcon.pin{background-image:var(--wing)}
 .gearIcon.prism{background-image:var(--crystal)}
 .gem[data-p=butterfly],.gem[data-p=prism]{background:radial-gradient(ellipse,#3e155f99 39%,#c9e5ff 62%,#fff389 66%,transparent 70%)}
@@ -69,12 +69,12 @@
 
 /* Five more tools. With more than four the buttons slide in their own strip
    beside the charge counter. */
-.gearIcon.bomb{background-image:url(art/tool-bomb.svg)}
-.gearIcon.shuffle{background-image:url(art/tool-shuffle.svg)}
-.gearIcon.brush{background-image:url(art/tool-brush.svg)}
-.gearIcon.clock{background-image:url(art/tool-clock.svg)}
-.gearIcon.wand{background-image:url(art/tool-wand.svg)}
-.gearIcon.gift{background-image:url(art/gift.svg)}
+.gearIcon.bomb{background-image:url(art/tool-bomb.webp)}
+.gearIcon.shuffle{background-image:url(art/tool-shuffle.webp)}
+.gearIcon.brush{background-image:url(art/tool-brush.webp)}
+.gearIcon.clock{background-image:url(art/tool-clock.webp)}
+.gearIcon.wand{background-image:url(art/tool-wand.webp)}
+.gearIcon.gift{background-image:url(art/gift.webp)}
 #trailTools>nav{display:flex;flex:4;gap:inherit;min-width:0}
 #trailTools>div>b{flex-wrap:wrap;justify-content:center;max-width:4.6em}
 #trailTools u{text-decoration:none;font-weight:1000}
@@ -85,7 +85,7 @@
 #trailTools.many>nav button{flex:0 0 4.5em;scroll-snap-align:start}
 #trailTools.many>nav button:last-child{margin-right:1.1em}
 /* A present waiting on a cell. */
-#giftMark{position:absolute;z-index:4;width:calc(100%/7);aspect-ratio:1;pointer-events:none;background:url(art/gift.svg) center/72% no-repeat;filter:drop-shadow(0 .14em .12em #40205066)}
+#giftMark{position:absolute;z-index:4;width:calc(100%/7);aspect-ratio:1;pointer-events:none;background:url(art/gift.webp) center/72% no-repeat;filter:drop-shadow(0 .14em .12em #40205066)}
 @media(prefers-reduced-motion:no-preference){#giftMark{animation:giftHop 1.5s ease-in-out .6s infinite}}
 @keyframes giftHop{0%,60%,100%{translate:0 0;rotate:0deg}70%{translate:0 -9%;rotate:-6deg}80%{translate:0 0;rotate:5deg}90%{rotate:0deg}}
 /* Tall phones have the room: show the whole box in two rows. */
@@ -102,7 +102,7 @@
 #trailTools button.needBag::before{content:"";position:absolute;left:50%;top:9%;width:.62em;height:.6em;transform:translateX(-50%);border:.17em solid #6d5a86;border-bottom:0;border-radius:.5em .5em 0 0}
 
 /* 도구 상자 (toolbox.js) */
-.gearIcon.mystery{background-image:url(art/gift.svg);filter:grayscale(.3)}
+.gearIcon.mystery{background-image:url(art/gift.webp);filter:grayscale(.3)}
 .tbSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em;margin:.6em 0}
 .tbSlot{display:grid;justify-items:center;align-content:center;gap:.15em;min-height:6em;padding:.5em .3em;border-radius:1.1em;background:linear-gradient(#fffdf4,#ffe9b4);box-shadow:inset 0 0 0 .16em #ffc84d,0 .18em 0 #d99f45;color:#6a3500}
 .tbSlot .gearIcon{width:3.1em;height:2.8em}
@@ -123,7 +123,7 @@
 .tbCard.none{background:#f1e8d6;box-shadow:none}.tbCard.none .gearIcon{opacity:.42;filter:grayscale(1)}
 .tbCard em{position:absolute;right:.2em;top:-.45em;padding:.1em .5em;border-radius:1em;background:#ff5a7e;color:#fff;font-style:normal;font-weight:900;font-size:.72em}
 .tbDraw{display:flex;align-items:center;gap:.6em;margin-top:.8em;padding:.7em .8em;border-radius:1.1em;background:linear-gradient(100deg,#fff0f6,#eee6ff);text-align:left}
-.tbDraw::before{content:"";flex:none;width:3em;height:3em;background:url(art/gift.svg) center/contain no-repeat}
+.tbDraw::before{content:"";flex:none;width:3em;height:3em;background:url(art/gift.webp) center/contain no-repeat}
 .tbDraw>div{flex:1;min-width:0}.tbDraw b,.tbDraw small{display:block}.tbDraw small{opacity:.85;word-break:keep-all}.tbDraw button{white-space:nowrap}.tbDraw button img{height:1.15em;vertical-align:-.18em}
 @keyframes tbRays{to{rotate:360deg}}
 @keyframes tbPop{from{transform:scale(.1) rotate(-40deg)}60%{transform:scale(1.2) rotate(8deg)}to{transform:none}}

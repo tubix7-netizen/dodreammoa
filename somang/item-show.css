@@ -1,7 +1,7 @@
 /* Items at work · soft, clear shapes; the look follows the pieces themselves. */
 .sweep{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 #sweepTop{z-index:5}
-.sweep>i{position:absolute;will-change:transform,opacity}
+.sweep i{position:absolute;will-change:transform,opacity}
 .sweep>.ray{height:17%;margin-top:-8.5%;transform-origin:0 50%;background:url(art/stream-2.webp) 0/100% 100%}
 .sweep>.tip:after{content:'';position:absolute;inset:-55%;background:url(art/light.webp) 100% 40%/400% 600%}
 .sweep>.ray.c0{background-image:url(art/stream-0.webp)}.sweep>.tip.c0:after{background-position-y:0%}
@@ -19,11 +19,56 @@
 .sweep>.itemHero{width:14.2857%;height:14.2857%;font-size:1em}
 .itemHero>.gem,.itemHero>.gearIcon{position:absolute;inset:0;width:100%;height:100%;animation:none}
 .itemHero>.gearIcon{filter:drop-shadow(0 .15em .1em #10300f77)}
+/* The rule in light: a streak where a rocket flew, a round wave as far as a
+   bomb reaches, a glint on every piece picked out. */
+.sweep .band{height:14.2857%;margin-top:-7.14285%;transform-origin:0 50%;background:center/100% 100%}
+.sweep .band.slim{height:9.5%;margin-top:-4.75%}
+.sweep>.rocket{width:14.2857%;height:14.2857%}
+.sweep>.rocket:after{content:'';position:absolute;inset:-6%;background:url(art/item-rocket.webp) center/contain no-repeat;filter:drop-shadow(0 .1em .1em #10300f66)}
+.sweep .reach,.sweep .hit{background:center/100% 100% no-repeat}
+.sweep .band.c0{background-image:url(art/band-0.webp)}.sweep .hit.c0{background-image:url(art/hit-0.webp)}.sweep .reach.c0{background-image:url(art/ring-0.webp)}
+.sweep .band.c1{background-image:url(art/band-1.webp)}.sweep .hit.c1{background-image:url(art/hit-1.webp)}.sweep .reach.c1{background-image:url(art/ring-1.webp)}
+.sweep .band.c2{background-image:url(art/band-2.webp)}.sweep .hit.c2{background-image:url(art/hit-2.webp)}.sweep .reach.c2{background-image:url(art/ring-2.webp)}
+.sweep .band.c3{background-image:url(art/band-3.webp)}.sweep .hit.c3{background-image:url(art/hit-3.webp)}.sweep .reach.c3{background-image:url(art/ring-3.webp)}
+.sweep .band.c4{background-image:url(art/band-4.webp)}.sweep .hit.c4{background-image:url(art/hit-4.webp)}.sweep .reach.c4{background-image:url(art/ring-4.webp)}
+.sweep .band.c5{background-image:url(art/band-5.webp)}.sweep .hit.c5{background-image:url(art/hit-5.webp)}.sweep .reach.c5{background-image:url(art/ring-5.webp)}
+.sweep .band.ice{background-image:url(art/band-ice.webp)}.sweep .hit.ice{background-image:url(art/hit-ice.webp)}
+.sweep .band.gold{background-image:url(art/band-gold.webp)}.sweep .hit.gold{background-image:url(art/hit-gold.webp)}
+.sweep>.rocket:before{content:'';position:absolute;right:72%;top:24%;width:125%;height:52%;border-radius:60% 20% 20% 60%/50%;background:radial-gradient(ellipse 100% 50% at 100% 50%,#fff 12%,#ffe75c 34%,#ff8a1fd9 60%,#ff3d1f00 100%)}
+.sweep>.puff{width:14.2857%;height:14.2857%;background:radial-gradient(circle at 30% 60%,#fff 0 20%,#fff0 44%),radial-gradient(circle at 68% 62%,#fff 0 18%,#fff0 42%),radial-gradient(circle at 50% 34%,#fff 0 22%,#fff0 46%),radial-gradient(circle,#ffe9c8b3 30%,#ffe9c800 70%)}
+.sweep>.flash{background:radial-gradient(closest-side,#fff 28%,#fff3b8d9 48%,#ffc94a00)}
+.sweep>.halo{border-radius:50%;background:conic-gradient(#ff4f86,#ff9a3c,#ffe34d,#62e06a,#45c4ff,#a277ff,#ff4f86);-webkit-mask-image:radial-gradient(closest-side,#0000 62%,#000 84%,#000 90%,#0000);mask-image:radial-gradient(closest-side,#0000 62%,#000 84%,#000 90%,#0000)}
+/* A tool at work shines. */
+.itemHero.big:before{content:'';position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(#fffce0f2,#ffe46fa6 34%,#ffc94a4d 55%,#ffc94a00 70%)}
+.sweep>#aimWay{inset:0}
+@media(prefers-reduced-motion:no-preference){#aimWay{animation:aimGlow .55s ease-in-out infinite alternate}}
+@keyframes aimGlow{from{opacity:.5}to{opacity:.95}}
+/* An item is a thing of its own, not a marked piece: a rocket, a bomb, a
+   rainbow ball. The piece it came from sits at its lower right, as on the butterfly. */
+.gem:is([data-p=row],[data-p=col],[data-p=bomb],[data-p=rainbow]){background:radial-gradient(ellipse,#3e155f99 39%,#c9e5ff 62%,#fff389 66%,transparent 70%)}
+.gem:is([data-p=row],[data-p=col],[data-p=bomb],[data-p=rainbow]):after{content:"";position:absolute;width:auto;height:auto;inset:-3%;border:0!important;border-radius:0;box-shadow:none!important;background:center/contain no-repeat;transform:none;filter:drop-shadow(0 .16em .1em #10300f77)}
+.gem[data-p=row]:after{background-image:url(art/item-line.webp)}
+.gem[data-p=col]:after{background-image:url(art/item-col.webp)}
+.gem[data-p=bomb]:after{background-image:url(art/item-burst.webp)}
+.gem[data-p=rainbow]:after{background-image:url(art/item-rainbow.webp)}
+#pieces .gem:is([data-p=row],[data-p=col],[data-p=bomb]) img,.itemHero .gem:is([data-p=row],[data-p=col],[data-p=bomb]) img,.gem:is([data-p=row],[data-p=col],[data-p=bomb]) img{z-index:1;right:1%;bottom:1%;width:44%;height:44%;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff)}
+.gem[data-p=bomb]:after{inset:1% 3% 5% 1%}
+.gem:is([data-p=row],[data-p=col]):after{background-size:100% 1000%;background-position:0 0}
+.gem[data-p=rainbow]:after{inset:1%;background-size:100% 2400%;background-position:0 0}
+.gem[data-p=rainbow] img{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ /* Stripes wind round the rocket, colours run through the ball, the bomb wobbles. */
+ #pieces .gem:is([data-p=row],[data-p=col]):after{animation:itemReel 1.1s steps(10) infinite;--end:111.1111%}
+ #pieces .gem[data-p=rainbow]:after{animation:itemReel 2.6s steps(24) infinite;--end:104.3478%}
+ #pieces .gem[data-p=bomb]{transform-origin:50% 88%;animation:itemJelly 1.15s ease-in-out infinite}
+}
+@keyframes itemReel{to{background-position:0 var(--end)}}
+@keyframes itemJelly{0%,100%{transform:scale(1.07,.93)}25%{transform:scale(.95,1.07) rotate(-3deg)}50%{transform:scale(1.07,.93)}75%{transform:scale(.95,1.07) rotate(3deg)}}
 /* Aiming: the pieces in reach lift, and the tool hovers above the finger. */
 #pieces .gem{transition:scale .12s ease-out}
 #pieces .aimed .gem{scale:1.13;filter:brightness(1.14)}
 .sweep>#aimTool{width:14.2857%;height:14.2857%;transition:left .08s,top .08s}
-#aimTool>.gearIcon{width:135%;height:135%;margin:-17%;filter:drop-shadow(0 .18em .12em #10300f88);animation:aimBob .8s ease-in-out infinite alternate}
+#aimTool>.gearIcon{width:180%;height:180%;margin:-40%;filter:drop-shadow(0 .18em .12em #10300f88);animation:aimBob .8s ease-in-out infinite alternate}
 @keyframes aimBob{to{transform:translateY(-9%) rotate(-7deg)}}
 #trailTools button[aria-pressed="true"] .gearIcon{animation:aimBob .5s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){#aimTool>.gearIcon,#trailTools button[aria-pressed="true"] .gearIcon{animation:none}}

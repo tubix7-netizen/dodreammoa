@@ -229,7 +229,7 @@ globalThis.HavenPlay=(()=>{
    c.drawImage(im,f*cell,row*cell,cell,cell,-h/2,-h*.928,h,h);c.restore()
  }
  const pic=(c,name,x,y,h,alpha=1)=>{
-   const im=picture('art/'+name+(/^(coin|apple|flower|gift|plank|twig|smile|ice)$/.test(name)?'.svg':'.webp'));if(!im)return;
+   const im=picture('art/'+name+(/^(coin|apple|flower|plank|twig|smile|ice)$/.test(name)?'.svg':'.webp'));if(!im)return;
    const w=h*im.naturalWidth/im.naturalHeight;c.save();c.globalAlpha*=alpha;c.drawImage(im,x-w/2,y-h/2,w,h);c.restore()
  };
 

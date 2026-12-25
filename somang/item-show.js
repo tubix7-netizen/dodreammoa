@@ -12,6 +12,8 @@ globalThis.ItemShow=(()=>{
  const N=7,U=100/N,X=i=>i%N,Y=i=>i/N|0,sign=Math.sign;
  const far=(i,j)=>Math.max(Math.abs(X(i)-X(j)),Math.abs(Y(i)-Y(j)));
  const TOOLS={hammer:'hammer',cross:'bolt',magnet:'magnet',bomb:'bomb'};
+ // A bomb piece swells for a blink; everything it does starts as it bursts.
+ const FUSE=55;
  // Tools move before they strike; a swapped power has already moved.
  const LEAD={hammer:130,bolt:110,magnet:90,bomb:120},lead=f=>f.tool?LEAD[f.p]:0;
  function sources(step,tool){
@@ -50,11 +52,12 @@ globalThis.ItemShow=(()=>{
    const i=f.i,dx=X(j)-X(i),dy=Y(j)-Y(i),len=Math.hypot(dx,dy)||1;
    const tail=p==='magnet'?150:p==='hammer'?120:115,ms=t+tail,o=v=>(t+v)/ms;
    const start=t>30?[{transform:'none',offset:0},{transform:'none',offset:o(0)}]:[{transform:'none',offset:0}];
-   const gone=(x,y,s=1.32)=>[{transform:'translate('+x*.5+'%,'+y*.5+'%) scale(1.2)',opacity:1,offset:o(60)},{transform:'translate('+x+'%,'+y+'%) scale('+s+')',opacity:0,offset:1}];
+   // It swells with light, then folds up into a twinkle instead of fading away.
+   const gone=(x,y)=>[{transform:'translate('+x*.5+'%,'+y*.5+'%) scale(1.24)',opacity:1,offset:o(62)},{transform:'translate('+x+'%,'+y+'%) rotate('+(x<0?-50:50)+'deg) scale(.08)',opacity:.9,offset:1}];
    let end,push=null,lag=70;
    if(p==='magnet'&&i!==j)end=[{transform:'translate('+-dx*22+'%,'+-dy*22+'%) scale(1.1)',offset:o(tail*.4)},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(.35)',opacity:1,offset:.98},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(0)',opacity:0,offset:1}];
    else if(p==='hammer'){lag=30;end=[{transform:'translateY(30%) scale(1.35,.32)',opacity:1,offset:o(45)},{transform:'translateY(34%) scale(1.6,.15)',opacity:0,offset:1}]}
-   else if(p==='bolt')end=[{transform:'translateX(-9%) scale(1.08)',offset:o(25)},{transform:'translateX(9%) scale(1.14)',offset:o(50)},{transform:'scale(1.22)',opacity:1,offset:o(75)},{transform:'scale(1.35)',opacity:0,offset:1}];
+   else if(p==='bolt')end=[{transform:'translateX(-9%) scale(1.08)',offset:o(25)},{transform:'translateX(9%) scale(1.14)',offset:o(50)},{transform:'scale(1.22)',opacity:1,offset:o(75)},{transform:'scale(.08) rotate(50deg)',opacity:.9,offset:1}];
    else{
      push=i===j?null:p==='row'?[sign(dx),0]:p==='col'?[0,sign(dy)]:p==='prism'?[sign(dx)*.7,sign(dy)*.7]:p==='bomb'?[dx/len,dy/len]:null;
      end=gone(push?push[0]*26:0,push?push[1]*26:0)
@@ -62,14 +65,14 @@ globalThis.ItemShow=(()=>{
    return {frames:[...start,...end],ms,t,push,lag,pull:p==='magnet'&&i!==j?[-dx,-dy]:null}
  }
  // The plain match: a breath of light, then the burst.
- const POP={t:0,ms:130,lag:62,frames:[{transform:'scale(1)'},{transform:'scale(1.24)',opacity:1,offset:.5},{transform:'scale(1.36)',opacity:0}]};
+ const POP={t:0,ms:130,lag:62,frames:[{transform:'scale(1)'},{transform:'scale(1.24)',opacity:1,offset:.5},{transform:'scale(.08) rotate(50deg)',opacity:.9}]};
  // Where the item itself goes off, and how large.
  function shows(step,from,at,cellOf){
    const out=[],big=step.duet?1.5:0;
    for(const f of from.slice(0,6)){
      const mine=[...at.values()].filter(a=>a.f===f),last=Math.max(0,...mine.map(a=>a.t)),c=cellOf(f.i),all=[1,7,3,0,5];
      const put=(size,time,colors,sparks)=>out.push({...c,size,at:time,colors,sparks});
-     if(f.p==='bomb')put(3.7+big,lead(f)+10,[c.c,c.c,5],16);
+     if(f.p==='bomb')put(3.7+big,lead(f)||FUSE,[c.c,c.c,5],16);
      else if(f.p==='magnet')put(3.4,last+125,[c.c],16);
      else if(f.p==='rainbow')put(3.2+big,Math.max(60,last*.4),all,14);
      else if(f.p==='bolt')put(2.6,LEAD.bolt-10,[1,6],10);
@@ -95,24 +98,48 @@ globalThis.ItemShow=(()=>{
    const line=(i,turn,n,cls,t,delay)=>put(over,cls,'left:'+(X(i)+.5)*U+'%;top:'+(Y(i)+.5)*U+'%;width:'+n*U+'%',
      [{transform:'rotate('+turn+'rad) scaleX(.02)',opacity:1},{transform:'rotate('+turn+'rad) scaleX(1)',opacity:1,offset:t/(t+130)},{transform:'rotate('+turn+'rad) scale(1,.15)',opacity:0}],t+130,'linear',delay);
    // An arrow from the item to the rim.
-   const arrow=(i,vx,vy,tone)=>{
+   const arrow=(i,vx,vy,tone,rocket=false)=>{
      const n=Math.min(!vx?N:vx<0?X(i):N-1-X(i),!vy?N:vy<0?Y(i):N-1-Y(i))+.3,key=vx+','+vy+':'+(vy===0?Y(i):vx===0?X(i):i);
      if(n<1||seen.has(key))return;seen.add(key);
      const t=n*stride,turn=Math.atan2(vy,vx);
-     line(i,turn,n*Math.hypot(vx,vy),'ray '+tone,t,0);
+     // A streak of light as wide as the pieces, with no edges of its own.
+     const long=n*Math.hypot(vx,vy),lane='rotate('+turn+'rad) ',ms=t+290,o=v=>v/ms;
+     put(over,'band '+tone+(vx&&vy?' slim':''),'left:'+(X(i)+.5)*U+'%;top:'+(Y(i)+.5)*U+'%;width:'+long*U+'%',
+       [{transform:lane+'scaleX(.02)',opacity:1},{transform:lane+'scaleX(1)',opacity:.85,offset:o(t)},{transform:lane+'scaleX(1)',opacity:.8,offset:o(t+140)},{transform:lane+'scale(1,.12)',opacity:0}],ms);
+     line(i,turn,long,'ray '+tone,t,0);
+     // The two halves of the rocket part and fly to the rim, all the way out.
+     if(rocket){put(over,'rocket',box(i),[{transform:'rotate('+turn+'rad) scale(1.05)',opacity:1},{transform:'translate('+vx*(n+.6)*100+'%,'+vy*(n+.6)*100+'%) rotate('+turn+'rad) scale(1.2)',opacity:1}],t+45,'cubic-bezier(.35,.05,.8,.95)');
+       // Whoosh: a puff is left behind where it took off.
+       put(over,'puff',box(i),[{transform:'translate('+-vx*8+'%,'+-vy*8+'%) scale(.35)',opacity:.95},{transform:'translate('+-vx*22+'%,'+-vy*22+'%) scale(1.25)',opacity:.7,offset:.4},{transform:'translate('+-vx*30+'%,'+-vy*30+'%) scale(1.7)',opacity:0}],330,'ease-out');return}
      put(over,'tip '+tone,box(i),[{transform:'rotate('+turn+'rad) scale(.6)',opacity:1},{transform:'translate('+vx*n*100+'%,'+vy*n*100+'%) rotate('+turn+'rad) scale(1)',opacity:1,offset:t/(t+90)},{transform:'translate('+vx*(n+.3)*100+'%,'+vy*(n+.3)*100+'%) rotate('+turn+'rad) scale(.7)',opacity:0}],t+90)
    };
+   // A star lands on a piece the item has picked out.
+   const star=(j,tone,t,size=1.3)=>put(over,'hit '+tone,box(j,(size-1)/2)+'width:'+size*U+'%;height:'+size*U+'%',[{transform:'scale(.2) rotate(-40deg)',opacity:0},{transform:'scale(1)',opacity:1,offset:.45},{transform:'scale(.3) rotate(45deg)',opacity:0}],240,'ease-out',Math.max(0,t-105));
    from.slice(0,10).forEach((f,order)=>{
      const {i,p,wide}=f,mine=[...at].filter(([j,a])=>a.f===f&&j!==i),last=Math.max(0,...mine.map(([,a])=>a.t));
      // The stream of light has the colour of the piece it came from.
      const tone='c'+(step.before[i].c??2);
      const rows=wide?[-1,0,1]:[0];
-     if(p==='row'||wide)for(const k of rows){const j=i+k*N;if(Y(i)+k<0||Y(i)+k>=N)continue;arrow(j,-1,0,tone);arrow(j,1,0,tone)}
-     if(p==='col'||wide)for(const k of rows){const j=i+k;if(X(i)+k<0||X(i)+k>=N)continue;arrow(j,0,-1,tone);arrow(j,0,1,tone)}
+     if(p==='row'||wide)for(const k of rows){const j=i+k*N;if(Y(i)+k<0||Y(i)+k>=N)continue;arrow(j,-1,0,tone,!small);arrow(j,1,0,tone,!small)}
+     if(p==='col'||wide)for(const k of rows){const j=i+k;if(X(i)+k<0||X(i)+k>=N)continue;arrow(j,0,-1,tone,!small);arrow(j,0,1,tone,!small)}
      if(p==='prism')for(const vx of [-1,1])for(const vy of [-1,1])arrow(i,vx,vy,'ice');
-     if(p==='bomb'){const k=step.duet?.title==='쌍둥이 폭죽!'?2:1;put(under,'boom',box(i,k)+'width:'+(2*k+1)*U+'%;height:'+(2*k+1)*U+'%',[{transform:'scale(.25)',opacity:1},{transform:'scale(1)',opacity:1,offset:.38},{transform:'scale(1.06)',opacity:0}],340,'ease-out',lead(f))}
+     if(p==='bomb'){const k=step.duet?.title==='쌍둥이 폭죽!'?2:1,w=(2*k+1)*U;
+       // One round wave that stops just where its reach stops.
+       put(over,'reach '+tone,box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.15)',opacity:1},{transform:'scale(1.02)',opacity:1,offset:.55},{transform:'scale(1.1)',opacity:0}],380,'cubic-bezier(.15,.75,.35,1)',lead(f)||FUSE);
+       put(over,'flash',box(i,.5)+'width:'+2*U+'%;height:'+2*U+'%',[{transform:'scale(.4)',opacity:1},{transform:'scale(1.5)',opacity:0}],170,'ease-out',lead(f)||FUSE);
+       put(under,'boom',box(i,k)+'width:'+(2*k+1)*U+'%;height:'+(2*k+1)*U+'%',[{transform:'scale(.25)',opacity:1},{transform:'scale(1)',opacity:1,offset:.38},{transform:'scale(1.06)',opacity:0}],340,'ease-out',lead(f)||FUSE)}
+     if(p==='rainbow'){
+       // Its colours open out in a ring, all the way to the farthest piece.
+       const k=Math.max(1.5,...mine.map(([j])=>Math.hypot(X(j)-X(i),Y(j)-Y(i))))+.5,w=(2*k+1)*U;
+       put(over,'halo',box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.06) rotate(0)',opacity:1},{transform:'scale(.9) rotate(100deg)',opacity:.95,offset:.75},{transform:'scale(1) rotate(130deg)',opacity:0}],last+200,'ease-out')
+     }
      if(p==='rainbow')mine.slice(0,20).forEach(([j,a])=>{const dx=X(j)-X(i),dy=Y(j)-Y(i);line(i,Math.atan2(dy,dx),Math.hypot(dx,dy),'thread',Math.max(60,a.t),0)});
+     if((p==='rainbow'||p==='magnet')&&!small)mine.slice(0,20).forEach(([j,a])=>star(j,'c'+(step.before[j].c??2),a.t));
+     // Everything else leaves a twinkle where it was.
+     else if(!small&&p!=='hammer')mine.slice(0,12).forEach(([j,a])=>star(j,'c'+(step.before[j].c??2),a.t+150,.95));
+     if(p==='hammer')star(i,tone,LEAD.hammer+70,2);
      if(p==='bolt'){
+       arrow(i,-1,0,'gold');arrow(i,1,0,'gold');arrow(i,0,-1,'gold');arrow(i,0,1,'gold');
        const zig=(turn,n)=>n&&line(i,turn,n+.5,'zig',90,LEAD.bolt-20);
        zig(Math.PI,X(i));zig(0,N-1-X(i));zig(-Math.PI/2,Y(i));zig(Math.PI/2,N-1-Y(i))
      }
@@ -121,15 +148,17 @@ globalThis.ItemShow=(()=>{
      const stay=Math.max(210,last+90);
      if(f.tool){
        const icon='<span class="gearIcon '+f.tool+'"></span>';
-       if(p==='hammer')put(over,'itemHero',box(i)+'transform-origin:80% 90%',[{transform:'translate(45%,-55%) rotate(35deg) scale(1.2)',opacity:1},{transform:'translate(45%,-70%) rotate(55deg) scale(1.5)',opacity:1,offset:.28},{transform:'translate(25%,-20%) rotate(-28deg) scale(1.5)',opacity:1,offset:.46},{transform:'translate(25%,-20%) rotate(-24deg) scale(1.5)',opacity:1,offset:.8},{transform:'translate(30%,-40%) rotate(0) scale(1.2)',opacity:0}],LEAD.hammer/.46,'ease-in-out',0,icon);
-       else if(p==='bolt')put(over,'itemHero',box(i),[{transform:'translateY(-170%) scale(1.1)',opacity:0},{transform:'translateY(0) scale(1.5)',opacity:1,offset:.32},{transform:'scale(1.4)',opacity:1,offset:.78},{transform:'scale(1.1)',opacity:0}],LEAD.bolt/.32,'ease-in',0,icon);
-       else if(p==='bomb')put(over,'itemHero',box(i),[{transform:'translateY(-60%) scale(.8)',opacity:0},{transform:'scale(1.35)',opacity:1,offset:.45},{transform:'scale(1.2,1.1)',opacity:1,offset:.7},{transform:'scale(1.7)',opacity:0}],LEAD.bomb/.7,'ease-out',0,icon);
-       else{const ms=stay+190;put(over,'itemHero',box(i),[{transform:'scale(.6)',opacity:0},{transform:'scale(1.5)',opacity:1,offset:70/ms},{transform:'scale(1.38)',offset:.5},{transform:'scale(1.5)',opacity:1,offset:.88},{transform:'scale(.9)',opacity:0}],ms,'ease-out',0,icon)}
+       if(p==='hammer')put(over,'itemHero big',box(i)+'transform-origin:80% 90%',[{transform:'translate(45%,-55%) rotate(35deg) scale(1.2)',opacity:1},{transform:'translate(45%,-70%) rotate(55deg) scale(2)',opacity:1,offset:.28},{transform:'translate(25%,-20%) rotate(-28deg) scale(2)',opacity:1,offset:.46},{transform:'translate(25%,-20%) rotate(-24deg) scale(2)',opacity:1,offset:.8},{transform:'translate(30%,-40%) rotate(0) scale(1.2)',opacity:0}],LEAD.hammer/.46,'ease-in-out',0,icon);
+       else if(p==='bolt')put(over,'itemHero big',box(i),[{transform:'translateY(-170%) scale(1.1)',opacity:0},{transform:'translateY(0) scale(2)',opacity:1,offset:.32},{transform:'scale(1.9)',opacity:1,offset:.78},{transform:'scale(1.1)',opacity:0}],LEAD.bolt/.32,'ease-in',0,icon);
+       else if(p==='bomb')put(over,'itemHero big',box(i),[{transform:'translateY(-60%) scale(.8)',opacity:0},{transform:'scale(2)',opacity:1,offset:.45},{transform:'scale(2.05,1.8)',opacity:1,offset:.7},{transform:'scale(2.3)',opacity:0}],LEAD.bomb/.7,'ease-out',0,icon);
+       else{const ms=stay+190;put(over,'itemHero big',box(i),[{transform:'scale(.6)',opacity:0},{transform:'scale(2)',opacity:1,offset:70/ms},{transform:'scale(1.85)',offset:.5},{transform:'scale(2)',opacity:1,offset:.88},{transform:'scale(.9)',opacity:0}],ms,'ease-out',0,icon)}
        return
      }
-     const own=document.getElementById('w'+step.before[i].id)?.firstChild;if(!own||p==='butterfly')return;
+     const own=document.getElementById('w'+step.before[i].id)?.firstChild;if(!own||p==='butterfly'||p==='row'||p==='col')return;
      const el=own.cloneNode(true);el.dataset.p=p;
-     put(over,'itemHero',box(i),[{transform:'scale(1)',opacity:1},{transform:'scale(1.3)',opacity:1,offset:.25},{transform:'scale(1.22)',opacity:1,offset:.75},{transform:'scale(p)'.replace('p',p==='bomb'?1.5:.7),opacity:0}],p==='bomb'?190:stay+60,'ease-out',0,el.outerHTML)
+     put(over,'itemHero',box(i),...(p==='bomb'?[[{transform:'scale(1)',opacity:1},{transform:'scale(1.45)',opacity:1,offset:.7},{transform:'scale(1.7)',opacity:0}],FUSE+25]:
+       p==='rainbow'?[[{transform:'scale(1)',opacity:1},{transform:'scale(1.7) rotate(160deg)',opacity:1,offset:.35},{transform:'scale(1.6) rotate(420deg)',opacity:1,offset:.85},{transform:'scale(2.2) rotate(480deg)',opacity:0}],stay+90]:
+       [[{transform:'scale(1)',opacity:1},{transform:'scale(1.3)',opacity:1,offset:.25},{transform:'scale(1.22)',opacity:1,offset:.75},{transform:'scale(.7)',opacity:0}],stay+60]),'ease-out',0,el.outerHTML)
    })
  }
  const icon=k=>'<span class="gearIcon '+k+'"></span>',spot=(i,w=1)=>'left:'+(X(i)-(w-1)/2)*U+'%;top:'+(Y(i)-(w-1)/2)*U+'%;width:'+w*U+'%;height:'+w*U+'%';
@@ -150,21 +179,29 @@ globalThis.ItemShow=(()=>{
  }
  // Helpers that change the board rather than break it.
  function helper(kind,i,{once,cells=[]}){
-   const over=lane('sweepTop',true),put=(css,frames,ms,ease='ease-in-out')=>{const e=document.createElement('i');e.className='itemHero';e.style.cssText=css;e.innerHTML=icon(kind);over.append(e);once(e,frames,ms,ease)};
-   if(kind==='pin')put(spot(i),[{transform:'translate(-160%,-190%) rotate(-25deg) scale(1.1)',opacity:0},{transform:'translate(-70%,-150%) rotate(12deg) scale(1.3)',opacity:1,offset:.35},{transform:'translate(20%,-55%) rotate(-10deg) scale(1.3)',opacity:1,offset:.7},{transform:'translate(0,0) scale(.8)',opacity:.4}],260);
-   if(kind==='wand')put(spot(i)+';transform-origin:15% 90%',[{transform:'translate(50%,-60%) rotate(25deg) scale(1.2)',opacity:0},{transform:'translate(50%,-60%) rotate(35deg) scale(1.4)',opacity:1,offset:.25},{transform:'translate(30%,-40%) rotate(-25deg) scale(1.4)',opacity:1,offset:.6},{transform:'translate(40%,-60%) rotate(10deg) scale(1.2)',opacity:0}],420);
+   const over=lane('sweepTop',true),put=(css,frames,ms,ease='ease-in-out')=>{const e=document.createElement('i');e.className='itemHero big';e.style.cssText=css;e.innerHTML=icon(kind);over.append(e);once(e,frames,ms,ease)};
+   if(kind==='pin')put(spot(i),[{transform:'translate(-160%,-190%) rotate(-25deg) scale(1.1)',opacity:0},{transform:'translate(-70%,-150%) rotate(12deg) scale(1.8)',opacity:1,offset:.35},{transform:'translate(20%,-55%) rotate(-10deg) scale(1.8)',opacity:1,offset:.7},{transform:'translate(0,0) scale(.8)',opacity:.4}],260);
+   if(kind==='wand')put(spot(i)+';transform-origin:15% 90%',[{transform:'translate(50%,-60%) rotate(25deg) scale(1.2)',opacity:0},{transform:'translate(50%,-60%) rotate(35deg) scale(1.9)',opacity:1,offset:.25},{transform:'translate(30%,-40%) rotate(-25deg) scale(1.9)',opacity:1,offset:.6},{transform:'translate(40%,-60%) rotate(10deg) scale(1.2)',opacity:0}],420);
    if(kind==='brush'){
      // The brush visits the cells in the order they are painted.
-     const stops=cells.map((j,k)=>({transform:'translate('+((X(j)-X(i))*100+25)+'%,'+((Y(j)-Y(i))*100-45)+'%) rotate('+(k%2?18:-14)+'deg) scale(1.35)',opacity:1}));
+     const stops=cells.map((j,k)=>({transform:'translate('+((X(j)-X(i))*100+25)+'%,'+((Y(j)-Y(i))*100-45)+'%) rotate('+(k%2?18:-14)+'deg) scale(1.85)',opacity:1}));
      put(spot(i),[{...stops[0],opacity:0},...stops,{...stops.at(-1),opacity:0}],cells.length*48+90,'linear')
    }
-   if(kind==='clock')put(spot(24),[{transform:'scale(.8)',opacity:0},{transform:'scale(2.1)',opacity:1,offset:.2},{transform:'scale(2.1) rotate(180deg)',opacity:1,offset:.7},{transform:'scale(1.4) rotate(180deg)',opacity:0}],620);
-   if(kind==='shuffle')put(spot(24),[{transform:'scale(.8)',opacity:0},{transform:'scale(2.3) rotate(160deg)',opacity:1,offset:.25},{transform:'scale(2.3) rotate(560deg)',opacity:1,offset:.75},{transform:'scale(1.2) rotate(720deg)',opacity:0}],440,'linear')
+   if(kind==='clock')put(spot(24),[{transform:'scale(.8)',opacity:0},{transform:'scale(3)',opacity:1,offset:.2},{transform:'scale(3) rotate(180deg)',opacity:1,offset:.7},{transform:'scale(1.9) rotate(180deg)',opacity:0}],620);
+   if(kind==='shuffle')put(spot(24),[{transform:'scale(.8)',opacity:0},{transform:'scale(3.1) rotate(160deg)',opacity:1,offset:.25},{transform:'scale(3.1) rotate(560deg)',opacity:1,offset:.75},{transform:'scale(1.2) rotate(720deg)',opacity:0}],440,'linear')
  }
  // The armed tool hovers over the cell it would work on.
  function aim(kind,i){
-   let el=document.getElementById('aimTool');
-   if(i<0||!kind){el?.remove();return}
+   let el=document.getElementById('aimTool'),way=document.getElementById('aimWay');
+   if(i<0||!kind){el?.remove();way?.remove();return}
+   // The same shape it will burst in, shown before the finger lifts.
+   const key=kind+i;
+   if(way?.dataset.k!==key){
+     way?.remove();way=document.createElement('i');way.id='aimWay';way.dataset.k=key;
+     const cell=(cls,j,w=1)=>'<i class="'+cls+'" style="left:'+(X(j)-(w-1)/2)*U+'%;top:'+(Y(j)-(w-1)/2)*U+'%;width:'+w*U+'%;height:'+w*U+'%"></i>';
+     way.innerHTML=kind==='cross'?'<i class="band gold" style="left:0;top:'+(Y(i)+.5)*U+'%;width:100%"></i><i class="band gold" style="left:'+(X(i)+.5)*U+'%;top:0;width:100%;transform:rotate(90deg)"></i>':kind==='bomb'?cell('reach c3',i,3):cell('hit gold',i,1.35);
+     lane('sweepTop',true).append(way)
+   }
    if(!el){el=document.createElement('i');el.id='aimTool';lane('sweepTop',true).append(el)}
    if(el.dataset.k!==kind){el.dataset.k=kind;el.innerHTML=icon(kind)}
    const low=Y(i)<1;

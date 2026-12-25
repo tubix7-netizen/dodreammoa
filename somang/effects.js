@@ -324,14 +324,18 @@
       a.beginPath();a.moveTo(0,-10);
       a.bezierCurveTo(34,-59,63,-19,28,3);
       a.bezierCurveTo(50,26,17,44,0,12);a.closePath();
-      a.lineWidth=10;a.strokeStyle='#592655';a.stroke();
-      a.lineWidth=5;a.strokeStyle='#fffdee';a.stroke();a.fillStyle=color;a.fill();
+      a.lineWidth=11;a.strokeStyle='#351069';a.stroke();
+      a.lineWidth=5;a.strokeStyle='#fffada';a.stroke();
+      // The butterfly of the board: a sky-blue upper wing, the lower in its own colour.
+      const wing=a.createLinearGradient(0,-38,0,32);
+      wing.addColorStop(0,'#c9ffff');wing.addColorStop(.42,'#55cbff');wing.addColorStop(.58,color);wing.addColorStop(1,color);
+      a.fillStyle=wing;a.fill();
       a.beginPath();a.ellipse(25,-14,9,5,-.85,0,TAU);a.fillStyle='#fffbda';a.fill();
       a.beginPath();a.ellipse(19,14,6,3,.72,0,TAU);a.fillStyle='#ffffffb2';a.fill();
       a.restore();
     }
     a.beginPath();a.ellipse(0,0,6,21,0,0,TAU);
-    a.lineWidth=4;a.strokeStyle='#8b3778';a.stroke();a.fillStyle='#ffea6c';a.fill();
+    a.lineWidth=5;a.strokeStyle='#351069';a.stroke();a.fillStyle='#ffcf3a';a.fill();
   }
   let sprites=atlas;
   if (a && g) {
@@ -593,7 +597,7 @@
     if(p.type===COURIER){
       const d=p.size*(.65+.19*Math.sin(t*Math.PI));
       stamp(WINGS,p.bonus?7:p.color,headX,headY,d*(1.29+.54*Math.abs(Math.cos(11*t))),d*1.44,.26*Math.sin(7*t),1);
-      stamp(STAR,GOLD,headX,headY,d,d,.22*Math.sin(9*t),1);
+      stamp(GLINT,WHITE,headX,headY-d*.1,d*.4,d*.4,2*t,1);
     }else if(p.type===FLUTTER){
       const wing=.68+.42*Math.abs(Math.cos(10*t));
       stamp(WINGS,p.color,headX,headY,p.size*wing,p.size,p.rot+.37*Math.sin(t*7),alpha);

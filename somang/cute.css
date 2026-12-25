@@ -16,7 +16,7 @@ input,select,textarea{font-family:inherit}
 .ui-music{background-image:url(art/ui-music.svg)}.ui-cube{background-image:url(art/ui-cube.svg)}.ui-help{background-image:url(art/ui-help.svg)}
 .ui-book{background-image:url(art/ui-book.svg)}.ui-save{background-image:url(art/ui-save.svg)}.ui-home{background-image:url(art/ui-home.svg)}
 .ui-leaf{background-image:url(art/ui-leaf.svg)}.ui-life{background-image:url(art/ui-life.svg)}.ui-lock{background-image:url(art/ui-lock.svg)}
-.ui-ticket{background-image:url(art/ui-ticket.svg)}.ui-gift{background-image:url(art/gift.svg)}
+.ui-ticket{background-image:url(art/ui-ticket.svg)}.ui-gift{background-image:url(art/gift.webp)}
 .iconBtn .ui{width:1.75em;height:1.75em;vertical-align:middle}
 .soundToggle{padding:0;display:grid;place-items:center}.soundToggle .ui{width:1.75em;height:1.75em}
 
