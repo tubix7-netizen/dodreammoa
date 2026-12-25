@@ -6,6 +6,8 @@
 /* A word is never cut in two, and a sentence starts on a line of its own when
    it does not fit beside the last one (phrase.js). */
 html{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+/* Phones held sideways must not enlarge long sentences on their own. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Only groups of words: a style meant for the row around them must not catch them. */
 .ph,.tie{display:inline-block!important;max-width:100%;text-wrap:balance;position:static!important;width:auto!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:inherit!important}
 :root{font-family:"Somang Icons",Jua,ui-rounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:.005em}

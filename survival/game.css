@@ -5,7 +5,7 @@ body.svon{overflow:hidden;background:#07080b}
    a dark bar to pick up instead of the sky. */
 body.svon::before{content:"";position:fixed;z-index:2147483000;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#07080b;pointer-events:none}
 body.svon nav{display:none}
-#sv{--sl:0px;--sr:0px;--st:0px;--sb:0px;--pan:rgba(16,16,19,.86);--pan2:rgba(28,28,33,.92);--ln:rgba(255,255,255,.13);--ln2:rgba(255,255,255,.24);--tx:#dcd8cc;--tx2:#9d988c;--ac:#d0a73c;--bad:#e2564a;--good:#7fc48a;
+#sv{-webkit-text-size-adjust:100%;text-size-adjust:100%;--sl:0px;--sr:0px;--st:0px;--sb:0px;--pan:rgba(16,16,19,.86);--pan2:rgba(28,28,33,.92);--ln:rgba(255,255,255,.13);--ln2:rgba(255,255,255,.24);--tx:#dcd8cc;--tx2:#9d988c;--ac:#d0a73c;--bad:#e2564a;--good:#7fc48a;
   position:fixed;left:0;top:0;width:100%;height:100%;z-index:45;background:#07080b;overflow:hidden;touch-action:none;color:var(--tx);font:13px/1.35 Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;letter-spacing:-.1px}
 #sv.rot{transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
 :where(#sv) button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0;margin:0}
@@ -1082,7 +1082,7 @@ body.svon nav{display:none}
 #sv .field-menu header{font-weight:700;background:#ffffff05;padding-block:8px;border-bottom:1px solid var(--ln2);color:var(--ac)}
 #sv .field-menu small,#sv .field-menu kbd{color:var(--tx2);font-size:11px}
 #sv .field-menu button:hover{background:#66998866}
-#sv .win:not(.end){background:var(--plate);border-radius:5px;border:var(--stroke)}
+#sv .win:not(.end){background:#161817f8;border-radius:5px;border:var(--stroke)}
 #sv .win:not(.end) .wh{border-bottom:var(--stroke);background:#171d20}
 #sv .win .bt{border-radius:3px}
 #sv .win .bt.p{background:#ebc380;color:#261e13}
