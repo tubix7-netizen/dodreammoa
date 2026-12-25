@@ -100,7 +100,7 @@ globalThis.PlaySiege=(()=>{
      else F.add({star:'star',love:'heart',drum:'drum',bird:'phoenix'}[arm],X,Y,Z,{s:arm==='bird'?.36:.46,yaw:arm==='bird'?Math.sin(t)*.5:Math.sin(t*1.6)*.7,ahead:arm==='bird'?-.9:arm==='drum'?-.8:0,step:t*8,walk:arm==='bird'?-.7:0})
    }
    function foe(q,d){
-     const p=at(q.x,d),u=p.u,cold=q.slow>m.t,hot=t-(q.hot||-9)<.07||m.t-(q.hurt??-9)<.05,ice=[.45,.80,1,.62],step=t*(q.run?15:cold?3.5:9)+q.id*1.7;let n,s,walk=.8,tint;
+     const p=at(q.x,d),u=p.u,cold=q.slow>m.t,hot=t-(q.hot||-9)<.07||m.t-(q.hurt??-9)<.05,ice=[.45,.80,1,.62],step=t*(q.run?21:cold?4.5:13)+q.id*1.7;let n,s,walk=.8,tint;
      if(q.big){n=q.shield?'shielder':'brute';s=q.shield?.52:.56;walk=.6}else if(q.gold){n='thief';s=.46;walk=1}else if(q.bomb){n='bomber';s=.38}else if(q.shield){n='shielder';s=.38}else if(q.run){n='wolf';s=.46;walk=1.1}else [n,s,walk,tint]=WHO[P.boss&&0||o.foes[q.k%5]]||WHO['g-foe0'];
      const fly=walk<0;F.add(n,q.x,fly?.16+.06*Math.sin(t*5+q.id):n==='shade'?.05+.03*Math.sin(t*3+q.id):0,d,{s:s*(hot?1.04:1),step,walk:fly?-1:walk,tint:cold?ice:tint,hot:hot?HOT*2.6:0,yaw:Math.sin(q.id*7)*.16,ahead:hot?.16:0});
      if(q.big){strip2(p.x,p.y-u*1.30,u*.62,u*.055,q.hp/q.all);put(count(Math.ceil(q.hp)),p.x,p.y-u*1.42,u*.22,'#ffd0c0','#2a0408')}
@@ -137,6 +137,8 @@ globalThis.PlaySiege=(()=>{
        L=S.L;if((light.war||0)!==kept){kept=light.war;F=field(light);laid=false}if(!F?.got([BIN]))return false;if(!laid)lay();
        const T=c.getTransform(),dpr=S.dpr,cam={x:(T.a*w/2+T.e)/dpr,y:(T.d*L.hy+T.f)/dpr,R:L.R*T.a/dpr,deep:DEEP,up:(L.cy-L.hy)/L.R,w,h};F.begin(cam);light.at(c);light.soft=.42;
        const top=light.words(c);
+       // Wind that rushes past on both sides: how fast this battle runs.
+       for(let i=0,k=m.done?0:m.flood?.9:.28+.3*Math.min(1,m.wave/m.waves);i<2;i++)if(Math.random()<k){const q=at((i?1:-1)*(1.02+Math.random()*.55),5.5+Math.random()*4),v=q.u*(m.flood?13:9);air.emit({kind:K.STREAK,x:q.x,y:q.y-q.u*Math.random()*.9,vx:(q.x-w/2)/Math.max(1,q.y-L.hy)*v,vy:v,g:v*2.2,life:.42,s0:q.u*.05,s1:q.u*.10,color:'#ffffff',a:.55})}
        // the dark gate far off, awake
        const g=at(0,13.6),gu=g.u,evil='#9a6cff';light.put(K.VORTEX,g.x,g.y-gu*1.2,gu*1.0,gu*1.25,Math.PI,0,evil,.22,3);
        if(Math.random()<.12)air.emit({kind:K.SMOKE,x:g.x+(Math.random()-.5)*gu*2.4,y:g.y,vx:(Math.random()-.5)*gu*.3,vy:gu*.12,life:2.4,s0:gu*.2,s1:gu*.7,color:'#ffffff',a:.25,rot:Math.random()*6});

@@ -16,10 +16,13 @@
 // The record is kept under the key "road" (the first name of this game).
 globalThis.PlayGuard=(()=>{
  'use strict';
- const FAR=12.4,SEE=8.4,FLY=11.5,BEAT=.16,FULL=9999999,WALK=6.2,GATE=20,BACK=-.95;
+ const FAR=12.4,SEE=8.4,FLY=11.5,BEAT=.16,FULL=9999999,WALK=7.4,GATE=20,BACK=-.95;
  // Grumps chased off before the attack grows a step.
  const GROW=[26,95,200,340],TOP=GROW.length;
- const PACE={one:2.2,gate:1.9,ice:1.4,foe:1.3,run:2.5,giant:.95,king:.82};
+ const PACE={one:2.7,gate:2.45,ice:1.75,foe:1.62,run:2.9,giant:1.15,king:.95};
+ // The clock of a battle runs quicker than the one on the wall, and quickest at
+ // the end: [first waves, last waves, the storm].
+ const TEMPO=[1.22,1.38,1.46];
  // One grump point costs the army this much of a soldier.
  const TRADE=.45;
  // Dream's attacks: seconds between two of them and how strong a whole second
@@ -43,12 +46,14 @@ globalThis.PlayGuard=(()=>{
  // What the army shoots down each second; Dream's own attack is about as much.
  const power=(n,lv=0)=>(5+n*1.3)*1.2**lv;
  const lane=s=>s<0?{x0:-1,x1:0}:{x0:0,x1:1};
+ // How often a wave brings a gift box along.
+ const GIFT=.34;
  // A wheel door turns fast far away and slower and slower as it comes near.
  const face=o=>o.list[((Math.floor(o.ph+.5*Math.max(0,o.z)**1.6)%o.list.length)+o.list.length)%o.list.length];
  // What hides behind a "?": [how likely, what].
- const HIDE=[[28,'×',2],[14,'×',3],[6,'×',5],[3,'×',10],[1.2,'×',99],[18,'+',.6],[16,'÷',2],[8,'+',-.25],[5.8,'+',0]];
- const TREAT=[[26,'arm'],[22,'×',2],[14,'×',3],[6,'×',5],[2.5,'×',10],[1,'×',99],[13,'+',.7],[5,'bird'],[10.5,'none']];
- const GOLD=[[30,'×',3],[26,'×',5],[14,'×',10],[4,'×',99],[26,'bird']];
+ const HIDE=[[20,'×',2],[8,'×',3],[3,'×',5],[1.2,'×',10],[.4,'×',99],[17,'+',.4],[25,'÷',2],[15,'+',-.3],[10.4,'+',0]];
+ const TREAT=[[25,'arm'],[17,'×',2],[7,'×',3],[3,'×',5],[1,'×',10],[.4,'×',99],[16,'+',.45],[2.6,'bird'],[28,'none']];
+ const GOLD=[[46,'×',2],[26,'×',3],[9,'×',5],[3,'×',10],[1,'×',99],[15,'bird']];
  // Lucky cards: [name, what it does, picture, rare].
  const CARDS={
    pals:['군사 두 배','군사 ×2','g-pal0'],might:['매운 불꽃','모든 힘 +25%','g-icon-ball'],quick:['빠른 손','더 빨리 쏘기','g-icon-fan'],twin:['쌍둥이 불','공격이 두 갈래','g-icon-star'],
@@ -69,7 +74,7 @@ globalThis.PlayGuard=(()=>{
  // `par` follows it slowly, so a lucky door is felt for a while, and so is a
  // bad one.
  function dealer(m,level,dice){
-   const hard=m.hard??(level-1)/49*.86*[.76,.90,1,1.04,1.08,.86,.98,1.06,.90,1.02][(level-1)%10],up=1+m.rise,f=((level<4?2.3:3)+hard*2.1)*up,late=((level<4?3.8:4.6)+hard*2.6)*up,waves=m.waves,P=m.plan,mid=Math.ceil(waves/2);let gifts=0,odd=2;
+   const hard=m.hard??(level-1)/49*.86*[.76,.90,1,1.04,1.08,.86,.98,1.06,.90,1.02][(level-1)%10],up=1+m.rise,f=((level<4?2.0:2.8)+hard*1.55)*up,late=((level<4?3.5:4.6)+hard*2.1)*up,waves=m.waves,P=m.plan,mid=Math.ceil(waves/2);let gifts=0,odd=2;
    const bag=['stream','doors','boxes','twin','hide',...(level>1?['arch','snake']:[]),...(level>2?['wheel','runners','three']:[]),...(level>3?['hoops','bombs','giant']:[]),...(level>4?['gold','heart']:[]),...(level>6?['squeeze','wall']:[])];
    let par=Math.log(m.n),wave=0,next=.3,deck=[],last='',phase='waves',dry=0,turn=dice()<.5?-1:1;
    const side=()=>turn=dice()<.72?-turn:turn;
@@ -99,14 +104,14 @@ globalThis.PlayGuard=(()=>{
    }
    const box=(x,sec,wait,o,w=.36)=>add('crate',wait,{x,x0:x-w,x1:x+w,hp:nice(can(sec)*(.8+hard*.35)),...o});
    const stream=(s,n,v,wait=0,gap=.36)=>{const b=dice()*6,k=.12+dice()*.14;for(let i=0;i<n;i++)add('one',wait+i*gap,{x:s*.5+Math.sin(i*.8+b)*k,v})};
-   const each=()=>plus(.07);
-   const good=()=>dice()<.6?{op:'+',v:plus(.35+dice()*.5)}:{op:'×',v:2},bad=()=>dice()<.5?{op:'÷',v:2}:{op:'+',v:-plus(.3)};
+   const each=()=>plus(.045);
+   const good=()=>dice()<.78?{op:'+',v:plus(.25+dice()*.35)}:{op:'×',v:2},bad=()=>dice()<.5?{op:'÷',v:2}:{op:'+',v:-plus(.3)};
    const pair=(s,a,b,wait=0)=>{const pr=dice();add('gate',wait,{...lane(s),...a,pr});add('gate',wait,{...lane(-s),...b,pr})};
-   const wheel=(o)=>({list:o?[...o.list.slice(2),...o.list.slice(0,2)]:dice.mix([{op:'×',v:2},{op:'÷',v:2},{op:'+',v:plus(.6)},{op:'×',v:dice()<.3?5:3},{op:'+',v:-plus(.25)}]),ph:o?o.ph+.45:dice()*5});
+   const wheel=(o)=>({list:o?[...o.list.slice(2),...o.list.slice(0,2)]:dice.mix([{op:'×',v:2},{op:'÷',v:2},{op:'+',v:plus(.45)},{op:'×',v:dice()<.2?5:3},{op:'+',v:-plus(.3)},{op:'÷',v:2}]),ph:o?o.ph+.45:dice()*5});
    // Two of them never show the same thing at the same time.
    const wheels=s=>{const w=wheel();pair(s,w,wheel(w))};
    // A box with another attack on the side where fewer grumps are.
-   const gift=(s,wait=1)=>{if(dice()<.8)box(s*.5,.9,wait,{arm:arm()})};
+   const gift=(s,wait=1)=>{if(dice()<GIFT)box(s*.5,1.15,wait,{arm:arm()})};
    // What the land itself does now and then.
    const twist=[()=>zone('half','cold'),()=>add('gust',1.2,{}),()=>{const s=side();add('rock',.8,{x:s*.5,x0:s*.5-.42,x1:s*.5+.42,hp:nice(can(.9))})},()=>{m.flip=2},()=>zone('sweep','fire')];
    const zone=(how,kind)=>add('zone',1.4,{how,kind});
@@ -114,13 +119,13 @@ globalThis.PlayGuard=(()=>{
      stream(){const s=side();stream(s,8,each());half(-s,can(2.9)*f,22,.2,2.6);gift(s,2.9);return 5.4},
      doors(){
        const s=side(),r=dice(),a=good();
-       if(r<.4)pair(s,{op:'×',v:2},{op:'+',v:plus(.5+dice()*.9)});else if(r<.68)pair(s,a,bad());
-       else if(r<.82)pair(s,{op:'×',v:3},{op:'×',v:2});else if(level>4)pair(s,{op:'÷',v:2},{op:'+',v:-plus(.25)});else pair(s,a,bad());
+       if(r<.2)pair(s,{op:'×',v:2},{op:'+',v:plus(.4+dice()*.5)});else if(r<.72)pair(s,a,bad());
+       else if(r<.76)pair(s,{op:'×',v:3},{op:'÷',v:2});else if(level>4)pair(s,{op:'÷',v:2},{op:'+',v:-plus(.25)});else pair(s,a,bad());
        pack(-1,1,can(3.4)*f,34,1.1,2.6);gift(-s,3);return 6},
      boxes(){
        const s=side();horde(s,can(3.8)*f,9,.1);box(-s*.5,.85,0,{arm:arm()});
-       box(-s*.5,1.1,1.7,dice()<.45?{luck:1}:dice()<.5?{op:'×',v:2}:{op:'+',v:plus(.6)});return 6.4},
-     twin(){const s=side();box(-.5,1.3,0,{arm:arm()});box(.5,1.3,0,{arm:arm()});pack(-1,1,can(2.8)*f,26,1,3);if(dice()<.5)box(s*.5,1.2,2.4,{luck:1});return 6.2},
+       box(-s*.5,1.1,1.7,dice()<.5?{luck:1}:{op:'+',v:plus(.4)});return 6.4},
+     twin(){const s=side();box(s*.5,1.5,0,{arm:arm()});box(-s*.5,1.5,0,{luck:1});pack(-1,1,can(2.8)*f,26,1,3);if(dice()<.2)box(s*.5,1.2,2.4,{luck:1});return 6.2},
      hide(){const s=side();pair(s,{luck:1},dice()<.6?{op:'+',v:plus(.35)}:{luck:1});pack(-1,1,can(3)*f,30,1,2.8);gift(s,3);return 5.8},
      wheel(){if(dice()<.75)wheels(1);else pair(side(),wheel(),{luck:1});pack(-1,1,can(3)*f,30,1,2.8);gift(side(),3);return 6},
      three(){const l=dice.mix([{luck:1},{luck:1},{arm:arm()}]);[-.66,0,.66].forEach((x,i)=>box(x,1.15,0,l[i],.28));pack(-1,1,can(2.8)*f,28,1.2,3);return 6.2},
@@ -150,21 +155,21 @@ globalThis.PlayGuard=(()=>{
          let k=deck.pop();if(k===last&&deck.length){deck.unshift(k);k=deck.pop()}
          if(!wave&&level<3)k=level<2?'stream':'boxes';
          if(wave===mid&&!gifts){gifts=1;m.deal(!PlayLuck.holds(level));next=m.t+.1;deck.push(k);return}
-         m.wave=++wave;if(level>2&&--odd<=0){odd=dice()<.5?2:3;twist[P.land]()}if(m.has('star'))add('meteor',1.6,{n:3+2*m.has('star')});const long=kinds[k]();if(m.twist==='gold'&&k!=='gold')add('foe',.8,{x:0,hp:nice(can(1.1)),k:3,gold:1,sp:1.15});m.waved();next=m.t+long*(1-hard*.12);last=k;m.events.push({k:'wave',n:wave,kind:k});
-         if(wave>1&&dice()<.16)chance();return
+         m.wave=++wave;if(level>2&&--odd<=0){odd=dice()<.5?2:3;twist[P.land]()}if(m.has('star'))add('meteor',1.6,{n:3+2*m.has('star')});const long=kinds[k]();if(m.twist==='gold'&&k!=='gold')add('foe',.8,{x:0,hp:nice(can(1.1)),k:3,gold:1,sp:1.15});m.waved();next=m.t+long*(level<4?.86:.76-hard*.10);last=k;m.events.push({k:'wave',n:wave,kind:k});
+         if(wave>1&&dice()<.08)chance();return
        }
        // The last breath before the storm: once in a while the great door.
        if(P.boss&&gifts<2){gifts=2;m.deal(true);next=m.t+.1;return}
-       m.wave=waves+1;const s=side(),rare=dice()<(m.n<Math.exp(par)*.8?.3:.2);
+       m.wave=waves+1;const s=side(),rare=dice()<(m.n<Math.exp(par)*.8?.2:.12);
        if(rare){
          const v=draw(dice,[[45,99],[30,50],[25,30]])[1];m.great=v;add('sign',.1,{m:v});
          add('ice',.4,{...lane(s),x:s*.5,hp:nice(can(3.3)*(.62+hard*.3))});add('gate',1.15,{...lane(s),op:'×',v,big:1,pr:2,sp:PACE.ice});
          stream(-s,12,each(),.2,.36);half(-s,can(1.4)*f,8,2.2,3);next=m.t+FAR/PACE.ice+1
        }else{
          add('eve',.1,{});const r=dice();
-         if(r<.4){pair(s,{luck:1},{luck:1},.3);box(-.5,.9,2.4,{arm:arm()});box(.5,.9,2.4,{arm:arm()})}
-         else if(r<.75){wheels(s);box(s*.5,.9,2.4,{luck:1});box(-s*.5,.9,2.4,{arm:arm()})}
-         else{const l=dice.mix([{luck:1},{luck:1},{luck:1}]);[-.66,0,.66].forEach((x,i)=>box(x,1,.3,l[i],.28));pair(s,{op:'×',v:2},{luck:1},2.6)}
+         if(r<.4){pair(s,{luck:1},{luck:1},.3);box(s*.5,1.2,2.4,{arm:arm()})}
+         else if(r<.75){wheels(s);box(dice()<.5?.5:-.5,1.2,2.4,{luck:1})}
+         else{const l=dice.mix([{luck:1},{luck:1},{luck:1}]);[-.66,0,.66].forEach((x,i)=>box(x,1.3,.3,l[i],.28));pair(s,{op:'+',v:plus(.4)},{op:'÷',v:2},2.6)}
          pack(-1,1,can(1.6)*f,12,1.4,2.4);next=m.t+FAR/PACE.gate+1.4
        }
        phase='flood';return
@@ -177,8 +182,8 @@ globalThis.PlayGuard=(()=>{
          else if(style<.8){for(let i=0;i<3;i++)shape(['..oo..','.oooo.','oooooo','oooooo'],big(1.9),q*.5,w+i*1.15,.15,.2)}
          else{const hp=Math.max(1,big(6)/60);for(let i=0;i<60;i++)add('foe',w+i*.062,{x:q*(.5+.36*Math.sin(i*.42)),hp:Math.round(hp*100)/100,k:i%5,sp:PACE.foe})}
          if(level>3)for(const y of[1.2,2.4])add('foe',w+y,{x:q*(.3+dice()*.4),hp:Math.max(1,nice(can(.2))),k:0,bomb:1,sp:PACE.foe});
-         arch(q,level>2&&dice()<.5?3:2,w+come-.9,turnT+1.6,P.boss?1.7:3);if(dice()<.6)arch(q,2,w+come-.6,turnT+1.2,P.boss?2.6:4.3);
-         box(-q*.5,.8,w+.6,dice()<.7?{arm:arm()}:{luck:1})
+         arch(q,level>2&&dice()<.5?3:2,w+come-.9,turnT+1.6,P.boss?1.7:3);if(dice()<.35)arch(q,2,w+come-.6,turnT+1.2,P.boss?2.6:4.3);
+         if(dice()<.5)box(-q*.5,1,w+.6,dice()<.7?{arm:arm()}:{luck:1})
        }
        // Who leads them, and what is special about it.
        const lead=turnT*.75;
@@ -474,6 +479,8 @@ globalThis.PlayGuard=(()=>{
      }
      m.items=m.items.filter(o=>!o.gone);m.foes=m.foes.filter(o=>!o.gone)
    };
+   // How fast the clock runs now.
+   m.tempo=()=>m.flood?TEMPO[2]:TEMPO[0]+(TEMPO[1]-TEMPO[0])*Math.min(1,m.wave/m.waves);
    m.part=()=>Math.min(1,(m.wave-1)/m.waves*.75+(m.flood?.2:0));
    m.marks=()=>[1,+(m.gate>=m.full*.7),P.third==='army'?+(m.most>=P.army):+m.jackpot];
    // The chief of a land: he stops halfway, winds up, and hits. Twice he gets
@@ -1049,8 +1056,8 @@ globalThis.PlayGuard=(()=>{
      dress();layout(w,h);t+=dt;arms?.tick(dt);puffs=Math.max(0,puffs-dt*60);
      // Nobody marches before the toys are out of their box.
      if(!ready){wait+=dt;if((deep()?war.ready:warm().every(Boolean))||wait>(deep()?20:7)){ready=1;land=L=null;layout(w,h)}else return}
-     if(stick?.x)m.to+=stick.x*3.9*dt;
-     if(!joy&&!sad)m.step(dt);for(const e of m.events)ON[e.k]?.(e);m.events.length=0;
+     const pace=m.tempo();if(stick?.x)m.to+=stick.x*4.4*dt;
+     if(!joy&&!sad){const go=dt*pace;if(go>.036){m.step(go/2);m.step(go/2)}else m.step(go)}for(const e of m.events)ON[e.k]?.(e);m.events.length=0;
      if(m.offer&&!o.busy){drag=null;o.pick(m.offer.map(k=>({name:CARDS[k][0],line:CARDS[k][1],pic:CARDS[k][2],rare:!!CARDS[k][3]})),i=>m.choose(i),'행운 카드!')}
      // The wheel of the nearest spinning door ticks as it slows down.
      near=m.items.find(q=>q.list&&q.z<4.5&&m.x>=q.x0&&m.x<q.x1);if(near){const s=near.id+word(face(near));if(s!==seenFace){seenFace=s;sound('tap')}}

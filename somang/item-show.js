@@ -45,6 +45,8 @@ globalThis.ItemShow=(()=>{
      const {f,d,own}=best;
      at.set(j,{f,p:own?f.wide?(Math.abs(Y(f.i)-Y(j))<=1?'row':'col'):f.p:'',t:lead(f)+Math.min(5.5,d)*stride})
    }
+   // The magnet itself bursts last, with everything it caught.
+   for(const [j,a] of at)if(a.p==='magnet'&&a.f.i===j)a.t=Math.max(a.t,...[...at.values()].filter(q=>q.f===a.f&&q!==a).map(q=>q.t+75));
    return at
  }
  // How one piece leaves: it fills with light when the item reaches it, leans
@@ -57,6 +59,7 @@ globalThis.ItemShow=(()=>{
    const gone=(x,y)=>[{transform:'translate('+x*.5+'%,'+y*.5+'%) scale(1.24)',opacity:1,offset:o(62)},{transform:'translate('+x+'%,'+y+'%) rotate('+(x<0?-50:50)+'deg) scale(.08)',opacity:.9,offset:1}];
    let end,push=null,lag=70;
    if(p==='magnet'&&i!==j)end=[{transform:'translate('+-dx*22+'%,'+-dy*22+'%) scale(1.1)',offset:o(tail*.4)},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(.35)',opacity:1,offset:.98},{transform:'translate('+-dx*100+'%,'+-dy*100+'%) scale(0)',opacity:0,offset:1}];
+   else if(p==='magnet')return {frames:[{transform:'scale(1)',opacity:1,offset:0},{transform:'scale(1.12)',opacity:1,offset:40/ms},{transform:'scale(.1)',opacity:0,offset:100/ms},{transform:'scale(.1)',opacity:0,offset:1}],ms,t,push,lag,pull:null};
    else if(p==='hammer'){lag=30;end=[{transform:'translateY(30%) scale(1.35,.32)',opacity:1,offset:o(45)},{transform:'translateY(34%) scale(1.6,.15)',opacity:0,offset:1}]}
    else if(p==='bolt')end=[{transform:'translateX(-9%) scale(1.08)',offset:o(25)},{transform:'translateX(9%) scale(1.14)',offset:o(50)},{transform:'scale(1.22)',opacity:1,offset:o(75)},{transform:'scale(.08) rotate(50deg)',opacity:.9,offset:1}];
    else{
@@ -141,10 +144,11 @@ globalThis.ItemShow=(()=>{
        put(over,'halo',box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.06) rotate(0)',opacity:1},{transform:'scale(.9) rotate(100deg)',opacity:.95,offset:.75},{transform:'scale(1) rotate(130deg)',opacity:0}],last+200,'ease-out')
      }
      if(p==='rainbow')mine.slice(0,20).forEach(([j,a])=>{const dx=X(j)-X(i),dy=Y(j)-Y(i);line(i,Math.atan2(dy,dx),Math.hypot(dx,dy),'thread',Math.max(60,a.t),0)});
+     if(p==='magnet')mine.slice(0,20).forEach(([j,a])=>{const dx=X(j)-X(i),dy=Y(j)-Y(i),n=Math.hypot(dx,dy);put(over,'ray '+tone,'left:'+(X(i)+.5)*U+'%;top:'+(Y(i)+.5)*U+'%;width:'+n*U+'%',(q=>[{transform:q+'scale(.05,.4)',opacity:0},{transform:q+'scale(1,.75)',opacity:.85,offset:.42},{transform:q+'scale(1,.9)',opacity:.9,offset:.62},{transform:q+'scale(.04,.5)',opacity:0}])('rotate('+Math.atan2(dy,dx)+'rad) '),a.t+150,'ease-in-out')});
      if((p==='rainbow'||p==='magnet')&&!small)mine.slice(0,20).forEach(([j,a])=>star(j,'c'+(step.before[j].c??2),a.t));
      // Everything else leaves a twinkle where it was.
      else if(!small&&p!=='hammer')mine.slice(0,12).forEach(([j,a])=>star(j,'c'+(step.before[j].c??2),a.t+150,1.3));
-     if(p==='hammer')star(i,tone,LEAD.hammer+70,2.6);
+     if(p==='hammer')star(i,tone,LEAD.hammer+70,2.9);
      if(p==='bolt'){
        arrow(i,-1,0,'gold');arrow(i,1,0,'gold');arrow(i,0,-1,'gold');arrow(i,0,1,'gold');
        const zig=(turn,n)=>n&&line(i,turn,n+.5,'zig',90,LEAD.bolt-20);
@@ -154,11 +158,18 @@ globalThis.ItemShow=(()=>{
      if(small||order>2)return;
      const stay=Math.max(210,last+90);
      if(f.tool){
-       const icon='<span class="gearIcon '+f.tool+'"></span>';
-       if(p==='hammer')put(over,'itemHero big',box(i)+'transform-origin:80% 90%',[{transform:'translate(45%,-55%) rotate(35deg) scale(1.2)',opacity:1},{transform:'translate(45%,-70%) rotate(55deg) scale(2)',opacity:1,offset:.28},{transform:'translate(25%,-20%) rotate(-28deg) scale(2)',opacity:1,offset:.46},{transform:'translate(25%,-20%) rotate(-24deg) scale(2)',opacity:1,offset:.8},{transform:'translate(30%,-40%) rotate(0) scale(1.2)',opacity:0}],LEAD.hammer/.46,'ease-in-out',0,icon);
-       else if(p==='bolt')put(over,'itemHero big',box(i),[{transform:'translateY(-170%) scale(1.1)',opacity:0},{transform:'translateY(0) scale(2)',opacity:1,offset:.32},{transform:'scale(1.9)',opacity:1,offset:.78},{transform:'scale(1.1)',opacity:0}],LEAD.bolt/.32,'ease-in',0,icon);
-       else if(p==='bomb')put(over,'itemHero big',box(i),[{transform:'translateY(-60%) scale(.8)',opacity:0},{transform:'scale(2)',opacity:1,offset:.45},{transform:'scale(2.05,1.8)',opacity:1,offset:.7},{transform:'scale(2.3)',opacity:0}],LEAD.bomb/.7,'ease-out',0,icon);
-       else{const ms=stay+190;put(over,'itemHero big',box(i),[{transform:'scale(.6)',opacity:0},{transform:'scale(2)',opacity:1,offset:70/ms},{transform:'scale(1.85)',offset:.5},{transform:'scale(2)',opacity:1,offset:.88},{transform:'scale(.9)',opacity:0}],ms,'ease-out',0,icon)}
+       // The picked piece turns into the tool, no larger than a piece itself,
+       // does its work and goes the way the pieces go: full of light, then burst.
+       const icon='<span class="gearIcon '+f.tool+'"></span>',tool=(frames,ms,ease='linear',css='')=>put(over,'itemHero tool '+tone,box(i)+css,frames,ms,ease,0,icon);
+       if(p==='hammer'){const ms=LEAD.hammer+190,o=v=>v/ms;tool([{transform:'translate(28%,-34%) rotate(20deg) scale(.2)',opacity:0},{transform:'translate(34%,-52%) rotate(48deg) scale(1.2)',opacity:1,offset:o(75)},{transform:'translate(12%,-6%) rotate(-30deg) scale(1.15)',opacity:1,offset:o(LEAD.hammer)},{transform:'translate(14%,-14%) rotate(-20deg) scale(1.2)',opacity:1,offset:o(LEAD.hammer+90)},{transform:'translate(14%,-20%) scale(.08) rotate(40deg)',opacity:.9}],ms,'linear','transform-origin:80% 90%')}
+       else if(p==='bolt'){const ms=LEAD.bolt+190,o=v=>v/ms;tool([{transform:'translateY(-110%) scale(.3)',opacity:0},{transform:'translateY(-60%) scale(1.1)',opacity:1,offset:o(55)},{transform:'translateY(4%) scale(1.12,1)',opacity:1,offset:o(LEAD.bolt)},{transform:'scale(1.3)',opacity:1,offset:o(LEAD.bolt+90)},{transform:'scale(.08) rotate(50deg)',opacity:.9}],ms)}
+       else if(p==='bomb')tool([{transform:'scale(.2)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.38},{transform:'scale(.98,1.04)',opacity:1,offset:.6},{transform:'scale(1.34)',opacity:1,offset:.97},{transform:'scale(1.5)',opacity:0}],LEAD.bomb+12);
+       else{
+         // The magnet trembles, and gives a little jump for every piece it catches.
+         const end=last+125,ms=end+95,o=v=>Math.min(.995,v/ms),k=[{transform:'scale(.2) rotate(-30deg)',opacity:0,offset:0},{transform:'scale(1.16) rotate(6deg)',opacity:1,offset:o(80)}];
+         for(let v=125,q=0;v<end-50;v+=45,q++)k.push({transform:'scale('+(1.02+Math.min(.16,q*.022)+(q&1?.05:0))+') rotate('+(q&1?-7:7)+'deg)',opacity:1,offset:o(v)});
+         k.push({transform:'scale(1.36)',opacity:1,offset:o(end)},{transform:'scale(.08) rotate(50deg)',opacity:.9,offset:1});tool(k,ms)
+       }
        return
      }
      const own=document.getElementById('w'+step.before[i].id)?.firstChild;if(!own||p==='butterfly'||p==='row'||p==='col')return;
@@ -186,16 +197,16 @@ globalThis.ItemShow=(()=>{
  }
  // Helpers that change the board rather than break it.
  function helper(kind,i,{once,cells=[]}){
-   const over=lane('sweepTop',true),put=(css,frames,ms,ease='ease-in-out')=>{const e=document.createElement('i');e.className='itemHero big';e.style.cssText=css;e.innerHTML=icon(kind);over.append(e);once(e,frames,ms,ease)};
-   if(kind==='pin')put(spot(i),[{transform:'translate(-160%,-190%) rotate(-25deg) scale(1.1)',opacity:0},{transform:'translate(-70%,-150%) rotate(12deg) scale(1.8)',opacity:1,offset:.35},{transform:'translate(20%,-55%) rotate(-10deg) scale(1.8)',opacity:1,offset:.7},{transform:'translate(0,0) scale(.8)',opacity:.4}],260);
-   if(kind==='wand')put(spot(i)+';transform-origin:15% 90%',[{transform:'translate(50%,-60%) rotate(25deg) scale(1.2)',opacity:0},{transform:'translate(50%,-60%) rotate(35deg) scale(1.9)',opacity:1,offset:.25},{transform:'translate(30%,-40%) rotate(-25deg) scale(1.9)',opacity:1,offset:.6},{transform:'translate(40%,-60%) rotate(10deg) scale(1.2)',opacity:0}],420);
+   const over=lane('sweepTop',true),put=(css,frames,ms,ease='ease-in-out')=>{const e=document.createElement('i');e.className='itemHero tool c2';e.style.cssText=css;e.innerHTML=icon(kind);over.append(e);once(e,frames,ms,ease)};
+   if(kind==='pin')put(spot(i),[{transform:'translate(-110%,-130%) rotate(-25deg) scale(.4)',opacity:0},{transform:'translate(-55%,-105%) rotate(12deg) scale(1.15)',opacity:1,offset:.35},{transform:'translate(14%,-45%) rotate(-10deg) scale(1.15)',opacity:1,offset:.7},{transform:'translate(0,0) scale(.8)',opacity:.4}],260);
+   if(kind==='wand')put(spot(i)+';transform-origin:15% 90%',[{transform:'translate(50%,-60%) rotate(25deg) scale(.3)',opacity:0},{transform:'translate(42%,-48%) rotate(35deg) scale(1.2)',opacity:1,offset:.25},{transform:'translate(24%,-30%) rotate(-25deg) scale(1.2)',opacity:1,offset:.62},{transform:'translate(30%,-40%) rotate(10deg) scale(.1)',opacity:.8}],420);
    if(kind==='brush'){
      // The brush visits the cells in the order they are painted.
-     const stops=cells.map((j,k)=>({transform:'translate('+((X(j)-X(i))*100+25)+'%,'+((Y(j)-Y(i))*100-45)+'%) rotate('+(k%2?18:-14)+'deg) scale(1.85)',opacity:1}));
+     const stops=cells.map((j,k)=>({transform:'translate('+((X(j)-X(i))*100+16)+'%,'+((Y(j)-Y(i))*100-26)+'%) rotate('+(k%2?18:-14)+'deg) scale(1.2)',opacity:1}));
      put(spot(i),[{...stops[0],opacity:0},...stops,{...stops.at(-1),opacity:0}],cells.length*48+90,'linear')
    }
-   if(kind==='clock')put(spot(24),[{transform:'scale(.8)',opacity:0},{transform:'scale(3)',opacity:1,offset:.2},{transform:'scale(3) rotate(180deg)',opacity:1,offset:.7},{transform:'scale(1.9) rotate(180deg)',opacity:0}],620);
-   if(kind==='shuffle')put(spot(24),[{transform:'scale(.8)',opacity:0},{transform:'scale(3.1) rotate(160deg)',opacity:1,offset:.25},{transform:'scale(3.1) rotate(560deg)',opacity:1,offset:.75},{transform:'scale(1.2) rotate(720deg)',opacity:0}],440,'linear')
+   if(kind==='clock')put(spot(24),[{transform:'scale(.2)',opacity:0},{transform:'scale(1.6)',opacity:1,offset:.2},{transform:'scale(1.5) rotate(180deg)',opacity:1,offset:.75},{transform:'scale(1.85) rotate(180deg)',opacity:1,offset:.9},{transform:'scale(.1) rotate(220deg)',opacity:.8}],620);
+   if(kind==='shuffle')put(spot(24),[{transform:'scale(.2)',opacity:0},{transform:'scale(1.6) rotate(160deg)',opacity:1,offset:.25},{transform:'scale(1.7) rotate(560deg)',opacity:1,offset:.78},{transform:'scale(.1) rotate(720deg)',opacity:.8}],440,'linear')
  }
  // The armed tool hovers over the cell it would work on.
  function aim(kind,i){

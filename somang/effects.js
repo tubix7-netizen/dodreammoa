@@ -389,7 +389,7 @@
     const flat=()=>{if(window.createImageBitmap)window.createImageBitmap(lux).then(b=>{lux=b}).catch(()=>{})};
     if(window.Image){const pic=new Image;pic.onload=()=>{l.setTransform(1,0,0,1,0,0);l.drawImage(pic,0,0);flat()};pic.onerror=flat;pic.src='art/light.webp'}else flat();
   })();
-  const glows=Array.from({length:250},()=>({end:0}));
+  const glows=Array.from({length:360},()=>({end:0}));
   let nextGlow=0;
   function shed(kind,row,t,life,x,y,size,dx=0,dy=0,fall=0,rot=0,spin=0,alpha=1){
     const p=glows[nextGlow];nextGlow=(nextGlow+1)%glows.length;
@@ -436,7 +436,7 @@
   }
   // One piece goes. `push` leans the bits the way the item is moving.
   function shatter(x,y,row,s,t,{bits=6,tw=2,rich=true,push,power=1}={}){
-    power*=1.28;
+    power*=1.56;
     const [reach,lift,fall,life,spin,size]=travel[row],turn=random()*TAU;
     shed(GLOW,row,t,rich?230:190,x,y,s*(rich?2.5:1.9)*power,0,0,0,0,0,rich?1:.75);
     if(rich){
@@ -447,19 +447,19 @@
       let dx=Math.cos(dir)*far,dy=Math.sin(dir)*far-s*lift;
       if(push){dx=dx*.6+push[0]*s*.9;dy=dy*.6+push[1]*s*.9}
       // Drops point the way they fly; the rest tumble.
-      shed(k%3===2?BIT2:BIT,row,t+random()*22,life*(.85+random()*.35),x,y,s*size*1.16*(1+random()*.7),dx,dy,s*fall,spin?random()*TAU:Math.atan2(dy,dx),(random()-.5)*2*spin);
+      shed(k%3===2?BIT2:BIT,row,t+random()*22,life*(.85+random()*.35),x,y,s*size*1.3*(.9+power*.1)*(1+random()*.7),dx,dy,s*fall,spin?random()*TAU:Math.atan2(dy,dx),(random()-.5)*2*spin);
     }
     for(let k=0;k<tw;k++){
       const dir=random()*TAU,far=s*(.35+random()*.85)*power;
-      shed(FLARE,row,t+60+random()*170,240+random()*170,x+Math.cos(dir)*far,y+Math.sin(dir)*far,s*(.4+random()*.4),0,-s*.12,0,0,.25);
+      shed(FLARE,row,t+60+random()*170,240+random()*170,x+Math.cos(dir)*far,y+Math.sin(dir)*far,s*(.5+random()*.5),0,-s*.12,0,0,.25);
     }
   }
   // The big one: bomb, duet, the magnet's catch or the heart of a chain.
   function flourish(x,y,rows,s,t,size,{sparks=12,soft=1}={}){
     const row=rows[0],turn=random()*TAU;
-    shed(GLOW,row,t,360,x,y,s*size*1.2,0,0,0,0,0,.9*soft);
-    shed(FAN,row,t,460,x,y,s*size*1.45,0,0,0,turn,.4,.9*soft);
-    shed(FAN,rows[1%rows.length],t+35,400,x,y,s*size*1.1,0,0,0,turn+.22,-.4,.7*soft);
+    shed(GLOW,row,t,360,x,y,s*size*1.2*Math.min(1,.55+2/size),0,0,0,0,0,.9*soft*Math.min(1,3.6/size));
+    shed(FAN,row,t,460,x,y,s*Math.min(size*1.45,8.6),0,0,0,turn,.4,.9*soft);
+    shed(FAN,rows[1%rows.length],t+35,400,x,y,s*Math.min(size*1.1,5.2),0,0,0,turn+.22,-.4,.7*soft);
     shed(HALO,row,t+15,400,x,y,s*size,0,0,0,turn,.8,.95*soft);
     shed(HALO,rows[1%rows.length],t+90,380,x,y,s*size*.72,0,0,0,-turn,-.8,.7*soft);
     shed(FLARE,row,t,300,x,y,s*Math.min(2.4,size*.6),0,0,0,0,.2);
@@ -490,7 +490,7 @@
     if(!g || !a || document.hidden || motion.matches || reduced) { stop(); return; }
     const box=game.getBoundingClientRect(), w=box.width, h=box.height;
     if(!w || !h) return;
-    ratio=Math.min(window.devicePixelRatio || 1,1.65,Math.sqrt(2100000/(w*h)),4096/Math.max(w,h));
+    ratio=Math.min(window.devicePixelRatio || 1,1.45,Math.sqrt(2100000/(w*h)),4096/Math.max(w,h));
     const width=Math.ceil(w*ratio), height=Math.ceil(h*ratio);
     if(canvas.width!==width || canvas.height!==height) {
       canvas.width=width;
@@ -1059,6 +1059,7 @@
     // Combo sets the size independent of the number of matched tiles. Even a
     // small follow-up after a large special gets the next tier's larger wave.
     const tier=Math.min(10,Math.max(1,combo));
+    const swell=1+Math.min(7,tier-1)*.15;
     const level=Math.min(10,tier+(power?1:0)+Math.min(3,Math.floor(n/5)));
     // Keep the crisp core on every square, trading fragments for broad
     // strokes on large clears. Emission peaks below the fixed pool size.
@@ -1076,13 +1077,13 @@
       const row=matter[cell.c]??WHEAT;
       if(cell.joins)shed(GLOW,row,t+30,170,cx,cy,s*1.3,cell.joins[0],cell.joins[1],0,0,0,.8);
       else if(cell.pull)shed(FLARE,row,t+delay+20,230,cx,cy,s*.8,cell.pull[0],cell.pull[1],0,0,1);
-      else shatter(cx,cy,row,s,t+delay+(cell.lag??75),n>24?{bits:3,tw:1,rich:false,push:cell.push}:n>10?{bits:4,tw:1,rich:i%2===0,push:cell.push}:{bits:n>6?5:7,tw:n>6?2:3,push:cell.push,power:1+Math.min(6,tier-1)*.05});
+      else shatter(cx,cy,row,s,t+delay+(cell.lag??75),n>24?{bits:3,tw:1,rich:false,push:cell.push,power:.86}:n>10?{bits:4,tw:1,rich:i%2===0,push:cell.push,power:.92*Math.min(1.45,swell)}:{bits:n>6?5:7,tw:n>6?2:3,push:cell.push,power:Math.min(1.75,swell)});
     }
-    for(const o of shows)flourish(o.x-box.left,o.y-box.top,(o.colors||[1]).map(c=>matter[c]??WHEAT),s,t+o.at,o.size,{sparks:o.sparks,soft:o.soft});
+    for(const o of shows)flourish(o.x-box.left,o.y-box.top,(o.colors||[1]).map(c=>matter[c]??WHEAT),s,t+o.at,Math.min(10,o.size*1.22*(.9+swell*.1+(swell-1)*.5)),{sparks:o.sparks,soft:o.soft});
     if(quiet){
       const wings=fired.filter(f=>f.p==='butterfly');
       if(rect&&(wings.length||made.length))specials(wings,made,cells,rect.left-box.left,rect.top-box.top,s,t,box);
-      shake(1.6,2);
+      shake(Math.min(5,1.8+tier*.55),1+tier);
       return;
     }
     x/=n; y/=n;
@@ -1111,7 +1112,9 @@
       const col=(x-(rect?rect.left-box.left:0))/s,row=(y-(rect?rect.top-box.top:0))/s;
       const dx=s*(col<1.5?.89:col>5.5?-.89:.27*spin);
       const dy=s*(row<1.8?1:-1)*(.94+Math.min(7,tier)*.095);
-      flourish(x,y,[matter[ink]??WHEAT,matter[ink]??WHEAT,matter[tier>2?color:ink]??BLOSSOM],s,start+60,2.5+Math.min(6,tier)*.3,{sparks:Math.min(16,6+tier*2),soft:.8});
+      flourish(x,y,[matter[ink]??WHEAT,matter[ink]??WHEAT,matter[tier>2?color:ink]??BLOSSOM],s,start+60,Math.min(8.2,2.7+tier*.8),{sparks:Math.min(22,7+tier*3),soft:.82});
+      // From the third link on, rings of light run out over the board; no more than two, to stay light.
+      for(let k=0;k<Math.min(2,tier-2);k++)shed(HALO,k%2?matter[color]??BLOSSOM:matter[ink]??WHEAT,start+110+k*75,520,x,y,s*Math.min(8.8,4.6+tier*.6+k*.9),0,0,0,random()*TAU,k%2?-.6:.6,.95-k*.1);
       nova={x,y,c:color,accent,size,tier,spin,start,end:start+445+12*tier,
         face,garland,cell:s,dx,dy};
       if(path){
@@ -1195,7 +1198,7 @@
           a.x-box.left,a.y-box.top,s,dx,dy,0,Math.atan2(dy,dx));
       }
     }
-    shake(Math.min(4.7,s*(.025+.007*level)),level);
+    shake(Math.min(6.2,s*(.028+.010*level)),level);
   }
   function celebrate(x,y,size) {
     const box=prepare(false);

@@ -144,8 +144,8 @@ road(){
   }
   const runs=[];each(l=>runs.push(guard(l,l+(l%2?0:500))));
   const part=(list,f)=>list.filter(f).length/list.length,mean=f=>runs.reduce((a,r)=>a+f(r),0)/runs.length,say=runs.map(r=>r.won?'':r.l).filter(Boolean).join();
-  assert(part(runs.filter(r=>r.l<11),r=>r.won)>=.8,'the first stages are kind '+say);assert(part(runs,r=>r.won)>=.66,'most battles can be held: '+say);
-  assert(runs.every(r=>r.m.t>18&&r.m.t<130));assert(mean(r=>r.arms.length)>=4,'the attack changes often');
+  assert(part(runs.filter(r=>r.l<11),r=>r.won)>=.8,'the first stages are kind '+say);assert(part(runs,r=>r.won)>=.5&&part(runs,r=>r.won)<.9,'without skills more than half can be held, and not nearly all: '+say);
+  assert(runs.every(r=>r.m.t>18&&r.m.t<130));assert(mean(r=>r.arms.length)>=2,'the attack changes now and then');
   assert.equal(new Set(runs.flatMap(r=>r.arms)).size,Object.keys(Guard.ARMS).length-1,'every attack is found in some box');assert(new Set(runs.flatMap(r=>r.cards)).size>=12,'every kind of card is dealt');
   const great=part(runs,r=>r.great);assert(great>.02&&great<.5,'the great door is rare: '+great);assert(mean(r=>r.luck)>1,'something is left to luck in every battle');
   assert(new Set(runs.flatMap(r=>r.waves)).size>=16,'many kinds of waves');assert(new Set(runs.filter(r=>r.l>6).map(r=>r.waves.join())).size>40,'no two battles alike');
