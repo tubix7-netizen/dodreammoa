@@ -13,7 +13,9 @@ function tests(){
   layer=(k,html)=>{PANEL=k;panel=html};
   function start(seed,job='medic',risk='normal'){
     setup={job,risk,trait:'plain',death:'legacy'};
-    newGame('d40',seed);EN=[];P.act=null;PANEL=null
+    newGame('d40',seed);EN=[];P.act=null;PANEL=null;
+    // The road starts with empty hands; these errands start once a bag is found.
+    assert.equal(P.eq.back,null);P.eq.back=give(job==='scout'?'pack':'wrap')
   }
   function finish(){
     const a=P.act;assert(a);P.act=null;a.fn();return a.fn
@@ -48,8 +50,8 @@ function tests(){
   assert(usesBag());assert.equal(carryName(),'보자기');assert.equal(capW(),10);
   assert(!lootStore(cloth,'floor'));dropIt(cloth);lootWork(cloth,'salvage');assert(!P.act);
   equipIt(cloth);assert(P.inv.includes(cloth)&&P.eq.back===cloth);
-  P.eq.back=null;assert.equal(capW(),0);assert.equal(lootPlan([{id:'oil',n:1}],false).n,0);
-  retieBag(cloth);
+  P.eq.back=null;assert.equal(capW(),5);give('log',2);assert.equal(lootPlan([{id:'oil',n:1}],false).n,0);
+  take('log',2);retieBag(cloth);
   const pack=give('pack');equipIt(pack);assert.equal(capW(),20);
   give('log',6);equipIt(cloth);assert.equal(P.eq.back,pack);
   take('log',6);equipIt(cloth);assert.equal(capW(),10);
@@ -97,8 +99,8 @@ function tests(){
     work(i,'put1');finish();G.T+=h*60;const prev=cnt(id2);work(i,'take');finish();assert.equal(cnt(id2),prev+n2);
   }
   restore();assert(G.ev.hearthBook.shops.every(q=>q.done&&hearthPhase(q)==='built'));
-  start(420,'scout','story');assert(!usesBag());assert.equal(capW(),14);
-  start(420,'medic');delete G.ev.leanDays;delete G.ev.hearthBook;P.eq.back=null;P.inv=[];
+  start(420,'scout','story');assert(usesBag());assert.equal(capW(),24);
+  start(420,'medic');delete G.ev.leanDays;delete G.ev.bare;delete G.ev.hearthBook;P.eq.back=null;P.inv=[];
   restore();assert(!usesBag());assert.equal(capW(),10);assert.equal(cnt('wrap'),0);assert(G.ev.hearthBook);
   console.log('Equipped containers, all six sites, routes, job interruptions, timing, full bag, cave and legacy saves passed.')
 }

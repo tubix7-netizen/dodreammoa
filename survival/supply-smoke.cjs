@@ -17,7 +17,7 @@ function tests(){
     newGame('d40',420);
     EN=[];GI=[];P.inv=[];P.eq={};P.act=null;
     // Exercise the original 4.25 portage rules. New equipped containers are tested in hearth-smoke.cjs.
-    delete G.ev.leanDays;PANEL=null
+    delete G.ev.leanDays;delete G.ev.bare;PANEL=null
   }
   function complete(){const a=P.act;assert(a);P.act=null;a.fn()}
   function scatter(...stacks){

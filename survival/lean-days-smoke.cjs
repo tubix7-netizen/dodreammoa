@@ -12,7 +12,7 @@ function tests(){
   OPT.snd=0;OPT.tipDone=1;Math.random=mulberry(428);
   function start(risk){
     setup={job:'medic',risk,trait:'plain',death:'legacy'};
-    newGame('d40',420);EN=[];PANEL=null
+    newGame('d40',420);EN=[];PANEL=null;P.eq.back=give('wrap')
   }
   function finish(){const a=P.act;assert(a);P.act=null;a.fn()}
   function restore(){
@@ -45,8 +45,9 @@ function tests(){
   near(home());home().srch=1;lootMove(home(),[bread(home())],true,false,false);
   if(P.act)finish();assert(!bread(home()));assert(spoiled(bread(P)));
   const old=bread(P),at=G.T,before=P.hun,faith=P.xp.faith,person={};
-  assert(!itActs(old).some(a=>a[0]==='eat'));
-  eatIt(old);eatIt(old,true);widowF(person)();
+  // Eating it is a choice with a warning first; nobody else is offered it.
+  assert(itActs(old).some(a=>a[0]==='eat'));
+  {const shown=layer;layer=k=>{PANEL=k};eatIt(old);assert.equal(PANEL,'provisionWarning');PANEL=null;layer=shown}widowF(person)();
   assert.equal(G.T,at);assert.equal(P.hun,before);assert.equal(G.stats.eat,1);
   assert.equal(P.xp.faith,faith);assert(!person.done);assert(P.inv.includes(old));
   assert(!beltStack('bread').amount);assert(!have('bread'));
@@ -91,7 +92,7 @@ function tests(){
   const soup=RC.find(r=>r.id==='stew');
   give('lentil',2);give('skin',1,{c:2});assert(craft(soup,1));finish();
   const cooked=craftStock('stew')[0];assert.equal(cooked.sp,G.T+IT.stew.sp);
-  G.T=cooked.sp;const count=G.stats.eat;eatIt(cooked,true);
+  G.T=cooked.sp;const count=G.stats.eat;{const shown=layer;layer=()=>{};eatIt(cooked);PANEL=null;layer=shown}
   assert.equal(G.stats.eat,count);assert.equal(settlersMeal(false).id,'matzo');
   console.log('Drying consumes a loaf and one fuel charge, interrupted expiry cannot be used.');
 

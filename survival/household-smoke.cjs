@@ -37,7 +37,7 @@ function tests(){
     return q
   }
   setup={job:'scout',risk:'normal',trait:'plain',death:'legacy'};
-  newGame('d40',420);
+  newGame('d40',420);P.eq.back=give('pack');
   EN=[];P.inv=P.eq.back?[P.eq.back]:[];P.act=null;PANEL=null;
   let q=find();
   assert.equal(bundleDay(q),3);

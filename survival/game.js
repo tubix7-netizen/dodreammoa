@@ -1672,8 +1672,8 @@ function supplyButton(plan,busy,where){
 function itW(it){var d=IT[it.id];return (d.w||0)*(it.n||1)+(d.c==="d"?(it.c||0)*.2:0)}
 function invW(){var w=0;P.inv.forEach(function(it){w+=itW(it)});return mass(w)}
 function isCarryBag(it){return !!(it&&IT[it.id]&&IT[it.id].slot==="back")}
-function usesBag(){return !!(!lesson&&G&&G.ev.leanDays)}
-function carryName(){return isCarryBag(P.eq.back)?IT[P.eq.back.id].n:usesBag()?"가방 없음":"내 가방"}
+function usesBag(){return !!(!lesson&&G&&(G.ev.leanDays||G.ev.bare))}
+function carryName(){return isCarryBag(P.eq.back)?IT[P.eq.back.id].n:usesBag()?"가방 없음 · 두 손":"내 가방"}
 function carryLimit(bag){
   var c=bagLimit()+(trait("strong")?5:0)+(talent("search",1)?3:0);
   if(bag)c+=IT[bag.id].cap||0;
@@ -1684,8 +1684,28 @@ function carryLimit(bag){
 // The contents are re-tied as one bundle. A belt grants extra space, but
 // cannot replace the container. Swapping only succeeds if everything fits.
 function capW(){
-  if(usesBag()&&!isCarryBag(P.eq.back))return 0;
+  // Two arms and the fold of a shirt.
+  if(usesBag()&&!isCarryBag(P.eq.back))return carryLimit(null)-bagLimit()+Math.max(5,Math.round(bagLimit()*.5));
   return carryLimit(P.eq.back)
+}
+// The first bag found goes straight onto the back.
+function bagTick(){
+  if(lesson||!usesBag()||G.over)return;
+  if(!P.eq.back){
+    var it=P.inv.filter(isCarryBag).sort(function(a,b){return (IT[b.id].cap||0)-(IT[a.id].cap||0)})[0];
+    if(it)return retieBag(it);
+    if(!G.ev.bagTold&&WCACHE>capW()*.8){
+      G.ev.bagTold=1;toast("두 손으로는 이만큼뿐이에요. 베 조각 두 장으로 보자기를 묶거나 이웃한 빈집에서 가방을 찾아보세요.")
+    }
+  }
+}
+// A cloth in the nearest house, a real pack some way further off.
+function bagSeed(){
+  var h=BL[G.home],x=(h.x0+h.x1)/2,y=(h.y0+h.y1)/2;
+  var near=OB.filter(function(o){return o.t==="chest"&&o.inv&&o.b!==G.home&&!o.hookStore&&BL[o.b]&&BL[o.b].type==="house"})
+    .sort(function(a,b){return hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y)});
+  if(near[0])addTo(near[0].inv,"wrap",1);
+  if(near.length)addTo(near[Math.min(near.length-1,5)].inv,"pack",1)
 }
 function retieBag(it){
   if(!P.inv.includes(it)||!isCarryBag(it))return;
@@ -2394,7 +2414,7 @@ function hurtP(e,hold,clasp){
   P.fear=Math.min(100,P.fear+(hold?12:9));heartHit(hold);SHK=Math.max(SHK,e.t==="brute"?1.3:.86);sfx("hurt");
   try{if(navigator.vibrate)navigator.vibrate(40)}catch(x){}
   mountStrike(dm);if(burden("me"))carryDrop(burden("me"));
-  if(!lesson){if(e.t!=="host")medHurt(e,dm,hold);vigilHurt()}
+  if(!lesson){if(e.t!=="host"){medHurt(e,dm,hold);bodyBlow(dm)}vigilHurt()}
   if(P.act)cancelAct("공격을 받아 멈췄어요");if(P.sleep)wake("검은 무리의 공격에 잠에서 깼어요!");
   if(P.hp<=0)die(d.n)}
 /* 플레이어 공격 */
@@ -2761,10 +2781,10 @@ function updPlayer(dt,gm){
   P.grabT=gb;
   if(P.hurtT>0)P.hurtT-=dt;
   if(P.bub){P.bub.t-=dt;if(P.bub.t<=0)P.bub=null}
-  WCT-=dt;if(WCT<=0){WCT=.4;WCACHE=invW()}
+  WCT-=dt;if(WCT<=0){WCT=.4;WCACHE=invW();bagTick()}
   footwork(dt,gn);
   if(P.nzBT>0)P.nzBT-=dt;
-  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*(1+scriptureBonus("breath")/100)*climateRest()*markBreath()*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+(IT[P.eq.belt.id].sr||0):1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
+  if(!P.running&&!P.strike&&!(P.effortT>0))P.sta=Math.min(100,P.sta+dt*15*(1+scriptureBonus("breath")/100)*climateRest()*markBreath()*(1-.4*sickness())*(1-.35*sleepStrain())*(talent("travel",1)?1.22:1)*(P.mv>.2?.82:1)*(P.eq.belt?1+(IT[P.eq.belt.id].sr||0):1)*(P.fear>75?.64:1)*(P.ene<20?.7:1));
   /* 등불 */
   var o=P.eq.off;if(o&&P.lampOn&&IT[o.id].burn){o.c-=gm/IT[o.id].burn*100*(1-scriptureBonus("fuel")/100)*(o.id==="torch"?skyId()==="sWind"&&skyOutside()?2:1:1-aid("fuel"));if(o.c<=0){o.c=0;P.lampOn=false;if(o.id==="torch"){rmInst(o);toast("횃불이 다 타 버렸어요","bad")}else toast("등불의 기름이 떨어졌어요 · 🧴 감람유로 채워요","bad");say("앗, 불이 꺼졌어…")}}
   /* 두려움 */
@@ -2773,7 +2793,7 @@ function updPlayer(dt,gm){
   fg=Math.min(fg,9);if(nk>.6&&!inside&&!lightR()&&!nearFire(P.x,P.y))fg+=.45;
   fg*=(talent("faith",0)?.75:1)*(trait("brave")?.55:1)*(1-.09*skill("faith"))*(fullArmor()?.5:1);
   if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt*(1-scriptureBonus("calm")/100)*markCalm()*(1-aid("calm")));else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
-  heartTick(dt);
+  heartTick(dt);bodyCough(dt);
   /* 시간 걸리는 행동 */
   if(P.act){var a=P.act;a.t+=dt;heartSlip(a);if(a.nz){a.nt=(a.nt||0)-dt;if(a.nt<=0){a.nt=1;noise(P.x,P.y,a.nz)}}if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
 }
@@ -2799,11 +2819,11 @@ function needs(dts,gm){var sl=P.sleep,rn=P.running&&!sl;
   // A full stomach lasts about two and a half days and a full drink about one
   // and two thirds, so meals punctuate the day instead of interrupting it.
   P.hun=Math.max(0,P.hun-gm*(1-scriptureBonus("food")/100)*provisionPressure()*((trait("strong")?125:100)/3600)*(sl?.5:1)*(rn?1.2:1));P.thi=Math.max(0,P.thi-gm*(1-scriptureBonus("water")/100)*(talent("fora",0)?.82:1)*((trait("swift")?125:100)/2400)*(sl?.5:1)*(rn?1.3:1));
-  if(sl)P.ene=Math.min(100,P.ene+gm*100/400*(1+scriptureBonus("sleep")/100)*(1+aid("rest")));else P.ene=Math.max(0,P.ene-gm*(1-scriptureBonus("vigor")/100)*(talent("faith",1)?.82:1)*(100/1900)*(rn?1.4:1)*(1+1.15*sleepStrain()));
+  if(sl)P.ene=Math.min(100,P.ene+gm*100/400*(1-.35*sickness())*(1+scriptureBonus("sleep")/100)*(1+aid("rest")));else P.ene=Math.max(0,P.ene-gm*(1-scriptureBonus("vigor")/100)*(talent("faith",1)?.82:1)*(100/1900)*(rn?1.4:1)*(1+1.15*sleepStrain()));
   if(P.hun<=0){P.hp-=gm*.12;if(P.hp<=0)return die("굶주림")}if(P.thi<=0){P.hp-=gm*.2;if(P.hp<=0)return die("목마름")}
   // Blood loss tracks wound duration in game minutes, independent of the day speed.
-  if(medTick(gm/4.5,gm))return;
-  if(P.hun>35&&P.thi>35&&!P.bleed&&P.hp<100)P.hp=Math.min(100,P.hp+gm*(1+scriptureBonus("mend")/100)*(sl?.2:.045)*(1+aid("mend"))*(skill("faith")>=5?1.6:1)*(fullArmor()?1.6:1))}
+  if(medTick(gm/4.5,gm)||bodyTick(gm))return;
+  var top=bodyTop();if(P.hun>35&&P.thi>35&&!P.bleed&&P.hp<top)P.hp=Math.min(top,P.hp+gm*bodyMend()*(1+scriptureBonus("mend")/100)*(sl?.2:.045)*(1+aid("mend"))*(skill("faith")>=5?1.6:1)*(fullArmor()?1.6:1))}
 /* 보이는 곳 계산 */
 function wxK(){
   if(inCave())return "";
@@ -3477,7 +3497,7 @@ function fishF(k){return function(){
 function stoneF(k){return function(){var key=k+"t";if(!cdOk(key))return toast("이 근처 돌은 다 주웠어요");startAct("돌 고르는 중",1.2,function(){FG[key]=G.T+DAYMIN;var n=1+(Math.random()<.5?1:0);fieldGain("stone",n);sfx("pick");toast("🪨 매끄러운 돌 ×"+n);addXP("fora",1)})}}
 function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;restPatch(k,FIELD,"b",3*DAYMIN);var n=1+(Math.random()<gleanChance(.4+.08*skill("fora"))?1:0);if(skyId()==="sBloom")n++;if(hasTool("sickle"))n++;fieldGain("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<gleanChance(.34)){var side=["wheat","onion","leek","chickpea","mallow","cucumber","cumin","garlic"][Math.floor(Math.random()*8)];fieldGain(side,1);toast("밭고랑에서 "+IT[side].n+particle(IT[side].n)+" 찾았어요","good")}if(Math.random()<gleanChance(.2)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
 /* 잠 */
-function trySleep(o){if(lesson||burdened())return;var owner=o&&hostOf(bid[I(o.x,o.y)]);if(owner&&(!hostWelcome(owner)||owner.trust<34))return toast(hostName(owner)+"의 잠자리예요. 아직 그럴 사이가 아니에요.","bad");if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5)return toast("아직 졸리지 않아요");
+function trySleep(o){if(lesson||burdened())return;var owner=o&&hostOf(bid[I(o.x,o.y)]);if(owner&&(!hostWelcome(owner)||owner.trust<34))return toast(hostName(owner)+"의 잠자리예요. 아직 그럴 사이가 아니에요.","bad");if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5&&!(bodyAbed()&&P.awake>=180))return toast(bodyAbed()?"방금까지 누워 있었어요. 조금 움직인 뒤에 다시 누워요":"아직 졸리지 않아요");
   if(EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<16}))return toast("검은 무리가 쫓아오고 있어 잠들 수 없어요!","bad");
   if(P.fear>60&&!(P.buf.sleep>G.T))return toast("너무 무서워서 잠이 오지 않아요 · 🙏 기도하거나 말씀을 읽어 보세요","bad");
   mountStand(mountAnimal());cancelAct();waitSpeed=1;P.sleep=true;P.sleepStart=G.T;P.sleepO=o?{x:o.x,y:o.y}:null;toast("잠이 들었어요… zZ");sfx("sleep");closePanel()}
@@ -3486,13 +3506,13 @@ function wake(m){if(!P.sleep)return;P.sleep=false;P.sleepO=null;if(m){toast(m,"b
 function eatIt(it,confirmed){
   if(!it||P.inv.indexOf(it)<0||IT[it.id].c!=="f")return;
   var d=IT[it.id],sp=spoiled(it),value=leanHunger(it);
-  if(sp&&leanDays())return toast("상한 음식은 먹거나 요리에 쓸 수 없어요.","bad");
   if((sp||d.raw)&&!confirmed)return provisionWarning(it,sp?"상한 음식":"익히지 않은 음식");
   take1(it);P.sipT=1.1;G.stats.eat++;sfx("eat");G.T+=4;if(!lesson)restTick(4);
   if(sp||d.raw){
     P.hun=Math.min(100,P.hun+(d.h||0)*(sp?.35:1));
-    provisionIll(sp?540:300);return
+    provisionIll(sp?540:300);sickFood(sp?.42:.2);return
   }
+  var dose=bodyDose(it.id);if(dose)toast(d.n+" · "+dose,"good");
   P.hun=Math.min(100,P.hun+value);if(d.th)P.thi=Math.min(100,P.thi+d.th);
   if(d.fe)P.fear=Math.max(0,P.fear+d.fe);if(d.en)P.ene=Math.min(100,P.ene+d.en);
   if(d.hot)climateState().warm=Math.min(100,climateState().warm+d.hot);
@@ -3506,7 +3526,7 @@ function eatIt(it,confirmed){
     toast(p.ill?"배탈 회복까지 "+provisionTime(p.ill):"속이 편안해졌어요.","good");return
   }
   if(it.id==="loaves"){give("bread",2);give("fishc",1);toast("배불리 먹고도 남은 조각이 있어요! (요 6:12)")}
-  else toast(d.n+" · 포만감 +"+value)
+  else if(!dose)toast(d.n+" · 포만감 +"+value)
 }
 function take1(it){if((it.n||1)>1)it.n--;else rmInst(it)}
 function drinkIt(it,confirmed){
@@ -3517,7 +3537,7 @@ function drinkIt(it,confirmed){
   if(it.bad&&!confirmed)return provisionWarning(it,"탁한 물");
   if(lesson&&!it.bad)lesson.drank=true;
   var dirty=it.bad;provisionDrain(it,1);P.sipT=1.1;P.thi=Math.min(100,P.thi+28);sfx("drink");G.T+=3;if(!lesson)restTick(3);
-  if(dirty)provisionIll(360);else toast("수분 +28 · 남은 물 "+it.c+"/"+IT[it.id].cap)
+  if(dirty){provisionIll(360);sickFood(.24)}else toast("수분 +28 · 남은 물 "+it.c+"/"+IT[it.id].cap)
 }
 function healIt(it){medUse(it)}
 function equipIt(it,slot){if(usesBag()&&isCarryBag(it))return retieBag(it);var d=IT[it.id];if(d.faith&&skill("faith")<d.faith){toast("믿음 "+d.faith+"단계부터 들 수 있어요 · 흔적과 신약 말씀으로 믿음을 키워요","bad");sfx("nope");return}
@@ -3723,7 +3743,7 @@ function goodDone(it,lamp){
   if(u.warm){c.warm=Math.min(100,c.warm+u.warm);word.push("몸이 따뜻해졌어요")}
   if(u.dry){c.wet=Math.max(0,c.wet-u.dry);word.push("물기를 닦았어요")}
   if(u.hp){P.hp=Math.min(100,P.hp+u.hp);word.push("체력 +"+u.hp)}
-  if(u.med){var w=medState();w.forEach(function(b){if(!b)return;medClean(b);if(b.kind==="골절")b.splint=true;else medWrap(b,720)});medSync(w);word.push("모든 상처를 돌봤어요")}
+  if(u.med){var w=medState();w.forEach(function(b){if(!b)return;medClean(b);if(b.kind==="골절")b.splint=true;else medWrap(b,720)});medSync(w);if(!lesson)sickList().forEach(function(id){sickAdd(id,-25)});word.push("모든 상처를 돌봤어요")}
   if(u.lamp){lamp.c=Math.min(100,lamp.c+u.lamp);word.push("등불을 가득 채웠어요")}
   if(u.hush){P.buf.hush=G.T+u.hush;word.push("두 시간 동안 발소리가 줄어요")}
   if(u.hide){P.buf.hide=G.T+u.hide;word.push("두 시간 동안 눈에 덜 띄어요")}
@@ -3762,6 +3782,7 @@ var RC=[
 {id:"bandage",lb:"겉옷 찢어 붕대 만들기",n:2,req:[["robe",1]],t:1.8,cat:"h",d:"겉옷 한 벌로 바로 두 곳을 싸맬 붕대를 만들어요."},
 {id:"figcake",n:1,req:[["fig",2]],t:2,cat:"h"},
 {id:"cloth",n:3,req:[["robe",1]],t:2,cat:"t"},
+{id:"wrap",n:1,req:[["cloth",2]],t:2,cat:"t",d:"베 두 장을 이어 묶은 보자기예요. 두 손보다 훨씬 많이 들어요."},
 {id:"tunic",n:1,req:[["cloth",3]],t:3,cat:"a"},
 {id:"cloak",n:1,req:[["robe",1],["cloth",2],["oil",1]],t:5,cat:"a"},
 {id:"plank",n:3,req:[["log",1]],tool:"saw",t:4,xp:"carp",nz:5,cat:"t"},
@@ -6904,7 +6925,7 @@ function catLabel(d){return {f:'식량',d:'물통',h:'치료',m:'재료',t:'도�
 function gearEffect(it){
   var d=IT[it.id];
   if(usesBag()&&isCarryBag(it))return (isEq(it)?"메고 있음":"바꿔 메기")+" · 한도 "+carryLimit(it);
-  if(spoiled(it))return leanDays()?'먹을 수 없음':'배탈 위험 · 포만감 감소';
+  if(spoiled(it))return '병 위험 · 포만감 감소';
   if(d.c==='w')return '공격 '+d.dmg+' · 거리 '+d.rng;
   if(d.c==='d')return !it.c?'':it.bad?'정수 필요':'수분 +28';
   if(d.c==='f')return d.raw?'날것 · 배탈 위험':'포만감 +'+leanHunger(it)+(d.th?' · 물 +'+d.th:'')+(d.en?' · 기력 +'+d.en:'')+(d.hot?' · 온기 +'+d.hot:'');
@@ -7290,7 +7311,7 @@ function lootWork(it,key){
 /* 아이템 메뉴 */
 function itActs(it){var d=IT[it.id],A=[],eq=isEq(it);
   if(it.id==="bronzeHook"&&!inCave())A.push(["hookStore","보급창고 위치 표시"]);
-  if(d.c==="f"&&!(leanDays()&&spoiled(it)))A.push(["eat","먹기"]);if(d.c==="d"&&it.bad!==2)A.push(["drink","마시기"]);if(d.c==="h")A.push(["heal",d.stop?"상처 싸매기":"바르기"]);
+  if(d.c==="f")A.push(["eat","먹기"]);if(d.c==="d"&&it.bad!==2)A.push(["drink","마시기"]);if(d.c==="h")A.push(["heal",d.stop?"상처 싸매기":"바르기"]);
   if(it.id==="flint")A.push(["watercare","식수와 불씨"]);
   if(it.id==="candle")A.push(["candle","등불에 넣기 · +45%"]);
   if(it.id==="whetstone")A.push(["whet",P.eq.main&&IT[P.eq.main.id].dur?IT[P.eq.main.id].n+" 갈기":"든 무기 갈기"]);
@@ -7500,10 +7521,10 @@ function useHot(n){
   HC={};hud();
 }
 /* ----- 건강 · 능력 ----- */
-var MOODD={"트라우마":"쉬어도 낫지 않아요. 믿음이 자라면 나아요","무너지는 마음":"이대로 두면 트라우마가 남아요 · 숨고, 기도하고, 말씀을 읽어요","배고픔":"무언가 먹어야 해요","굶주림":"체력이 줄고 있어요! 당장 먹어요","목마름":"물을 마셔요 · 우물·강·물통","탈수":"체력이 줄고 있어요! 물을 마셔요","피곤함":"공격이 느려져요 · 침상에서 잠을 자요","기진맥진":"걸음도 공격도 아주 느려져요 · 꼭 자야 해요","두려움":"힘이 약해져요 · 기도하거나 말씀을 읽어요","공황":"손이 떨리고, 뛰다가 넘어져요. 잠도 못 자요","무거움":"짐이 무거워 느려요","다침":"체력이 낮아요 · 잘 먹고 쉬면 회복돼요","어둠":"등불을 켜거나 집 안으로 들어가요","붙잡힘":"밀치기(✋)나 공격으로 떨쳐 내요!","출혈":"피가 흘러 체력이 줄어요 · 붕대로 싸매요","독수리 날개":"지치지 않고 달릴 수 있어요","능력":"공격이 강해졌어요","전신갑주":"두려움이 절반 · 체력이 빨리 회복돼요","안개":"앞이 잘 안 보여요 · 무리도 당신을 잘 못 봐요","비":"빗소리가 발소리를 덮어 줘요"};
+var MOODD={"골병":"푹 자고 쉬어야 조금씩 나아요","중상":"체력이 거의 돌아오지 않아요 · 며칠 누워 쉬어요","위중":"움직이면 위험해요 · 누워 쉬어요","트라우마":"쉬어도 낫지 않아요. 믿음이 자라면 나아요","무너지는 마음":"이대로 두면 트라우마가 남아요 · 숨고, 기도하고, 말씀을 읽어요","배고픔":"무언가 먹어야 해요","굶주림":"체력이 줄고 있어요! 당장 먹어요","목마름":"물을 마셔요 · 우물·강·물통","탈수":"체력이 줄고 있어요! 물을 마셔요","피곤함":"공격이 느려져요 · 침상에서 잠을 자요","기진맥진":"걸음도 공격도 아주 느려져요 · 꼭 자야 해요","두려움":"힘이 약해져요 · 기도하거나 말씀을 읽어요","공황":"손이 떨리고, 뛰다가 넘어져요. 잠도 못 자요","무거움":"짐이 무거워 느려요","다침":"체력이 낮아요 · 잘 먹고 쉬면 회복돼요","어둠":"등불을 켜거나 집 안으로 들어가요","붙잡힘":"밀치기(✋)나 공격으로 떨쳐 내요!","출혈":"피가 흘러 체력이 줄어요 · 붕대로 싸매요","독수리 날개":"지치지 않고 달릴 수 있어요","능력":"공격이 강해졌어요","전신갑주":"두려움이 절반 · 체력이 빨리 회복돼요","안개":"앞이 잘 안 보여요 · 무리도 당신을 잘 못 봐요","비":"빗소리가 발소리를 덮어 줘요"};
 function openChar(){var L=[["체력",P.hp,"#c8463e"],["배부름",P.hun,"#d48b2c"],["물",P.thi,"#3f8fd0"],["기력",P.ene,"#8a7fd8"],["평안",100-P.fear,"#d8cf96"],["지구력",P.sta,"#8cb882"]];
   var a='<div class="info"><h4>몸 상태</h4>'+L.map(function(r){return '<div class="sr"><span>'+r[0]+'</span>'+bar(r[1],r[2])+'<b>'+Math.round(r[1])+'</b></div>'}).join("")+
-  heartInfo()+restInfo()+medButton()+climateInfo()+provisionInfo()+'<div class="sr"><span>짐</span><b style="width:auto;text-align:left">'+invW()+' / '+capW()+'</b></div>'+
+  bodyInfo()+heartInfo()+restInfo()+medButton()+climateInfo()+provisionInfo()+'<div class="sr"><span>짐</span><b style="width:auto;text-align:left">'+invW()+' / '+capW()+'</b></div>'+
   '<h4>장비</h4><div class="slots">'+SLOTS.map(function(s){var it=P.eq[s[0]];return '<div class="slot'+(it?" on":"")+'" data-a="slot" data-k="'+s[0]+'"><span>'+(it?itemArt(it.id):s[0]==="body"?itemArt("linen"):"·")+'</span><small>'+s[1]+'</small></div>'}).join("")+'</div></div>';
   var growth=scriptureTotals().map(function(text){return '<li>'+escH(text)+'</li>'}).join("");
   var ac=armorCount(),b='<div class="info"><h4>하나님의 전신갑주 '+ac+' / 6</h4><div class="arm">'+["helm","breast","belt","shoes","shield","sword"].map(function(id){var has=P.inv.some(function(it){return it.id===id});return '<span class="'+(has?"on":"")+'">'+(has?itemArt(id):"?")+'</span>'}).join("")+'</div><div style="font-size:11px;color:var(--tx2)">회당 · 망대 · 대장간 · 여관 · 목자의 오두막의 빛나는 성물함에 있어요. 모두 갖추면 두려움이 절반!</div>'+
@@ -8010,7 +8031,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
 '<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
 '<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
-'<h3>단축칸과 짐</h3><p>아래 여섯 칸을 짧게 누르면 바로 사용합니다. 빈칸을 누르거나 사용 중인 칸을 길게 눌러 배치를 바꾸세요. 무게 숫자를 누르면 가방이 열립니다. 새 여정의 기본 한도는 이야기 14, 생존 10, 혹독함 8이에요. 가죽 배낭은 메야 한도가 10 늘어납니다. 새 생존·혹독함 여정은 정찰꾼이 가죽 배낭을 메고, 나머지 직업은 보자기를 메고 시작해요. 다른 가방을 골라 짐을 옮겨 멜 수 있어요. 바닥이 비어 있을 때 오른쪽에서 먼저 상할 음식을 눌러 살펴보세요.</p><h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E를 다시 누르거나 수색 버튼을 계속 누르면 <b>선별</b> 표시가 붙은 물품만 적정 무게까지 챙깁니다. 상한 음식, 날것, 오염된 물은 선별에서 빠집니다. 수량을 보고 직접 누르거나 <b>전부</b>로 가져올 수도 있어요. 가방에서 물건을 누르거나 보관함의 ⋯를 열어 종류별로 ★ 우선 또는 제외를 정하세요. 무게가 한도의 80%를 넘으면 느려지고, 과적하면 전력 질주할 수 없어요.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다. 새로 시작하는 생존과 혹독함 여정에선 식량이 귀해요. 어부의 항아리와 여관 화덕을 먼저 살피세요. 낚시나 채집 뒤에는 다른 자리로 옮겨 보세요.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
+'<h3>단축칸과 짐</h3><p>아래 여섯 칸을 짧게 누르면 바로 사용합니다. 빈칸을 누르거나 사용 중인 칸을 길게 눌러 배치를 바꾸세요. 무게 숫자를 누르면 가방이 열립니다. 새 여정은 <b>가방 없이</b> 시작해서 두 손과 품에 들 만큼만 챙겨요. 베 조각 두 장으로 보자기를 묶거나 가까운 빈집에서 가방을 찾으세요. 가방을 메면 한도가 이야기 14, 생존 10, 혹독함 8로 늘고, 가죽 배낭은 10을 더해 줍니다. 다른 가방을 골라 짐을 옮겨 멜 수 있어요. 바닥이 비어 있을 때 오른쪽에서 먼저 상할 음식을 눌러 살펴보세요.</p><h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E를 다시 누르거나 수색 버튼을 계속 누르면 <b>선별</b> 표시가 붙은 물품만 적정 무게까지 챙깁니다. 상한 음식, 날것, 오염된 물은 선별에서 빠집니다. 수량을 보고 직접 누르거나 <b>전부</b>로 가져올 수도 있어요. 가방에서 물건을 누르거나 보관함의 ⋯를 열어 종류별로 ★ 우선 또는 제외를 정하세요. 무게가 한도의 80%를 넘으면 느려지고, 과적하면 전력 질주할 수 없어요.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다. 새로 시작하는 생존과 혹독함 여정에선 식량이 귀해요. 어부의 항아리와 여관 화덕을 먼저 살피세요. 낚시나 채집 뒤에는 다른 자리로 옮겨 보세요.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
 '<h3>제작과 요리</h3><p>K에서 1회, 3회 또는 최대 12회까지 한 번에 만드세요. 가방을 먼저 쓰고, 수색한 보관함을 직접 선택하면 모자란 재료를 더 꺼냅니다. 도중에 움직이면 마친 작업까지만 재료와 불씨가 듭니다.</p><h3>문 앞에서</h3><p><b>문을 향해 계속 걸으면 문이 천천히 열려요.</b> 몸을 낮추면 경첩 소리가 작아지고 달리면 멀리까지 들립니다. 문턱을 비우면 문이 저절로 닫혀요. 그때 ‘문 잠그기’를 누르세요. ‘잠금 해제’ 뒤에는 다시 걸어서 미세요. 새 여정의 성 밖 보급창고는 청동 갈고리로만 빗장을 풀 수 있습니다. 대장간 선반을 수색해 갈고리를 찾으면 가방에서 창고 위치를 지도에 표시할 수 있어요. 문이나 창을 우클릭하거나 길게 눌러 귀를 기울이세요. 휴대폰에서는 화면 왼쪽을 끌면 그 자리에 이동 스틱이 나타납니다. 짧게 누르면 제자리에 머뭅니다. 궤나 찬장 가까이에서 눌러 수색하세요. PC에서는 멀리 있는 궤나 찬장을 마우스로 클릭하면 다가가서 살핍니다. 문 앞에서는 E로 잠그거나 잠금을 풀어요. 마우스 왼쪽 버튼을 바닥에 계속 누르면 그쪽으로 걷습니다. 마우스 휠을 누른 채 주변을 살피고, 휴대폰에서는 두 손가락으로 배율을 바꿀 수 있어요.</p>'+
 '<h3>조준과 유인</h3><p><b>우클릭</b>은 대상 메뉴, 길게 누르면 조준이에요. X로 조준을 고정할 수도 있어요. 왼쪽 클릭으로 공격하세요. 휴대폰에서는 물건을 길게 눌러 메뉴를 열고, 공격 버튼을 끌어 조준하고 놓으세요. 달리기 버튼을 빠르게 두 번 누르면 전력 질주해요. 벽에 정면으로 부딪히면 휘청입니다.</p><p><b>맨손일 때는 밀치기만 가능해요.</b> 덤불에서 나뭇가지를 꺾거나 판자로 막대기를 만들어 가방에서 장착하세요. 무기를 들면 <b>Space</b>로 밀치고 넘어진 적 옆에서 한 번 더 눌러 마무리할 수 있어요. <b>Q</b>로 외치면 주변 무리가 몰려와요. 살금 걸을 때는 작게 불러요. <b>R</b> 또는 돌을 누른 뒤 바닥을 골라 무리를 유인하세요. 조준 중 <b>4초 뒤</b>를 누르면 돌 2개와 베 조각 1개로 돌주머니를 만들어요. 착지하고 4초 뒤에 돌이 쏟아지니 그사이 몸을 숨기세요. 연한 호는 시야 밖에서 들리는 발소리의 방향이에요. 조준할 때는 시야가 좁아집니다.</p>'+
@@ -8037,6 +8058,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 지도에서 <b>가까운 은신처</b>를 누르면 집이나 이미 발견한 가구까지 갈 수 있는 길을 표시합니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지고 <b>지금이 기회예요</b>가 뜨면 문 쪽을 확인한 뒤 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
 '<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 두려움이 크면 손이 떨리고 뛰다가 넘어져요. 공황이 길어지면 <b>트라우마</b>가 남고, 쉬어도 낫지 않아요. 기도와 말씀, 이웃 곁에서 마음을 가라앉히세요.<br>• <b>믿음</b>은 예수님의 흔적, 사도의 흔적, 신약 말씀으로만 자라요. 어느 단계에 이르면 트라우마가 나아요. 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
+'<h3>상처와 병</h3><p>• 맞거나 넘어지면 <b>타박상</b>이 들고 발목을 삐어요. 오래 얼면 <b>동상</b>, 불에 닿으면 <b>화상</b>을 입어요. 몸 상태 창에서 돌보세요.<br>• 체력이 바닥일 때 더 맞으면 <b>골병</b>이 들어요. 체력이 끝까지 차지 않고, 잘 먹고 따뜻한 침상에서 푹 자야 아주 조금씩 나아요.<br>• 피를 그냥 흘리면 <b>상처열</b>, 오래 떨면 <b>감기</b>, 상한 음식과 탁한 물은 <b>설사병</b>이 될 수 있어요. 병이 깊으면 회복이 느리고 체력과 기력이 닳아요. 기침 소리는 적도 들어요.<br>• 약은 네 시간에 한 번 듣고, 낫게 하는 것은 휴식이에요. 아플 때는 낮에도 누울 수 있어요.</p>'+
 '<h3>성경 속 무기와 도구</h3><p>목자의 지팡이 · 소 모는 막대기 · 나귀의 새 턱뼈 · 에훗의 양날 칼 · 다윗의 물매 · 요나단의 활 · 성령의 검 · 양각나팔 · 기드온의 항아리 · 다윗의 수금 · 라합의 붉은 줄 · 하나님의 전신갑주</p></div>';
 function openHelp(){layer("help",win("C","도움말","",HELP))}
 /* ----- HUD ----- */
@@ -8049,7 +8071,7 @@ function moodles(){var M=[],w=WCACHE,cp=capW();
   function lo(v,t){return v<t[3]?4:v<t[2]?3:v<t[1]?2:v<t[0]?1:0}
   var l=lo(P.hun,[45,30,15,5]);if(l)M.push(["🍞",l>=3?"굶주림":"배고픔",l]);l=lo(P.thi,[45,30,15,5]);if(l)M.push(["💧",l>=3?"탈수":"목마름",l]);l=lo(P.ene,[35,22,12,5]);if(P.awake>=960)M.push(["😴","수면 부족",Math.max(l,1+Math.floor(sleepStrain()*2))]);else if(l)M.push(["😴",l>=3?"기진맥진":"피곤함",l]);
   l=P.fear>90?4:P.fear>75?3:P.fear>55?2:P.fear>35?1:0;if(l)M.push([l>=3?"😱":"😨",l>=3?"공황":"두려움",l]);if(P.grabT>0)M.push(["✋","붙잡힘",4]);
-  heartMood(M);medMood(M);l=lo(P.hp,[70,50,30,15]);if(l)M.push(["🤕","다침",l]);if(w>cp*.8)M.push(["🎒","무거움",w>cp*1.3?3:w>cp?2:1]);
+  heartMood(M);bodyMood(M);medMood(M);l=lo(P.hp,[70,50,30,15]);if(l)M.push(["🤕","다침",l]);if(w>cp*.8)M.push(["🎒","무거움",w>cp*1.3?3:w>cp?2:1]);
   if(nightK()>.6&&bid[I(P.x|0,P.y|0)]<0&&!lightR()&&!nearFire(P.x,P.y))M.push(["🌑","어둠",1]);var wk=wxK();if(wk==="fog")M.push(["🌫️","안개",1]);if(wk==="rain")M.push(["🌧️","비",1]);
   climateMood(M);
   if(P.buf.eagle>G.T)M.push(["🦅","독수리 날개","g"]);if(P.buf.str>G.T)M.push(["💪","능력","g"]);if(fullArmor())M.push(["✨","전신갑주","g"]);provisionMood(M);return M}
@@ -8057,7 +8079,7 @@ var SAYM={"수면 부족":"조금이라도 눈을 붙여야겠어…","배고픔
 function hud(){if(!G||!P||STATE!=="play")return;var a=amb(),wk=wxK();
   setHtml("svwi",ico(wk==="rain"?"rain":wk==="fog"?"fog":a<.35?"moon":"sun"));setTxt("svtime",lesson?"09:00":clock24());setTxt("svday",lesson?"탈출":day()+"일째");
   var md=MODES[G.mode];setTxt("svgoal",lesson?"연습":md.days?"D-"+Math.max(0,Math.ceil((md.days*DAYMIN+T0-G.T)/DAYMIN)):"∞");
-  var hp=Math.round(clamp(P.hp,0,100)),sta=Math.round(P.sta);if(HC.hp!==hp){HC.hp=hp;var e=$s("svhp");if(e){e.style.width=hp+"%";e.parentNode.parentNode.classList.toggle("lo",hp<30)}}if(HC.sta!==sta){HC.sta=sta;var e2=$s("svst");if(e2)e2.style.width=sta+"%"}
+  var hp=Math.round(clamp(P.hp,0,100)),sta=Math.round(P.sta);if(HC.hp!==hp){HC.hp=hp;var e=$s("svhp");if(e){e.style.width=hp+"%";e.parentNode.parentNode.classList.toggle("lo",hp<30)}}if(!lesson&&HC.lost!==100-bodyTop()){HC.lost=100-bodyTop();var lost=$s("svhp");if(lost)lost.parentNode.style.setProperty("--lost",HC.lost+"%")}if(HC.sta!==sta){HC.sta=sta;var e2=$s("svst");if(e2)e2.style.width=sta+"%"}
   var M=moodles(),now=performance.now();M.forEach(function(m){if(!P.moods[m[1]]){MNEW[m[1]]=now;if(m[2]!=="g"&&SAYM[m[1]])say(SAYM[m[1]])}});P.moods={};M.forEach(function(m){P.moods[m[1]]=1});
   setHtml("svmood",M.map(function(m){var cls=m[2]==="g"?"g":"l"+m[2];return '<div class="md pe '+cls+(now-(MNEW[m[1]]||0)<3500?" new":"")+'" data-a="mood" data-k="'+m[1]+'"><i>'+moodIcon(m)+'</i><span>'+m[1]+'</span></div>'}).join(""));
   for(var i=0;i<2;i++){var c=CTX[i],el=$s("svctx"+(i+1));if(!el)continue;var label=c&&c.lb;var t=c?c.ic+label+(c.fn?1:0):"";if(HC["ctx"+i]!==t){HC["ctx"+i]=t;el.innerHTML=c?'<i>'+fieldCue(c)+'</i>'+escH(label)+(i?' <kbd>'+(OPT.oldKeys?'Q':'G')+'</kbd>':' <kbd>E</kbd>'):"";el.style.display=c?"":"none";el.classList.toggle("dis",!!(c&&!c.fn))}}
@@ -9513,7 +9535,7 @@ function showRec(){var r=getRec(),b=r.best||{},c=r.clear||{},h=titleArt()+'<div 
 function showHelp2(){scrHtml("",titleArt()+'<div class="mp"><div class="mpw help svscroll">'+HELP+'<div style="padding:0 14px"><button class="lk" data-a="title">← 뒤로</button></div></div></div>')}
 function fmtM(m){var d=Math.floor(m/DAYMIN),h=Math.floor((m%DAYMIN)/60);return d+"일 "+h+"시간"}
 
-function showDeath(cause){var v=revv(2,10);scrHtml("",'<div class="end"><div class="in"><h2>환난 중에 쓰러졌습니다</h2><div class="c">'+escH(cause==="굶주림"?"배고픔을 이기지 못했습니다":cause==="목마름"?"목마름을 이기지 못했습니다":cause==="상처"?"흐르는 피를 막지 못했습니다":cause==="상한 음식"?"상한 음식을 먹고 쓰러졌습니다":cause+"에게 쓰러졌습니다")+'</div>'+
+function showDeath(cause){var v=revv(2,10);scrHtml("",'<div class="end"><div class="in"><h2>환난 중에 쓰러졌습니다</h2><div class="c">'+escH(cause==="굶주림"?"배고픔을 이기지 못했습니다":cause==="목마름"?"목마름을 이기지 못했습니다":cause==="병"?"병을 이기지 못했습니다":cause==="상처"||cause==="출혈"?"흐르는 피를 막지 못했습니다":cause==="상한 음식"?"상한 음식을 먹고 쓰러졌습니다":cause+"에게 쓰러졌습니다")+'</div>'+
   '<div class="es"><div><b>'+survStr()+'</b><small>견딘 시간</small></div><div><b>'+G.stats.kills+'</b><small>흩어진 무리</small></div><div><b>'+G.stats.read.length+'</b><small>읽은 말씀</small></div><div><b>'+(G.ev.dawn&&G.ev.dawn.n||0)+'</b><small>이겨낸 밤</small></div></div>'+
   (window.__svSaveErr?'<p class="q">이 칸의 사망 기록을 저장하지 못했어요. 저장 공간과 다른 탭을 확인하세요.</p>':'')+
   (v?'<p class="q">“'+escH(v)+'” — 요한계시록 2:10</p>':'')+'<div class="bts">'+(G.ev.trip?routeButton("result",""):"")+(profile().death==="legacy"?'<button class="bt p" data-a="legacy">다음 생존자로 이어가기</button>':'')+'<button class="bt p" data-a="newsel">다시 시작</button><button class="bt" data-a="title">처음 화면으로</button></div></div></div>')}
@@ -9701,7 +9723,7 @@ function goEndless(){
 function events(){var h=Math.floor(G.T/60);while(G.lh<h){G.lh++;onHour(((G.lh%24)+24)%24,Math.floor(G.lh/24)+1)}}
 function outdoorSpot(r,cx0,cy0){for(var t=0;t<40;t++){var x=Math.floor(cx0+(Math.random()*2-1)*r),y=Math.floor(cy0+(Math.random()*2-1)*r);if(!inb(x,y))continue;var k=I(x,y);if(st[k]!==0||bid[k]>=0||fl[k]===WATER||fl[k]===BRIDGE)continue;return[x+.2+Math.random()*.6,y+.2+Math.random()*.6]}return null}
 function onHour(h,d){
-  if(!lesson){vigilHour(h,d);homesteadHour(h);clueHour(h,d);heartHour()}
+  if(!lesson){vigilHour(h,d);homesteadHour(h);clueHour(h,d);heartHour();bodyHour()}
   if(h===6&&!lesson)bundleResolve();
   if(G.wplan&&G.wplan.until){
     if(G.T>=G.wplan.until)G.wplan=null;
@@ -9870,7 +9892,7 @@ function updEvents(dt,gm){
   if(E.loc&&E.loc.e>G.T){E.loc.nt-=dt;if(E.loc.nt<=0){E.loc.nt=11;var ins=bid[I(P.x|0,P.y|0)]>=0;if(!ins){NZ.push([P.x,P.y,20]);if(Math.random()<.4)toast("🦗 메뚜기 떼가 머리 위에서 윙윙거려요… 무리가 몰려와요")}else NZ.push([P.x+(Math.random()-.5)*16,P.y+(Math.random()-.5)*16,16])}}
   if(E.ecl&&!E.eclT&&G.T>=E.ecl.s){E.eclT=1;toast("☀️ 한낮인데 해가 어두워져요… 무리가 밤처럼 날뛰어요 (계 8:12)","bad");say("해가… 어두워졌어")}
   if(G.fires&&G.fires.length){for(var i=G.fires.length-1;i>=0;i--){var f=G.fires[i],b=BL[f.b];f.nt-=dt;if(f.nt<=0){f.nt=1.5;NZ.push([(b.x0+b.x1)/2+.5,(b.y0+b.y1)/2+.5,12]);sfxAt("fire",(b.x0+b.x1)/2,(b.y0+b.y1)/2,.8)}
-    if(P.x>=b.x0&&P.x<=b.x1+1&&P.y>=b.y0&&P.y<=b.y1+1){P.hp-=dt*4*(1-scriptureBonus("fire")/100);P.fear=Math.min(100,P.fear+dt*8);P.hurtT=Math.max(P.hurtT,.15);if(P.hp<=0)return die("불길")}
+    if(P.x>=b.x0&&P.x<=b.x1+1&&P.y>=b.y0&&P.y<=b.y1+1){P.hp-=dt*4*(1-scriptureBonus("fire")/100);P.fear=Math.min(100,P.fear+dt*8);P.hurtT=Math.max(P.hurtT,.15);bodyBurn(dt);if(P.hp<=0)return die("불길")}
     if(G.T>f.e){burnOut(b);G.fires.splice(i,1)}}}
   if(wxK()==="rain"){if(Math.random()<dt*.004*Math.pow(weatherAir().rain,2)){G.flashT=.5;setTimeout(function(){sfx("thunder")},600);if(!chronicleIs("search")&&Math.random()<.3)igniteNear("bolt")}}}
 function burnOut(b){b.burnt=1;b.sty=5;for(var y=b.y0;y<=b.y1;y++)for(var x=b.x0;x<=b.x1;x++){var k=I(x,y);if(st[k]===DOOR||st[k]===DOORO)st[k]=DOORB;if(st[k]===WIN)st[k]=WINB;bhp[k]=0;lck[k]=0}OB.forEach(function(o){if(o.b===b.id&&o.inv)o.inv=o.inv.filter(function(it){return it.id==="bronzeHook"||IT[it.id].c==="w"&&Math.random()<.4})});PFT=0;
@@ -10306,7 +10328,7 @@ function update(dt){
 function sleepCheck(){
   if(!P.sleep)return;
   var h=hourF(),morning=h>=6&&h<9;
-  if(G.T-P.sleepStart>=540||P.awake===0&&((amb()>.6||inCave())&&P.ene>=99||morning&&P.ene>=70))return wake();
+  if(G.T-P.sleepStart>=540||!bodyAbed()&&P.awake===0&&((amb()>.6||inCave())&&P.ene>=99||morning&&P.ene>=70))return wake();
   if(P.hun<6||P.thi<6)return wake("배고픔과 목마름에 잠에서 깼어요");if(P.bleed>0)return wake("상처가 아파서 깼어요");
   for(var i=0;i<EN.length;i++){var e=EN[i];if(!e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<5.5)return wake("검은 무리가 가까이 왔어요! 일어나세요!")}}
 var FEMA=.016,FSLOW=0,frameTime=1/60,heartAt=-9;
@@ -10538,7 +10560,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="talent")return trainSelect(k,+i);
   if(a==="lifeLog")return skillsOpen(true);
   if(handAct(a,i,k)||pannierAct(a,i,k,el,ev)||provisionAct(a,i,k)||settlersAct(a,i,k))return;
-  if(medAct(a,i,k)||fortAct(a,i,k)||expeditionAct(a,i,k,el))return;
+  if(bodyAct(a,i,k)||medAct(a,i,k)||fortAct(a,i,k)||expeditionAct(a,i,k,el))return;
   if(climateAct(a,i,k))return;
   if(growAct(a,i,k))return;
   switch(a){
@@ -10702,9 +10724,9 @@ window.survStop=function(){bindStickGuards(false);resetControls();roomQuiet();ca
 window.gpPick=function(k){gpick=k;if(k){S.gsel=k;if(k==="surv")S.svSeen=1;try{save()}catch(e){}}msg=null;render();try{window.scrollTo(0,0)}catch(e){}};
 /* 생존자와 세계 설정. 예전 저장 기록에는 변경된 시작 장비를 소급 지급하지 않는다. */
 var origins={
-  scout:{n:"정찰꾼",art:"pack",perk:"발소리 −23% · 돌 던지기 +2m",kit:"가죽 배낭 · 무화과",xp:"fora"},
+  scout:{n:"정찰꾼",art:"fig",perk:"발소리 −23% · 돌 던지기 +2m",kit:"무화과 3개 · 베 조각",xp:"fora"},
   shepherd:{n:"목자",art:"sling",perk:"물매 조준이 빠르고 전투에 능숙",kit:"베 조각 2장 · 대추야자 2개",xp:"fight"},
-  carpenter:{n:"목수",art:"hammer",perk:"목공 2단계 · 짧은 공사 시간",kit:"판자 3장 · 못 8개",xp:"carp"},
+  carpenter:{n:"목수",art:"hammer",perk:"목공 2단계 · 짧은 공사 시간",kit:"판자 2장 · 못 8개",xp:"carp"},
   medic:{n:"치유사",art:"obandage",perk:"빠른 처치와 상처 회복",kit:"붕대 3개 · 유향 · 감람유",xp:"fora"}
 };
 var traits={
@@ -10760,12 +10782,12 @@ function startKit(){
   if(challenge()!=="story")G.ev.leanDays=1;
   P.xp[origins[s.job].xp]=profession("carpenter")?60:20;
 
-  if(profession("scout")){give("pack");give("fig",2)}
+  if(profession("scout")){give("fig",3);give("cloth")}
   if(profession("medic")){give("bandage",3);give("balm");give("oil")}
-  if(profession("carpenter")){give("plank",3);give("nails",8)}
+  if(profession("carpenter")){give("plank",2);give("nails",8)}
   if(profession("shepherd")){give("cloth",2);give("dates",2)}
   if(challenge()==="story"){give("bandage");give("bread");P.hun=P.thi=100}
-  else P.eq.back=P.inv.find(isCarryBag)||give("wrap")
+  G.ev.bare=1;bagSeed()
 }
 function useNewLife(){
   var underground=inCave();
@@ -10799,9 +10821,9 @@ function useNewLife(){
   // The death screen can be left or reloaded without duplicating a character's belongings.
   mountStand(mountAnimal());
   P=newPlayer(safe.x,safe.y);P.guardT=3;
-  if(usesBag())P.eq.back=give("wrap");
+  if(usesBag()&&!G.ev.bare)P.eq.back=give("wrap");
   P.xp[origins[s.job].xp]=profession("carpenter")?60:20;
-  delete G.ev.med;delete G.ev.climate;
+  delete G.ev.med;delete G.ev.climate;delete G.ev.body;
   EN.forEach(function(e){e.grab=0});
   G.ev.pin=underground?{...caveMouth(),label:"지하 동굴 · 유품"}:{x:pack.x,y:pack.y,label:"유품 "+pack.n};
   delete G.ev.fallen;delete G.ev.stoneBag;hordeWorld=null;routeRemember(17);
@@ -11966,10 +11988,12 @@ function climateAct(a,i,k){
 /* 생존자의 몸 상태. 시간은 게임 속 분 단위이며 G.ev와 함께 저장된다. */
 var medParts=["머리","몸통","왼팔","오른팔","왼다리","오른다리"];
 function medWound(kind){
-  var duration=kind==="골절"?1320:kind==="깊은 상처"?720:300;
-  return {kind:kind,total:duration,left:duration,blood:duration===1320?0:duration===720?165:65,
+  var duration={"골절":1320,"깊은 상처":720,"동상":1000,"삠":900,"화상":640,"타박상":420}[kind]||300;
+  return {kind:kind,total:duration,left:duration,blood:kind==="깊은 상처"?165:kind==="긁힘"?65:0,
           wrap:0,splint:false,dirt:0,infected:false};
 }
+// Nothing is open: no blood, no dirt, no bandage to change.
+function medShut(b){return b.kind==="골절"||b.kind==="타박상"||b.kind==="삠"}
 function medState(){
   if(!G.ev.med){
     var w=[null,null,null,null,null,null],order=[2,3,1,4,5,0];
@@ -11980,19 +12004,30 @@ function medState(){
 }
 function medSync(w){P.bleed=0;for(var i=0;i<6;i++)if(w[i]&&w[i].blood>0)P.bleed++}
 function medCount(){var w=medState(),n=0;for(var i=0;i<6;i++)if(w[i])n++;return n}
-function medCure(){var w=medState();w.fill(null);medSync(w)}
+function medCure(){var w=medState();w.fill(null);medSync(w);if(!lesson)sickList().forEach(function(id){sickAdd(id,-18)})}
 function medHurt(e,dm,hold){
   var w=medState(),risk=(G.mode==="d7"?.29:.38)+(hold?.1:0)+(dm>14?.14:0);
   risk*=(challenge()==="story"?.66:challenge()==="hard"?1.2:1)*(P.eq.head?1-(IT[P.eq.head.id].wd||0):1);
   if(G.ev.med.next>G.T||Math.random()>=risk){
     if(Math.random()<.25)say("윽!");
+    // What does not cut still leaves its mark.
+    if(!(G.ev.med.next>G.T)&&!roman(e)&&Math.random()<.4){
+      var sore=1+Math.floor(Math.random()*5);
+      if(!w[sore]){w[sore]=medWound("타박상");toast(medParts[sore]+" · 타박상","bad")}
+    }
     return;
   }
   var i=[0,1,1,2,2,3,3,4,5][Math.floor(Math.random()*9)];
-  if(w[i])return;
+  if(w[i]&&!medShut(w[i])){
+    // The same place again: it opens, and healing starts over in part.
+    var old=w[i];old.left=Math.min(old.total,old.left+old.total*.25);G.ev.med.next=G.T+18;
+    if(old.wrap>0&&Math.random()<.5){old.wrap=0;old.blood=Math.max(old.blood,60);medSync(w);toast(medParts[i]+" · 아물던 상처가 다시 벌어졌어요","bad")}
+    return;
+  }
+  if(w[i]&&w[i].kind==="골절")return;
   var frac=i>=2&&(e.t==="brute"||dm>14)&&Math.random()<.42;
   var kind=frac?"골절":Math.random()<(hold||dm>12?.6:.29)?"깊은 상처":"긁힘";
-  w[i]=medWound(kind);G.ev.med.next=G.T+18;medSync(w);
+  w[i]=medWound(kind);G.ev.med.next=G.T+18;medSync(w);if(frac)bodyWound(4);
   say(frac?"뼈가 부러진 것 같아…":"피가 나…");
   toast(medParts[i]+" · "+kind+(frac?"  부목이 필요해요":"  출혈 표시를 눌러 치료해요"),"bad");
 }
@@ -12003,7 +12038,7 @@ function medWorst(w){
   var i=0;for(var j=1;j<6;j++)if(medPriority(w[j])>medPriority(w[i]))i=j;return i;
 }
 function medStatus(w){
-  return !w?"양호":w.blood>0?"출혈":w.infected?"감염":w.wrap<0?"붕대 교체":w.kind==="골절"&&!w.splint?"골절":"회복 중";
+  return !w?"양호":w.blood>0?"출혈":w.infected?"감염":w.wrap<0?"붕대 교체":w.kind==="골절"&&!w.splint?"골절":w.wrap===0&&/^(타박상|삠|동상|화상)$/.test(w.kind)?w.kind:"회복 중";
 }
 function medMood(M){
   var w=medState(),b=w[medWorst(w)];if(!b)return;
@@ -12011,20 +12046,20 @@ function medMood(M){
 }
 function medPenalty(w){
   if(!w)return 0;
-  var bone=w.kind==="골절",base=bone?(w.splint?.055:.18):w.kind==="긁힘"?.045:.105;
+  var bone=w.kind==="골절",base=bone?(w.splint?.055:.18):({"긁힘":.045,"타박상":.055,"삠":.14,"동상":.09,"화상":.08}[w.kind]||.105);
   return (base*(w.wrap>0&&!bone?.45:1)+(w.infected?.045:0))*(.45+.55*w.left/w.total);
 }
 function medMove(){
-  var w=medState();return Math.max(.74,1-medPenalty(w[4])-medPenalty(w[5])-medPenalty(w[1])*.6);
+  var w=medState();return Math.max(.7,1-medPenalty(w[4])-medPenalty(w[5])-medPenalty(w[1])*.6-.2*sickness());
 }
 function medSwing(){
-  var w=medState();return Math.min(1.32,1+medPenalty(w[2])+medPenalty(w[3])+medPenalty(w[0])*.75);
+  var w=medState();return Math.min(1.4,1+medPenalty(w[2])+medPenalty(w[3])+medPenalty(w[0])*.75+.2*sickness());
 }
 function medTick(dts,gm){
   var w=medState(),blood=0,medic=profession("medic");
   for(var i=0;i<6;i++){
     var b=w[i];if(!b)continue;
-    var bone=b.kind==="골절";
+    var bone=medShut(b);
     if(b.blood>0){
       blood+=(b.kind==="긁힘"?.15:.29)*Math.min(1,b.blood/Math.max(.01,gm));
       b.blood=Math.max(0,b.blood-gm);
@@ -12032,7 +12067,8 @@ function medTick(dts,gm){
     }
     if(b.wrap>0){
       b.wrap-=gm;
-      if(b.wrap<=0){b.wrap=-1;toast(medParts[i]+" · 붕대를 갈아 주세요","bad")}
+      if(b.wrap<=0&&bone)b.wrap=0;
+      else if(b.wrap<=0){b.wrap=-1;toast(medParts[i]+" · 붕대를 갈아 주세요","bad")}
     }
     if(!bone){
       var dirt=b.wrap>0?-.34:b.wrap<0?.55:.27;
@@ -12040,7 +12076,7 @@ function medTick(dts,gm){
       if(!b.infected&&b.dirt>=100){b.infected=true;toast(medParts[i]+" · 상처가 감염됐어요","bad")}
       if(b.infected&&b.dirt<=10){b.infected=false;toast(medParts[i]+" · 감염이 나았어요","good")}
     }
-    var recovery=(P.sleep?1.8:P.running?.75:1)*(P.hun>35&&P.thi>35?1:.72)*(medic?1.25:1)*(1+aid("mend"));
+    var recovery=(P.sleep?1.8:P.running?.75:1)*(P.hun>35&&P.thi>35?1:.72)*(1-.6*sickness())*(bodyState().harm>=25&&!P.sleep?.5:1)*(medic?1.25:1)*(1+aid("mend"));
     b.left-=gm*recovery*(b.infected?.48:1)*(b.splint?2.1:b.wrap>0?1.7:1);
     if(b.left<=0){w[i]=null;toast(medParts[i]+" · 다 나았어요","good")}
   }
@@ -12061,7 +12097,7 @@ function medUse(it,index){
   var w=medState(),id=it.id,d=IT[id],i=index==null?medWorst(w):index,b=w[i];
   if(index==null&&d.stop&&id!=="obandage"){
     var best=-1;
-    for(var j=0;j<6;j++)if(w[j]&&w[j].kind!=="골절"&&w[j].wrap<=0&&medPriority(w[j])>best){
+    for(var j=0;j<6;j++)if(w[j]&&!medShut(w[j])&&w[j].wrap<=0&&medPriority(w[j])>best){
       i=j;best=medPriority(w[j]);
     }
     b=w[i];
@@ -12075,21 +12111,24 @@ function medUse(it,index){
     var broken=b&&b.kind==="골절"?b:w.find(function(v){return v&&v.kind==="골절"&&!v.splint});
     if(broken&&!broken.splint){broken.splint=true;msg="부목을 단단히 댔어요"}
   }else if(id==="obandage"){
-    for(var n=0;n<6;n++)if(w[n]&&w[n].kind!=="골절"){medWrap(w[n],720);msg="모든 상처를 싸맸어요"}
+    for(var n=0;n<6;n++)if(w[n]&&!medShut(w[n])){medWrap(w[n],720);msg="모든 상처를 싸맸어요"}
   }else if(b&&b.kind!=="골절"&&d.stop&&b.wrap<=0){
     medWrap(b,id==="figcake"?210:265);if(d.wash){medClean(b);b.left=Math.max(1,b.left-d.wash)}msg=medParts[i]+"의 상처를 싸맸어요";
   }else if(b&&(id==="hyssop"||id==="balm"||d.wash)){
     medClean(b);b.left=Math.max(1,b.left-(d.wash||(id==="balm"?200:65)));msg=medParts[i]+"의 회복을 도왔어요";
   }
   var ill=d.ease&&provisionState().ill>0;
-  if(!msg&&(P.hp>=100||d.bone)&&!(d.fe&&P.fear>0)&&!ill&&!(d.en&&P.ene<96)&&!(d.hot&&climateState().warm<80))return toast("지금은 쓸 필요가 없어요");
+  var dose=bodyHelps(id);
+  if(!msg&&!dose&&(P.hp>=bodyTop()||d.bone)&&!(d.fe&&P.fear>0)&&!ill&&!(d.en&&P.ene<96)&&!(d.hot&&climateState().warm<80))return toast("지금은 쓸 필요가 없어요");
   if(ill){var gut=provisionState();gut.ill=Math.max(0,gut.ill-d.ease);msg=gut.ill?"배탈 회복까지 "+provisionTime(gut.ill):"속이 편안해졌어요"}
   if(d.en)P.ene=Math.min(100,P.ene+d.en);if(d.hot)climateState().warm=Math.min(100,climateState().warm+d.hot);
-  take1(it);P.hp=Math.min(100,P.hp+(d.heal||0));if(d.fe)P.fear=Math.max(0,P.fear+d.fe);
+  if(dose){dose=bodyDose(id);msg=msg?msg+" · "+dose:dose}
+  take1(it);P.hp=Math.min(bodyTop(),P.hp+(d.heal||0));if(d.fe)P.fear=Math.max(0,P.fear+d.fe);
   medSync(w);sfx("heal");G.T+=5;if(!lesson)restTick(5);toast(d.ic+" "+d.n+" · "+(msg||"기운을 되찾았어요"),"good");
 }
 function medOptions(b){
   var opts=[],bone=b&&b.kind==="골절";
+  var sore=b&&(b.kind==="타박상"||b.kind==="삠");
   function add(k,text,hint,t,ids){
     ids=ids||[k];
     opts.push({k:k,text:text,hint:hint,t:Math.round(t*(profession("medic")?.65:1)*10)/10,ids:ids,
@@ -12101,10 +12140,16 @@ function medOptions(b){
     if(cnt("obandage"))add("obandage","기름 붕대 쓰기","체력 +18",1.8);
   }
   if(bone&&!b.splint)add("splint","부목 대기","움직임 개선 · 회복 촉진",2.6,["plank","cloth"]);
+  if(sore){
+    if(b.wrap<=0&&b.kind==="삠")add("bandage","단단히 감기","걷기 편해지고 빨리 나아요",1.6);
+    if(b.wrap<=0)add("cloth",b.kind==="삠"?"베로 감기":"찬 찜질하기","부기가 빨리 빠져요",2.4);
+    ["poultice","salve","aloe","myrrh"].forEach(function(id){if(cnt(id))add(id,IT[id].n+" 바르기","빨리 나아요 · 체력 +"+IT[id].heal,1.3)});
+    return opts.sort(function(a,b){return Number(b.ok)-Number(a.ok)})
+  }
   if(b&&!bone&&b.wrap<=0){
-    add("bandage",b.wrap<0?"붕대 갈기":"붕대 감기","지혈 · 체력 +4",1.15);
-    if(cnt("figcake"))add("figcake","반죽 붙이기","지혈 · 체력 +22",1.35);
-    if(!cnt("bandage")&&cnt("cloth"))add("cloth","베로 싸매기","간이 붕대 · 지혈",1.65);
+    add("bandage",b.wrap<0?"붕대 갈기":"붕대 감기",(b.blood?"지혈":"덧나지 않게")+" · 체력 +4",1.15);
+    if(cnt("figcake"))add("figcake","반죽 붙이기",(b.blood?"지혈":"덧나지 않게")+" · 체력 +22",1.35);
+    if(!cnt("bandage")&&cnt("cloth"))add("cloth","베로 싸매기","간이 붕대"+(b.blood?" · 지혈":""),1.65);
     if(b.blood&&!cnt("bandage")&&!cnt("cloth"))add("pressure","눌러서 지혈","출혈만 멈춰요",3.6,[]);
   }
   if(b&&!bone&&(b.wrap<=0||b.infected)&& (cnt("obandage")||b.infected||P.bleed>1))
@@ -12135,7 +12180,7 @@ function medCare(i,k){
     if(k==="splint"||k==="cloth"||k==="pressure"){
       o.ids.forEach(function(id){take(id,1)});
       if(k==="splint")b.splint=true;else medWrap(b,k==="pressure"?0:100);
-      medSync(medState());sfx("heal");toast(medParts[i]+(b.splint?"에 부목을 댔어요":"의 피가 멎었어요"),"good");
+      medSync(medState());sfx("heal");toast(medParts[i]+(k==="splint"?"에 부목을 댔어요":medShut(b)||/동상|화상/.test(b.kind)?([0,4,5].includes(+i)?"를":"을")+" 돌봤어요":"의 피가 멎었어요"),"good");
     }else medUse(P.inv.find(function(it){return it.id===k}),i);
   },{snd:"rustle",si:.5});
 }
@@ -12164,7 +12209,7 @@ function medFigure(w,i){
 }
 function medButton(){
   var n=medCount();
-  return '<button class="med-link" data-a="med"><span>부위별 치료</span><strong>'+(P.bleed?"출혈 "+P.bleed+"곳":n?"부상 "+n+"곳":"양호")+'  ›</strong></button>';
+  return '<button class="med-link" data-a="med"><span>부위별 치료</span><strong>'+(P.bleed?"출혈 "+P.bleed+"곳":n?"부상 "+n+"곳":!lesson&&sickList().length?sickName(sickList()[0]):"양호")+'  ›</strong></button>';
 }
 function medOpen(index){
   if(!G||!P||G.over||P.sleep)return;
@@ -12174,13 +12219,16 @@ function medOpen(index){
   var detail='<div class="med-heading"><b>'+medParts[i]+'</b><span>'+(b?b.kind:"양호")+'</span></div>';
   if(b){
     var progress=Math.floor(100*(1-b.left/b.total));
-    var tags=b.kind==="골절"?(b.splint?"부목 고정":"부목 필요"):
+    var tags=b.kind==="골절"?(b.splint?"부목 고정":"부목 필요"):medShut(b)?(b.wrap>0?"감아 둠 · "+Math.ceil(b.wrap)+"분":"부어오름"):
+      b.kind==="동상"&&!b.wrap?"얼어 있음":b.kind==="화상"&&!b.wrap?"물집":
       (b.blood?"출혈 중":b.wrap<0?"오염된 붕대":b.wrap>0?"깨끗한 붕대 · "+Math.ceil(b.wrap)+"분 남음":"지혈됨");
     if(b.infected)tags+="  /  감염";else if(b.dirt>20)tags+="  /  오염 "+Math.floor(b.dirt)+"%";
     detail+='<div class="med-progress"><span>'+tags+'</span><strong>회복 '+progress+'%</strong></div><div class="med-meter"><i style="width:'+progress+'%"></i></div>';
   }
-  var note=!b?(n?"표시된 상처를 선택해 치료하세요.":"식사와 물을 챙긴 뒤 침상에서 자면 체력이 빨리 차요."):
+  var note=!b?(n?"표시된 상처를 선택해 치료하세요.":sickList().length||harmName()?"":"식사와 물을 챙긴 뒤 침상에서 자면 체력이 빨리 차요."):
        b.kind==="골절"?(b.splint?"부목 덕분에 더 빨리 회복해요.":"판자와 베 조각으로 부목을 만들 수 있어요."):
+       medShut(b)?"무리하지 않고 쉬면 나아요. 감아 두면 더 빨라요.":
+       b.kind==="동상"&&!b.wrap?"불 곁에서 녹이고 깨끗이 싸매세요. 신을 신으면 발을 지킬 수 있어요.":
        b.infected?"우슬초나 유향으로 감염을 없애세요. 깨끗한 붕대도 도움이 돼요.":
        b.wrap<0?"붕대를 갈지 않으면 상처가 감염될 수 있어요.":
        b.wrap>0?"잠을 자면 더 빨리 회복해요. 붕대가 더러워지면 갈아 주세요.":
@@ -12195,11 +12243,11 @@ function medOpen(index){
   detail+='<p>'+note+'</p>';
   if(b&&!choices.length||!n)detail+='<button class="med-link" data-a="bag">가방 열기 <span>›</span></button>';
   layer("med",'<div class="win C med-window"><div class="wh"><b>상처 돌보기</b><button class="med-back" data-a="char">건강 · 장비</button><button class="x" data-a="close" aria-label="닫기">'+ico("close")+'</button></div>'+
-    '<div class="med-summary"><strong>체력 '+Math.round(P.hp)+' / 100</strong><span>'+(impact||"움직임 양호")+'</span></div>'+
-    '<div class="med-layout"><div class="med-body">'+medFigure(w,i)+'</div><div class="svscroll med-info">'+detail+'</div></div></div>');
+    '<div class="med-summary"><strong>체력 '+Math.round(P.hp)+' / '+bodyTop()+'</strong><span>'+(impact||"움직임 양호")+'</span></div>'+
+    '<div class="med-layout"><div class="med-body">'+medFigure(w,i)+'</div><div class="svscroll med-info">'+(b?detail+bodyInfo(true):bodyInfo(true)+detail)+'</div></div></div>');
 }
 function medAct(a,i,k){
-  if(a==="med"||a==="mood"&&["출혈","골절","감염","붕대 교체","회복 중","다침"].includes(k))medOpen();
+  if(a==="med"||a==="mood"&&["출혈","골절","감염","붕대 교체","회복 중","다침","타박상","삠","동상","화상"].includes(k))medOpen();
   else if(a==="medPart")medOpen(+i);
   else if(a==="medCare")medCare(+i,k);
   else return false;
@@ -14611,6 +14659,15 @@ var fieldGlyph={
   ear:"M4 12v-2a8 8 0 1 1 15 4l-3 2-2 4a4 4 0 0 1-7-2m1-7a4 4 0 1 1 7 1l-2 2m-5-3 3 2v2",
   noise:"M2 15V9h4l5-4v14l-5-4zM15 9q3 3 0 6M18 5q7 7 0 14",
   spark:"M13 2 5 14h6l-1 8 9-13h-6Z",
+  crack:"M12 21 3 12C-2 4 7-1 12 6 17-1 26 4 21 12ZM12 6l-3 4 5 3-3 4",
+  fever:"M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 8v9M18 5h3M18 9h3",
+  cough:"M13 21v-4h-3a3 3 0 0 1-3-3v-2L5 11l2-4c1-4 8-6 11-1M2 13h1M1 17l2-1M4 20l1-2",
+  gut:"M9 2v5c0 3-5 3-5 8a6 6 0 0 0 7 6c7-1 10-5 9-11-1-4-6-4-7-1M9 14c1-2 3 0 4-1s2-1 3 0",
+  blood:"M9 2C7 6 3 9 3 13a6 6 0 0 0 12 0C15 9 11 6 9 2ZM18 13c-1 2-3 3-3 5a3 3 0 0 0 6 0c0-2-2-3-3-5Z",
+  bone:"M8 14 15 7c-2-3 2-5 3-2 3 1 1 5-2 4l-7 7c2 3-2 5-3 2-3-1-1-5 2-4Z",
+  patch:"M3 15 15 3l6 6L9 21ZM8 10l6 6M11 7l6 6M11.500 12h.01M13 10.500h.01M10.500 13.500h.01",
+  frost:"M12 2v20M3.500 7l17 10M3.500 17l17-10M9 3l3 3 3-3M9 21l3-3 3 3",
+  flame:"M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-4 3-7l2 3c2-2 3-5 2-9Z",
   target:"M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0M10 12h4m-2-2v4",
   more:"M5 12h.01M12 12h.01M19 12h.01",
   pray:"M12 3v18M12 3C10 7 9 10 8 13l-4 3 3 5h10l3-5-4-3c-1-3-2-6-4-10M8 13l1 4m7-4-1 4",
@@ -14655,7 +14712,9 @@ function hudDetail(){
   var massNow=invW(),limit=capW(),ratio=massNow/limit,load=massNow+"/"+limit;
   if(HC.svload!==load){
     setTxt("svload",load);
-    var bag=$s("svload").parentNode;
+    var bag=$s("svload").parentNode,none=usesBag()&&!P.eq.back;
+    // Only the outline of a bag until one is found.
+    bag.classList.toggle("bare",none);
     bag.dataset.load=ratio>1?"over":ratio>.8?"near":"ok";
     bag.style.setProperty("--load",Math.min(100,ratio*100)+"%");
     bag.title="가방 열기 · 무게 "+load+" · "+loadAdvice(massNow,limit);
@@ -16221,7 +16280,7 @@ function provisionTick(dt,gm){
   }
 }
 function provisionMood(M){
-  if(provisionState().ill>0)M.push(["🤢","배탈",2])
+  if(provisionState().ill>0&&!(bodyState().ill.gut&&!lesson))M.push(["🤢","배탈",2])
 }
 function provisionInfo(){
   var p=provisionState(),w=provisionWater();
@@ -16233,7 +16292,7 @@ function provisionWarning(it,reason){
   provisionWarningItem=it;
   var liquid=IT[it.id].c==="d",msg=liquid?"화덕이나 모닥불에서 끓이면 마실 수 있어요. 탁한 물은 농사에도 쓸 수 있어요.":
     spoiled(it)?"상한 음식은 포만감도 적게 채워요.":"화덕이나 모닥불에서 익혀 드세요.";
-  layer("provisionWarning",win("S",reason,"",'<div class="pv-warning"><b>'+escH(itName(it))+'</b><p>'+msg+'</p><p>지금 '+(liquid?"마시면":"먹으면")+' 배탈이 나서 수분과 기력이 빨리 줄어요.</p></div>',
+  layer("provisionWarning",win("S",reason,"",'<div class="pv-warning"><b>'+escH(itName(it))+'</b><p>'+msg+'</p><p>지금 '+(liquid?"마시면":"먹으면")+' 배탈이 나서 수분과 기력이 빨리 줄어요. 운이 나쁘면 설사병으로 번져요.</p></div>',
     '<button class="bt p" data-a="close">취소</button><button class="bt" data-a="provRisk">그래도 '+(liquid?"마시기":"먹기")+'</button>'))
 }
 /* 불씨가 약해지는 속도는 장소에 따라 다르다. 마지막으로 장작을
@@ -18679,7 +18738,9 @@ function fieldCue(c){
 }
 function moodIcon(m){
   var text=m[1];
-  return sigil(/배고픔|굶주림|음식/.test(text)?"bread":/탈수|목마름|젖음/.test(text)?"drop":
+  return sigil(/^(골병|중상|위중)$/.test(text)?"crack":SICK.cold.n.includes(text)?"cough":SICK.fever.n.includes(text)||text==="감염"?"fever":SICK.gut.n.includes(text)||text==="배탈"?"gut":
+    text==="출혈"?"blood":text==="골절"?"bone":/^(붕대 교체|회복 중|다침|타박상|삠)$/.test(text)?"patch":/^(한기|동상)$/.test(text)?"frost":text==="화상"?"flame":
+    /배고픔|굶주림|음식/.test(text)?"bread":/탈수|목마름|젖음/.test(text)?"drop":
     /피곤|기진|어둠/.test(text)?"moon":/비/.test(text)?"rain":/두려움|공황/.test(text)?"ear":
     /무거움/.test(text)?"pack":/붙잡/.test(text)?"hand":/날개|능력/.test(text)?"spark":"heart")
 }
@@ -18692,7 +18753,7 @@ function fieldState(){
   sh.classList.toggle("alert",P.grabT>0||P.bleed>0||P.hp<35);
   sh.classList.toggle("braced",fightFocused());
   sh.classList.toggle("pursued",EN.some(function(e){return !e.dead&&e.s==="chase"&&e.seen&&hyp(e.x-P.x,e.y-P.y)<9}));
-  sh.classList.toggle("has-ailment",P.sta<64||P.hp<78||P.fear>=40||P.hun<42||P.thi<42||P.ene<28)
+  sh.classList.toggle("has-ailment",P.sta<64||P.hp<78||bodyAbed()||P.fear>=40||P.hun<42||P.thi<42||P.ene<28)
 }
 
 
@@ -41283,6 +41344,7 @@ function heartTrip(dt,sprint,jogging){
   if(lesson||!jogging||P.stumbleT>0||P.stumbleSafe>0)return false;
   var lv=heart().lv,k=clamp((P.fear-54)/46,0,1),risk=k*k*.95+k*.22+lv*.055*clamp((P.fear-30)/40,0,1);
   if(P.ene<18)risk+=.1;
+  risk+=Math.max(0,sickness()-.5)*.35;
   if(!risk)return false;
   P.tripK=(P.tripK||0)+dt*risk*(sprint?.25:.12)*(heartHunted(14)?1.2:.65)*(challenge()==="story"?.55:1);
   if(P.tripK<(P.tripAt||(P.tripAt=.7+Math.random()*.6)))return false;
@@ -41295,7 +41357,7 @@ function heartFall(full){
   P.sta=Math.max(0,P.sta-(full?14:6));P.effortT=.6;P.fastT=0;P.swing=0;P.strike=null;
   noise(P.x,P.y,full?8:4.5);sfx(full?"grab":"tock",.8);SHK=Math.max(SHK,full?.95:.4);
   if(full){
-    P.hp=Math.max(Math.min(P.hp,4),P.hp-2);part(P.x,P.y,"#b79a6c",7,1.6);
+    P.hp=Math.max(Math.min(P.hp,4),P.hp-2);bodyFall();part(P.x,P.y,"#b79a6c",7,1.6);
     if(P.lampOn&&P.eq.off&&P.eq.off.id!=="torch"&&Math.random()<.3){P.lampOn=false;say("앗, 등불이!")}
     else say(["악!","다리가… 말을 안 들어!","일어나, 어서!"][Math.random()*3|0]);
     EN.forEach(function(e){if(!e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<8)e.surgeCd=0})
@@ -41334,6 +41396,237 @@ function heartInfo(){
   if(!h.lv&&h.g<8)return "";
   return '<div class="sr heart"><span>마음</span>'+bar(100-Math.min(100,h.g),"#d99a8f")+'<b>'+Math.round(100-Math.min(100,h.g))+'</b></div>'+
     (h.lv?'<p class="heart-note">트라우마 '+h.lv+'단계 · 믿음 '+h.need+'단계에 이르면 나아요</p>':'<p class="heart-note">다 닳으면 트라우마가 남아요. 기도와 말씀, 이웃 곁에서 가라앉아요.</p>')
+}
+/* ===== 몸 : 골병과 병 =====
+   Heavy blows take away part of the health itself, and only long, warm, fed
+   sleep gives it back, a little each night. Illness comes by chance from an
+   open wound, a long chill or bad food; it feeds on work and hunger, and
+   rest wears it down. Medicine buys time, it does not replace the bed. */
+var SICK={
+  cold:{n:["감기","심한 감기","폐렴"],say:["목이 따끔거려…","기침이 멎질 않아…","숨을 쉴 때마다 가슴이 아파…"],why:"오래 떨어서 병이 났어요",tip:"몸을 녹이고 따뜻한 차를 마셔요",
+    cure:{gingertea:12,cinntea:10,tea:8,tonic:12,licorice:9,radishsoup:7,hyssop:7,balm:9,willow:6}},
+  fever:{n:["상처열","심한 상처열","패혈증"],say:["몸이 으슬으슬해…","열이 펄펄 끓어…","눈앞이 흐려져…"],why:"돌보지 않은 상처에서 열이 올라요",tip:"피를 멈추고 상처부터 깨끗이 해요",
+    cure:{willow:13,hyssop:9,balm:16,myrrh:17,aloe:8,poultice:8,salve:8,tonic:7}},
+  gut:{n:["설사병","심한 설사병","이질"],say:["배가 뒤틀려…","아무것도 넘어가질 않아…","몸에서 물이 다 빠져나가…"],why:"나쁜 것을 먹어 병이 났어요",tip:"깨끗한 물을 자주 마시고 순한 것을 먹어요",
+    cure:{coalpowder:19,wormwood:13,licorice:10,tea:9,radishsoup:7,barleytea:6}}
+};
+var SICK_IDS=["cold","fever","gut"],HARM_MAX=55;
+function bodyState(){
+  var life=profile().deaths||0,b=G.ev.body;
+  if(!b||b.life!==life)b=G.ev.body={life:life,harm:0,ill:{},free:{},chill:0,open:0,cough:0,lying:0};
+  return b
+}
+function bodyMode(){var c=challenge();return c==="story"?.5:c==="hard"?1.25:1}
+function sickStep(v){return v>=70?2:v>=35?1:0}
+function sickName(id){return SICK[id].n[sickStep(bodyState().ill[id].s)]}
+function sickList(){var b=bodyState();return SICK_IDS.filter(function(id){return b.ill[id]}).sort(function(p,q){return b.ill[q].s-b.ill[p].s})}
+// 0 well, 1 at the very worst. A second illness weighs on top of the first.
+function sickness(){
+  if(lesson||!G||!G.ev)return 0;
+  var ill=bodyState().ill,top=0,all=0;
+  for(var id in ill){all+=ill[id].s;top=Math.max(top,ill[id].s)}
+  return Math.min(1,(top+(all-top)*.25)/100)
+}
+function harmName(){var h=bodyState().harm;return h>=40?"위중":h>=25?"중상":h>=10?"골병":""}
+// The most health this body can hold now.
+function bodyTop(){return lesson||!G||!G.ev?100:100-Math.round(bodyState().harm)}
+function bodyMend(){
+  if(lesson)return 1;
+  var h=bodyState().harm;return (1-.75*sickness())*(h>=25?P.sleep?.45:0:h>=10?.65:1)
+}
+function bodyWound(v){var b=bodyState();b.harm=Math.min(HARM_MAX,b.harm+v*bodyMode())}
+function bodyTell(before){
+  var b=bodyState(),name=harmName();if(!name||name===before)return;
+  chapterCard("몸이 무너진다",name,"blood");SHK=Math.max(SHK,.7);HUDT=0;
+  toast("체력이 "+bodyTop()+"까지만 차요. 약으로는 안 되고, 잘 먹고 따뜻한 침상에서 푹 자야 조금씩 나아요.","bad");
+  journalLine(name==="위중"?"일어설 힘이 없다. 며칠은 누워 있어야 한다.":"맞은 자리가 깊다. 쉬지 않으면 낫지 않을 것이다.")
+}
+// Only a blow that lands on an already failing body breaks something for long.
+function bodyBlow(dm){
+  if(lesson||G.over||!(P.hp>0)||P.hp>=38)return;
+  var was=harmName();bodyWound(dm*(P.hp<15?.5:.32));bodyTell(was)
+}
+function sickCatch(id,s){
+  if(lesson||G.over)return;
+  var b=bodyState(),x=b.ill[id];
+  if(x){sickAdd(id,s*.45);return}
+  b.ill[id]={s:s,next:0};
+  say(SICK[id].say[0]);sfx("nope",.6);HUDT=0;
+  toast(sickName(id)+" · "+SICK[id].why+". "+SICK[id].tip+".","bad");journalLine(sickName(id)+"에 걸렸다. "+SICK[id].tip+".")
+}
+function sickAdd(id,v){
+  var b=bodyState(),x=b.ill[id];if(!x)return;
+  var was=sickStep(x.s);x.s=clamp(x.s+v,0,100);
+  if(x.s<=0){
+    delete b.ill[id];b.free[id]=G.T+2*DAYMIN;HUDT=0;
+    toast(SICK[id].n[0]+(id==="cold"?"가":"이")+" 다 나았어요.","good");return
+  }
+  var now=sickStep(x.s);
+  if(now>was){
+    say(SICK[id].say[now]);HUDT=0;sfx("heart",.7);
+    toast(SICK[id].n[now]+(now===2?" · 이대로 돌아다니면 목숨이 위험해요. 약을 쓰고 누워 쉬세요.":" · 병이 깊어졌어요. 쉬지 않으면 더 나빠져요."),"bad")
+  }
+}
+// Chance per game hour, turned into this frame's share.
+function sickRoll(id,hourly,gm){
+  var b=bodyState();if(b.ill[id])return false;
+  if(b.free[id]>G.T)hourly*=.25;
+  if(Math.random()>=1-Math.exp(-hourly*bodyMode()*gm/60))return false;
+  sickCatch(id,20+Math.random()*14);return true
+}
+// Bad food and water: a turn of the dice every time.
+function sickFood(p){
+  if(lesson)return;
+  if(bodyState().ill.gut)return sickAdd("gut",12*bodyMode());
+  if(Math.random()<p*bodyMode()*(bodyState().free.gut>G.T?.4:1))sickCatch("gut",24+Math.random()*16)
+}
+function bodyNurse(){
+  var c=G.ev.camp;return !!(c&&c.crew&&!inCave()&&c.crew.some(function(m){return m.id!=null&&!m.foe&&!m.march&&!(m.hp<20)&&hyp(m.x-P.x,m.y-P.y)<7}))
+}
+// How good this rest is: a full stomach, warmth, a bed, somebody nearby.
+function bodyCare(){
+  return (P.hun>35&&P.thi>35?1:.35)*(climateState().warm>=50?1:.45)*(P.sleep&&!P.sleepO?.65:1)*(b_nurse()?1.3:1)*(1+aid("mend")*.5)*(profession("medic")?1.15:1)
+}
+var nurseAt=-1,nurseIs=false;
+function b_nurse(){if(Math.abs(G.T-nurseAt)>10){nurseAt=G.T;nurseIs=bodyNurse()}return nurseIs}
+function bodyResting(){
+  return !!P.sleep||!(P.mv>.1)&&!P.act&&!hiding()&&!(P.hurtT>0)&&(climateSiteIn()||nearFire(P.x,P.y))
+}
+function climateSiteIn(){var h=BL[bid[I(P.x|0,P.y|0)]];return !!(h&&!h.burnt)}
+// Someone this ill may lie down by day, though not twice in a row.
+function bodyAbed(){return !lesson&&(bodyState().harm>=10||sickness()>=.2)}
+function bodyTick(gm){
+  if(lesson||G.over)return false;
+  var b=bodyState(),c=climateState(),w=medState(),m=bodyMode(),i,id;
+  // Untended blood and dirty wounds.
+  var open=false,foul=false;
+  for(i=0;i<6;i++)if(w[i]){if(w[i].blood>0&&w[i].wrap<=0)open=true;if(w[i].infected)foul=true}
+  b.open=open?b.open+gm:Math.max(0,b.open-gm*2);
+  if(b.open>20)sickRoll("fever",.26,gm);
+  if(foul)sickRoll("fever",.07,gm);
+  // A long chill, not a passing one.
+  b.chill=clamp(b.chill+(c.warm<42?gm*(1+(42-c.warm)/22):-gm*.8),0,600);
+  if(b.chill>75)sickRoll("cold",.05+Math.min(.2,(b.chill-75)/1500)+(c.wet>55?.05:0),gm);
+  if(c.warm<20&&b.chill>140&&Math.random()<1-Math.exp(-.2*m*gm/60))bodyFrost(w);
+  // Blood loss and an empty stomach wear the body down as well.
+  var was=harmName();
+  if(P.bleed&&P.hp<20)bodyWound(gm*.03);
+  if((P.hun<=0||P.thi<=0)&&P.hp<40)bodyWound(gm*.025);
+  if(b.harm>0||sickList().length){
+    var rest=bodyResting(),care=rest?bodyCare():0,strain=(P.hun<30?.9:0)+(P.thi<30?.9:0)+(c.warm<45?1.3:0)+(P.awake>=960?.8:0)+(P.running?.7:0)+(b.harm>=25?.6:0);
+    for(i=0;i<3;i++){
+      id=SICK_IDS[i];var x=b.ill[id];if(!x)continue;
+      var add=(rest?0:1.5*(x.s<35?.5:1))+strain+(id==="fever"&&(P.bleed||foul)?1:0);
+      sickAdd(id,((add*m)-(rest?(P.sleep?2.6:.9)*care*(x.s>=70?.6:1):0))*gm/60)
+    }
+    if(b.harm>0&&rest&&!P.bleed&&P.hun>35&&P.thi>35&&c.warm>=50)
+      b.harm=Math.max(0,b.harm-gm*(P.sleep?.014:.002)*care*(sickness()>=.7?.35:1)*(challenge()==="story"?1.7:1));
+  }
+  var s=sickness();
+  if(s>0){
+    P.ene=Math.max(0,P.ene-(P.sleep?0:gm*(100/1900)*.9*s));
+    if(b.ill.gut)P.thi=Math.max(0,P.thi-gm*.03*b.ill.gut.s/100);
+    if(s>=.35){
+      var drain=gm*.045*(s-.3)/.7*(challenge()==="story"?.55:1),floor=s>=.7?0:12;
+      if(P.hp>floor)P.hp=Math.max(floor,P.hp-drain);
+      if(s>=.7)bodyWound(gm*.012);
+      if(P.hp<=0){die("병");return true}
+    }
+  }
+  bodyTell(was);
+  P.hp=Math.min(P.hp,bodyTop());
+  return false
+}
+// Fingers and toes go first; boots and a coat matter.
+function bodyFrost(w){
+  var parts=P.eq.feet?[2,3]:[4,5,2,3],i=parts.find(function(n){return !w[n]});if(i===undefined)return;
+  w[i]=medWound("동상");say("감각이 없어…");toast(medParts[i]+" · 동상  불 곁에서 녹이고 싸매 주세요","bad");HUDT=0
+}
+function bodyBurn(dt){
+  if(lesson)return;P.burnK=(P.burnK||0)+dt;if(P.burnK<1.6)return;P.burnK=0;
+  var w=medState(),i=[2,3,4,5,1].find(function(n){return !w[n]});if(i===undefined)return;
+  w[i]=medWound("화상");toast(medParts[i]+" · 화상  깨끗이 싸매야 덧나지 않아요","bad");HUDT=0
+}
+function bodyFall(){
+  if(lesson)return;var r=Math.random(),w=medState(),i=4+(Math.random()*2|0);
+  if(r<.24&&!w[i]){w[i]=medWound("삠");toast(medParts[i]+" · 발목을 삐었어요  베나 붕대로 단단히 감아요","bad");HUDT=0}
+  else if(r<.5){i=[2,3,4,5][Math.random()*4|0];if(!w[i]){w[i]=medWound("타박상");toast(medParts[i]+" · 타박상","bad");HUDT=0}}
+}
+// A cough cannot be kept quiet. Those who listen will hear it.
+function bodyCough(dt){
+  if(lesson||G.over||P.sleep)return;
+  var b=bodyState(),x=b.ill.cold;if(!x)return;
+  b.cough-=dt*(P.running?1.6:1)*(climateState().warm<45?1.4:1);if(b.cough>0)return;
+  var first=b.cough===0||b.cough<-5;b.cough=(x.s>=70?16:x.s>=35?26:42)*(.75+Math.random()*.6);if(first)return;
+  var quiet=hiding()||P.sneak;
+  say(quiet?"콜록…!":"콜록, 콜록!");foleyPlay("breath",P.x,P.y,1,1.5);setTimeout(function(){if(P&&!G.over)foleyPlay("breath",P.x,P.y,.9,1.3)},230);
+  noise(P.x,P.y,(quiet?3:5.5)+(x.s>=70?1.5:0));SHK=Math.max(SHK,.18);P.sta=Math.max(0,P.sta-(x.s>=35?7:3))
+}
+function bodyHour(){
+  var b=bodyState(),s=sickness();if(s<.35)return;
+  if(P.sleep){
+    if(G.T-(b.lying||0)>240&&Math.random()<.16*s){b.lying=G.T;wake(b.ill.gut&&b.ill.gut.s>=35?"배가 아파서 깼어요.":b.ill.cold&&b.ill.cold.s>=35?"기침이 나서 깼어요.":"식은땀에 젖어 깼어요.")}
+    return
+  }
+  if(b.ill.gut&&b.ill.gut.s>=35&&P.hun>12&&Math.random()<.3){P.hun-=8;P.thi=Math.max(0,P.thi-6);sfx("splash",.4);say("우욱…");toast("먹은 것을 게워 냈어요.","bad")}
+  if(b.ill.fever&&b.ill.fever.s>=70&&Math.random()<.4){P.fear=Math.min(100,P.fear+14);say("누가… 부르는 것 같은데…");foleyPlay("tread",P.x+2,P.y+2,.7)}
+}
+// What this thing would take off each illness, without using it.
+function sickCure(id,what){
+  var d=IT[what];return SICK[id].cure[what]||(id==="cold"&&d&&d.hot?Math.round(d.hot*.2):0)
+}
+function bodyHelps(what){return !lesson&&sickList().some(function(id){return sickCure(id,what)>0})}
+function bodyDose(what){
+  if(lesson)return "";
+  var b=bodyState(),word="";
+  sickList().forEach(function(id){
+    var x=b.ill[id],v=sickCure(id,what);if(!v)return;
+    var early=x.next>G.T;if(!early)x.next=G.T+240;
+    word=early?"앞서 쓴 약이 아직 돌고 있어 조금만 들었어요":SICK[id].n[0]+" 기운이 한풀 꺾였어요";
+    sickAdd(id,-v*(early?.2:1))
+  });
+  HUDT=0;return word
+}
+function bodyMood(M){
+  if(lesson)return;var b=bodyState(),name=harmName();
+  if(name)M.push(["💔",name,b.harm>=40?4:b.harm>=25?3:2]);
+  sickList().forEach(function(id){M.push([id==="gut"?"🤢":"🤒",sickName(id),2+sickStep(b.ill[id].s)])})
+}
+var BODY_WORDS=["골병","중상","위중"].concat(SICK.cold.n,SICK.fever.n,SICK.gut.n);
+function bodyNote(){
+  var c=climateState(),lack=[];
+  if(!(P.hun>35))lack.push("배를 채우고");if(!(P.thi>35))lack.push("물을 마시고");if(c.warm<50)lack.push("몸을 녹이고");if(P.bleed)lack.push("피를 멈추고");
+  return (lack.length?lack.join(" ")+" ":"")+"침상에서 푹 자야 나아요"+(b_nurse()?" · 이웃이 돌봐 주고 있어요":"")
+}
+function bodyInfo(care){
+  if(lesson)return "";
+  var b=bodyState(),name=harmName(),list=sickList();if(!name&&!list.length)return "";
+  var h='<div class="body-card">';
+  if(name)h+='<div class="sr"><span>'+name+'</span>'+bar(bodyTop(),"#b9685e")+'<b>'+bodyTop()+'</b></div><p>체력이 '+bodyTop()+'까지만 차요</p>';
+  list.forEach(function(id){
+    var x=b.ill[id],tone=x.s>=70?"#d9534a":x.s>=35?"#d98a4a":"#c9b06a";
+    h+='<div class="sr"><span>'+sickName(id)+'</span>'+bar(x.s,tone)+'<b>'+Math.round(x.s)+'</b></div>';
+    if(!care)return;
+    var seen={},rows=P.inv.filter(function(it){var ok=!seen[it.id]&&sickCure(id,it.id)>0&&!spoiled(it);if(ok)seen[it.id]=1;return ok}).sort(function(p,q){return sickCure(id,q.id)-sickCure(id,p.id)}).slice(0,3);
+    if(rows.length)h+='<div class="med-options">'+rows.map(function(it){
+      return '<button class="med-action" data-a="bodyCure" data-k="'+it.id+'"><i>'+itemArt(it.id)+'</i><span><b>'+IT[it.id].n+' 쓰기</b><small>'+(x.next>G.T?"다음 약까지 "+provisionTime(x.next-G.T):"병세 −"+sickCure(id,it.id))+'</small></span><strong>×'+cnt(it.id)+'</strong></button>'
+    }).join("")+'</div>';
+    else h+='<p>'+SICK[id].tip+'</p>'
+  });
+  return h+'<p>'+bodyNote()+'</p></div>'
+}
+function bodyCure(id){
+  if(P.act||P.sleep)return toast("다른 행동이 끝나면 약을 쓸 수 있어요");
+  if(!P.inv.some(function(it){return it.id===id&&!spoiled(it)}))return;
+  closePanel();startAct(IT[id].n+" 쓰는 중",1.6,function(){
+    var it=P.inv.find(function(q){return q.id===id&&!spoiled(q)});if(!it)return;
+    if(IT[id].c==="h")medUse(it);else eatIt(it)
+  },{snd:"rustle",si:.6})
+}
+function bodyAct(a,i,k){
+  if(a==="bodyCure"){bodyCure(k);return true}
+  if(a==="mood"&&BODY_WORDS.includes(k)){medOpen();return true}
+  return false
 }
 /* ===== 더 영리한 무리 ===== */
 // Badly hurt and not alone: break off, fetch another and come back together.

@@ -3441,3 +3441,11 @@ body.svon nav{display:none}
   #sv.touch #svhud .belt .eqs{width:var(--slot);height:var(--slot)}
   #sv.touch #svhud .belt .weight{width:calc(var(--slot)*.84);height:calc(var(--slot)*.84)}
 }
+
+/* What a failing body can no longer hold, and the illness card. */
+#sv .bar-line.hp span:before{content:"";position:absolute;z-index:1;top:0;bottom:0;right:0;width:var(--lost,0%);background:repeating-linear-gradient(135deg,#5a2320 0 2px,#2a1212 2px 4px);transition:width .3s}
+#sv .body-card{margin:8px 0;padding:8px 10px;border:1px solid #c4705f70;border-radius:6px;background:#3a171450}
+#sv .body-card p{margin:3px 0 6px;font-size:12px;line-height:1.5;color:#e5bdb0;word-break:keep-all}
+#sv .body-card p:last-child{margin-bottom:0}
+#sv .body-card .sr>span{white-space:nowrap;min-width:72px}
+#sv .weight.bare svg{stroke-dasharray:3 2.6;opacity:.75}
