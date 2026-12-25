@@ -13,9 +13,12 @@
   // A crate has no colour: it matches nothing, stands still and is not swapped.
   const same = (a,b) => a.c === b.c && a.c >= 0 && a.p !== 'rainbow' && b.p !== 'rainbow';
 
-  // A butterfly or prism can be steered into a neighboring cell, even
-  // without making another match. Both still have a color for cascades.
-  const steer = p => p === 'butterfly' || p === 'prism';
+  // Every power can be steered into a neighboring cell and goes off there,
+  // without needing a match. All of them still have a color for cascades.
+  const steer = p => Boolean(p) && p !== 'rainbow';
+  const flies = p => p === 'butterfly' || p === 'prism';
+  // Steering one power beside plain pieces still counts the lines it makes.
+  const lone = (board,[a,b],combo) => combo && steer(board[a].p) !== steer(board[b].p) && !(board[a].p && board[b].p);
   const direct = (a,b) => a.p === 'rainbow' || b.p === 'rainbow' || steer(a.p) || steer(b.p) || Boolean(a.p && b.p);
   const squares = [], atCell = Array.from({length:SIZE},()=>[]);
   for(let i=0;i<SIZE-N;i++)if(x(i)<N-1){
@@ -83,7 +86,7 @@
         score = u.p === 'rainbow' && v.p === 'rainbow' ? SIZE
           : u.p === 'rainbow' || v.p === 'rainbow' ? 1 + board.filter(t => same(t,u.p === 'rainbow' ? v : u)).length + (u.p && v.p ? 5 : 0)
           : !u.p || !v.p ? ((u.p||v.p)==='prism'?10:7)
-          : u.p === 'bomb' || v.p === 'bomb' || steer(u.p) || steer(v.p) ? 26 : 13;
+          : u.p === 'bomb' || v.p === 'bomb' || flies(u.p) || flies(v.p) ? 26 : 13;
       } else {
         if (u.c === v.c) return;
         work[a]=v; work[b]=u;
@@ -408,7 +411,7 @@
     // A saved game can be resumed after the module's ID counter has reset.
     for (const t of swapped) nextId = Math.max(nextId,t.id + 1);
     const steps = [], swap = !tool&&!closing;
-    let board = swapped, runs = combo || tool || closing ? [] : scan(board);
+    let board = swapped, runs = tool || closing || combo && !lone(board,preferred,combo) ? [] : scan(board);
     // In a finale, let gravity and ordinary cascades finish before lighting
     // the next surviving power. Include powers earned during the finale.
     const limit=closing?12:40;
@@ -461,7 +464,7 @@
     const x=exchange(board,a,b);
     if(!x)return null;
     const {swapped,combo}=x;
-    const {hit,fired,upgrades,duet,launched,boxes}=impact(swapped,combo?[]:scan(swapped),[b,a],combo,null,palette(colors),rockets,targets);
+    const {hit,fired,upgrades,duet,launched,boxes}=impact(swapped,combo&&!lone(swapped,[a,b],combo)?[]:scan(swapped),[b,a],combo,null,palette(colors),rockets,targets);
     return {swapped,hit,upgrades,duet,fired,rockets:launched,boxes};
   }
   function previewBeat(board,marks,colors=5,rockets,targets){

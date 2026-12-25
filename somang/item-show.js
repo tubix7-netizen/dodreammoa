@@ -7,15 +7,16 @@
 //   prism   arrows along the diagonals
 //   hammer  comes down and flattens · bolt  strikes and jolts the lines
 //   magnet  pulls every piece of the colour into itself
-// Nothing waits for it: pieces go one by one as the item reaches them.
+// Nothing waits for it: its reach lights up at once, and then the pieces go
+// one by one as the item gets to them, slowly enough to follow by eye.
 globalThis.ItemShow=(()=>{
  const N=7,U=100/N,X=i=>i%N,Y=i=>i/N|0,sign=Math.sign;
  const far=(i,j)=>Math.max(Math.abs(X(i)-X(j)),Math.abs(Y(i)-Y(j)));
  const TOOLS={hammer:'hammer',cross:'bolt',magnet:'magnet',bomb:'bomb'};
- // A bomb piece swells for a blink; everything it does starts as it bursts.
- const FUSE=55;
+ // A bomb piece swells inside its ring; everything it does starts as it bursts.
+ const FUSE=230;
  // Tools move before they strike; a swapped power has already moved.
- const LEAD={hammer:130,bolt:110,magnet:90,bomb:120},lead=f=>f.tool?LEAD[f.p]:0;
+ const LEAD={hammer:150,bolt:150,magnet:130,bomb:190},lead=f=>f.tool?LEAD[f.p]:f.p==='bomb'?FUSE:0;
  function sources(step,tool){
    const own=tool&&TOOLS[tool.kind]?[{i:tool.i,p:TOOLS[tool.kind],tool:tool.kind}]:[];
    const wide=step.duet?.title==='왕번개 합주!'?step.duet.a:-1;
@@ -72,7 +73,7 @@ globalThis.ItemShow=(()=>{
    for(const f of from.slice(0,6)){
      const mine=[...at.values()].filter(a=>a.f===f),last=Math.max(0,...mine.map(a=>a.t)),c=cellOf(f.i),all=[1,7,3,0,5];
      const put=(size,time,colors,sparks)=>out.push({...c,size,at:time,colors,sparks});
-     if(f.p==='bomb')put(3.7+big,lead(f)||FUSE,[c.c,c.c,5],16);
+     if(f.p==='bomb')put(3.7+big,lead(f),[c.c,c.c,5],16);
      else if(f.p==='magnet')put(3.4,last+125,[c.c],16);
      else if(f.p==='rainbow')put(3.2+big,Math.max(60,last*.4),all,14);
      else if(f.p==='bolt')put(2.6,LEAD.bolt-10,[1,6],10);
@@ -105,7 +106,7 @@ globalThis.ItemShow=(()=>{
      // A streak of light as wide as the pieces, with no edges of its own.
      const long=n*Math.hypot(vx,vy),lane='rotate('+turn+'rad) ',ms=t+290,o=v=>v/ms;
      put(over,'band '+tone+(vx&&vy?' slim':''),'left:'+(X(i)+.5)*U+'%;top:'+(Y(i)+.5)*U+'%;width:'+long*U+'%',
-       [{transform:lane+'scaleX(.02)',opacity:1},{transform:lane+'scaleX(1)',opacity:.85,offset:o(t)},{transform:lane+'scaleX(1)',opacity:.8,offset:o(t+140)},{transform:lane+'scale(1,.12)',opacity:0}],ms);
+       [{transform:lane+'scaleX(.02)',opacity:.9},{transform:lane+'scaleX(1)',opacity:.8,offset:o(Math.min(t,130))},{transform:lane+'scaleX(1)',opacity:.85,offset:o(t+140)},{transform:lane+'scale(1,.12)',opacity:0}],ms);
      line(i,turn,long,'ray '+tone,t,0);
      // The two halves of the rocket part and fly to the rim, all the way out.
      if(rocket){put(over,'rocket',box(i),[{transform:'rotate('+turn+'rad) scale(1.05)',opacity:1},{transform:'translate('+vx*(n+.6)*100+'%,'+vy*(n+.6)*100+'%) rotate('+turn+'rad) scale(1.2)',opacity:1}],t+45,'cubic-bezier(.35,.05,.8,.95)');
@@ -124,10 +125,12 @@ globalThis.ItemShow=(()=>{
      if(p==='col'||wide)for(const k of rows){const j=i+k;if(X(i)+k<0||X(i)+k>=N)continue;arrow(j,0,-1,tone,!small);arrow(j,0,1,tone,!small)}
      if(p==='prism')for(const vx of [-1,1])for(const vy of [-1,1])arrow(i,vx,vy,'ice');
      if(p==='bomb'){const k=step.duet?.title==='쌍둥이 폭죽!'?2:1,w=(2*k+1)*U;
+       // How far it will go, drawn round it while it swells.
+       if(!f.tool)put(over,'reach '+tone,box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.35)',opacity:0},{transform:'scale(1.04)',opacity:.75,offset:.45},{transform:'scale(.98)',opacity:.9}],FUSE,'ease-out');
        // One round wave that stops just where its reach stops.
-       put(over,'reach '+tone,box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.15)',opacity:1},{transform:'scale(1.02)',opacity:1,offset:.55},{transform:'scale(1.1)',opacity:0}],380,'cubic-bezier(.15,.75,.35,1)',lead(f)||FUSE);
-       put(over,'flash',box(i,.5)+'width:'+2*U+'%;height:'+2*U+'%',[{transform:'scale(.4)',opacity:1},{transform:'scale(1.5)',opacity:0}],170,'ease-out',lead(f)||FUSE);
-       put(under,'boom',box(i,k)+'width:'+(2*k+1)*U+'%;height:'+(2*k+1)*U+'%',[{transform:'scale(.25)',opacity:1},{transform:'scale(1)',opacity:1,offset:.38},{transform:'scale(1.06)',opacity:0}],340,'ease-out',lead(f)||FUSE)}
+       put(over,'reach '+tone,box(i,k)+'width:'+w+'%;height:'+w+'%',[{transform:'scale(.15)',opacity:1},{transform:'scale(1.02)',opacity:1,offset:.55},{transform:'scale(1.1)',opacity:0}],460,'cubic-bezier(.15,.75,.35,1)',lead(f));
+       put(over,'flash',box(i,.5)+'width:'+2*U+'%;height:'+2*U+'%',[{transform:'scale(.4)',opacity:1},{transform:'scale(1.5)',opacity:0}],170,'ease-out',lead(f));
+       put(under,'boom',box(i,k)+'width:'+(2*k+1)*U+'%;height:'+(2*k+1)*U+'%',[{transform:'scale(.25)',opacity:1},{transform:'scale(1)',opacity:1,offset:.38},{transform:'scale(1.06)',opacity:0}],420,'ease-out',lead(f))}
      if(p==='rainbow'){
        // Its colours open out in a ring, all the way to the farthest piece.
        const k=Math.max(1.5,...mine.map(([j])=>Math.hypot(X(j)-X(i),Y(j)-Y(i))))+.5,w=(2*k+1)*U;

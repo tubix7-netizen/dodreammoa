@@ -1181,7 +1181,7 @@
      }
      const source=closing?(step.fired[0]?.i??-1):(depth===0?origin:-1);
      const from=ItemShow.sources(step,depth?null:aimed);aimed=null;
-     const stride=closing||fever?26:depth?42:56,at=ItemShow.plan(step,from,stride);
+     const stride=closing?34:fever?40:depth?74:96,at=ItemShow.plan(step,from,stride);
      if(!calm.matches)ItemShow.play(step,from,at,stride,{once,small:closing});
      burst(step,++depth,source,from,at);
      // The last ones to go still get to leave before the rest falls.
@@ -1193,7 +1193,7 @@
        else StarThread.draw(pair);
        if(!calm.matches)try{Juice.link({rect:$('board').getBoundingClientRect(),...link})}catch{}
      }
-     await wait(step.fired.some(f=>f.p==='butterfly')?280:late?Math.max(135,late+120):step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
+     await wait(step.fired.some(f=>f.p==='butterfly')?Math.max(280,late+120):late?Math.max(135,late+120):step.rockets.length>=3||step.fired.length>=2?fever?150:185:fever?95:Math.max(95,132-7*depth));
      if(token!==run)return depth;
      const dt=fever?135:Math.max(145,178-6*depth);layout(step.after,step.before,dt);
      if(step.made.length){
@@ -1585,7 +1585,7 @@
    if(!lesson.simple)items.push(
      topic('pin','소망나비','2×2로 맞추면 생겨요. 옆으로 옮기면 목표로 날아가요.'),
      topic('prism','별 프리즘','세 번째 연쇄에서 생겨요. 대각선 네 방향이 펑!'),
-     topic('cross','합치기','특수 조각끼리 바꾸면 훨씬 크게 터져요.'),
+     topic('cross','특수 조각','짝이 안 맞아도 옆 조각과 바꾸면 바로 터져요. 특수 조각끼리 바꾸면 훨씬 크게!'),
      topic('gift','선물 상자','상자가 놓인 칸을 터뜨리면 손길, 도구, 불꽃북, 재료 가운데 하나가 나와요.'),
      topic('✦','연쇄 보너스','3연쇄면 도구 한 칸, '+CHAIN+'연쇄면 손길 하나가 돌아와요.'));
    if(lesson.drum)items.push(topic('drum','불꽃북','조각을 맞추면 북이 차요. 가득 차면 톡! 피버타임에는 판을 두드리는 곳마다 터지고, 손길은 줄지 않아요.'+
