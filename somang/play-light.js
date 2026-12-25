@@ -12,7 +12,7 @@
 globalThis.PlayLight=(()=>{
  'use strict';
  const GLOW=0,FIREBALL=1,SMOKE=2,STREAK=3,RING=4,GLINT=5,BEAM=6,BOLT=7,SHARD=8,SIGIL=9,VORTEX=10,FLAME=11,BLAST=12,RAYS=13,SLASH=14,FRONT=15,BOKEH=16,MOTE=17,FIELD=18,COMET=19,FORM=20,POP=21,RIBBON=22,WAVE=23,SWIRL=24,BUBBLE=25,PUFF=26,BLAZE=27;
- const KIND=Object.freeze({GLOW,FIREBALL,SMOKE,STREAK,RING,GLINT,BEAM,BOLT,SHARD,SIGIL,VORTEX,FLAME,BLAST,RAYS,SLASH,FRONT,BOKEH,MOTE,FIELD,COMET,FORM,POP,RIBBON,WAVE,SWIRL,BUBBLE,PUFF,BLAZE,BEAD:28});
+ const KIND=Object.freeze({GLOW,FIREBALL,SMOKE,STREAK,RING,GLINT,BEAM,BOLT,SHARD,SIGIL,VORTEX,FLAME,BLAST,RAYS,SLASH,FRONT,BOKEH,MOTE,FIELD,COMET,FORM,POP,RIBBON,WAVE,SWIRL,BUBBLE,PUFF,BLAZE,BEAD:28,PANE:29});
  const SIZE=13,MOST=1400,LAMPS=160;
  const VS=`#version 300 es
  layout(location=0) in vec2 q;layout(location=1) in vec4 box;layout(location=2) in vec4 how;layout(location=3) in vec4 tint;layout(location=4) in float seed;
@@ -126,6 +126,11 @@ globalThis.PlayLight=(()=>{
    vec3 q=mix(c*vec3(1.,.62,.55),c,smoothstep(.04,.24,b));q=mix(q,vec3(1.,.80,.26),smoothstep(.30,.42,b-v*.22));q=mix(q,vec3(1.,.97,.76),smoothstep(.56,.70,b-v*.34));f=vec4(q*a,a*.96)*A;}
   else if(K==28){ // what hurts: a white heart, a band of colour, a dark rim
    float e=max(fwidth(r)*1.3,.04);float a=smoothstep(1.,1.-e,r);vec3 q=mix(vec3(.13,.02,.16),c,smoothstep(.84,.84-e,r));q=mix(q,vec3(1.),smoothstep(.58,.36,r));f=vec4(q*a,a)*A;}
+  else if(K==29){ // a pane of clear glass in a bright frame: seen through, but never missed
+   vec2 u=p*size,b=size-vec2(size.y*.10);vec2 g0=abs(u)-b;float q=length(max(g0,0.))+min(max(g0.x,g0.y),0.)-size.y*.10,e=max(fwidth(q),.6);float in_=smoothstep(e,-e,q);
+   float w=max(2.,size.y*.055);float rim=smoothstep(-w-e,-w+e,q)*in_,line=smoothstep(-w*2.1-e,-w*2.1+e,q)*in_-rim;float v=p.y*.5+.5;
+   float gl=smoothstep(.10,.0,abs(fract(p.x*.36-p.y*.22+s*.13+t*.05)-.5)-.04)*.16;vec3 c2=mix(pale(c,.34),c,smoothstep(0.,.9,v));
+   vec3 z=mix(c2,vec3(1.),gl);float a=.52+.16*v;z=mix(z,vec3(1.),line*.90);a=max(a,line*.95);z=mix(z,c*vec3(.80,.84,.92),rim);a=max(a,rim);f=vec4(z*a,a)*in_*A;}
   else {float g=max(0.,1.-r);float q=smoothstep(.42,.12,r);g*=g;f=vec4(c*g*1.2+vec3(q),g*.2+q*.7)*A;}
  }`;
  const FULL=`#version 300 es

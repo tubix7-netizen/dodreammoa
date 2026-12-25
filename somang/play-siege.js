@@ -8,17 +8,20 @@ globalThis.PlaySiege=(()=>{
  const rgb=h=>{const s=h.slice(1);return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255)},lin=h=>rgb(h).map(v=>v**2.2);
  const dir=(x,y,z)=>{const l=Math.hypot(x,y,z);return [x/l,y/l,z/l]},mul=(a,k)=>a.map(v=>v*k);
  // Five lands, five hours of the day.
+ // Everything is lit by one clear, even daylight; the road stays empty and
+ // quiet, so that numbers, foes and shots are all there is to look at.
+ const DAY={mild:1,sun:dir(-.46,.84,-.30),lowCol:mul(lin('#c9c4d8'),.46)};
  const AIR=[
-   {kind:0,low:-1.7,hi:'#2fb0c4',lo:'#0b3f63',sun:dir(-.62,.62,-.30),sunCol:mul(lin('#ffcf92'),2.0),skyCol:mul(lin('#8fc0ea'),.62),lowCol:mul(lin('#4f7f8c'),.42),fog:mul(lin('#e0a07c'),.62),fogs:[15,.050,-1.2,.35],stone:[.52,.47,.42,.55],
-     set:[['cliff1',9,2.3,7,-1.9,1.3],['column',5,1.55,3,-1.75,1.1],['palm',8,1.9,6,-1.2,1.15],['ship',3,3.2,8,-1.72,1.25],['stones',9,1.45,5,-1.72,1.4]],grade:{sat:1.08,shade:[.0,.012,.03],sun:[.035,.018,-.01]}},
-   {kind:1,low:-.32,hi:'#7fa446',lo:'#33552c',sun:dir(-.55,.66,-.32),sunCol:mul(lin('#ffeab8'),1.9),skyCol:mul(lin('#a9cfe0'),.60),lowCol:mul(lin('#5f7a48'),.45),fog:mul(lin('#a9cbb4'),.55),fogs:[14,.052,-.1,.5],stone:[.52,.47,.42,.55],
-     set:[['pine',15,1.8,8,-.34,1.15],['tree',9,1.6,6,-.34,1.0],['bloom',6,1.6,5,-.34,.95],['grass',44,1.28,4,-.33,1.0],['stones',9,1.5,5,-.34,1],['cliff2',5,4,8,-.6,1.4]],grade:{sat:1.08,shade:[0,.012,.02],sun:[.025,.02,0]}},
-   {kind:2,low:-.30,hi:'#e0a860',lo:'#a8683a',sun:dir(-.70,.50,-.26),sunCol:mul(lin('#ffbc74'),2.3),skyCol:mul(lin('#9fb4e0'),.50),lowCol:mul(lin('#a0683f'),.52),fog:mul(lin('#e08e58'),.58),fogs:[14,.052,-.1,.5],stone:[.62,.43,.27,.60],
-     set:[['obelisk',5,1.7,5,-.32,1.25],['palm',8,1.7,6,-.32,1.1],['cactus',10,1.5,5,-.32,.9],['column',7,1.6,5,-.32,1.1],['cliff1',7,3.4,8,-.6,1.5,[.80,.46,.26,.62]],['stones',12,1.4,6,-.32,1,[.74,.5,.3,.5]],['cart',2,1.6,2,-.32,1.1]],grade:{sat:1.06,shade:[.02,0,.03],sun:[.03,.012,-.012]}},
-   {kind:3,low:-1.6,hi:'#2a5f9a',lo:'#070f2c',sun:dir(-.40,.80,.18),sunCol:mul(lin('#a8c4ff'),1.35),skyCol:mul(lin('#5f74d8'),.52),lowCol:mul(lin('#2a2c66'),.55),fog:mul(lin('#2c2f6e'),.80),fogs:[13,.055,-1.0,.5],stone:[.36,.38,.62,.55],night:1,
-     set:[['crystal',14,1.6,6,-1.5,1.25],['icespike',7,1.7,6,-1.5,1.2],['deadtree',7,1.8,6,-1.0,1.3],['cliff2',9,2.4,7,-2.0,1.35,[.34,.36,.62,.45]],['pine',6,2.4,7,-.9,1.1,[.16,.26,.5,.4]]],grade:{sat:1.10,shade:[.0,.004,.035],sun:[0,.01,.03]}},
-   {kind:4,low:-1.5,hi:'#ff6a1a',lo:'#200808',sun:dir(-.50,.68,.10),sunCol:mul(lin('#ffe0cc'),1.95),skyCol:mul(lin('#a898cc'),.66),lowCol:mul(lin('#ff5a1a'),.46),fog:mul(lin('#5e3f68'),.80),fogs:[13,.055,-.9,.5],stone:[.36,.30,.34,.44],night:1,
-     set:[['spire',15,1.7,7,-1.7,1.35],['ember',9,1.6,6,-1.45,1.15],['deadtree',5,1.9,6,-1.2,1.2],['cliff2',8,2.6,7,-2.0,1.4,[.16,.11,.14,.6]]],grade:{sat:1.08,shade:[.012,0,.03],sun:[.015,.006,0]}}
+   {...DAY,kind:0,low:-1.7,hi:'#6fe0ea',lo:'#2f9fd6',sunCol:mul(lin('#fff3dc'),1.24),skyCol:mul(lin('#cfe6ff'),.62),fog:mul(lin('#cfeaf6'),.95),fogs:[15,.050,-1.2,.20],road:['#bcc8e6','#a6b4da'],rail:'#5f86cf',stone:[.80,.83,.92,.85],glow:'#ffcf7a',
+     set:[['cliff1',7,2.6,7,-1.9,1.2,[.80,.72,.62,.55]],['palm',6,2.0,6,-1.2,1.1],['ship',3,3.4,8,-1.72,1.25],['stones',6,1.7,5,-1.72,1.2,[.84,.80,.76,.6]]]},
+   {...DAY,kind:1,low:-.32,hi:'#a6dc62',lo:'#74bd4c',sunCol:mul(lin('#fff4d8'),1.24),skyCol:mul(lin('#d2ecff'),.62),fog:mul(lin('#d8f0e4'),.95),fogs:[15,.050,-.1,.20],road:['#e6dccb','#d9cbb4'],rail:'#8a6f52',stone:[.90,.85,.76,.85],glow:'#ffe27a',
+     set:[['pine',9,2.1,8,-.34,1.1],['tree',9,1.8,6,-.34,1.0],['bloom',8,1.6,5,-.34,.95],['grass',26,1.4,4,-.33,.9],['stones',5,1.7,5,-.34,.9,[.84,.84,.80,.5]]]},
+   {...DAY,kind:2,low:-.30,hi:'#f6d79c',lo:'#eabf80',sunCol:mul(lin('#fff0d4'),1.24),skyCol:mul(lin('#dfe6ff'),.62),fog:mul(lin('#f8e6c6'),.95),fogs:[15,.050,-.1,.20],road:['#a9b0d2','#949cc6'],rail:'#5a6796',stone:[.92,.82,.66,.75],glow:'#ffc25a',
+     set:[['obelisk',4,2.0,5,-.32,1.15,[.95,.82,.60,.5]],['palm',8,1.8,6,-.32,1.1],['cactus',8,1.6,5,-.32,.9],['column',4,1.9,5,-.32,1,[.95,.86,.70,.5]],['stones',6,1.6,6,-.32,1,[.92,.74,.52,.6]]]},
+   {...DAY,kind:3,low:-1.6,hi:'#5a8ae0',lo:'#2f56b0',sunCol:mul(lin('#e2e6ff'),1.12),skyCol:mul(lin('#98a8f0'),.56),lowCol:mul(lin('#6a70c0'),.46),fog:mul(lin('#5a68b8'),.85),fogs:[15,.050,-1.0,.20],road:['#99a3d2','#8792c6'],rail:'#4a55a0',stone:[.56,.60,.88,.85],night:1,glow:'#8fd8ff',
+     set:[['crystal',10,1.8,6,-1.5,1.2],['icespike',6,1.9,6,-1.5,1.1],['cliff2',6,2.7,7,-2.0,1.3,[.46,.50,.82,.6]],['pine',5,2.5,7,-.9,1.1,[.30,.46,.72,.4]]]},
+   {...DAY,kind:4,low:-1.5,hi:'#ff8a3a',lo:'#5a2430',sunCol:mul(lin('#ffe6d4'),1.12),skyCol:mul(lin('#d0b8e0'),.58),lowCol:mul(lin('#e08a6a'),.46),fog:mul(lin('#a87a94'),.85),fogs:[15,.050,-.9,.20],road:['#b0a4bc','#9d90ab'],rail:'#6a4d78',stone:[.66,.56,.70,.80],glow:'#ff9a4a',
+     set:[['spire',9,2.0,7,-1.7,1.25,[.50,.38,.52,.5]],['ember',7,1.8,6,-1.45,1.1],['cliff2',6,2.9,7,-2.0,1.3,[.46,.34,.44,.7]]]}
  ];
  // Who is who: the model, its size, and how it moves. A minus: wings that beat.
  const WHO={crab:['beetle',.40,.7],'g-foe1':['spear',.35,.75],jelly:['shade',.37,.4],'g-foe0':['grunt',.35,.8],'g-foe2':['grunt',.36,.8,[.30,.34,.52,.32]],slime:['beetle',.40,.7,[.30,.52,.20,.45]],imp:['bat',.42,-1],'g-foe3':['spear',.36,.75,[.52,.24,.22,.28]],cactus:['beetle',.42,.7,[.60,.42,.18,.42]],'g-foe4':['shade',.38,.4,[.42,.12,.20,.35]],ghost:['shade',.38,.4,[.40,.52,.85,.42]],bat:['bat',.42,-1],puff:['beetle',.40,.7,[.28,.30,.60,.45]],drake:['bat',.48,-1,[.75,.20,.10,.5]]};
@@ -32,10 +35,10 @@ globalThis.PlaySiege=(()=>{
    const A=AIR[P.land],rand=(s=>()=>{s=(s*16807)%2147483647;return s/2147483647})(P.land*977+P.k*31+7);let dead=[],laid=false,t=0,L=null,gust=0;
    const GLYPH={fire:'#ff8a2a',fan:'#ff5a2a',ball:'#ff6a14',bolt:'#ffc42a',beam:'#ff6ad0',snow:'#5ac8ff',drum:'#ffb03a',star:'#ffc83a',love:'#ff4a8a',wind:'#3fe0b0',bird:'#ff6a2a'};
    function lay(){
-     laid=true;F.clear();const s=A.stone;
-     for(let i=-1;i<6;i++){F.set('road'+(i&1?1:2),0,0,i*2.4+1.2,{yaw:i%3?0:Math.PI,tint:s});for(const e of[-1,1]){F.set('rail',e*1.17,0,i*2.4+1.2,{yaw:e>0?0:Math.PI,tint:s});F.set('pillar',e*1.17,0,i*2.4,{tint:s,s:1.05})}}
+     laid=true;F.clear();const s=A.stone,edge=[...rgb(A.rail),.92];
+     for(let i=-1;i<6;i++){for(const e of[-1,1]){F.set('rail',e*1.17,0,i*2.4+1.2,{yaw:e>0?0:Math.PI,tint:edge});if(i&1)F.set('pillar',e*1.17,0,i*2.4,{tint:edge,s:.92})}}
      for(let i=-7;i<7;i++)F.set('rampart',i*1.04+.52,-.10,BACK-.62,{tint:s});for(const e of[-1,1])F.set('tower',e*2.35,-.5,BACK-.5,{s:1.25,tint:s,yaw:e>0?Math.PI:0});
-     F.set('hellgate',0,0,13.9,{s:.98});for(const e of[-1,1]){F.set('warflag',e*1.42,-.1,11.6,{s:1.15});F.set('warflag',e*2.0,-.3,12.6,{s:1.4});F.set('tent',e*3.0,A.low,13.2,{s:1.3,yaw:e*.4});if(P.land!==1)F.set('cliff2',e*2.7,A.low-.3,14.2,{s:1.75,yaw:e*1.1,tint:P.land===2?[.80,.46,.26,.62]:P.land===3?[.34,.36,.62,.45]:P.land===4?[.16,.11,.14,.6]:s})}
+     F.set('hellgate',0,0,13.9,{s:.98,tint:[.62,.56,.84,.42]});for(const e of[-1,1]){if(P.land!==1)F.set('cliff2',e*2.7,A.low-.3,14.2,{s:1.75,yaw:e*1.1,tint:P.land===2?[.80,.46,.26,.62]:P.land===3?[.34,.36,.62,.45]:P.land===4?[.16,.11,.14,.6]:s})}
      for(const [n,k,x0,span,y,z,tint] of A.set)for(let i=0;i<k;i++){const e=i%2?1:-1,q=(i+rand()*.8)/k,far=-1+q*22;F.set(n,e*(x0+rand()**1.5*span),y,far,{s:z*(.75+rand()*.5),yaw:rand()*TAU,tint:tint||(n==='cliff1'||n==='cliff2'||n==='column'||n==='stones'?s:undefined)})}
    }
    // --- words: light letters with a thin dark edge, no balloons
@@ -53,9 +56,9 @@ globalThis.PlaySiege=(()=>{
    const HOT=.09,shake=q=>t-(q.shakeT||-9)<.1?Math.sin(t*90)*.018:0;
    function wall_(q,d,ht,col,a,post,grow=1){ // two stones and the force between them
      const x0=q.x0+.07,x1=q.x1-.07,mid=(x0+x1)/2,p=at(mid,d),u=p.u,H=ht*u,w=(x1-x0)*u;
-     if(a>.95)for(const x of[x0,x1])F.add('pylon-'+post,x,0,d,{s:ht*1.12});
-     light.put(K.FIELD,p.x,p.y-H*.5*grow,w*.5,H*.5*grow,0,0,col,a*.92,(q.id||0)*.37);light.lamp(p.x,p.y,w*.7,col,.5*a,.4);F.lamp(mid,.3,d-.25,1.7,lin(col),1.5*a);
-     if(Math.random()<.5*a)air.emit({kind:K.MOTE,x:p.x+(Math.random()-.5)*w,y:p.y,vy:-H*(.7+Math.random()),drag:.7,life:.7,s0:u*.030,s1:u*.008,color:col,a});
+     
+     light.put(K.PANE,p.x,p.y-H*.5*grow,w*.5,H*.5*grow,0,0,col,a,(q.id||0)*.37);
+     if(post==='gold'&&Math.random()<.25*a)air.emit({kind:K.MOTE,x:p.x+(Math.random()-.5)*w,y:p.y,vy:-H*(.7+Math.random()),drag:.7,life:.7,s0:u*.030,s1:u*.008,color:col,a});
      return {x:p.x,y:p.y,u,H,w}
    }
    const bad=q=>q.op==='÷'||q.op==='+'&&q.v<0;
@@ -63,11 +66,11 @@ globalThis.PlaySiege=(()=>{
      gate(q,d,gone=0){
        const a=(d<0?Math.max(0,1+d*2):1)*(1-gone);if(a<=.02)return;
        if(q.off){const k=(m.t-q.offT)/.38;if(k<1){const e=q.off*(1-k*k*(3-2*k));q={...q,x0:q.x0+e,x1:q.x1+e}}}
-       const s=q.list?face(q):q,great=q.big&&q.op==='×',kind=q.luck?'luck':bad(s)?'red':s.op==='×'?'gold':'blue',col={luck:'#a04cff',red:'#ff2338',gold:'#ff9a1a',blue:'#2a86ff'}[kind],ht=great?1.25:.74,g=wall_(q,d,ht,col,a,kind,1+gone*.6);
+       const s=q.list?face(q):q,great=q.big&&q.op==='×',kind=q.luck?'luck':bad(s)?'red':great?'gold':'blue',col={luck:'#a866ff',red:'#ff4a5e',gold:'#ffa81f',blue:'#2f9bff'}[kind],ht=great?1.25:.74,g=wall_(q,d,ht,col,a,kind,1+gone*.6);
        if(great&&Math.random()<.5)air.emit({kind:K.GLINT,x:g.x+(Math.random()-.5)*g.w,y:g.y-g.H*Math.random(),life:.5,s0:g.u*.02,s1:g.u*.14,color:'#ffe08a',fade:2});
        const w=q.luck?'?':word(s),z=q.luck?g.u*.56*(1+.06*Math.sin(t*6)):Math.min(g.u*(great?.66:.46),g.w*1.5/Math.max(2,w.length));let y=g.y-g.H*.54;
        if(q.list){const p=q.ph+.5*Math.max(0,q.z)**1.6,f=p-Math.floor(p);if(f<.18)y+=(1-f/.18)*g.u*.12}
-       put(w,g.x,y,z,{luck:'#e6c4ff',red:'#ffb0b0',gold:'#ffd76a',blue:'#a8dcff'}[kind],{luck:'#2a0a5a',red:'#4a0412',gold:'#5a2400',blue:'#06205a'}[kind],a)
+       put(w,g.x,y,z,'#ffffff',{luck:'#5a1fb0',red:'#a8122c',gold:'#a85400',blue:'#0f55b0'}[kind],a)
      },
      arch(q,d){const age=m.t-q.at,k=Math.min(1,age*4)*Math.min(1,Math.max(0,(q.stay-age)*4));if(k<=0)return;const hot=t-(q.passT||-9)<.12,g=wall_(q,d,.42*k,'#19d0f0',k*(hot?1:.8),'blue');if(hot)light.put(K.GLOW,g.x,g.y-g.H*.5,g.w*.6,g.H,0,0,'#5fe8ff',.7);put('×'+q.v,g.x,g.y-g.u*.22,g.u*.34*(hot?1.12:1),'#a8f4ff','#063a5a',k)},
      ice(q,d){
@@ -135,10 +138,8 @@ globalThis.PlaySiege=(()=>{
        const T=c.getTransform(),dpr=S.dpr,cam={x:(T.a*w/2+T.e)/dpr,y:(T.d*L.hy+T.f)/dpr,R:L.R*T.a/dpr,deep:DEEP,up:(L.cy-L.hy)/L.R,w,h};F.begin(cam);light.at(c);light.soft=.42;
        const top=light.words(c);
        // the dark gate far off, awake
-       const g=at(0,13.6),gu=g.u,evil=['#ff4a2a','#a04cff','#ff3a5a','#7a5cff','#ff5a1a'][P.land];light.put(K.GLOW,g.x,g.y-gu*1.1,gu*1.5,gu*1.5,0,0,evil,.34);light.put(K.VORTEX,g.x,g.y-gu*1.2,gu*1.1,gu*1.35,Math.PI,0,evil,.34,3);F.lamp(0,1.1,12.6,4.5,lin(evil),3.4);
-       if(Math.random()<.6)air.emit({kind:K.SMOKE,x:g.x+(Math.random()-.5)*gu*2.4,y:g.y,vx:(Math.random()-.5)*gu*.3,vy:gu*.12,life:2.4,s0:gu*.2,s1:gu*.7,color:A.night?'#2a1a3a':'#5a3a48',a:.34,rot:Math.random()*6});
-       // braziers down both sides
-       for(let i=0;i<6;i++)for(const e of[-1,1]){const p=at(e*1.17,i*2.4),z=p.u*.15;if(p.x<-z*2||p.x>w+z*2)continue;light.put(K.FLAME,p.x,p.y-p.u*1.05-z*.95,z*.78,z*1.45,0,.8,'#ff7a22',.95,i*1.7+e);light.lamp(p.x,p.y-p.u*1.0,p.u*.6,'#ff9a3a',A.night?.8:.4);if(i<3)F.lamp(e*1.05,1.1,i*2.4,1.9,[1,.42,.10],(A.night?1.7:.9)*(1+.14*Math.sin(t*13+i*3+e)))}
+       const g=at(0,13.6),gu=g.u,evil='#9a6cff';light.put(K.VORTEX,g.x,g.y-gu*1.2,gu*1.0,gu*1.25,Math.PI,0,evil,.22,3);
+       if(Math.random()<.12)air.emit({kind:K.SMOKE,x:g.x+(Math.random()-.5)*gu*2.4,y:g.y,vx:(Math.random()-.5)*gu*.3,vy:gu*.12,life:2.4,s0:gu*.2,s1:gu*.7,color:'#ffffff',a:.25,rot:Math.random()*6});
        for(const q of m.zones)zone(q);
        for(const q of m.items)if(q.z>-1.2)THING[q.t]?.(q,q.z);for(const q of S.ghosts)THING.gate(q.q,0,Math.min(1,(S.t-q.t0)/.3));
        for(const q of m.foes)q.king?lord(q,q.z,0):foe(q,q.z);if(S.joy&&S.king)lord(S.king,S.king.z,S.joy);
@@ -153,9 +154,9 @@ globalThis.PlaySiege=(()=>{
        // how many we are
        const wd=m.wide(),f=at(m.x,-.30-wd*.5-(S.pals.length?(wd+.02)*.62:.05)),s=count(Math.round(S.shown)),z=L.R*(.20+.05*Math.min(1.4,S.big))*S.beat;top.font='700 '+z+'px '+FONT;const tw=top.measureText(s).width+z*1.0,tx=Math.max(tw/2+6,Math.min(w-tw/2-6,f.x)),ty=Math.min(y-z*.30,f.y+z*.62);
        top.fillStyle='#08112cd8';top.beginPath();top.roundRect(tx-tw/2,ty-z*.62,tw,z*1.24,z*.62);top.fill();top.strokeStyle='#6fb8ff';top.lineWidth=2;top.stroke();put(s,tx,ty+1,z,'#9fd4ff','#04102a');letters(top);
-       light.show(F.draw(...light.wide,t,{...A,sky:[...A.fog.map(v=>Math.min(1,v**(1/2.2)))],hi:lin(A.hi).map(v=>v**(1/2.2)),lo:lin(A.lo).map(v=>v**(1/2.2)),box:{mid:5,wide:flat()?7:4.6,long:8.5}},!S.poor));return true
+       light.show(F.draw(...light.wide,t,{...A,sky:[...A.fog.map(v=>Math.min(1,v**(1/2.2)))],hi:lin(A.hi).map(v=>v**(1/2.2)),lo:lin(A.lo).map(v=>v**(1/2.2)),box:{mid:5,wide:flat()?7:4.6,long:8.5},road:{y:0,area:[0,6.2,1.17,7.8],hi:rgb(A.road[0]),lo:rgb(A.road[1])}},!S.poor));return true
      },
-     mood:f=>({amb:[1.10+f*.5,1.10+f*.42,1.10+f*.3],...A.grade,sat:1.10,curve:.14,edge:.22,glow:.62}),
+     mood:f=>({amb:[1.02+f*.25,1.02+f*.22,1.02+f*.16],sat:1.20,curve:.12,edge:.02,glow:.38}),
      get load(){return F.load3}
    };
    function hero(S){

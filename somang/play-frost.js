@@ -9,13 +9,18 @@ globalThis.PlayFrost=(()=>{
  const dir=(x,y,z)=>{const l=hyp(x,y,z);return [x/l,y/l,z/l]};
  // Five winters, five hours: late sun in the wood, a clear morning on the lake,
  // midnight in the valley, a violet cave of ice, the last light over the castle.
+ // One soft storybook daylight for all: high, even, with pale blue shades. The
+ // small lamps and the fire warm only what stands beside them.
+ const SOFT={mild:1,sun:dir(-.42,.86,.36),lowCol:mul(lin('#cfd6f4'),.52)};
  const AIR=[
-   {hi:'#f7faff',lo:'#b9cdf0',sun:dir(-.62,.52,.42),sunCol:mul(lin('#ffcf98'),2.35),skyCol:mul(lin('#8caaf6'),.95),lowCol:mul(lin('#8aa0dc'),.55),fog:mul(lin('#c8b8dc'),.8),lampK:1.0,grade:{sat:1.10,shade:[0,.006,.03],sun:[.03,.014,-.01]}},
-   {hi:'#f4fbff',lo:'#a8d2ee',sun:dir(-.50,.66,.36),sunCol:mul(lin('#fff0cc'),2.1),skyCol:mul(lin('#86c0f0'),.70),lowCol:mul(lin('#86b4dc'),.52),fog:mul(lin('#bcdcf0'),.9),lampK:.85,grade:{sat:1.10,shade:[0,.012,.025],sun:[.02,.014,0]}},
-   {hi:'#d8deff',lo:'#8090d4',sun:dir(-.44,.74,.30),sunCol:mul(lin('#a9c0ff'),.62),skyCol:mul(lin('#6f82d4'),.46),lowCol:mul(lin('#4a58b0'),.42),fog:mul(lin('#3a4690'),.7),lampK:1.35,night:1,grade:{sat:1.14,shade:[0,.004,.03],sun:[.02,.006,.01]}},
-   {hi:'#ece4ff',lo:'#a493de',sun:dir(-.40,.78,.34),sunCol:mul(lin('#d9c4ff'),.95),skyCol:mul(lin('#9a80e0'),.56),lowCol:mul(lin('#6f5cc0'),.48),fog:mul(lin('#8f7ac8'),.7),lampK:1.2,night:.5,grade:{sat:1.12,shade:[.008,0,.03],sun:[.02,.004,.02]}},
-   {hi:'#dfe8ff',lo:'#8aa0d8',sun:dir(-.66,.46,.40),sunCol:mul(lin('#ffa088'),1.45),skyCol:mul(lin('#6f86d8'),.60),lowCol:mul(lin('#5a68b4'),.50),fog:mul(lin('#6f6aa8'),.8),lampK:1.2,night:.6,grade:{sat:1.12,shade:[.004,0,.03],sun:[.035,.004,.006]}}
+   {...SOFT,hi:'#ffffff',lo:'#dbe8fb',sunCol:mul(lin('#fff4e4'),1.10),skyCol:mul(lin('#d6e6ff'),.62),fog:mul(lin('#e6effc'),.95),lampK:.55,grade:{sat:1.18}},
+   {...SOFT,hi:'#fafeff',lo:'#cfe9f7',sunCol:mul(lin('#fff8ea'),1.10),skyCol:mul(lin('#cfeaff'),.62),fog:mul(lin('#dff2fb'),.95),lampK:.5,grade:{sat:1.18}},
+   {...SOFT,hi:'#dfe6ff',lo:'#a9b8ee',sunCol:mul(lin('#ccd6ff'),.86),skyCol:mul(lin('#a8b6f4'),.52),lowCol:mul(lin('#8a94dc'),.46),fog:mul(lin('#8f9ee0'),.9),lampK:.9,night:.6,grade:{sat:1.16}},
+   {...SOFT,hi:'#f3ecff',lo:'#c9bbf2',sunCol:mul(lin('#f0e4ff'),.98),skyCol:mul(lin('#c8b6f8'),.58),lowCol:mul(lin('#a596e4'),.48),fog:mul(lin('#c4b6f0'),.9),lampK:.75,night:.3,grade:{sat:1.16}},
+   {...SOFT,hi:'#fff4f2',lo:'#e6cfe4',sunCol:mul(lin('#ffe6d4'),1.06),skyCol:mul(lin('#e4d0f4'),.60),lowCol:mul(lin('#d4b4d0'),.50),fog:mul(lin('#f0d8dc'),.92),lampK:.7,night:.2,grade:{sat:1.18}}
  ];
+ // Beside the two trodden paths of play-field.js, out of the way of the camp.
+ const LAMPS=[[96,-330,0],[-20,-590,Math.PI],[-60,420,0],[70,690,Math.PI],[400,-62,0],[690,70,0],[-430,96,Math.PI],[-700,-50,Math.PI]];
  const TREE={fir0:['fir0',.92],fir1:['fir1',.88],birch:['birch',.98],starfir:['starfir',.92],candyfir:['candyfir',.92]},ROCK={rock:['srock',.82],stump:['stump',1.0],crystal:['crystal',1.0],pillar:['icepillar',1.15],tent:['camptent',1.25]};
  const FOE={imp:['imp',.78,'hop'],puff:['puff',.94],bat:['bat',.86,'fly',[.40,.62,1,.45]],snowman:['snowman',.92],yeti:['yeti',.98]},LORD={bigman:['bigman',1.75],seal:['walrus',1.55],owl:['owl',1.35,[.55,.72,1,.25]],golem:['golem',1.50,[.55,.82,1,.55]],frost:['frost',1.55]};
  const FOOD={carrot:['carrot',.85],mushroom:['mushroom',.85],berry:['berry',.85],fish:['fishy',1.05]};
@@ -89,7 +94,7 @@ globalThis.PlayFrost=(()=>{
      const z=(17+m.fire*6)*(.62+.55*lit)*(1+o.glow()*.3)*(m.done?.won?1.35:1),y=-lift(.22+.10*k);
      for(const [x,h,q,sd] of[[-.62,.80,-.20,1],[.62,.76,.20,2],[-.30,1.02,-.08,3],[.34,1.0,.08,4],[0,1.32,0,5]])light.put(K.FLAME,x*z,y-z*1.05*h+4,z*.70*h,z*1.45*h,q,.85,sd%2?'#ff7a1e':'#ff9a2e',1,sd);
      light.put(K.GLOW,0,y-z*.6,z*2.3,z*2.0,0,0,'#ff8a2a',.34*flick);light.shimmer(0,y-z*2.4,z*2.6,.8);
-     const r=o.reach()/U;F.lamp(0,1.7,.30,r*1.30,[1,.46,.13],(2.2+m.fire*.10+o.glow()*.8)*flick*lit*A.lampK*2.6);F.lamp(0,.5,-.6,r*.7,[1,.40,.10],1.5*flick*lit*A.lampK);light.lamp(0,-10,o.reach()*1.05,'#ff8a34',(.34+.22*(A.night||0))*flick*lit+o.glow()*.08,.8);
+     const r=o.reach()/U;F.lamp(0,1.7,.30,r*1.30,[1,.46,.13],(2.2+m.fire*.10+o.glow()*.8)*flick*lit*A.lampK*2.6);F.lamp(0,.5,-.6,r*.7,[1,.40,.10],1.5*flick*lit*A.lampK);light.lamp(0,-10,o.reach()*1.05,'#ff8a34',(.16+.22*(A.night||0))*flick*lit+o.glow()*.08,.8);
      if(Math.random()<.75)air.emit({kind:K.MOTE,x:(Math.random()-.5)*z,y:y-z,vx:(Math.random()-.5)*46,vy:-60-Math.random()*90,g:-20,life:.9+Math.random()*1.1,s0:2.6,s1:.8,color:'#ffb04a',fade:2});
      if(Math.random()<.16)air.emit({kind:K.SMOKE,x:(Math.random()-.5)*z*.5,y:y-z*2.6,vx:10+Math.random()*16,vy:-42,life:2.4,s0:7,s1:32,color:A.night?'#3a3f66':'#b8b4cc',a:.24,rot:Math.random()*6});
      // What is left in it, as a ring of light on the ground.
@@ -100,7 +105,7 @@ if(!m.done){const low=m.fuel<28;ring=[(70+m.fire*8)/U,m.fuel/100,0,0];ringCol=li
        if(m.fire<p.at)return;const n={pot:'cauldron',cannon:'embergun',lamp:'lamppost'}[p.kind];put(n,p.x,p.y,.10+Math.sin(t*2)*.04,{s:.52,yaw:Math.sin(t*.8)*.5,hot:.12});light.put(K.SIGIL,p.x,p.y,40,28,0,.3,'#ffa01e',1,1);light.put(K.GLOW,p.x,p.y,40,28,0,0,'#ffb52e',.35);put('log',p.x-13,p.y,1.25+Math.sin(t*3)*.05,{s:.55,yaw:.5});say(String(p.need-p.have),p.x+16,p.y-lift(1.38),26,'#ffe0a0','#3a1c04');return
      }
      const j=1+o.wobble(p,.26);
-     if(p.kind==='lamp'){put('lamppost',p.x,p.y,0,{s:1.28*j});const x=p.x+.27*1.28*U,y=p.y-lift(.90*1.28);light.put(K.GLOW,x,y,26,26,0,0,'#ffc85a',.85);light.lamp(p.x,p.y-20,130,'#ffb04a',.5,.8);lamp(p.x+20,p.y+6,1.1,3.0,[1,.62,.22],1.9*A.lampK);return}
+     if(p.kind==='lamp'){put('lamppost',p.x,p.y,0,{s:1.28*j});const x=p.x+.27*1.28*U,y=p.y-lift(.90*1.28);light.put(K.GLOW,x,y,26,26,0,0,'#ffc85a',.85);light.lamp(p.x,p.y-20,120,'#ffc46a',.32,.8);lamp(p.x+20,p.y+6,1.1,3.0,[1,.62,.22],1.9*A.lampK);return}
      if(p.kind==='cannon'){const f=p.shot>1?(p.shot-1)*3:0,a=way(p,p.dx||1,p.dy||.4,.2);put('embergun',p.x+Math.sin(a)*f*9,p.y-Math.cos(a)*f*7,0,{s:.98*j,yaw:a,ahead:-f*.08});return}
      put('cauldron',p.x,p.y,0,{s:.98*j,side:p.cook>0?Math.sin(t*24)*.02:0});const z=p.cook>0?15:9;light.put(K.FLAME,p.x,p.y-z*1.0,z*.9,z*1.4,0,.8,'#ff7a22',1,2);lamp(p.x,p.y+10,.4,1.9,[1,.42,.1],1.2);
      if(p.cook>0||Math.random()<.25)if(Math.random()<.6)air.emit({kind:K.SMOKE,x:p.x+(Math.random()-.5)*20,y:p.y-lift(.6),vx:(Math.random()-.5)*14,vy:-46,life:1.2,s0:6,s1:22,color:'#fff4e4',a:.5,rot:Math.random()*6});
@@ -126,6 +131,8 @@ if(!m.done){const low=m.fuel<28;ring=[(70+m.fire*8)/U,m.fuel/100,0,0];ringCol=li
        for(const q of S.prints)if(!m.cosy(q.x,q.y)&&q.t<7)put('print',q.x,q.y,.0,{s:.62,yaw:-q.a,burn:q.t>4?-(q.t-4)/3:0});
        for(const f of flowers)if(f.h>.05&&f.d>84&&seen(f.x,f.y,20))put(['flora','florb','florc','tuft'][f.k],f.x,f.y,0,{s:1.05*f.s*f.h,yaw:Math.sin(f.x)*.8,side:Math.sin(t*1.8+f.x)*.08});
        for(const q of S.litter)if(seen(q.x,q.y,20)&&!m.cosy(q.x,q.y)){if(q.k===1)put('srock',q.x,q.y,-.05,{s:.24*q.s,yaw:q.x});else if(q.k===3||q.k===6)put('mound',q.x,q.y,-.03,{s:.62*q.s,yaw:q.x});else if(q.k<5)put('tuft',q.x,q.y,-.04,{s:.85*q.s,yaw:q.x,tint:[.86,.80,.62,.75]})}
+       // Small lanterns stand by the paths that lead out of the camp.
+       for(const [x,y,e] of LAMPS)if(seen(x,y)&&!m.cosy(x,y)){put('lamppost',x,y,0,{s:1.22,yaw:e});const lx=x+.27*1.22*U*Math.cos(e),ly=y-lift(.90*1.22);light.put(K.GLOW,lx,ly,30,30,0,0,'#ffb83a',1);light.put(K.MOTE,lx,ly,9,9,0,0,'#ffd87a',.9);light.lamp(x,y-8,92,'#ffb04a',.34,.7);lamp(x+12,y+6,.9,1.9,[1,.66,.28],.8*A.lampK)}
        for(const q of S.gear)if(seen(q.x,q.y))put('sled',q.x,q.y,0,{s:.95,yaw:q.f?.7:-2.2});
        for(const q of m.trees)if(seen(q.x,q.y,150))tree(q);
        for(const r of m.rocks)if(seen(r.x,r.y,130)){const [n,s]=ROCK[r.kind]||ROCK.rock,me=m.me,near=r.kind!=='tent'&&me.y<r.y&&me.y>r.y-80&&Math.abs(me.x-r.x)<46;put(n,r.x,r.y,0,{s:s*r.s,yaw:r.kind==='tent'?-.45:r.x*2,burn:near?-.5:0});if(r.kind==='crystal'){light.lamp(r.x,r.y-30,70,'#c07aff',.45);if(hyp(r.x-cx,r.y-cy)<260)lamp(r.x,r.y,.8,2,[.6,.3,1],1)}if(r.kind==='tent')light.lamp(r.x,r.y-30,50,'#ffb85a',.4)}
@@ -147,7 +154,7 @@ if(!m.done){const low=m.fuel<28;ring=[(70+m.fire*8)/U,m.fuel/100,0,0];ringCol=li
        light.show(F.draw(...light.wide,t,{...A,kind:5,low:0,area:[X(cx),Z(cy),w/2/(U*u)+3,h/(U*u*SP)*.75+3],melt,pond,ring,ringCol,warnA,warnB,sunCol:mix(mul(A.sunCol,dim),mul(lin('#fff0c8'),1.9),sp),skyCol:mix(A.skyCol,mul(lin('#a9d4f0'),.7),sp),fog,fogs,sky:[...fog.map(v=>Math.min(1,v**(1/2.2)))],hi:rgb(A.hi),lo:rgb(A.lo),box:{x:X(cx),mid:Z(cy)+.6,wide:w/2/(U*u)+2.2,long:h/2/(U*u)+3.4}},!S.poor));
        return true
      },
-     mood:f=>({amb:[1+f*.35,1+f*.30,1+f*.2],...A.grade,curve:.18,edge:m.spring>.5?.05:.07+.6*Math.max(0,1-m.me.warm/42),glow:.8})
+     mood:f=>({amb:[1.05+f*.3,1.06+f*.26,1.09+f*.2],...A.grade,curve:.10,edge:m.spring>.5?.02:.03+.55*Math.max(0,1-m.me.warm/42),glow:.42})
    };
    return war
  }

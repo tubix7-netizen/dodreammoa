@@ -105,6 +105,12 @@ globalThis.PlayField=(()=>{
  float bank(vec2 w){vec2 g=vec2(w.x,w.y*flat_);float d=warm(g),c=cold(g),h=n1(w*.035)*1.1+n1(w*.12)*.34+n1(w*.55)*.045;h=mix(h*.35,h,smoothstep(0.,1.2,min(d,c)));
   h+=.30*smoothstep(-.02,.15,d)*(1.+.5*exp(-d*3.))+.16*smoothstep(-.02,.16,c)*(1.+.4*exp(-max(c,0.)*4.));return h;}
  void main(){vec2 w=vw.xz;vec3 v=normalize(eyeAt-vw);vec3 o;float sh=shade(vs);
+  if(kind==10){ // a smooth road: one quiet colour, white dashes, a pale border
+   vec3 B=pow(hi,vec3(2.2)),A2=pow(lo,vec3(2.2));float e=fwidth(w.x)*1.2+.002,x=abs(w.x);o=mix(A2,B,.55+.35*n1(w*.07)+.10*n1(w*.6));
+   float dash=smoothstep(.014+e,.014,abs(x-.40))*smoothstep(.0,.03,abs(fract(w.y*.62)-.5)-.22);float side=smoothstep(.018+e,.018,abs(x-1.06));o=mix(o,vec3(.96),max(dash*.62,side*.80));
+   vec3 L=sunCol*max(0.,sunDir.y)*mix(1.,sh,.80)+mix(lowCol,skyCol,.95);for(int i=0;i<8;i++){vec3 q=lamp[i].xyz-vw;float l=dot(q,q),k=max(0.,1.-l/(lamp[i].w*lamp[i].w));L+=lampCol[i]*k*k*.35;}
+   f=vec4(tone(mist(o*L,vw)),1.);return;
+  }
   if(kind==0||kind==3||kind==7){
    vec2 a=w*.13+vec2(t*.010,t*.016),b=w*.21-vec2(t*.013,-t*.007);float e=.02;
    float h=n1(a)+n1(b*1.7)*.6,hx=n1(a+vec2(e,0.))+n1(b*1.7+vec2(e,0.))*.6,hz=n1(a+vec2(0.,e))+n1(b*1.7+vec2(0.,e))*.6;vec3 n=normalize(vec3((h-hx)*2.2,1.,(h-hz)*2.2));
@@ -116,9 +122,11 @@ globalThis.PlayField=(()=>{
    for(int i=0;i<8;i++){vec3 q=lamp[i].xyz-vw;float l=dot(q,q);o+=lampCol[i]*.10*max(0.,1.-l/(lamp[i].w*lamp[i].w*2.))*(.4+h*.4);}
   }else if(kind==5){
    vec2 g=vec2(w.x,w.y*flat_);float e=.035,h=bank(w),hx=bank(w+vec2(e,0.)),hz=bank(w+vec2(0.,e));vec3 n=normalize(vec3((h-hx)/e*.55,1.,(h-hz)/e*.55));float d=warm(g),c=cold(g);
-   float nl=max(0.,dot(n,sunDir)*.8+.2)*sh,a=n1(w*.21),b=n1(w*.9),k=texture(N,w*1.7).g;vec3 L=sunCol*nl+mix(lowCol,skyCol,n.y);vec3 S=vec3(0.);
+   sh=mix(sh,1.,.42*mild);float nl=max(0.,dot(n,sunDir)*.8+.2)*sh,a=n1(w*.21),b=n1(w*.9),k=texture(N,w*1.7).g;vec3 L=sunCol*nl+mix(lowCol,skyCol,n.y);vec3 S=vec3(0.);
    for(int i=0;i<8;i++){vec3 q=lamp[i].xyz-vw;float l=dot(q,q),x=max(0.,1.-l/(lamp[i].w*lamp[i].w));x*=x/(.35+l);L+=lampCol[i]*max(0.,dot(n,normalize(q))*.75+.25)*x;}
    vec3 snow=mix(pow(lo,vec3(2.2)),pow(hi,vec3(2.2)),.55+.6*(h-.45)+.25*(b-.5));vec2 z=w*mat2(.83,.56,-.56,.83);float q=texture(N,z*2.63).r*texture(N,w*1.87+.37).g*(.6+.8*n1(z*.19));S+=(sunCol*sh*1.2+.12)*smoothstep(.50,.62,q)*step(0.,d);
+   // two trodden paths wind out of the camp, packed smooth and a little blue
+   float way=min(abs(g.x-sin(g.y*.42)*.85),abs(g.y-sin(g.x*.38+1.)*.75))+(b-.5)*.22;float tread=smoothstep(.62,.40,way)*mild;snow=mix(snow,snow*mix(vec3(.60,.74,.94),vec3(.76,.86,.98),smoothstep(.42,.60,b)),tread*.80);snow*=1.+.05*smoothstep(.40,.62,way)*smoothstep(.86,.64,way)*mild;
    vec3 grass=mix(vec3(.050,.135,.030),vec3(.200,.330,.060),smoothstep(.32,.68,a*.55+b*.45))*(.72+.55*k);grass=mix(grass,vec3(.13,.085,.045)*(.6+.7*b),smoothstep(1.05,.62,length(g/vec2(1.,.8)))+.55*smoothstep(-.16,-.02,d)*step(d,.0));
    // the cut snow stands up behind the grass and throws a shade on it
    float up=warm(g+vec2(0.,.20)),wall=smoothstep(-.02,.03,up)*smoothstep(.02,-.02,d);vec3 cut=mix(pow(lo,vec3(2.2))*.75,pow(hi,vec3(2.2))*.95,smoothstep(.0,.20,up))*(.86+.3*k);
@@ -263,7 +271,7 @@ globalThis.PlayField=(()=>{
        const light=P=>{const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.sun,false,S);gl.uniform1i(u.N,0);gl.uniform1i(u.M,1);gl.uniform3fv(u.sunDir,m.sun);gl.uniform3fv(u.sunCol,m.sunCol);gl.uniform3fv(u.skyCol,m.skyCol);gl.uniform3fv(u.lowCol,m.lowCol);gl.uniform3fv(u.fog,m.fog);gl.uniform4fv(u.fogs,m.fogs);gl.uniform3f(u.eyeAt,...eye);gl.uniform1f(u.t,time);gl.uniform1f(u.mild,m.mild||0);gl.uniform4fv(u.lamp,la);gl.uniform3fv(u.lampCol,lc);gl.uniformMatrix4fv(u.view,false,look)};
        // The picture is kept upside down, so front and back change places.
        light(body);gl.uniform1f(body.u.line,0);gl.cullFace(gl.FRONT);run(body);if(ln.length){gl.uniform1f(body.u.line,wide);gl.cullFace(gl.BACK);run(body,null,ln);gl.uniform1f(body.u.line,0)}gl.disable(gl.CULL_FACE);
-       if(m.kind>=0){light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}if(m.kind===9){gl.uniform4fv(land.u.isle,m.isle);gl.uniform4fv(land.u.how,m.how);gl.uniform3fv(land.u.rim,m.rim);gl.uniform3fv(land.u.sea1,m.sea1);gl.uniform3fv(land.u.sea2,m.sea2);gl.uniform4fv(land.u.pond,m.pond);gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB);gl.uniform4fv(land.u.ring,m.ring);gl.uniform3fv(land.u.ringCol,m.ringCol)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null)}gl.disable(gl.DEPTH_TEST);
+       if(m.kind>=0){light(land);gl.uniform1i(land.u.kind,m.kind);gl.uniform3fv(land.u.hi,m.hi);gl.uniform3fv(land.u.lo,m.lo);gl.uniform1f(land.u.low,m.low);gl.uniform4fv(land.u.area,m.area||[0,21.5,30,26.5]);if(m.kind===5){gl.uniform1f(land.u.flat_,Math.sin(cam.pitch));gl.uniform4fv(land.u.melt,m.melt);if(m.warnA){gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB)}gl.uniform4fv(land.u.ring,m.ring||[0,0,0,0]);gl.uniform3fv(land.u.ringCol,m.ringCol||[1,1,1]);gl.uniform4fv(land.u.pond,m.pond)}if(m.kind===9){gl.uniform4fv(land.u.isle,m.isle);gl.uniform4fv(land.u.how,m.how);gl.uniform3fv(land.u.rim,m.rim);gl.uniform3fv(land.u.sea1,m.sea1);gl.uniform3fv(land.u.sea2,m.sea2);gl.uniform4fv(land.u.pond,m.pond);gl.uniform4fv(land.u.warnA,m.warnA);gl.uniform4fv(land.u.warnB,m.warnB);gl.uniform4fv(land.u.ring,m.ring);gl.uniform3fv(land.u.ringCol,m.ringCol)}gl.bindVertexArray(qv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(m.road){const q=m.road;gl.uniform1i(land.u.kind,10);gl.uniform3fv(land.u.hi,q.hi);gl.uniform3fv(land.u.lo,q.lo);gl.uniform1f(land.u.low,q.y);gl.uniform4fv(land.u.area,q.area);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}gl.bindVertexArray(null)}gl.disable(gl.DEPTH_TEST);
        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,out.f);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);return out.x
      },
      get load3(){let a=0,b=0;for(const [n,q] of queue){a+=q.n;b+=q.n*models[n].i/3}return [a,b]}
