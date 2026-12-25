@@ -186,22 +186,26 @@ function tests(){
       const lamp=mode==='lamp'||mode==='seen';
       if(lamp){P.eq.off=give('lamp',1);lampToggle()}
       const strength=shp[door];
-      let entered=false;
-      for(let j=0;j<320;j++){
+      let entered=false,from=0,broke=0;
+      for(let j=0;j<(mode==='locked'?520:320);j++){
         if(!lamp&&(j===0||mode!=='once'&&j===12))noise(P.x,P.y,11);
         frame();
         if(!j)assert.equal(e.watch.clue,lamp?'light':'noise');
         if(mode==='seen'&&e.s==='chase')break;
         assert(!e.seen&&e.s!=='chase','automatic detection '+mode);
+        if(!from&&shp[door]<strength)from=G.T;
+        if(!broke&&st[door]===DOORB)broke=(G.T-from)/GMS+1.3;
         if(countryCell(e)===I(7,71))entered=true
       }
       if(mode==='seen'){
         assert(e.seen&&e.s==='chase','ignored a survivor in plain sight');
         continue
       }
-      assert.equal(entered,mode==='twice'||mode==='lamp',mode);
-      assert.equal(st[door],entered?DOORO:DOOR,mode);
-      assert.equal(shp[door],strength);assert.equal(lck[door],mode==='locked'?1:0);
+      // A lock holds for a while, then the door gives way.
+      if(mode==='locked')assert(broke>8&&broke<20,'broken after '+broke);
+      assert.equal(entered,mode==='twice'||mode==='lamp'||mode==='locked',mode);
+      assert.equal(st[door],mode==='locked'?DOORB:entered?DOORO:DOOR,mode);
+      assert.equal(shp[door],mode==='locked'?0:strength);assert.equal(lck[door],0);
       assert.equal(bhp[door],mode==='boarded'?110:0);
       assert(bid[countryCell(e)]<0,'guard never returned to the street')
     }

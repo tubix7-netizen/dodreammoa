@@ -567,7 +567,7 @@ function ecost(k){if(fl[k]===WATER||lck[k]===HOOK_BOLT)return -1;var s=st[k],b=b
   if(s===0||s===STUMP||s===BUSH)return 1;
   if(s===DOORO||s===DOORB||s===GATEO||s===GATEB){if(!bb)return 1;return pr?-1:(s===GATEO||s===GATEB?14:7)+bb/8}
   if(s===WINB)return pr?-1:(bb?10+bb/8:2.5);
-  if(s===DOOR)return pr?-1:7+(shp[k]+bb)/10;
+  if(s===DOOR)return pr?-1:lck[k]||bb?7+(shp[k]+bb)/10:2.2;
   if(s===WIN)return pr?-1:9+(shp[k]+bb)/10;
   if(s===GATE)return 14+(shp[k]+bb)/25;
   return -1}
@@ -2009,11 +2009,29 @@ function stepField(F,ex,ey,useP){var tx=ex|0,ty=ey|0,cur=useP?pfAt(tx,ty):F[I(tx
   for(var d=0;d<8;d++){var nx=tx+D8[d][0],ny=ty+D8[d][1];if(!inb(nx,ny))continue;var v=useP?pfAt(nx,ny):F[I(nx,ny)];if(v<best-.01){if(d>=4&&(ecost(I(nx,ty))!==1||ecost(I(tx,ny))!==1))continue;best=v;bx=nx;by=ny}}
   return bx<0?null:[bx,by]}
 /* 문 · 창문 부수기 */
+// An unlocked door stops nobody: they push it open and walk in.
+function enemyDoor(e,k){
+  if(st[k]!==DOOR||lck[k]||bhp[k])return false;
+  e.at=.12;
+  if(inCave()||lesson){st[k]=DOORO;doorChanged();return true}
+  var d=doorSwing(k),fast=e.s==="chase";
+  if(d){d.opening=true;return true}
+  var gx=(k%MW)+.5-e.x,gy=(k/MW|0)+.5-e.y;
+  d=hingeAt(k,Math.sign(+peekAxis(k)?gx:gy)||1,fast?"run":"walk",false);d.opening=true;
+  var x=k%MW+.5,y=(k/MW|0)+.5,near=hyp(x-P.x,y-P.y);
+  if(near<14)foleyLatch(k,false,true,!fast,fast);
+  noise(x,y,3,e.id);
+  if(near<8&&bid[k]>=0&&bid[k]===bid[I(P.x|0,P.y|0)]){
+    if(P.sleep)wake("문이 열렸다. 누가 들어온다!");
+    else if(G.T-(G.ev.enterT||-99)>40){G.ev.enterT=G.T;toast("안 잠긴 문으로 들어와요! 잠가 두면 시간을 벌 수 있어요.","bad")}
+  }
+  return true
+}
 function hitStruct(k,dmg){if(lck[k]===HOOK_BOLT)return;var s=st[k];if(bhp[k]>0){bhp[k]=Math.max(0,bhp[k]-dmg);if(bhp[k]===0){hordeInvalidate();toastNear(k,"바리케이드가 부서졌어요!");foleyFracture(k,false)}return}
   shp[k]-=dmg;if(shp[k]<=0){shp[k]=0;if(s===DOOR||s===DOORO){st[k]=DOORB;lck[k]=0;journeyNav=null;CTT=VT=0;toastNear(k,"문이 부서졌어요!")}else if(s===WIN){st[k]=WINB;if(fortPiece(k))toastNear(k,"나무벽이 무너졌어요!");else{toastNear(k,"창문이 깨졌어요!")}}else if(s===GATE||s===GATEO){st[k]=GATEB;toast("성문이 부서졌어요! 무리가 성 안으로 들어와요","bad")}foleyFracture(k,s===WIN&&!fortPiece(k));hordeInvalidate()}}
 function toastNear(k,m){var x=k%MW,y=(k/MW)|0;if(hyp(x-P.x,y-P.y)<9)toast(m,"bad")}
-function bash(e,k){if(e.raid&&e.s!=="chase")return;if(bid[k]>=0&&BL[bid[k]].prot)return;e.bt-=e._dt;if(e.bt>0)return;e.bt=1.1+Math.random()*.4;var d=ET[e.t].bash*(nightK()>.5?1.25:1);hitStruct(k,d);e.at=.25;noise(k%MW+.5,((k/MW)|0)+.5,6,e.id);
-  var x=k%MW,y=(k/MW)|0,dd=hyp(x-P.x,y-P.y);if(dd<14){sfxAt("bang",x+.5,y+.5,1);if(dd<7&&G.T-(G.ev.bangT||0)>40){G.ev.bangT=G.T;var b=bid[k],pb=bid[I(P.x|0,P.y|0)];toast(b>=0&&b===pb?"검은 무리가 이 집 문을 두드려요!":"쿵! 쿵! 무언가 부수는 소리가 들려요","bad");if(P.sleep)wake("쿵쿵 소리에 잠에서 깼어요!")}}}
+function bash(e,k){if(e.raid&&e.s!=="chase")return;if(bid[k]>=0&&BL[bid[k]].prot)return;if(enemyDoor(e,k))return;e.bt-=e._dt;if(e.bt>0)return;e.bt=1.1+Math.random()*.4;var d=ET[e.t].bash*(nightK()>.5?1.25:1)*(lck[k]?.75:1);hitStruct(k,d);e.at=.25;noise(k%MW+.5,((k/MW)|0)+.5,6,e.id);
+  var x=k%MW,y=(k/MW)|0,dd=hyp(x-P.x,y-P.y);if(dd<14){sfxAt("bang",x+.5,y+.5,1);if(dd<7&&G.T-(G.ev.bangT||0)>40){G.ev.bangT=G.T;var b=bid[k],pb=bid[I(P.x|0,P.y|0)];toast(b>=0&&b===pb?(e.t==="legion"?"로마 병사가":"검은 무리가")+" 이 집 문을 부수고 있어요!":"쿵! 쿵! 무언가 부수는 소리가 들려요","bad");if(P.sleep)wake("쿵쿵 소리에 잠에서 깼어요!")}}}
 function blockAhead(e,dx,dy){var x=(e.x+dx*.6)|0,y=(e.y+dy*.6)|0;if(!inb(x,y))return -1;var k=I(x,y);if(solid(k)&&isDoorish(st[k])){var b=bid[k];if(b>=0&&BL[b].prot)return -1;return k}return -1}
 /* 움직임 · 충돌 */
 function hitsSolid(x,y,r){var x0=Math.floor(x-r),x1=Math.floor(x+r),y0=Math.floor(y-r),y1=Math.floor(y+r);for(var ty=y0;ty<=y1;ty++)for(var tx=x0;tx<=x1;tx++){if(!solidXY(tx,ty))continue;var cx=clamp(x,tx,tx+1),cy=clamp(y,ty,ty+1),ddx=x-cx,ddy=y-cy;if(ddx*ddx+ddy*ddy<r*r)return true}return false}
@@ -3280,7 +3298,9 @@ function doorInside(k){
 }
 function doorCommand(k){
   var s=st[k],lock=lck[k],x=k%MW+.5,y=(k/MW|0)+.5,actor=P;
-  var old=lock===1||lock===2,keys=old&&!!clueOf("keys"),tool=old&&(keys||hasTool("axe")||hasTool("hammer"));
+  // From within, any bolt or lock simply opens by hand.
+  var within=bid[k]>=0&&!!BL[bid[k]]&&doorInside(k);
+  var old=!within&&(lock===1||lock===2),keys=old&&!!clueOf("keys"),tool=old&&(keys||hasTool("axe")||hasTool("hammer"));
   function valid(){
     return P===actor&&!P.sleep&&!G.over&&!P.act&&!hiding()&&!(P.grabT>0)&&
       s===DOOR&&st[k]===s&&!doorSwing(k)&&lck[k]===lock&&!bhp[k]&&
@@ -3288,14 +3308,14 @@ function doorCommand(k){
   }
   function release(){
     if(!valid()||tool&&!keys&&!hasTool("axe")&&!hasTool("hammer"))return;
-    if(lock===HOOK_BOLT&&!hasTool("bronzeHook"))return;
+    if(lock===HOOK_BOLT&&!within&&!hasTool("bronzeHook"))return;
     lck[k]=0;doorChanged();
     if(keys){foleyLatch(k,false,false,true);noise(P.x,P.y,1);if(!clueLive("keys"))toast("열쇠로 조용히 열었어요.");clueUse("keys");return}
     if(old)sfx("crack");else{foleyLatch(k,false,false,true);noise(P.x,P.y,1.25)}
-    if(lock===2)alarm(k);
+    if(lock===2&&!within)alarm(k);
     else toast("잠금을 풀었어요. 문 쪽으로 걸어가서 미세요.")
   }
-  if(lock===HOOK_BOLT)return {lb:hasTool("bronzeHook")?"잠금 해제 · 갈고리":"청동 갈고리 필요",
+  if(lock===HOOK_BOLT&&!within)return {lb:hasTool("bronzeHook")?"잠금 해제 · 갈고리":"청동 갈고리 필요",
     ic:"unlock",door:s,fn:function(){
       if(!valid())return;
       if(!hasTool("bronzeHook")){
@@ -3407,7 +3427,7 @@ function pushDoorStep(dx,dy,wx,wy,pace,dt){
     var i=(u|0)+sign,j=v|0,k=axis?I(j,i):I(i,j);
     if(st[k]!==DOOR||Math.abs(v+dv*clamp(gap/Math.abs(du),0,1)-j-.5)>.36||+peekAxis(k)!==1-axis)continue;
     if(bhp[k]||lck[k]){
-      if(!P.bub||P.bub.t<=0)say(bhp[k]?"판자로 막혀 있다.":lck[k]===HOST_BOLT?"안에서 잠겼다. 누가 살고 있어.":lck[k]===HOOK_BOLT&&!hasTool("bronzeHook")?"대장간의 청동 갈고리가 필요해.":"먼저 잠금을 풀어야 해.");
+      if(!P.bub||P.bub.t<=0)say(bhp[k]?"판자로 막혀 있다.":lck[k]===HOST_BOLT?"안에서 잠겼다. 누가 살고 있어.":lck[k]===HOOK_BOLT&&!doorInside(k)&&!hasTool("bronzeHook")?"대장간의 청동 갈고리가 필요해.":"먼저 잠금을 풀어야 해.");
       return false
     }
     var d=doorSwing(k);
@@ -23902,6 +23922,21 @@ function watchDoor(e,dt){
   if(!w.inside){
     if(w.hold<1.85)return;
     var s=st[g.k],b=BL[bid[g.k]];
+    if(b&&!b.prot&&!bhp[g.k]&&s===DOOR&&lck[g.k]&&lck[g.k]!==HOOK_BOLT){
+      // A lock buys time, not safety. It takes a while to give way.
+      w.expires=G.T+GMS*8;w.until=Math.max(w.until,G.T+GMS*14);w.pound=(w.pound||0)-dt;
+      if(w.pound>0)return;
+      w.pound=1.3;e.at=.26;
+      var dx=g.k%MW+.5,dy=(g.k/MW|0)+.5,home=bid[countryCell(P)]===b.id;
+      if(hyp(dx-P.x,dy-P.y)<14)sfxAt("bang",dx,dy,1);
+      noise(dx,dy,5,e.id);
+      if(home&&!w.warned){
+        w.warned=true;
+        if(P.sleep)wake("쿵! 로마군이 문을 부수고 있다.");
+        else toast("로마군이 잠긴 문을 부수고 있어요. 그 전에 숨으세요!","bad")
+      }
+      hitStruct(g.k,10);return
+    }
     if(!b||b.prot||bhp[g.k]||lck[g.k]||solid(g.inside)||occupied(g.k%MW,g.k/MW|0)||
        s!==DOOR&&s!==DOORO&&s!==DOORB){watchClear(e);return}
     if(s===DOOR){
@@ -23955,7 +23990,7 @@ function watchNearby(){
     var d=hyp(e.x-origin.x,e.y-origin.y),w=e.watch;
     if(d>(wxK()==="rain"?7.4:10.2)||d>7&&stealthTrace(e.x,e.y,origin.x,origin.y,true)<.1)continue;
     if(w.inside||bid[countryCell(e)]===id)return ["문 안쪽","방 안에 군화 소리가 들린다."];
-    if(w.gate&&!w.back)return w.hold?["문 앞에 멈춤","문고리가 흔들린다."]:["문 쪽으로","군화 소리가 문 쪽으로 다가온다."];
+    if(w.gate&&!w.back)return w.pound!=null&&lck[w.gate.k]?["문을 부수는 중","잠긴 문이 쿵쿵 울린다."]:w.hold?["문 앞에 멈춤","문고리가 흔들린다."]:["문 쪽으로","군화 소리가 문 쪽으로 다가온다."];
     if(w.clue==="stone")return ["돌이 떨어진 쪽","군화 소리가 돌이 떨어진 쪽으로 향한다."];
     if(w.clue==="light"&&pLit())return ["불빛이 샌다","창가에 군화 소리가 멎었다."];
     if(w.hold||e.peek||e.listen>0)return ["걸음이 멎음","밖에서 발소리가 멎었다."];
@@ -24084,12 +24119,12 @@ function raidKnock(w,ev,e,t,k){
   var door=t.door;
   if(door.next>G.T)return;
   var brace=w.bhp[k]>0||w.lck[k]===HOOK_BOLT||b&&b.prot;
-  var hits=s===GATE?1:w.lck[k]?3:2;
+  var locked=s===DOOR&&w.lck[k]>0,hits=locked?5:1;
   door.next=G.T+4.05;e.at=.26;
   if(!inCave()){
     var x=k%MW+.5,y=(k/MW|0)+.5;
     if(b&&b.id===bid[I(P.x|0,P.y|0)]&&!door.hits){
-      var text=brace?"로마군이 문을 확인합니다. 숨을 죽이세요.":"로마군이 문을 엽니다! 옷장이나 침대 밑에 숨으세요.";
+      var text=brace?"로마군이 문을 확인합니다. 숨을 죽이세요.":locked?"로마군이 잠긴 문을 부수고 있어요! 옷장이나 침대 밑에 숨으세요.":"로마군이 문을 엽니다! 옷장이나 침대 밑에 숨으세요.";
       if(P.sleep)wake(text);else if(!hiding())toast(text,"bad")
     }
     sfxAt("bang",x,y,1);noise(x,y,5,e.id)
@@ -24103,9 +24138,10 @@ function raidKnock(w,ev,e,t,k){
   }
   if(door.hits<hits)return;
   if(!r.opened.includes(k))r.opened.push(k);
-  w.st[k]=s===DOOR?DOORO:GATEO;w.lck[k]=0;
+  w.st[k]=locked?DOORB:s===DOOR?DOORO:GATEO;w.lck[k]=0;
   if(!inCave()){
-    sfxAt(s===DOOR?"door":"gate",k%MW+.5,(k/MW|0)+.5,.93);
+    if(locked){foleyFracture(k,false);toastNear(k,"문이 부서졌어요!")}
+    else sfxAt(s===DOOR?"door":"gate",k%MW+.5,(k/MW|0)+.5,.93);
     hordeInvalidate();VT=CTT=0;journeyNav=null
   }
   t.door=null
@@ -28380,7 +28416,9 @@ function denHold(e,dt){
   e.seen=e.probes=0;
   if(hiding())e.lost=(e.lost||0)+dt*.4;else e.lost=Math.min(e.lost||0,.5);
   if(e.lost>=stealthMemory()){e.den=-1;return false}
-  if(!(e.guard>0)&&(e.denAt-=dt)<=0)denTarget(e);
+  // Until through the door, one aim is enough: no dithering on the step.
+  var out=bid[I(e.x|0,e.y|0)]!==e.den,aimed=bid[I(e.tx|0,e.ty|0)]===e.den&&ecost(I(e.tx|0,e.ty|0))===1;
+  if(!(e.guard>0)&&(e.denAt-=dt)<=0&&!(out&&aimed))denTarget(e);
   return true
 }
 /* 흔적 수색. A soldier who loses the player does not go home. Every few steps

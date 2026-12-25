@@ -17,6 +17,11 @@ function tests(){
   P.x=10.5;P.y=12.5;assert(!doorInside(door));
   // A door already bolted can still be opened from either side.
   lck[door]=PLAYER_BOLT;P.x=10.5;P.y=13.5;c=doorCommand(door);assert.equal(c.lb,"잠금 해제");assert.equal(typeof c.fn,"function");
+  // The house's own old lock and an alarmed one: loud work outside, a turn of the hand inside.
+  for(const kind of [1,2,HOOK_BOLT,HOST_BOLT]){
+    lck[door]=kind;P.x=10.5;P.y=13.5;c=doorCommand(door);if(kind<3){assert(/큰 소음/.test(c.lb));c.fn();assert(P.act&&lck[door]===kind);P.act=null}
+    P.y=11.5;c=doorCommand(door);assert.equal(c.lb,"잠금 해제");const n=NZ.length;c.fn();assert(!P.act&&lck[door]===0&&!G.alarm);assert(NZ.slice(n).every(z=>z[2]<2))
+  }
   // A door in a free-standing wall has no inside.
   const gate=I(30,30);st[gate]=DOOR;lck[gate]=0;bid[gate]=-1;P.x=30.5;P.y=31.5;
   assert(doorInside(gate));assert.equal(typeof doorCommand(gate).fn,"function");

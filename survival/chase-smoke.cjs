@@ -78,12 +78,16 @@ function tests(){
   const house=(risk,locked)=>{
     reset(risk);const b={id:0,x0:44,y0:46,x1:54,y1:54,type:'house',prot:0,sty:0};BL=[b];
     for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){const k=I(x,y),edge=x===b.x0||x===b.x1||y===b.y0||y===b.y1;bid[k]=0;st[k]=edge?WALL:0}
-    for(const [x,y] of [[54,50],[44,50]]){const k=I(x,y);st[k]=DOOR;shp[k]=locked?400:30}
+    for(const [x,y] of [[54,50],[44,50]]){const k=I(x,y);st[k]=DOOR;lck[k]=locked===null?0:1;shp[k]=locked?400:30}
     hordeInvalidate();P.x=46.5;P.y=52.5;P.guardT=1e4;P.hp=1e4;const h=foe(0);h.x=58.5;h.y=50.5;h.tx=54.9;h.ty=50.5;h.seen=1;h.lost=0;return h
   };
-  const live=(h,t,f)=>{for(let i=0;i<Math.round(t/.05);i++){G.T+=0;updE(h,.05,hyp(h.x-P.x,h.y-P.y));NZ.length=0;P.hp=1e4;P.guardT=1e4;f&&f(i*.05)}};
+  const live=(h,t,f)=>{for(let i=0;i<Math.round(t/.05);i++){G.T+=0;updE(h,.05,hyp(h.x-P.x,h.y-P.y));hingeTick(.05);hordeBudget=0;NZ.length=0;P.hp=1e4;P.guardT=1e4;f&&f(i*.05)}};
   for(const risk of ['story','normal','hard']){let h=house(risk,true);live(h,30);assert(h.s==='chase'&&h.den===0,risk+' waits at a locked door '+h.s);}
   let h=house('normal',false),inside=0;live(h,30,()=>{if(bid[I(h.x|0,h.y|0)]===0&&st[I(h.x|0,h.y|0)]===0)inside++});assert(h.s==='chase'&&inside>100&&!(shp[I(54,50)]>0),'breaks in '+inside);
+  // The same door without a lock: every kind just opens it, and it stays whole.
+  for(const kind of ['shade','brute','legion']){let first=99,down=99;
+    h=house('normal',null);h.t=kind;live(h,14,t=>{if(first>90&&bid[I(h.x|0,h.y|0)]===0&&h.x<53.8)first=t});assert(first<7,kind+' walks in after '+first);assert.equal(shp[I(54,50)],30);assert.notEqual(st[I(54,50)],DOORB);
+    h=house('normal',false);h.t=kind;shp[I(54,50)]=70;live(h,70,t=>{if(down>90&&st[I(54,50)]===DOORB)down=t});assert(down>7&&down<70,kind+' needs '+down+' for a locked door')}
   // In a cupboard they pass by in the end, and outside a quiet one gets away.
   h=house('normal',true);live(h,3);P.haven={cell:I(46,52),kind:'shelf',entered:G.T};live(h,8);assert.equal(h.s,'chase','searches the rooms first');live(h,14);assert.notEqual(h.s,'chase','gives up on a cupboard');P.haven=null;
   h=house('normal',true);live(h,3);P.x=30.5;P.y=70.5;P.sneak=true;live(h,stealthMemory()+3);assert.notEqual(h.s,'chase','the back door is a way out');
