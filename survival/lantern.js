@@ -369,7 +369,7 @@ async function warm(){
   }
 }
 function ready(id){
-  if(!available)return false;
+  if(!available||basicFrame)return false;
   if(assets.has(id))return true;
   need(id);return false
 }
@@ -418,7 +418,11 @@ function render(o){
   if(alpha<.999){gl.disable(gl.BLEND);gl.depthFunc(gl.LESS)}
   used.push(o.id)
 }
-function begin(){
+// A basic frame uses the same animated poses via the canvas path. Keep
+// loaded meshes ready for the overhead view and for a settings change.
+let basicFrame=false;
+function begin(basic){
+  basicFrame=!!basic;
   queue.length=0;used=[];if(wilds)wilds.begin();if(grip)grip.begin()
 }
 function submit(o){queue.push(o)}
@@ -430,8 +434,8 @@ function strata(pic){
   rockSource=pic;
   if(available&&wilds)wilds.textures(uploadImage(pic),null)
 }
-function nature(){return available&&wilds&&wilds.ready()?wilds:null}
-function hands(){return available&&grip}
+function nature(){return !basicFrame&&available&&wilds&&wilds.ready()?wilds:null}
+function hands(){return !basicFrame&&available&&grip}
 function fore(ctx,opt){
   if(!hands()||!grip.pending())return;
   const w=opt.width,h=opt.height,scale=Math.min(opt.scale,1536/Math.max(w,h));
@@ -442,7 +446,7 @@ function fore(ctx,opt){
   ctx.drawImage(canvas,0,0,w,h)
 }
 function finish(ctx,r,opt){
-  if(!available||!queue.length&&(!nature()||!opt.cavern&&!opt.wild)&&!(grip&&grip.pending()))return;
+  if(basicFrame||!available||!queue.length&&(!nature()||!opt.cavern&&!opt.wild)&&!(grip&&grip.pending()))return;
   const {air:a,width:w,height:h}=opt;
   const scale=Math.min(opt.scale,1536/Math.max(w,h));
   clear(Math.round(w*scale),Math.round(h*scale),false);
@@ -495,7 +499,7 @@ function sprite(o,key){
   return item
 }
 function info(){
-  return {available,lost,error,grip:!!grip,wild:wilds&&wilds.info(),loaded:[...assets.keys()],missing:[...failures.keys()],
+  return {available,lost,error,basicFrame,grip:!!grip,wild:wilds&&wilds.info(),loaded:[...assets.keys()],missing:[...failures.keys()],
     used:[...new Set(used)],calls:used.length,cache:sprites.size}
 }
 window.SVArt={warm,begin,ready,submit,finish,sprite,info,grove,strata,nature,hands,fore}
