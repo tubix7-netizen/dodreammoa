@@ -11,6 +11,7 @@ import {building, home, prop} from './buildings.js';
 import {buildNature, buildStanding, buildBridge} from './nature.js';
 import {bake} from './bake.js';
 import {contactShadow, cloudShade} from './look.js';
+import {placeWell, starWell, turnWell} from './star-well.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const PITCH = 50 * Math.PI / 180, S = Math.sin(PITCH), C = Math.cos(PITCH);
@@ -95,7 +96,17 @@ export function attach(o) {
   clouds.position.set(W(50), .08, D(50));
   scene.add(ground, shade, clouds);
 
-  const world = group(scene), lots = group(scene), cast = group(scene);
+  const world = group(scene), lots = group(scene), cast = group(scene), garden = group(scene);
+  const flowers = map.querySelector('#bloomPlants');
+  let firstFlower, well = null, square = null;
+  // Only replace the old well, never a later chapter's gate or duck fountain.
+  // Leave the original geometry in place if the connection drops.
+  starWell().then(source => {
+    if (!running) return;
+    well = source;
+    if (square) square.clear().add(placeWell(well, 5.26));
+    lotKey = '';
+  }).catch(() => {});
   let layoutVersion = -1, lotKey = '', spinning = [], bobbing = [], swings = [], flappers = [], cabins = [];
 
   function disposeTree(g) {
@@ -112,6 +123,7 @@ export function attach(o) {
   }
   function rebuildWorld(L) {
     disposeTree(world);
+    square = null;
     spinning = []; bobbing = []; swings = []; flappers = []; cabins = [];
     const ctx = {W, D, Z: o.plan.paint || o.plan.zoom || 1, stage: L.stage, season: L.season, theme: L.theme, night: L.night, colors: L.colors};
     if (L.standing) {
@@ -122,7 +134,13 @@ export function attach(o) {
     }
     for (const b of L.water) bake(buildBridge(world, b, ctx));
     for (const f of L.figures) {
-      const m = bake(prop(f.patch ? 'oak' : f.kind)), nominal = PROP_WIDTH[f.kind] || 4.6;
+      const nominal = PROP_WIDTH[f.kind] || 4.6;
+      let m;
+      if (f.gate && f.kind === 'fountain') {
+        m = new THREE.Group();
+        square = group(m);
+        square.add(well ? placeWell(well, 5.26) : bake(prop('fountain')));
+      } else m = bake(prop(f.patch ? 'oak' : f.kind));
       const k = 2 * f.w * ((f.tree ? o.plan.tree : 0) || o.plan.big || 1) / (o.plan.zoom || 1) / nominal * (f.tree ? 1 : .92);
       m.scale.setScalar(k);
       m.position.set(W(f.x), 0, D(f.y));
@@ -142,13 +160,30 @@ export function attach(o) {
     scene.environmentIntensity = night ? .3 : star ? .45 : .55;
     lotKey = '';
   }
+  // The painted map supplies the same four anchor points to both views.
+  // The planter nodes are replaced only when a choice or the island changes.
+  function syncGarden() {
+    if (!flowers || flowers.firstElementChild === firstFlower) return;
+    firstFlower = flowers.firstElementChild;
+    disposeTree(garden);
+    for (const el of flowers.children) {
+      const model = el.dataset.building;
+      if (!model) continue;
+      const m = bake(building(model));
+      m.scale.setScalar(W(parseFloat(el.style.width)) / 5.6);
+      m.position.set(W(parseFloat(el.style.left)), 0, D(parseFloat(el.style.top) - .85));
+      m.add(contactShadow(5.5, 4.6, .28));
+      garden.add(m);
+    }
+  }
   function rebuildLots(S) {
     disposeTree(lots);
     const P = o.plan.places;
     S.places.forEach((p, i) => {
       if (!p) return;
       const el = map.querySelector('.lot[data-i="' + i + '"]');
-      const m = bake(p.home != null ? home(p.home) : building(p.b, p.lv || 1));
+      const m = p.home == null && p.b === 'well' && well ? placeWell(well, 5.9)
+        : bake(p.home != null ? home(p.home) : building(p.b, p.lv || 1));
       const px = el ? el.offsetWidth : 0, s = map.clientHeight / 100;
       const target = px && s ? px / s : (P[i].big ? 7.3 : 4.1);
       m.scale.setScalar(target * .9 / 6.2);
@@ -439,6 +474,7 @@ export function attach(o) {
       for (const p of S.places) key += p ? '|' + (p.home ?? '') + p.b + (p.lv || 1) : '|';
       if (key !== lotKey) { lotKey = key; rebuildLots(S); }
     }
+    syncGarden();
     syncHero(dt, t);
     syncActors(dt, t);
     for (const s of spinning) s.obj.rotation[s.axis] += s.speed * dt;
@@ -473,4 +509,4 @@ export function attach(o) {
   return live;
 }
 
-globalThis.Village3D = {attach, PITCH};
+globalThis.Village3D = {attach, PITCH, turnWell};

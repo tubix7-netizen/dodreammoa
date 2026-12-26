@@ -258,7 +258,7 @@ globalThis.PlayTower=(()=>{
 
    // What a tap means: a thing, or a place to walk to.
    function under(x,y){
-     let best=-1,far=V.u*.66;m.objs.forEach((r,i)=>{if(state[i].gone||m.isDone(i)&&r.t!=='chest'||LINK[r.t]&&r.t!=='portal'||r.pre!=null&&!m.isDone(r.pre))return;const [a,b]=screen(r.x,r.t==='boss'?.7:r.t==='sub'||r.t==='crack'?.1:.42,r.y),d=hyp(a-x,(b-y)*.86)-(r.t==='boss'?V.u*.35:0);if(d<far){far=d;best=i}});return best
+     let best=-1,far=Math.max(23,V.u*.68);m.objs.forEach((r,i)=>{if(state[i].gone||m.isDone(i)&&r.t!=='chest'||LINK[r.t]&&r.t!=='portal'||r.pre!=null&&!m.isDone(r.pre))return;const [a,b]=screen(r.x,r.t==='boss'?.7:r.t==='sub'||r.t==='crack'?.1:.42,r.y),d=hyp(a-x,(b-y)*.86)-(r.t==='boss'?V.u*.35:0);if(d<far){far=d;best=i}});return best
    }
    function order(i){
      if(m.done||m.offer||i<0)return;const r=m.objs[i];
@@ -350,9 +350,9 @@ globalThis.PlayTower=(()=>{
      const boost=act?.step==='do'&&act.r.t==='boss'?1.16:1,ease=Math.min(1,dt*(drag?30:4.6));V.cx+=(tx-V.cx)*ease;V.cz+=(tz-V.cz)*ease;V.u=V.u?V.u+(tu*boost-V.u)*Math.min(1,dt*4):tu;
      if(m.done&&!act&&!over)over=m.done.won?{won:true,marks:m.marks(),met:[...m.met],title:P.boss?P.land===4?'마왕을 이겼어요!':'대장도 웃었어요!':'성문을 되찾았어요!',wait:1900}:{won:false,met:[...m.met],title:m.done.shut?'길이 막혔어요':'다시 가 봐요',part:m.part(),line:m.done.shut?'되돌리기가 모자랐어요':'작은 숫자부터 차근차근',pic:'dream-dizzy',wait:700}
    }
-   function down(x,y){if(m.done)return;drag={x,y,x0:x,y0:y,px:V.px,pz:V.pz}}
+   function down(x,y){if(m.done)return;drag={x,y,x0:x,y0:y,px:V.px,pz:V.pz,hit:under(x,y)}}
    function move(x,y){if(!drag)return;if(hyp(x-drag.x0,y-drag.y0)>10)drag.moved=true;if(drag.moved&&intro<=0){const [a,b]=ground(x,y),[p,q]=ground(drag.x,drag.y);V.px=Math.max(-14,Math.min(14,V.px-(a-p)));V.pz=Math.max(-26,Math.min(26,V.pz-(b-q)));drag.x=x;drag.y=y}}
-   function up(x,y){if(!drag)return;const q=drag;drag=null;if(q.moved)return;if(intro>0){intro=Math.min(intro,.25);return}const i=under(x,y);if(i>=0)return order(i);const [a,b]=ground(x,y);walk(Math.round(a),Math.round(b))}
+   function up(x,y){if(!drag)return;const q=drag;drag=null;if(q.moved)return;if(intro>0){intro=Math.min(intro,.25);return}const i=q.hit>=0?q.hit:under(x,y);if(i>=0)return order(i);const [a,b]=ground(x,y);walk(Math.round(a),Math.round(b))}
    function press(a){
      if(a==='look'){wide=!wide;V.px=V.pz=0;intro=0;host.sound('page');return}
      if(act&&act.step!=='walk')return;
@@ -397,7 +397,8 @@ globalThis.PlayTower=(()=>{
    function draw(c,w,h){W=w;HH=h;if(deep()&&war.draw(c,w,h,{cx:V.cx,cz:V.cz,u:V.u,ox:w/2,oy:h*.56,dpr:host.dpr,poor:host.poor})){front(host.light.words(c),w,h);return}flat(c,w,h);front(c,w,h)}
    function hand(c,x,y){c.save();c.translate(x,y);c.rotate(-.35);c.fillStyle='#fff';c.strokeStyle='#7a4318';c.lineWidth=3;c.lineJoin='round';c.beginPath();c.moveTo(-6,0);c.arc(0,-1,6,Math.PI,0);c.lineTo(6,16);c.quadraticCurveTo(20,14,20,24);c.lineTo(18,38);c.quadraticCurveTo(16,46,6,46);c.lineTo(-4,46);c.quadraticCurveTo(-10,44,-14,34);c.lineTo(-20,24);c.quadraticCurveTo(-18,17,-11,22);c.lineTo(-6,27);c.closePath();c.fill();c.stroke();c.restore()}
    const LOOK='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500z" fill="#ffe2a0" stroke="#8a5426" stroke-width="1.800" stroke-linejoin="round"/><path d="M9 4v13.500M15 6.500V20" stroke="#8a5426" stroke-width="1.500"/><path d="M5.500 14l2-3 3 2 3-4" fill="none" stroke="#e0406a" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-   return {ready:()=>!deep()||war.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&war.ready?war.mood:undefined},model:m,tick,draw,down,move,up,press,order,screen,get still(){return !act&&intro<=0},cancel(){drag=null},get busy(){return !!act},get over(){return over},
+   return {ready:()=>!deep()||war.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&war.ready?war.mood:undefined},model:m,tick,draw,down,move,up,press,order,screen,
+     key(k,again){const a=({z:'undo',h:'hint',' ':'look'})[k];if(!a)return false;if(!again)press(a);return true},get still(){return !act&&intro<=0},cancel(){drag=null},get busy(){return !!act},get over(){return over},
      hud:()=>'<span class="plHearts">'+Array.from({length:m.full},(_,i)=>'<i class="'+(i<m.hearts?'on':'')+'">'+pen.chip('heart',1.2)+'</i>').join('')+'</span>'+
        (m.pals()?'<span class="plChip">'+pen.chip('rabbit-idle',1.5)+'<b>'+m.saved+'/'+m.pals()+'</b></span>':'')+
        '<button data-play="undo" class="plUndo'+(m.stuck?' ping':'')+'"'+(m.past.length&&!m.done&&!(m.strict&&m.free<1)?'':' disabled')+' aria-label="되돌리기">'+pen.chip('mirror',1.6)+(m.free>0?'<b>'+m.free+'</b>':'')+'</button><button data-play="hint" class="plUndo"'+(m.hints>0&&!m.done?'':' disabled')+' aria-label="도움말">'+pen.chip('potion1',1.5)+'<b>'+m.hints+'</b></button><button data-play="look" class="plUndo" aria-label="지도 보기">'+LOOK+'</button>'}

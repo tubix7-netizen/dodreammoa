@@ -552,7 +552,7 @@ globalThis.PlayGuard=(()=>{
    // Light, fire and smoke by the graphics card, when there is one (play-light.js).
    const air=o.light?.air(720),K=o.light?.KIND,G=()=>air?o.light:null;
    const stamps=new Map(),pals=[],zaps=[],falls=[],ghosts=[];
-   let tapT=-9,streak=0,lastT=-9,growT=-9,zoom=2,t=0,L=null,drag=null,shown=m.n,big=0,banner=null,tip=first?'손가락을 좌우로 밀어요!':'',tipT=first?6:0,chain=0,chainT=0,joy=0,sad=0,land=null,boomT=0,lean=0,hurtT=0,popT=0,flare=0,breach=0,king=null,puffs=0,kick=0,ready=0,wait=0,sore=0,wind=0,over=null;
+   let tapT=-9,streak=0,lastT=-9,growT=-9,zoom=2,t=0,L=null,drag=null,shown=m.n,big=0,banner=null,tip=first?'톡 누르거나 좌우로 밀어요!':'',tipT=first?6:0,aimUntil=0,chain=0,chainT=0,joy=0,sad=0,land=null,boomT=0,lean=0,hurtT=0,popT=0,flare=0,breach=0,king=null,puffs=0,kick=0,ready=0,wait=0,sore=0,wind=0,over=null;
    // In three dimensions (play-siege.js), if this device can.
    const war=G()&&globalThis.PlaySiege?PlaySiege.create({m,P,at:(x,d)=>at(x,d),light:o.light,air,K,hue:HUE,fx,count,word:q=>word(q),face,text,FONT:pen.FONT,flat:()=>L.w>L.h,foes:FOES[P.land]}):null,deep=()=>war&&!war.lost&&!!G();let wasDeep=!!deep();
    // What every attack looks like (play-arms.js), while the graphics card draws the light.
@@ -1121,6 +1121,14 @@ globalThis.PlayGuard=(()=>{
    }
    // What is said over everything.
    function above2(c,w,h){
+     if(!m.done&&L&&(drag?.moved||t<aimUntil)){
+       const a=at(m.to,.24),b=at(m.to,3.1);
+       c.save();c.lineCap='round';c.setLineDash([2,8]);c.lineWidth=4;
+       c.globalAlpha=drag?.moved?.87:Math.min(.9,(aimUntil-t)*2.3);
+       c.strokeStyle='#fff9df';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
+       c.setLineDash([]);c.lineWidth=3;c.strokeStyle='#167ba5';c.fillStyle='#ffffffdb';
+       c.beginPath();c.ellipse(b.x,b.y,12,6,0,0,Math.PI*2);c.fill();c.stroke();c.restore()
+     }
      if(breach>0||m.gate<6&&!m.done){const k=Math.max(breach,m.gate<6?.35+.25*Math.sin(t*7):0),g=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.42,w/2,h/2,Math.hypot(w,h)*.56);g.addColorStop(0,'#ff305000');g.addColorStop(1,'rgba(255,48,80,'+k*.45+')');c.fillStyle=g;c.fillRect(0,0,w,h)}
      if(first&&m.t<5&&!drag?.moved){const k=Math.sin(t*2.6),x=w/2+k*L.R*.5,y=L.cy-L.R*1.25-44;c.save();c.globalAlpha=Math.min(1,5-m.t);c.strokeStyle='#ffffffd0';c.lineWidth=7;c.lineCap='round';c.setLineDash([2,14]);c.beginPath();c.moveTo(w/2-L.R*.5,y);c.lineTo(w/2+L.R*.5,y);c.stroke();c.setLineDash([]);c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.arc(x,y,15,0,TAU);c.fill();c.stroke();c.restore()}
      if(banner){const k=Math.min(1,banner.t*6),q=banner.t>banner.sec-.25?(banner.sec-banner.t)/.25:1,n=banner.s.length;c.globalAlpha=Math.max(0,q);text(c,banner.s,w/2,L.top+(L.flat?h*.09:h*.055),Math.min(36,w/(n+4),h*(L.flat?.085:.06))*Math.max(.3,pen.pop(Math.min(1,banner.t*2.2))),banner.color,INK,.26);c.globalAlpha=1}
@@ -1128,13 +1136,27 @@ globalThis.PlayGuard=(()=>{
    }
    const down=x=>{drag={x0:x,from:m.to,moved:false}};
    function move(x){
-     if(!drag||!L)return;const lim=1-m.wide()*.6;let to=drag.from+(x-drag.x0)/(L.R*.66);
-     if(Math.abs(x-drag.x0)>3)drag.moved=true;if(!drag.moved)return;
+     if(!drag||!L)return;
+     const lim=1-m.wide()*.6,dx=x-drag.x0;
+     if(Math.abs(dx)>5)drag.moved=true;if(!drag.moved)return;
+     aimUntil=t+.42;tipT=0;
+     // A small correction should stay in the lane. A firm stroke still
+     // crosses the field, even on a wide tablet.
+     const reach=Math.min(235,L.R*.93),gain=o.gain||1;
+     let to=drag.from+dx*gain/reach;
      // Past the edge, turning back answers at once.
      if(Math.abs(to)>lim){to=Math.sign(to)*lim;drag.from=to;drag.x0=x}m.to=to
    }
    // A tap without a slide walks to that spot.
-   const up=x=>{if(drag&&!drag.moved&&L)m.to=(x-L.w/2)/L.R;drag=null};
+   const up=(x,y)=>{
+     if(drag&&!drag.moved&&L){
+       const edge=1-m.wide()*.6;
+       const depth=Number.isFinite(y)?Math.min(1,Math.max(.44,(y-L.hy)/(L.cy-L.hy))):1;
+       m.to=Math.max(-edge,Math.min(edge,(x-L.w/2)/(L.R*depth)));
+       aimUntil=t+.5;tipT=0
+     }
+     drag=null
+   };
    const HINT=['다음 판엔 운이 다를 거예요!','선물 상자를 쏘면 공격이 바뀌어요','물음표는 대박 아니면 허탕!','빛나는 문으로 쏘면 불이 늘어요','폭탄 심술이를 먼저 쏴 봐요'];
    const MOODS=[{amb:[.84,.82,.90],shade:[.01,.02,.06],sun:[.05,.035,0]},{amb:[.88,.84,.84],shade:[.02,.02,.05],sun:[.055,.04,0]},{amb:[.88,.80,.82],shade:[.04,.01,.05],sun:[.05,.03,0]},{amb:[.78,.76,.92],shade:[.01,.01,.07],sun:[0,0,.02]},{amb:[.80,.72,.78],shade:[.05,.01,.04],sun:[.03,.01,0]}][P.land];
    return {model:m,tick,draw,mood:f=>deep()?war.mood(f):({...MOODS,amb:MOODS.amb.map(v=>v+f*.35),sat:1.0,curve:.42,edge:.46,glow:1.0}),down,move,up,cancel(){drag=null},

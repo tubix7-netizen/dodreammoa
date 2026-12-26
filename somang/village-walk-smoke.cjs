@@ -79,9 +79,9 @@ const hero=H.create({map,stick,wrap,level:()=>level,blocked:k=>{blocked=k},visib
 function step(n,ms=1000/60){
   for(let i=0;i<n;i++){now+=ms;assert.equal(frames.length,1);frames.shift()(now)}
 }
-function checkCamera(){
+function checkCamera(anchor=.56){
   const left=Math.max(0,Math.min(map.clientWidth-wrap.clientWidth,hero.x*map.clientWidth/100-wrap.clientWidth*.5));
-  const top=Math.max(0,Math.min(map.clientHeight-wrap.clientHeight,hero.y*map.clientHeight/100-wrap.clientHeight*.56));
+  const top=Math.max(0,Math.min(map.clientHeight-wrap.clientHeight,hero.y*map.clientHeight/100-wrap.clientHeight*anchor));
   const [sx,sy]=slid();assert(Math.abs(sx-left)<1.2&&Math.abs(sy-top)<1.2,'camera lost Dream')
 }
 const still=(n=20)=>{const a={x:hero.x,y:hero.y};step(n);near(hero,a)};
@@ -128,7 +128,11 @@ for(const bridge of T.bridges){
   assert(west?hero.x<left:hero.x>right);
 }
 hero.placeAt(T.start.x,T.start.y);checkCamera();
-wrap.clientWidth=800;wrap.clientHeight=320;page.fire('resize');checkCamera();
+// Short village windows leave headroom for the roof and the letter marker.
+// Check screen-space targets separately from the camera interpolation code.
+for(const [w,h,anchor] of [[568,227,.645],[360,590,.56],[800,320,.638]]){
+  wrap.clientWidth=w;wrap.clientHeight=h;page.fire('resize');checkCamera(anchor)
+}
 const home=()=>hero.placeAt(T.start.x,T.start.y);
 // A tap, anywhere on the ground, leaves everybody where they are.
 for(const [cx,cy] of [[70,100],[400,40],[720,260]]){

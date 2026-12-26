@@ -22,7 +22,7 @@ globalThis.SevenJournal=(() => {
     const here=where(Math.max(first,Math.min(focus,end-1))).chapter;
     const finished=progress.done===progress.tasks&&progress.wins===progress.total;
     const go=town===current&&!finished;
-    const summary='퍼즐 '+progress.wins+' / '+progress.total+'　미션 '+progress.done+' / '+progress.tasks;
+    const summary='퍼즐 '+progress.wins+' / '+progress.total+' · 미션 '+progress.done+' / '+progress.tasks;
     const chaptersHTML=chapters.map(({title,from,episodes},i)=>{
       const total=episodes.length*5,wins=Math.max(0,Math.min(total,cleared-from));
       return '<button type="button" data-sj-chapter="'+i+'" aria-controls="sjList">'+
@@ -43,7 +43,7 @@ globalThis.SevenJournal=(() => {
       const done=cleared>=n+5,active=go&&!pending&&cleared>=n&&cleared<n+5;
       const tag=done||active?'button':'div';
       const action=active?' type="button" data-sj-go aria-current="step"':done?' type="button" data-sj-card="'+index+'"':'';
-      const hint=done?'✓ 다시 읽기':active?(cleared-n)+' / 5　›':lock;
+      const hint=done?'✓ 다시 읽기':active?(cleared-n)+' / 5 ›':lock;
       const portrait=Seven.letter(index,0).face;
       return '<'+tag+' class="sjRow sjEpisode"'+action+'>'+img(portrait)+
         '<span><small>'+(episode+1)+'화 · '+(n-first+1)+'~'+(n-first+5)+'판 · '+(main?'마을 이야기':'이웃 편지')+'</small>'+

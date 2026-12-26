@@ -255,9 +255,11 @@ globalThis.PlaySky=(()=>{
    const press=()=>{button.k=1;if(!m.useStorm())host.sound('swish');heard()},inside=(x,y)=>Math.hypot(x-button.x,y-button.y)<button.r*1.25;
    const grab=(x,y)=>{if(!inside(x,y)||m.gauge<1)return false;press();return true};
    function down(x,y){hold={x,y,tx:m.x,ty:m.y}}
-   function move(x,y){if(!hold)return;m.lead(hold.tx+(x-hold.x)/V.u*1.25,hold.ty-(y-hold.y)/V.u/SP*1.25);
+   function move(x,y){if(!hold||!(V.u>0))return;
+     const e=(host.gain||1)*1.08/V.u;
+     m.lead(hold.tx+(x-hold.x)*e,hold.ty-(y-hold.y)*e/SP);
      // never let the finger run ahead of the edge: turning back answers at once
-     const e=1.25/V.u;if(Math.abs(hold.tx+(x-hold.x)*e-m.tx)>.02){hold.tx=m.tx;hold.x=x}if(Math.abs(hold.ty-(y-hold.y)*e/SP-m.ty)>.02){hold.ty=m.ty;hold.y=y}}
+     if(Math.abs(hold.tx+(x-hold.x)*e-m.tx)>.02){hold.tx=m.tx;hold.x=x}if(Math.abs(hold.ty-(y-hold.y)*e/SP-m.ty)>.02){hold.ty=m.ty;hold.y=y}}
    const key=(k,again)=>{if(k===' '||k==='enter'){if(!again)press();return true}return false};
    function front(c,w,h){
      const wide=w>h*1.02;

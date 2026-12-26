@@ -489,6 +489,9 @@ globalThis.PlayHymn=(()=>{
      down(x,y,w,h,id,stamp){if(G)strike(side(x,y),x>G.cx?1:0,stamp??performance.now())},
      key(k,again,stamp){const q={f:['d',0],j:['d',1],d:['k',0],k:['k',1],' ':['d',1],arrowleft:['d',0],arrowright:['d',1],arrowup:['k',0],arrowdown:['k',1]}[k];if(!q)return false;if(!again&&G)strike(q[0],q[1],stamp??performance.now());return true},
      stop(){S?.stop(.15)},pause(){if(!silent)S.stop(0)},
+     // A quick pause can be shorter than the audio clock's gap threshold.
+     // Count in at the same beat, without rewinding any scored notes.
+     resume(){mark=performance.now();if(started&&!over&&!m.done)rest=1.4},
      hud(){return '<span class="plClock plBest'+(passed&&TOP?' new':'')+'"><i style="width:'+(TOP?Math.min(100,Math.round(100*m.score/TOP)):100)+'%"></i><b>'+m.score.toLocaleString('ko')+'</b></span>'+(TOP?'<span>'+pen.chip('crown',1.5)+'<b>'+Math.max(TOP,m.score).toLocaleString('ko')+'</b></span>':'')},
      get over(){return over}}
  }

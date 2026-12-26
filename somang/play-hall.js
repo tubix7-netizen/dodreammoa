@@ -94,12 +94,12 @@ globalThis.PlayHall=(()=>{
    let roll=[0,0];
    function plaza(note=''){
      mode='plaza';panel='';back=null;
-     const b=box();
+     const b=box(),gate=P.gate(S);
      el.className='plaza';
      el.innerHTML=bar()+'<div class="phGames">'+games().map(k=>{
        const g=P.GAMES[k],got=b.stars[k].reduce((a,n)=>a+n,0),q=P.land(P.next(S,k));
        return '<button class="phGame '+k+'" data-play="map" data-key="'+k+'"><span class="art">'+art(k)+'</span><b>'+g.name+'</b><small>'+(k==='hymn'?chip('crown',1.3)+' '+num(P.scores(S)):Gear.far(S,k)?'별길 '+Gear.far(S,k)+'층':g.lands[q])+'</small><i class="phBar"><u style="width:'+Math.round(100*got/(g.last*3))+'%"></u></i>'+(!b.stars[k].some(Boolean)&&k!=='snow'&&k!=='road'?'<em>새 놀이</em>':b.got.includes(k)?'':'<em>오늘 ×'+(k==='fair'?'1.5':'2')+'</em>')+'</button>'
-     }).join('')+(P.later(S)?'<div class="phGame lock '+P.later(S)+'"><span class="art">'+art(P.later(S))+'<i class="key">'+chip('lock',3.2)+'</i></span><b>다음 놀이 2개</b><small>편지 '+P.until(S)+'통 뒤에 열려요</small></div>':'')+'</div><i class="phMore" aria-hidden="true"></i>'+feet()+(note?'<div class="phNote" role="status">'+note+'</div>':'');
+     }).join('')+(gate?'<div class="phGame lock '+gate.coming[0]+'"><span class="art">'+art(gate.coming[0])+'<i class="key">'+chip('lock',3.2)+'</i></span><b>다음 놀이 '+gate.coming.length+'개</b><small><strong>'+chip('star',1.35)+'별 '+gate.left+'개 더</strong><span>또는 편지 '+P.until(S)+'통</span></small><i class="phBar"><u style="width:'+Math.round(100*gate.have/gate.need)+'%"></u></i></div>':'')+'</div><i class="phMore" aria-hidden="true"></i>'+feet()+(note?'<div class="phNote" role="status">'+note+'</div>':'');
      const l=$('.phGames');l.scrollTop=roll[0];l.scrollLeft=roll[1];const more=()=>l.classList.toggle('more',l.scrollTop+l.clientHeight<l.scrollHeight-24);l.onscroll=()=>{roll=[l.scrollTop,l.scrollLeft];more()};more();
      l.onwheel=e=>{if(l.scrollWidth>l.clientWidth+1&&!e.deltaX)l.scrollLeft+=e.deltaY};
      warm(['pl-dream','pl-snow','pl-kit','pl-cook','pl-mobs','gate-big','gate-folk','gate-toys'])

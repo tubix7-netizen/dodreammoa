@@ -174,15 +174,15 @@
        '<i>'+patterns[l.kind][3]+'</i><span>'+(base+j<state.cleared?'✓ ':j+1+'악장 · ')+patterns[l.kind][0]+'</span>',
        'part'+(base+j===state.cleared?' current':''),base+j,base+j>state.cleared?'disabled':'')).join('');
      const perf=ConcertStage.scene({friend,kind,img,art,playing:show&&finished});
-     const gifts=prize?'<div class="concertGift">첫 공연 선물 · 금화 +20　금빛 실 +1</div>':'';
+     const gifts=prize?'<div class="concertGift">첫 공연 선물 · 금화 +20 · 금빛 실 +1</div>':'';
      const extra=finished?'<div class="encoreBox"><b>'+(played?'♥':'♡')+' '+name(friend)+'의 앙코르 · '+patterns[kind][0]+'</b><small>초대한 이웃은 불꽃북 피버타임 끝에 이 모양으로 함께 쳐요. 완주하면 금화 +2'+(played?'':' · 첫 성공은 금빛 실도 +1')+'</small>'+
        (selected?'<strong>✓ 응원하러 갈게요!</strong>':button('invite','응원하러 와 줘!','invitation',group))+'</div>':'';
      const next=group<8?button('group','다음 무대로 ›','big green',group+1):button('post','편지로 돌아가기 ›','big green');
      const main=finished?(show?next:button('watch','공연 다시 보기 ›','big berry',group)):button('play',state.cleared%3?'다음 악장 연주하기 ›':'첫 악장 연주하기 ›','big green',state.cleared);
-     sheet('<section class="concertBook"><header><span>별빛 연주회　'+(group+1)+' / 9</span><h2 id="sheetTitle">'+title+'</h2></header>'+
+     sheet('<section class="concertBook"><header><span>별빛 연주회 '+(group+1)+' / 9</span><h2 id="sheetTitle">'+title+'</h2></header>'+
        perf+'<div class="concertBody"><div class="cSpeech">'+img(face(friend))+'<div><b>'+name(friend)+'</b>'+intro+'</div></div>'+gifts+
        '<nav class="cParts">'+pieces+'</nav>'+main+extra+
-       '</div><div class="cChooser"><nav class="cSeats">'+faces+'</nav><div class="concertBack">'+button('post','‹ 편지로 돌아가기')+'<b>악보 '+state.cleared+'/27　♥ '+state.encores.toString(2).replaceAll('0','').length+'/9</b></div>'+
+       '</div><div class="cChooser"><nav class="cSeats">'+faces+'</nav><div class="concertBack">'+button('post','‹ 편지로 돌아가기')+'<b>악보 '+state.cleared+'/27 ♥ '+state.encores.toString(2).replaceAll('0','').length+'/9</b></div>'+
        (unlocked(state)?'<div class="cGolden">'+(golden(state)?'★ 황금 불꽃북 · 자유 퍼즐 시작 충전 +1':'아홉 친구의 앙코르를 모으면 황금 불꽃북이 열려요.')+'</div>':'')+
        '</div></section>');
    }
@@ -228,7 +228,7 @@
      status.textContent=feedback||(bad?'쉿! 졸린 병아리에게 빛이 닿아요.':result?result.ok?'모든 음표가 반짝여요!':result.beat.kind!==l.kind?'북을 '+patterns[l.kind][1]+' 모양으로 놓아 봐요.':'불이 꺼진 음표가 있어요. 북을 다시 골라요.':
        l.sleep.length?'잠든 병아리는 깨우지 않도록 조심해요.':'보라색 북을 누르면 상하좌우가 켜져요.');
      status.classList.toggle('warn',!!bad);
-     $('.scoreLine b').textContent='♪ '+count+' / '+l.goals.length+'　북 '+marks.length+' / 3';
+     $('.scoreLine b').textContent='♪ '+count+' / '+l.goals.length+' · 북 '+marks.length+' / 3';
      const btn=$('.strike');
      btn.disabled=!result;
      btn.textContent=result?(result.ok?patterns[l.kind][0]+' 연주하기!':'마지막 북 바꾸기'):'세 곳을 골라요';

@@ -79,7 +79,7 @@
 .phGame .a{left:50%;translate:-50% 0;z-index:2}.phGame .b{right:3%;z-index:1}.phGame .c{left:4%;z-index:3}
 .phGame>b{font-size:1.28em;text-shadow:0 0 .2em #0005,0 .08em .1em #0004;white-space:nowrap}.phGame>small{font-size:.95em;opacity:.95;margin-bottom:.2em}
 .phBar{width:82%;height:.72em;border-radius:1em;background:#0002;padding:.13em;box-sizing:border-box}.phBar u{display:block;height:100%;min-width:.5em;border-radius:1em;background:linear-gradient(#fff6b0,#ffd23c)}
-.phGame>em{position:absolute;right:-.2em;top:-.35em;padding:.2em .65em;border-radius:1em;background:#ff4f7f;font-style:normal;box-shadow:0 0 0 .15em #fff;animation:plPing2 1.4s ease-in-out infinite;z-index:4}
+.phGame>em{position:absolute;right:.32em;top:.28em;padding:.2em .65em;border-radius:1em;background:#ff4f7f;font-style:normal;box-shadow:0 0 0 .15em #fff;animation:plPing2 1.4s ease-in-out infinite;z-index:4}
 /* the stair on its card */
 .phGame .art .st{left:calc(5% + var(--n)*17%);bottom:calc(var(--n)*.92em + .1em);z-index:1}.phGame .s0{--n:0}.phGame .s1{--n:1}.phGame .s2{--n:2}.phGame .s3{--n:3}.phGame .s4{--n:4}.phGame .art .lg{z-index:1}.phGame .art .l0{left:2%;bottom:0}.phGame .art .l1{right:2%;bottom:2em}.phGame .art .l2{left:12%;bottom:1.7em}.phGame .art .ark{left:50%;bottom:4.0em;transform:translateX(-50%)}.phGame .art .loco{left:8%;bottom:1.2em;animation:phChug .5s ease-in-out infinite alternate}.phGame .art .cars{left:50%;bottom:1.3em;animation:phChug .5s -.25s ease-in-out infinite alternate}@keyframes phChug{to{transform:translateY(-.22em)}}.phGame .art .hop{animation:phHop 1.5s ease-in-out infinite}.phGame .art .h0{left:16%;bottom:5.7em}.phGame .art .h1{left:62%;bottom:6.6em;animation-delay:-.7s}@keyframes phHop{0%,100%{transform:translateY(0) rotate(-9deg)}50%{transform:translateY(-.9em) rotate(9deg)}}.phGame .art .a.up{bottom:3.1em;left:72%}.phGame .art .a.on{bottom:3.1em;left:52%}
 /* Dream at the drum: eight pictures, right wing and left wing */
@@ -315,3 +315,83 @@
 /* Stages laid out on a picture of their own (play-pick.js) */
 .phSpots.own button,.phSpots.own .boss{translate:-50% -50%;border-radius:1.2em}
 .phSpots.own .phRun{width:auto;height:auto;border-radius:1.6em;background:linear-gradient(#ffb0d6,#e2559a)}
+
+/* 멈추고 이어 하기. Only controls intercept fingers while playing. */
+#playView:focus{outline:none}
+#playHud>.plName,#playHud>.plInfo{pointer-events:none}
+#playHud .plInfo button{pointer-events:auto}
+#playHud .plPause{min-width:44px;min-height:44px;color:#815024;border:2px solid #fff;box-shadow:0 3px 0 #c78d58,0 5px 9px #4c23522b}
+#playHud .plPause svg{width:1.23em;height:1.23em}
+#playBreak[hidden]{display:none}
+#playBreak,#playOver{
+ padding:calc(1em + var(--safeT)) calc(1em + var(--safeR)) calc(1em + var(--safeB)) calc(1em + var(--safeL));
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;
+ position:absolute;inset:0;z-index:6;overscroll-behavior:contain
+}
+#playBreak{background:radial-gradient(ellipse at center,#29205178,#2e1857b3);color:#74411e}
+.plBreakBox,.plCard{max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+.plBreakBox{
+ width:min(23.5em,100%);border-radius:2em;padding:1.15em 1.15em 1.3em;
+ box-shadow:inset 0 -.28em 0 #ffcc7b,0 0 0 .2em #ffb549,0 0 0 .45em #fff,0 .9em 2em #28184373;
+ background:radial-gradient(#ffddb5 .055em,transparent .072em) 0 0/.77em .77em,linear-gradient(#fffcf1,#fff1cf);
+ animation:plFade .14s ease-out
+}
+.plBreakHead{display:flex;justify-content:center;gap:.8em;align-items:center;padding:.2em 0}
+.plBreakHead small{font-size:.91em;color:#b05f27;display:block}
+.plBreakHead h2{color:#864315;font-size:1.82em;margin:.02em 0 0;line-height:1.24}
+.plBreakBox p{font-size:1.04em;padding:.72em .88em;border-radius:1em;line-height:1.42;word-break:keep-all;
+ background:#fffef9;box-shadow:0 0 0 .1em #ffd095,0 .22em 0 #f7d49c;margin:.75em 0}
+.plBreakBox p small{display:block;font-size:.82em;margin-top:.33em;color:#98542a}
+.plFeel{display:flex;gap:.36em;align-items:center;margin:.85em 0}
+.plFeel b{font-size:.9em;margin-right:.2em}
+.plFeel button{min-width:0;flex:1;min-height:2.75em;background:#fffaf0;
+ border:.14em solid #f1c88b;box-shadow:0 .12em 0 #edb275;border-radius:1.5em;font-size:.92em;white-space:nowrap;padding:0 .2em;color:#815229}
+.plFeel button[aria-pressed=true]{background:linear-gradient(#a388f4,#8463db);color:#fff;border-color:#fff;box-shadow:0 .15em 0 #6846c2;text-shadow:0 .1em 0 #6146b4}
+.plBreakNav{display:grid;grid-template-columns:1fr 1fr;gap:.8em .5em;margin-top:1em;align-self:center}
+.plBreakNav button,.plBreakNav button.big{margin:0!important;min-height:44px;padding:.5em .32em;font-size:1.05em;width:100%}
+.plBreakNav .mini{background:#fffcf3;color:#884416;box-shadow:0 .2em 0 #e5ae74;border:.12em solid #eec28b}
+#play :is(.plBreakBox,.plCard) button:focus-visible{outline:.2em solid #513494;outline-offset:.12em}
+.plCard.won:before{content:none}
+.plCard.won{background:radial-gradient(ellipse at top,#fff9d7,#fffaf0 60%)}
+.plCard .plNav{position:sticky;bottom:-1.28em;background:linear-gradient(#fffaf000,#fffaf0 15%);padding:.75em .16em .65em;margin:.25em 0 -.6em;z-index:3}
+.plCard .plNav button{min-height:44px}
+@media (max-height:500px) and (min-aspect-ratio:13/10){
+ .plBreakBox{width:min(39em,100%);display:grid;grid-template-columns:1.18fr 1fr;gap:.45em 1em;padding:.85em 1.1em 1em}
+ .plBreakHead{grid-area:1/1;justify-content:flex-start;font-size:.88em}
+ .plBreakBox p{grid-area:2/1;margin:.2em 0 .5em;font-size:.95em}
+ .plFeel{grid-area:3/1;margin:0}
+ .plBreakNav{grid-area:1/2/4/3;grid-template-columns:1fr 1fr;gap:.72em .4em;margin:0}
+ .plBreakNav .big{grid-column:span 2}
+ .plCard .plNav{bottom:-.76em;padding:.5em 0 .4em;margin:.1em 0 -.3em}
+}
+@media (max-width:355px){.plBreakBox{font-size:.91em}.plFeel button{min-height:40px}.plBreakNav{gap:.9em .45em}}
+@media (prefers-reduced-motion:reduce){.plBreakBox{animation:none}}
+
+#play .plBreakNav .mini{justify-content:center;text-align:center}
+#play .plInfo .plCamp{position:relative;min-height:42px;padding:0 .57em 0 .39em;border:2px solid #fff;
+ background:linear-gradient(#fffdf0,#ffe9aa);box-shadow:0 3px 0 #d19246,0 5px 8px #57282c2e}
+#play .plCamp b{display:grid;place-items:center;min-width:1.45em;height:1.45em;border-radius:50%;background:#9c561f;color:white;font-size:.92em}
+@media(max-width:375px){#play .plCamp .steps u{width:1.03em}#play[data-game=snow] .plInfo{gap:.25em}#play[data-game=snow] .plInfo>span{padding:0 .46em}}
+
+#playOver.won{isolation:isolate}
+#playOver.won::before{content:"";position:absolute;inset:-100%;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(#fff6c936 0deg 8deg,transparent 8deg 19deg);mask:radial-gradient(#000,#0000 60%);animation:spin 34s linear infinite}
+@media(prefers-reduced-motion:reduce){#playOver.won::before{animation:none}}
+#play .plCard .plStars{margin-top:-.67em}
+#play .plCard .plDaily{position:static;color:#8c551f}
+#play .plCard .plNav{justify-content:center;align-items:stretch}
+#play .plNav .mini{justify-content:center}
+#play .plUnlock{display:flex;align-items:center;justify-content:center;gap:.6em;
+  background:linear-gradient(#e7fcff,#c4f3fe);border:.1em solid #72cfe6;box-shadow:0 .16em 0 #55b7cc;
+  border-radius:1em;width:100%;margin:.65em auto;padding:.43em;color:#145e86;line-height:1.32}
+#play .plUnlock small{display:block;font-size:.86em}
+#play .plUnlock>b{font-size:1.6em}
+#play .phGame.lock{filter:saturate(.72)}
+#play .phGame.lock>small{display:grid;justify-items:center;line-height:1.35;color:#fff;opacity:1;text-shadow:0 1px 4px #673052}
+#play .phGame.lock strong{display:flex;align-items:center;gap:.25em;color:#734021;margin:.23em auto;background:#fff8de;
+  border-radius:1.4em;padding:.22em .8em;text-shadow:none}
+#play .phGame.lock small>span{font-size:.94em}
+#play .phGame.lock .phBar u{min-width:0}
+#play .phGame>b{white-space:normal;line-height:1.22;text-wrap:balance;word-break:keep-all}
+#play .phGame{min-width:0;text-align:center}
+@media(max-width:365px){#play .phGame>b{font-size:1.14em}#play .phGame.lock>small{font-size:.88em}}

@@ -1432,7 +1432,7 @@
  // Two short sentences read best as two lines.
  function tip(t){const el=$('workTip');el.textContent=t;whole(el)}
  function finish(){
-   clearHint();clearTimeout(twinkleTimer);pointer=null;busy=true;
+   clearHint();clearTimeout(twinkleTimer);clearInput();busy=true;
    const token=run;
    // Let pieces still in the air land before the tally.
    setTimeout(()=>{if(token===run)tally()},calm.matches?0:620);
@@ -1462,7 +1462,7 @@
      box.querySelector('.total').insertAdjacentHTML('afterend','<p class="fireRecord">'+stats.filter(Boolean).join(' · ')+'</p>');
    }
    // Commit once, including on mobile if the player closes from the result.
-   const threadText=opts.collect?.(gains,{...(task?resultInfo():{won:false,stars:0}),burst:roundBest,fired:roundFired,combo:best,
+   const threadText=opts.collect?.(gains,{...(task?resultInfo():{won:false,stars:0,freeStars:stars}),burst:roundBest,fired:roundFired,combo:best,
      rockets:roundRockets,thread:!!pair?.done,encore,harvested:!task&&moves===0});
    if(threadText){
      const line=document.createElement('p');line.className='threadPrize';line.textContent='✦ '+threadText;
@@ -1472,6 +1472,8 @@
      box.querySelector('.total').after(line);
    }
    if(task?.scene)storyTally(box,stars,total);
+   const bloomNote=opts.bloomNote?.();
+   if(bloomNote)box.querySelector('h2')?.insertAdjacentHTML('afterend',bloomNote);
    const won=task?stars>0:total>=110;
    if(won&&!lesson.simple&&opts.treasure){
      const row=opts.treasure.mount(document.createElement('div'),{sound:opts.sound,celebrate:opts.celebrate,save:opts.keep||(()=>{})});
@@ -1510,6 +1512,8 @@
    $('flyLayer')?.replaceChildren();$('work').querySelectorAll('.beatRibbon').forEach(el=>el.remove());
    const out=gains;gains={};
    window.removeEventListener('keydown',onKey);
+   window.removeEventListener('blur',clearInput);
+   document.removeEventListener?.('visibilitychange',clearInput);
    opts.done(out,result);
  }
  // ---------------------------------------------------------------- input
@@ -1517,42 +1521,130 @@
    const r=$('board').getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*N),y=Math.floor((e.clientY-r.top)/r.height*N);
    return x<0||y<0||x>=N||y>=N?-1:y*N+x;
  }
- function onDown(e){
-   if(party)hurry=true;
-   if(fever){const i=cellAt(e);e.preventDefault();if(i>=0)stroke(i);return}
-   // A swap made while the last one is still bursting waits its turn.
-   if(busy&&(party||settled||!opts||document.querySelector('.workDone'))||pointer||moves<=0||e.button>0)return;
-   const i=cellAt(e);if(i<0)return;
-   e.preventDefault();if(!busy)clearHint();
-   pointer={id:e.pointerId,i,x:e.clientX,y:e.clientY,done:false};
-   if(kit?.tool&&!busy)markTool(i);
-   try{$('board').setPointerCapture(e.pointerId)}catch{}
+ // Every gesture has exactly one owner and can commit at most once.
+ // A diagonal hesitates until an axis wins. Releasing a short flick still
+ // supplies its final sample even when the browser coalesced all the moves.
+ let cursor=-1,queueTimer=0;
+ function neighbor(i,step){
+   const j=i+step;
+   return j>=0&&j<N*N&&adjacent(i,j)?j:-1
  }
- function onMove(e){
+ function direction(i,dx,dy,size,lift=false){
+   const x=Math.abs(dx),y=Math.abs(dy),d=Math.max(x,y);
+   if(d<Math.max(7,Math.min(15,size*.20)))return null;
+   if(Math.abs(x-y)<d*(lift?.075:.18))return null;
+   return neighbor(i,x>y?(dx>0?1:-1):(dy>0?N:-N))
+ }
+ function showTouch(i=-1,j=-1,mode=''){
+   const a=$('workTouch'),b=$('workTarget');
+   if(!a||!b)return;
+   a.hidden=i<0;b.hidden=j<0;
+   if(i>=0){a.dataset.mode=mode;a.style.transform=pos(i)}
+   if(j>=0){b.dataset.mode=mode;b.style.transform=pos(j)}
+ }
+ function moveCursor(i){
+   cursor=i;
+   const el=$('workCursor');if(!el)return;
+   el.hidden=i<0;
+   if(i<0)return;
+   el.style.transform=pos(i);
+   const t=board[i];
+   const name=t.box?'상자':R[t.c]?.name||'조각';
+   $('board').setAttribute('aria-label','퍼즐 판 · '+(Math.floor(i/N)+1)+'행 '+(i%N+1)+'열 · '+name+(sel===i?' 선택':''))
+ }
+ function clearInput(){
+   const p=pointer;pointer=next=null;clearTimeout(queueTimer);
+   if(p&&B.hasPointerCapture?.(p.id))B.releasePointerCapture(p.id);
+   showTouch();moveCursor(-1);if(kit?.tool)markTool(-1)
+ }
+ function offerSwap(i,j){
+   if(busy){
+     if(party||settled||moves<=0||kit?.tool)return;
+     next=[i,j,performance.now()];showTouch(i,j,'queued');
+     clearTimeout(queueTimer);
+     queueTimer=setTimeout(()=>{next=null;if(!pointer||pointer.done)showTouch()},900)
+   }else{showTouch();play(i,j)}
+ }
+ function onDown(e){
+   if(e.button>0||settled||$('workBreak')?.open)return;
+   if(party){hurry=true;return}
+   if(fever){const i=cellAt(e);e.preventDefault();if(i>=0)stroke(i);return}
+   if(!opts||pointer||moves<=0||document.querySelector('.workDone'))return;
+   const i=cellAt(e);if(i<0)return;
+   e.preventDefault();if(!busy)clearHint();moveCursor(-1);
+   const size=B.getBoundingClientRect().width/N;
+   pointer={id:e.pointerId,i,x:e.clientX,y:e.clientY,size,done:false,moved:false};
+   if(kit?.tool){if(!busy)markTool(i)}else showTouch(i);
+   try{B.setPointerCapture(e.pointerId)}catch{}
+ }
+ function onMove(e,lift=false){
    const p=pointer;if(!p||p.id!==e.pointerId||p.done)return;
    if(kit?.tool){if(!busy)markTool(cellAt(e));return}
-   const dx=e.clientX-p.x,dy=e.clientY-p.y,s=$('board').getBoundingClientRect().width/N;
-   if(Math.max(Math.abs(dx),Math.abs(dy))<s*.24)return;
-   p.done=true;
-   const j=Math.abs(dx)>Math.abs(dy)?(dx>0&&p.i%N<N-1?p.i+1:dx<0&&p.i%N>0?p.i-1:-1):(dy>0&&p.i<N*(N-1)?p.i+N:dy<0&&p.i>=N?p.i-N:-1);
-   if(j<0)return;
-   if(busy)next=[p.i,j,performance.now()];else play(p.i,j);
+   const dx=e.clientX-p.x,dy=e.clientY-p.y,d=Math.max(Math.abs(dx),Math.abs(dy));
+   if(d>=Math.max(7,Math.min(15,p.size*.20)))p.moved=true;
+   const j=direction(p.i,dx,dy,p.size,lift);
+   if(j==null){
+     const look=direction(p.i,dx*1.6,dy*1.6,p.size);
+     showTouch(p.i,look??-1);return
+   }
+   if(j<0){showTouch(p.i,-1,'edge');return}
+   p.done=true;offerSwap(p.i,j)
  }
  // The turn is over: go straight on with a swap that was waiting.
  function ready(){
-   busy=false;const n=next;next=null;
+   busy=false;const n=next;next=null;clearTimeout(queueTimer);
+   if(!pointer||pointer.done)showTouch();
    if(n&&!kit?.tool&&performance.now()-n[2]<900&&moves>0){play(n[0],n[1]);return true}
    return false
  }
+ function tapCell(i){
+   if(sel>=0&&adjacent(sel,i))play(sel,i);
+   else{opts.sound('tap');choose(sel===i?-1:i);hint(false)}
+ }
  function onUp(e){
    const p=pointer;if(!p||p.id!==e.pointerId)return;
+   if(!p.done&&!kit?.tool)onMove(e,true);
    pointer=null;
-   if(p.done||busy)return;
+   if(next)showTouch(next[0],next[1],'queued');else showTouch();
+   if(p.done||busy||settled)return;
    if(kit?.tool){markTool(-1);fireTool(cellAt(e));return}
-   if(sel>=0&&adjacent(sel,p.i))play(sel,p.i);
-   else{opts.sound('tap');choose(sel===p.i?-1:p.i);hint(false)}
+   if(p.moved||cellAt(e)<0){hint(false);return}
+   tapCell(p.i)
  }
- function onKey(e){if(e.key==='Escape'&&!$('toolGuide')?.open)quit()}
+ function onKey(e){
+   if($('toolGuide')?.open||$('workBreak')?.open||document.querySelector('dialog[open]')||globalThis.FirstSteps?.on)return;
+   if(e.key==='Escape'){
+     if(!e.repeat){e.preventDefault();if(sel>=0)choose(-1);else takeBreak()}
+     return
+   }
+   if(e.altKey||e.metaKey||e.ctrlKey||settled||party||pointer||moves<=0||e.target?.closest?.('input,textarea,select'))return;
+   const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[e.key];
+   if(!step&&e.key!==' '&&e.key!=='Enter'&&e.key.toLowerCase()!=='h')return;
+   if(!step&&e.target?.closest?.('button')&&e.key.toLowerCase()!=='h')return;
+   e.preventDefault();
+   if(e.key.toLowerCase()==='h'){if(!e.repeat)hint(true);return}
+   B.focus?.({preventScroll:true});
+   const i=cursor>=0?cursor:sel>=0?sel:Math.floor(N*N/2);
+   if(step){
+     const j=neighbor(i,step);if(j<0)return;
+     if(!kit?.tool&&(e.shiftKey||sel===i)){
+       if(e.repeat)return;
+       offerSwap(i,j)
+     }
+     moveCursor(j);if(kit?.tool&&!busy)markTool(j)
+   }else if(!e.repeat){
+     if(fever)stroke(i);
+     else if(!busy){if(kit?.tool)fireTool(i);else tapCell(i)}
+     moveCursor(i)
+   }
+ }
+ function takeBreak(){
+   if(busy||settled||$('work').hidden)return;
+   clearInput();clearHint();
+   const box=$('workBreak');
+   box.querySelector('b').textContent='남은 손길 '+moves+'번';
+   box.showModal()
+ }
  function quit(){if(busy&&!document.querySelector('.workDone'))return;if(!document.querySelector('.workDone'))finish()}
  // The glow layers reach past the screen edge. Nothing here may scroll, or
  // the board would slide out from under the finger.
@@ -1561,7 +1653,10 @@
  B.addEventListener('pointerdown',onDown);B.addEventListener('pointermove',onMove);
  B.addEventListener('pointerup',onUp);
  for(const type of ['pointercancel','lostpointercapture'])B.addEventListener(type,e=>{
-   if(pointer?.id===e.pointerId){pointer=null;markTool(-1)}
+   if(pointer?.id===e.pointerId){
+     if(!pointer.done)clearInput();else pointer=null;
+     markTool(-1)
+   }
  });
  document.addEventListener('click',e=>{
    const q=e.target.closest('#trailGoals [data-goal]');
@@ -1570,7 +1665,11 @@
    const a=b.dataset.work;
    if(a==='hint'){opts?.sound('tap');hint(true)}
    else if(a==='beat')startFever();
-   else if(a==='quit')quit();
+   else if(a==='quit')takeBreak();
+   else if(a==='resume'||a==='finish'){
+     const box=$('workBreak');if(!box?.open)return;box.close();
+     if(a==='finish')quit();else hint(false)
+   }
    else if(a==='home'||a==='retry'||a==='next'||a==='stamp')home(a);
    else if(a==='guide')guide();
    else if(Object.hasOwn(prices,a))armTool(a);
@@ -1615,7 +1714,8 @@
    $('work').classList.remove('fever');layer().replaceChildren();
    if(!$('cells').children.length)$('cells').innerHTML='<i></i>'.repeat(N*N);
    tip('같은 재료 셋을 한 줄로 맞추면 그만큼 가져가요. 넷이면 줄무늬, 다섯이면 무지개! 실패는 없어요.');
-   pointer=null;encore=-1;clearGift();
+   clearInput();encore=-1;clearGift();
+   B.setAttribute('aria-label','퍼즐 판 · 방향키로 이동, 엔터로 선택, H로 힌트');
    const stage=o.stage||(Number.isInteger(o.challenge)?challenges[o.challenge]:null);
    lesson=kitFor(stage,globalThis.Haven?.state);
    if(o.tools)lesson={...lesson,tools:Object.keys(prices).filter(k=>o.tools.includes(k))};
@@ -1653,6 +1753,8 @@
    $('movesLeft').textContent=moves;
    $('pieces').replaceChildren();layout(board);gainBar();
    window.addEventListener('keydown',onKey);
+   window.addEventListener('blur',clearInput);
+   document.addEventListener('visibilitychange',clearInput);
    anim($('board'),[{transform:'scale(.85)',opacity:.3},{transform:'none',opacity:1}],300);
    // Pieces drop in row by row.
    [...$('pieces').children].forEach(el=>{

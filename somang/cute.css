@@ -10,7 +10,7 @@ html{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Only groups of words: a style meant for the row around them must not catch them. */
 .ph,.tie{display:inline-block!important;max-width:100%;text-wrap:balance;position:static!important;width:auto!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:inherit!important}
-:root{font-family:"Somang Icons",Jua,ui-rounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:.005em}
+:root{font-family:"Somang Icons",Jua,ui-rounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:normal;word-spacing:normal;font-kerning:normal;line-break:strict}
 input,select,textarea{font-family:inherit}
 
 .ui{display:inline-block;width:1.35em;height:1.35em;vertical-align:-.3em;background:center/contain no-repeat;font-style:normal;flex:none}
@@ -234,3 +234,18 @@ details.more[open]>summary::after{display:inline-block;transform:rotate(180deg)}
  #village #dock .stepRow .goalHead{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.pips8 .now{animation:none}}
+
+/* Hangul labels stay compact. Wrap at word boundaries with a fallback
+   for long names. Keep icons from taking up the text's share of a row. */
+#game :is(.plBreakBox,.plCard,.workDone,.sheetBody,.satchel,.phGame,#steps,#stepCard,.cutSay) :is(b,h2,h3,p,small,button){
+  letter-spacing:normal;word-spacing:normal;word-break:keep-all;text-wrap:pretty;overflow-wrap:anywhere
+}
+#game :is(.plBreakBox,.plCard,.workDone,.sheetBody,#steps,#stepCard,.phGame) :is(h2,h3,button.big){
+  line-height:1.25;text-wrap:balance
+}
+#game :is(.plBreakBox,.workDone,#stepCard,.sheetBody) button :is(span,b,small){min-width:0}
+#game :is(.plName,.plInfo,.plScore,#movesLeft,#resBar){font-variant-numeric:tabular-nums}
+#game .plBreakBox p{line-height:1.46}
+#game .plBreakBox .plBreakHead>div{min-width:0}
+#game .plBreakBox p small{line-height:1.38}
+#game :is(.plFeel,.plBreakNav) button{white-space:nowrap;text-wrap:nowrap}

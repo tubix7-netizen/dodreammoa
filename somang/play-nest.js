@@ -280,6 +280,10 @@ globalThis.PlayNest=(()=>{
      t+=dt;coinT-=dt;popT-=dt;alarmT=Math.max(0,alarmT-dt);tipT=Math.max(0,tipT-dt);glad=Math.max(0,glad-dt);if(msg&&(msg.t+=dt)>1.5)msg=null;shown+=(m.coins-shown)*Math.min(1,dt*8);for(const b of[B.shake,B.next])b[3]=Math.max(0,b[3]-dt*4);
      for(let i=later.length-1;i>=0;i--)if((later[i][0]-=dt)<=0)later.splice(i,1)[0][1]();fx.tick(dt);nest?.tick(dt);
      if(held)m.aim(m.x+held*dt*(7+Math.min(5,(turn+=dt)*9)));m.tick(dt);heard();
+     if(queued){
+       if(m.done||m.offer||queued.ball!==m.now)queued=null;
+       else if(m.wait<=0){m.aim(queued.x);queued=null;if(m.drop())heard()}
+     }
      for(const q of m.want)q.hit=Math.max(0,(q.hit||0)-dt*2.4);
      // Dream glides after the finger and leans into the way
      const was=hand.x;hand.x+=(m.x-hand.x)*(1-Math.exp(-dt*26));const v=(hand.x-was)/Math.max(dt,.001);hand.lean+=(cl(v*.075,-1,1)-hand.lean)*(1-Math.exp(-dt*13));hand.grow=Math.max(0,hand.grow-dt*5);hand.pop=Math.max(0,hand.pop-dt*5);hand.up=Math.sin(hand.pop*Math.PI)*.16;
@@ -291,11 +295,19 @@ globalThis.PlayNest=(()=>{
    const picGoal=w=>w.k==='make'?'ball'+w.t:w.k==='stone'?'ballst':w.k==='free'?(P.start.some(q=>q.what==='ice')?'ballfrost':'cloud'):w.k==='boss'?LORDPIC[P.land]:'star';
    // ------------------------------------------------ one finger: slide, let go
    const hitB=(b,x,y)=>hyp(x-b[0],y-b[1])<b[2]+9,worldX=x=>(x-V.ox)/V.u;
-   const down=(x,y)=>{if(m.done||m.offer)return;if(hitB(B.shake,x,y)){press('shake');finger=null;return}if(hitB(B.next,x,y)){press('swap');finger=null;return}finger=[x,y];m.aim(worldX(x))};
-   const move=x=>{if(finger){finger[0]=x;m.aim(worldX(x))}},up=()=>{if(finger){finger=null;if(m.drop())heard()}};
-   function press(k){if(k==='swap'?m.swap():m.shake())heard();else{host.sound('invalid',.6);B[k==='swap'?'next':'shake'][3]=.5}}
+   // Buffer a release only for a ball that is already visible. A new
+   // gesture, swap, gift or interruption cancels the buffered drop.
+   let queued=null;
+   function releaseBall(){
+     queued=null;
+     if(m.drop())heard();
+     else if(m.now&&m.wait>0&&m.wait<=.15&&!m.done&&!m.offer)queued={ball:m.now,x:m.x}
+   }
+   const down=(x,y)=>{queued=null;if(m.done||m.offer)return;if(hitB(B.shake,x,y)){press('shake');finger=null;return}if(hitB(B.next,x,y)){press('swap');finger=null;return}finger=[x,y];m.aim(worldX(x))};
+   const move=x=>{if(finger){finger[0]=x;m.aim(worldX(x))}},up=()=>{if(finger){finger=null;releaseBall()}};
+   function press(k){queued=null;if(k==='swap'?m.swap():m.shake())heard();else{host.sound('invalid',.6);B[k==='swap'?'next':'shake'][3]=.5}}
    const KEY={arrowleft:-1,a:-1,arrowright:1,d:1};
-   const key=(k,again)=>{if(k in KEY){if(!again)turn=0;held=KEY[k];return true}if(again)return [' ','enter','arrowdown','s','z','shift','arrowup','w','x'].includes(k);if(k===' '||k==='enter'||k==='arrowdown'||k==='s'){if(m.drop())heard();return true}if(k==='z'||k==='shift'||k==='arrowup'||k==='w'){press('swap');return true}if(k==='x'){press('shake');return true}return false},keyup=k=>{if(KEY[k]===held)held=0};
+   const key=(k,again)=>{if(k in KEY){queued=null;if(!again)turn=0;held=KEY[k];return true}if(again)return [' ','enter','arrowdown','s','z','shift','arrowup','w','x'].includes(k);if(k===' '||k==='enter'||k==='arrowdown'||k==='s'){releaseBall();return true}if(k==='z'||k==='shift'||k==='arrowup'||k==='w'){press('swap');return true}if(k==='x'){press('shake');return true}return false},keyup=k=>{if(KEY[k]===held)held=0};
    // Where the friend in the hand will come to lie, and the line that must stay free.
    function guide(c){
      const X=m.wall+.12,[x0,y0]=at(-X,m.line),[x1]=at(X,m.line),hot=m.over;c.lineCap='round';
@@ -346,7 +358,7 @@ globalThis.PlayNest=(()=>{
    }
    let waited=0;
    function draw(c,w,h){W=w;H=h;lay(w,h);if(deep()&&nest.draw(c,w,h,{u:V.u,ox:V.ox,oy:V.oy,dpr:host.dpr,poor:host.poor,dt:1/60})){front(host.light.words(c),w,h);return}flat(c,w,h);front(c,w,h)}
-   return {ready:()=>!deep()||nest.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&nest.ready?nest.mood:undefined},model:m,tick,draw,down,move,up,cancel:()=>{finger=null;held=0},second:(x,y)=>{if(hitB(B.shake,x,y)){press('shake');return true}if(hitB(B.next,x,y)){press('swap');return true}return false},key,keyup,get over(){return over},spots:()=>({shake:B.shake.slice(),next:B.next.slice(),V:{...V}}),
+   return {ready:()=>!deep()||nest.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&nest.ready?nest.mood:undefined},model:m,tick,draw,down,move,up,cancel:()=>{queued=finger=null;held=0},second:(x,y)=>{if(hitB(B.shake,x,y)){press('shake');return true}if(hitB(B.next,x,y)){press('swap');return true}return false},key,keyup,get over(){return over},spots:()=>({shake:B.shake.slice(),next:B.next.slice(),V:{...V}}),
      hud:()=>(P.run?'<span>'+pen.chip('star',1.35)+'<b>'+m.score+'</b></span>'+(best0?'<span>'+pen.chip('crown',1.3)+'<b>'+Math.max(best0,m.score)+'</b></span>':''):'<span>'+pen.chip('ballpile',1.5)+'<b'+(m.left<6?' class="low"':'')+'>'+Math.max(0,m.left+(m.now?0:0))+'</b></span>')+'<span class="plCoin"><img src="art/coin.svg" alt="">'+Math.round(shown)+'</span>'}
  }
  return Object.freeze({LIT:true,WHO,LORD,LORDPIC,BOONS,R,plan,goals,sheets,model,pilot,create})

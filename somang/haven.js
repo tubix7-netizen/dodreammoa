@@ -17,7 +17,7 @@
  const PLACES=TownPlan.places;
  {const m=document.getElementById('map');m?.style.setProperty('--zoom',TownPlan.zoom);m?.style.setProperty('--big',TownPlan.big||1);m?.style.setProperty('--tree',TownPlan.tree||1);m?.style.setProperty('--tiny',TownPlan.tiny||1)}
  let townAtlas;
- let garden,market,sites,fair,friends,scenery,moon,flight,post,plans,concert,play;
+ let bloom,garden,market,sites,fair,friends,scenery,moon,flight,post,plans,concert,play;
  let S=null,sound=()=>{},soundOn=true,lastToast=0,hero=null;
  // The painted village with living effects (village-fx.js) is the default.
  // The 3D toy diorama (village3d.js) can be chosen in the settings; the
@@ -28,15 +28,32 @@
    const o={map:$('map'),wrap:$('mapWrap'),area:$('mapArea')};
    if(village3d)VillageFX.detach();else VillageFX.attach(o);
  }
+ let villageCode;
+ function loadVillage3D(){
+   if(globalThis.Village3D)return Promise.resolve(Village3D);
+   if(!villageCode)villageCode=new Promise((resolve,reject)=>{
+     const el=document.createElement('script');el.src='village3d.js?v=well1';
+     el.onload=()=>globalThis.Village3D?resolve(Village3D):el.onerror();
+     el.onerror=()=>{villageCode=null;el.remove();reject(new Error('village3d'))};
+     document.head.append(el)
+   });
+   return villageCode
+ }
  function view3d(on){
    if(on&&!village3d){
      // Nearly a megabyte that most players never use: fetched when it is chosen.
      if(!globalThis.Village3D){
        if(view3d.asked)return;
-       const el=document.createElement('script');el.src='village3d.js?v=door1';view3d.asked=true;
-       el.onload=()=>{view3d.asked=false;if(!flatView()){view3d(true);if(dlg.open&&dlg.querySelector('[data-act="view3d"]'))settingsSheet()}};
-       el.onerror=()=>{view3d.asked=false;el.remove();try{localStorage.setItem('somang.view','flat')}catch{}toast('3D 마을을 불러오지 못했어요.',2400)};
-       document.head.append(el);return effects()
+       view3d.asked=true;
+       loadVillage3D().then(()=>{
+         view3d.asked=false;
+         if(!flatView()){view3d(true);if(dlg.open&&dlg.querySelector('[data-act="view3d"]'))settingsSheet()}
+       },()=>{
+         view3d.asked=false;
+         try{localStorage.setItem('somang.view','flat')}catch{}
+         toast('3D 마을을 불러오지 못했어요.',2400)
+       });
+       return effects()
      }
      TownTerrain.setFlat(true);
      village3d=Village3D.attach({map:$('map'),wrap:$('mapWrap'),area:$('mapArea'),village:$('village'),
@@ -74,6 +91,7 @@
    const tickets=HavenToolbox.box(S).tickets,jobs=HavenLedger.ready(S,can).length;
    const entries=[
      ['journal','goods2','마을 수첩'],
+     ...(bloom?.score()?[['bloom','gem-flower','꽃뜰']]:[]),
      ['work','gem-plank','퍼즐'],
      ['play','festival1','놀이터',play.waiting()?'<i class="badge">'+play.waiting()+'</i>':'','playground'],
      ['build','shop0','짓기'],
@@ -88,7 +106,7 @@
      ['plans','landmark1','건물 뽑기','','blueprints'],
      ['album','festival0','우표첩','','postbook']
    ];
-   const buttons=entries.filter(entry=>entry[0]==='journal'||can(['grow','ledger','toolbox'].includes(entry[0])?'work':entry[0])).map(([key,pic,title,badge='',a])=>
+   const buttons=entries.filter(entry=>['journal','bloom'].includes(entry[0])||can(['grow','ledger','toolbox'].includes(entry[0])?'work':entry[0])).map(([key,pic,title,badge='',a])=>
      '<button data-act="'+(a||key)+'"'+(key==='album'?' data-i="0"':'')+'>'+img(pic)+'<b>'+title+'</b>'+badge+'</button>');
    if(!buttons.length)return;
    sheet('<div class="satchel"><h2 id="sheetTitle">'+HavenCast.who(S).name+'의 가방</h2><div class="n'+buttons.length%3+'">'+buttons.join('')+'</div></div>')
@@ -157,7 +175,7 @@
    $('slotOpen').querySelector('span').textContent=locked?'저장 확인':ok?'저장 칸':'빈 저장 칸';
    $('slotHome').textContent='저장 칸 '+active.id;
    $('slotHome').setAttribute('aria-label',active.id+'번 여행 · 저장 칸 관리');
-   document.querySelector('#title .titleLine').textContent='✦　소망을 잇는 편지　✦';
+   document.querySelector('#title .titleLine').textContent='✦ 소망을 잇는 편지 ✦';
    showLetter($('startPost'),active.state?.post);
  }
  function launch(item,atFair){
@@ -457,6 +475,7 @@
    $('map').classList.toggle('heaven',!!S.heaven);
    TownPlan.occupy(S.places);
    TownTerrain.render(S,can('fair'),can('build'),art,'cover');
+   bloom?.render();
    townAtlas.paint();
    // lots
    const h=[];
@@ -632,7 +651,7 @@
        '<button class="big green glow" data-act="buildNow" data-id="'+g.id+'">짓기</button>';
    }else{
      const lack=lacking(g.cost);
-     btn='<button class="big green" data-act="work" data-res="'+lack+'">'+img(resGem(lack))+resName(lack)+' 모으러 가기</button>';
+     btn='<button class="big green" data-act="work" data-res="'+lack+'">'+img(resGem(lack))+resName(lack)+' 모으기</button>';
    }
    if(!can('work')&&g.cost&&!canPay(g.cost)){
      el.innerHTML='<div class="firstWish">'+img(g.kind==='folk'?FOLK[g.i].home:'grove1')+'<b>'+(g.kind==='folk'?FOLK[g.i].name+'의 집을 지을 재료를 모아요!':'편지를 따라가며 재료를 모아요!')+'</b></div>';return
@@ -907,7 +926,8 @@
    $('village').hidden=true;$('work').hidden=false;
    Sounds.scene('puzzle');
    const partner=can('friends')?friends.partner():null;
-   HavenWork.start({site,res:RES,sound,celebrate,challenge,
+   const before=bloom?.score();
+   HavenWork.start({site,res:RES,sound,celebrate,challenge,bloomNote:()=>bloom?.notice(before),
      helpers:{moves:HavenUpgrades.level(S,'moves'),tools:HavenUpgrades.level(S,'tools'),sparkle:HavenUpgrades.level(S,'sparkle')+HavenTreasure.gift(S)},
      keep:()=>{save();render()},streak:HavenTreasure.run(S),treasure:HavenTreasure.chests(S,{img,ui,resName,resGem,site:site.res,stage,ready:()=>can('build')}),
      tools:HavenToolbox.packed(S,stage),
@@ -917,6 +937,8 @@
      rewardText:stage?resName(stage.post.letter.res)+' +'+stage.post.pack+(can('market')?' · 금화 +'+stage.post.reward:''):Number.isInteger(challenge)&&!S.trail[challenge]?'첫 성공 선물 · '+resName(site.res)+' +'+firstGift(challenge):'',
      collect:(gains,result)=>{
      const earned=Object.values(gains).reduce((a,b)=>a+b,0);
+     if(bloom&&result?.harvested&&!stage&&!Number.isInteger(challenge))
+       SomangBloom.free(S,RES.findIndex(r=>r.id===site.res),result.freeStars);
      fair.round(gains,result);
      if(can("friends")&&(earned>=24||result?.won))friends.onRound(gains,result);
      if(can("plans"))Blueprints.reward(S,gains,result,true);
@@ -989,6 +1011,7 @@
      case 'resHelp':resHelp(b);break;
      case 'work':b.dataset.res?goWork(b.dataset.res):workSheet(lacking(nextGoal().cost||{}));break;
      case 'satchel':openSatchel();break;
+     case 'bloom':bloom?.act(b);break;
      case 'journal':journal(Number.isInteger(i)?i:TownPlan.page);break;
      case 'finishTask':if(b.isConnected)finishTask(i);break;
      case 'departTask':if(b.isConnected&&i===TownJourney.latest(S))travel(i);break;
@@ -1351,7 +1374,7 @@
      const host=S.folk.findIndex(p=>p.st==='home');
      const prefix=page<7?(page+1)+'장':'예전 여행';
      const line=before.visited?'다시 오셨네요!':host>=0?subject(FOLK[host].name)+' 반겨요!':'어서 오세요!';
-     toast(prefix+' · '+before.name+' 　'+line,2800)
+     toast(prefix+' · '+before.name+' · '+line,2800)
    }
    return true
  }
@@ -1398,7 +1421,8 @@
    const tools={S,guide:(x,y)=>hero?.guide(x,y),flyGains,img,art,save,sheet,render,toast,celebrate,goWork,costChips,canPay,pay,placeOf,closeSheet,
      back:()=>fair.hub(),notify:(key,n)=>fair.notify(key,n)};
    HavenToolbox.init(S);
-   play=HavenPlay.create({...tools,ui,sound:(n,k)=>sound(n,k),count,award,resGem,can,calm:()=>calm.matches,upgrade:k=>HavenUpgrades.level(S,k),
+   bloom=globalThis.SomangBloom?.create({...tools,loadVillage3D,hero:()=>hero,sound:(n,k)=>sound(n,k)});
+   play=HavenPlay.create({...tools,ui,bloom,sound:(n,k)=>sound(n,k),count,award,resGem,can,calm:()=>calm.matches,upgrade:k=>HavenUpgrades.level(S,k),
      shops:()=>market.shelves().map(g=>({...g,shop:BUILD[g.id].art[(S.places[placeOf(g.id)]?.lv||1)-1]}))});
    wild=HavenWild.create({...tools,count,award,sound:n=>sound(n),hero:()=>hero,calm:()=>calm.matches,ready:()=>can('build')||can('work')});
    friends=HavenFriends.create(tools);
@@ -1472,7 +1496,7 @@
    button.setAttribute('aria-label',place+' · '+entry);
    if(button.id==='startPost'&&n){
      const ribbon=document.querySelector('#title .titleLine');
-     ribbon.textContent='✦　'+place+'　✦';
+     ribbon.textContent='✦ '+place+' ✦';
    }
  }
  $('slotOpen').onclick=()=>slotMenu();

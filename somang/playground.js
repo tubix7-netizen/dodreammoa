@@ -83,11 +83,24 @@ globalThis.HavenPlay=(()=>{
      book:Array.isArray(b.book)?[...new Set(b.book)].filter(id=>KINDS.some(k=>BOOK[k].includes(id))):[],page:Array.isArray(b.page)?[...new Set(b.page)].filter(k=>KINDS.includes(k)):[],
      told:Array.isArray(b.told)?[...new Set(b.told)].filter(k=>KINDS.includes(k)):null,got:Array.isArray(b.got)?[...new Set(b.got)].filter(k=>KINDS.includes(k)):[],chest:whole(b.chest,99),spot:Math.min(LANDS-1,whole(b.spot,LANDS))})
  }
- // Two games stand open from the start; each chapter of the letters that is
- // finished opens two more. Whatever was played before stays open.
+ // Every pair can be reached by finishing a chapter or by earning stars
+ // in the preceding games. Stars are task marks, never spent like candy.
+ // Previously played games in older saves stay available independently.
+ const GOALS=[3,8,15,24];
  const chapters=S=>{if(!globalThis.Seven||!S?.post)return 99;const w=Seven.where(Math.min(1079,whole(S.post.cleared,1080)));return S.post.cleared>=1080?99:w.town*4+w.chapter};
- const opened=(S,k)=>{const i=TURN.indexOf(k);return i<0||i>>1<chapters(S)||box(S).best[k]>0||box(S).stars[k].some(Boolean)};
+ const before=(b,tier)=>['snow','road',...TURN.slice(0,tier*2)].reduce((n,k)=>n+b.stars[k].reduce((a,c)=>a+c,0),0);
+ function opened(S,k){
+   const i=TURN.indexOf(k),tier=i>>1;
+   if(i<0||tier<chapters(S))return true;
+   const b=box(S);
+   return b.best[k]>0||b.stars[k].some(Boolean)||before(b,tier)>=GOALS[tier]
+ }
  const later=S=>TURN.find(k=>!opened(S,k))||'';
+ function gate(S){
+   const k=later(S);if(!k)return null;
+   const tier=TURN.indexOf(k)>>1,need=GOALS[tier],have=before(box(S),tier);
+   return {have,need,left:need-have,coming:TURN.slice(tier*2,tier*2+2).filter(g=>!opened(S,g))}
+ }
  // How many letters still to go until the next one opens.
  const until=S=>{const n=whole(S.post?.cleared,1080),i=TURN.indexOf(later(S));if(i<0)return 0;for(let m=n+1;m<=1080;m++)if(chapters({post:{cleared:m}})>i>>1)return m-n;return 0};
  const total=S=>{const b=box(S);return KINDS.reduce((n,k)=>n+b.stars[k].reduce((a,c)=>a+c,0),0)};
@@ -416,13 +429,92 @@ globalThis.HavenPlay=(()=>{
  const pen=Object.freeze({VER,TAU,FONT,text,round,shade,glow,star,heart,dream,pic,picture,toy,hero,frames,at:n=>ART.at[n],light,lit,fire,ease,pop,jelly,stamp,lay,spot,chip});
 
  // ---------------------------------------------------------------- stage
- function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can}){
+ // Pointer travel is measured in CSS pixels. A slow stroke can creep a few
+ // steps. On a deliberate reversal the base follows the thumb immediately.
+ function dragStick(f,x,y,gain=1){
+   const radius=25/gain,dead=4;
+   let dx=x-f.x0,dy=y-f.y0,d=Math.hypot(dx,dy);
+   const ax=f.x-f.x0,ay=f.y-f.y0,a=Math.hypot(ax,ay);
+   if(a>=radius*.82&&!f.turn)f.turn={x:f.x,y:f.y,ux:ax/a,uy:ay/a};
+   if(f.turn){
+     const q=f.turn,vx=x-q.x,vy=y-q.y,back=-(vx*q.ux+vy*q.uy);
+     if(back<=0||Math.abs(vy*q.ux-vx*q.uy)>8)f.turn=null;
+     else if(back>=8){
+       f.x0=q.x;f.y0=q.y;dx=vx;dy=vy;d=Math.hypot(dx,dy);f.turn=null
+     }
+   }
+   if(d>radius){f.x0=x-dx/d*radius;f.y0=y-dy/d*radius}
+   f.x=x;f.y=y;
+   const u=Math.min(1,Math.max(0,(d-dead)/(radius-dead)));
+   const power=u?(.14+.86*u*(1.46-.46*u)):0;
+   return {x:dx/(d||1)*power,y:dy/(d||1)*power}
+ }
+ const controls={
+   snow:['나무를 톡 누르면 가서 베어요. 장작을 모아 왼쪽 위 모닥불을 눌러요.','방향키로 걷고 스페이스로 불에 돌아와요.'],
+   road:['가고 싶은 줄을 누르거나 좌우로 밀어요. 공격은 저절로 나가요.','왼쪽과 오른쪽 방향키로 자리를 옮겨요.'],
+   tower:['이길 수 있는 숫자를 눌러요. 빈 곳을 밀면 탑을 둘러볼 수 있어요.','Z 되돌리기 · H 힌트 · 스페이스 둘러보기'],
+   fair:['조리대나 손님을 톡 누르면 드림이가 찾아가요.','방향키로 이동하고 스페이스로 일해요.'],
+   hymn:['빨강은 북 가운데, 파랑은 테두리를 두드려요.','F/J 가운데 · D/K 테두리'],
+   sky:['화면 어디서든 끌어 날아요. 불꽃이 차면 단추를 눌러요.','방향키로 날고 스페이스로 불꽃을 써요.'],
+   stairs:['오른쪽은 그대로 한 칸, 왼쪽은 돌아서 한 칸 올라요.','오른쪽 키로 오르고 왼쪽 키로 돌아요.'],
+   jump:['뛰고 싶은 쪽을 꾹 눌러 힘을 모으고 떼면 폴짝!','좌우 방향키를 꾹 눌렀다 떼요.'],
+   nest:['좌우로 밀다가 손을 떼면 공이 떨어져요. 같은 친구를 합쳐요.','좌우로 맞춘 뒤 아래 방향키로 떨어뜨려요.'],
+   train:['손가락을 밀어 짝꿍을 태워요. 짧게 톡 누르면 기적을 울려요.','방향키로 달리고 스페이스로 기적을 울려요.']
+ };
+ const adjustable=['snow','road','fair','sky','train'];
+ const feel=(S,k)=>[.74,1,1.34][box(S).feel?.[k]]||1;
+ function create({S,img,ui,art,save,sheet,closeSheet,render,toast,celebrate,sound,count,award,resGem,shops,upgrade,calm,can,bloom}){
    const $=id=>document.getElementById(id);
    const root=$('play'),view=$('playView'),hud=$('playHud'),over=$('playOver'),hallBox=$('playHall'),pickBox=$('playPick'),glass=$('playGlass'),words=$('playWords'),c=view.getContext('2d',{alpha:false});
    let L=null,noLight=!globalThis.PlayLight,drags=0;
    const make={snow:()=>PlaySnow,road:()=>PlayGuard,tower:()=>PlayTower,fair:()=>PlayFair,hymn:()=>PlayHymn,sky:()=>PlaySky,stairs:()=>PlayStairs,jump:()=>PlayJump,nest:()=>PlayNest,train:()=>PlayTrain};
    let game=null,kind='',level=1,plan={},golden=false,raf=0,last=0,w=0,h=0,dpr=1,hudText='',ended=0,finger=null,stick={x:0,y:0},keys=new Set(),shake=0,flash=0,hold=0,fine=0,pace=[0,0,0],capped=false,hudT=0,layers=new Map(),primed=new Set(),waiting=null,intro=0,choice=null,slow=0,punch=0,punchV=0,kickX=0,kickY=0,kickVX=0,kickVY=0,buzzed=0;
    dprNow=()=>dpr;
+   // A single pause covers a manually opened break and losing app focus.
+   // Resume is always intentional, so looking at a notification costs no turn.
+   const rest=$('playBreak');
+   let paused=false,finishNow=null,replyTimer=0,gain=1;
+   function releaseInput(){
+     const p=finger;finger=null;keys.clear();stick={x:0,y:0};
+     if(p&&view.hasPointerCapture?.(p.id))view.releasePointerCapture(p.id);
+     game?.cancel?.()
+   }
+   function resetOverlay(){
+     clearTimeout(replyTimer);finishNow=null;paused=false;
+     rest.hidden=true;rest.replaceChildren();hud.inert=pickBox.inert=false
+   }
+   function resume(){
+     if(!paused||!game||document.hidden)return;
+     resetOverlay();game.resume?.();last=performance.now();view.focus({preventScroll:true});
+     if(choice)pickBox.querySelector('button')?.focus({preventScroll:true})
+   }
+   function pause(){
+     if(!open()||!game||paused||ended||!over.hidden)return;
+     paused=true;releaseInput();game.pause?.();hud.inert=pickBox.inert=true;
+     const [touch,keyboard]=controls[kind],adjust=adjustable.includes(kind),index=[.74,1,1.34].indexOf(gain);
+     rest.innerHTML='<div class="plBreakBox">'+
+       '<div class="plBreakHead">'+chip(GAMES[kind].pic,4.3)+'<div><small>'+GAMES[kind].name+(level?' · '+level+(kind==='hymn'?'번':'단계'):' · 무한')+'</small><h2 id="breakName">잠깐 쉬어요</h2></div></div>'+
+       '<p>'+touch+'<small>'+keyboard+'</small></p>'+
+       (adjust?'<div class="plFeel" role="group" aria-label="손가락 감도"><b>손가락 감도</b>'+['살살','기본','빠르게'].map((s,i)=>'<button data-play="feel" data-i="'+i+'" aria-pressed="'+(index===i)+'">'+s+'</button>').join('')+'</div>':'')+
+       '<div class="plBreakNav"><button class="big green" data-play="resume">계속하기</button>'+
+       '<button class="big amber" data-play="again">다시 하기</button><button class="mini" data-play="hub">놀이 지도</button><button class="mini" data-play="village">마을로</button></div></div>';
+     rest.hidden=false;
+     rest.querySelector('[data-play=resume]').focus({preventScroll:true})
+   }
+   function setFeel(i){
+     if(!paused||!adjustable.includes(kind)||![0,1,2].includes(i))return;
+     const b=box(S);b.feel={...b.feel,[kind]:i};gain=feel(S,kind);save();
+     for(const button of rest.querySelectorAll('[data-play=feel]'))button.setAttribute('aria-pressed',String(+button.dataset.i===i))
+   }
+   function away(){
+     if(!open()||!game)return;
+     if(ended)finishNow?.();
+     else pause()
+   }
+   addEventListener('blur',away);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
+   addEventListener('pagehide',away);
+
    const open=()=>!root.hidden,games=()=>KINDS.filter(k=>opened(S,k));
    // About a million dots are plenty for a hand-held screen, and far lighter.
    const best=()=>Math.max(1.5,Math.min(2,Math.sqrt(1.05e6/(w*h))));
@@ -453,12 +545,12 @@ globalThis.HavenPlay=(()=>{
      get stick(){return stick},sparks,get light(){return LIGHT},get busy(){return !!choice},
      // Three gifts, one hand: the game waits while the player chooses.
      pick(list,done,title='하나 골라요'){
-       if(choice)return;choice={list,done};finger=null;stick={x:0,y:0};game?.cancel?.();sound('gift');
+       if(choice)return;choice={list,done};releaseInput();sound('gift');
        pickBox.innerHTML='<div class="ppRow"><h3>'+title+'</h3>'+list.map((q,i)=>'<button class="ppCard'+(q.rare?' rare':'')+'" data-play="pick" data-i="'+i+'" style="--i:'+i+'"><span>'+chip(q.pic,4.2)+'</span><b>'+q.name+'</b><small>'+q.line+'</small></button>').join('')+'</div>';
-       pickBox.hidden=false;setTimeout(()=>pickBox.querySelector('button')?.focus({preventScroll:true}),350)
+       pickBox.hidden=false;const card=choice;setTimeout(()=>{if(choice===card&&!paused)pickBox.querySelector('button')?.focus({preventScroll:true})},350)
      }
    };
-   function choose(i){const q=choice;if(!q)return;choice=null;pickBox.hidden=true;pickBox.innerHTML='';sound('power');last=performance.now();q.done(i)}
+   function choose(i){const q=choice;if(!q)return;choice=null;pickBox.hidden=true;pickBox.innerHTML='';sound('power');last=performance.now();view.focus({preventScroll:true});q.done(i)}
    function readKeys(){
      const x=(keys.has('arrowright')||keys.has('d'))-(keys.has('arrowleft')||keys.has('a')),y=(keys.has('arrowdown')||keys.has('s'))-(keys.has('arrowup')||keys.has('w'));
      const n=Math.hypot(x,y)||1;stick={x:x/n,y:y/n}
@@ -476,7 +568,7 @@ globalThis.HavenPlay=(()=>{
    function frame(t){
      raf=requestAnimationFrame(frame);
      const gone=(t-last)/1000||0;let dt=Math.min(.05,gone);last=t;
-     if(document.hidden||$('sheet').open){game?.pause?.();return}
+     if(paused||document.hidden||$('sheet').open)return;
      c.setTransform(dpr,0,0,dpr,0,0);
      if(!game){if(hall.mode){hall.tick(dt,w,h);hall.draw(c)}return}
      if(waiting)return loading(dt);
@@ -520,52 +612,72 @@ globalThis.HavenPlay=(()=>{
      if(game.over&&!ended){ended=1;finish(game.over)}
    }
    function drawStick(c){
-     const {x0,y0,x,y}=finger,d=Math.hypot(x-x0,y-y0)||1,k=Math.min(1,46/d);
+     const {x0,y0,x,y}=finger,d=Math.hypot(x-x0,y-y0)||1,k=Math.min(32/d,32*gain/25);
      c.fillStyle='#ffffff2e';c.strokeStyle='#ffffff8c';c.lineWidth=3;c.beginPath();c.arc(x0,y0,48,0,TAU);c.fill();c.stroke();
      c.fillStyle='#ffffffc8';c.beginPath();c.arc(x0+(x-x0)*k,y0+(y-y0)*k,21,0,TAU);c.fill()
    }
    const at=e=>{const r=view.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
    view.addEventListener('pointerdown',e=>{
-     if(!game||ended||choice||waiting)return;e.preventDefault();if(intro>0){intro=0;hud.querySelector('.plTwist')?.remove()}
+     if(!game||paused||ended||choice||waiting||e.button!==0)return;e.preventDefault();
+     if(document.activeElement!==view)view.focus({preventScroll:true});
+     if(intro>0){intro=0;hud.querySelector('.plTwist')?.remove()}
      const [x,y]=at(e);
      // A button painted on the stage answers at once, and to a second finger too.
      if(finger?game.second?.(x,y):game.grab?.(x,y))return;if(finger)return;
      if(game.multi)return game.down(x,y,w,h,e.pointerId,e.timeStamp);          // both thumbs at once
-     finger={id:e.pointerId,x0:x,y0:y,x,y};
+     finger={id:e.pointerId,x0:x,y0:y,x,y};keys.clear();stick={x:0,y:0};
      try{view.setPointerCapture(e.pointerId)}catch{}
      game.down?.(x,y,w,h)
    });
-   view.addEventListener('pointermove',e=>{
-     if(!finger||e.pointerId!==finger.id)return;
-     const [x,y]=at(e);finger.x=x;finger.y=y;
-     const dx=x-finger.x0,dy=y-finger.y0,d=Math.hypot(dx,dy);
-     if(game?.stick){
-       // Light under the thumb: full speed after a short push, and the foot of
-       // the stick follows close behind, so turning round answers at once.
-       if(d>46){finger.x0=x-dx/d*46;finger.y0=y-dy/d*46}
-       const k=d<4?0:Math.min(1,.35+(d-4)/28);stick={x:dx/(d||1)*k,y:dy/(d||1)*k}
-     }
+   const motion=(x,y)=>{
+     if(game?.stick)stick=dragStick(finger,x,y,gain);
+     else{finger.x=x;finger.y=y}
      game?.move?.(x,y,w,h)
+   };
+   view.addEventListener('pointermove',e=>{
+     if(finger&&e.pointerId===finger.id)motion(...at(e))
    });
    const lift=e=>{
      if(!finger||e.pointerId!==finger.id)return;
-     const [x,y]=at(e);finger=null;stick={x:0,y:0};if(e.type==='pointerup')game?.up?.(x,y,w,h);else game?.cancel?.()
+     if(e.type!=='pointerup'){releaseInput();return}
+     // On a short flick the last sample may arrive only with pointerup.
+     const [x,y]=at(e);
+     if(x!==finger.x||y!==finger.y)motion(x,y);
+     finger=null;readKeys();game?.up?.(x,y,w,h)
    };
-   view.addEventListener('pointerup',lift);view.addEventListener('pointercancel',lift);
+   view.addEventListener('pointerup',lift);view.addEventListener('pointercancel',lift);view.addEventListener('lostpointercapture',lift);
    addEventListener('keydown',e=>{
      if(!open()||$('sheet').open)return;
      const k=e.key.toLowerCase();
-     if(k==='escape'){e.preventDefault();return back()}
-     if(game?.key&&!ended&&!choice&&!waiting&&!e.target.closest?.('button')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&game.key(k,e.repeat,e.timeStamp))return e.preventDefault();
-     if(!game||!/^(arrow(up|down|left|right)|[wasd])$/.test(k)||choice)return;
+     if(k==='escape'||(k==='p'&&game&&!ended&&!e.metaKey&&!e.ctrlKey&&!e.altKey)){
+       e.preventDefault();if(!e.repeat)back();return
+     }
+     if(paused){
+       if(k==='tab'){
+         const buttons=[...rest.querySelectorAll('button')],at=buttons.indexOf(document.activeElement);
+         e.preventDefault();buttons[(at+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
+       }
+       return
+     }
+     if(ended||!game||waiting||choice||e.ctrlKey||e.metaKey||e.altKey)return;
+     if(intro>0&&/^(arrow(up|down|left|right)|[wasd]| |enter)$/.test(k)){intro=0;hud.querySelector('.plTwist')?.remove()}
+     if(game.key&&!e.target.closest?.('button')&&game.key(k,e.repeat,e.timeStamp))return e.preventDefault();
+     if(!/^(arrow(up|down|left|right)|[wasd])$/.test(k))return;
      e.preventDefault();keys.add(k);readKeys()
    });
-   addEventListener('keyup',e=>{game?.keyup?.(e.key.toLowerCase());if(keys.delete(e.key.toLowerCase()))readKeys()});
-   addEventListener('blur',()=>{keys.clear();stick={x:0,y:0};finger=null;game?.cancel?.()});
+   addEventListener('keyup',e=>{
+     if(!open()||!game||paused||choice||ended)return;
+     const k=e.key.toLowerCase();game.keyup?.(k);if(keys.delete(k))readKeys()
+   });
    if(globalThis.ResizeObserver)new ResizeObserver(()=>{if(open())fit()}).observe(root);
    root.addEventListener('click',e=>{
      const b=e.target.closest('[data-play]');if(!b)return;
-     const a=b.dataset.play;if(a!=='pick')sound('tap');
+     const a=b.dataset.play;if(paused&&!rest.contains(b))return;
+     if(a!=='pick')sound('tap');
+     if(a==='resume')return resume();
+     if(a==='feel')return setFeel(+b.dataset.i);
+     if(a==='village')return leave();
+     if(a==='plaza')return hub();
      if(!game&&hall.press(a,b))return;
      if(a==='quit')back();
      else if(a==='how')FirstSteps.game(b.closest('.map')?.classList[1]||kind,GAMES[b.closest('.map')?.classList[1]||kind].name,chip,null,true);
@@ -578,9 +690,13 @@ globalThis.HavenPlay=(()=>{
      else game?.press?.(a,b)
    });
    // One step back: from a game to its map, from the map to the plaza, home.
-   function back(){if(game)toMap();else if(!hall.back())leave()}
+   function back(){
+     if(!game){if(!hall.back())leave();return}
+     if(ended){if(finishNow)finishNow();else toMap();return}
+     if(paused)resume();else pause()
+   }
    function show(){
-     closeSheet();$('toast').classList.remove('show');
+     resetOverlay();releaseInput();closeSheet();$('toast').classList.remove('show');
      $('village').hidden=true;root.hidden=false;over.hidden=true;over.innerHTML='';pickBox.hidden=true;pickBox.innerHTML='';choice=null;waiting=null;
      glass.hidden=words.hidden=true;LIGHT=null;ended=0;hold=slow=punch=punchV=kickX=kickY=kickVX=kickVY=0;shake=flash=0;finger=null;keys.clear();stick={x:0,y:0};hudText='';hudT=0;layers.clear();if(pace)pace=[0,0,0];
      fit();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)
@@ -588,15 +704,16 @@ globalThis.HavenPlay=(()=>{
    function toMap(from=0){const k=kind||'snow',deep=!!game&&far(k,level);game?.stop?.();game=null;show();Sounds.scene(k);root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);const at=+from&&(deep||GAMES[k].free||land(next(S,k))===land(+from))?+from:0;hall.map(k,deep?LANDS:undefined,at)}
    function hub(note=''){game?.stop?.();game=null;show();Sounds.scene('town');root.dataset.game='hall';hallBox.hidden=false;hall.size(w,h);hall.plaza(note)}
    function start(k,lv=next(S,k)){
-     if(!GAMES[k])return;
+     if(!GAMES[k]||!opened(S,k))return;
      if(globalThis.FirstSteps?.game(k,GAMES[k].name,chip,()=>start(k,lv)))return;
      game?.stop?.();kind=k;level=may(S,k,lv)?lv:next(S,k);if(GAMES[k].free){box(S).spot=land(level,k);box(S).song=level;save()}const run=level===0,st=plan=run?{base:0,rise:0,hard:null,twist:'',rec:0,far:0,run}:HavenGear.plan(S,k,level);golden=PlayTrail.gold(S);show();Sounds.scene(k==='hymn'?'quiet':k);
      hall.hide();hallBox.hidden=true;root.dataset.game=k;
+     gain=feel(S,k);view.focus({preventScroll:true});view.setAttribute('aria-label',GAMES[k].name+' · '+controls[k][0]);
      hud.querySelector('.plName').innerHTML='<b>'+(run?'무한 모드':st.far?'별길':k==='hymn'?PlayHymn.title(level):GAMES[k].lands[land(level)])+'</b><small>'+(run?'':st.far?st.far+'층':k==='hymn'?PlayHymn.hard(level):boss(level)?'대장':level)+'</small>';
      hud.querySelector('.plInfo').innerHTML='';
      const M=make[k]();
      if(M.LIT&&!noLight&&!L){L=PlayLight.create(view,glass,words);noLight=!L}LIGHT=M.LIT&&L?.ok&&!noLight?L:null;
-     game=M.create({...host,get light(){return LIGHT},get poor(){return fine<.8},get stick(){return stick},get dpr(){return dpr},get busy(){return !!choice},level:st.base,land:land(st.base,k),boss:!run&&boss(level,k),king:GAMES[k].boss[land(st.base,k)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade,
+     game=M.create({...host,get gain(){return gain},get light(){return LIGHT},get poor(){return fine<.8},get stick(){return stick},get dpr(){return dpr},get busy(){return !!choice},level:st.base,land:land(st.base,k),boss:!run&&boss(level,k),king:GAMES[k].boss[land(st.base,k)],skill:skill(S,k),first:!box(S).best[k],shops:shops(),up:upgrade,
        seed:run?Math.floor(Math.random()*1e6):st.far?st.far*977+KINDS.indexOf(k)*31+5:undefined,top:k==='hymn'?box(S).top[level-1]:0,opt:{gear:HavenGear.GAMES.includes(k)?HavenGear.stats(S,k):{},rise:st.rise,hard:st.hard??undefined,twist:st.twist,far:st.far,run,best:run?box(S).run[k]:0}});
      // What is special here, told in one glance.
      hud.querySelector('.plTwist')?.remove();
@@ -606,15 +723,18 @@ globalThis.HavenPlay=(()=>{
      const list=['pl-fx',...(M.sheets?.(st.base)||[])];if(need(list).length||list.some(n=>!primed.has(sheetOf(n)))||game.ready&&!game.ready())waiting={list,t:0,k:0}
    }
    function leave(){
-     cancelAnimationFrame(raf);game?.stop?.();game=null;Sounds.track?.free();hall.hide();root.hidden=true;over.hidden=true;pickBox.hidden=true;choice=null;$('village').hidden=false;
+     resetOverlay();releaseInput();cancelAnimationFrame(raf);game?.stop?.();game=null;Sounds.track?.free();hall.hide();root.hidden=true;over.hidden=true;pickBox.hidden=true;choice=null;$('village').hidden=false;
      Sounds.scene('town',0);render()
    }
    const loot=g=>(g.ball?'<span>'+HavenGear.ICON.ball()+'<b>+'+g.ball+'</b></span>':'')+(g.dust?'<span>'+HavenGear.ICON.dust()+'<b>+'+g.dust+'</b></span>':'');
    // One more step on the road of gifts, and the wishes that came true.
    const road=(way,asks)=>'<div class="plWay">'+PlayTrail.road(S,{chip,ui,img},{from:way.from,steps:way.steps})+(way.got.length||asks.length?'<ul>'+way.got.map(g=>'<li class="'+(g.kind==='box'?'grand':'')+'">'+PlayTrail.bag(g.pay,{chip,ui,img})+'</li>').join('')+asks.map(q=>'<li class="ask">'+chip(q.pic,1.7)+'<small>'+q.line+'</small>'+PlayTrail.bag(q.pay,{chip,ui,img})+'</li>').join('')+'</ul>':'')+'</div>';
    function finish(end){
-     setTimeout(()=>{
-       if(!game||!open())return;
+     // Book the result once at the finish line. Only showing the card is
+     // delayed for the celebration. A later round can never inherit it.
+     const round=game,available=games(),before=bloom?.score();
+     releaseInput();
+     {
        const won=end.won;let body='';
        if(end.run){
          const win=endless(S,kind,end.n,end.coins),gear=HavenGear.gain(S,kind,{won:false,level:Math.max(1,Math.min(LAST,Math.round(end.n*12.5/(GAMES[kind].per||100)))),part:1,gold:golden}),way=PlayTrail.walk(S,kind,{won:end.n>=(GAMES[kind].per||100)}),asks=PlayTrail.after(S,kind,{won:false,turn:way.turn});
@@ -650,15 +770,28 @@ globalThis.HavenPlay=(()=>{
            (end.part!=null?'<div class="plPart" aria-label="'+Math.round(end.part*100)+'%까지 왔어요"><i style="width:'+Math.round(end.part*100)+'%"></i></div>':'')+(gear.dust?'<div class="plPrize">'+loot(gear)+'</div>':'')+road(way,asks)+
            '<div class="plNav">'+(strong?'<button class="big amber" data-play="grow">키우기</button>':'')+'<button class="big green" data-play="again">다시 하기</button><button class="mini" data-play="hub"'+(song?' data-from="'+level+'">다른 곡':'>지도')+'</button></div>'
        }
-       over.innerHTML='<div class="plCard'+(won?' won':'')+'">'+body+'</div>';over.hidden=false;
-       over.querySelector('.big')?.focus({preventScroll:true})
-     },end.wait??700)
+       const note=bloom?.notice(before);
+       if(note)body=body.replace('</h2>','</h2>'+note);
+       const newGames=games().filter(k=>!available.includes(k));
+       if(newGames.length){
+         const b=box(S);b.told=[...new Set([...(b.told||available),...newGames])];save();
+         const link='<button class="plUnlock" data-play="plaza">'+chip('star',2.3)+'<span>새 놀이가 열렸어요!<small>'+newGames.map(k=>GAMES[k].name).join(' · ')+'</small></span><b>›</b></button>';
+         body=body.replace('</h2>','</h2>'+link)
+       }
+       finishNow=()=>{
+         clearTimeout(replyTimer);finishNow=null;
+         if(game!==round||!open())return;
+         over.innerHTML='<div class="plCard'+(won?' won':'')+'">'+body+'</div>';over.classList.toggle('won',!!won);over.hidden=false;over.scrollTop=0;
+         over.querySelector('.big')?.focus({preventScroll:true})
+       };
+       replyTimer=setTimeout(finishNow,end.wait??700)
+     }
    }
    function chest(){const got=openChest(S);if(!got)return;save();sound('gift');celebrate(innerWidth/2,innerHeight*.5,170);render();hub(img('coin')+' +'+got.coins)}
    return {hub,start,leave,chest,open,map:k=>{kind=k;toMap()},waiting:()=>chests(S),fresh:()=>games().some(k=>!box(S).got.includes(k)),
      // A game that has just been opened is announced once.
      news(){const b=box(S),all=games();if(!b.told){b.told=all;save();return ''}const l=all.filter(k=>!b.told.includes(k));if(l.length){b.told.push(...l);save()}return l.map(k=>GAMES[k].name).join(', ')},pick:choose,
-     get game(){return game},get level(){return level},get hall(){return hall}}
+     get game(){return game},get paused(){return paused},get level(){return level},get hall(){return hall}}
  }
- return Object.freeze({KINDS,GAMES,LAND,LANDS,LAST,STEP,COST,SKILLS,BOOK,land,boss,box,total,chests,next,nextIn,may,did,opened,later,until,openTo,prize,record,endless,score,scores,stick:stickers,skill,price,raise,pageDone,pagePrize,openChest,dice,pen,sparks,create})
+ return Object.freeze({dragStick,KINDS,GAMES,LAND,LANDS,LAST,STEP,COST,SKILLS,BOOK,land,boss,box,total,chests,next,nextIn,may,did,opened,later,until,gate,openTo,prize,record,endless,score,scores,stick:stickers,skill,price,raise,pageDone,pagePrize,openChest,dice,pen,sparks,create})
 })();

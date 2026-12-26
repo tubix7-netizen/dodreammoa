@@ -5,6 +5,11 @@
 #mapWrap{overflow:hidden;container-type:size;isolation:isolate}
 #map{height:calc(max(154cqh,77cqw,560px)*var(--zoom,1));min-width:0;width:auto;aspect-ratio:2/1;overflow:hidden;overflow:clip}
 @media(orientation:portrait){#map{height:calc(max(141cqh,77cqw,600px)*var(--zoom,1))}}
+/* Keep the roof and its letter visible in a short landscape window.
+   The street layer and the WebGL camera both read this exact map size. */
+@media(orientation:landscape) and (max-height:560px){
+ #map{height:calc(max(164cqh,32cqw,358px)*var(--zoom,1))}
+}
 #land>canvas{position:absolute;left:0;top:0;pointer-events:none}
 #streets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #map #hero{width:calc(4.4%*var(--tiny,1)/var(--zoom,1))}

@@ -223,6 +223,10 @@ globalThis.PlayStairs=(()=>{
      if(m.offer&&!host.busy)host.pick(m.offer.map(k=>({name:BOONS[k][0],line:BOONS[k][1],pic:BOONS[k][2],rare:k==='luck'})),i=>{m.choose(i);heard()},'쉬어 가며 선물 하나!');
      t+=dt;me.dt=dt;coinT-=dt;tipT=Math.max(0,tipT-dt);if(msg&&(msg.t+=dt)>1.5)msg=null;shown+=(m.coins-shown)*Math.min(1,dt*8);for(const q of thumb)q.k=Math.max(0,q.k-dt*6);
      for(let i=later.length-1;i>=0;i--)if((later[i][0]-=dt)<=0)later.splice(i,1)[0][1]();fx.tick(dt);way?.tick(dt);m.tick(dt);heard();
+     if(buffered){
+       if(m.done||m.offer||m.auto>0||m.stun>.06||t>buffered.until)buffered=null;
+       else if(!(m.slide>0||m.stun>0))press(buffered.k)
+     }
      // where Dream is drawn: a quick hop from stair to stair
      const s=m.steps[m.n],f=1-Math.exp(-dt*(m.auto>0||m.wing>0?17:26));hero.x+=(s.x-hero.x)*f;hero.i+=(m.n-hero.i)*f;hero.hop=Math.max(0,hero.hop-dt*7.5);hero.move=Math.max(0,hero.move-dt*3);hero.phase+=(stepN*Math.PI-hero.phase)*f;
      hero.lunge=Math.max(0,hero.lunge-dt*6);hero.flash=Math.max(0,hero.flash-dt*3);hero.pop=hero.hop;hero.dir=m.dir;hero.face+=(m.dir-hero.face)*Math.min(1,dt*22);hero.fall=Math.max(0,hero.fall-dt*1.7);
@@ -235,7 +239,18 @@ globalThis.PlayStairs=(()=>{
      if(!m.done&&m.first&&m.fever<=0&&m.air<.3&&Math.floor(t*2.6)!==Math.floor((t-dt)*2.6))host.sound('beat',1);
      if(m.done&&!over)over=P.run?{run:true,n:m.n,won:false,met:[...m.met],coins:Math.round(m.coins),wait:1100}:m.done.won?{won:true,marks:m.marks(),coins:Math.round(m.coins),met:[...m.met],title:P.boss?'계단을 되찾았어요!':P.goal+'칸을 올랐어요!',wait:1700}:{won:false,met:[...m.met],title:'아이고, 숨차!',part:m.part(),line:'',pic:'dream-dizzy',wait:1100}
    }
-   const press=k=>{if(m.done||m.offer)return;thumb[k].k=1;if(helped>0)helped--;m.act(k===0);heard()};
+   // Keep a single early press across the short landing on ice or after
+   // choosing a gift. A fall and an automatic flight discard it.
+   let buffered=null;
+   const press=k=>{
+     if(m.done||m.offer||m.auto>0)return;
+     buffered=null;thumb[k].k=1;
+     if(m.slide>0||m.stun>0){
+       if(m.stun<=.055&&m.slide<=.105)buffered={k,until:t+.135};
+       return
+     }
+     if(helped>0)helped--;m.act(k===0);heard()
+   };
    const grab=x=>{press(x<W/2?0:1);return true};
    const key=(k,again)=>{const l=k==='arrowleft'||k==='a'||k==='z'||k==='shift',r=k==='arrowright'||k==='d'||k==='x'||k===' '||k==='enter'||k==='arrowup'||k==='w';if(!l&&!r)return false;if(!again)press(l?0:1);return true};
    function button(c,b,left,on){
@@ -280,7 +295,7 @@ globalThis.PlayStairs=(()=>{
    }
    let waited=0;
    function draw(c,w,h){W=w;H=h;const x=hero.x;hero.x+=hero.ox||0;const done=deep()&&way.draw(c,w,h,{x:V.x,i:V.i,u:V.u,ox:V.ox,oy:V.oy,dpr:host.dpr,poor:host.poor});hero.x=x;if(done){front(host.light.words(c),w,h);return}flat(c,w,h);front(c,w,h)}
-   return {ready:()=>!deep()||way.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&way.ready?way.mood:undefined},model:m,tick,draw,grab,second:grab,down(){},key,get over(){return over},
+   return {ready:()=>!deep()||way.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&way.ready?way.mood:undefined},model:m,tick,draw,grab,second:grab,down(){},cancel(){buffered=null},key,get over(){return over},
      hud:()=>'<span class="plHearts">'+Array.from({length:Math.max(m.full,m.hearts)},(_,i)=>'<i class="'+(i<m.hearts?'on':'')+'">'+pen.chip('heart',1.25)+'</i>').join('')+'</span><span>'+pen.chip('boots',1.4)+'<b>'+m.n+(P.boss?'':P.run?'칸':'/'+P.goal)+'</b></span>'+(P.run&&best0?'<span>'+pen.chip('crown',1.3)+'<b>'+Math.max(best0,m.n)+'</b></span>':'<span class="plCoin"><img src="art/coin.svg" alt="">'+Math.round(shown)+'</span>')}
  }
  return Object.freeze({LIT:true,LORD,FOE,BOONS,plan,goals,sheets,model,pilot,create})

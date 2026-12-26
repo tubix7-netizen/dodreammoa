@@ -403,3 +403,24 @@ button.who{pointer-events:auto;padding:0}
 .painting #paintWait i:nth-child(2){animation-delay:.15s}.painting #paintWait i:nth-child(3){animation-delay:.3s}
 @keyframes paintHop{0%,60%,100%{transform:none}30%{transform:translateY(-.8em)}}
 @media(prefers-reduced-motion:reduce){.painting #paintWait i{animation:none}}
+
+/* Both the contact cell and the proposed destination line up with the board.
+   A keyboard cursor uses a different outline so it stays distinct. */
+#board:focus-visible{outline:3px solid #ffdf86;outline-offset:.3em}
+#board .wkPoint{position:absolute;inset:0 auto auto 0;width:calc(100% / 7);height:calc(100% / 7);pointer-events:none;z-index:14;--glow:#ffeb72}
+#board .wkPoint:before{content:"";position:absolute;inset:4%;border-radius:27%;border:3px solid var(--glow);box-shadow:inset 0 0 0 1.5px #7132126b,0 0 0 1px #71490075,0 0 .34em var(--glow);background:#fffff431}
+#board #workTarget:before{border-style:dashed;inset:7%}
+#board .wkPoint[data-mode="queued"]{--glow:#8cffec}
+#board .wkPoint[data-mode="edge"]{--glow:#ffa37d}
+#board #workCursor{--glow:white}
+#board #workCursor:before{background:none;box-shadow:inset 0 0 0 2px #005379,0 0 0 1px #005379}
+#workBreak{margin:auto;border:3px solid #fffef6;box-shadow:0 .32em 0 #ddb277,0 .9em 2em #55301d45;border-radius:1.7em;width:min(22em,94vw);max-height:92dvh;padding:1em;color:#673e26;font-size:clamp(15px,2.2vmin,18px);background:linear-gradient(#fffdf5,#ffedc8);text-align:center;word-break:keep-all;overflow:auto;overscroll-behavior:contain}
+#workBreak::backdrop{background:#30243e94}
+#workBreak>div{display:flex;align-items:center;justify-content:center;gap:.75em}
+#workBreak img{width:4.5em;height:4.5em;object-fit:contain}
+#workBreak h2{font-size:1.42em;line-height:1.25;letter-spacing:normal;margin:0 0 .12em}
+#workBreak b{color:#975433;font-size:.94em}
+#workBreak p{margin:.65em auto 1em;line-height:1.42;text-wrap:balance}
+#workBreak button{padding:.38em .6em;min-height:2.9em;font-size:.96em;flex:1;white-space:nowrap}
+#workBreak button[data-work=finish]{color:#674020;background:#ffe2ab;border:2px solid #ffd08a;box-shadow:0 .22em #d69558;text-shadow:none}
+@media(max-height:365px){#workBreak{padding:.75em}#workBreak img{width:3.3em;height:3.3em}#workBreak p{margin:.4em auto .7em}}

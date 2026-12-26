@@ -84,7 +84,7 @@ globalThis.SomangKeepsakes=[];
        S.market.coins+=2;lines.push('우표 선물 · 금화 +2');
      }
    }
-   return lines.join('　');
+   return lines.join(' · ');
  }
  const cost=e=>e.stitched.length?3:1;
  function stitch(S,code){
@@ -129,7 +129,7 @@ globalThis.SomangKeepsakes=[];
    }).join('');
    const offer=next===undefined?'':'<button class="stitchBtn" data-act="stitch" data-i="'+next+'" '+(e.thread<price?'disabled':'')+'>'+
        (key===next?'내 답장 수놓기':'다른 답장 수놓기')+' · 실 '+price+'개'+
-       '<small>'+perk(next)+(e.thread<price?'　실 '+(price-e.thread)+'개 더 필요해요':'')+'</small></button>';
+       '<small>'+perk(next)+(e.thread<price?' · 실 '+(price-e.thread)+'개 더 필요해요':'')+'</small></button>';
    return '<section class="threadCard"><div><b>✦ 금빛 우표</b><span>금빛 실 '+e.thread+'개</span></div>'+blurbs+offer+
      '<small>마을에 걸어 둔 우표 한 장이 퍼즐을 깰 때마다 선물을 줘요. 다른 답장을 열어도 추억은 그대로예요.</small></section>';
  }

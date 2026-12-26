@@ -250,6 +250,10 @@ globalThis.PlayJump=(()=>{
      if(m.offer&&!host.busy)host.pick(m.offer.map(k=>({name:BOONS[k][0],line:BOONS[k][1],pic:BOONS[k][2],rare:k==='luck'})),i=>{m.choose(i);heard()},'쉬어 가며 선물 하나!');
      t+=dt;me.dt=dt;coinT-=dt;tipT=Math.max(0,tipT-dt);if(msg&&(msg.t+=dt)>1.5)msg=null;shown+=(m.coins-shown)*Math.min(1,dt*8);press=press.map(v=>Math.max(0,v-dt*5));
      for(let i=later.length-1;i>=0;i--)if((later[i][0]-=dt)<=0)later.splice(i,1)[0][1]();fx.tick(dt);way?.tick(dt);m.tick(dt);heard();
+     if(hop){
+       if(m.done||m.offer||m.rocket||m.stun>0||t>hop.until)hop=null;
+       else if(!m.air){m.press(hop.d);hop=null;up()}
+     }
      hero.x=m.x;hero.face+=(m.face-hero.face)*Math.min(1,dt*18);hero.flash=Math.max(0,hero.flash-dt*2.6);hero.pop=Math.max(0,hero.pop-dt*4.5);
      if(m.hold>0&&!m.air){press[m.dir<0?0:1]=1;const n=m.power>=1;if(n&&!full){host.sound('tap');host.buzz(12)}full=n;if(helped&&m.power>.5)helped=0}else full=false;
      // the eye looks a little ahead, and races after whoever falls
@@ -259,9 +263,17 @@ globalThis.PlayJump=(()=>{
      if(m.done&&!over)over=P.run?{run:true,n:Math.floor(m.high),unit:'미터',won:false,met:[...m.met],coins:Math.round(m.coins),wait:1100}:{won:true,marks:m.marks(),coins:Math.round(m.coins),met:[...m.met],title:P.boss?'종탑을 되찾았어요!':'탑 꼭대기에 섰어요!',wait:1700}
    }
    // The one control: the side that is held is where the leap will go.
-   const sideOf=x=>x<W/2?-1:1,down=x=>{if(!m.done&&!m.offer)m.press(sideOf(x))},move=x=>{if(m.hold>0)m.turn(sideOf(x))},up=()=>{m.let();heard()};
+   // A very short tap just before landing should make one small hop.
+   // Flaps, steering a spring jump and charged releases keep their own rules.
+   let hop=null;
+   const sideOf=x=>x<W/2?-1:1,down=x=>{hop=null;if(!m.done&&!m.offer)m.press(sideOf(x))},
+     move=x=>{if(m.hold>0&&Math.abs(x-W/2)>5)m.turn(sideOf(x))},
+     up=()=>{
+       if(m.hold>0&&m.air&&m.vy<0&&!m.sprung&&!m.rocket&&!m.done&&!m.offer&&!(m.stun>0))hop={d:m.dir,until:t+.11};
+       m.let();heard()
+     };
    const KEY={arrowleft:-1,a:-1,arrowright:1,d:1,' ':0,arrowup:0,w:0,enter:0};let held='';
-   const key=(k,again)=>{if(!(k in KEY))return false;const d=KEY[k]||m.face||1;if(!again){if(held&&m.hold>0)m.turn(d);else m.press(d);held=k}return true},keyup=k=>{if(k===held){held='';up()}};
+   const key=(k,again)=>{if(!(k in KEY))return false;const d=KEY[k]||m.face||1;if(!again){hop=null;if(held&&m.hold>0)m.turn(d);else m.press(d);held=k}return true},keyup=k=>{if(k===held){held='';up()}};
    // The dotted way of the leap that is being gathered.
    function arc(c){
      const a=m.hold>0&&m.arc();if(!a)return;dash=(dash+me.dt*1.6)%1;const n=a.dots.length/2,far=Math.floor(n*a.k),step=9,col=m.fire>0?'#ff7a2a':m.power>.96?'#ff6a4a':'#ffffff';let last=null;
@@ -306,7 +318,7 @@ globalThis.PlayJump=(()=>{
    }
    let waited=0;
    function draw(c,w,h){W=w;H=h;if(deep()&&way.draw(c,w,h,{y:V.y,u:V.u,ox:V.ox,oy:V.oy,dpr:host.dpr,poor:host.poor})){front(host.light.words(c),w,h);return}flat(c,w,h);front(c,w,h)}
-   return {ready:()=>!deep()||way.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&way.ready?way.mood:undefined},model:m,tick,draw,down,move,up,cancel:()=>{m.hold=0;m.power=0;held=''},second:x=>{move(x);return true},key,keyup,get over(){return over},
+   return {ready:()=>!deep()||way.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&way.ready?way.mood:undefined},model:m,tick,draw,down,move,up,cancel:()=>{hop=null;m.hold=0;m.power=0;held=''},second:x=>{move(x);return true},key,keyup,get over(){return over},
      hud:()=>'<span>'+pen.chip('boots',1.4)+'<b>'+(P.run?Math.floor(m.high)+'m':m.n+'/'+P.goal)+'</b></span>'+(P.run?best0?'<span>'+pen.chip('crown',1.3)+'<b>'+Math.max(best0,Math.floor(m.high))+'m</b></span>':'':'<span>'+pen.chip('cloud',1.4)+'<b>'+m.falls+'</b></span>')+(m.rope||m.wings?'<span>'+pen.chip(m.wings?'g-bird':'rope',1.35)+'<b>'+(m.wings||m.rope)+'</b></span>':'')+'<span class="plCoin"><img src="art/coin.svg" alt="">'+Math.round(shown)+'</span>'}
  }
  return Object.freeze({LIT:true,LORD,LORDPIC,FOE,BOONS,WALL,plan,goals,sheets,model,pilot,create})

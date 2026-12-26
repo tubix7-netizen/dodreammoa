@@ -339,7 +339,17 @@ globalThis.PlayTrain=(()=>{
    const picGoal=w=>w.k==='kin'?'an'+w.t:w.k==='boss'?LORDPIC[P.land]:w.k==='free'?'cageb':w.k==='foe'?FOEPIC[P.foes[0]]||'slime':w.k==='score'?'star':'pairq';
    // ------------------------------------------------ the whistle: its button, a quick tap, the space bar
    const hitB=(x,y)=>hyp(x-B[0],y-B[1])<B[2]+10,blow=()=>{if(m.done||m.offer)return;if(m.whistle())heard();else if(m.boost<=0){host.sound('invalid',.5);B[3]=.5}},grab=(x,y)=>{if(!hitB(x,y))return false;blow();return true};
-   const down=(x,y)=>{press=[x,y,0,0]},move=(x,y)=>{if(press)press[3]=Math.max(press[3],hyp(x-press[0],y-press[1]))},up=()=>{if(press&&press[2]<.20&&press[3]<9)blow();press=null};
+   const down=(x,y)=>{press=[x,y,0,0]},move=(x,y)=>{if(press)press[3]=Math.max(press[3],hyp(x-press[0],y-press[1]))};
+   function up(x,y){
+     const p=press;press=null;
+     if(!p||m.done||m.offer)return;
+     if(p[3]<8){if(p[2]<.23)blow();return}
+     // A quick flick can begin and end between frames. Keep the heading
+     // without turning a real steering gesture into a whistle.
+     if(p[2]<.16&&hyp(x-p[0],y-p[1])>=8&&!(m.held>0)){
+       m.aim=Math.atan2(p[1]-y,x-p[0]);m.moved=true
+     }
+   }
    const key=(k,again)=>{if(k===' '||k==='enter'||k==='z'||k==='x'||k==='shift'){if(!again)blow();return true}return false};
    // ------------------------------------------------ signs in front
    // A bubble at the rim of the picture for whatever lies outside of it.

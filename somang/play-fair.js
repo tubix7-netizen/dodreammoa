@@ -397,10 +397,15 @@ globalThis.PlayFair=(()=>{
    const ing=id=>{const r=RAW[id]||id;return r==='fish'?'i-fish1':'i-'+r},pic=id=>{const r=ing(id);return pen.at(r)?r:pen.at('k-'+id)?'k-'+id:id==='meat2'?'k-bur0':id==='fish2'?'k-fry':id==='soot'?'i-binq':null},dishPic=on=>{const d=P.menu.find(d=>DISH[d].length===on.length&&sub(on,DISH[d]));return d?'k-'+d:null};
    const press=()=>{if(m.done||over)return;button.k=1;m.way=null;if(m.target>=0){m.act(m.target);m.stick=m.going?-1:m.target}else host.sound('swish');idle=0},inButton=(x,y)=>Math.hypot(x-button.x,y-button.y)<button.r*1.18;
    const grab=(x,y)=>{if(!inButton(x,y))return false;press();return true};
-   function down(x,y){finger={x,y,t}}function up_(x,y){const q=finger;finger=null;if(!q||t-q.t>.4||Math.hypot(x-q.x,y-q.y)>12||m.done)return;
+   function down(x,y){finger={x,y,t}}
+   function move(x,y){if(finger&&Math.hypot(x-finger.x,y-finger.y)>12)finger=null}
+   function up_(x,y){const q=finger;finger=null;if(!q||t-q.t>.45||Math.hypot(x-q.x,y-q.y)>12||m.done)return;
      // A tap: walk to that spot and do what it is for.
-     let best=-1,far=V.u*.72;for(const s of R.st){if(s.t==='w')continue;const [a,b]=screen(WX(s.x),.62,WZ(s.y)),d=Math.hypot(a-x,b-y);if(d<far){far=d;best=s.i}}
-     const [gx,gz]=ground(x,y),fx_=Math.round(gx+(R.W-1)/2),fy=Math.round(R.H-1-gz);if(best>=0&&!(R.floor(fx_,fy)&&far>V.u*.5)){m.send(best);bounce(best,.8);host.sound('pop',3)}else m.walk(fx_,fy);idle=0}
+     let best=-1,far=Math.max(22,V.u*.75);for(const s of R.st){if(s.t==='w')continue;const [a,b]=screen(WX(s.x),.62,WZ(s.y)),d=Math.hypot(a-x,b-y);if(d<far){far=d;best=s.i}}
+     const [gx,gz]=ground(x,y),fx_=Math.round(gx+(R.W-1)/2),fy=Math.round(R.H-1-gz);if(best>=0&&!(R.floor(fx_,fy)&&far>Math.max(15,V.u*.5))){
+       if(m.send(best)){bounce(best,.8);host.sound('pop',3)}
+       else host.sound('invalid',.45)
+     }else m.walk(fx_,fy);idle=0}
    const key=(k,again)=>{if(k===' '||k==='enter'||k==='e'){if(!again)press();return true}return false};
 
    // ---------------------------------------------------- slips and signs
@@ -464,7 +469,7 @@ globalThis.PlayFair=(()=>{
    }
    let waited=0;
    function draw(c,w,h){W=w;HH=h;if(deep()&&war.draw(c,w,h,{cx:V.cx,cz:V.cz,u:V.u,ox:w/2,oy:V.oy,dpr:host.dpr,poor:host.poor})){front(host.light.words(c),w,h);return}flat(c,w,h);front(c,w,h)}
-   return {stick:true,ready:()=>!deep()||war.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&war.ready?war.mood:undefined},model:m,tick,draw,down,up:up_,grab,second:grab,key,screen,cancel(){finger=null},get over(){return over},
+   return {stick:true,ready:()=>!deep()||war.ready||(waited+=.016)>20&&!(waited=0),get mood(){return deep()&&war.ready?war.mood:undefined},model:m,tick,draw,down,move,up:up_,grab,second:grab,key,screen,cancel(){finger=null},get over(){return over},
      hud:()=>'<span class="plClock'+(m.left<12?' low':'')+'"><i style="width:'+Math.round(100*cl(m.left/P.time,0,1))+'%"></i><b>'+Math.max(0,Math.ceil(m.left))+'</b></span><span>'+pen.chip(P.boss?'k-'+P.menu[0]:'heart',1.4)+'<b>'+m.served+'/'+(P.boss?P.chief:P.goal)+'</b></span><span class="plCoin"><img src="art/coin.svg" alt="">'+Math.round(shown)+'</span>'}
  }
  return Object.freeze({LIT:true,PARTY,CHOP,RAW,COOK,FROM,DISH,NAME,MENU,WHO,CHIEF,BOONS,work,plan,goals,sheets,room,model,pilot,create})

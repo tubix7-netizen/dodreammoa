@@ -522,7 +522,8 @@
    function camera(dt){
      if(!width||!height||!viewW||!viewH)return;
      const gx=clamp(0,x*width/100-viewW*.5,Math.max(0,width-viewW));
-     const gy=clamp(0,y*height/100-viewH*.56,Math.max(0,height-viewH));
+     const focusY=viewW>viewH?clamp(.56,.645-Math.max(0,viewH-310)/1350,.645):.56;
+     const gy=clamp(0,y*height/100-viewH*focusY,Math.max(0,height-viewH));
      const ease=calm.matches||camX===null?1:1-Math.exp(-dt*8);
      const nx=clamp(gx-viewW*.18,camX===null?gx:camX+(gx-camX)*ease,gx+viewW*.18);
      const ny=clamp(gy-viewH*.18,camY===null?gy:camY+(gy-camY)*ease,gy+viewH*.18);
