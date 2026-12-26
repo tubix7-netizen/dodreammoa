@@ -26,8 +26,19 @@ function browser(){
   }
   return {
     press,
-    start(n,seed,life='last'){
+    start(n,seed,life='last',view='quarter'){
       press('slotStart',n);assert.equal(activeSlot,n);
+      assert.equal(setup.playMode,'adventure');assert.equal(setup.view,'quarter');
+      assert(screen.innerHTML.includes('시작 후 모드 고정'));
+      if(view!=='quarter'){
+        press('setup','playMode','survival');assert.equal(setup.view,'first');
+        press('setup','view',view);assert.equal(setup.view,view);
+        press('setup','view','quarter');assert.equal(setup.view,view);
+        press('setup','playMode','adventure');assert.equal(setup.view,'quarter');
+        press('setup','playMode','survival');assert.equal(setup.view,view)
+      }else{
+        press('setup','view','first');assert.equal(setup.view,'quarter')
+      }
       setup.death=life;input.value=String(seed);press('new',null,'d40')
     },
     resume(n){press('saveSlots');press('slotLoad',n);assert.equal(activeSlot,n);assert.equal(STATE,'play')},
@@ -138,12 +149,15 @@ console.log('Quota failure, retry and restored ending passed.');
 
 // A continuing-life character should stay on the same save, even when a
 // second tab has selected another one in the meantime.
-a=tab();a.start(2,920,'legacy');a.press('slotConfirm');
+a=tab();a.start(2,920,'legacy','third');a.press('slotConfirm');
+assert.equal(full(2).g.ev.survivor.playMode,'survival');
 const protectedWorlds=snapshot();
 const other=tab();other.resume(1);assert.equal(disk.get(selected),'1');
 a.die('test');assert.equal(full(2).g.ev.fallen,'test');
 a=tab();assert.equal(a.active,2);a.press('saveSlots');assert.match(a.html,/다음 생존자/);
 a.resume(2);assert.equal(a.seed,920);assert.equal(a.world.ev.survivor.deaths,1);
 assert(!full(2).g.ev.fallen);
+assert.equal(a.world.ev.survivor.playMode,'survival');
+assert.equal(a.world.ev.survivor.view,'third');
 for(const n of [1,3])assert.equal(disk.get(key(n)),protectedWorlds[n-1]);
 console.log('Independent live slot selection, fallen character and successor passed.');

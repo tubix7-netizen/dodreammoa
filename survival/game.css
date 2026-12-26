@@ -6,7 +6,7 @@ body.svon{overflow:hidden;background:#07080b}
 body.svon::before{content:"";position:fixed;z-index:2147483000;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#07080b;pointer-events:none}
 body.svon nav{display:none}
 #sv{-webkit-text-size-adjust:100%;text-size-adjust:100%;--sl:0px;--sr:0px;--st:0px;--sb:0px;--pan:rgba(16,16,19,.86);--pan2:rgba(28,28,33,.92);--ln:rgba(255,255,255,.13);--ln2:rgba(255,255,255,.24);--tx:#dcd8cc;--tx2:#9d988c;--ac:#d0a73c;--bad:#e2564a;--good:#7fc48a;
-  position:fixed;left:0;top:0;width:100%;height:100%;z-index:45;background:#07080b;overflow:hidden;touch-action:none;color:var(--tx);font:13px/1.35 Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;letter-spacing:-.1px}
+  position:fixed;left:0;top:0;width:100%;height:100%;z-index:45;background:#07080b;overflow:hidden;touch-action:none;color:var(--tx);letter-spacing:normal;word-spacing:normal;font:13px/1.4 Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;letter-spacing:-.1px}
 #sv.rot{transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
 :where(#sv) button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0;margin:0}
 :where(#sv) svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -120,11 +120,11 @@ body.svon nav{display:none}
 /* 말씀 카드 */
 .vcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,460px);background:linear-gradient(#efe4c6,#dccb9f);color:#3a2a14;border:1px solid #8a6a2a;border-radius:3px;padding:18px 20px 14px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.7);animation:vin .3s ease}
 @keyframes vin{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
-.vcard .r{font:700 13px/1.2 "Noto Serif KR","Nanum Myeongjo",serif;color:#7a3e10;letter-spacing:1px}.vcard p{font:600 15px/1.75 "Noto Serif KR","Nanum Myeongjo",serif;margin:10px 0;word-break:keep-all}.vcard .g{font-size:12px;font-weight:800;color:#2f6a36}.vcard .m{font-size:12px;color:#6a5030;margin:3px 0 10px}
+.vcard .r{font:700 13px/1.2 "Noto Serif KR","Nanum Myeongjo",serif;color:#7a3e10;letter-spacing:.015em}.vcard p{font:600 15px/1.75 "Noto Serif KR","Nanum Myeongjo",serif;margin:10px 0;word-break:keep-all}.vcard .g{font-size:12px;font-weight:800;color:#2f6a36}.vcard .m{font-size:12px;color:#6a5030;margin:3px 0 10px}
 .vcard .bt{background:linear-gradient(#5a4520,#3e2e12);border-color:#8a6a2a}
 /* 잠 */
 .slp{position:absolute;inset:0;display:none;z-index:5;background:rgba(2,3,8,.86);align-items:center;justify-content:center;flex-direction:column;pointer-events:auto;gap:6px}
-.slp.on{display:flex}.slp b{font:600 22px/1 "Noto Serif KR",serif;color:#c9d1ec;letter-spacing:3px}.slp span{font-size:12px;color:#8a92ad;margin-bottom:10px}
+.slp.on{display:flex}.slp b{font:600 22px/1 "Noto Serif KR",serif;color:#c9d1ec;letter-spacing:.025em}.slp span{font-size:12px;color:#8a92ad;margin-bottom:10px}
 /* 처음 · 끝 화면 */
 :where(#sv) .scr{position:absolute;inset:0;display:none;z-index:8;overflow:hidden;background:#09070b;color:#efe9dc;pointer-events:auto}
 :where(#sv) .scr.on{display:block}
@@ -141,7 +141,7 @@ body.svon nav{display:none}
 .end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(34,10,14,.9),rgba(4,3,6,.98))}
 .end.win{background:radial-gradient(circle at 50% 30%,rgba(255,226,160,.96),rgba(214,140,80,.95) 45%,rgba(50,22,30,.97))}
 .end .in{max-width:min(88%,680px);text-align:center;max-height:96%;overflow:auto}
-.end h2{font:900 clamp(22px,7vmin,40px)/1.2 "Noto Serif KR",serif;margin:0 0 1vmin;letter-spacing:2px}
+.end h2{font:900 clamp(22px,7vmin,40px)/1.2 "Noto Serif KR",serif;margin:0 0 1vmin;letter-spacing:.015em}
 .end .c{font-size:13px;color:#d8b8a8;margin-bottom:3vmin}.end.win .c,.end.win h2{color:#3a1408}
 .end .q{font:500 12.5px/1.75 "Noto Serif KR",serif;color:#e8d4b0;margin:2vmin auto;max-width:560px}.end.win .q{color:#4a2410}
 .es{display:flex;justify-content:center;gap:5vmin;margin:2vmin 0 3vmin}.es b{display:block;font:700 clamp(17px,5vmin,24px)/1.2 ui-monospace,Menlo,monospace;color:#f4e2b4}.es small{font-size:11px;color:#c0a890}.end.win .es b{color:#3a1408}.end.win .es small{color:#6a3a20}
@@ -459,8 +459,10 @@ body.svon nav{display:none}
 #sv .prep header,#sv .prep footer{display:flex;gap:14px;flex:none;align-items:center;border-bottom:1px solid var(--ln);padding:var(--sp) var(--g)}
 #sv .prep header button{font:30px/1 Georgia,serif;color:var(--ac);width:28px;height:32px}
 #sv .prep h2{font:700 26px/1.3 var(--serif);margin:0;letter-spacing:-.04em;color:#fff2d8}
-#sv .prep header small{margin-left:auto;color:var(--tx2);font-size:12px;letter-spacing:.08em}
+#sv .prep header small{margin-left:auto;color:var(--tx2);font-size:12px;letter-spacing:.02em}
 #sv #sv-prep{display:grid;grid-template-columns:1fr 1.25fr;gap:var(--g);padding:calc(var(--sp)*1.5) var(--g);min-height:0;overflow:auto}
+#sv .prep-origin{display:flex;flex-direction:column;gap:var(--sp);min-width:0}
+#sv .prep-origin>.prep-jobs{flex:1}
 #sv .prep-jobs,#sv .prep-options{display:flex;gap:var(--sp);flex-direction:column;justify-content:space-between}
 #sv #sv-prep button{border:1px solid #bddad329;background:#0a171990;border-radius:6px;font-weight:600;transition:background-color .12s;color:#e2e7e0}
 #sv #sv-prep button:hover{background:#395051}
@@ -504,7 +506,7 @@ body.svon nav{display:none}
 @container (height < 550px) or (width < 820px){
   #sv .prep{--g:14px;--sp:6px}
   #sv .prep header,#sv .prep footer{padding:5px 14px}
-  #sv .prep header button{height:26px;line-height:.7}
+  #sv .prep header button{height:26px;font-size:23px;line-height:1}
   #sv .prep h2{font-size:18px}
   #sv .prep footer{font-size:11px}
   #sv .prep footer button{padding:8px 22px;font-size:13px}
@@ -1215,6 +1217,21 @@ body.svon nav{display:none}
 @media(prefers-reduced-motion:no-preference){
   #sv .sv-title .sv-storm .pane-gap:after{content:"";position:absolute;inset:calc(11% - 122px) 30% 74% 46%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='94' height='122'%3E%3Cpath stroke='%23ebe8dd' stroke-opacity='.32' stroke-width='.86' d='M4 0v12 M12 87v18 M34 66v11 M40 5v23 M63 92v21 M70 21v18 M92 55v12'/%3E%3C/svg%3E");transform:skewX(-17deg);animation:sv-drizzle .46s steps(16) infinite}
   #sv .sv-title .sv-storm .pane-light{animation:sv-under-door 14.8s linear infinite}
+  /* The lantern passes behind the boards. A dimmer reflection crosses
+     the hand and brow, without changing the contrast of the title. */
+  #sv .sv-title .sv-storm.sv-pass .pane-gap i{position:absolute;left:35%;top:7%;width:19%;height:22%;opacity:0;
+    background:radial-gradient(ellipse,#fff8ce 0%,#ffc36de6 5%,#ee8637bb 19%,#d65e2633 46%,transparent 70%);
+    animation:sv-shutter-pass 17s 1.6s linear infinite}
+  #sv .sv-title .sv-storm.sv-pass .pane-view:after{content:"";position:absolute;top:9%;left:42%;width:43%;height:38%;opacity:0;
+    background:radial-gradient(ellipse at 23% 26%,#ffa14470,transparent 29%),radial-gradient(ellipse at 71% 66%,#f79b503b,transparent 57%);
+    mix-blend-mode:screen;animation:sv-shutter-glow 17s 1.6s linear infinite}
+}
+@keyframes sv-shutter-pass{
+  0%,18%,100%{opacity:0}0%{transform:translateX(0)}4%{opacity:.66}7%{opacity:.85}
+  9%{opacity:.65}11.5%{opacity:.88}14%{opacity:.48}18%,100%{transform:translateX(125%)}
+}
+@keyframes sv-shutter-glow{
+  0%,19%,100%{opacity:0}4%{opacity:.34}7%{opacity:.76}9%{opacity:.54}11.5%{opacity:.94}14%{opacity:.51}
 }
 @keyframes sv-drizzle{to{transform:skewX(-17deg) translateY(122px)}}
 @keyframes sv-under-door{0%,14%,54%,100%{opacity:.66}16%,56%{opacity:.12}20%,67%{opacity:.56}37%,82%{opacity:.95}}
@@ -1378,7 +1395,7 @@ body.svon nav{display:none}
 #sv .final-text.gospel{background:radial-gradient(circle at 50% 35%,#7a4f2e38,#080606df 79%)}
 #sv .final-body{width:min(100%,530px);padding:12px;max-height:100%;text-align:center;color:#e8e5dc;word-break:keep-all}
 #sv .final-body svg{display:block;color:#e0c6a2;margin:0 auto 16px;width:42px;height:42px;stroke-width:1.05}
-#sv .final-body small{font:500 13px/1.4 system-ui;color:#d2b493;letter-spacing:.14em}
+#sv .final-body small{font:500 13px/1.4 system-ui;color:#d2b493;letter-spacing:.02em}
 #sv .final-body h2{margin:15px 0 25px;font:700 clamp(27px,4cqw,44px)/1.3 var(--serif);letter-spacing:-.04em}
 #sv .final-body p{margin:0 auto;max-width:30em;font:500 17px/2 var(--serif);text-align:left}
 #sv .witness-tail{font:13px/1.9 system-ui;margin:32px 0 22px;color:#bcbeb7}
@@ -1481,7 +1498,7 @@ body.svon nav{display:none}
 }
 
 #sv .prep header .seed-box{display:flex;align-items:center;gap:9px;margin-left:auto;color:#d6ccb3;font:13px/1.2 var(--sans,sans-serif);white-space:nowrap}
-#sv .seed-box input{padding:4px 6px;background:#0f1111;border:1px solid #605b50;color:#f2d99e;text-align:center;width:12ch;font:15px/1.25 monospace;user-select:text;-webkit-user-select:text;touch-action:auto;pointer-events:auto;outline-offset:1px;border-radius:1px;box-sizing:content-box}
+#sv .seed-box input{margin:0;padding:4px 6px;background:#0f1111;border:1px solid #605b50;color:#f2d99e;text-align:center;width:12ch;font:15px/1.25 monospace;user-select:text;-webkit-user-select:text;touch-action:auto;pointer-events:auto;outline-offset:1px;border-radius:1px;box-sizing:content-box}
 #sv .seed-box input:focus{outline:1px solid #d5b16b}
 #sv .prep .seed-box button{font:inherit;font-weight:600;padding:5px 9px;width:auto;border:1px solid #8a7b5e;color:#efdbb7;background:#363226}
 #sv .prep .seed-box button:hover{background:#524830}
@@ -3090,12 +3107,12 @@ body.svon nav{display:none}
 #sv.calm-field #svhud > :is(.field-tools,.belt,.survivor-bar,.clk,.sv-mission,.ab,#svnews,.field-help){transition:opacity 1.6s ease;opacity:.82}
 /* Arriving somewhere. */
 #sv #svArrive{position:absolute;z-index:4;pointer-events:none;left:50%;top:13.5%;transform:translateX(-50%);opacity:0;white-space:nowrap;
-  padding:.5em 2.6em;color:#f7e7c4;font:600 clamp(20px,3.1cqw,34px)/1.3 "Noto Serif KR","Batang",serif;letter-spacing:.34em;text-indent:.34em;text-shadow:0 2px 10px #000c,0 0 2px #000}
+  padding:.5em 2.6em;color:#f7e7c4;font:600 clamp(20px,3.1cqw,34px)/1.3 "Noto Serif KR","Batang",serif;letter-spacing:.025em;text-indent:0;text-shadow:0 2px 10px #000c,0 0 2px #000}
 #sv #svArrive::before,#sv #svArrive::after{content:"";position:absolute;left:50%;height:1px;width:0;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#e3c78a,transparent)}
 #sv #svArrive::before{top:0}#sv #svArrive::after{bottom:0}
 #sv #svArrive.on{animation:sv-arrive 4.2s ease both}
 #sv #svArrive.on::before,#sv #svArrive.on::after{animation:sv-arrive-line 4.2s cubic-bezier(.2,.7,.2,1) both}
-@keyframes sv-arrive{0%,100%{opacity:0}18%,70%{opacity:1}0%{letter-spacing:.6em}30%,100%{letter-spacing:.34em}}
+@keyframes sv-arrive{0%,100%{opacity:0}18%,70%{opacity:1}}
 @keyframes sv-arrive-line{0%{width:0}35%,100%{width:88%}}
 @media(prefers-reduced-motion:reduce){#sv #svArrive.on::before,#sv #svArrive.on::after{animation:none;width:88%}#sv.calm-field #svhud > *{transition:none!important}}
 #sv.touch #svhud .cxb #svmore:not([hidden]){font-size:11.5px;color:#d9cba9;background:#141d20c9}
@@ -3122,12 +3139,12 @@ body.svon nav{display:none}
 /* A heading: the night, the dark hour, an escape, the sun. */
 #sv #svChapter{position:absolute;z-index:4;pointer-events:none;left:0;right:0;top:60%;display:grid;justify-items:center;gap:.25em;opacity:0;text-align:center;word-break:keep-all;
   color:#dfe7f4;font-family:"Noto Serif KR","Batang",serif;text-shadow:0 2px 14px #000,0 0 3px #000}
-#sv #svChapter b{font-size:clamp(27px,5cqw,54px);font-weight:700;line-height:1.2;letter-spacing:.12em;text-indent:.12em}
-#sv #svChapter span{font-size:clamp(14px,1.9cqw,20px);font-weight:500;letter-spacing:.06em;opacity:.92}
+#sv #svChapter b{font-size:clamp(27px,5cqw,54px);font-weight:700;line-height:1.2;letter-spacing:.012em;text-indent:0;max-width:92%;text-wrap:balance;overflow-wrap:anywhere}
+#sv #svChapter span{font-size:clamp(14px,1.9cqw,20px);font-weight:500;letter-spacing:normal;max-width:90%;text-wrap:balance;opacity:.92}
 #sv #svChapter.on{animation:sv-chapter 4.6s ease both}
 #sv #svChapter.on b{animation:sv-chapter-in 4.6s cubic-bezier(.16,.8,.2,1) both}
 @keyframes sv-chapter{0%,100%{opacity:0}16%,72%{opacity:1}}
-@keyframes sv-chapter-in{0%{letter-spacing:.6em;filter:blur(7px)}26%,100%{letter-spacing:.12em;filter:none}}
+@keyframes sv-chapter-in{0%{filter:blur(3px)}26%,100%{filter:none}}
 #sv #svChapter.dawn{color:#fff0c6;text-shadow:0 2px 14px #5a2a08,0 0 3px #3a1a04}
 #sv #svChapter.dawn b::before{content:"";display:block;width:3.2em;height:2px;margin:0 auto .42em;background:linear-gradient(90deg,transparent,#ffdc92,transparent)}
 #sv #svChapter.relief{color:#fff6e2}
@@ -3226,7 +3243,7 @@ body.svon nav{display:none}
   display:block;width:100%;min-height:min(270px,50cqh);box-sizing:border-box;padding:32px 44px 30px;margin:0;border:0;text-align:left;overflow:auto;cursor:pointer;
   font:500 clamp(18px,2.7cqw,24px)/1.85 "Noto Serif KR","Batang",serif;word-break:keep-all;color:#3c2716
 }
-#sv .tale-page small{display:block;margin-bottom:12px;font:500 13px/1.4 "Noto Serif KR","Batang",serif;opacity:.62;letter-spacing:.06em}
+#sv .tale-page small{display:block;margin-bottom:12px;font:500 13px/1.4 "Noto Serif KR","Batang",serif;opacity:.62;letter-spacing:.02em}
 #sv .tale-page p{margin:0;animation:sv-ink .7s ease both;animation-delay:calc(var(--i)*.34s + .1s)}#sv .tale-page p.gap{height:.8em}
 @keyframes sv-ink{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
 /* 밀랍 판 */
@@ -3359,7 +3376,7 @@ body.svon nav{display:none}
 #sv .sv-finales summary b{display:block;font:600 16.5px/1.4 var(--serif)}
 #sv .sv-finales summary small{display:block;color:#c5c2b4;font:13px/1.45 system-ui}
 #sv .sv-finales summary:after{content:"";width:8px;height:8px;margin:0 6px 4px;border:solid #d6c091a0;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .18s}
-#sv .sv-finales details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+#sv .sv-finales details[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}
 #sv .sv-finales details>div{padding:0 2px 13px 35px}
 @media(max-width:560px){#sv .sv-finales details>div{padding-left:2px}}
 
@@ -3399,13 +3416,17 @@ body.svon nav{display:none}
   #sv.touch #svhud .field-tools button,#sv.touch #svhud .field-tools #svlure{width:min(44px,calc((63cqw - 12px)/10));height:44px;padding:10px 0;display:flex;align-items:center;justify-content:center}
   #sv.touch #svhud .field-tools{top:calc(var(--top) + 71px)}
   #sv.touch #svArrive{top:calc(var(--top) + 128px)}
+  #sv #svhud.first-view #svArrive{top:calc(var(--top) + 137px)}
   #sv.touch #svhud .field-tools button svg{width:24px;height:24px;padding:0;flex:none}
   #sv.touch #svhud .field-tools button+button{border-left:1px solid #ffffff12}
 }
 @container (width < 825px){#sv.touch #svhud .nt{top:calc(var(--top) + 124px)}}
 /* A long place name widens the clock; notices keep clear of it. */
 @container (825px <= width < 1000px){#sv.touch:not(.lean) #svhud .nt{top:calc(var(--top) + 124px);left:27%;width:40%}}
-@container (height < 335px){#sv.touch #svhud .field-tools{top:calc(var(--top) + 63px)}}
+@container (height < 335px){
+  #sv.touch #svhud .field-tools{top:calc(var(--top) + 63px)}
+  #sv #svhud.first-view #svArrive{top:calc(var(--top) + 128px)}
+}
 @container (min-height:590px) and (min-width:1000px){#sv #svhud .field-tools{top:calc(var(--top) + 91px)}#sv.touch #svhud .field-tools button{width:48px;height:48px}}
 /* Four tools: map, notes, prayer and, behind the dots, the settings. */
 #sv .field-tools [data-a=menu] svg path{stroke-width:3.4}
@@ -3449,3 +3470,250 @@ body.svon nav{display:none}
 #sv .body-card p:last-child{margin-bottom:0}
 #sv .body-card .sr>span{white-space:nowrap;min-width:72px}
 #sv .weight.bare svg{stroke-dasharray:3 2.6;opacity:.75}
+
+/* 물고기 문 아래. The three scenes are also packed by standalone.py. */
+#sv .sv-letter {
+  --scene:url(art/gate.webp);
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  width:min(790px,calc(100% - var(--sl) - var(--sr) - 38px));max-height:calc(100% - var(--st) - var(--sb) - 36px);
+  display:grid;grid-template-columns:36% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+  color:#f9efd9;background:linear-gradient(118deg,#32271f,#1a1d1c 50%,#121615);
+  border:1px solid #bca172;box-shadow:0 0 0 4px #17140fd9,0 14px 65px #070603d6;
+  word-break:keep-all;overflow-wrap:anywhere;isolation:isolate;animation:svInkIn .32s ease-out both
+}
+#sv .sv-letter.leaf-1{--scene:url(art/shutter.webp)}
+#sv .sv-letter.leaf-2{--scene:url(art/morning.webp)}
+#sv .sv-letter header{grid-row:1 / 3;position:relative;min-height:0;display:flex;align-items:flex-end;padding:22px;
+  background:linear-gradient(0deg,#161915f2,transparent 36%),var(--scene) center/cover no-repeat}
+#sv .sv-letter header span{color:#f5d599;font-size:13.5px;letter-spacing:normal;font-weight:700;text-shadow:0 1px 4px #000}
+#sv .sv-letter header .x{position:absolute;left:10px;top:10px;display:grid;place-items:center;background:#101916d9;color:#fff5d7;
+  width:39px;height:39px;border-radius:50%;border:1px solid #e9d9af77}
+#sv .sv-letter .x svg{width:18px;height:18px}
+#sv .sv-letter article{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:34px 30px 10px;font-size:16px;line-height:1.74}
+#sv .sv-letter article small{font-size:.85em;color:#eacb8e;font-weight:600;letter-spacing:.03em}
+#sv .sv-letter h2{font:700 30px/1.35 "AppleMyungjo","Batang",serif;letter-spacing:-.04em;margin:5px 0 14px;color:#fff2ce}
+#sv .sv-letter p{margin:10px 0;color:#f4ead6}
+#sv .sv-letter .sv-postscript{color:#d2d9ce;font-size:.91em;border-left:2px solid #96b9ae;padding-left:12px}
+#sv .sv-letter em{display:block;font-size:12px;font-style:normal;color:#bfaf92}
+#sv .sv-letter .sv-ink{float:right;width:48px;height:48px;border:1px solid #dcbd7b77;display:grid;place-items:center;border-radius:50%;color:#eccc91}
+#sv .sv-ink svg,#sv .sv-letter footer svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;flex:none}
+#sv .sv-letter footer{display:flex;flex-wrap:wrap;gap:10px;padding:15px 30px 26px}
+#sv .sv-letter footer button{flex:1 1 145px;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 7px;min-height:46px;
+  border-radius:4px;font-size:15px;font-weight:700;line-height:1.35;color:#fff1d6;border:1px solid #c9af7e88;background:#4a3729}
+#sv .sv-letter footer button:first-child{background:linear-gradient(#ffe3a7,#e5be7f);color:#2a2117;border-color:#ffe8b9}
+#sv .sv-letter button:focus-visible{outline:3px solid #95eed1;outline-offset:2px}
+#sv .sv-letter footer button:not(:disabled):hover{filter:brightness(1.1)}
+#sv .sv-letter footer button:disabled{opacity:.55}
+#sv .sv-letter footer small{display:block;font-size:.79em;font-weight:500;margin-top:4px}
+#sv .sv-answer{margin-top:18px;border-top:1px solid #eac68140;padding-top:14px;font-size:.95em}
+#sv .sv-answer b{color:#a7e1cb}
+#sv .sv-answer p{margin:5px 0}
+#sv #svhud #svguide[data-table]:not([data-table=""]){border-color:#bf9f64aa;background-color:#201d17ed}
+#sv #svhud #svguide[data-table]:not([data-table=""]) b{color:#ffe0a3}
+#sv #svhud #svguide[data-table="quiet"]::after{content:"";position:absolute;bottom:0;left:0;height:3px;width:var(--still,0);background:#9be4c7;transition:width .2s linear}
+#sv #svhud.in-cover #svguide[data-table="quiet"]{display:block!important;pointer-events:none}
+@keyframes svInkIn{from{opacity:.2;transform:translate(-50%,-47%)}to{opacity:1;transform:translate(-50%,-50%)}}
+@container (max-height:510px) or (max-width:740px){
+  #sv .sv-letter{grid-template-columns:28% minmax(0,1fr);width:calc(100% - var(--sl) - var(--sr) - 20px);max-height:calc(100% - var(--st) - var(--sb) - 18px)}
+  #sv .sv-letter header{padding:11px}
+  #sv .sv-letter header span{font-size:11.5px}
+  #sv .sv-letter article{padding:13px 18px 3px;font-size:14px;line-height:1.55}
+  #sv .sv-letter h2{font-size:22px;margin:3px 0 6px}
+  #sv .sv-letter p{margin:6px 0}
+  #sv .sv-letter footer{padding:8px 16px 12px;gap:7px}
+  #sv .sv-letter footer button{font-size:13px;padding:7px 3px;flex:1 1 120px;gap:5px}
+  #sv .sv-letter .sv-ink{width:36px;height:36px}
+  #sv .sv-letter footer svg{width:20px;height:20px}
+}
+@media(prefers-reduced-motion:reduce){#sv .sv-letter{animation:none}}
+
+#sv #svhud .ear-level .stl b{position:relative;align-self:stretch}
+#sv .sv-pressure{display:block;position:absolute;bottom:-1px;left:0;right:0;height:2px;
+  background:linear-gradient(to right,currentColor var(--risk),#ffffff21 var(--risk));pointer-events:none}
+
+/* Keep phrases intact and their width stable as captions appear. */
+#sv :is(.sv-letter,.dawn-card,.sv-choices,.sv-mission,.final-body,.wp-grid,.end,.slp){
+  word-break:keep-all;overflow-wrap:anywhere;line-break:strict
+}
+#sv :is(.sv-letter,.dawn-card,.sv-choices,.final-body,.end) :is(p,small){text-wrap:pretty}
+#sv :is(.sv-letter,.dawn-card,.sv-choices,.final-body,.end) :is(button,h1,h2,h3){text-wrap:balance}
+#sv #svArrive{width:max-content;max-width:88%;box-sizing:border-box;padding-inline:clamp(12px,4cqw,46px);
+  white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;text-wrap:balance}
+#sv .sv-letter :is(p,small,em,h2,button){letter-spacing:normal;word-spacing:normal}
+#sv .sv-letter footer button span{min-width:0}
+#sv #svhud :is(.clk,.ear-level,.sv-mission,.cxb){font-variant-numeric:tabular-nums;word-spacing:normal}
+@media(prefers-reduced-motion:reduce){#sv #svChapter.on b{animation:none}}
+
+/* The first night shares the daily bulletin. Keep the count and unit on one
+   line even on a short landscape screen. */
+#sv .first-night .night-check{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:2px 0 11px}
+#sv .first-night .night-check span{padding:7px 2px 6px;background:#e6e5cc0c;border-block:1px solid #d9c28535;text-align:center;color:#ddd9cc;font-size:12px;line-height:1.38;white-space:nowrap}
+#sv .first-night .night-check b{display:block;font-size:1.16em;color:#f8c878;font-variant-numeric:tabular-nums;margin-top:2px}
+#sv .first-night .night-check .ready b{color:#ade1bb}
+#sv .first-night .first-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto}
+#sv .first-night :is(p,strong){text-wrap:pretty}
+#sv #svpan .first-night .first-actions button{min-height:36px;white-space:nowrap}
+#sv .prep-row small,#sv .prep-jobs :is(small,em){text-wrap:pretty;overflow-wrap:anywhere}
+@container (height < 445px){
+ #sv .prep-wrap{padding-block:calc(6px + var(--st)) calc(6px + var(--sb))}
+ #sv .prep{--sp:4px}
+ #sv .prep header,#sv .prep footer{padding-block:4px}
+ #sv #sv-prep{padding-block:6px;align-content:start}
+ #sv .prep-row{row-gap:2px}
+ #sv .prep-jobs button{padding-block:3px}
+ #sv .prep-tabs button{padding-block:6px;min-height:29px}
+ #sv .first-night .night-check{margin:0 0 6px}
+ #sv .first-night .night-check span{padding:3px 1px;font-size:11px}
+ #sv .first-night .night-check b{margin:0}
+ #sv #svpan .first-night .first-actions button{min-height:31px;padding:6px 9px}
+}
+
+/* A courier banner belongs to the same scroll box as the two stories.
+   Never push the shortcuts below the fixed history / map bar. */
+#sv .dispatch .seal-news+.dispatch-grid{min-height:calc(100% - 42px)}
+#sv .first-night .first-actions{margin-top:0}
+@container (height <= 410px){
+ #sv .dispatch-story.first-night{padding-block:8px}
+ #sv .first-night .dispatch-kind{display:none}
+ #sv #svpan .first-night h3{margin:0 0 5px}
+ #sv #svpan .first-night p{margin-bottom:4px;line-height:1.42}
+ #sv #svpan .first-night strong{padding-bottom:6px}
+ #sv .first-night .night-check{margin-bottom:5px}
+}
+@container (height <= 350px){
+ #sv .dispatch-story.first-night{padding-block:5px}
+ #sv #svpan .first-night h3{margin-bottom:3px}
+ #sv .first-night .night-check{margin-bottom:3px}
+ #sv #svpan .first-night strong{padding-bottom:4px}
+ #sv #svpan .first-night p{display:none}
+ #sv #svpan .first-night .first-actions button{min-height:32px}
+ #sv #svpan .dispatch .seal-news{padding-block:6px}
+}
+
+/* Use the height of the instrument panel before shrinking any lettering. */
+@container (height >= 550px) and (height <= 800px){
+ #sv .prep{--sp:8px}
+ #sv .prep-row{display:grid;grid-template-columns:3.8em minmax(0,1fr);align-items:center;gap:5px 8px}
+ #sv .prep-row>b,#sv .prep-tabs{margin:0}
+ #sv .prep-row small{grid-column:1/-1}
+ #sv .prep .prep-jobs i.portrait{width:clamp(54px,10.6cqh,86px)}
+ #sv .prep .prep-row button{padding-block:8px}
+}
+@container (height <= 400px){
+ #sv .prep-wrap{padding-block:calc(3px + var(--st)) calc(3px + var(--sb))}
+ #sv .prep{--sp:3px}
+ #sv .prep header,#sv .prep footer{padding-block:3px}
+ #sv .prep footer button{padding:7px 18px}
+ #sv #sv-prep{padding-block:4px}
+ #sv .prep-row{row-gap:2px}
+ #sv .prep .prep-jobs i.portrait{width:clamp(35px,calc(18cqh - 24px),48px)}
+ #sv .prep-jobs button{padding:2px 5px}
+ #sv .prep-jobs small,#sv .prep-jobs em{font-size:10.5px;line-height:1.19}
+ #sv .prep-row small{line-height:1.23}
+ #sv .prep-jobs b{font-size:12px}
+ #sv #sv-prep .prep-tabs button{min-height:clamp(28px,calc(13cqh - 16px),37px);padding-block:3px}
+}
+@container (338px <= height <= 400px){
+ #sv .prep-row small,#sv .prep-jobs small,#sv .prep-jobs em{font-size:clamp(10.5px,3cqh,12px)}
+ #sv #sv-prep .mode-choose button{font-size:clamp(11px,3.4cqh,14px)}
+}
+@container (height <= 337px){
+ #sv .prep-wrap{padding-block:var(--st) var(--sb)}
+ #sv .prep header,#sv .prep footer{padding-block:2px}
+ #sv .prep #sv-prep{padding-block:3px}
+ #sv .prep-jobs button{line-height:1.1}
+ #sv .prep-row small{font-size:10.5px}
+ #sv .prep-row{row-gap:1px}
+}
+
+/* Letters give the next action. Bonus recipes fold away independently. */
+#sv .sv-finales{letter-spacing:normal;overflow-wrap:anywhere}
+#sv .sv-finales .sv-paper{padding:10px 13px;border-inline-start:2px solid #bba17b;background:linear-gradient(100deg,#e5bc7920,#e5bc7906);border-radius:0 5px 5px 0;color:#f3dca8}
+#sv .sv-paper p{font:15px/1.65 var(--serif);color:#ede1ca;margin:3px 0}
+#sv .sv-finales .sv-next{color:#dceade;font-weight:500;margin:9px 0 4px}
+#sv .sv-finales summary em{display:inline-block;font:600 12px/1.7 system-ui;color:#bbddcf;padding:0 7px;margin:0 0 0 8px;border:1px solid #779f8fa8;border-radius:6px;vertical-align:2px}
+#sv .sv-finales .sv-optional{margin:9px 0 0;border-top:1px dashed #bca1794f;border-bottom:0}
+#sv .sv-finales .sv-optional summary b{font:500 14px/1.5 system-ui}
+#sv .sv-finales .sv-optional summary{color:#dec9a9}
+#sv .sv-finales .sv-other{margin:9px 0 13px;padding:9px 13px 1px;border:1px solid #b1dace4f;background:#67b1b10a;border-radius:5px}
+#sv .sv-finales .sv-other>b,#sv .sv-other summary{color:#c8e7da}
+#sv .sv-other details:last-child{border-bottom:0}
+#sv .sv-finales button{white-space:normal;line-height:1.45;word-break:keep-all;max-width:100%}
+@container (max-height:440px){
+ #sv .sv-finales details>div{padding-left:4px}
+ #sv .sv-finales summary{gap:8px;padding:7px 0}
+ #sv .sv-finales .sv-paper p{font-size:13.5px}
+ #sv .sv-finales .sv-paper{padding:7px 10px}
+ #sv .sv-finales .sv-other{padding:8px 10px 1px}
+}
+
+#sv #svhud .field-tools #svReverse[hidden],
+#sv #svhud .field-tools #svShoulder[hidden]{display:none!important}
+#sv #svReverse svg,#sv #svShoulder svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+#sv #svShoulder.on-left svg{transform:scaleX(-1)}
+#sv #svhud .field-tools #svShoulder{color:#efd3a1}
+#sv #svhud .field-tools #svReverse:disabled{opacity:.45}
+#sv #svLessonView button,#sv .sv-view .bt{letter-spacing:normal;white-space:nowrap}
+#sv .sv-view .bt{min-width:58px;padding-inline:10px}
+#sv .sv-view .bt[aria-pressed="true"]{color:#ffe4ae;border-color:#d6ac73;background-color:#94714752}
+@container(max-height:380px){
+ #sv #svLessonView{gap:5px}
+ #sv #svLessonView button{padding-inline:4px}
+ #sv .sv-view .bt{padding:6px;min-width:54px}
+}
+
+/* The two campaigns share the journey length and difficulty choices.
+   Keep the mode lock visible above the scrollable options. */
+#sv .mode-warn,#sv .sv-fixed-view{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;letter-spacing:normal;color:#edc699}
+#sv .mode-warn{font:600 clamp(12px,1.86cqh,15px)/1.4 system-ui,sans-serif}
+#sv .mode-warn svg,#sv .sv-fixed-view svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:1.7;flex:none}
+#sv .mode-choose{display:grid;align-items:center;grid-template-columns:3.8em minmax(0,1fr);gap:6px 9px}
+#sv .mode-choose .prep-tabs,#sv .mode-choose>b{margin:0}
+#sv .mode-choose small{grid-column:1/-1;letter-spacing:normal}
+#sv .mode-choose small strong{color:#ffdfa9}
+#sv #sv-prep .mode-choose button{font-size:clamp(13px,2cqh,16px);letter-spacing:normal}
+#sv #sv-prep button:focus-visible,#sv #svLessonView button:focus-visible{outline:2px solid #ffdc93;outline-offset:1px}
+#sv #sv-prep .mode-choose button.selected{border-color:#e5b878;color:#ffecce;background:#493727;box-shadow:inset 2px 0 #f5b870}
+#sv #sv-prep .mode-choose [data-k="adventure"].selected{border-color:#aecbbc;color:#dcf6e6;background:#293c36;box-shadow:inset 2px 0 #b3dcc3}
+#sv .sv-view{gap:7px;flex-wrap:wrap}
+#sv .sv-view .seg{flex-wrap:nowrap}
+#sv .sv-view .bt[aria-pressed=true]{background:#8a6028;color:#fff7e2}
+#sv #svLessonView button{white-space:normal;position:relative;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:6px 3px}
+#sv #svLessonView button[aria-pressed=true]:before{content:none}
+#sv #svLessonView button small{font-size:.8em;color:#abbcb8;white-space:nowrap}
+#sv #svLessonView button[aria-pressed=true] small{color:#ffd496}
+#sv #svLessonView button span{white-space:nowrap}
+#sv #svLessonView button:last-child{flex:1.24}
+#sv .sv-slots small{word-break:keep-all;overflow-wrap:anywhere;letter-spacing:normal}
+@container (height < 550px) or (width < 730px){
+ #sv .mode-choose{grid-template-columns:auto minmax(0,1fr);gap:4px 7px}
+ #sv .mode-warn{font-size:11px;gap:3px}
+ #sv .mode-choose .mode-extra{display:none}
+ #sv #sv-prep .mode-choose button{font-size:12px;padding-inline:2px}
+ #sv #svLessonView button{font-size:clamp(11px,1.9cqw,14px)}
+}
+@container (width < 705px){
+ #sv .prep header .seed-box label{display:none}
+ #sv .prep header{gap:6px;padding-inline:9px}
+ #sv .prep header h2{font-size:clamp(14px,3cqw,18px);white-space:nowrap}
+}
+@container (width < 530px){
+ #sv .mode-warn{font-size:10px}
+ #sv .mode-warn svg{display:none}
+ #sv .prep header{padding-inline:4px;gap:3px}
+ #sv .prep .seed-box button{padding-inline:3px}
+ #sv .prep .seed-box input{width:10.8ch}
+ #sv .mode-choose{column-gap:2px}
+ #sv #sv-prep .mode-choose button{font-size:10.5px}
+}
+@container (width < 442px){
+ #sv .prep header:has(.mode-warn){flex-wrap:wrap}
+ #sv .prep header:has(.mode-warn) .seed-box{width:100%;justify-content:flex-end}
+ #sv .prep header:has(.mode-warn) .seed-box label{display:inline}
+ #sv .mode-warn{margin-inline:auto 6px}
+}
+@container (height < 365px){
+ #sv .prep-options{gap:2px}
+ #sv .mode-choose{row-gap:3px}
+ #sv #sv-prep .mode-choose button{min-height:clamp(27px,calc(13cqh - 16px),37px)}
+}

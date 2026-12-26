@@ -89,7 +89,12 @@ function tests(){
   }
 
   // The director is a mood. It moves no foe, opens no door, takes no time.
-  start();G.T=23*60;G.lh=23;vigilHour(21,1);const seenCues=new Set();dread.owner=null;run(100);
+  start();G.T=23*60;G.lh=23;vigilHour(21,1);
+  for(const t of [23*60,DAYMIN+90]){
+    G.T=t;
+    for(let i=0;i<80;i++){dreadCueStart(i);assert.notEqual(dread.cue.k,'knock','the whole first night is solitary');dreadCueEnd()}
+  }
+  start();G.T=DAYMIN+23*60;G.lh=23;vigilHour(21,2);const seenCues=new Set();dread.owner=null;run(100);
   const far=spawnE('shade',P.x+20,P.y+20,'wander');
   const frozen=()=>JSON.stringify([EN.map(e=>[e.x,e.y,e.s,e.hp]),G.T,Array.from(st).reduce((a,b,i)=>(a*31+b*i)|0,7),P.hp,P.hun,P.inv.length]);
   const was=frozen();let hush=0;

@@ -58,10 +58,10 @@ function tests(){
           wardrobes++
         }
       }
-      G.ev.survivor.view='first';
+      G.ev.survivor.playMode='survival';G.ev.survivor.view='first';
       assert.equal(furnitureFront(k),d,'turned to face the player '+note);
       [P.x,P.y,P.fa]=spawn;
-      G.ev.survivor.view='quarter';
+      G.ev.survivor.playMode='adventure';G.ev.survivor.view='quarter';
       assert.equal(furnitureFront(k),d,'camera changed facing '+note);
       result.push([k,d]);checked++
     }
@@ -109,7 +109,7 @@ function tests(){
         assert.equal(item.pose.fx+item.pose.fy*MW,d,'first-person facing '+o.t);
         return item
       }
-      G.ev.survivor.view='first';
+      G.ev.survivor.playMode='survival';G.ev.survivor.view='first';
       const pose=frame().pose;
       assert.deepEqual(frame(.25).pose,pose,'camera swivel '+o.t);
       if(closet(o))assert.equal(frame().id,'wardrobe');
@@ -129,12 +129,12 @@ function tests(){
         assert.equal(furnitureFront(k),d,'empty chest swivel');
         o.inv=inv;chests++
       }
-      G.ev.survivor.view='quarter'
+      G.ev.survivor.playMode='adventure';G.ev.survivor.view='quarter'
     }
     [P.x,P.y,P.fa]=before
   }
   function hide(view){
-    G.ev.survivor.view=view;
+    G.ev.survivor.playMode=view==='quarter'?'adventure':'survival';G.ev.survivor.view=view;
     const o=rows().find(o=>o.b===G.home&&closet(o)),k=countryCell(o),d=furnitureFront(k);
     [P.x,P.y,P.fa]=[(k+d)%MW+.5,((k+d)/MW|0)+.5,degree(-d)];computeVis();
     enterHide(o);assert(P.act);

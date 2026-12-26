@@ -1,4 +1,4 @@
-/* The treasures each ending cannot do without: laid out, heard of, found, joined. */
+/* Optional keepsakes and the rallying flag: laid out, heard of, found, joined. */
 const fs=require('fs'),vm=require('vm'),assert=require('assert').strict,{performance}=require('perf_hooks');
 const source=fs.readFileSync(__dirname+'/game.js','utf8'),saves=new Map();
 const shell={window:{},document:{getElementById(){return null}},assert,console,performance,setTimeout(){},clearTimeout(){},
@@ -59,27 +59,27 @@ function tests(){
   assert(html.includes('첫 쟁기')&&html.includes('whole'));assert.equal(growYield(0,{id:'barley'}),field+1);
   assert(!keyMake('homestead'),'made once');
 
-  // No ending without its own treasure.
+  // Optional keepsakes still matter. Passage requires provisions.
   G.T=(sailDay()+1)*DAYMIN+600;P.inv=[];give('matzo',2);const load=voyageLoad();G.ev.voyage.found=3;
   waterCont();assert(!voyageLoad().ready&&!voyagePack());K.got.seal=K.got.chart=1;assert(keyFull('escape'));K.made.escape=1;
   const skin=give('skin',1);skin.c=3;assert(voyageLoad().ready);
   const cap=carryLimit(null);delete K.made.escape;assert.equal(carryLimit(null),cap-4);
   const m=G.ev.camp.crew[0]||G.ev.camp.arrivals[0];assert(m);const crew=G.ev.camp.crew;G.ev.camp.crew=[Object.assign({},m,{state:'home',ate:true,hp:90,trust:90,arrived:1})];
-  assert.match(missionNeed(G.ev.camp.crew[0]),/꾸러미/);G.ev.camp.crew=crew;
+  assert.doesNotMatch(missionNeed(G.ev.camp.crew[0]),/꾸러미/);G.ev.camp.crew=crew;
 
-  // The last morning waits for a light in the window.
-  G.T=40*DAYMIN+T0+5;P.hp=100;P.x=room.x;P.y=room.y;EN=[];said=[];update(.02);assert(!G.over,'the days go on');assert(said.some(t=>t.includes('등불')));
-  const said1=said.length;update(.02);assert.equal(said.filter(t=>t.includes('등불')).length,1,'said once a day');
-  K.got.lamp=1;give('oil',3);PANEL=null;P.act=null;EN=[];P.bleed=0;P.hun=P.thi=80;P.fear=0;assert.equal(keyMakeWhy('survive'),'');assert(keyMake('survive'));complete();PANEL=null;
-  update(.02);assert.equal(G.over,2);assert.equal(codexState().result,'survive');
+  // The lamp is a useful keepsake. A missing one cannot trap a run.
+  P.x=room.x;P.y=room.y;EN=[];K.got.lamp=1;give('oil',3);PANEL=null;P.act=null;P.bleed=0;P.hun=P.thi=80;P.fear=0;
+  assert.equal(keyMakeWhy('survive'),'');assert(keyMake('survive'));complete();assert(keyPerk('survive'));
+  fresh(419);G.T=40*DAYMIN+T0+5;P.hp=100;P.bleed=0;P.hun=P.thi=80;EN=[];
+  assert(!keyPerk('survive'));update(.02);assert.equal(G.over,2);assert.equal(codexState().result,'survive');
 
-  // The gospel is copied only when pen and cover are there.
-  fresh(421);const c=codexState();c.found=15;G.T=40*DAYMIN+T0+5;P.x=c.home.x;P.y=c.home.y;codexLeave();assert(!P.act);
-  keyState().made.gospel=1;codexLeave();assert(P.act);complete();assert(c.placed);EN=[];PANEL=null;update(.02);assert.equal(codexState().result,'gospel');
+  // Copying all four testimonies is sufficient even without the binding.
+  fresh(421);const c=codexState();c.found=15;G.T=40*DAYMIN+T0+5;P.x=c.home.x;P.y=c.home.y;
+  assert(!keyPerk('gospel'));codexLeave();assert(P.act);complete();assert(c.placed);EN=[];PANEL=null;update(.02);assert.equal(codexState().result,'gospel');
 
   // A journey from before the treasures gets them when it is opened again.
   fresh(422);G.T=26*DAYMIN;delete G.ev.keys;saveGame();loadGame(hasSave());sessionStart(false);
   assert(Object.keys(keyState().at).length>=12);assert.equal(Object.keys(keyState().tip).length,Object.keys(keyState().at).length,'late journeys hear of all');
-  console.log('Keys OK: 17 treasures on 3 lands, rumours, guards, joining, six endings that ask for them, old journeys')
+  console.log('Keys OK: 17 treasures on 3 lands, rumours, guards, joining, optional benefits and ungated endings, old journeys')
 }
 vm.runInNewContext(source.replace(/\nwindow\.__sv=/,'\n('+tests.toString()+')();\nwindow.__sv='),shell);
