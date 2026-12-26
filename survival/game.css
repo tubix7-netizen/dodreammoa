@@ -3664,6 +3664,9 @@ body.svon nav{display:none}
 #sv .sv-view{gap:7px;flex-wrap:wrap}
 #sv .sv-view .seg{flex-wrap:nowrap}
 #sv .sv-view .bt[aria-pressed=true]{background:#8a6028;color:#fff7e2}
+#sv .sv-night-light{gap:6px;flex-wrap:wrap}
+#sv .sv-night-light .bt{white-space:nowrap;letter-spacing:normal;min-width:50px;padding-inline:8px}
+#sv .sv-night-light .bt[aria-pressed=true]{background:#8a6028;color:#fff7e2;border-color:#d6ac73}
 #sv #svLessonView button{white-space:normal;position:relative;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:6px 3px}
 #sv #svLessonView button[aria-pressed=true]:before{content:none}
 #sv #svLessonView button small{font-size:.8em;color:#abbcb8;white-space:nowrap}

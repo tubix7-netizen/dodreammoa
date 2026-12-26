@@ -66,9 +66,10 @@ void main(){
 // patch of moonlight close to their feet is then the only outdoor fill.
 const nightLight=`
 uniform float gloom;
+uniform vec2 nightPool;              // effective radius, near exposure
 float nearLight(){
   vec3 d=pos-lamp.xyz;
-  float r=lamp.w>0.?lamp.w:2.65;
+  float r=nightPool.x;
   float t=cave&&lamp.w<=0.?0.:max(0.,1.-dot(d,d)/(r*r));
   if(hearth.w>0.){
     vec3 e=pos-hearth.xyz;
@@ -77,7 +78,7 @@ float nearLight(){
   return t;
 }
 vec3 attenuate(vec3 rgb, float t){
-  vec3 night=rgb*((lamp.w>0.?.43:.31)*t*t);
+  vec3 night=rgb*(nightPool.y*t*t*(2.5-1.5*t));
   if(!cave)night+=.017*rgb+vec3(1.,2.,5.)/255.;
   return mix(rgb,night,gloom);
 }
@@ -439,6 +440,7 @@ function finish(ctx,r,opt){
   gl.uniform1i(u.cave,!!a.cave);
   gl.uniform1f(u.time,opt.time);
   gl.uniform1f(u.gloom,a.gloom);
+  gl.uniform2f(u.nightPool,a.reach,a.nightPower);
   gl.uniform4f(u.haze,a.r/255,a.g/255,a.b/255,a.mist);
   const l=Math.hypot(a.sunX,a.sunY,a.elevation)||1;
   gl.uniform4f(u.sun,a.sunX/l,a.sunY/l,a.elevation/l,a.day);

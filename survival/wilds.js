@@ -448,6 +448,7 @@ void main(){
     const len=Math.hypot(a.sunX,a.sunY,a.elevation)||1;
     gl.uniform4f(u.sun,a.sunX/len,a.sunY/len,a.elevation/len,a.cave?0:a.day);
     gl.uniform1i(u.cave,a.cave);gl.uniform1f(u.flicker,a.flicker);gl.uniform1f(u.gloom,a.gloom);
+    gl.uniform2f(u.nightPool,a.reach,a.nightPower);
     const breeze=a.still?0:.034+.032*(a.cloud||0);
     gl.uniform3f(u.wind,breeze,breeze*.62,opt.time*1.47);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bark);

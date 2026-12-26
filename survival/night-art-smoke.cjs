@@ -59,16 +59,35 @@ function test(){
   Math.random=oldRand;foleyPlay=sound;
   P.lampOn=true;
   // A row of equal grey samples, at increasing true distances from the hand.
-  fpX=P.x;fpY=P.y;fpEye=.94;fpAir={gloom:1,reach:lightR()*.43,lamp:lightR(),cave:true,inside:true,hearth:null};
-  const r={w:4,h:1,main:{data:new Uint32Array(4)},wallQ:[1,.5,1/3,.25],fDepth:[0,0,0,0]};
-  function row(){
-    r.main.data.fill(0xffcccccc);fpNightFalloff(r,1,0,5000,.5);
+  fpX=P.x;fpY=P.y;fpEye=.94;fpAir={gloom:1,lamp:lightR(),cave:true,inside:true,hearth:null};
+  const r={w:6,h:1,main:{data:new Uint32Array(6)},fDepth:new Float32Array(6)};
+  function row(color=0xffcccccc){
+    fpAir.reach=nightReach(fpAir.lamp);
+    fpAir.nightPower=nightPower(fpAir.lamp,fpAir.cave,fpAir.hearth);
+    r.wallQ=Array.from({length:r.w},(_,i)=>1/(i+1+(P.x-fpX)));
+    r.main.data.fill(color);fpNightFalloff(r,1,0,5000,.5);
     return Array.from(r.main.data,p=>p&255)
   }
-  let values=row();assert(values[0]>values[1]&&values[1]>values[2]&&values[2]>values[3]);
-  assert.equal(values[3],0);assert(values[0]<98);
-  fpX=P.x-2;r.wallQ=[1/3,1/4,1/5,1/6];assert.deepEqual(row(),values);
-  fpAir.cave=false;assert(row()[3]<8);
+  const values=row();
+  assert.equal(nightLevel(),1);
+  assert(values[0]>values[1]&&values[1]>values[2]&&values[2]>values[3]);
+  assert(values[1]>=110&&values[2]>=70&&values[3]>10&&values[3]<50);
+  assert.equal(values[4],0);assert.equal(values[5],0);
+  fpX=P.x-2;assert.deepEqual(row(),values);
+  fpAir.lamp=6.5;
+  const oil=row();assert(oil[2]>15&&oil[2]<values[2]&&oil[3]===0);
+  fpAir.lamp=8;
+  OPT.nightLight=0;const dim=row();
+  OPT.nightLight=2;const bright=row();
+  for(let i=0;i<4;i++)assert(dim[i]<values[i]&&values[i]<bright[i]);
+  assert.equal(bright[4],0);assert.equal(row(0xff1010ff)[4],0);
+  assert.equal(lightR(),8);
+  fpAir.lamp=0;
+  assert(row().every(v=>v===0));
+  fpAir.cave=false;const moon=row();assert(moon[1]>moon[2]&&moon[4]<8);
+  fpAir.lamp=8;assert(row()[4]<8);
+  fpAir.gloom=0;assert(row().every(v=>v===204));
+  OPT.nightLight='invalid';assert.equal(nightLevel(),1);
   console.log('Surface weather, positional seepage in darkness, pause, dry-out and camera-independent torch attenuation passed.');
 }
 const src=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');

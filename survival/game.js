@@ -3866,12 +3866,12 @@ function cavePrompt(){
 // not shrink the game's fuel meter, enemy detection or quarter-view torch.
 function fpNightFalloff(r,co,si,f,hz){
   var a=fpAir,w=r.w,h=r.h,pixels=r.main.data,inv=1/f;
-  var fire=a.hearth,held=a.lamp>0,outer=a.reach*a.reach,near=held?.43:.31;
+  var fire=a.hearth,held=a.lamp>0,outer=a.reach*a.reach;
   var fx=fire&&fire.x+.5-P.x,fy=fire&&fire.y+.5-P.y;
   var fireForward=co*fx+si*fy,fireSide=co*fy-si*fx;
   var dx=fpX-P.x,dy=fpY-P.y,forward=dx*co+dy*si,right=dy*co-dx*si;
   var lift=fpEye-(P.sneak?.59:.94),g=a.gloom,air=a.cave?0:g;
-  var floor=1-g+air*.017,k=near*g;
+  var floor=1-g+air*.017,k=a.nightPower*g;
   for(var y=0;y<h;y++){
     var slope=(hz-y-.5)*inv;
     var plane=slope<=0?-slope/fpEye:a.inside&&fpEye<2.48?slope/(2.48-fpEye):0;
@@ -3884,11 +3884,13 @@ function fpNightFalloff(r,co,si,f,hz){
         var u=front-fireForward,v=side-fireSide,b=fpEye+slope*d-.23;
         t=Math.max(t,1-(u*u+v*v+b*b)/(4.25*4.25))
       }
-      var p=pixels[i],fade=floor+k*t*t;
+      // Keep texture contrast for the first few steps, then fade smoothly
+      // into black. Match attenuate() in lantern.js for the GPU passes.
+      var p=pixels[i],fade=floor+k*t*t*(2.5-1.5*t);
       // The red eyes in the software renderer are emissive. Never let a
       // distant pair reveal a corridor after its light has gone out.
       if((p&255)>125&&((p>>>8)&255)<42&&((p>>>16)&255)<46){
-        fade=Math.max(fade,Math.min(1,t*2.4))
+        fade=Math.max(fade,Math.min(1-.02*air,t*2.4))
       }
       pixels[i]=0xff000000|((p&255)*fade+air|0)|(((p>>>8)&255)*fade+air*2<<8)|(((p>>>16)&255)*fade+air*5<<16)
     }
@@ -8479,7 +8481,7 @@ function openMap(){
 /* ----- 멈춤 메뉴 ----- */
 function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-menu"':'')+'><div class="opt"><span>소리</span><button class="bt'+(OPT.snd?" on":"")+'" data-a="snd">'+(OPT.snd?"켜짐":"꺼짐")+'</button></div>'+
   '<div class="opt"><span>키보드 조작</span><button class="bt" data-a="oldKeys">'+(OPT.oldKeys?'2.0 방식':'생존 방식')+'</button></div>'+
-  viewButtons()+lockOption()+
+  viewButtons()+nightLightButtons()+lockOption()+
   (fpActive()?(ROOT.classList.contains("touch")?fpTouchSetting():''):'<div class="opt"><span>화면 확대</span><div class="seg">'+["멀리","보통","가까이"].map(function(n,i){return '<button class="bt'+((OPT.zoom===undefined?1:OPT.zoom)===i?" on":"")+'" data-a="zoom" data-k="'+i+'">'+n+'</button>'}).join("")+'</div></div>')+
   '<div class="opt"><span>시야 · 소리 · 수색 표시</span><button class="bt'+(detailedCues()?" on":"")+'" data-a="sense">'+(detailedCues()?"켜짐":"꺼짐")+'</button></div>'+
   (lesson?'':'<div class="opt"><span>목표까지 길 안내</span><button class="bt'+(OPT.path!==0?" on":"")+'" data-a="path">'+(OPT.path!==0?"켜짐":"꺼짐")+'</button></div>')+
@@ -11415,6 +11417,15 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   }
   if(a==="mouseLook"&&PANEL==="menu")return startMouseLook();
   if(a==="changeViewpoint")return selectView(k);
+  if(a==="nightLight"&&PANEL==="menu"&&/^[012]$/.test(k)){
+    OPT.nightLight=+k;visionStamp=-1;saveOpt();
+    // Keep the current scroll position and keyboard focus on small screens.
+    ROOT.querySelectorAll('[data-a="nightLight"]').forEach(function(b){
+      var on=b.dataset.k===k;
+      b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))
+    });
+    return
+  }
   if(a==="shoulder")return swapShoulder();
   if(a==="reverseBearing")return reverseBearing();
   if(a==="calm"){OPT.calm=OPT.calm===0?1:0;saveOpt();calmWake();openMenu();return}
@@ -16489,7 +16500,16 @@ function visionSources(nk){
   }
 }
 function duskLevel(below,day){return below?1:smoothUnit((.68-day)/.68)}
-function nightReach(lamp){return lamp?lamp*.43:2.65}
+// Exposure is a local display preference. It never widens discovery, AI
+// detection, aim assists or the range at which the eyes become visible.
+function nightLevel(){return OPT.nightLight===0||OPT.nightLight===2?OPT.nightLight:1}
+function nightReach(lamp){return lamp?lamp*.595:3.95}
+function nightPower(lamp,cave,fire){
+  var level=nightLevel();
+  if(level===2)return .96;
+  var normal=lamp?(cave?.83:.76):fire?.69:.72;
+  return level===0?normal*.65:normal
+}
 function fpOutOfLight(x,y){
   var a=fpAir;
   if((a.gloom||0)<.98||hyp(x-P.x,y-P.y)<a.reach+.48)return false;
@@ -16558,6 +16578,7 @@ function visionTone(nk){
   var home=bid[I(P.x|0,P.y|0)];
   var wx=.012+.108*air.shade+.07*air.rain,baseR=blood?48:8,baseG=blood?15:22,baseB=blood?26:36;
   var below=inCave(),dusk=duskLevel(false,1-nk),nearEdge=lightR()?2.95:1.65;
+  var exposure=(nightLevel()-1)*(below?1:dusk);
   if(below){
     baseR=baseG=baseB=0;
     sun=0;night=.635;wx=0
@@ -16615,6 +16636,17 @@ function visionTone(nk){
       var rim=dusk*smoothUnit((Math.sqrt(dx*dx+dy*dy)-nearEdge)/3.9);
       bytes[i]+=(2-bytes[i])*rim;bytes[i+1]+=(4-bytes[i+1])*rim;bytes[i+2]+=(9-bytes[i+2])*rim;
       alpha+=(.995-alpha)*rim
+    }
+    // Only adjust the local patch of the projected light map. Preserve
+    // the multiply blend on black silhouettes and fully occluded cells.
+    if(exposure&&near>0&&(!below||warm>.005)){
+      var change=exposure*near;
+      if(change>0)alpha*=1-.45*change;
+      else{
+        alpha-=.32*change*(1-alpha);
+        var tint=1+.32*change;
+        bytes[i]*=tint;bytes[i+1]*=tint;bytes[i+2]*=tint
+      }
     }
     bytes[i+3]=alpha*255;
   }
@@ -31582,6 +31614,14 @@ function modeSummary(f){
 function playingView(){return P&&G?viewOf(profile()):"quarter"}
 function fpActive(){return playingView()!=="quarter"}
 function shoulderView(){return playingView()==="third"}
+function nightLightButtons(){
+  var selected=nightLevel();
+  return '<div class="opt sv-night-light"><span>야간 밝기</span><div class="seg" role="group" aria-label="야간 밝기">'+
+    ["어둡게","보통","밝게"].map(function(text,i){
+      var on=selected===i;
+      return '<button class="bt'+(on?' on':'')+'" data-a="nightLight" data-k="'+i+'" aria-pressed="'+on+'">'+text+'</button>'
+    }).join("")+'</div></div>'
+}
 function viewButtons(){
   if(modeOf(profile())==="adventure"){
     return '<div class="opt sv-view"><span>어드밴처</span><span class="sv-fixed-view">'+sigil("lock")+'쿼터뷰 고정</span></div>'
@@ -32128,7 +32168,9 @@ function shoulderLens(c,still,fallen){
   fpFocal=Math.min(CW*(.515+.13*c.aim),CH*(1.23+.24*c.aim))*(1-.14*c.pinch);
   fpEye=(c.riding?2.075:1.695-.33*c.duck)-.105*c.aim+.055*c.pinch+pace*beat*.007;
   fpEye*=1-.62*fallen;
-  fpHorizon=CH*clamp(.348+.04*c.aim+fpPitch-.12*fallen,.055,.79)
+  // On wide phones the inventory belt occupies the bottom of the lit path.
+  var footroom=.072*(fpAir.gloom||0)*clamp((CW/CH-1.65)*2,0,1)*(1-c.aim);
+  fpHorizon=CH*clamp(.348-footroom+.04*c.aim+fpPitch-.12*fallen,.055,.79)
 }
 function shoulderTarget(target){
   // Intersect the real attack direction with the current view. This also
@@ -41673,6 +41715,7 @@ function fpWorld(){
   a.gloom=duskLevel(cave,daylight);
   a.hearth=cave&&caveHearth();
   a.reach=nightReach(a.lamp);
+  a.nightPower=nightPower(a.lamp,cave,a.hearth);
   a.range=a.gloom>.98&&!a.hearth?9:low?14:21;
   a.flicker=still?1:.98+.04*Math.sin(TM*13)+.02*Math.sin(TM*17);
   a.cloud=.67*weather.shade+.20*weather.rain;
