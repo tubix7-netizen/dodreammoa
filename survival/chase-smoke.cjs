@@ -58,15 +58,31 @@ function tests(){
   ticks(14,()=>{P.hp=1e4;P.guardT=1;P.x=50.5;P.y=50.5});hordeAlert=alarm;assert(calls>=2,'calls '+calls);
 
   // Out of sight, steps lead them on. Without a sound they stay behind.
-  const follow=(pace,sneak)=>{
+  const follow=(pace,sneak,seed,silent=false)=>{
+    // Search turns are randomized. Replay the same turns in silence so
+    // a coincidental sweep along the wall is not mistaken for tracking.
+    Math.random=mulberry(seed);
     reset();for(let y=40;y<=60;y++)st[I(48,y)]=WALL;hordeInvalidate();
     const h=foe(-1.2);h.x=47;h.y=50.5;h.seen=0;h.lost=.2;h.tx=47;h.ty=50.5;P.x=50.5;P.y=50.5;P.sneak=sneak;
-    let from=stealthMemory(),kept=0;
-    for(let i=0;i<Math.round(9/.05);i++){P.y+=pace*.05;if(i%6===0){const z=[P.x,P.y,sneak?.42:7,1];z.foot=true;NZ.push(z)}updE(h,.05,hyp(h.x-P.x,h.y-P.y));hearNoise();if(h.s==='chase')kept+=.05}
-    return {kept,y:h.y,trail:h.trail,from}
+    let from=stealthMemory(),kept=0,heard=false,route=[];
+    for(let i=0;i<Math.round(9/.05);i++){
+      P.y+=pace*.05;
+      if(!silent&&i%6===0){const z=[P.x,P.y,sneak?.42:7,1];z.foot=true;NZ.push(z)}
+      updE(h,.05,hyp(h.x-P.x,h.y-P.y));hearNoise();
+      if(h.s==='chase')kept+=.05;
+      if(h.trail>0)heard=true;
+      route.push([h.x,h.y,h.tx,h.ty,h.s])
+    }
+    return {kept,y:h.y,heard,from,route}
   };
-  const loud=follow(.8,false),quiet=follow(.8,true);
-  assert(loud.kept>8.5&&loud.y>52.5,'follows the steps '+JSON.stringify(loud));assert(quiet.kept<quiet.from+.3&&quiet.y<53,'loses a quiet one '+JSON.stringify(quiet));
+  const beforeHearing=Math.random;
+  for(const seed of [0,1,2,3,77]){
+    const loud=follow(.8,false,seed),quiet=follow(.8,true,seed),silent=follow(.8,true,seed,true);
+    assert(loud.heard&&loud.kept>8.5&&loud.y>52.5,'follows the steps, seed '+seed);
+    assert(!quiet.heard&&quiet.kept<quiet.from+.3,'loses a quiet one, seed '+seed);
+    assert.deepEqual(quiet.route,silent.route,'no step through masonry, seed '+seed)
+  }
+  Math.random=beforeHearing;
   // An idle one goes to the place where it heard somebody run.
   reset();e=foe(6,'wander');e.fa=0;e.wt=20;const z=[P.x,P.y,7,1];z.foot=true;NZ.push(z);hearNoise();
   assert(e.s==='go'&&Math.abs(e.tx-P.x)<.01&&e.gt>4&&e.probes===1);

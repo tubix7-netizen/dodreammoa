@@ -5,7 +5,7 @@
 // when danger comes, and far-off sounds of the empty town keep their distance.
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
 const source=fs.readFileSync(path.join(__dirname,"game.js"),"utf8").replace("LAND=2","LAND="+(process.env.LAND||2));
-const LEN={"music/day":53,"music/night":53,"music/cave":42.4,"music/dread":62.18,"music/chase":61.18};
+const LEN={"music/day":53,"music/night":53,"music/cave":42.4,"music/dread":62.18,"music/chase":61.18,"music/pursuit":25.2};
 const clock={now:0},starts=[],timers=new Map();let nextId=1;
 const param=v=>({value:v,setTargetAtTime(x){this.value=x},setValueAtTime(x){this.value=x},
   linearRampToValueAtTime(x){this.value=x},cancelScheduledValues(){}});
@@ -116,6 +116,25 @@ async function tests(){
   foleyMix();assert.equal(room.wet.gain.value,0);
   foleyPlay("drip",P.x+1,P.y,.7,1,"seep",0);
   assert(/^foley\/drip[1-3]$/.test(starts.at(-1).name));
+  // At night the two close views share a single, overlapping texture.
+  // The grounded body and the shove duck the score, never the dry bus.
+  night=1;G.ev.survivor.view="first";
+  EN=[{x:51.5,y:50.5,s:"chase",hp:10}];ambUpd();
+  assert(DRONE.pursuit&&DRONE.pursuit.g.gain.value>.6);
+  assert.equal(DRONE.chase.g.gain.value,0);
+  const layer=DRONE.pursuit;
+  for(const view of ["first","third"]){
+    G.ev.survivor.view=view;ambUpd();assert.equal(DRONE.pursuit,layer);
+    foleyPlay("grunt",P.x+1,P.y,1,.93,"winded",.25);foleyMix();
+    assert(/^foley\/grunt[12]$/.test(starts.at(-1).name));
+    assert(room.song.gain.value<.3&&room.dry.gain.value===1);
+    await run(.7);foleyMix();assert.equal(room.song.gain.value,1)
+  }
+  EN[0].fall=2.4;ambUpd();assert(layer.g.gain.value<.3);
+  EN[0].fall=0;OPT.dread=0;ambUpd();
+  assert(layer.g.gain.value===0&&DRONE.chase.g.gain.value>.6);
+  OPT.dread=1;G.ev.survivor.view=oldView;night=0;EN=[];ambUpd();
+  assert.equal(layer.g.gain.value,0);
   // Far-off sounds stay far away and never play with danger near.
   const far=[];foleyPlay=(name,x,y)=>far.push({name,d:hyp(x-P.x,y-P.y)});
   for(let i=0;i<60;i++){clock.now+=5;foleyDistant()}
@@ -126,7 +145,7 @@ async function tests(){
   EN=[{x:52,y:50.5,s:"chase",hp:10}];far.length=0;for(let i=0;i<30;i++){clock.now+=5;foleyDistant()}
   assert.equal(far.length,0);
   // Leaving play stops everything and changes nothing in the world.
-  ambOff();assert.equal(DRONE,null);
+  ambOff();assert.equal(DRONE,null);assert(layer.dead);
   EN=[];assert.equal(JSON.stringify([G,P]),before);
   console.log("Day and night pads, beat-locked dread and chase, quiet-stretch phrases and far-off town sounds passed.")
 }

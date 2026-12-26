@@ -2253,7 +2253,14 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   if(e.poise>0)e.poise-=dt;
   // Somebody who has been knocked over loses time, not the memory of a face.
   if((e.fall>0||e.stun>0)&&e.s==="chase")loseSight(e,dt*(e.fall>0?.3:.6));
-  if(e.fall>0){e.fall-=dt;if(e.fall<=0)standUp(e);return}if(e.stun>0){e.stun-=dt;return}
+  if(e.fall>0){
+    var left=e.fall;e.fall-=dt;
+    if(left>.64&&e.fall<=.64&&pd<10&&fpActive()&&!lesson&&!informer(e))
+      foleyPlay("rasp",e.x,e.y,.85,e.t==="brute"?.73:.89,"rising",.44);
+    if(e.fall<=0)standUp(e);
+    return
+  }
+  if(e.stun>0){e.stun-=dt;return}
   if(e.grab>0){contactHold(e,dt,pd);return}
   if(e.scare>0){e.scare-=dt;var ax=e.x-P.x,ay=e.y-P.y,al=hyp(ax,ay)||1;moveC(e,ax/al*d.nspd*dt,ay/al*d.nspd*dt,d.r);if(e.scare<=0&&e.s==="chase"){e.s="wander";e.lost=0}return}
   if(e.cd>0)e.cd-=dt;var nk=nightK(),spd=(d.spd+(d.nspd-d.spd)*nk)*(bloodNight()?1.15:1)*(e.t==="runner"?1.24:1.32),dx=P.x-e.x,dy=P.y-e.y;
@@ -2270,7 +2277,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
       stealthForget(e);e.aw=1;e.s="chase";e.lost=0;e.tx=P.x;e.ty=P.y;e.seen=1;e.probes=1;hordeAlert(e);if(e.t==="whisper"){
         sfxAt("scream",e.x,e.y,.8);
         FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.75,c:"204,164,255",r:4.5});
-      }else if(roman(e)){if(pd<15)sfxAt("horn",e.x,e.y,.34)}else if(pd<13&&Math.random()<.7)sfxAt("moan",e.x,e.y);
+      }else if(roman(e)){if(pd<15)sfxAt("horn",e.x,e.y,.34)}else if(pd<13&&Math.random()<.7&&!runsAtNight(e))sfxAt("moan",e.x,e.y);
       spotted(pd)
   }
   if(roman(e)&&!e.watch&&e.s!=="chase"&&pd<19)watchPassing(e,dt);
@@ -2432,7 +2439,7 @@ function hurtP(e,hold,clasp){
     if(fightFocused()&&P.sta>=cost){
       P.sta-=cost;P.effortT=.46;
       e.kx=(e.x-P.x)*2;e.ky=(e.y-P.y)*2;e.second=false;
-      sfx("block");contactImpact(0,from,"방어",true);return
+      contactImpact(0,from,"방어",true);return
     }
     dm*=1-IT.shield.blk
   }
@@ -2440,7 +2447,7 @@ function hurtP(e,hold,clasp){
     if(P.grabT>0)return;
     e.grab=P.grabT=1.55;e.cd=1;goodsClear();
     if(P.act)cancelAct();
-    sfx("grab");return
+    foleyPlay("heave",e.x,e.y,1,.82,"grasp",.6);return
   }
   goodsClear();if(PANEL==="bag")closePanel();dm*=(1-scriptureBonus("guard")/100)*(talent("fight",0)?.88:1)*(1-defK())*(challenge()==="story"?.64:challenge()==="hard"?1.15:1);if(roman(e)&&clueOf("blunt")&&(townAt(P.x,P.y)||{}).id==="sea"){dm*=.55;clueUse("blunt")}if(e.t==="host")dm=Math.min(dm,Math.max(1,P.hp-13));P.hp-=dm;P.hurtT=.4;P.guardT=.36;
   contactImpact(Math.round(dm),from,(front?"방패 ":hold?"붙잡힘 ":roman(e)?"칼 ":"")+"−");
@@ -2498,7 +2505,7 @@ function attack(tx,ty,stomp,bufferedAngle){
   var drag=strikeDrag();
   P.atkT=Math.max(.26,cd)*drag*(trained&&!down?.93:1);
   P.atkT*=medSwing();
-  fpBeat=null;P.swDur=P.swing=Math.min(P.atkT*.96,(ranged&&!down?.42:.68)*Math.min(1.75,drag));P.swA=0;
+  fpBeat=null;P.shoveT=0;P.swDur=P.swing=Math.min(P.atkT*.96,(ranged&&!down?.42:.68)*Math.min(1.75,drag));P.swA=0;
   P.sta=Math.max(0,P.sta-(down?8:ranged?4.5:move[4]+(heavy?3:0))*(trained?.8:1));
   P.effortT=down?.34:heavy?.31:.19;
   P.sprinting=false;P.fastT=0;
@@ -2510,7 +2517,8 @@ function attack(tx,ty,stomp,bufferedAngle){
     ambush:P.sneak&&target&&target.s!=="chase"&&Math.abs(angD(target.fa||0,Math.atan2(P.y-target.y,P.x-target.x)))>1.95,
     drive:clamp(((P.kvx||0)*Math.cos(aim)+(P.kvy||0)*Math.sin(aim))/4,-1,1),
     heavy:heavy,tired:tired,down:down,move:move};
-  sfx("swing",down?.65:heavy?1.25:move[6]==="thrust"?.54:.77);
+  if(fpActive())foleyPlay("cloth",null,null,heavy?.84:.53,heavy?.77:.93,"swing",.14);
+  else sfx("swing",down?.65:heavy?1.25:move[6]==="thrust"?.54:.77);
 }
 function resolveStrike(s){
   if(!armedForStrike()||P.eq.main!==s.it||P.sleep||G.over)return;
@@ -2559,8 +2567,7 @@ function resolveStrike(s){
     if(foeCover(foe,s,sneak,s.aim)){hit++;quiet=false;continue}
     hitE(foe,damage,kb,heavy||sneak||crush||s.counter,sneak?"sneak":s.down?"down":crush?"break":s.counter?"parry":heavy?"finish":id,s.aim,move[6],id);
     if(sweet&&!foe.dead&&foe.t!=="brute")foe.stun=Math.max(foe.stun,.62);
-    // A griddle to the head rings, and leaves them reeling.
-    if(id==="pan"&&!s.down&&!foe.dead&&foe.t!=="brute"&&foe.t!=="rider"){foe.stun=Math.max(foe.stun,heavy?1.25:.7);if(!hit)sfx("bang",.55)}
+    if(id==="pan"&&!s.down&&!foe.dead&&foe.t!=="brute"&&foe.t!=="rider")foe.stun=Math.max(foe.stun,heavy?1.25:.7);
     if(!sneak)quiet=false;
     hit++;
   }
@@ -2609,12 +2616,47 @@ function hitE(e,dm,kb,crit,kind,angle,stroke,weapon,flight){
   if(struck&&e.hp>0){e.reportUntil=0;hordeAlert(e)}
   if(e.hp<=0){
     e.faint=0;e.dead=1;e.dt=0;e.wind=0;G.stats.kills++;addXP("fight",3);
-    sfx("poof");part(e.x,e.y,"#ffe9ae",8,2);
+    bodyDrop(e);
     if(big)toast("거인 악귀를 물리쳤어요!","good");
   }
 }
 function toastQ(){}
-// A timed shove stops an incoming swing. Only threats in front are displaced.
+// A shove catches the incoming attack immediately. The force starts only
+// once the hands are planted, and both bodies follow the same clock.
+var shoveSpan=.98,shoveTouch=.18,shoveRelease=.54;
+function shoveDrive(t){
+  return smoothUnit((t-shoveTouch)/(shoveRelease-shoveTouch))
+}
+function shoveReach(t){
+  var grip=smoothUnit(t/shoveTouch);
+  return (.49*grip+.51*shoveDrive(t))*(1-smoothUnit((t-.59)/(shoveSpan-.59)))
+}
+function shovePose(){
+  return P.shoveT>0?shoveReach(shoveSpan-P.shoveT):0
+}
+function breathOut(e){
+  var pitch=roman(e)||informer(e)||e.t==="host"?1:e.t==="brute"?.71:.87;
+  foleyPlay("grunt",e.x,e.y,1.07,pitch,"winded",.38)
+}
+function bodyDrop(e){
+  breathOut(e);
+  FX.push({k:"body",x:e.x,y:e.y,target:e,t:0,max:.51})
+}
+function pressTick(f,before){
+  var e=f.target;
+  if(!e||f.press&&(e.dead||strikeBook.get(e)!==f))return;
+  if(f.press){
+    var delta=shoveDrive(f.t)-shoveDrive(before);
+    if(delta>0){
+      var d=f.press*delta,a=f.contact.angle;
+      moveC(e,d*Math.cos(a),d*Math.sin(a),ET[e.t].r)
+    }
+    if(f.primary&&before<shoveTouch&&f.t>=shoveTouch)breathOut(e)
+  }
+  var landing=f.press?.59:.19;
+  if(before<landing&&f.t>=landing&&(e.dead||e.fall>0))
+    foleyPlay("collapse",e.x,e.y,.83,e.t==="brute"?.81:1,"groundFall",.3)
+}
 function shove(tx,ty,press,queued){
   if(hiding()||burdened())return;
   if(G.over||P.sleep||PANEL)return;
@@ -2648,10 +2690,10 @@ function shove(tx,ty,press,queued){
     var difference=angD(Math.atan2(near.y-P.y,near.x-P.x),face);
     P.fa+=clamp(difference,-.10,.10);
   }
-  P.shoveCd=shield?.62:.73;P.shoveT=.35;P.sta=Math.max(0,P.sta-(shield?8:11)*(talent("fight",1)?.7:1));
-  P.effortT=.37;P.sprinting=false;P.fastT=0;
-  P.strike=null;P.swing=0;P.queueStrike=null;P.atkT=Math.max(.15,Math.min(P.atkT,.24));
-  FOCUS.hold=0;sfx("shove");noise(P.x,P.y,3);
+  P.shoveCd=shield?1.02:1.14;P.shoveT=shoveSpan;P.sta=Math.max(0,P.sta-(shield?8:11)*(talent("fight",1)?.7:1));
+  P.effortT=.65;P.sprinting=false;P.fastT=0;
+  P.strike=null;P.swing=0;P.queueStrike=null;P.atkT=armed&&fpActive()?.78:Math.max(.15,Math.min(P.atkT,.24));
+  FOCUS.hold=0;noise(P.x,P.y,3);
   var arc=swingHalf(true),foes=[];P.missCue=null;
   combatArc(P.fa,arc,pushReach,"push",0);
   EN.forEach(function(e){
@@ -2666,36 +2708,41 @@ function shove(tx,ty,press,queued){
   for(var i=0;i<Math.min(max,foes.length);i++){
     var e=foes[i].e,big=e.t==="brute",timed=e.wind>0||e.grab>0,topple=!big&&e.t!=="rider"&&!(e.poise>0)&&(timed||e===near);
     e.bolt=null;e.coast=0;e.grab=e.wind=e.lunge=0;e.cd=Math.max(e.cd,.85);
-    var k=(big?1.6:topple?1.42:4.35)/foes[i].d;
-    e.kx=(e.x-P.x)*k;e.ky=(e.y-P.y)*k;
+    e.contact=null;e.kx=e.ky=0;
+    // Remember the standing pose even on the first visible frame.
+    gaitFor(e);
     if(topple)e.fall=(timed?4.2:2.9)*(challenge()==="story"?1.25:1);
-    else e.stun=Math.max(e.stun,timed?1.6:big?.4:.75);
+    else e.stun=Math.max(e.stun,timed?1.6:big?.54:.75);
     // Bare hands are enough for somebody who does not fight back.
-    if(informer(e)&&(e.hp-=24)<=0)faint(e);
-    if(timed){parry=true;P.riposteT=.85;sfx("block");combatImpact(e,0,"parry",true)}
+    if(informer(e)&&(e.hp-=24)<=0)faint(e,true);
+    if(timed){parry=true;P.riposteT=1.18;combatImpact(e,0,"parry",true)}
     else{
-      sfxAt("hit",e.x,e.y,.56);
       FX.push({k:"impact",t:0,max:.32,target:e,x:e.x,y:e.y,amount:"",kind:shield?"shield":"push"});
     }
-    strikeBind(FX[FX.length-1],Math.atan2(e.y-P.y,e.x-P.x),shield?"shield":"push");
+    var f=FX[FX.length-1];
+    f.max=shoveSpan;f.press=big?.32:topple?.53:.91;f.primary=!i;
+    strikeBind(f,Math.atan2(e.y-P.y,e.x-P.x),shield?"shield":"push");
   }
   P.grabT=0;
   for(i=0;i<EN.length;i++)if(!EN[i].dead&&EN[i].grab>P.grabT)P.grabT=EN[i].grab;
   if(foes.length){
     fpStrikeBeat(foes[0].e,shield?"shield":"push",parry?1.32:shield?1.17:.91,true);
-    addXP("fight",parry?1.1:.6);SHK=Math.max(SHK,.38)
+    foleyPlay("heave",null,null,1.09,shield?.93:1,"bracePush",.52);
+    addXP("fight",parry?1.1:.6)
+  }else{
+    foleyPlay("cloth",null,null,.38,.76,"missPush",.45);
+    handMiss(P.fa,arc,pushReach,false)
   }
-  else handMiss(P.fa,arc,pushReach,false)
 }
 /* 들켰을 때 */
-function spotted(pd){if(G.T-(G.ev.spotT||-99)>40&&pd<11){sfx("sting");P.fear=Math.min(100,P.fear+5);if(Math.random()<.5)say(["들켰다…!","저기 온다!","오지 마!"][Math.floor(Math.random()*3)])}G.ev.spotT=G.T}
+function spotted(pd){if(G.T-(G.ev.spotT||-99)>40&&pd<11){if(!fpActive())sfx("sting");P.fear=Math.min(100,P.fear+5);if(Math.random()<.5)say(["들켰다…!","저기 온다!","오지 마!"][Math.floor(Math.random()*3)])}G.ev.spotT=G.T}
 /* 가까운 무리의 발소리 · 신음 */
 var ESNT=0,EMNT=2;
 function enemySounds(dt){ESNT-=dt;EMNT-=dt;if(ESNT>0&&EMNT>0)return;var best=null,bd=8;
   var seat=hideObject(),earX=seat?seat.x+.5:P.x,earY=seat?seat.y+.5:P.y;
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var d=hyp(e.x-earX,e.y-earY);if(d<bd&&(e.vel||0)>.15){bd=d;best=e}}
   if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(best,bd);else if(best&&listenState.left<=0&&!patrolStride(best)&&!runnerSteps(best))foleyPursuer(best,bd)}
-  if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||spared(e))continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
+  if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||spared(e)||e.fall>0||e.stun>0||e.bolt)continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
 function visE(e){
   if(caveDark())return false;
   var k=I(e.x|0,e.y|0);
@@ -2786,8 +2833,8 @@ function updPlayer(dt,gm){
   if(P.atkT>0)P.atkT-=dt;
   if(P.shoveCd>0)P.shoveCd-=dt;
   if(eyeScar&&(eyeScar.owner!==P||(eyeScar.age+=dt)>=eyeScar.duration||shoulderView()||!dreadOn()))eyeScar=null;
-  if(fpBeat){fpBeat.age+=dt;if(fpBeat.owner!==P||fpBeat.age>.27&&!(P.swing>0))fpBeat=null}
-  if(P.shoveT>0)P.shoveT-=dt;
+  if(fpBeat){fpBeat.age+=dt;if(fpBeat.owner!==P||fpBeat.age>=(fpBeat.push?shoveSpan:.27)&&!(P.swing>0))fpBeat=null}
+  if(P.shoveT>0)P.shoveT=Math.max(0,P.shoveT-dt);
   if(P.chainT>0)P.chainT-=dt;
   if(P.dryT)P.dryT=Math.max(0,P.dryT-dt);
   if(P.swing>0){P.swing-=dt;P.swA+=dt*(P.impactT>0?.33:1)}
@@ -5779,12 +5826,14 @@ function strikeNow(e){
 }
 function strikeForce(f){
   if(!f||stillView&&stillView.matches)return 0;
+  if(f.press)return f.contact.power*smoothUnit((f.t-.135)/.28)*(1-smoothUnit((f.t-.43)/.42));
   // Fast compression followed by a longer, smooth return to the idle pose.
   return f.contact.power*smoothUnit((f.t+.015)/.078)*(1-smoothUnit((f.t-.065)/.235))
 }
 // One short glint and a handful of analytic flecks drawn at the moving
 // chest or shield. The camera and simulated objects receive no impulses.
 function strikeDraw(f,x,y,size,axis){
+  if(f.press&&fpActive())return;
   if(f.t>=.286||x<-40||x>CW+40||y<-40||y>CH+40)return;
   var hit=f.contact,type=hit.style,hot=hit.metal,dark=hit.shadow;
   var guard=type==="guard",wood=type==="arrow",push=type==="push",floor=type==="floor";
@@ -5868,8 +5917,9 @@ function combatImpact(e,amount,kind,big){
 }
 function updFX(dt){
   for(var i=FX.length-1;i>=0;i--){
-    var f=FX[i],timeLeft=f.max-f.t;f.t+=dt;
-    if(f.k==="p"){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=42*dt}
+    var f=FX[i],start=f.t,timeLeft=f.max-start;f.t+=dt;
+    if(f.press||f.k==="body")pressTick(f,start);
+    else if(f.k==="p"){f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=42*dt}
     else if(f.k==="pj"){
       if(f.lock)shotSteer(f,dt);
       if(volleyStep(f,Math.min(dt,timeLeft))){FX.splice(i,1);continue}
@@ -6096,20 +6146,15 @@ function drawOverlays(){var px=sx(P.x,P.y),py=sy(P.x,P.y);
 
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
-// How long somebody stays down: stars turning above and a ring that closes.
+// A quiet floor timer in the overhead view. At eye level, watch them stir.
 function dazeMark(x,y,z,e){
-  var most=e.faint||4.2,left=clamp(e.fall/most,0,1),u=clamp(z,.8,1.9),top=y-13*u;
+  var impact=strikeNow(e);
+  if(impact&&impact.press&&impact.t<.6)return;
+  var most=e.faint||4.2,left=clamp(e.fall/most,0,1),u=clamp(z,.8,1.9);
   cx.save();cx.lineCap="round";
   cx.strokeStyle="#18141c6b";cx.lineWidth=2.6*u;cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,0,6.284);cx.stroke();
   cx.strokeStyle=e.fall<2?"#ff8767":e.faint?"#ffe08a":"#f3d9a4";cx.lineWidth=1.5*u;
   cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,-1.571,-1.571+6.283*left);cx.stroke();
-  cx.fillStyle="#fff1a5";cx.strokeStyle="#4a3417";cx.lineWidth=.8*u;
-  for(var j=0;j<(e.faint?4:2);j++){
-    var a=TM*3.4+j*6.283/(e.faint?4:2),r=(e.faint?2.9:2.2)*u*(1+.22*Math.sin(a)),sx0=x+Math.cos(a)*9*u,sy0=top+Math.sin(a)*3*u;
-    cx.beginPath();
-    for(var i=0;i<10;i++){var g=-1.571+i*.6283+a*.4,q=i%2?r*.45:r;cx[i?"lineTo":"moveTo"](sx0+Math.cos(g)*q,sy0+Math.sin(g)*q)}
-    cx.closePath();cx.stroke();cx.fill()
-  }
   cx.restore()
 }
 function halo(t,x,y,c,sz){cx.font="700 "+Math.round(sz*Math.max(1,Z*.9))+"px "+UIF;cx.textAlign="center";cx.textBaseline="alphabetic";cx.lineJoin="round";cx.lineWidth=3.2;cx.strokeStyle="rgba(0,0,0,.85)";cx.strokeText(t,x,y);cx.fillStyle=c;cx.fillText(t,x,y)}
@@ -6576,7 +6621,7 @@ function drawPlayer(){
   P.sideStep=guard&&P.mv>.07&&!P.sneak&&Math.abs(P.strafe||0)>(P.sideStep?.59:.71);
   if(P.sleep)frame=58;
   else if(form)frame=form.row;
-  else if(P.shoveT>0)frame=46+Math.round(Math.sin(Math.PI*clamp(1-P.shoveT/.35,0,1))*2);
+  else if(P.shoveT>0)frame=46+Math.round(shovePose()*2);
   else if(sw&&returning<.88){
     if(w.rngd&&!heavy)frame=49;
     else if(heavy)frame=40+Math.round(sweep*5);
@@ -6904,8 +6949,8 @@ try{var oo=JSON.parse(localStorage.getItem(OKEY));if(oo)for(var q0 in oo)OPT[q0]
 function saveOpt(){foleyMaster();try{localStorage.setItem(OKEY,JSON.stringify(OPT))}catch(e){}}
 /* Recorded and modelled sound (see sound-lab/). The files decode after the
    first tap. A cue whose file is still loading is skipped, never delayed. */
-var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,seep:4,bird:4,insect:2,crow:3,creak:2,owl:2};
-var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
+var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={heave:2,grunt:2,rasp:3,stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,seep:4,bird:4,insect:2,crow:3,creak:2,owl:2};
+var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"music/pursuit":24,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
 var SVA={buf:Object.create(null),wait:Object.create(null),busy:0,warm:false,last:Object.create(null)};
 function svList(){
   var out=[],k,i;
@@ -6913,7 +6958,7 @@ function svList(){
     if(SV_SFX[n])for(i=1;i<=SV_SFX[n];i++)out.push("sfx/"+n+i);else out.push("sfx/"+n)
   });
   for(k in SV_FOLEY)for(i=1;i<=SV_FOLEY[k];i++)out.push("foley/"+k+i);
-  "patrol palm brace weight edge open gate close rap splinter glass jar tools cloth paper chest hush water pebbles toll pass snarl fracture".split(" ").forEach(function(n){out.push("foley/"+n)});
+  "patrol palm brace weight edge open gate close rap splinter glass jar tools cloth paper chest hush water pebbles toll pass snarl fracture collapse".split(" ").forEach(function(n){out.push("foley/"+n)});
   return out
 }
 function svURL(p){var d=window.SV_AUDIO;return d&&d[p]||"survival/audio/"+p+".mp3"+(/^(sfx|foley)/.test(p)?"?r=2":"")}
@@ -7006,6 +7051,7 @@ function sfxAt(k,x,y,vol){
   if(vol===undefined)vol=1;
   if(k==="door"||k==="gate")return foleyLatch(I(x|0,y|0),k==="gate",true,false);
   if(k==="moan")return foleyFoeVoice(x,y,vol);
+  if(k==="swing"&&fpActive())return foleyPlay("cloth",x,y,vol,.75,"swing",.15);
   if(k==="bang")return foleyPlay("bash",x,y,vol,.97,"bash",.157);
   var d=hyp(x-P.x,y-P.y),v=(vol===undefined?1:vol)*Math.max(0,1-d/17);if(v<.05)return;PANV=fpActive()?fpPan(x-P.x,y-P.y):clamp(((x-y)-(P.x-P.y))/7,-1,1)*.85;sfx(k,v);PANV=0}
 /* The score under play (see sound-lab/survival_music.py). A day pad and a
@@ -7020,7 +7066,7 @@ function threatLevel(){
   for(var i=0;i<EN.length;i++){
     var e=EN[i];if(e.dead||e.fade)continue;
     var d=hyp(e.x-P.x,e.y-P.y);
-    if(e.s==="chase")run=Math.max(run,clamp(1.3-d/14,0,1));
+    if(e.s==="chase"&&!(e.fall>0||e.stun>0))run=Math.max(run,clamp(1.3-d/14,0,1));
     var w=e.s==="chase"||e.s==="look"?1:e.s==="horde"||e.s==="go"?.72:.58;
     near=Math.max(near,w*clamp(1-(d-3)/11,0,1))
   }
@@ -7091,6 +7137,15 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
     if(eerie)duck*=foleyRoom.stone?.48:.73;
     if(DRONE.night)DRONE.night.g.gain.setTargetAtTime(cave?0:lv*(1-dayK)*duck,t,1.5);
     if(DRONE.cave)DRONE.cave.g.gain.setTargetAtTime(cave?lv*1.1*duck:0,t,1.5);
+    // In the dark a bowed texture closes in with the footsteps. Keep
+    // the older score available in daylight and if the new file is missing.
+    if(eerie&&!DRONE.pursuit)DRONE.pursuit=svLoop("music/pursuit",foleyScene().song,0);
+    var stalk=eerie&&SVA.buf["music/pursuit"];
+    if(DRONE.pursuit){
+      var gain=stalk?(.22*th.dread*th.dread+.56*th.chase):0;
+      var track=DRONE.pursuit.g.gain;
+      track.setTargetAtTime(gain,t,!eerie?.12:gain>track.value?.24:1.45)
+    }
     // Both threat layers start on one beat once both files are ready.
     if(!DRONE.dread&&play&&SVA.buf["music/dread"]&&SVA.buf["music/chase"]){
       var at=t+.1,out=foleyScene().song;
@@ -7098,7 +7153,7 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
     }
     if(DRONE.dread){
       // Rise quickly when something comes, ease off slowly after it goes.
-      var dv=.7*th.dread*th.dread,cv=.85*th.chase;
+      var dv=(stalk?.18:.7)*th.dread*th.dread,cv=stalk?0:.85*th.chase;
       DRONE.dread.g.gain.setTargetAtTime(dv,t,dv>DRONE.dread.g.gain.value?.45:2.6);
       DRONE.chase.g.gain.setTargetAtTime(cv,t,cv>DRONE.chase.g.gain.value?.25:2.2)
     }
@@ -7108,7 +7163,7 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
   if(w.rain>0&&play&&!cave){if(!RAIN)RAIN=svLoop("amb/rain",foleyScene().air,0);RAIN.g.gain.setTargetAtTime((indoors?.019:.061)*8.9*w.rain,t,.62)}else if(RAIN){RAIN.g.gain.setTargetAtTime(0,t,.8)}
   var loc=G&&G.ev&&G.ev.loc&&G.ev.loc.e>G.T&&STATE==="play";if(loc&&!BUZZ)BUZZ=svLoop("amb/swarm",foleyScene().air,0);if(BUZZ)BUZZ.g.gain.setTargetAtTime(loc?(indoors?.03:.09)*3.4:0,t,1);
   foleyAround()}
-function ambOff(){loneQuiet(true);LONE.next=0;foleyClose();[RAIN,BUZZ].concat(DRONE?[DRONE.bed,DRONE.night,DRONE.cave,DRONE.dread,DRONE.chase]:[]).forEach(function(n){if(n)n.stop(.05)});RAIN=null;DRONE=null;BUZZ=null}
+function ambOff(){loneQuiet(true);LONE.next=0;foleyClose();[RAIN,BUZZ].concat(DRONE?[DRONE.bed,DRONE.night,DRONE.cave,DRONE.dread,DRONE.chase,DRONE.pursuit]:[]).forEach(function(n){if(n)n.stop(.05)});RAIN=null;DRONE=null;BUZZ=null}
 
 /* ---------- 화면 (HUD · 창) ---------- */
 var ATKID=-1,BREATHID=-1,ROOT=null,STATE="title",PANEL=null,RAF=0,LAST=0,SAVT=30,HUDT=0,VT=0,AMBT=0,HBT=0,JS={on:false,id:-1,ox:0,oy:0},SAFEB=0,ATKH=false,ROT=false;
@@ -16136,7 +16191,7 @@ function footwork(dt,handful){
   // slowly moving pointer crosses a facing boundary.
   P.backpedal=focused&&moving&&facing<(P.backpedal?-.38:-.52);
   P.strafe=focused&&moving?wy*Math.cos(P.fa)-wx*Math.sin(P.fa):0;
-  var push=P.shoveT>0?Math.sin(clamp(P.shoveT/.35,0,1)*Math.PI):0;
+  var push=shovePose();
   var contact=P.swing>0&&!weapon().rngd?clamp(1-Math.abs(P.swA/P.swDur-(P.combo===3?.39:.28))*2.7,0,1):0;
   P.plant=Math.max(push*.85,contact*(P.combo===3?1:.73));
   // A measured walk in the close cameras. Running still clears the same
@@ -28721,7 +28776,7 @@ function gritSave(){
 }
 // Beaten once, they only pass out. That is the moment to run: a while later
 // they stand up again with half of their strength. A mob does not get up.
-function faint(e){
+function faint(e,pushed){
   var mode=challenge(),most=mode==="hard"?2:1,mild=spared(e);
   if(e.t==="host"){hostYield(e);return true}
   if(e.siege)return siegeOut(e);
@@ -28732,8 +28787,8 @@ function faint(e){
   e.fall=e.faint=informer(e)?[48,36,27][huntMood()]:mode==="story"?16:mode==="hard"?9:12;
   e.wind=e.grab=e.lunge=e.stun=0;e.second=false;e.contact=null;
   if(e.up<=most)addXP("fight",mild?3:2);
-  sfx("poof");part(e.x,e.y,"#ffe9ae",6,1.6);if(e.t==="legion")romanDrops(e);
-  FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.5,c:"255,226,150",r:1.2});
+  if(!pushed)bodyDrop(e);
+  if(e.t==="legion")romanDrops(e);
   if(informer(e)&&!lesson&&!G.ev.informTold){G.ev.informTold=1;toast("앞잡이가 기절했어요. 업어서 옥에 가둘 수 있어요.","good")}
   else if(!G.ev.faintTold){G.ev.faintTold=1;toast("기절했어요! 다시 일어나기 전에 달아나세요","good")}
   return true
@@ -28856,7 +28911,7 @@ function runnerRush(e,dt,pd,inReach){
     b=e.bolt={elapsed:0,delay:challenge()==="hard"?.32:.42,side:e.id%2?1:-1};
     e.surgeT=0;e.surgeCd=4.1;e.restStep=.94;
     waitSpeed=1;
-    foleyPlay("breath",e.x,e.y,1.24,.71,"rushIn",.2)
+    foleyPlay("rasp",e.x,e.y,1.18,1.09,"rushIn",.2)
   }
   var old=b.elapsed;
   b.elapsed+=dt;
@@ -28869,7 +28924,6 @@ function runnerRush(e,dt,pd,inReach){
     b.u=e.mvx=Math.cos(b.a);b.v=e.mvy=Math.sin(b.a);
     b.speed=challenge()==="hard"?6.66:6.38;
     b.left=Math.min(5.35,pd+.69);
-    sfxAt("lunge",e.x,e.y,.78);
     foleyPlay("snarl",e.x,e.y,1.16,.89,"rushOut",.24,0,e)
   }
   // Subdivide independently of frame rate. No wall sliding, turning to
@@ -29059,7 +29113,11 @@ function foleyMix(){
     f.paused=paused
   }
   var playing=!!ROOT&&!!OPT.snd&&!document.hidden&&STATE==="play"&&!!G&&!G.over;
-  if(playing!==f.playing){f.song.gain.setTargetAtTime(playing?1:0,AC.currentTime,playing?.052:.012);f.playing=playing}
+  var dip=playing&&AC.currentTime<f.dipUntil;
+  if(playing!==f.playing||dip!==f.dip){
+    f.song.gain.setTargetAtTime(!playing?0:dip?.26:1,AC.currentTime,!playing?.012:dip?.057:f.dip?.48:.052);
+    f.playing=playing;f.dip=dip
+  }
   // Let quiet steps and close pursuers come forward without making them louder.
   var level=dread.hush&&P?.05:P&&hiding()?.25:AC.currentTime<f.threat?.53:P&&P.sneak?.71:1;
   if(playing&&sweepDread()>.14)level=Math.min(level,sweepFeel.close>.5?.095:sweepFeel.p>.55?.3:.62);
@@ -29147,7 +29205,9 @@ function foleyPlay(name,x,y,volume,pitch,group,gap,passSide,runner){
   if(!AC||AC.state!=="running"||foleyPaused()||!P||volume<.008)return;
   try{
     var f=foleyScene(),t=AC.currentTime;
-    if((f.times[group]||0)>t||f.live.size>=(OPT.low?6:10))return;
+    // Reserve room for the contact, lost breath and landing, even in rain.
+    var pressure=group==="bracePush"||group==="winded"||group==="groundFall";
+    if((f.times[group]||0)>t||f.live.size>=(OPT.low?6:10)+(pressure?3:0))return;
     var own=x==null,path=own?null:foleyPath(x,y);
     if(path){
       volume*=Math.max(0,1-path.dist/15)*Math.pow(.56,path.walls);
@@ -29155,6 +29215,7 @@ function foleyPlay(name,x,y,volume,pitch,group,gap,passSide,runner){
       if(volume<.045)return;
       if(wxK()==="rain")volume*=.83;
     }
+    if(name==="breath"&&fpActive())name="rasp";
     var clip=(name==="drip"&&fpActive()&&inCave()&&foleyClip("seep"))||foleyClip(name);
     if(!clip)return;
     var src=AC.createBufferSource(),g=AC.createGain(),last=g;
@@ -29179,7 +29240,8 @@ function foleyPlay(name,x,y,volume,pitch,group,gap,passSide,runner){
         last.connect(hand);last=hand
       }
     }
-    if((group==="enemy"||group==="bash"||group==="rushIn")&&volume>.26)f.threat=t+1.18;
+    if((group==="enemy"||group==="bash"||group==="rushIn"||pressure)&&volume>.26)f.threat=t+1.18;
+    if(pressure&&fpActive()&&volume>.4)f.dipUntil=t+.55;
     last.connect(ambient?f.air:f.dry);
     src.onended=function(){if(f.wick===g)f.wick=null;f.live.delete(src);src.svPlace=null;src.disconnect();last.disconnect()};
     f.times[group]=t+gap;f.live.add(src);
@@ -29260,7 +29322,7 @@ function foleySearch(a){
 function foleyFoeVoice(x,y,gain){
   // Far off it is a long moan over the fields; close by, a breath.
   var far=P&&hyp(x-P.x,y-P.y)>6.5;
-  foleyPlay(far?"moan":"breath",x,y,far?gain*1.3:gain,nightK()>.52?.88:1,"voice",far?2.2:.7)
+  foleyPlay(far&&!fpActive()?"moan":"breath",x,y,far?gain*1.3:gain,nightK()>.52?.88:1,"voice",far?2.2:.7)
 }
 function foleyAround(){
   if(!AC||AC.state!=="running"||foleyPaused()||!P)return;
@@ -29884,7 +29946,7 @@ function contactMelee(e,dt,dx,dy,pd,inReach,spd,q){
     e.contact={x:e.x,y:e.y,a:a,r:contactReach(e),half:grab?.50:spec.half,grab:grab};
     e.windMax=e.wind=e.second?spec.wind*.72:spec.wind+(grab?.18:0);
     if(!q)contactAlert(e);
-    foleyPlay(grab?"breath":roman(e)?"boot":"drag",e.x,e.y,.94,
+    foleyPlay(grab?"rasp":roman(e)?"boot":"drag",e.x,e.y,.94,
               e.t==="brute"?.68:grab?.91:1.18,"windup",.12);
     return true
   }
@@ -29900,7 +29962,7 @@ function contactMelee(e,dt,dx,dy,pd,inReach,spd,q){
   if(e.restStep>0)e.restStep-=dt;
   else if(e.t!=="rider"&&pd>1.35&&pd<2.6&&Math.abs(angD(a,e.fa))<.56&&
           Math.random()<dt*(e.t==="runner"?1.55:e.t==="brute"?.23:roman(e)?.42:.56)&&meleeClear(e.x,e.y,q?q.x:P.x,q?q.y:P.y)){
-    e.lunge=.28;e.fa=e.dashA=a;sfxAt("lunge",e.x,e.y);return true
+    e.lunge=.28;e.fa=e.dashA=a;foleyPlay("rasp",e.x,e.y,.86,1,"windup",.26);return true
   }
   return false
 }
@@ -29911,7 +29973,7 @@ function contactImpact(amount,from,label,blocked){
   if(blocked){
     P.missCue=null;
     strikeBind(f,from,"shield");
-    foleyPlay("brace",P.x,P.y,.94,.92,"contact",.064)
+    foleyPlay("heave",P.x,P.y,1.05,.84,"contact",.12)
   }
 }
 function contactDirection(f){
@@ -30366,7 +30428,7 @@ function spoorTick(dt){
     var d=hyp(e.x-P.x,e.y-P.y);if(d<24){men++;near=Math.min(near,d)}
   }
   if(b.men&&!men&&!EN.some(function(e){return e.s==="chase"&&!e.dead})){
-    if(b.close){sfx("tock",.5);say(["…갔다. 갔어.","후우… 못 찾았어.","심장이 아직도 뛰어."][b.n%3]);P.fear=Math.max(0,P.fear-14)}
+    if(b.close){if(!fpActive())sfx("tock",.5);say(["…갔다. 갔어.","후우… 못 찾았어.","심장이 아직도 뛰어."][b.n%3]);P.fear=Math.max(0,P.fear-14)}
     b.close=false
   }
   if(men&&near<9)b.close=true;
@@ -30807,7 +30869,7 @@ function hideTick(){
   if(old!==h.cue){
     HUDT=0;
     if(h.cue==="danger"||h.cue==="clear")waitSpeed=1;
-    if(!lesson&&h.cue==="clear"&&old)sfx("tock",.48)
+    if(!lesson&&h.cue==="clear"&&old&&!fpActive())sfx("tock",.48)
   }
 }
 function hideHud(sh){
@@ -32444,21 +32506,34 @@ function drawGlass(){
 }
 var fpBeat=null;
 function fpThump(){
-  return fpBeat&&fpBeat.owner===P&&fpBeat.age<.27?fpBeat:null
+  return fpBeat&&fpBeat.owner===P&&fpBeat.age<(fpBeat.push?shoveSpan:.27)?fpBeat:null
 }
 function fpStrikeBeat(target,kind,power,push){
   if(!target)return;
   var dx=target.x-P.x,dy=target.y-P.y;
   if(fpActive())fpBeat={owner:P,age:0,power:power,push:push,kind:kind,
     side:clamp((dy*Math.cos(P.fa)-dx*Math.sin(P.fa))*1.6,-1,1),
-    x:target.x,y:target.y,low:kind==="down"};
-  var clip=kind==="shield"?"brace":push?"palm":
-    /^(ehud|sword|axe|sickle|knife|spear|harpoon)$/.test(kind)?"edge":"weight";
-  foleyPlay(clip,target.x,target.y,.85+.2*power,1.16-.17*power,"contact",.064)
+    x:target.x,y:target.y,low:kind==="down",press:push?strikeNow(target):null};
+  if(push||target.dead||target.faint)return;
+  if(target.fall>0||target.stun>=.5){
+    breathOut(target);
+    return
+  }
+  // A blade rings only when it strikes metal. Flesh already has its own
+  // impact in hitE, so avoid a second sharp transient over every hit.
+  if(roman(target)&&/^(ehud|sword|axe|sickle|knife|spear|harpoon)$/.test(kind))
+    foleyPlay("edge",target.x,target.y,.34,.73,"contact",.12)
 }
 function fpKick(){
   var beat=fpThump();
   if(!beat||fpAir.still||stillView&&stillView.matches)return;
+  if(beat.push){
+    // A slow transfer of weight instead of a hit shake.
+    var lean=shoveReach(beat.age)*beat.power;
+    cx.translate(CW*(.5+.005*beat.side*lean),CH*(.5-.013*lean));
+    cx.scale(1+.028*lean,1+.028*lean);cx.translate(-CW/2,-CH/2);
+    return
+  }
   var t=beat.age,force=Math.sin(t*63+.48)*Math.exp(-t*19)*beat.power;
   // The rendered world dips briefly. The aim ray and UI stay put.
   var k=force*CH*.012;
@@ -32625,7 +32700,7 @@ function fpField(){
     }
   }
   cx.save();cx.translate(x,y);cx.scale(u,u);
-  if(!P.act){
+  if(!P.act&&!(P.shoveT>0&&shovePose()>.15)){
     var r=fightFocused()?3+6*(1-fightSteady()):5;
     cx.beginPath();cx.arc(0,0,1.58,0,Math.PI*2);cx.fillStyle=color;cx.fill();
     if(target||fightFocused()){
@@ -32896,7 +32971,13 @@ function walkCycle(e,g,kind,dx,dy,dt,enemy){
   var hurt=pose?smoothUnit(((pose.hurtUntil||0)-G.T)/3.4):enemy&&(e.fl>0||e.stun>0)?1:0;
   g.hurt+=(hurt-g.hurt)*(pose&&hurt>g.hurt?1:blend);
   var fallen=enemy&&(e.dead||e.fall>0);
-  g.down=clamp(g.down+(fallen?dt*3.7:-dt*3.4),0,1);
+  var press=fallen&&strikeNow(e);
+  if(press&&press.press)g.down=clamp((press.t-.285)/.445,0,1);
+  else if(fallen){
+    // Lift the shoulders and head a fraction before trying to stand.
+    var high=fpActive()&&!e.dead?1-.24*smoothUnit((.64-e.fall)/.59):1;
+    g.down=Math.min(high,g.down+dt*3.1)
+  }else g.down=Math.max(0,g.down-dt*1.88);
   if(moving){
     var travel=Math.atan2(dy,dx);
     g.travel=wasWalking?angD(g.travel+angD(travel,g.travel)*blend,0):travel;
@@ -33117,12 +33198,19 @@ var fpFurniture=(function(){
     var duck=g.duck||0,guard=g.wary||0;
     height-=.235*duck+.033*guard;
     bend+=.37*duck+.06*guard;
-    var fold=4*down*(1-down);bend+=.62*fold;
+    var tuck=obj.hero&&obj.push||0;
+    height-=.045*tuck;
+    bend+=.09*tuck;
+    // Knees yield first, then the nearer shoulder settles into the dirt.
+    // The standing hunch must not leave the chest propped in midair.
+    var slumpToFloor=obj.enemy?down:0;
+    var fold=4*down*(1-down);
+    bend=bend*(1-slumpToFloor)+fold*(obj.enemy?.39:.62);
     var twist=hand*(.51*ready-.50*reach)+(obj.hero?.055+.032*running:.14)*stride+.3*fold*hand;
-    var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down],1.565*down,0,0);
+    var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down-.064*slumpToFloor],1.565*down,0,0);
     var impact=obj.enemy&&strikeNow(e),force=impact?strikeForce(impact)*(1-down):0;
     var lean=side-.17*g.hurt+lead*(.14*coil+.076*drive)+.072*stride*drive;
-    twist+=lead*(.36*coil-.13*drive)+stride*.13*drive;
+    twist+=lead*(.36*coil-.13*drive+.22*slumpToFloor)+stride*.13*drive;
     if(force){
       // Express the incoming world direction in the torso's local axes.
       // The legs still solve against the original planted foot targets.
@@ -33137,6 +33225,10 @@ var fpFurniture=(function(){
         g.head-(obj.hero?.016:.04)*stride+twist*.14+(still?0:(obj.hero?.029:.073)*Math.sin(clock*1.4+g.seed)));
     for(var s=-1;s<=1;s+=2){
       var x=s*.108,hip=point(b.hips,x,0,.72),toe=legTarget(g,s);
+      if(tuck){
+        toe.x+=s*.037*tuck;
+        toe.y+=s*(obj.off==="shield"?.139:-.139)*tuck
+      }
       var spread=fiend?.028:.008;
       var vx=toe.x+s*spread-hip[0],vy=toe.y-hip[1],vz=hip[2]-toe.z;
       var depth=Math.sqrt(vx*vx+vy*vy+vz*vz),roll=-Math.atan2(vx,vz);
@@ -33155,6 +33247,7 @@ var fpFurniture=(function(){
       var upper=(fiend?.03:-.12)+swing+.04*relax+.22*g.hurt;
       var lower=upper+(fiend?.15:.27)+.47*running;
       var spreadArm=(brute?.19:fiend?.123:.145)+.20*force+.75*fold+.5*down;
+      if(obj.enemy)spreadArm-=.39*fold+(.36+.14*lead*s)*down;
       var elbowTurn=0,palmTurn=0;
       if(active){
         upper+=ready*(fiend?1.55:-.62)+reach*(fiend?1.08:1.53);
@@ -33184,7 +33277,7 @@ var fpFurniture=(function(){
         palmTurn=s*guard*.49
       }
       if(obj.hero){
-        if(!obj.push&&!e.grabT){upper+=.11;lower+=.37+.12*(1-running);spreadArm*=.79}
+        upper+=.11;lower+=.37+.12*(1-running);spreadArm*=.79;
         if(s<0&&obj.main){
           upper+=.23+obj.aim*.76-.35*obj.swing;
           lower+=.61+obj.aim*.49-.32*obj.swing;
@@ -33196,7 +33289,16 @@ var fpFurniture=(function(){
         }
         if(obj.push||e.grabT>0){
           var shove=e.grabT>0?.7:obj.push;
-          upper=.12+1.36*shove;lower=1.1+.6*shove;spreadArm=.15
+          // Keep the light clear. Lead with the free arm, or the shield,
+          // while the other shoulder takes the load.
+          if(s>0&&(obj.off==="torch"||obj.off==="lamp")){
+            upper-=.36*shove;lower-=.29*shove;spreadArm+=.17*shove
+          }else{
+            var plant=smoothUnit(shove/.61);
+            upper+=(.44+shove*1.06-upper)*plant;
+            lower+=(2.14-.45*shove-lower)*plant;
+            spreadArm+=(.14-spreadArm)*plant
+          }
         }
       }
       if(load){
@@ -33208,6 +33310,9 @@ var fpFurniture=(function(){
       }else if(kind==="informer"){upper=.55;lower=1.25;spreadArm=-.2}
       if(wraith)upper+=.065;
       if(fiend&&down>0){upper*=1-.9*down;lower*=1-.9*down}
+      if(impact&&impact.press&&force){
+        upper-=.39*force;lower+=.31*force;spreadArm+=.18*force
+      }
       if(obj.host&&s>0){
         // Bare hands: the fist goes back to the ear and comes straight forward.
         upper+=.9*ready+1.15*reach;lower+=1.7*ready+.35*(1-ready)*(1-reach);spreadArm+=.16*ready
@@ -33220,6 +33325,10 @@ var fpFurniture=(function(){
       }
       if(sword&&s<0&&watchTorch.on(e)&&!e.wind){
         upper=.46+.09*stride;lower=2.18+.13*stride;spreadArm=.17
+      }
+      if(slumpToFloor){
+        upper+=(-.06-upper)*slumpToFloor;
+        lower+=((s===lead?.21:.035)-lower)*slumpToFloor
       }
       x=s*.215;
       var arm=b["arm"+s]=pivot(x,0,1.145,shoulder,upper,-s*spreadArm,elbowTurn);
@@ -33451,7 +33560,7 @@ var fpFurniture=(function(){
     if(typeof ImageData!=="function")return null;
     var angle=(face+1)*Math.PI*.25;
     var g=gaitFor(P);
-    var aim=guard?1:0,push=P.shoveT>0?Math.sin(Math.PI*clamp(P.shoveT/.35,0,1)):0;
+    var aim=guard?1:0,push=shovePose();
     var reach=smoothUnit(progress/.29)*(1-smoothUnit((progress-.29)/.60));
     var down=P.sleep||P.dropAt&&G.over===1;
     var phase=Math.round((P.walkPh||0)*10/Math.PI)%20;
@@ -33497,7 +33606,7 @@ var fpFurniture=(function(){
     var glance=glanceBack(c,busy,still,dt);
     g.wary=Math.max(g.wary,.82*Math.abs(glance),busy||still?0:.74*Math.max(sweepDread(),echoTension()));
     g.head=clamp(angD(P.fa,c.face)+glance,-.76,.76);
-    var push=P.shoveT>0?Math.sin(Math.PI*clamp(P.shoveT/.35,0,1)):0;
+    var push=shovePose();
     var progress=work?work.p:P.swing>0?clamp((P.swA||0)/(P.swDur||.48),0,1):0;
     var hit=P.combo===3?.39:.29;
     var reach=smoothUnit(progress/hit)*(1-smoothUnit((progress-hit)/.60));
@@ -35019,7 +35128,7 @@ function playerSupport(id,m){
     state.sway=clamp(state.sway*Math.exp(-dt*11)-angD(P.fa,state.yaw)*.052,-.036,.036);
     state.nod=clamp(state.nod*Math.exp(-dt*12)-(fpPitch-state.pitch)*.212,-.029,.029);
     state.yaw=P.fa;state.pitch=fpPitch;
-    var push=P.shoveT>0?clamp(1-P.shoveT/.35,0,1):-1;
+    var push=P.shoveT>0?shoveSpan-P.shoveT:-1;
     var swing=push<0&&(P.swing>0||work)&&main,aim=state.hold;
     var phase=work?work.p:swing?clamp((P.swA||0)/Math.max(.05,P.swDur||.5),0,1):0;
     var beat=fpThump(),step=P.walkPh||0,gait=gaitFor(P);
@@ -35035,7 +35144,8 @@ function playerSupport(id,m){
          !stealthTrace(P.x,P.y,danger.x,danger.y,false))continue;
       incoming=Math.max(incoming,danger.wind>0||danger.lunge>0?1:.73*smoothUnit((3.65-dd)/2.25))
     }
-    var response=Math.max(incoming,echoTension()*.76,clamp((P.hurtT||0)*2.8,0,1));
+    var planting=push>=0?smoothUnit(push/.17)*(1-smoothUnit((push-.56)/.37)):0;
+    var response=Math.max(incoming,planting,echoTension()*.76,clamp((P.hurtT||0)*2.8,0,1));
     state.brace+=(response-state.brace)*(1-Math.exp(-dt*(response>state.brace?14:5)));
     var pulse=still?0:Math.max(sweepDread(),echoTension(),incoming)*(1-aim);
     if(pulse>.05){
@@ -35047,7 +35157,7 @@ function playerSupport(id,m){
     var fabric=P.eq.body&&P.eq.body.id;
     var sleeves=fabric==="cloak"||fabric==="robe"?"red":fabric==="tunic"||fabric==="breast"?"blue":"linen";
     var cuff=costume(null,true)||({carpenter:[.32,.34,.36],medic:[.33,.32,.29],shepherd:[.82,.78,.67]})[profile().job];
-    var reach=push<0?0:push<.18?smoothUnit(.19+push*4.6):1-smoothUnit((push-.24)/.76);
+    var reach=shovePose();
     var grab=P.grabT>0;
     if(grab)reach=Math.max(reach,still?.63:.63+.065*Math.sin(TM*19));
     var blocked=off==="shield",loaded=main==="bow"||main==="sling";
@@ -35069,7 +35179,8 @@ function playerSupport(id,m){
     var dip=.173*state.rest*(1-.75*state.lower),pull=.058*state.tuck;
     var fan=(blocked?.246:.201)*state.rest;
     var cd=Math.cos(dip),sd=Math.sin(dip),cf=Math.cos(fan),sf=Math.sin(fan);
-    var impact=beat&&!still?beat.power*Math.exp(-beat.age*20)*Math.sin(beat.age*69):0;
+    var impact=beat&&!still?beat.push?beat.power*smoothUnit((beat.age-.14)/.105)*
+      (1-smoothUnit((beat.age-.245)/.23)):beat.power*Math.exp(-beat.age*20)*Math.sin(beat.age*69):0;
     var bounce=impact*.017,flame=null;
     function drawItem(id,root,joints){
       var mesh=model("!"+id,fine,lit&&(id==="torch"||id==="lamp"));
@@ -35142,10 +35253,24 @@ function playerSupport(id,m){
       var loose=!main&&!off?(1-alert)*(1-ext):0;
       var warn=alert*(1-ext)+(s<0?.44:.34)*loose;
       var flex=(1-ext)*(.37+.033*s-.22*warn+.018*breath)+.048+.26*loose;
-      var x=.236+.01*s-.046*warn-.121*ext+.075*loose;
-      var y=.376+.008*s+.063*warn+.259*ext-bounce;
-      var z=-.352-.007*s+.219*warn+.291*ext+.009*pace*Math.cos(step)*s+.058*loose;
-      var root=pose(s,x,y,z,.28+.51*warn+.79*ext-.16*loose,
+      // The heel of the palm meets the chest first. Press forward with
+      // the elbow and let the fingers follow as the body gives way.
+      var drive=shoveDrive(push)*ext;
+      var x=.236+.01*s-.046*warn-.121*ext+.075*loose-.019*drive;
+      var y=.376+.008*s+.063*warn+.25*ext+.043*drive-bounce;
+      var z=-.352-.007*s+.219*warn+.247*ext-.046*drive+.009*pace*Math.cos(step)*s+.058*loose;
+      // Use the chest projected from this frame's skeleton, with a limited
+      // reach. Looking away must release the hand instead of twisting it.
+      var hit=beat&&beat.press,chest=hit&&hit.frame===FRM&&hit.chest;
+      var brace=hit?smoothUnit(push/.195)*(1-smoothUnit((push-.435)/.28)):0;
+      if(brace>0){
+        var local=chest&&chest.d>.15?clamp((chest.x/CW-.5)*r.w/r.f,-.43,.43):beat.side*.32;
+        var grip=(!off&&!main?.087:.046)+s*local*y;
+        x+=(clamp(grip,.014,.218)-x)*brace;
+        z+=.046*brace;
+        flex+=.085*brace*(1-drive)
+      }
+      var root=pose(s,x,y,z,.28+.51*warn+.79*ext-.16*loose-.13*drive,
         .68-.44*warn-.61*ext-.91*loose,.58-.21*warn-.34*ext-.29*loose);
       arm(s,root,true,flex,.38+.56*warn+.85*ext)
     }
@@ -35167,7 +35292,7 @@ function playerSupport(id,m){
         // A rigid shaft through the curled fingers. Carry it upright,
         // slightly out to the left, drawing it away from a passing hand.
         var part=state.brace*(1-reach);
-        x+=.027+.018*part;y+=.079-.036*part;z-=.077-.008*part;
+        x+=.027+.018*part+.034*reach;y+=.079-.036*part-.129*reach;z-=.077-.008*part;
         gear=pose(-1,x,y,z,-.139-.038*(sway||0)-.045*reach,-.131+.019*(sway||0),.247);
         arm(-1,gear,false)
       }else{
@@ -42628,6 +42753,7 @@ var fpCombat=(function(){
     return {x:tx,y:ty,word:word,col:col,time:e.wind}
   }
   function impact(f){
+    if(f.press)return;
     var t=clamp(f.t/f.max,0,1),col=f.hue;
     cx.globalAlpha=clamp((1-t)*3,0,1);
     if(f.from!=null){
@@ -42696,11 +42822,6 @@ var fpCombat=(function(){
     try{
       var cue=null;
       for(var i=0;i<EN.length;i++){
-        var low=EN[i];
-        if(!low.dead&&low.fall>0&&(low.faint||low.fall>.5)&&visE(low)){
-          var spot=fpProject(low.x,low.y,.34);
-          if(open(spot)&&spot.d<9)dazeMark(spot.x,spot.y,clamp(spot.scale/62,.8,1.9),low)
-        }
         if(!(EN[i].wind>0))continue;
         var p=warning(EN[i]);if(p&&(!cue||p.time<cue.time))cue=p
       }
@@ -45346,7 +45467,7 @@ function wordRoll(u){
 }
 function growXP(k,v){
   var b=skill(k);P.xp[k]=(P.xp[k]||0)+v;var a=skill(k);
-  if(a>b){toast(SKN[k][1]+" "+a+"단계가 되었어요! ("+SKN[k][2]+")","good");sfx("lvl")}
+  if(a>b){toast(SKN[k][1]+" "+a+"단계가 되었어요! ("+SKN[k][2]+")","good");if(k!=="fight")sfx("lvl")}
 }
 function faithGain(v){growXP("faith",v);heartMend()}
 
@@ -46340,7 +46461,7 @@ function siegeHurt(m,e){
 function siegeOut(e){
   if(e.t==="rider")unseat(e);
   if(!e.out){
-    e.out=1;addXP("fight",2);sfx("poof");part(e.x,e.y,"#ffe9ae",6,1.6);FX.push({k:"ring",x:e.x,y:e.y,t:0,max:.5,c:"255,226,150",r:1.2});
+    e.out=1;addXP("fight",2);bodyDrop(e);
     if(e.boss){taleSay("천부장이 무릎을 꿇었다. 아무도 그를 베지 않았다.",true);SHK=1.4;sfx("lvl")}
   }
   e.hp=1;e.fall=e.faint=9999;e.wind=e.grab=e.lunge=e.stun=0;e.contact=e.quarry=null;e.s="wander";return true
