@@ -74,5 +74,8 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   OpenAI Sound for this game. Contact and breathing were layered
   in mono for spatial playback. The stereo score loops with a
   1.2-second crossfade.
+- foley/recoil1–2, inhale, sift, answer and slab use original recordings
+  generated with OpenAI Sound for this game. Stone, cloth and creature
+  breaths were edited, layered and filtered in mono for spatial playback.
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

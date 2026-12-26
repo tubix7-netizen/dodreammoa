@@ -31,9 +31,20 @@ function exercise(){
     const closest=Math.min(...EN.map(e=>hyp(P.x-e.x,P.y-e.y)));
     assert(closest>=15,'spawn occupied '+[seed,closest]);
     assert(surface.OB.some(o=>o.b===G.home&&o.t==='chest'&&o.inv.some(it=>it.id==='skin')));
-    const dest=below?caveStairs():home;
+    const dest=below?FISH_STONE:home;
+    const top=caveTop||{EN},mouth=caveMouth();
+    assert(G.ev.cave.rural&&mouth.site&&!hamletAt(mouth.x,mouth.y)&&!townAt(mouth.x,mouth.y));
+    assert(!walledTowns.some(t=>mouth.x>=t.x0-14&&mouth.x<=t.x1+14&&mouth.y>=t.y0-14&&mouth.y<=t.y1+14));
+    const active=top.EN.filter(blackHorde).length;
+    assert(active<=Math.ceil((active+b.rest.length)/4)&&!top.EN.some(e=>e.t==='runner'));
+    if(below){
+      assert(flightSealed()&&EN.length<=3&&EN.every(e=>e.t==='shade'));
+      assert(top.EN.every(e=>hyp(mouth.x-e.x,mouth.y-e.y)>=FLIGHT_BUFFER));
+      assert(journeyRoute(countryCell(P),countryCell(caveStairs()),false).length>=33,'short exit '+seed);
+      assert(journeyRoute(countryCell(dest),countryCell(caveStairs()),false).length>=18)
+    }
     const route=journeyRoute(countryCell(P),countryCell(dest),false);
-    assert(route&&route.length>5,'unreachable '+[seed,b.site]);
+    assert(route&&route.length>=(below?19:6),'unreachable '+[seed,b.site]);
     const loc=selectGoal(true);assert.equal(loc.x,dest.x);assert.equal(loc.y,dest.y);
     assert.equal(G.ev.trip.rows[0][1],(countryCell(P)+1)*(below?-1:1));
     trySleep();assert(!P.sleep);
@@ -56,7 +67,9 @@ function exercise(){
         caveLightAction();assert(!caveDark());assert(visionLight[countryCell(P)]>.76);
         P.eq.off.c=0;assert(caveDark());P.eq.off=null;assert(caveDark());
         const lamp=give('lamp',1);caveLightAction();assert.equal(P.eq.off,lamp);assert.equal(lightR(),6.5);
+        const mouth=caveMouth();
         P.lampOn=false;caveLeave();assert(!caveDark());assert(!inCave());
+        assert.equal(countryCell(P),countryCell(mouth));assert(EN.every(e=>hyp(e.x-P.x,e.y-P.y)>=15));
         assert(journeyRoute(countryCell(P),countryCell(G.ev.flight.home),false))
       }
     }

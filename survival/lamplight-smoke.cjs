@@ -162,10 +162,11 @@ function checks(){
   }
   console.log('Measured steps at 20, 60 and 120 Hz, stops, runs and vertical camera limits passed.');
 
-  function echo(view,seed,turn,still){
+  function echo(view,seed,turn,still,unprotected=false){
     setup={job:'scout',risk:'normal',trait:'plain',death:'legacy',view,playMode:'survival'};
     newGame('d40',seed,'flight');PANEL=null;
     assert.equal(inCave(),seed===5555);assert(!EN.some(v=>hyp(P.x-v.x,P.y-v.y)<FLIGHT_BUFFER));
+    if(unprotected)P.eq.off=give("lamp",1);
     const before=[P.x,P.y,P.fa,P.hp,EN.length,NZ.length],take=[];
     const play=foleyPlay,random=Math.random;
     foleyPlay=(...a)=>take.push(a);foleyRand=mulberry(849);stillView={matches:still};
@@ -182,9 +183,12 @@ function checks(){
       shadeFrame(c,c.show+t);
       assert(!hitsSolid(c.fx.x,c.fx.y,.16));assert(c.fx.e.al>=0&&c.fx.e.al<=1);
       if(t===640)assert(c.fx.e.al>.9);
+      if(!unprotected&&c.fx.e.al>0)assert(hyp(c.fx.x-P.x,c.fx.y-P.y)>=FIRE_GAP);
       if(c.done)break
     }
-    assert(c.done);assert.equal(!!c.passed,!turn&&!still);
+    assert(c.done);assert.equal(!!c.passed,unprotected&&!turn&&!still);
+    assert.equal(!!c.flinch,!unprotected&&!turn&&!still);
+    if(c.flinch)assert(take.some(a=>a[0]==='recoil')&&take.some(a=>a[0]==='inhale'));
     assert.deepEqual([P.x,P.y,P.fa,P.hp,EN.length,NZ.length],before.map((v,i)=>i===2&&turn?v+Math.PI:v));
     dreadCueEnd();assert(!echoTension()&&!c.fx.e.al);
     if(inCave()){
@@ -194,7 +198,7 @@ function checks(){
     }
     foleyPlay=play;Math.random=random
   }
-  echo('first',7,false,false);echo('third',7,true,false);
+  echo('first',7,false,false,true);echo('first',7,false,false);echo('third',7,true,false);
   echo('third',5555,false,false);echo('first',5555,false,true);
   start('quarter');for(let i=0;i<45;i++){dreadCueStart(0);assert.notEqual(dread.cue.k,'crossing');dreadCueEnd()}
   console.log('Seeded surface and cave echoes, free look, turn-away, solitude, motion reduction and darkness passed.');

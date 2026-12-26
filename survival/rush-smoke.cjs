@@ -12,13 +12,13 @@ function checks(){
     return EN.find(e=>e.t==='runner')
   }
   const opening=start(),pos=[P.x,P.y],population=EN.length;
-  assert(opening&&!opening.raid&&!opening.post&&opening.s==='wander');
-  assert(firstSolitude()&&G.ev.camp.crew.length===0);
+  assert(!opening&&firstSolitude()&&G.ev.camp.crew.length===0);
   assert(EN.every(e=>hyp(P.x-e.x,P.y-e.y)>=15));
   for(const risk of ['normal','hard']){
-    const first=start('first',risk),third=start('third',risk);
-    assert.equal(third.t,'runner');
-    assert.deepEqual([first.x,first.y],[third.x,third.y]);
+    assert(!start('first',risk));const first=EN.map(e=>[e.t,e.x,e.y]);
+    assert(!start('third',risk));assert.deepEqual(EN.map(e=>[e.t,e.x,e.y]),first);
+    // A later straggler still persists. It is no longer placed on the opening route.
+    const third=spawnE('runner',196.5,126.5,'wander');
     assert(hyp(P.x-third.x,P.y-third.y)>=22&&!hitsSolid(third.x,third.y,ET.runner.r));
     saveGame();assert(!window.__svSaveErr);loadGame(hasSave());
     assert(EN.some(e=>e.t==='runner'&&e.x===third.x&&e.y===third.y&&!e.bolt));
@@ -27,13 +27,16 @@ function checks(){
   assert(!start('quarter'));assert.equal(EN.length,population);
   assert(!start('first','story'));assert.deepEqual(pos,[P.x,P.y]);
   const cave=start('first','normal',5555);
-  assert(inCave()&&cave&&runsAtNight(cave)&&EN.every(e=>hyp(P.x-e.x,P.y-e.y)>=15));
+  assert(inCave()&&!cave&&EN.length<=3&&EN.every(e=>hyp(P.x-e.x,P.y-e.y)>=15));
   P.lampOn=false;eyeScar=null;strikeGlass(19,0);assert(caveDark()&&!eyeScar);
 
-  // Play at a real opening, in and out of the light. Never create
-  // a pursuer or bypass the normal detection threshold for this part.
-  function road(quiet,view){
-    const r=start(view);
+  // Replay the same stretch of road on the second night. Keep normal
+  // sight and hearing, and compare a lantern, a flame and a quiet approach.
+  function road(quiet,view,ward=false){
+    start(view);G.T+=DAYMIN;
+    const r=spawnE('runner',196.5,126.5,'wander');
+    r.fa=-Math.PI/4;r.wx=r.wy=0;r.wt=28;
+    if(!ward)P.eq.off=give('lamp',1);
     P.x=r.x+4.56;P.y=r.y-4.56;
     P.fa=Math.atan2(r.y-P.y,r.x-P.x);P.mv=0;P.sneak=quiet;P.lampOn=!quiet;
     computeVis();
@@ -43,14 +46,15 @@ function checks(){
       if(r.bolt)steps.push(!!r.bolt.speed);
       if(P.hp<100)break;
     }
-    if(quiet)assert(!steps.length&&P.hp===100&&!r.seen);
+    if(ward)assert(P.hp===100&&r.fireWait>0&&!r.bolt);
+    else if(quiet)assert(!steps.length&&P.hp===100&&!r.seen);
     else{
       assert(steps.includes(false)&&steps.includes(true)&&P.hp<100&&P.hp>80);
       assert.equal(!!eyeScar,view==='first')
     }
   }
-  road(false,'first');road(false,'third');road(true,'first');
-  console.log('Quiet spawn, seeded first-night route, existing population, cave, save/load and light passed.');
+  road(false,'first');road(false,'third');road(true,'first');road(false,'first',true);road(false,'third',true);
+  console.log('Quiet spawn, second-night rush, torch stand-off, cave, save/load and light passed.');
 
   LAND=1;start();
   const sx=48.5,sy=48.5,dt=.025;
@@ -59,7 +63,7 @@ function checks(){
   }
   function field(){
     P.x=sx+4.5;P.y=sy;P.fa=Math.PI;P.hp=100;P.sta=100;P.sneak=false;P.guardT=P.hurtT=P.shoveCd=0;
-    P.eq.off=P.inv.find(o=>o.id==='torch');P.lampOn=true;P.mv=0;
+    P.eq.off=P.inv.find(o=>o.id==='lamp')||give('lamp',1);P.lampOn=true;P.mv=0;
     EN=[];FX=[];NZ=[];eyeScar=null;G.T=21*60;computeVis();
     const r=spawnE('runner',sx,sy,'chase');
     r.cd=r.fa=0;r.aw=r.seen=r.al=1;r.tx=P.x;r.ty=P.y;return r

@@ -2642,14 +2642,9 @@ body.svon nav{display:none}
 #sv #svhud .belt .hb button:active:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:3px;background:#edc480;transform-origin:left;animation:svBeltHold .46s linear}
 @keyframes svBeltHold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @container (max-width:800px){
-  #sv.touch #svhud{--slot:clamp(44px,(100cqw - var(--sl) - var(--sr) - 276px)/6,55px)}
-  #sv.touch #svhud .belt .eqs,#sv.touch #svhud .belt .weight{position:absolute;bottom:calc(100% + 5px);left:0;width:46px;height:46px;font-size:20px}
-  #sv.touch #svhud .belt #sveq2{left:50px}
-  #sv.touch #svhud .belt .weight{left:100px}
   #sv.touch #svhud .cxb{max-width:27%;right:calc(var(--sr) + 142px)}
 }
 @container (max-width:548px){
-  #sv.touch #svhud .belt{left:auto;right:calc(var(--sr) + 143px);transform:none}
   #sv.touch #svhud .cxb{max-width:129px}
 }
 #sv #svBeltPicker{
@@ -3409,6 +3404,16 @@ body.svon nav{display:none}
 @container (width < 825px){#sv.touch #svhud .nt{top:calc(var(--top) + 124px)}}
 /* A long place name widens the clock; notices keep clear of it. */
 @container (825px <= width < 1000px){#sv.touch:not(.lean) #svhud .nt{top:calc(var(--top) + 124px);left:27%;width:40%}}
+/* Keep the message between the tools and route. The middle of a short
+   screen belongs to the character, the dialogue and the aiming point. */
+@container (480px <= width < 1000px) and (height < 590px){
+  #sv:not(.sv-lesson) #svhud #svtoast.nt{
+    left:calc(var(--gutter) + 180px);
+    right:calc(var(--sr) + var(--edge) + min(36cqw,209px) + 7px);
+    top:calc(var(--top) + clamp(57px,19cqh,66px));width:auto;max-width:none;transform:none
+  }
+  #sv #svhud #svtoast.nt div{text-wrap:balance;overflow-wrap:anywhere}
+}
 @container (height < 335px){
   #sv.touch #svhud .field-tools{top:calc(var(--top) + 63px)}
   #sv #svhud.first-view #svArrive{top:calc(var(--top) + 128px)}
@@ -3440,11 +3445,11 @@ body.svon nav{display:none}
 #sv #svMood.gutter .m-bars{background:radial-gradient(ellipse 34% 42% at 50% 52%,#02030a4d,#02030ae0 88%);animation:sv-gutter 2.1s ease-in-out both}
 @keyframes sv-gutter{0%,100%{opacity:0}16%{opacity:.75}30%{opacity:.2}52%{opacity:1}68%{opacity:.35}80%{opacity:.7}}
 @media(prefers-reduced-motion:reduce){#sv #svMood.jolt::after,#sv #svMood.gutter .m-bars{animation-duration:2.4s;animation-timing-function:ease}}
-/* Hand, five slots and the pack in one row on small phones too. */
+/* Keep weapon, torch, five slots and pack in normal order. An offset on
+   the off-hand button would put it underneath the first quick item. */
 @container (max-width:800px){
   #sv.touch #svhud{--slot:clamp(38px,(100cqw - var(--sl) - var(--sr) - 150px)/8 - 4px,50px)}
   #sv.touch #svhud .belt{left:auto;right:calc(var(--sr) + 139px);transform:none}
-  #sv.touch #svhud .belt :is(.eqs,.weight){position:relative;inset:auto;left:auto;bottom:auto}
   #sv.touch #svhud .belt .eqs{width:var(--slot);height:var(--slot)}
   #sv.touch #svhud .belt .weight{width:calc(var(--slot)*.84);height:calc(var(--slot)*.84)}
 }
