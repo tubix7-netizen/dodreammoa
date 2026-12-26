@@ -5,6 +5,9 @@ import sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
+renderer = "\n".join((here / name).read_text(encoding="utf-8") for name in ("handlight.js", "wilds.js", "lantern.js"))
+models = {f.stem: base64.b64encode(f.read_bytes()).decode("ascii")
+          for f in sorted((here / "art" / "night").glob("*.svm"))}
 js = (here / 'game.js').read_text(encoding='utf-8')
 css = (here / 'game.css').read_text(encoding='utf-8')
 portal = (here.parent / 'index.html').read_text(encoding='utf-8')
@@ -22,7 +25,7 @@ for name in ("archer", "brute", "close", "runner", "shade", "town", "whisper"):
     assets.pop("fp-" + name, None)
 for name in ("brute", "runner", "shade", "whisper"):
     assets.pop("actors-" + name, None)
-for name in ('gate', 'profiles', 'shutter', 'morning', 'harbor'):
+for name in ('gate', 'profiles', 'sanctuary', 'shutter', 'morning', 'harbor'):
     css = css.replace('art/' + name + '.webp', assets.pop(name))
 # Sound files travel inside the page too; game.js reads window.SV_AUDIO first.
 audio = {f.relative_to(here / "audio").with_suffix("").as_posix():
@@ -33,7 +36,8 @@ for stem in assets:
     js = js.replace(f'"survival/art/{stem}.webp"', f'embeddedArt[{json.dumps(stem)}]')
 # The portal and standalone game deliberately have independent saves.
 js = js.replace('="dm-surv-', '="offline-surv-')
-assert 'survival/art/' not in js
+renderer = renderer.replace('"survival/art/night/"', '""')
+assert 'survival/art/' not in js+renderer
 page = f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -55,6 +59,8 @@ button.w{{width:100%}}
 window.REVV={json.dumps(ending,ensure_ascii=False)};
 const embeddedArt={json.dumps(assets)};
 window.SV_AUDIO={json.dumps(audio)};
+window.SV_MODELS={json.dumps(models)};
+{renderer}
 {js}
 survInit();
 </script>

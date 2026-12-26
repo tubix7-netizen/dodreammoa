@@ -1200,56 +1200,42 @@ body.svon nav{display:none}
 #sv #sveq1>svg{width:50%;height:50%;margin-top:6px;fill:none;stroke:currentColor;stroke-width:1.6}
 #sv .save-warning{position:absolute;bottom:0;left:0;right:0;padding:12px;background:#39211a;color:#ffdda9;text-align:center;z-index:10}
 
-/* The gap between the planks is the only part exposed to the rain. */
-#sv .sv-shutter{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#030303}
-#sv .pane-view{position:absolute;left:72%;top:31%;transform:translate(-72%,-31%);width:max(100cqw,177.6833cqh);aspect-ratio:1672/941;background:url(art/shutter.webp) center / cover no-repeat}
-#sv .pane-view:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#03030355,transparent 54%),linear-gradient(0deg,#0008,transparent 25%)}
-#sv .pane-gap{overflow:hidden;position:absolute;inset:0;clip-path:polygon(47.9% 12.2%,65.5% 17.7%,62% 19%,64% 21.9%,58% 23.5%,56.4% 19.1%,55% 18.4%,54.5% 20.7%,52.4% 19%,51.3% 18.9%,49.6% 23%,47.3% 24%)}
-#sv .pane-light{position:absolute;inset:0;background:radial-gradient(ellipse 15% 10% at 56% 18%,#060607e8,#08070833 80%,transparent),radial-gradient(ellipse 34% 42% at 77% 36%,#04050442,transparent);opacity:.69}
+/* Anchor the cross at three quarters of the frame, even on very wide phones. */
+#sv .sv-sanctuary{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#020504}
+#sv .sv-stone{position:absolute;left:75%;top:43%;transform:translate(-75%,-43%);width:max(100cqw,177.6833cqh);aspect-ratio:1672/941;background:url(art/sanctuary.webp) center / cover no-repeat}
+#sv .sv-sanctuary:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#02050680,transparent 19%),linear-gradient(90deg,#0004,transparent 50%)}
+#sv .sv-stone i{position:absolute;top:42%;left:68%;width:2px;height:2px;border-radius:50%;opacity:0;background:#fff1c3}
+@media(prefers-reduced-motion:no-preference){
+  #sv .sv-shaft i{box-shadow:1cqw 2cqh 1px #ffe6b0,-6cqw -5cqh 1px #ffedcf,4cqw 9cqh 0 #fff5d9,1cqw -7cqh 1px #f9cf8a,5cqw -3cqh 2px #ffdfaf,-3cqw 11cqh 1px #fbda97,7cqw 11cqh 1px #ffdfa3,-2cqw -4cqh 1px #ffe6af;animation:sv-cave-motes 13s -4s ease-in-out infinite}
+  #sv .sv-shaft i:nth-child(2){top:24%;left:75%;animation-duration:17s;animation-delay:-9s}
+  #sv .sv-shaft i:nth-child(3){top:52%;left:64%;animation-duration:19s;animation-delay:-13s}
+}
+@keyframes sv-cave-motes{
+  0%,100%{opacity:0}28%{opacity:.67}54%{opacity:.32}74%{opacity:.64}
+  0%{transform:translate(1.8cqw,-5cqh)}49%{transform:translate(-.6cqw,1cqh)}100%{transform:translate(-2.3cqw,6.2cqh)}
+}
 #sv .sv-sound{position:absolute;right:calc(var(--sr) + 3cqw);bottom:calc(var(--sb) + 3cqh);width:clamp(40px,5.6cqh,56px);aspect-ratio:1;padding:10px;color:#aaa8a1}
 #sv .sv-sound:hover,#sv .sv-sound:focus-visible{color:#fff}
-#sv .sv-title:has(.sv-shutter){--start:calc(var(--sl) + 8cqw);--row:clamp(37px,6.15cqh,62px)}
-#sv .sv-shutter+.sv-cover h1{width:min(28cqw,48cqh,478px);margin-bottom:6.8cqh}
-#sv .sv-shutter+.sv-cover h1 img{opacity:.91}
-#sv .sv-shutter+.sv-cover .sv-choices button{font-weight:500;letter-spacing:.005em;color:#a5a39f;font-size:clamp(15px,2.64cqh,26px)}
-#sv .sv-shutter+.sv-cover .sv-choices .is-current{color:#f1ede4}
-#sv .sv-shutter+.sv-cover .sv-choices .is-current:before{width:.81em;height:3px;background:#b04437;clip-path:polygon(0 48%,83% 0,100% 64%,6% 100%)}
-@media(prefers-reduced-motion:no-preference){
-  #sv .sv-title .sv-storm .pane-gap:after{content:"";position:absolute;inset:calc(11% - 122px) 30% 74% 46%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='94' height='122'%3E%3Cpath stroke='%23ebe8dd' stroke-opacity='.32' stroke-width='.86' d='M4 0v12 M12 87v18 M34 66v11 M40 5v23 M63 92v21 M70 21v18 M92 55v12'/%3E%3C/svg%3E");transform:skewX(-17deg);animation:sv-drizzle .46s steps(16) infinite}
-  #sv .sv-title .sv-storm .pane-light{animation:sv-under-door 14.8s linear infinite}
-  /* The lantern passes behind the boards. A dimmer reflection crosses
-     the hand and brow, without changing the contrast of the title. */
-  #sv .sv-title .sv-storm.sv-pass .pane-gap i{position:absolute;left:35%;top:7%;width:19%;height:22%;opacity:0;
-    background:radial-gradient(ellipse,#fff8ce 0%,#ffc36de6 5%,#ee8637bb 19%,#d65e2633 46%,transparent 70%);
-    animation:sv-shutter-pass 17s 1.6s linear infinite}
-  #sv .sv-title .sv-storm.sv-pass .pane-view:after{content:"";position:absolute;top:9%;left:42%;width:43%;height:38%;opacity:0;
-    background:radial-gradient(ellipse at 23% 26%,#ffa14470,transparent 29%),radial-gradient(ellipse at 71% 66%,#f79b503b,transparent 57%);
-    mix-blend-mode:screen;animation:sv-shutter-glow 17s 1.6s linear infinite}
-}
-@keyframes sv-shutter-pass{
-  0%,18%,100%{opacity:0}0%{transform:translateX(0)}4%{opacity:.66}7%{opacity:.85}
-  9%{opacity:.65}11.5%{opacity:.88}14%{opacity:.48}18%,100%{transform:translateX(125%)}
-}
-@keyframes sv-shutter-glow{
-  0%,19%,100%{opacity:0}4%{opacity:.34}7%{opacity:.76}9%{opacity:.54}11.5%{opacity:.94}14%{opacity:.51}
-}
-@keyframes sv-drizzle{to{transform:skewX(-17deg) translateY(122px)}}
-@keyframes sv-under-door{0%,14%,54%,100%{opacity:.66}16%,56%{opacity:.12}20%,67%{opacity:.56}37%,82%{opacity:.95}}
+#sv .sv-title:has(.sv-sanctuary){--start:calc(var(--sl) + 8cqw);--row:clamp(37px,6.15cqh,62px)}
+#sv .sv-sanctuary+.sv-cover h1{width:min(28cqw,48cqh,478px);margin-bottom:6.8cqh}
+#sv .sv-sanctuary+.sv-cover h1 img{opacity:.91}
+#sv .sv-sanctuary+.sv-cover .sv-choices button{font-weight:500;letter-spacing:-.02em;color:#bdbcb6;font-size:clamp(15px,2.64cqh,26px)}
+#sv .sv-sanctuary+.sv-cover .sv-choices .is-current{color:#f1ede4}
+#sv .sv-sanctuary+.sv-cover .sv-choices .is-current:before{width:.81em;height:3px;background:#e8b36b;clip-path:polygon(0 48%,83% 0,100% 64%,6% 100%)}
 @container(max-aspect-ratio:7/5){
-  #sv .sv-shutter .pane-view{left:67%;transform:translate(-67%,-31%)}
-  #sv .sv-shutter+.sv-cover h1{width:33cqw}
-  #sv .sv-shutter:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0009 25%,transparent 57%)}
+  #sv .sv-sanctuary+.sv-cover h1{width:33cqw}
+  #sv .sv-sanctuary:after{background:linear-gradient(90deg,#000a 19%,transparent 67%)}
 }
 @container(height < 505px){
-  #sv .sv-title:has(.sv-shutter){--row:clamp(27px,10cqh,44px)}
-  #sv .sv-shutter+.sv-cover h1{width:min(32cqw,49cqh);margin-bottom:5cqh}
-  #sv .sv-shutter+.sv-cover.has-extra h1{width:min(32cqw,43cqh);margin-bottom:3cqh}
-  #sv .sv-shutter+.sv-cover .sv-choices button{font-size:clamp(14px,4cqh,18px)}
+  #sv .sv-title:has(.sv-sanctuary){--row:clamp(27px,10cqh,44px)}
+  #sv .sv-sanctuary+.sv-cover h1{width:min(32cqw,49cqh);margin-bottom:5cqh}
+  #sv .sv-sanctuary+.sv-cover.has-extra h1{width:min(32cqw,43cqh);margin-bottom:3cqh}
+  #sv .sv-sanctuary+.sv-cover .sv-choices button{font-size:clamp(14px,4cqh,18px)}
   #sv .sv-sound{bottom:var(--sb)}
 }
 @container(height < 271px){
-  #sv .sv-title:has(.sv-shutter){--row:10cqh}
-  #sv .sv-shutter+.sv-cover .sv-choices button{font-size:12px}
+  #sv .sv-title:has(.sv-sanctuary){--row:10cqh}
+  #sv .sv-sanctuary+.sv-cover .sv-choices button{font-size:12px}
 }
 
 /* Keep the glass and brass of the old sanctuary off of the field view. */
@@ -3716,4 +3702,25 @@ body.svon nav{display:none}
  #sv .prep-options{gap:2px}
  #sv .mode-choose{row-gap:3px}
  #sv #sv-prep .mode-choose button{min-height:clamp(27px,calc(13cqh - 16px),37px)}
+}
+
+/* A single usable action when no flame reaches the cave. The game canvas
+   behind the HUD stays pitch black, even on the low graphics setting. */
+#sv #svhud #svWick:not([hidden]){
+ display:flex;position:absolute;left:50%;top:61%;transform:translate(-50%,-50%);align-items:center;
+ justify-content:center;gap:.65em;pointer-events:auto;min-height:42px;padding:9px 17px;
+ border:1px solid #d3ad7370;border-radius:3px;background:#0d0d0b;color:#efd8ae;line-height:1.3;
+ font-size:clamp(13px,2cqh,18px);font-weight:600;letter-spacing:-.02em;white-space:nowrap
+}
+#sv #svWick::before{content:"";width:.54em;height:.75em;border:1px solid currentColor;border-radius:85% 10% 65% 50%;transform:rotate(32deg)}
+#sv #svWick[hidden]{display:none}
+@container(height<360px){#sv #svhud #svWick:not([hidden]){top:53%;min-height:34px;padding:6px 13px}}
+
+#sv .prep-flight small{color:#ded5bf;word-break:keep-all;text-wrap:pretty}
+@container(width<540px){
+ #sv .prep header h2{font-size:13px}
+ #sv .prep .mode-warn{margin-inline-start:5px}
+ #sv .prep .prep-jobs i.portrait{width:32px}
+ #sv #sv-prep .prep-jobs button{gap:5px;padding-inline:3px}
+ #sv .prep .prep-jobs em{font-size:10px}
 }

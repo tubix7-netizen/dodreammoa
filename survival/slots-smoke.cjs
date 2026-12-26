@@ -88,7 +88,7 @@ a.press('saveSlots');assert.equal((a.html.match(/data-a="slotLoad"/g)||[]).lengt
 for(const n of [1,2,3]){
   a.resume(n);assert.equal(a.seed,810+n);assert.equal(a.equipped,'staff');
   assert.equal(a.player.awake,147);assert.equal(a.player.hun,54);
-  assert.equal(a.world.ev.camp.arrivals[0].trust,68);assert.equal(a.world.T,525);
+  assert.equal(a.world.ev.camp.arrivals[0].trust,68);assert.equal(a.world.T,21*60+45);
   assert.equal(a.error,undefined);a=tab()
 }
 assert.deepEqual(snapshot(),original);

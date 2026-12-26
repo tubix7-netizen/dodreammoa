@@ -500,10 +500,10 @@ var VEF={lamp:"등불의 기름이 가득 찼어요",bread:"배고픔이 조금 
 
 /* ---------- 검은 무리 ---------- */
 var ET={
-shade:{n:"악귀",hp:84,spd:.85,nspd:1.2,dmg:15,bash:5,r:.3,sz:1,eye:"255,90,122"},
-runner:{n:"질주하는 악귀",hp:62,spd:1.25,nspd:2.6,dmg:12,bash:3,r:.27,sz:.9,eye:"255,176,0"},
-brute:{n:"거인 악귀",hp:310,spd:.6,nspd:.85,dmg:36,bash:16,r:.42,sz:1.45,eye:"255,59,59"},
-whisper:{n:"속삭이는 악령",hp:104,spd:.8,nspd:1.05,dmg:9,bash:2,r:.3,sz:1.05,eye:"178,140,255",fear:5},
+shade:{n:"악귀",hp:84,spd:.85,nspd:1.2,dmg:15,bash:5,r:.3,sz:1,eye:"255,12,18"},
+runner:{n:"질주하는 악귀",hp:62,spd:1.25,nspd:2.6,dmg:12,bash:3,r:.27,sz:.9,eye:"255,12,18"},
+brute:{n:"거인 악귀",hp:310,spd:.6,nspd:.85,dmg:36,bash:16,r:.42,sz:1.45,eye:"255,12,18"},
+whisper:{n:"속삭이는 악령",hp:104,spd:.8,nspd:1.05,dmg:9,bash:2,r:.3,sz:1.05,eye:"255,12,18",fear:5},
 legion:{n:"로마 병사",hp:92,spd:.95,nspd:.88,dmg:25,bash:4,r:.29,sz:1,eye:"237,158,92"},
 rider:{n:"로마 기병",hp:120,spd:1.35,nspd:1.2,dmg:32,bash:0,r:.42,sz:1.3,eye:"237,158,92"},
 informer:{n:"앞잡이",hp:46,spd:1.05,nspd:.95,dmg:0,bash:0,r:.28,sz:1,eye:"190,150,220"},
@@ -2686,6 +2686,7 @@ function enemySounds(dt){ESNT-=dt;EMNT-=dt;if(ESNT>0&&EMNT>0)return;var best=nul
   if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(best,bd);else if(best&&listenState.left<=0)foleyPursuer(best,bd)}
   if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||spared(e))continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
 function visE(e){
+  if(caveDark())return false;
   var k=I(e.x|0,e.y|0);
   if(VIS[k]===VST)return true;
   // Feet can be in the open when the centre of the tile is behind a jamb.
@@ -2863,8 +2864,11 @@ function skyStrength(e){
   return smoothUnit(Math.min((G.T-e.start)/42,(e.end-G.T)/48))
 }
 var clearAir={rain:0,fog:0,shade:0,dust:0,front:0},lastAir;
-function weatherAir(){
-  if(!G||lesson||inCave())return clearAir;
+function weatherAir(){return inCave()?clearAir:surfaceAir()}
+// Rain still falls above the burial galleries. Underground the surface
+// front feeds the cracks only, never wetness, footsteps or enemy hearing.
+function surfaceAir(){
+  if(!G||lesson)return clearAir;
   var w=G.wx,p=G.wplan,e=skyEvent(),at=G.T,kind=e&&skyKinds[e.id];
   if(!w&&!p&&!e)return clearAir;
   if(lastAir&&lastAir.at===at&&lastAir.w===w&&lastAir.p===p&&lastAir.e===e)return lastAir.air;
@@ -3554,7 +3558,10 @@ function fishF(k){return function(){
 function stoneF(k){return function(){var key=k+"t";if(!cdOk(key))return toast("이 근처 돌은 다 주웠어요");startAct("돌 고르는 중",1.2,function(){FG[key]=G.T+DAYMIN;var n=1+(Math.random()<.5?1:0);fieldGain("stone",n);sfx("pick");toast("🪨 매끄러운 돌 ×"+n);addXP("fora",1)})}}
 function barleyF(k){return function(){var key=k+"b";if(!cdOk(key))return toast("이미 거둔 자리예요");startAct("보리 거두는 중",1.5,function(){FG[key]=G.T+3*DAYMIN;restPatch(k,FIELD,"b",3*DAYMIN);var n=1+(Math.random()<gleanChance(.4+.08*skill("fora"))?1:0);if(skyId()==="sBloom")n++;if(hasTool("sickle"))n++;fieldGain("barley",n);sfx("rustle");toast("🌾 보리 이삭 ×"+n);if(Math.random()<gleanChance(.34)){var side=["wheat","onion","leek","chickpea","mallow","cucumber","cumin","garlic"][Math.floor(Math.random()*8)];fieldGain(side,1);toast("밭고랑에서 "+IT[side].n+particle(IT[side].n)+" 찾았어요","good")}if(Math.random()<gleanChance(.2)){fieldGain("locust",1);toast("🦗 메뚜기도 잡았어요!")}addXP("fora",1)},{snd:"rustle",si:.4})}}
 /* 잠 */
-function trySleep(o){if(lesson||burdened())return;var owner=o&&hostOf(bid[I(o.x,o.y)]);if(owner&&(!hostWelcome(owner)||owner.trust<34))return toast(hostName(owner)+"의 잠자리예요. 아직 그럴 사이가 아니에요.","bad");if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5&&!(bodyAbed()&&P.awake>=180))return toast(bodyAbed()?"방금까지 누워 있었어요. 조금 움직인 뒤에 다시 누워요":"아직 졸리지 않아요");
+function trySleep(o){if(lesson||burdened())return;
+  if(G.ev.flight&&firstSolitude()&&(inCave()||bid[countryCell(P)]<0))
+    return toast("이곳에서는 잠들 수 없어요. 지붕이 있는 곳에서 잠자리를 찾으세요.","bad");
+  var owner=o&&hostOf(bid[I(o.x,o.y)]);if(owner&&(!hostWelcome(owner)||owner.trust<34))return toast(hostName(owner)+"의 잠자리예요. 아직 그럴 사이가 아니에요.","bad");if(P.bleed>0)return toast("상처를 먼저 싸매야 잠들 수 있어요 🩹","bad");if(P.ene>80&&P.awake<720&&amb()>.5&&!(bodyAbed()&&P.awake>=180))return toast(bodyAbed()?"방금까지 누워 있었어요. 조금 움직인 뒤에 다시 누워요":"아직 졸리지 않아요");
   if(EN.some(function(e){return !e.dead&&e.s==="chase"&&hyp(e.x-P.x,e.y-P.y)<16}))return toast("검은 무리가 쫓아오고 있어 잠들 수 없어요!","bad");
   if(P.fear>60&&!(P.buf.sleep>G.T))return toast("너무 무서워서 잠이 오지 않아요 · 🙏 기도하거나 말씀을 읽어 보세요","bad");
   mountStand(mountAnimal());cancelAct();waitSpeed=1;P.sleep=true;P.sleepStart=G.T;P.sleepO=o?{x:o.x,y:o.y}:null;toast("잠이 들었어요… zZ");sfx("sleep");closePanel()}
@@ -3704,7 +3711,190 @@ function shofarIt(it){it.c--;sfx("horn");var n=0;EN.forEach(function(e){if(!e.de
 function gideonIt(it){rmInst(it);closePanel();var tg=null,bd=1e9;EN.forEach(function(e){if(e.dead||!visE(e))return;var d=hyp(e.x-P.x,e.y-P.y);if(d<7&&d<bd){bd=d;tg=e}});var a=tg?Math.atan2(tg.y-P.y,tg.x-P.x):P.fa,dist=tg?Math.min(6,bd):4;
   FX.push({k:"jar",x:P.x,y:P.y,sx:P.x,sy:P.y,ex:P.x+Math.cos(a)*dist,ey:P.y+Math.sin(a)*dist,t:0,max:.55});sfx("swing")}
 function gideonBoom(x,y){sfx("boom");noise(x,y,14);FX.push({k:"flash",x:x,y:y,t:0,max:.9});var n=0;EN.forEach(function(e){if(e.dead)return;var d=hyp(e.x-x,e.y-y);if(d<3.3){hitE(e,20,2,false);if(!e.dead){e.fall=2.6;e.tx=x;e.ty=y;e.seen=e.lk=0}n++}else if(d<6.5){e.scare=5;e.s="wander"}});toast("🏺 여호와와 기드온의 칼이다! (삿 7:20)","good")}
-function lampToggle(){var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;sfx("fire")}
+
+// Only a burning flame can reveal the underground. The small cooking pit
+// must actually have fuel, be nearby and be on this side of the rock.
+// Water gathers on the same cracks on every visit. The small clock is
+// presentation-only, advances while playing and never consumes campaign RNG.
+var caveSeep=(function(){
+  var owner=null,cell=-1,clock=0,wet=0,spots=[],drops=[],fall=.696;
+  function sample(){
+    cell=countryCell(P);
+    var left=(P.x|0)-5,top=(P.y|0)-5;
+    spots.length=0;
+    for(var y=top;y<=top+10;y++)for(var x=left;x<=left+10;x++){
+      if(!inb(x,y))continue;
+      var k=I(x,y);
+      if(st[k]||oid[k]>=0)continue;
+      var edge=st[k+1]===TWALL||st[k-1]===TWALL||st[k+MW]===TWALL||st[k-MW]===TWALL;
+      var seed=(k^G.seed)>>>0;
+      if(hash2(seed,851)>(edge?.24:.115))continue;
+      // Leave a clear margin for the irregular overhang of the rock.
+      var px=x+.34+.32*hash2(seed,81),py=y+.34+.32*hash2(seed,93);
+      if(st[k-1]===TWALL)px=x+.62;
+      if(st[k+1]===TWALL)px=x+.38;
+      if(st[k-MW]===TWALL)py=y+.62;
+      if(st[k+MW]===TWALL)py=y+.38;
+      var span=3.6+3.7*hash2(seed,503);
+      spots.push({k:k,x:px,y:py,seed:seed,span:span,phase:span*hash2(seed,105),size:.81+.45*hash2(seed,68)})
+    }
+  }
+  function step(dt){
+    if(!inCave()||!P||!G||G.over){
+      if(owner){owner=null;spots.length=0;cell=-1;clock=wet=0}
+      return
+    }
+    if(owner!==st){owner=st;spots.length=0;cell=-1;clock=wet=0}
+    if(document.hidden||PANEL)return;
+    var strength=surfaceAir().rain;
+    wet+=clamp(strength-wet,-dt*.24,dt*.49);
+    if(wet<=.002){wet=0;return}
+    if(cell!==countryCell(P))sample();
+    clock+=dt;
+    for(var i=0;i<spots.length;i++){
+      var s=spots[i],time=clock+s.phase,n=Math.floor(time/s.span);
+      // Vary each strike within its own interval. Movement or a camera
+      // switch never resets the cadence or retriggers an earlier impact.
+      var start=n*s.span+.12+.38*s.span*hash2(s.seed,n+41);
+      if(time<start){n--;start=n*s.span+.12+.38*s.span*hash2(s.seed,n+41)}
+      s.age=time-start;
+      s.gain=clamp(wet*1.32-hash2(s.seed,n+215)*.83,0,1);
+      if(s.age>=fall&&s.age-dt<fall&&s.gain>.08){
+        var d=hyp(s.x-P.x,s.y-P.y);
+        if(d<5.1&&!dread.hush){
+          var echo=(.18+.4*s.gain)*(1-d*.123);
+          foleyPlay("drip",s.x,s.y,echo,.79+hash2(s.seed,n+53)*.45,"seep",.37)
+        }
+      }
+    }
+  }
+  function clear(r,p,v){
+    if(p.x<0||p.x>=CW||v<0||v>=CH||p.d<.38)return false;
+    var x=p.x*r.w/CW|0,y=v*r.h/CH|0;
+    return Math.max(r.wallQ[x],r.fDepth[y*r.w+x])*(p.d-.035)<1
+  }
+  function paint(first){
+    drops.length=0;
+    if(!wet||!inCave()||!spots.length)return;
+    var fire=caveHearth(),radius=first&&lightR()?nightReach(lightR()):lightR()*.79;
+    var still=!!(stillView&&stillView.matches);
+    cx.save();cx.lineCap="round";
+    for(var i=0;i<spots.length;i++){
+      var s=spots[i],d=hyp(s.x-P.x,s.y-P.y);
+      if(st[s.k]||d<.28||d>5.1||VIS[s.k]!==VST)continue;
+      var illum=radius?1-(d*d+.72)/(radius*radius):0;
+      if(fire)illum=Math.max(illum,1-((fire.x+.5-s.x)**2+(fire.y+.5-s.y)**2)/18.0625);
+      if(illum<=.06||!visionClear(P.x,P.y,s.x|0,s.y|0))continue;
+      var p=first?fpProject(s.x,s.y,.014):{x:sx(s.x,s.y),y:sy(s.x,s.y),scale:HW*1.41};
+      if(!p||p.x<0||p.x>CW||first&&p.d<.38)continue;
+      var scale=p.scale,age=s.age-fall,light=illum*illum;
+      var w=s.size*scale*.15,h=w*(first?clamp(fpEye/p.d,.14,.86):.51);
+      // A broken reflection remains even in reduced-motion mode.
+      if(!first||clear(fpRoom,p,p.y)){
+        cx.globalAlpha=wet*light*.51;cx.fillStyle="#040709";
+        cx.beginPath();cx.ellipse(p.x,p.y,w*1.38,h,0,0,6.284);cx.fill();
+        cx.strokeStyle="#bfa58a";cx.lineWidth=clamp(w*.041,.65,1.3);
+        cx.globalAlpha=wet*light*.37;
+        cx.beginPath();cx.ellipse(p.x,p.y,w,h*.76,0,3.3,4.28);cx.stroke();
+        cx.beginPath();cx.ellipse(p.x+w*.14,p.y,w*1.12,h*.81,0,.36,1.36);cx.stroke();
+        if(!still&&age>=0&&age<.74){
+          var wave=age/.74;
+          cx.strokeStyle="#c5d3d6";cx.globalAlpha=light*s.gain*.75*(1-wave);
+          cx.beginPath();cx.ellipse(p.x,p.y,w*(.09+wave),h*(.09+wave),0,0,6.284);cx.stroke();
+          if(age<.18){
+            var jump=age/.18;
+            cx.globalAlpha=light*s.gain*(1-jump);
+            cx.fillStyle="#eee1ca";
+            for(var b=-1;b<=1;b+=2){
+              cx.beginPath();cx.arc(p.x+b*w*jump*.62,p.y-w*jump*(1-jump)*(b<0?1.5:2.35),clamp(w*.055,.54,1.44),0,6.284);cx.fill()
+            }
+          }
+        }
+      }
+      if(still||age>=0||s.gain<=0)continue;
+      var progress=s.age/fall,z=2.39*(1-progress*progress),v=p.y-z*(first?scale:WH*.61);
+      if(first&&!clear(fpRoom,p,v)||v<0||v>CH)continue;
+      var width=clamp(scale*.007,1.25,2.7),len=Math.min(CH*.047,(.011+.085*progress)*scale);
+      var alpha=illum*s.gain*.87;
+      if(first&&window.SVArt&&window.SVArt.nature()){
+        drops.push(p.x,v,width,len,p.d,alpha);continue
+      }
+      cx.lineWidth=width;cx.globalAlpha=alpha;cx.strokeStyle="#a0b0b7";
+      cx.beginPath();cx.moveTo(p.x,v);cx.lineTo(p.x,v-len);cx.stroke();
+      cx.fillStyle="#ffdeac";cx.beginPath();cx.arc(p.x,v,cx.lineWidth*.74,0,6.284);cx.fill()
+    }
+    cx.restore()
+  }
+  return {step:step,paint:paint,drops:drops}
+})();
+function caveHearth(){
+  var fire=G&&G.ev.cave&&G.ev.cave.hearth;
+  if(fire&&hyp(P.x-fire.x-.5,P.y-fire.y-.5)<5.6&&provisionFuel(fire)>0&&
+     visionClear(P.x,P.y,fire.x,fire.y))return fire;
+  return null
+}
+function caveDark(){return !!(P&&inCave()&&!lightR()&&!caveHearth())}
+function handLight(){
+  function usable(it){return it&&IT[it.id].lr&&it.c>0}
+  if(usable(P.eq.off))return P.eq.off;
+  return P.inv.find(usable)
+}
+function caveLightAction(){
+  if(!caveDark())return;
+  var it=handLight();
+  if(!it){
+    toast(P.inv.some(function(i){return i.id==="lamp"})?"기름이 떨어졌어요. 등불을 골라 감람유를 채우세요.":"횃불을 만들거나 지상으로 돌아가세요.");
+    return openInv()
+  }
+  if(it!==P.eq.off)equipIt(it);
+  if(P.eq.off===it&&!P.lampOn){P.lampOn=true;sfx("fire")}
+  computeVis();HUDT=VT=0;HC={}
+}
+function cavePrompt(){
+  var b=$s("svWick");if(!b)return;
+  var dark=caveDark()&&!P.sleep&&!G.over;
+  b.hidden=!dark;if(!dark)return;
+  var it=handLight(),label=it?IT[it.id].n+" 켜기":"가방 열기";
+  setTxt("svWick",label);
+  b.setAttribute("aria-label","동굴이 어두워요. "+label)
+}
+// The wall cast and the model rasterizer both store reciprocal depth.
+// Measure from the light in the player's hand, not from the trailing
+// shoulder camera. A dark corner must stay dark after a shoulder swap.
+// A short cone of readable ground survives at night. Use the same world
+// space falloff in the wall pass and in the actor/vegetation shaders. Do
+// not shrink the game's fuel meter, enemy detection or quarter-view torch.
+function fpNightFalloff(r,co,si,f,hz){
+  var a=fpAir,w=r.w,h=r.h,pixels=r.main.data,inv=1/f;
+  var fire=a.hearth,held=a.lamp>0,outer=a.reach*a.reach,near=held?.43:.31;
+  var fx=fire&&fire.x+.5-P.x,fy=fire&&fire.y+.5-P.y;
+  var fireForward=co*fx+si*fy,fireSide=co*fy-si*fx;
+  var dx=fpX-P.x,dy=fpY-P.y,forward=dx*co+dy*si,right=dy*co-dx*si;
+  var lift=fpEye-(P.sneak?.59:.94),g=a.gloom,air=a.cave?0:g;
+  var floor=1-g+air*.017,k=near*g;
+  for(var y=0;y<h;y++){
+    var slope=(hz-y-.5)*inv;
+    var plane=slope<=0?-slope/fpEye:a.inside&&fpEye<2.48?slope/(2.48-fpEye):0;
+    for(var x=0,i=y*w;x<w;x++,i++){
+      var q=Math.max(r.fDepth[i],r.wallQ[x],plane);
+      var d=q>0?1/q:100,front=d+forward,side=(x+.5-w*.5)*d*inv+right,z=lift+slope*d;
+      var rr=front*front+side*side+z*z;
+      var t=held||!a.cave?Math.max(0,1-rr/outer):0;
+      if(fire){
+        var u=front-fireForward,v=side-fireSide,b=fpEye+slope*d-.23;
+        t=Math.max(t,1-(u*u+v*v+b*b)/(4.25*4.25))
+      }
+      var p=pixels[i],fade=floor+k*t*t;
+      // The red eyes in the software renderer are emissive. Never let a
+      // distant pair reveal a corridor after its light has gone out.
+      if((p&255)>125&&((p>>>8)&255)<42&&((p>>>16)&255)<46){
+        fade=Math.max(fade,Math.min(1,t*2.4))
+      }
+      pixels[i]=0xff000000|((p&255)*fade+air|0)|(((p>>>8)&255)*fade+air*2<<8)|(((p>>>16)&255)*fade+air*5<<16)
+    }
+  }
+}
+function lampToggle(){if(caveDark())return caveLightAction();var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;sfx("fire");if(inCave()){computeVis();VT=HUDT=0}}
 function refillLamp(it){if(cnt("oil")<1)return toast("감람유가 없어요","bad");if(it.c>=99)return toast("이미 가득해요");take("oil",1);it.c=100;sfx("drink");toast("🪔 등불에 기름을 가득 채웠어요","good")}
 // Small goods with one plain use each.
 function candleIt(it){
@@ -4214,6 +4404,198 @@ var houseFloors=(function(){
   }
   return {build:build,draw:draw}
 })();
+// World-space materials are shared by the overhead terrain cache and the
+// first-person rays. Only the surface wanders. A wall, river or bed always
+// occupies the same simulation cells, including in older saved games.
+var hillside=(function(){
+  var maps=null,stone=null,plants=null,loading=false,grain,nx,ny,patch,slab;
+  function canvas(w,h){
+    var c=document.createElement("canvas");c.width=w;c.height=h;return c
+  }
+  function load(){
+    if(loading)return;
+    loading=true;
+    var picture=new Image();
+    picture.onload=function(){
+      var size=512,s=picture.naturalWidth/2;
+      var c=canvas(size,size),q=c.getContext("2d",{willReadFrequently:true});
+      var next=[];
+      // Use independent crops so the neighbouring material cannot bleed in.
+      for(var i=0;i<4;i++){
+        q.drawImage(picture,(i&1)*s+5,(i>>1)*s+5,s-10,s-10,0,0,size,size);
+        next.push(new Uint32Array(q.getImageData(0,0,size,size).data.buffer))
+      }
+      slab=canvas(1024,1024);
+      var g=slab.getContext("2d");
+      for(var i=0;i<4;i++){
+        g.save();g.scale(i&1?-1:1,i&2?-1:1);
+        g.drawImage(picture,s+5,5,s-10,s-10,i&1?-1024:0,i&2?-1024:0,512,512);
+        g.restore()
+      }
+      var p=next[0];
+      nx=new Float32Array(p.length);ny=new Float32Array(p.length);
+      for(i=0;i<p.length;i++){
+        var left=(i-2&511)+(i&~511),right=(i+2&511)+(i&~511);
+        var low=(i+1024)&262143,high=(i-1024)&262143;
+        nx[i]=clamp(((p[left]&255)-(p[right]&255))*.012,-.76,.76);
+        ny[i]=clamp(((p[low]&255)-(p[high]&255))*.012,-.76,.76)
+      }
+      grain=new Float32Array(8192);
+      for(i=0;i<grain.length;i++)grain[i]=Math.sin(.031*i)+.41*Math.sin(.116*i)+.23*Math.cos(.367*i);
+      maps=next;drawFloor.recoat();
+      if(window.SVArt)window.SVArt.strata(picture)
+    };
+    picture.src="survival/art/paths.webp";
+    var shards=new Image();
+    shards.onload=function(){stone=shards};
+    shards.src="survival/art/crags.webp";
+    var leaf=new Image();
+    leaf.onload=function(){plants=leaf;drawFloor.recoat();if(window.SVArt&&window.SVArt.grove)window.SVArt.grove(leaf)};
+    leaf.src="survival/art/grove.webp"
+  }
+  function fold(v){v=v&1023;return v>511?1023-v:v}
+  function mix(a,b,t){
+    if(t<=0)return a;if(t>=1)return b;
+    var s=256*t|0,b0=256-s;
+    return 0xff000000|(((a&0xff00ff)*b0+(b&0xff00ff)*s>>>8)&0xff00ff)|
+      (((a&0xff00)*b0+(b&0xff00)*s>>>8)&0xff00)
+  }
+  function earth(f,i){
+    var p=maps[2][i];
+    if(f===GRASS)return maps[3][i];
+    if(f===SAND)return mix(p,0xff9cc5df,.49);
+    if(f===WATER)return mix(p,0xff684b29,.9);
+    if(f===FIELD)return mix(p,0xff487baf,.55);
+    return p
+  }
+  // Interpolate four terrain samples at a slightly meandering position.
+  // Threshold the weight of the road and shoreline, not a straight tile edge.
+  function sample(x,y,k,f){
+    var a=x*95+y*23,b=y*95-x*23;
+    var i=fold(a+grain[b*1.3&8191]*7)+fold(b+grain[a*.83&8191]*7)*512;
+    var u=x-.5+.138*grain[(a*.84+b*.48)&8191],v=y-.5+.142*grain[(b*.94-a*.3)&8191];
+    var ix=Math.floor(u),iy=Math.floor(v),l=ix+iy*MW;
+    u-=ix;v-=iy;
+    var A=fl[l],B=fl[l+1],C=fl[l+MW],D=fl[l+MW+1];
+    if(A===f&&B===f&&C===f&&D===f)return f===ROAD||f===WATER?0:earth(f,i);
+    var lt=(1-u)*(1-v),rt=u*(1-v),lb=(1-u)*v,rb=u*v;
+    var road=(A===ROAD?lt:0)+(B===ROAD?rt:0)+(C===ROAD?lb:0)+(D===ROAD?rb:0);
+    if(road>.7)return 0;
+    var wet=(A===WATER?lt:0)+(B===WATER?rt:0)+(C===WATER?lb:0)+(D===WATER?rb:0);
+    if(wet>.79)return 0;
+    var meadow=(A===GRASS?lt:0)+(B===GRASS?rt:0)+(C===GRASS?lb:0)+(D===GRASS?rb:0);
+    var dust=maps[2][i],green=maps[3][i],pepper=((green&255)-93)*.0017;
+    var p=mix(dust,green,smoothUnit((meadow-.17+pepper)*1.48));
+    if(f===SAND||f===FIELD)p=mix(p,earth(f,i),.74);
+    if(road>.06)p=mix(p,dust,Math.min(1,road*2));
+    if(wet>.04){
+      p=mix(p,0xffadcfdb,.47*smoothUnit(wet*2.5));
+      p=mix(p,0xff84734a,smoothUnit((wet-.43)*3.2));
+      p=mix(p,0xffd7f6fb,.74*Math.max(0,1-19*Math.abs(wet-.48+pepper*.82)))
+    }
+    var t=1-Math.max(smoothUnit((road-.36)/.34),smoothUnit((wet-.62)/.17));
+    return (p&0xffffff)|(t*255<<24)
+  }
+  function natural(f){return f===DIRT||f===GRASS||f===SAND||f===FIELD||f===ROAD||f===WATER}
+  function chunk(q,u,ox,oy){
+    if(!maps)return;
+    var W=q.canvas.width,H=q.canvas.height,step=OPT.low?4:2,w=Math.ceil(W/step),h=Math.ceil(H/step);
+    if(!patch||patch.width!==w||patch.height!==h)patch=canvas(w,h);
+    var g=patch.getContext("2d"),pic=g.createImageData(w,h),out=new Uint32Array(pic.data.buffer);
+    for(var row=0,i=0;row<h;row++){
+      var mid=((row+.5)*step-oy)/u;
+      for(var col=0;col<w;col++,i++){
+        var dx=((col+.5)*step-ox)*.5/u,x=mid+dx,y=mid-dx;
+        if(x<=0||y<=0||x>=MW||y>=MH)continue;
+        var k=(y|0)*MW+(x|0),f=fl[k];
+        if(bid[k]<0&&natural(f))out[i]=sample(x,y,k,f)
+      }
+    }
+    g.putImageData(pic,0,0);q.save();q.globalAlpha=.78;
+    q.drawImage(patch,0,0,w*step,h*step);
+    q.restore()
+  }
+  function grass(q,u,x,y,k,f){
+    if(!plants||f!==GRASS||bid[k]>=0||st[k])return;
+    var seed=hash2(x+18,y-5);
+    if(seed<.41)return;
+    var rim=fl[k+1]!==GRASS||fl[k-1]!==GRASS||fl[k+MW]!==GRASS||fl[k-MW]!==GRASS;
+    if(!rim&&seed<.75)return;
+    var s=plants.naturalWidth/2,w=u*(.31+.61*hash2(x,y+31)),h=w*(.43+.43*seed);
+    q.save();q.globalAlpha=.54+seed*.31;
+    q.drawImage(plants,seed>.956?s:0,s,s,s,x-w*.5+u*(seed-.7),y-h+u*(hash2(k,17)-.5)*.5,w,h);
+    q.restore()
+  }
+  function bedrock(){
+    if(!slab)return;
+    cx.save();cx.transform(HW,HH,-HW,HH,OX,OY);
+    var start=s2w(0,0),last=s2w(CW,CH),left=s2w(CW,0),right=s2w(0,CH);
+    for(var x=Math.floor(start[0]/12)*12;x<last[0]+12;x+=12)
+      for(var y=Math.floor(left[1]/12)*12;y<right[1]+12;y+=12)
+        cx.drawImage(slab,x,y,12.015,12.015);
+    cx.restore()
+  }
+  function crag(px,py,x,y,cut,k){
+    if(!stone)return false;
+    var a=hash2(x+9,y+16),b=hash2(y-6,x+2);
+    var w=(39+10*a)*Z,h=(cut?9+7*b:31+13*b)*Z;
+    var i=(a<.52?0:1)+(cut?2:0),s=stone.naturalWidth/2;
+    cx.save();cx.translate(px+(a-.5)*5*Z,py+(b-.5)*3*Z);if(b>.5)cx.scale(-1,1);
+    cx.globalAlpha=seen[k]?1:.34;cx.rotate((a-.5)*.29);
+    cx.drawImage(stone,(i&1)*s,(i>>1)*s,s,s,-w*.5,8*Z-h,w,h);
+    if(a>.26)cx.drawImage(stone,b>.4?s:0,s,s,s,(a-.6)*15*Z-w*.5,-9*Z,w*.64,19*Z);
+    cx.restore();return true
+  }
+  function outcrop(img,px,py,f,w,h,ix,flip){
+    if(!img)return false;
+    var d=img.naturalWidth/2;
+    cx.save();cx.translate(px,py);
+    if(flip)cx.scale(-1,1);
+    cx.globalAlpha=f<.65?.46:f<.94?.69:1;
+    cx.fillStyle="rgba(16,17,12,.42)";
+    cx.beginPath();cx.ellipse(1.5*Z,0,w*.54,h*.15,0,0,6.283);cx.fill();
+    cx.drawImage(img,(ix&1)*d,(ix>>1)*d,d,d,-w*.5,-h+4*Z,w,h);
+    cx.restore();return true
+  }
+  function rock(x,y,z,f,v){
+    return outcrop(stone,x,y,f,z*Z*(21+10*v),z*Z*(15+9*v),v*4|0,v<.57)
+  }
+  function shrub(x,y,z,f,v){
+    return outcrop(plants,x,y,f,z*Z*(20+7*v),z*Z*(14+7*v),v>.38?3:1,v<.61)
+  }
+  function floor(x,y,f,p,cave,ceil,k){
+    if(!maps)return p;
+    if(cave){
+      var i=fold(x*132+y*30)+512*fold(y*132-x*30);
+      return maps[ceil?0:1][i]
+    }
+    if(!natural(f))return p;
+    var v=sample(x,y,k,f);
+    return v?mix(p,v,(v>>>24)*.00349):p
+  }
+  function rockColumn(pixels,j,w,start,end,row,step,side,dx,dy,d,strength,lit,fog){
+    var X=fpX+d*dx,Y=fpY+d*dy,along=side?Y:X;
+    var u=along*158+(side?X:Y)*77;
+    var a=grain[u&8191]*8+grain[u*.24&8191]*19;
+    var lx=P.x-X,ly=P.y-Y;
+    var radius=Math.sqrt(.3+lx*lx+ly*ly);
+    var slope=(side?ly:lx)/radius*(u&512?-1:1);
+    var key=Math.abs((side?lx:ly)/radius);
+    var fire=lit*fpAir.flicker;
+    for(var y=start;y<end;y++,row+=step,j+=w){
+      var i=fold(u+grain[(row*.54+along*21)&8191]*8)+512*fold(row*1.16+a);
+      var p=maps[0][i],v=row/400;
+      var n=.86+.34*key+.44*nx[i]*slope+.39*ny[i]*(v-.55);
+      var ao=clamp(4.8*v+.27,.25,1)*clamp(5*(1-v)+.25,.25,1);
+      var hot=ao*(1-Math.abs(v-.59)*.85);
+      var level=n*strength*hot;
+      var wet=Math.max(0,(p&255)-126)*.012;
+      pixels[j]=fpSurface(p,level+wet*fire*.38,hot*fire*(.16+.43*n),fog,0)
+    }
+  }
+  return {load:load,chunk:chunk,grass:grass,bedrock:bedrock,crag:crag,rock:rock,shrub:shrub,ready:function(){return !!maps},
+    floor:floor,rockColumn:rockColumn}
+})();
 var drawFloor=(function(){
   var atlas,base,fog,mask,maskFrame,maskBox=[0,0,-1,-1],world;
   var chunks=new Map(),chunkWidth=12,chunkHeight=8,U=48,cacheLimit=22,chunkMade=0,aheadX=0,aheadY=0,coming=null;
@@ -4481,10 +4863,20 @@ var drawFloor=(function(){
         var k=I(x,y),f=fl[k];
         if(f===WATER&&(fl[k-1]!==WATER||x<MW-1&&fl[k+1]!==WATER))f=SHALLOWS;
         ink(q,(hash2(x+5,y+13)*N)|0,f,px,py,U*SIZE/(2*W));
-        if(f===SHALLOWS)bank(q,px,py,k);
+        if(f===SHALLOWS&&!hillside.ready())bank(q,px,py,k);
         if(f===BRIDGE)bridge(q,px,py,k);
         if(!OPT.low)streetPatina(q,U,px,py,k,f,x,y)
       }
+    if(y>end){
+      hillside.chunk(q,U,ox,oy);
+      if(!OPT.low)for(var row=Math.max(0,midY-chunkWidth*.5-3);row<=end;row++){
+        for(var col=Math.max(0,midX-3);col<=Math.min(MW-1,midX+chunkWidth*.5+chunkHeight+3);col++){
+          var px=(col-row)*U+ox,py=(col+row+1)*U*.5+oy;
+          if(px<-U||py<-U||px>c.width+U||py>c.height+U)continue;
+          var k=I(col,row);hillside.grass(q,U,px,py,k,fl[k])
+        }
+      }
+    }
     p.y=y;return y>end
   }
   function blank(a,b){
@@ -4607,7 +4999,7 @@ var drawFloor=(function(){
     q.save();q.imageSmoothingEnabled=true;q.scale(scale,scale);q.translate(pad,pad);q.transform(HW,HH,-HW,HH,OX,OY);
     q.drawImage(fog,x0,y0,w,h,x0,y0,w,h);q.restore()
   }
-  drawFloor.veil=veil;
+  drawFloor.veil=veil;drawFloor.recoat=reset;
   return drawFloor;
 })();
 /* Sun-baked limestone. Rasterize each masonry variant once at a fixed
@@ -5261,8 +5653,14 @@ function drawTree(k,tx,ty,f,kind,o,cast){
   else if(s===BUSH){id=v<.42?"bush":v<.78?"briar":"bloom";r=10;h=14;icon="🌿"}
   else if(kind===3)id=v<.57?"thick":"wild";
   else id=propTrees[(v*propTrees.length)|0];
+  if(!o&&s!==STUMP){
+    x+=(hash2(tx+11,ty+91)-.5)*HW*(s===THICK?.69:.38);
+    y+=(hash2(tx-3,ty+67)-.5)*HH*(s===THICK?.61:.32)
+  }
   if(cast)return cast(id,x,y,z);
   var alpha=h<20?1:propFade(tx,ty,(r+1)*z,(h+6)*z);
+  if(s===ROCK&&hillside.rock(x,y,z,f,v))return;
+  if(s===BUSH&&hillside.shrub(x,y,z,f,v))return;
   propSprite(id,x,y,z,f,alpha,r,h,icon);
   if(o&&o.rp<=G.T&&f>.92&&alpha>.72&&detailedCues()){
     propGlint(x+5*Z,y-(h*.61+Math.sin(TM*2+v))*z*Z,TM*3+v,false)
@@ -5609,7 +6007,13 @@ function drawFX(f){
 /* 장면 */
 var DL=[];
 function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
+  if(window.SVArt)window.SVArt.begin();
   cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#0b0d16";cx.fillRect(0,0,CW,CH);if(!G||!P)return;
+  if(caveDark()){
+    // No sky, outlines, cached silhouettes, path tape, sparks or hand art.
+    // Menus, sounds and keyboard/touch controls stay live outside the canvas.
+    cx.fillStyle="#000";cx.fillRect(0,0,CW,CH);return
+  }
   if(doorPeeking()&&peekValid(P.act.peek))return peekDraw(P.act.peek);
   if(fpActive()){
     if(shoulderView()&&!hiding())shoulderDraw();else fpDraw();
@@ -5621,6 +6025,7 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   var x0=Math.max(0,Math.floor(Math.min(c1[0],c2[0],c3[0],c4[0]))-1),x1=Math.min(MW-1,Math.ceil(Math.max(c1[0],c2[0],c3[0],c4[0]))+1),y0=Math.max(0,Math.floor(Math.min(c1[1],c2[1],c3[1],c4[1]))-1),y1=Math.min(MH-1,Math.ceil(Math.max(c1[1],c2[1],c3[1],c4[1]))+1);
   drawFloor(x0,y0,x1,y1);
   weatherFloor(x0,y0,x1,y1);skyShoal();
+  if(inCave())caveSeep.paint(false);
   if(!inCave()){districtFloor();growDraw();drawHarbour();buildingPass(x0,y0,x1,y1)}
   stepTrace.iso();
   passageArt.quarter();
@@ -5656,8 +6061,8 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
   for(i=0;i<n;i++){var j=ord[i]*3,ty=DL[j+1],v=DL[j+2];try{if(ty===1)drawStruct(v,v%MW,(v/MW)|0,pb);else if(ty===2)drawPlayer();else if(ty===21)fpFurniture.isoMount(donkey);else if(ty===22)taleDraw(v);else if(ty===3)drawEnemy(EN[v]);else if(ty===6)drawEnemy(EN[v],true);else if(ty===7)drawObj(OB[oid[v]],v%MW,(v/MW)|0,tf(v));else if(ty===4)drawGround(GI[v]);else if(ty===8)journeyDraw();else if(ty===9)roofTile(v%MW,(v/MW)|0,BL[bid[v]],roofOpacity[bid[v]]);else if(ty===10)districtDraw(v);else if(ty===11)settlersDraw(v);else if(ty===14)errandDraw();else if(ty===16)roadDraw();else if(ty===15)keepsakeDraw(v);else if(ty===18)streetDraw();else if(ty===19)courierDraw(v);else if(ty===23)boundDraw(v);else if(ty===12)trailDraw(v);else drawFX(FX[v])}catch(er){cx.globalAlpha=1;window.__svDrawErr=String(er&&er.stack||er)}}
   for(i=0;i<FX.length;i++)if(FX[i].k==="flash")drawFX(FX[i]);
   packDraw();
-  drawLight(nk);taleColumn();
-  if(x1===MW-1&&landWide())farSea();drawWeather(nk);skyDraw();dreadEyes();
+  drawLight(nk);landscapeEdge(x0,y0,x1,y1);taleColumn();
+  drawWeather(nk);skyDraw();dreadEyes();
   viewEdges(nk);
   if(nk>.3||wxK()==="fog")drawSenses(true);
   if(hiding())nookFrame(hideObject());
@@ -5702,7 +6107,7 @@ function drawFires(){if(!G.fires||!G.fires.length)return;cx.globalCompositeOpera
       cx.fillStyle=t===1?"rgba(255,200,90,.75)":"rgba(255,"+(90+t*30)+",30,.6)";cx.beginPath();cx.moveTo(px+ox-w2,py);cx.bezierCurveTo(px+ox-w2,py-h*.5,px+ox+Math.sin(ph)*2*Z,py-h*.75,px+ox+Math.sin(ph*1.3)*2.5*Z,py-h);cx.bezierCurveTo(px+ox+w2*.4,py-h*.6,px+ox+w2,py-h*.35,px+ox+w2,py);cx.fill()}
     if(Math.random()<.05)part(x+.5,y+.5,"rgba(90,86,84,.55)",1,.3)}}cx.globalCompositeOperation="source-over"}
 function drawWeather(nk){var w=weatherAir();
-  if(inCave())return grottoAir();
+  if(inCave())return;
   if(bloodNight()){cx.globalCompositeOperation="multiply";cx.fillStyle="rgba(255,150,120,.27)";cx.fillRect(0,0,CW,CH);cx.globalCompositeOperation="source-over"}
   var L=G.ev&&G.ev.loc;if(L&&L.e>G.T){var ins=bid[I(P.x|0,P.y|0)]>=0;cx.fillStyle="rgba(30,26,14,"+(ins?.35:.7)+")";for(var q=0;q<(OPT.low?90:180);q++){var t=TM*(.6+(q%7)*.05)+q*37.1,x=((Math.sin(q*12.9)*.5+.5)*CW+t*60)%(CW+40)-20,y=((Math.cos(q*7.3)*.5+.5)*CH*.8+Math.sin(t*3+q)*18)%CH;cx.fillRect(x,y,2.2,1.4)}}
   if(!OPT.low&&!nk&&w.shade<1){
@@ -6177,6 +6582,10 @@ function drawPlayer(){
   function project(r,f,u){var depth=f*c-r*s;return [-r*c-f*s,depth*.5-u*.8660254,depth]}
   function pin(i){var v=actorSockets[frame];i*=3;return project(v[i]*.001,v[i+1]*.001,v[i+2]*.001)}
   var right=pin(0),left=pin(1),head=pin(2),pack=pin(3),chest=pin(4),belt=pin(5);
+  var avatar=fpFurniture.isoPilgrim(face,frame,main,off,progress,guard,active);
+  if(avatar){
+    right=avatar.right;left=avatar.left;head=avatar.head;pack=avatar.pack;chest=avatar.chest;belt=avatar.belt
+  }
   var yaw=.55,pitch=.86,reach=actorReach[actorTools.indexOf(kin(main))]||.8;
   if(form){yaw=form.yaw;pitch=form.pitch}
   else if(sw){
@@ -6200,8 +6609,8 @@ function drawPlayer(){
     var xx=left[0],yy=left[1]-(torch?.383:.151);
     var f=OPT.low||stillView&&stillView.matches?0:.018*Math.sin(TM*7)+.009*Math.sin(TM*12);
     if(!OPT.low){
-      var r=(torch?1.08:.82)+f;
-      cx.save();cx.globalAlpha=.16+.39*nightK()+f;
+      var r=(torch?.71:.56)+f;
+      cx.save();cx.globalAlpha=.13+.23*nightK()+f;
       cx.drawImage(paneGlow(0),xx-r,yy-r,r*2,r*2);cx.restore()
     }
     if(torch&&!OPT.low){
@@ -6233,7 +6642,8 @@ function drawPlayer(){
   if(P.eq.back&&pack[2]<=.025&&!P.sleep)actorGear(2,face,pack);
   var bodyId=P.eq.body&&P.eq.body.id;
   var dye=bodyId&&MORE[bodyId]&&MORE[bodyId].hue;
-  if(dye&&!(P.hurtT>0))actorDyed(actorClothing(bodyId),face,frame,dye);
+  if(avatar)avatar.draw();
+  else if(dye&&!(P.hurtT>0))actorDyed(actorClothing(bodyId),face,frame,dye);
   else actorSprite(actorClothing(bodyId),face,frame,P.hurtT>0?"rgba(255,140,92,"+Math.min(.65,P.hurtT*2.7)+")":"");
   if(!P.sleep){
     if(P.eq.back&&pack[2]>.025)actorGear(2,face,pack);
@@ -6297,11 +6707,15 @@ function drawEnemy(e,ghost){
   if(type==="whisper"&&!prone)cx.rotate(.026*Math.sin(gait+e.id));
   var flash=e.fl>0?"rgba(246,185,139,"+Math.min(.74,e.fl*5.9)+")":"";
   if(limp>=0)actorSprite(type+"-fall",face,limp,ghost?"rgba(17,14,35,.85)":flash);
-  else if(type==="informer")actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
+  else if(type==="informer"){
+    if(!fpFurniture.resident(e,type,ghost,true,face))actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash)
+  }
   else if(type==="legion"){
     if(!ghost&&e.watch)watchTorch.sprite(e,face,false);
-    actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
-    if(!ghost&&!flash&&!prone&&!OPT.low)eveningRim(e,face,frame);
+    if(!fpFurniture.resident(e,"legion",ghost,true,face)){
+      actorSprite(type,face,frame,ghost?"rgba(17,14,35,.85)":flash);
+      if(!ghost&&!flash&&!prone&&!OPT.low)eveningRim(e,face,frame)
+    }
     if(!ghost&&e.watch)watchTorch.sprite(e,face,true)
   }
   else{
@@ -6388,8 +6802,9 @@ function hostDraw(e,ghost,impact){
   var a=e.contact?e.contact.a:e.fa,push=(hit?.2*hit:-.13*Math.sin(windup*1.7));
   cx.translate((Math.cos(a)-Math.sin(a))*push,(Math.cos(a)+Math.sin(a))*push*.5);
   cx.rotate((Math.cos(a)-Math.sin(a))*(hit?.2*hit:-.1*windup));
-  actorSprite("town",face,row,e.fl>0?"rgba(246,185,139,.6)":t.tint);
-  if(windup>.1&&!ghost){
+  var detailed=fpFurniture.resident(e,settlerWear[e.who]||"porter",ghost,true,face);
+  if(!detailed)actorSprite("town",face,row,e.fl>0?"rgba(246,185,139,.6)":t.tint);
+  if(!detailed&&windup>.1&&!ghost){
     // The fist that is about to land.
     var fx=(Math.cos(a)-Math.sin(a))*.34*windup,fy=(Math.cos(a)+Math.sin(a))*.12-.98-.18*windup;
     actorDot(fx,fy,.1+.03*windup,"#d79a6e");actorDot(fx-.02,fy-.03,.055,"#f0bd92")
@@ -6416,7 +6831,7 @@ function civilianSprite(n,face,row,tint){
     }
     if(g.hurt>.22)tint="rgba(255,122,83,"+g.hurt*.49+")"
   }
-  actorSprite("town",face,row,tint)
+  if(!fpFurniture.resident(n,null,false,false,face))actorSprite("town",face,row,tint)
 }
 function civilianQuietLabel(n){
   var b=civilianPose(n);
@@ -8072,7 +8487,7 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
   (lesson?'':'<div class="opt"><span>몰입 화면 <small>· 평온할 때 버튼을 흐리게</small></span><button class="bt'+(OPT.calm!==0?" on":"")+'" data-a="calm">'+(OPT.calm!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>밤의 기척 <small>· 어두워지는 화면과 뒤따르는 소리</small></span><button class="bt'+(OPT.dread!==0?" on":"")+'" data-a="dread">'+(OPT.dread!==0?"켜짐":"꺼짐")+'</button></div>')+
   '<div class="opt"><span>가벼운 그래픽</span><button class="bt'+(OPT.low?" on":"")+'" data-a="low">'+(OPT.low?"켜짐":"꺼짐")+'</button></div>'+
-  '<div class="opt"><span>타이틀 배경</span><button class="bt" data-a="gateArt">'+['해돋이','은신처','성문','항구의 아침'][coverMode()]+'</button></div>'+
+  '<div class="opt"><span>타이틀 배경</span><button class="bt" data-a="gateArt">'+['해돋이','동굴의 십자가','성문','항구의 아침'][coverMode()]+'</button></div>'+
   '<div class="opt"><span>전체 화면</span><button class="bt" data-a="fs">전환</button></div>'+
   '<div class="sv-menu-actions"><button class="bt p" data-a="close">계속하기</button><button class="bt" data-a="help">도움말</button>'+(lesson?
     '<button class="bt" data-a="lessonRestart">다시 연습</button><button class="bt" data-a="lessonQuit">연습 종료</button>':
@@ -8088,9 +8503,9 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>이중 바닥</h3><p>일부 궤와 찬장에는 얕은 밑칸이 있습니다. 가까이 서서 주변 행동을 여세요. 걸쇠 세 개를 풀 때 베 조각을 감으면 한 번의 실수를 막습니다. 망치나 도끼를 쓰면 첫 타격부터 소리가 납니다. 손을 떼도 이미 들은 적은 되돌아가지 않습니다.</p>'+
 '<h3>빈 거리 수첩</h3><p>새 여정에서는 광장의 가판대에 남은 글을 읽어 보세요. <b>지도(M) → 빈 거리 수첩</b>에서 길목까지 안내를 받을 수 있어요. 폐점한 가게의 궤와 항아리는 직접 수색하고, 작업대에 남은 물건을 조사하세요. 한 구역에서 서로 다른 흔적 네 개를 읽으면 숨겨 둔 짐이 수첩에 표시됩니다.</p>'+
 '<h3>성 밖의 세 불빛</h3><p>넓은 들판은 새 여정에서 열립니다. 지도에서 포도원이나 목초지를 눌러 길을 찾으세요. 포도즙을 세 번 짜면 봉화용 기름을 받습니다. 어린양을 어미에게 데려다주면 심지를 얻습니다. 양이 뒤처지면 잠깐 멈춰 주세요. 길을 잃으면 지도에서 다시 찾을 수 있습니다.</p><p>호숫가 언덕에서 불을 지키면 다음 새벽부터 집의 궤에 이웃의 선물이 놓입니다. 세 장소에서 하루 한 번씩 쉬어 갈 수도 있습니다. 결말과 별개로 진행하는 이야기입니다.</p>'+
-'<h3>복음의 증언과 일곱 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 쫓기고 있으면 가까운 적이 계단까지 따라와요. 지하에서는 등불이 길을 밝히지만 악귀도 그 빛을 봅니다. 글을 주우면 <b>말씀 노트(Shift+P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 상선과 정착·전도·요새의 길은 40일 여정에서 <b>29일째 08시</b>에 열립니다. 정찰꾼은 승선패 한 조각, 다른 직업은 두 조각을 찾아 보존식 두 개와 깨끗한 물 두 모금을 챙기세요.</p><p><b>지도 → 여정의 결말</b>에서 직업별 추천과 다음 장소를 확인하세요. 어느 직업이든 모든 길을 고를 수 있어요. 요새의 깃발 외에 보물 제작은 선택입니다. 결말을 한 번 보고 새 여정을 시작하면 편지가 세 통 더 도착합니다.</p>'+
+'<h3>복음의 증언과 일곱 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 북문 근처 동굴 계단에서는 E로 오르내리세요. 쫓기고 있으면 가까운 적이 계단까지 따라와요. 지하에서는 등불이나 횃불을 켜야 앞이 보입니다. 화면의 불 켜기 버튼이나 L을 누르세요. 악귀도 빛을 보고 다가오니 연료를 챙기세요. 글을 주우면 <b>말씀 노트(Shift+P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 상선과 정착·전도·요새의 길은 40일 여정에서 <b>29일째 08시</b>에 열립니다. 정찰꾼은 승선패 한 조각, 다른 직업은 두 조각을 찾아 보존식 두 개와 깨끗한 물 두 모금을 챙기세요.</p><p><b>지도 → 여정의 결말</b>에서 직업별 추천과 다음 장소를 확인하세요. 어느 직업이든 모든 길을 고를 수 있어요. 요새의 깃발 외에 보물 제작은 선택입니다. 결말을 한 번 보고 새 여정을 시작하면 편지가 세 통 더 도착합니다.</p>'+
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
-'<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
+'<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 다음 여정에서 집의 궤에 남아 있는 보급품이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
 '<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
 '<h3>단축칸과 짐</h3><p>아래 여섯 칸을 짧게 누르면 바로 사용합니다. 빈칸을 누르거나 사용 중인 칸을 길게 눌러 배치를 바꾸세요. 무게 숫자를 누르면 가방이 열립니다. 새 여정은 <b>가방 없이</b> 시작해서 두 손과 품에 들 만큼만 챙겨요. 베 조각 두 장으로 보자기를 묶거나 가까운 빈집에서 가방을 찾으세요. 가방을 메면 한도가 이야기 14, 생존 10, 혹독함 8로 늘고, 가죽 배낭은 10을 더해 줍니다. 다른 가방을 골라 짐을 옮겨 멜 수 있어요. 바닥이 비어 있을 때 오른쪽에서 먼저 상할 음식을 눌러 살펴보세요.</p><h3>집을 수색할 때</h3><p>궤 옆에서 <b>E</b>나 수색 버튼을 짧게 누르면 수색 창이 열립니다. 가방과 수색한 곳 사이에서 물건을 눌러 옮기세요. 묶음은 1개 버튼이나 Shift 클릭으로 나눌 수 있습니다. E를 다시 누르거나 수색 버튼을 계속 누르면 <b>선별</b> 표시가 붙은 물품만 적정 무게까지 챙깁니다. 상한 음식, 날것, 오염된 물은 선별에서 빠집니다. 수량을 보고 직접 누르거나 <b>전부</b>로 가져올 수도 있어요. 가방에서 물건을 누르거나 보관함의 ⋯를 열어 종류별로 ★ 우선 또는 제외를 정하세요. 무게가 한도의 80%를 넘으면 느려지고, 과적하면 전력 질주할 수 없어요.</p><p>시간은 계속 흘러요. 움직이거나 조준하면 수색 창이 닫힙니다. 수색한 곳은 남은 물건만 바로 꺼냅니다. 빈 궤에는 가방(I)을 열어 물건을 넣을 수 있어요. 편지는 지도(M)에서 다시 읽고 물고기 표식을 찾으세요.</p><h3>성읍에서 살아남는 법</h3><p>여정 준비에서 시드를 다시 뽑거나 직접 입력하세요. 지도(M)에서 시드 번호, 첫날의 순찰과 비 소식을 볼 수 있어요. 같은 번호를 넣으면 같은 성읍을 다시 만납니다. 새로 시작하는 생존과 혹독함 여정에선 식량이 귀해요. 어부의 항아리와 여관 화덕을 먼저 살피세요. 낚시나 채집 뒤에는 다른 자리로 옮겨 보세요.</p><p>가방을 열면 이야기 난이도는 시간이 멈추고, 생존은 1/5 속도, 혹독함은 실시간이에요. 이동하면 수색이나 작업이 취소됩니다. <b>Tab</b>이나 + 버튼에서 주변 행동을 모두 살펴보세요. <b>T</b> 또는 시계 옆의 ▷▷ 버튼으로 4배속을 켜면 위험한 순간 자동으로 느려져요.</p>'+
 '<p><b>J</b>로 상처를 보고 소독과 붕대 교체를 선택하세요. <b>V</b>로 건축하고 창문엔 가림막을 달아 불빛을 가리세요. 지도에서 밝혀진 곳에 표식을 찍거나 집으로 길을 찾을 수 있어요. 유품 회수로 시작했다면 사망 화면에서 같은 성읍을 이어서 플레이하고 쓰러진 자리에서 짐을 푸세요.</p>'+
@@ -8120,7 +8535,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 성벽마다 무너진 틈이 한 군데씩 있으니 멀리서 살핀 뒤 돌아 들어가세요.</p>'+
 '<h3>사연이 있는 집</h3><p>마을과 성읍의 집, 가게, 망대에 사람들이 남긴 기록이 있어요. 끝까지 읽으면 두려움이 가라앉고 남겨 둔 것을 받습니다. <b>편지, 깎다 만 배, 뒤집힌 조개</b>는 챙겨서 기다리는 집에 놓아 주세요. 지도에 자리가 표시되고, 하루 뒤 다시 가 보면 달라진 것이 있어요. <b>지도 → 사연</b>에서 다시 읽을 수 있습니다.</p><p>• 읽은 사연은 <b>단서</b>가 됩니다. 갈 곳은 지도에 노란 표로 나오고, 어떤 것은 알고만 있어도 도움이 돼요. 단서끼리 이어지면 새 단서가 열립니다.<br>• 집 안의 흔적이 <b>문밖으로 이어지면</b> 따라가 보세요. 숨겨 둔 꾸러미와 다음 사연이 있는 집을 알 수 있어요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
-'<h3>홀로 맞는 첫밤</h3><p>해 질 녘을 고르면 19시 30분부터 시작합니다. <b>20시</b>가 되면 순찰이 시작돼요. O로 물과 식량, 바깥문을 확인하세요. 창살에 불빛이 닿으면 <b>L</b>로 불을 끄고 <b>C</b>로 몸을 낮춘 채 멈추세요. 베 조각으로 창에 가림막을 달 수도 있어요.</p>'+
+'<h3>홀로 맞는 첫밤</h3><p>마을을 덮친 로마병에게 쫓겨 <b>밤 9시</b>에 혼자 출발합니다. 빵 하나와 횃불만 남았어요. 들판과 동굴에서는 첫밤에 잠들 수 없어요. 물과 직업별 짐은 집의 나무 궤에 있어요. O로 물과 식량, 바깥문을 확인하세요. 창살에 불빛이 닿으면 <b>L</b>로 불을 끄고 <b>C</b>로 몸을 낮춘 채 멈추세요. 베 조각으로 창에 가림막을 달 수도 있어요.</p>'+
 '<p>침대 밑이나 옷장 안에 숨었는데 병사가 문에 귀를 대면 <b>숨 참기</b>나 스페이스를 꾹 누르세요. 손잡이를 놓으면 숨을 돌리세요. 다음 날 아침 6시부터 집 식탁에 편지가 놓입니다.</p>'+
 '<h3>성읍 소식과 피신</h3><p>시계 아래 소식이나 O를 눌러 오늘의 사건, 이웃의 부탁과 내일의 소문을 확인하세요. 이웃의 표식까지 가서 E를 누르면 돕는 방법을 고를 수 있습니다. 여정이 길어질수록 무리가 자주 움직이고 먹을 것이 더 필요해요.</p><p>가택 수색은 다섯 시간 전에 예고됩니다. 지도에서 <b>가까운 은신처</b>를 누르면 집이나 이미 발견한 가구까지 갈 수 있는 길을 표시합니다. 들키기 전에 침대나 옷장 옆에서 <b>숨기</b>를 고르세요. 살금 모드(C)나 수색 중에는 E로 바로 숨습니다. 숨어 있는 동안 등불을 끄고 숨을 죽여요. 군화 소리가 멀어지고 <b>지금이 기회예요</b>가 뜨면 문 쪽을 확인한 뒤 E나 나오기를 누르세요. 물과 기력은 계속 줄어듭니다. 소식에서 피신로를 표시하고 북문 쪽 계단에서 E로 내려가세요. 철수 시각까지 지하에서도 시간은 흐릅니다. 악귀는 불빛과 발소리를 쫓습니다.</p><h3>여러 사건</h3><p>우물 오염 · 메뚜기 떼(밖에 있으면 무리를 부름) · 큰 무리의 이동 · 멀리서 들리는 소리 · 불난 집 · 번개 · 핏빛 달(무리 갑절) · 낮에 해가 어두워짐 · 지진 · 가뭄(우물이 마름) · 강도 만난 사람 · 사르밧 과부 · 메추라기 · 까마귀 · 만나</p>'+
 '<h3>두려움과 믿음</h3><p>• 무리를 보거나 어둠 속에 있으면 두려움이 커져요. 두려우면 힘이 약해지고 잠이 안 와요.<br>• 두려움이 크면 손이 떨리고 뛰다가 넘어져요. 공황이 길어지면 <b>트라우마</b>가 남고, 쉬어도 낫지 않아요. 기도와 말씀, 이웃 곁에서 마음을 가라앉히세요.<br>• <b>믿음</b>은 예수님의 흔적, 사도의 흔적, 신약 말씀으로만 자라요. 어느 단계에 이르면 트라우마가 나아요. 3단계가 되면 <b>성령의 검</b>을 들 수 있어요.</p>'+
@@ -8143,7 +8558,7 @@ function moodles(){var M=[],w=WCACHE,cp=capW();
   climateMood(M);
   if(P.buf.eagle>G.T)M.push(["🦅","독수리 날개","g"]);if(P.buf.str>G.T)M.push(["💪","능력","g"]);if(fullArmor())M.push(["✨","전신갑주","g"]);provisionMood(M);return M}
 var SAYM={"수면 부족":"조금이라도 눈을 붙여야겠어…","배고픔":"배가 고파…","굶주림":"너무 배고파… 뭐라도 먹어야 해","목마름":"목이 마르다","탈수":"물… 물이 필요해","피곤함":"좀 쉬고 싶다","기진맥진":"더는 못 버티겠어… 자야 해","두려움":"무서워… 주여!","공황":"주여, 나를 건지소서!","무거움":"짐이 너무 무거워","어둠":"너무 어두워…"};
-function hud(){if(!G||!P||STATE!=="play")return;var a=amb(),wk=wxK();
+function hud(){if(!G||!P||STATE!=="play")return;cavePrompt();var a=amb(),wk=wxK();
   setHtml("svwi",ico(wk==="rain"?"rain":wk==="fog"?"fog":a<.35?"moon":"sun"));setTxt("svtime",lesson?"09:00":clock24());setTxt("svday",lesson?"탈출":day()+"일째");
   var md=MODES[G.mode];setTxt("svgoal",lesson?"연습":md.days?"D-"+Math.max(0,Math.ceil((md.days*DAYMIN+T0-G.T)/DAYMIN)):"∞");
   var hp=Math.round(clamp(P.hp,0,100)),sta=Math.round(P.sta);if(HC.hp!==hp){HC.hp=hp;var e=$s("svhp");if(e){e.style.width=hp+"%";e.parentNode.parentNode.classList.toggle("lo",hp<30)}}if(!lesson&&HC.lost!==100-bodyTop()){HC.lost=100-bodyTop();var lost=$s("svhp");if(lost)lost.parentNode.style.setProperty("--lost",HC.lost+"%")}if(HC.sta!==sta){HC.sta=sta;var e2=$s("svst");if(e2)e2.style.width=sta+"%"}
@@ -8173,7 +8588,7 @@ function titleArt(){
   var mode=coverMode();
   if(mode===3)return '<div class="sv-harbor'+(OPT.low?'':' sea-day')+'" aria-hidden="true"><i></i><i></i><i></i></div>';
   if(mode===2)return '<div class="sv-gate'+(OPT.low?'':' sv-weather')+'" aria-hidden="true"></div>';
-  if(mode===1)return '<div class="sv-shutter'+(OPT.low?'':' sv-storm')+(dreadOn()?' sv-pass':'')+'" aria-hidden="true"><div class="pane-view"><div class="pane-gap"><i></i></div><div class="pane-light"></div></div></div>';
+  if(mode===1)return '<div class="sv-sanctuary'+(OPT.low?'':' sv-shaft')+'" aria-hidden="true"><div class="sv-stone"><i></i><i></i><i></i></div></div>';
   return '<div class="sv-morning'+(OPT.low?'':' sv-breeze')+'" aria-hidden="true"><div class="first-light"><div class="sea-light"></div><div class="rising"></div></div></div>'
 }
 
@@ -8195,7 +8610,7 @@ function heardAtWell(vol){
   svPlay("sfx/distantCall",.42*vol,outN(a),a.currentTime+.08)
 }
 function scrOn(){if(ROOT)ROOT.classList.add("scr-on")}
-function scrHtml(cls,h){titlePassOff();scrOn();var s=$s("svscr");s.className="scr on "+cls;s.innerHTML=h}
+function scrHtml(cls,h){scrOn();var s=$s("svscr");s.className="scr on "+cls;s.innerHTML=h}
 function titleSelect(menu,target){
   var old=menu.querySelector(".is-current");
   if(old===target)return;
@@ -8768,11 +9183,6 @@ function showTitle(){
       [1,2,3].map(function(n){return '<span class="'+(n===activeSlot?'on':'')+'"></span>'}).join('')+'</i>저장 칸 '+activeSlot+' / 3</button>'+
     '<button data-a="pick" class="sv-back">게임 고르기</button><button class="sv-sound" data-a="titleSound" id="svSound"></button>';
   scrHtml("sv-title",h);windOff();titleSoundState();
-  var slit=$s("svscr").querySelector(".pane-gap i");
-  if(slit){
-    slit.addEventListener("animationstart",titlePass);
-    slit.addEventListener("animationiteration",titlePass)
-  }
   var menu=$s("svscr").querySelector(".sv-choices");
   function select(e){
     var b=e.target.closest("button");
@@ -8785,6 +9195,11 @@ function showTitle(){
 function showIntro(){
   hideScr();
   var j=G.ev.journey;
+  if(G.ev.flight&&firstSolitude()){
+    say(inCave()?"불이 꺼지기 전에 계단부터 찾자.":"군화 소리가 멎었다. 이제 어디로 가지?");
+    toast("로마병을 피해 달아난 첫밤 · "+G.ev.flight.site);
+    return
+  }
   if(day()===1&&G.ev.startedAt){
     journalLine("식탁 아래에 물고기 표식만 남았다. 등잔불이 골목에 닿기 전에 문을 걸어야 한다.");
     say("벌써 군화 소리다. 문부터 걸자.");
@@ -9125,7 +9540,7 @@ function sessionStart(fresh){
     if(!cover||P.haven.kind!==cover.t||!hideReach(cover))delete P.haven;
     else{P.sneak=true;P.run=P.lampOn=false;if(!fpActive())P.fa=coverAngle(cover);hideTick()}
   }
-  if(!lesson&&!G.ev.trip)routeRemember(fresh?1:22);
+  if(!lesson&&!G.ev.trip&&!(fresh&&G.ev.flight))routeRemember(fresh?1:22);
   if(!lesson)chronicleWelcome(fresh);
   if(!lesson&&!inCave()&&day()===1&&!G.ev.courier)courierPlace(null);
   trainState();hand.voice=0;hand.sprint=false;WCACHE=invW();findCtx();HC={};
@@ -9766,20 +10181,146 @@ function restPatch(k,terrain,key,minutes){
   }
 }
 
-function newGame(mode,seed){
+/* A village in flight. World generation still works from the original
+   homestead so the seed recreates the same buildings, loot and road network.
+   The survivor's first position has its own random stream, never the map's. */
+var FLIGHT_HOUR=21,FLIGHT_BUFFER=15;
+function flightProvisions(){
+  // The household keeps its water, trade tools and any earned relic gifts.
+  // Only what can be grabbed in one breath leaves with the survivor.
+  var chest=OB.find(function(o){return o.b===G.home&&o.t==="chest"&&o.inv})||
+    OB.find(function(o){return o.b===G.home&&o.inv});
+  if(chest)chest.inv.push.apply(chest.inv,P.inv);
+  P.inv=[];P.hot=[null,null,null,null,null,null];
+  P.eq.off=give("torch",1);P.lampOn=true;
+  give("bread",1);P.hot=["bread",null,null,null,null,null];
+  P.awake=570;P.ene=85;P.hun=73;P.thi=76;P.fear=23;
+  WCACHE=invW()
+}
+function flightSpot(from,below){
+  // Flood out from a reachable doorway/landing. A point across a river,
+  // behind a locked door or beyond a diagonal crack is not a valid start.
+  var roll=mulberry(G.seed^(below?0x9bb6bd4f:0x469dcc83));
+  var originX=from%MW,originY=from/MW|0,wide=landWide();
+  var limit=below?42:wide?122:94,near=below?9:wide?52:27;
+  var target=near+Math.floor(roll()*(below?21:wide?44:38));
+  var heading=roll()*Math.PI*2,ax=Math.cos(heading),ay=Math.sin(heading);
+  var cost=new Uint16Array(NT),head=0,tail=0,best=null,value=-Infinity;
+  cost[from]=1;journeyQueue[tail++]=from;
+  while(head<tail){
+    var k=journeyQueue[head++],x=k%MW,y=k/MW|0,d=cost[k]-1;
+    if(d<limit)for(var i=0;i<4;i++){
+      var xx=x+D8[i][0],yy=y+D8[i][1],v=I(xx,yy);
+      if(!inb(xx,yy)||cost[v]||!journeyPass(v,false))continue;
+      cost[v]=d+2;journeyQueue[tail++]=v
+    }
+    if(d<near||st[k]||bid[k]>=0||oid[k]>=0||fl[k]===WATER||fl[k]===BRIDGE)continue;
+    if(x<4||y<4||x>=MW-4||y>=MH-4)continue;
+    var dx=x-originX,dy=y-originY,dist=hyp(dx,dy);
+    if(dist<near*.84)continue;
+    if(!below&&(wide&&hamletAt(x,y)||townAt(x,y)))continue;
+    var exits=0;
+    for(i=0;i<4;i++)if(!solid(k+D8[i][0]+MW*D8[i][1]))exits++;
+    if(exits<3)continue;
+    var score=roll()*5+(dx*ax+dy*ay)/dist*12-Math.abs(d-target)*.46+(exits-3);
+    if(!below&&fl[k]===ROAD)score-=3;
+    if(score<=value)continue;
+    var room=true,water=0,stones=0,trees=0;
+    for(var j=-4;j<=4&&room;j++)for(var h=-4;h<=4;h++){
+      var cell=k+j*MW+h;
+      if(bid[cell]>=0||st[cell]===FURN){room=false;break}
+      if(fl[cell]===WATER)water++;
+      if(st[cell]===TREE)trees++;
+      if(st[cell]===ROCK||st[cell]===TWALL)stones++
+    }
+    if(!room)continue;
+    var name=below?(y<=46?"무덤 회랑":x>46?"지하 갈림길":"바위 굴길"):
+      water>=3?(seaAt(k+4)?"바닷가 벼랑":"갈대 물가"):trees>=4?"감람나무 숲":
+      stones>=3?"바람 고개":fl[k]===SAND?"마른 모래 언덕":y>=196&&x<164?"돌산 기슭":"외딴 들길";
+    value=score;best={x:x+.5,y:y+.5,site:name}
+  }
+  return best
+}
+function flightClear(spot,radius){
+  // Only the first placement changes. No invisible wall or invulnerability
+  // follows the player. Move existing threats outside the quiet clearing.
+  var roll=mulberry(G.seed^0x104ca40),below=inCave();
+  for(var i=0;i<EN.length;i++){
+    var e=EN[i];
+    if(hyp(e.x-spot.x,e.y-spot.y)>=radius)continue;
+    var first=roll()*Math.PI*2,done=false;
+    for(var j=0;j<180;j++){
+      var a=first+j*2.39996,r=radius+3+roll()*13;
+      var x=Math.floor(spot.x+Math.cos(a)*r),y=Math.floor(spot.y+Math.sin(a)*r);
+      if(!inb(x,y)||!freeTile(x,y)||bid[I(x,y)]>=0||st[I(x,y)])continue;
+      if((!below&&hamletAt(x,y))||EN.some(function(other){return hyp(other.x-x-.5,other.y-y-.5)<1.5}))continue;
+      e.x=e.tx=x+.5;e.y=e.ty=y+.5;e.s="wander";e.gt=e.aw=e.seen=0;done=true;break
+    }
+    if(!done)EN.splice(i--,1)
+  }
+}
+function flightArrive(spot){
+  var escape=G.ev.flight;
+  escape.x=P.x=spot.x;escape.y=P.y=spot.y;escape.site=spot.site;
+  escape.below=inCave();flightClear(spot,FLIGHT_BUFFER);
+  var goal=escape.below?caveStairs():escape.home;
+  var route=journeyRoute(countryCell(P),countryCell(goal),false)||[];
+  var face=route[0]||goal;
+  for(var i=1;i<Math.min(7,route.length);i++){
+    if(!los(P.x,P.y,route[i].x,route[i].y))break;
+    face=route[i]
+  }
+  P.fa=Math.atan2(face.y-P.y,face.x-P.x);
+  CAMX=P.x;CAMY=P.y;journeyNav=null;
+  visionGame=null;VT=HUDT=CTT=0;HC={}
+}
+function flightBegin(){
+  var ev=G.ev.flight,home=countryCell(ev.home);
+  var cave=G.ev.cave&&G.ev.cave.mouth;
+  // Faces, difficulty and camera selection do not re-roll the starting site.
+  var underground=cave&&mulberry(G.seed^0xca765d81)()<.22&&
+    journeyRoute(home,countryCell(cave),false);
+  if(underground){
+    flightClear(cave,10);caveEnter(false,null,true)
+  }else{
+    var spot=flightSpot(home,false);
+    if(!spot&&cave){flightClear(cave,10);caveEnter(false,null,true)}
+    else{
+      flightArrive(spot);computeVis();findCtx()
+    }
+  }
+  journalLine("로마병이 마을에 들이닥쳤다. 횃불 한 자루와 빵 하나를 움켜쥐고 "+ev.site+"까지 달렸다.");
+  journalLine("날이 밝기 전까지는 나 혼자다. 물과 "+origins[profile().job].n+"의 짐은 집의 나무 궤에 남겨 두었다.")
+}
+function flightGoal(){
+  var e=G.ev.flight;
+  if(!e||e.arrived||!firstSolitude()||G.ev.pin||profile().deaths)return;
+  if(inCave()){
+    var p=caveStairs();
+    return {x:p.x,y:p.y,title:"지상 계단 찾기",detail:"불이 꺼지기 전에 계단으로 가세요."}
+  }
+  if(tableHome()){e.arrived=1;journeyNav=null;return}
+  return {x:e.home.x,y:e.home.y,title:"마을로 돌아가기",detail:"집의 나무 궤에 물과 짐이 남아 있어요."}
+}
+
+function newGame(mode,seed,opening){
   if(seed==null)seed=freshSeed();
   if(lesson)return;
   var st0=genMap(seed);G=newG(seed,mode);G.home=st0.home;G.ev.outskirts=1;G.ev.halls=1;G.ev.fittings=1;G.ev.ruins={seen:{},read:{}};if(landWide())G.ev.land=2;P=newPlayer(st0.sx,st0.sy);
   G.ev.returning=completedRuns()>=1?1:0;
+  var flight=opening==="flight"||setup&&setup.startAt==="flight";
   var dusk=setup&&setup.startAt==="dusk";
-  if(dusk){
+  if(flight){
+    G.ev.flight={home:{x:st0.sx,y:st0.sy},arrived:0};
+    G.ev.startedAt=G.T=FLIGHT_HOUR*60;G.lh=FLIGHT_HOUR
+  }else if(dusk){
     // The first patrol comes at 20:00. No simulated missed encounters,
     // retroactive wages or time in the record before the player arrives.
     G.ev.startedAt=G.T=19*60+30;G.lh=19
   }
   var sk=give("skin",1);sk.c=3;give("bread",1);P.hot=[null,"skin","bread",null,null,null];
   startKit();seedStart();
-  if(dusk){
+  if(dusk||flight){
     P.hun-=19;P.thi-=28;P.awake=G.T-T0;
     var rain=G.wplan;
     if(rain&&rain.h*60<=G.T){
@@ -9787,10 +10328,13 @@ function newGame(mode,seed){
       G.wplan=null
     }
   }
-  seedRansackedTown();ignitionSeed();stockTowns();stockGoods();if(fpActive())fpStartBearing();
-  var kit=lesson?[]:relicKit();if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
-  EN=[];GI=[];FX=[];NZ=[];initialEnemies(Math.round(MODES[mode].init*pressure()));CAMX=P.x;CAMY=P.y;PFT=0;computeVis();
-  STATE="play";sessionStart(true);saveGame();showIntro()}
+  seedRansackedTown();ignitionSeed();stockTowns();stockGoods();if(!flight&&fpActive())fpStartBearing();
+  var kit=lesson?[]:relicKit();if(flight)flightProvisions();else if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
+  EN=[];GI=[];FX=[];NZ=[];initialEnemies(Math.round(MODES[mode].init*pressure()));CAMX=P.x;CAMY=P.y;PFT=0;
+  if(!flight)computeVis();
+  STATE="play";sessionStart(true);
+  if(flight){flightBegin();routeRemember(1)}
+  saveGame();showIntro()}
 function contGame(){if(lesson||!slotActivate(activeSlot))return;var o=hasSave();if(!o)return showTitle();try{loadGame(o);slotRemember()}catch(e){window.__svErr=String(e&&e.stack||e);toast("저장된 게임을 불러오지 못했어요","bad");return showTitle()}
   FX=[];NZ=[];CAMX=P.x;CAMY=P.y;PFT=0;computeVis();STATE="play";sessionStart(false);if(codexState().result){G.over=2;showEnding();return}if(G.ev.fallen){G.over=1;if(!useNewLife())showDeath(G.ev.fallen);return}hideScr();toast(day()+"일째 · "+clockStr());sfx("rustle",.38)}
 function hideScr(){var s=$s("svscr");if(s){s.className="scr";s.innerHTML=""}if(ROOT)ROOT.classList.remove("scr-on");HC={};hud()}
@@ -9834,19 +10378,21 @@ function onHour(h,d){
   }
   // Wait for the other dawn notices so this one stays on screen.
   if(h===8&&!lesson&&d===sailDay())setTimeout(function(){if(G&&!G.over)toast(inCave()?"⚓ 지상에 상선이 왔어요 · 이제 결말을 고를 수 있어요":"⚓ 상선이 도착했어요 · 지도 → 여정의 결말에서 떠나거나 남을 길을 고르세요","good")},2600);
-  if(inCave()){if(G.wx&&G.T>=G.wx.e)G.wx=null;return}var md=MODES[G.mode],base=nightWaveSize(d,md);
+  var below=inCave(),rollWeather=below?mulberry(G.seed^G.lh^0x7a19):Math.random;
   /* 날씨 */
-  if(G.wx&&G.T>=G.wx.e){var was=G.wx.k;G.wx=null;if(skyWeather()==null)toast(was==="fog"?"안개가 걷혔어요":"비가 그쳤어요")}
+  if(G.wx&&G.T>=G.wx.e){var was=G.wx.k;G.wx=null;if(!below&&skyWeather()==null)toast(was==="fog"?"안개가 걷혔어요":"비가 그쳤어요")}
   var hourStart=((d-1)*24+h)*60;
   if(G.wplan&&G.wplan.h===h){
     G.wplan=null;
     if(!G.wx){
-      G.wx={k:"rain",s:hourStart,e:hourStart+(3+Math.floor(Math.random()*4))*60,forecast:true};
-      if(skyWeather()==null)toast("🌧️ 빗방울이 떨어져요. 빗줄기가 굵어질수록 발소리가 묻혀요.")
+      G.wx={k:"rain",s:hourStart,e:hourStart+(3+Math.floor(rollWeather()*4))*60,forecast:true};
+      if(!below&&skyWeather()==null)toast("🌧️ 빗방울이 떨어져요. 빗줄기가 굵어질수록 발소리가 묻혀요.")
     }
   }
-  if(skyWeather()==null&&!G.wx&&d>=2&&((h===5&&Math.random()<.25)||((h===11||h===17)&&Math.random()<.18))){var fog=h===5||Math.random()<.3;G.wx={k:fog?"fog":"rain",s:hourStart,e:hourStart+(3+Math.floor(Math.random()*5))*60};
-    toast(fog?"🌫️ 안개가 피어올라요. 곧 시야가 좁아져요.":"🌧️ 가는 비가 내려요. 빗소리가 점점 커져요.",fog?"bad":"");if(fog)say("안개 속에 뭐가 있을지…")}
+  if(skyWeather()==null&&!G.wx&&d>=2&&((h===5&&rollWeather()<.25)||((h===11||h===17)&&rollWeather()<.18))){var fog=h===5||rollWeather()<.3;G.wx={k:fog?"fog":"rain",s:hourStart,e:hourStart+(3+Math.floor(rollWeather()*5))*60};
+    if(!below)toast(fog?"🌫️ 안개가 피어올라요. 곧 시야가 좁아져요.":"🌧️ 가는 비가 내려요. 빗소리가 점점 커져요.",fog?"bad":"");if(fog&&!below)say("안개 속에 뭐가 있을지…")}
+  if(below)return;
+  var md=MODES[G.mode],base=nightWaveSize(d,md);
   /* 먼 곳의 큰 소리 */
   if(d>=2&&h>=10&&h<=16&&G.T-(G.ev.blastT||0)>DAYMIN*2&&Math.random()<.18){G.ev.blastT=G.T;var a0=Math.random()*6.28,bx=clamp(P.x+Math.cos(a0)*24,6,MW-7),by=clamp(P.y+Math.sin(a0)*24,6,MH-7);NZ.push([bx,by,48]);sfxAt("horn",P.x+Math.cos(a0)*6,P.y+Math.sin(a0)*6,.7);
     toast("📯 멀리서 커다란 나팔 소리가 울렸어요… 무리가 그쪽으로 몰려가요","bad")}
@@ -10730,7 +11276,7 @@ function loop(ts){RAF=requestAnimationFrame(loop);var raw=(ts-LAST)/1000||.016,d
   if(PANEL==="press"){paintPress(performance.now());return}
   if(STATE==="play"&&!PANEL&&raw<.25)sharpTick(raw);
   if(STATE==="play"&&G&&P){if(PANEL&&!(PANEL==="bag"&&challenge()!=="story"&&!document.hidden)||$s("svscr").classList.contains("on"))return;if(!G.over)tickWorld(dt*vigilPace(performance.now()));else{updFX(dt);EN.forEach(function(e){if(e.dead)e.dt+=dt})}
-    if(SHK>0)SHK=Math.max(0,SHK-dt*2.5);try{draw()}catch(er){window.__svDrawErr=String(er&&er.stack||er)}HUDT-=dt;if(HUDT<=0){HUDT=.2;hud()}}}
+    if(SHK>0)SHK=Math.max(0,SHK-dt*2.5);try{caveSeep.step(dt);draw()}catch(er){window.__svDrawErr=String(er&&er.stack||er)}HUDT-=dt;if(HUDT<=0){HUDT=.2;hud()}}}
 /* 입력 · 가로 화면 */
 function safeIns(){try{var d=document.createElement("div");d.style.cssText="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";document.body.appendChild(d);var c=getComputedStyle(d),r=[parseFloat(c.paddingTop)||0,parseFloat(c.paddingRight)||0,parseFloat(c.paddingBottom)||0,parseFloat(c.paddingLeft)||0];d.remove();return r}catch(e){return[0,0,0,0]}}
 function resize(){if(!cv||!ROOT)return;var vw=window.innerWidth,vh=window.innerHeight,ins=safeIns(),rot=vh>vw*1.05;
@@ -10951,7 +11497,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"endless":goEndless();break;case"pick":if(location.hash==="#survival")history.replaceState(null,"",location.pathname+location.search);survStop();if(window.gpPick)window.gpPick(null);break;
   case"atk":attack();break;case"shove":combatPress(false);break;case"sneak":P.sneak=!P.sneak;if(P.sneak)P.run=hand.sprint=false;sfx("tap");HC={};hud();break;
   case"ctx1":case"ctx2":walkTarget=null;var c=CTX[a==="ctx1"?0:1];if(c&&c.fn){c.fn();CTT=0}else if(c)toast(c.lb);break;
-  case"wep":cycleWeapon();break;case"lamp":if(P.eq.off&&IT[P.eq.off.id].burn)lampToggle();else openChar();HC={};hud();break;case"hot":useHot(+k);break;
+  case"caveLight":caveLightAction();hud();return;case"wep":cycleWeapon();break;case"lamp":if(caveDark()||P.eq.off&&IT[P.eq.off.id].burn)lampToggle();else openChar();HC={};hud();break;case"hot":useHot(+k);break;
   case"mood":if(MOODD[k])toast(k+" · "+MOODD[k]);break}}
 // A second finger often gets no browser click. Commit HUD taps on their
 // own release and leave dragging, held attacks and searches to their handlers.
@@ -11119,9 +11665,9 @@ function settleResize(){
   settleTimers.forEach(clearTimeout);
   settleTimers=[120,400,900].map(function(ms){return setTimeout(function(){try{window.scrollTo(0,0)}catch(e){}resize()},ms)})
 }
-window.survInit=function(){foleyMaster();ROOT=document.getElementById("sv");if(!ROOT)return;document.body.classList.add("svon");gameChrome(true);
+window.survInit=function(){foleyMaster();if(window.SVArt)window.SVArt.warm();ROOT=document.getElementById("sv");if(!ROOT)return;document.body.classList.add("svon");gameChrome(true);
   removeLegacySaves();
-  preloadActors();if(typeof preloadProps==="function")preloadProps();buildDom();lureBind();fpBind();fightBind();viewBind();handMouseBind();bindPull();bindStickGuards(true);resize();setTimeout(resize,250);
+  hillside.load();preloadActors();if(typeof preloadProps==="function")preloadProps();buildDom();lureBind();fpBind();fightBind();viewBind();handMouseBind();bindPull();bindStickGuards(true);resize();setTimeout(resize,250);
   window.addEventListener("resize",settleResize);window.addEventListener("orientationchange",settleResize);if(window.visualViewport)visualViewport.addEventListener("resize",settleResize);window.addEventListener("blur",resetControls);window.addEventListener("keydown",kd);window.addEventListener("keyup",ku);document.addEventListener("visibilitychange",onVis);
   if(G&&P&&!G.over){STATE="play";hideScr();openMenu()}else showTitle();
   if(OPT.snd&&STATE==="play")windOn();cancelAnimationFrame(RAF);LAST=performance.now();RAF=requestAnimationFrame(loop)};
@@ -11158,12 +11704,8 @@ function nameplate(){
   var s=profile(),j=origins[s.job];
   return (j?j.n:"생존자")+" · "+traits[s.trait||"plain"][0]+" · "+challenges[challenge()][0]+(s.deaths?" · "+(s.deaths+1)+"번째 생존자":"")
 }
-var startingHours={
-  morning:["아침 08:00","물과 먹을 것을 구하고 첫밤을 준비합니다."],
-  dusk:["해 질 녘 19:30","혼자 맞는 첫밤입니다. 20시부터 골목을 순찰해요."]
-};
 function showModes(){
-  setup={job:"scout",trait:"plain",risk:"normal",death:"legacy",mode:"d40",playMode:"adventure",view:"quarter",startAt:"morning",seed:freshSeed()};
+  setup={job:"scout",trait:"plain",risk:"normal",death:"legacy",mode:"d40",playMode:"adventure",view:"quarter",startAt:"flight",seed:freshSeed()};
   setupView()
 }
 function chooseSetup(i,k,restoreFocus){
@@ -11176,7 +11718,7 @@ function chooseSetup(i,k,restoreFocus){
     if(setup.playMode!=="survival"||(k!=="first"&&k!=="third"))return;
     setup.view=k
   }else{
-    var choices={job:origins,startAt:startingHours,trait:traits,risk:challenges,death:afterlife};
+    var choices={job:origins,trait:traits,risk:challenges,death:afterlife};
     if(i==="mode"?!modeAllowed(k):!choices[i]||!Object.prototype.hasOwnProperty.call(choices[i],k))return;
     setup[i]=k
   }
@@ -11190,7 +11732,6 @@ function chooseSetup(i,k,restoreFocus){
 function setupView(){
   var sv=hasSave(),old=$s('sv-prep'),top=old?old.scrollTop:0;
   normalizeJourneyMode(setup);
-  if(!setup.startAt)setup.startAt="morning";
   function option(field,key,label){
     var on=setup[field]===key;
     return '<button class="'+(on?'selected':'')+'" aria-pressed="'+on+'" data-a="setup" data-i="'+field+'" data-k="'+key+'">'+label+'</button>'
@@ -11200,11 +11741,11 @@ function setupView(){
   }
   var cards=Object.keys(origins).map(function(k){
     var o=origins[k];
-    return option("job",k,'<i class="portrait origin-'+k+'"></i><span><b>'+o.n+'</b><small>'+o.perk+'</small><em>'+o.kit+'</em></span>')
+    return option("job",k,'<i class="portrait origin-'+k+'"></i><span><b>'+o.n+'</b><small>'+o.perk+'</small><em>집 · '+o.kit+'</em></span>')
   }).join('');
   var h=titleArt()+'<div class="prep-wrap"><div class="prep"><header><button data-a="title" aria-label="처음으로">‹</button><h2>여정 준비 · '+activeSlot+'번 칸</h2>'+
     '<span class="mode-warn" id="svModeWarn">'+sigil("lock")+'시작 후 모드 고정</span>'+seedField()+'</header>'+
-    '<div id="sv-prep" class="svscroll"><div class="prep-origin">'+row("startAt","첫날",startingHours)+
+    '<div id="sv-prep" class="svscroll"><div class="prep-origin"><section class="prep-row prep-flight"><b>첫날 밤 · 21:00</b><small>로마병을 피해 홀로 도망쳤습니다. 남은 건 횃불 한 자루와 빵 하나.</small></section>'+
     '<div class="prep-jobs">'+cards+'</div></div><div class="prep-options">'+
     playOptions(option)+row("trait","기질",traits)+row("risk","난이도",challenges)+row("death","사망 후",afterlife)+
     modeOptions(option)+
@@ -11298,6 +11839,7 @@ function packDraw(){
 }
 function selectGoal(forRoute){
   if(lesson)return lessonGoal();
+  var escape=flightGoal();if(escape)return escape;
   var request=tableGoal();
   if(request&&(!forRoute||request.table==="door"))return request;
   var trail=trailGoal(),pin=G.ev.pin;
@@ -15151,6 +15693,7 @@ function hudLayout(){
     '<button id="svnews" data-a="chronicle" aria-label="성읍 소식" title="성읍 소식 (O)" hidden></button>'+
     '<button class="sv-mission" data-a="map" id="svguide">'+sigil("compass")+'<b id="svmission"></b><em id="svdistance"></em><small id="svdesc"></small><canvas id="svnav" width="400" height="44" aria-hidden="true"></canvas></button>'+
     '<aside id="svlesson" aria-live="polite"><small id="svlessonStep"></small><b id="svlessonTitle"></b><em id="svlessonDist"></em><span id="svlessonHint"></span></aside>'+
+    '<button id="svWick" class="pe" data-a="caveLight" hidden></button>'+
     '<div class="mds" id="svmood"></div><div class="nt" id="svtoast"></div>'+
     '<div class="belt"><button class="eqs" id="sveq1" aria-label="주 무기 바꾸기" data-a="wep"></button><button class="eqs" id="sveq2" aria-label="보조 장비" data-a="lamp"></button><div class="hb" id="svhot"></div><button data-a="bag" class="weight" title="가방 열기 · 현재 무게 / 한도">'+sigil("pack")+'<b id="svload"></b></button></div>'+
     '<div id="svfind" hidden role="dialog" aria-label="수색 결과와 내 가방"></div>'+
@@ -15904,18 +16447,21 @@ function visionSources(nk){
   visionLight.fill(0);
   eveningTrack=nk>.04&&!OPT.low&&!inCave();
   if(eveningTrack&&(!eveningPoint||eveningPoint.length!==2*NT))eveningPoint=new Float32Array(2*NT);
-  watchTorch.light(nk);
   var lr=lightR(),time=G.T*.032;
+  if(inCave()){
+    if(lr)visionEmit(P.x,P.y,lr,.98+.018*Math.sin(time*17));
+    var hearth=caveHearth();
+    if(hearth)visionEmit(hearth.x+.5,hearth.y+.5,5.6,.94+.05*Math.sin(time*13));
+    return
+  }
+  watchTorch.light(nk);
   if(lr)visionEmit(P.x,P.y,lr+.5,.98+.018*Math.sin(time*17));
   if(nk<.05)return;
   trailLights();
   var scene=streetActive();
   if(scene&&streetLit(scene))visionEmit(scene.point.x,scene.point.y,scene.id==="wick"?8:4.5,.9);
-  if(inCave())grottoLamps();
-  else{
-    var stairs=caveStairs();
-    if(stairs)visionEmit(stairs.x,stairs.y,3.25,.67)
-  }
+  var stairs=caveStairs();
+  if(stairs)visionEmit(stairs.x,stairs.y,3.25,.67);
   for(var i=0;i<OB.length;i++){
     var obj=OB[i],x=obj.x+.5,y=obj.y+.5;
     if(Math.abs(P.x-x)>25||Math.abs(P.y-y)>25)continue;
@@ -15942,6 +16488,13 @@ function visionSources(nk){
     if(f.k==="jar")visionEmit(f.x,f.y,2.5,.85)
   }
 }
+function duskLevel(below,day){return below?1:smoothUnit((.68-day)/.68)}
+function nightReach(lamp){return lamp?lamp*.43:2.65}
+function fpOutOfLight(x,y){
+  var a=fpAir;
+  if((a.gloom||0)<.98||hyp(x-P.x,y-P.y)<a.reach+.48)return false;
+  return !a.hearth||hyp(x-a.hearth.x-.5,y-a.hearth.y-.5)>4.55
+}
 function visionCast(){
   VST++;
   var seat=hideObject(),px=seat?seat.x+.5:P.x,py=seat?seat.y+.5:P.y;
@@ -15956,6 +16509,13 @@ function visionCast(){
   var fresh=G!==visionGame||P!==visionPlayer;
   if(fresh){visionGame=G;visionPlayer=P;visionKnown.fill(0);visionStamp=-1}
   visionSources(nk);
+  var below=inCave();
+  if(below&&caveDark()){visionKnown.fill(0);return}
+  // No distant discoveries on the map or target reticle through darkness.
+  // A burning hearth can still illuminate its own patch of ground.
+  var closeView=fpActive(),dusk=duskLevel(below,1-nk),fire=below&&caveHearth();
+  var horizon=closeView?nightReach(lightR())+.42:below?15:lightR()?6.1:4.1;
+  var nightLimit=horizon+(15-horizon)*(1-dusk);
   var radius=P.sleep?2:Math.ceil(Math.max(reach,13*weather)),co=Math.cos(P.fa),si=Math.sin(P.fa);
   var left=Math.max(0,(px|0)-radius),right=Math.min(MW-1,(px|0)+radius),bottom=Math.min(MH-1,(py|0)+radius);
   var front=Math.cos(cone),side=Math.cos(cone+.38);
@@ -15963,6 +16523,8 @@ function visionCast(){
     var dx=x+.5-px,dy=y+.5-py,d=hyp(dx,dy);
     if(d>radius+.1)continue;
     var k=I(x,y),dot=(dx*co+dy*si)/Math.max(d,.001),v=clamp((dot-side)/(front-side),0,1);
+    if(below&&visionLight[k]<=.003)continue;
+    if(dusk&&d>nightLimit&&(!fire||hyp(x-fire.x,y-fire.y)>4.45))continue;
     // A lit doorway or fire can be seen beyond the unlit stretch leading to it.
     var range=P.sleep?2:Math.max(reach,visionLight[k]>.18?13*weather:0);
     var limit=Math.min(rear,range)+(Math.max(range-rear,0))*v;
@@ -15995,9 +16557,9 @@ function visionTone(nk){
   var sun=(1-nk)*(dawn*.065+sunset*.155)*(1-.88*air.shade),night=nk*(blood?.68:.69);
   var home=bid[I(P.x|0,P.y|0)];
   var wx=.012+.108*air.shade+.07*air.rain,baseR=blood?48:8,baseG=blood?15:22,baseB=blood?26:36;
-  var below=inCave();
+  var below=inCave(),dusk=duskLevel(false,1-nk),nearEdge=lightR()?2.95:1.65;
   if(below){
-    baseR=7;baseG=14;baseB=20;
+    baseR=baseG=baseB=0;
     sun=0;night=.635;wx=0
   }
   // The light map is projected isometrically. Update the camera footprint
@@ -16027,10 +16589,11 @@ function visionTone(nk){
       cool*=1-nk*vis*(.085+.13*warm)
     }
     if(below){
-      cool=known?cool-.149*vis*(1-warm):.92;
-      amber=known?warm*(.18+.08*vis):0
+      var reach=known?smoothUnit((warm-.005)/.68):0;
+      cool=1-reach*(.36+.64*vis);
+      amber=reach*warm*(.14+.08*vis)
     }
-    var alpha=clamp(cool+amber,0,.91);
+    var alpha=clamp(cool+amber,0,below?1:.91);
     var mist=0;
     if(!below&&(bid[k]!==home||home<0)){
       var dist=clamp((Math.sqrt(dx*dx+dy*dy)-(3.6-1.8*air.fog))*(.082+.088*air.fog),0,1);
@@ -16046,9 +16609,31 @@ function visionTone(nk){
       var blue=nk*vis*(1-warm);
       bytes[i+1]+=10*blue;bytes[i+2]+=26*blue
     }
+    if(!below&&dusk){
+      // Keep the adventure view readable around the survivor. Fade distant
+      // ground into the same darkness whether or not it was mapped earlier.
+      var rim=dusk*smoothUnit((Math.sqrt(dx*dx+dy*dy)-nearEdge)/3.9);
+      bytes[i]+=(2-bytes[i])*rim;bytes[i+1]+=(4-bytes[i+1])*rim;bytes[i+2]+=(9-bytes[i+2])*rim;
+      alpha+=(.995-alpha)*rim
+    }
     bytes[i+3]=alpha*255;
   }
+  if(below)featherCave(bytes,x0,y0,x1,y1);
   lx.putImageData(visionBitmap,0,0,x0,y0,x1-x0,y1-y0)
+}
+var softCave=null;
+function featherCave(bytes,x0,y0,x1,y1){
+  // Soften only the visible edge. Unlit cells, discovery and enemy visibility
+  // never acquire another cell's light or change state through this filter.
+  if(!softCave||softCave.length!==NT)softCave=new Uint8Array(NT);
+  for(var y=y0;y<y1;y++)for(var k=y*MW+x0;k<y*MW+x1;k++)softCave[k]=bytes[k*4+3];
+  for(y=y0+1;y<y1-1;y++)for(k=y*MW+x0+1;k<y*MW+x1-1;k++){
+    if(!seen[k]||!visionLight[k])continue;
+    var A=softCave[k],N=softCave[k-1]+softCave[k+1]+softCave[k+MW]+softCave[k-MW];
+    var D=softCave[k+MW-1]+softCave[k+MW+1]+softCave[k-MW+1]+softCave[k-MW-1];
+    var soft=A*.32+N*.125+D*.045;
+    bytes[k*4+3]=Math.max(A-24,soft)
+  }
 }
 function visionPaint(nk){
   visionTone(nk);
@@ -16056,7 +16641,16 @@ function visionPaint(nk){
   cx.imageSmoothingEnabled=true;
   // Project at waist height so the lit region follows bodies as well as floor tiles.
   cx.transform(HW,HH,-HW,HH,OX,OY-12*Z);
-  cx.drawImage(LC,0,0);
+  // Torch colour modulates the scene at night. An opaque black cloak must
+  // not turn orange just because the adventurer is standing next to it.
+  var shade=duskLevel(inCave(),1-nk);
+  if(shade>0){
+    cx.save();cx.globalCompositeOperation="multiply";cx.globalAlpha=shade;
+    cx.drawImage(LC,0,0);cx.restore()
+  }
+  if(shade<1){
+    cx.save();cx.globalAlpha=1-shade;cx.drawImage(LC,0,0);cx.restore()
+  }
   if(nk>.42&&!inCave()){
     // Return from waist-height ambient lighting to the floor at the sill.
     cx.translate(6*Z/HH,6*Z/HH);
@@ -19001,39 +19595,30 @@ function waypostBadge(first){
   }else waypostMark(cx,sx(x,y),sy(x,y)-(closet(o)?40:20)*Z-r,r,p)
 }
 
-/* Rain behind wood with a slow string vigil. Gusts and a loose shutter
-   break the rain now and then. */
+// Title ambience follows the selected scene. Keep the vigil motif, but
+// underground only a few drops of water interrupt the sustained strings.
 var roomTrack=null;
-// A single patrol crosses the opening. Drive the footsteps from the
-// lantern animation so there is no extra interval after leaving the title.
-var titleFeet=[];
-function titlePassOff(){
-  titleFeet.forEach(function(node){try{node.stop()}catch(_){}});
-  titleFeet.length=0
-}
-function titlePass(ev){
-  if(ev.animationName!=="sv-shutter-pass"||!ev.target.isConnected||!roomTrack||!OPT.snd||OPT.low||
-    STATE!=="title"||!dreadOn()||document.hidden||!AC||AC.state!=="running")return;
-  titlePassOff();
-  var pan=PANV;
-  try{
-    [.14,.25,.35,.24,.12].forEach(function(gain,i){
-      PANV=(i-2)*.31;
-      var sound=svPlay(i===2?"foley/patrol":"foley/boot"+(1+i%3),gain,outN(AC),AC.currentTime+i*.63,i%2?.84:.92);
-      if(sound)titleFeet.push(sound)
-    })
-  }finally{PANV=pan}
-}
 function roomQuiet(){
-  titlePassOff();dawnQuiet();
+  dawnQuiet();
   var r=roomTrack;if(!r)return;
   roomTrack=null;clearTimeout(r.timer);
-  r.music.stop(.12,true);r.rain.stop(.12)
+  r.music.stop(.12,true);if(r.rain)r.rain.stop(.12);
+  if(r.drop)try{r.drop.stop()}catch(_){}
 }
 function roomAmbience(){
   if(!OPT.snd||document.hidden)return roomQuiet();
+  var cave=coverMode()===1;
+  if(roomTrack&&roomTrack.cave!==cave)roomQuiet();
   var a=au();if(!a||roomTrack)return;
-  var r=roomTrack={music:svLoop("music/vigil",MG,.78,.9),rain:svLoop("amb/rainroom",MG,.85,.5),timer:0};
+  var r=roomTrack={cave:cave,music:svLoop("music/vigil",MG,cave?.6:.78,.9),
+    rain:cave?null:svLoop("amb/rainroom",MG,.85,.5),timer:0};
+  function drip(){
+    if(r!==roomTrack)return;
+    if(!OPT.snd||document.hidden||STATE!=="title")return roomQuiet();
+    if(a.state==="running")r.drop=svPlay(svTake("foley","drip",SV_FOLEY.drip),.34,MG,a.currentTime,.88+foleyRand()*.23);
+    r.timer=setTimeout(drip,5200+Math.random()*8300)
+  }
+  if(cave){r.timer=setTimeout(drip,1500);return}
   function shutter(){
     if(r!==roomTrack)return;
     if(!OPT.snd||document.hidden)return roomQuiet();
@@ -19967,7 +20552,7 @@ function grottoPaving(seed,road){
   })
 }
 function grottoFloor(x0,y0,x1,y1){
-  cx.fillStyle='#080d11';cx.fillRect(0,0,CW,CH);
+  cx.fillStyle='#080d11';cx.fillRect(0,0,CW,CH);hillside.bedrock();
   cx.save();
   for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){
     var k=I(x,y);
@@ -19976,6 +20561,7 @@ function grottoFloor(x0,y0,x1,y1){
     if(px<-HW||px>CW+HW||py<-HH||py>CH+HH)continue;
     var seed=hash2(x,y)*20|0;
     cx.globalAlpha=seen[k]?.84+.16*visionKnown[k]:.29;
+    if(hillside.ready())cx.globalAlpha*=fl[k]===ROAD?.64:.087;
     cx.drawImage(grottoPaving(seed,fl[k]===ROAD),px-18*Z,py-10*Z,36*Z,20*Z)
   }
   // A narrow band of contact shadow along the base of rock shelves.
@@ -20036,34 +20622,11 @@ function grottoWall(k,x,y){
   var front=st[k+1]!==TWALL||st[k+MW]!==TWALL;
   var cut=!front||isCut(k,x,y,-1);
   var pillar=!cut&&grottoPier(k);
+  if(!pillar&&hillside.crag(px,py,x,y,cut,k))return;
   var tile=pillar?grottoColumn((x+y)%3):grottoRock(hash2(x+23,y)*19|0,cut);
   cx.globalAlpha=seen[k]?1:.39;
   cx.drawImage(tile,px-22*Z,py-44*Z,44*Z,58*Z);
   cx.globalAlpha=1;
-  if(front&&!cut&&seen[k]&&grottoWick(k,x,y)){
-    var east=st[k+1]!==TWALL;
-    grottoLamp(px+(east?8.5:-8.5)*Z,py-9*Z,tf(k))
-  }
-}
-
-// Only a walkable face can hold an oil lamp. Both the illumination and the
-// clay bowl are sourced from the same world coordinate, including after load.
-function grottoWick(k,x,y){
-  return st[k]===TWALL&&fl[k]!==DIRT&&(st[k+1]===0||st[k+MW]===0)&&(hash2(x+317,y+27)<.145||grottoPier(k)&&x%4!==1&&y%4!==1)
-}
-function grottoLamps(){
-  var p=caveStairs();
-  if(p)visionEmit(p.x,p.y,4.82,.72);
-  var x0=Math.max(0,(P.x|0)-18),x1=Math.min(MW-1,(P.x|0)+18);
-  for(var y=Math.max(0,(P.y|0)-18);y<=Math.min(MH-1,(P.y|0)+18);y++){
-    for(var x=x0;x<=x1;x++){
-      var k=I(x,y);
-      if(grottoWick(k,x,y)){
-        var east=st[k+1]===0;
-        visionEmit(x+(east?1.12:.5),y+(east?.5:1.12),4,.82)
-      }
-    }
-  }
 }
 function grottoLamp(x,y,f){
   var light=grottoArt(212,64,64,32,32,function(q,r,face,mark,line){
@@ -20393,34 +20956,6 @@ function grottoSteps(rise){
   cx.restore();
   if(!rise)grottoLamp(px+9*Z,py-15.8*Z,lit)
 }
-function grottoAir(){
-  var p=caveStairs();if(!p||!seen[I(p.x|0,p.y|0)])return;
-  var px=sx(p.x,p.y),py=sy(p.x,p.y);
-  if(px<-82*Z||px>CW+48*Z||py<-40*Z||py>CH+103*Z)return;
-  var ray=grottoArt(216,118,120,45,98,function(q,r,face,mark,line){
-    var g=q.createLinearGradient(0,-96,0,14);
-    g.addColorStop(0,'#d7f6ff00');g.addColorStop(.41,'#c2e2ff34');
-    g.addColorStop(.73,'#e0f7ff55');g.addColorStop(1,'#b2e4ff00');
-    face(g,[27,-96,44,-94,7,16,-29,11]);face(g,[46,-89,49,-88,14,10,9,13]);
-    face(g,[21,-65,25,-65,-6,14,-20,8]);
-    var halo=q.createRadialGradient(-8,-24,0,-8,-24,32);
-    halo.addColorStop(0,'#fcf5d2a3');halo.addColorStop(1,'#abcfff00');
-    mark(halo,-40,-57,64,64)
-  });
-  cx.save();cx.translate(px,py);cx.scale(Z,Z);
-  cx.globalAlpha=tf(I(p.x|0,p.y|0))*(hyp(P.x-p.x,P.y-p.y)<.95?.34:.66);
-  cx.drawImage(ray,-45,-98,118,120);
-  if(!OPT.low){
-    var t=stillView&&stillView.matches?0:TM;
-    for(var i=0;i<28;i++){
-      var u=(hash2(i,733)+t*.043)%1;
-      cx.fillStyle='rgba(250,246,216,'+(.83*Math.sin(u*Math.PI))+')';
-      cx.fillRect(-24+hash2(i,234)*29+u*42+Math.sin(t+i)*2,7-u*74,.67,.56)
-    }
-  }
-  cx.restore()
-}
-
 // Bronze staff, small gilded eagle and wool vexillum on the city gate piers.
 function cityStandard(x,y,east){
   var cloth=grottoArt(220,26,60,13,25,function(q,r,face,mark,line){
@@ -20953,7 +21488,7 @@ function passageCrewTabs(){
   }).join("")
 }
 
-function caveEnter(resume,exit){
+function caveEnter(resume,exit,arriving){
   mountStand(mountAnimal());
   if(!resume&&G.ev.catacomb&&G.ev.catacomb.built)G.ev.catacomb.since=G.T;
   var d=G.ev.cave;
@@ -20979,7 +21514,9 @@ function caveEnter(resume,exit){
   P.x=resume?d.x:p.x;P.y=resume?d.y:p.y;
   if(!Number.isFinite(P.x+P.y)||solidXY(P.x|0,P.y|0)){P.x=p.x;P.y=p.y}
   if(!resume)P.fa=-Math.PI/2;
-  d.active=true;if(exit)passageLanding(exit);caveRefresh();if(!resume)routeRemember(2)
+  d.active=true;if(exit)passageLanding(exit);
+  if(arriving)flightArrive(flightSpot(countryCell(p),true)||{x:43.5,y:52.5,site:"바위 굴길"});
+  caveRefresh();if(!resume&&!arriving)routeRemember(2)
 }
 function caveLeave(exit){
   if(G.ev.catacomb&&!codexState().result)delete G.ev.catacomb.since;
@@ -22759,13 +23296,58 @@ function gateFlag(x,y){
 }
 function landHome(seed){return Math.floor(mulberry(seed^0x2b79d1c3)()*HAMLETS.length)}
 function landHub(){return landWide()&&G?HAMLETS[landHome(G.seed)]:{x:47,y:47}}
-// Water carries on past the last column, so the coast has no black corner.
-function farSea(){
-  // No light map reaches out here. Follow the unseen water beside it.
-  var n=nightK(),mix=function(a,b){return Math.round(a+(b-a)*n)};
-  cx.fillStyle="rgb("+mix(43,9)+","+mix(84,20)+","+mix(90,31)+")";cx.beginPath();
-  [[MW-1.7,-9],[MW+60,-9],[MW+60,MH+9],[MW-1.7,MH+9]].forEach(function(p,i){cx[i?"lineTo":"moveTo"](sx(p[0],p[1]),sy(p[0],p[1]))});
-  cx.closePath();cx.fill()
+// The light map and the navigable map end at the same coordinates. Feather
+// both into a continuous coast or woodland beyond the last playable cell.
+var horizonPaint=null;
+function landscapeEdge(x0,y0,x1,y1){
+  if(inCave()||x0>0&&x1<MW-1&&y0>0&&y1<MH-1)return;
+  var n=nightK(),land=landWide(),day=1-n;
+  var reach=Math.ceil(CW/(HW*2)+CH/(HH*2))+6;
+  var a=Math.floor(P.x-reach),b=Math.floor(P.y-reach),c=a+2*reach,d=b+2*reach;
+  var ink=horizonPaint,shade=Math.round(n*24);
+  if(!ink||ink.world!==BL||ink.a!==a||ink.b!==b||ink.reach!==reach||ink.shade!==shade){
+    var panel=document.createElement("canvas"),w=panel.width=panel.height=reach*6;
+    var q=panel.getContext("2d"),pic=q.createImageData(w,w),bytes=pic.data;
+    for(var row=0,i=0;row<w;row++)for(var col=0;col<w;col++,i+=4){
+      var x=a+(col+.5)/3,y=b+(row+.5)/3;
+      var distance=Math.max(-x,x-MW,-y,y-MH);
+      if(distance<-3.8)continue;
+      var cloud=.59*Math.sin(x*1.19+y*.69)+.24*Math.cos(y*2.38-x*.78)+.17*Math.sin(3.1*x+y);
+      var wet=land?smoothUnit((x-260+2*cloud+1.4*Math.cos(y*.81))/4):0;
+      var deep=smoothUnit((distance+2.3)/15),value=(1-.59*deep)*(.85+.115*cloud);
+      var r=12+day*(24-4*wet),g=22+day*(27+31*wet),blue=33+day*(16+39*wet);
+      bytes[i]=r*value;bytes[i+1]=g*value;bytes[i+2]=blue*value;
+      var nearPlayer=smoothUnit((Math.hypot(x-a-reach-.5,y-b-reach-.5)-1.45)*.56);
+      bytes[i+3]=255*smoothUnit((distance+3.16+cloud*.58)/2.62)*(distance<-.43?nearPlayer:1)
+    }
+    q.putImageData(pic,0,0);
+    ink=horizonPaint={panel:panel,world:BL,a:a,b:b,reach:reach,shade:shade}
+  }
+  cx.save();cx.transform(HW,HH,-HW,HH,OX,OY);
+  cx.drawImage(ink.panel,a,b,c-a,d-b);
+  cx.restore();
+  var still=stillView&&stillView.matches;
+  cx.save();
+  for(var y=b;y<=d;y++)for(var x=a;x<=c;x++){
+    if(x>=0&&x<MW&&y>=0&&y<MH)continue;
+    var distance=Math.max(-x,x-MW+1,-y,y-MH+1);
+    if(distance>16)continue;
+    var h=hash2(x+134,y+465),v=hash2(y+147,x+87);
+    var px=sx(x+h,y+v),py=sy(x+h,y+v);
+    if(px<-2*HW||px>CW+2*HW||py<-2*HH||py>CH+6*HW)continue;
+    if(land&&x>262+Math.sin(y)){
+      if(h<.23)continue;
+      cx.globalAlpha=(.083+.19*v)*(.24+day*.76)*(1-distance/17);
+      cx.fillStyle="#94bfcc";cx.beginPath();
+      cx.ellipse(px+HW*.13*Math.sin(still?1:TM*.57+h*6),py,HW*(.12+.63*h),.48*Z,0,0,6.29);
+      cx.fill()
+    }else if(distance<=5&&h>.13&&propAtlas&&propAtlas.naturalWidth){
+      var alpha=(.76-.122*distance)*(.23+.77*day);
+      var z=(.62+.51*v)*(1-.045*distance);
+      propSprite(h>.68?"thick":h>.36?"pine":"wild",px,py,z,.47,alpha,15,52,"")
+    }
+  }
+  cx.restore()
 }
 // Salt water: good for a net, never for a bottle.
 function seaAt(k){return landWide()&&k%MW>=256&&fl[k]===WATER}
@@ -23931,7 +24513,7 @@ function fieldReport(){
   var line=first?"아침 "+sentryGates[e.watchGate]+"에 로마병 출몰 · "+e.rainHour+"시부터 비":"";
   if(wellPoisoned()||wellWarning())line=wellMessage();
   if(landWide()){
-    if(first)line=G.ev.startedAt?"20시부터 골목 순찰":e.rainHour+"시부터 비";
+    if(first)line=G.ev.flight?"마을을 수색하는 로마병을 피해 움직이세요.":G.ev.startedAt?"20시부터 골목 순찰":e.rainHour+"시부터 비";
     line+=(line?"<br>":"")+"성읍 세 곳은 성문마다 로마병이 지켜요. 청동과 세마포는 성벽 안에만 있어요."
   }
   else if(G.ev.outskirts)line+=(line?"<br>":"")+"망대 · 대장간 · 회당 · 다리 야영지에는 보급품과 경비병이 많아요.";
@@ -24032,8 +24614,8 @@ function completedRuns(record){
 function endlessOpen(){return completedRuns()>=2}
 function modeAllowed(mode){return mode==="d40"||mode==="inf"&&endlessOpen()}
 function beginJourney(mode,seed){
-  if(modeAllowed(mode))newGame(mode,seed);
-  else if(!mode)newGame("d40",seed)
+  if(modeAllowed(mode))newGame(mode,seed,"flight");
+  else if(!mode)newGame("d40",seed,"flight")
 }
 function modeOptions(option){
   var n=completedRuns(),open=n>=2;
@@ -25883,7 +26465,7 @@ function firstNightPage(){
     return '<span'+(on?' class="ready"':'')+'>'+what+'<b>'+label+'</b></span>'
   }
   return '<section class="dispatch-story olive first-night"><div class="dispatch-kind">'+newsIcon("letter")+'나의 기록</div>'+
-    '<h3>홀로 맞는 첫밤</h3><p>어제는 이 집에서 함께 떡을 뗐다. 오늘은 내 숨소리까지 낯설다.</p>'+
+    '<h3>홀로 맞는 첫밤</h3><p>'+(G.ev.flight?'저녁 기도를 마치자마자 로마병이 마을을 덮쳤다. '+escH(G.ev.flight.site)+'에서 정신을 차렸을 때는 내 손에 횃불과 빵 하나뿐이었다.':'어제는 이 집에서 함께 떡을 뗐다. 오늘은 내 숨소리까지 낯설다.')+'</p>'+
     '<div class="night-check">'+item("식사",s.food+"개",s.food)+item("깨끗한 물",s.water+"모금",s.water)+
     item("잠근 문",s.shut+" / "+s.doors,s.closed)+'</div><strong>'+message+'</strong>'+
     '<div class="first-actions">'+(hiding()?'':'<button class="dispatch-go" data-a="findCover">가까운 은신처</button>')+
@@ -26557,7 +27139,7 @@ function relicKit(){
   return got
 }
 function relicRecords(){
-  var book=relicBook(),h='<section class="relic-book"><h3>잃어버린 열 가지 <small>'+book.length+' / '+RELIC_N+'</small></h3><p>가정교회 사람들이 흩어지기 전에 숨긴 물건이에요. 궤와 숨겨진 보화, 잠긴 집, 지하 동굴에서 드물게 나와요. 늦은 날일수록 잘 나와요. 두 개를 모을 때마다 새 여정의 시작 보급이 늘어요.</p>';
+  var book=relicBook(),h='<section class="relic-book"><h3>잃어버린 열 가지 <small>'+book.length+' / '+RELIC_N+'</small></h3><p>가정교회 사람들이 흩어지기 전에 숨긴 물건이에요. 궤와 숨겨진 보화, 잠긴 집, 지하 동굴에서 드물게 나와요. 늦은 날일수록 잘 나와요. 두 개를 모을 때마다 다음 여정에서 집의 궤에 남아 있는 보급품이 늘어요.</p>';
   for(var i=0;i<RELIC_N;i++){
     var it=IT["rel"+i],has=book.indexOf(i)>=0;
     h+='<details class="relic'+(has?' found':'')+'"><summary><span>'+(has?it.ic:"❔")+'</span>'+(has?escH(it.n):"아직 찾지 못한 물건")+'</summary>'+(has?'<p>'+escH(it.d)+'</p>':'<p>성읍 어딘가의 궤 속에 잠들어 있어요.</p>')+'</details>'
@@ -28396,7 +28978,7 @@ function foleyAround(){
   }
   var a=foleyRand()*6.283,b=foleyRand();
   if(cave||rain&&indoors){
-    if(b<.56)foleyPlay("drip",P.x+Math.cos(a)*3,P.y+Math.sin(a)*3,cave?.87:.62,.91+b*.56,"air",1);
+    if(b<.56&&(!cave||surfaceAir().rain<.025))foleyPlay("drip",P.x+Math.cos(a)*3,P.y+Math.sin(a)*3,cave?.87:.62,.91+b*.56,"air",1);
   }else if(water>=0&&b<.83)foleyPlay("water",water%MW+.5,(water/MW|0)+.5,.73,.82+b*.28,"air",1)
 }
 // A quiet pause is presentation only. Neither its clock nor its sounds
@@ -31677,14 +32259,15 @@ function fpEyes(){
   for(var q of c.eyes){
     var p=fpProject(q[0],q[1],1.2+.22*Math.sin(q[2]));
     if(!p||p.d<2||p.x<2||p.x>=CW-2||p.y<1||p.y>=CH-1)continue;
+    if(fpAir.gloom>.8&&hyp(q[0]-P.x,q[1]-P.y)>fpAir.reach+.35)continue;
     var w=clamp(p.scale*.018,.72,2.5),blink=!fpAir.still&&Math.sin(t*1.54+q[2])>.964?.08:1;
     var strength=fade*blink*clamp(1.2-p.d*.061,.2,.95);
     for(var s=-1;s<2;s+=2){
       var x=p.x+s*p.scale*.047,j=x*r.w/CW|0;
       if(j<0||j>=r.w||fpDepth[x|0]<p.d-.06||r.fDepth[(p.y*r.h/CH|0)*r.w+j]*(p.d-.06)>1)continue;
-      cx.globalAlpha=strength*.23;cx.fillStyle="#ff7037";
+      cx.globalAlpha=strength*.23;cx.fillStyle="#ff0610";
       cx.beginPath();cx.arc(x,p.y,w*2.6,0,6.284);cx.fill();
-      cx.globalAlpha=strength;cx.fillStyle="#ffe1b2";
+      cx.globalAlpha=strength;cx.fillStyle="#ff2118";
       cx.beginPath();cx.ellipse(x,p.y,w,w*.7,0,0,6.284);cx.fill()
     }
   }
@@ -32095,7 +32678,10 @@ var fpFurniture=(function(){
           lower+=.61+obj.aim*.49-.32*obj.swing;
           elbowTurn=.27*obj.swing
         }
-        if(s>0&&obj.off){upper=.25+.08*stride;lower=1.79+.15*stride;spreadArm=.28}
+        if(s>0&&obj.off){
+          upper=.33+.08*stride;lower=1.91+.15*stride;
+          spreadArm=obj.off==="torch"?.58:.31
+        }
         if(obj.push||e.grabT>0){
           var shove=e.grabT>0?.7:obj.push;
           upper=.12+1.36*shove;lower=1.1+.6*shove;spreadArm=.15
@@ -32162,6 +32748,7 @@ var fpFurniture=(function(){
     function place(e,kind,enemy,cue,standing,seat){
       if(!e||e.dead&&e.dt>=.96)return;
       var x=e.x+(seat?.5:0),y=e.y+(seat?.5:0);
+      if(fpOutOfLight(x,y))return;
       var dx=x-fpX,dy=y-fpY,d=dx*co+dy*si,side=dy*co-dx*si;
       if(d<-.83||d>range||Math.abs(side)>d+1.4)return;
       var far=Math.min(r.w,Math.ceil(r.w*.5+f*(side+1.5)/Math.max(.01,d)));
@@ -32251,6 +32838,127 @@ var fpFurniture=(function(){
     c.glance=(c.glance||0)+(goal-(c.glance||0))*(1-Math.exp(-dt*(goal?12:8)));
     return c.glance
   }
+  // Both projections share the same actor, profession and clothing. Nothing
+  // in this adapter changes a saved character, inventory, AI or collision.
+  var fixtures={
+    jar:[.49,.49,.78],jug:[.40,.40,.60],oven:[.94,.87,1.04],
+    bed:[.774,1.08,.54],table:[.98,.72,.70],shelf:[.92,.46,1.53],
+    wardrobe:[.86,.48,1.69],well:[1.05,1.05,1.49]
+  };
+  var roles={legion:"guard",guard:"carpenter",porter:"scout",trader:"shepherd",
+    healer:"medic",widow:"medic",guide:"medic",shepherd:"shepherd",injured:"carpenter",
+    informer:"scout",shade:"shade",runner:"runner",whisper:"whisper",brute:"brute"};
+  var accents={porter:"#9a6239",trader:"#6f4065",healer:"#448878",widow:"#534158",
+    guard:"#3e5672",guide:"#297079",injured:"#955142",informer:"#72648a"};
+  var dyes={cloak:"#394e50",tunic:"#875037",robe:"#8a604c",breast:"#b09a61"};
+  function costume(role,hero){
+    var id=hero&&P.eq.body&&P.eq.body.id;
+    var ink=hero?id&&(dyes[id]||MORE[id]&&MORE[id].hue):accents[role];
+    if(!ink)return null;
+    var v=parseInt(ink.slice(1),16);
+    return [(v>>16)/255,((v>>8)&255)/255,(v&255)/255,id==="scalemail"||id==="breast"?2:1]
+  }
+  function identity(obj){
+    if(obj.hero)return JOB_PATHS[profile().job]?profile().job:"scout";
+    if(obj.actor)return !obj.back&&roles[obj.kind];
+    if(fixtures[obj.id])return obj.id==="jug"?"jar":obj.id
+  }
+  function artObject(obj,id,iso,ghost){
+    var p=obj.pose,e=obj.actor,dress=e&&costume(obj.kind,obj.hero);
+    var eyes=!ghost&&e&&!e.dead&&obj.gait.down<=.52;
+    var air=fpAir,still=air.still||iso;
+    var o={id:id,bones:obj.bones,size:fixtures[obj.id],pose:iso?{x:0,y:0,fx:p.fx,fy:p.fy}:p,
+      eyes:eyes?(still?1:.965+.035*Math.sin(TM*3+obj.gait.seed)):0,dress:dress,lit:obj.lit,
+      exposure:.88,warmth:0,flicker:1,light:[0,0,1]};
+    if(!iso){
+      var indoors=bid[obj.k]>=0&&!obj.wild;
+      var shade=indoors?0:fpGroundShade(fpRoom,p.x,p.y,true);
+      o.exposure=(air.direct||0)*(indoors?.14:1-shade*.74);
+      o.flicker=air.flicker;
+      o.warmth=fpFire(obj.k,p.x%1,p.y%1);
+      if(obj.hero&&air.lamp)o.warmth=Math.max(.69,o.warmth);
+      if(e&&obj.bones.lantern){
+        var b=point(obj.bones.lantern,0,0,0);
+        o.light=[p.x+p.fy*b[0]+p.fx*b[1],p.y-p.fx*b[0]+p.fy*b[1],b[2]];
+        o.warmth=Math.max(.72,o.warmth)
+      }else if(eveningTrack&&visionLight[obj.k]&&o.warmth>0&&!obj.hero&&!air.cave){
+        o.light=[eveningPoint[obj.k*2],eveningPoint[obj.k*2+1],1.08]
+      }else{
+        var a=P.fa;
+        o.light=[P.x+.38*Math.sin(a)+.18*Math.cos(a),P.y-.38*Math.cos(a)+.18*Math.sin(a),P.sneak?.91:1.24]
+      }
+    }
+    return o
+  }
+  function submitObject(obj,alpha){
+    if(!window.SVArt)return false;
+    var id=identity(obj);
+    if(!id||!window.SVArt.ready(id))return false;
+    var q=artObject(obj,id,false);
+    if(alpha!=null)q.alpha=alpha;
+    window.SVArt.submit(q);
+    return true
+  }
+  function isoSurface(obj,key,ghost){
+    if(!window.SVArt)return null;
+    var id=identity(obj);
+    if(!id||!window.SVArt.ready(id))return null;
+    var data=artObject(obj,id,true,ghost);
+    return window.SVArt.sprite(data,[id,obj.kind,key,data.dress,data.eyes].join("|"))
+  }
+  function stamp(q,x,y,w,h){
+    cx.drawImage(q.image,x-q.extent*w,y-(q.center+q.extent)*h,2*q.extent*w,2*q.extent*h)
+  }
+  function travelerCloth(face,ink){
+    if(!ink||face.tex!==3||face.p[0].bone!=="body")return face.col;
+    var brightness=.58+(face.col&255)*.002;
+    return fpRGB(255*brightness*ink[0],255*brightness*ink[1],255*brightness*ink[2])
+  }
+  var plainFrames=new Map();
+  function plainAvatar(obj,key,angle){
+    // Before a download completes, or without WebGL, rotate the same
+    // lightweight dressed model as in the shoulder view.
+    var ink=costume(null,true);
+    key=obj.kind+"|"+ink+"|"+key;
+    var img=plainFrames.get(key);
+    if(!img){
+      if(plainFrames.size>=24){var oldest=plainFrames.keys().next().value;img=plainFrames.get(oldest);plainFrames.delete(oldest)}
+      else{img=document.createElement("canvas");img.width=272;img.height=304}
+      var turn=pivot(0,0,0,[0,0,0],0,0,angle-Math.PI*.5),rotated={};
+      for(var part in obj.bones)rotated[part]=compose(turn,obj.bones[part]);
+      isoPaint(model("@"+obj.kind,false,false),rotated,img,ink);
+      plainFrames.set(key,img)
+    }
+    return function(){cx.drawImage(img,-136/96,-236/96,272/96,304/96)}
+  }
+  function isoPilgrim(face,frame,main,off,progress,guard,active){
+    if(typeof ImageData!=="function")return null;
+    var angle=(face+1)*Math.PI*.25;
+    var g=gaitFor(P);
+    var aim=guard?1:0,push=P.shoveT>0?Math.sin(Math.PI*clamp(P.shoveT/.35,0,1)):0;
+    var reach=smoothUnit(progress/.29)*(1-smoothUnit((progress-.29)/.60));
+    var down=P.sleep||P.dropAt&&G.over===1;
+    var phase=Math.round((P.walkPh||0)*7/Math.PI)%14;
+    var s={phase:phase/7,angle:angle,travel:angle,walk:P.mv>.07?1:0,stride:P.running?.68:.53,
+      seed:g.seed,clock:0,head:0,wary:guard?.62:0,duck:P.sneak?1:0,hurt:P.hurtT>0?.65:0,
+      reach:Math.max(push,reach),down:down?1:0};
+    var obj={actor:P,kind:"walker-"+profile().job,hero:true,crew:"me",distance:3,gait:s,
+      main:active&&main,off:active&&off,push:push,swing:reach,aim:aim,
+      pose:{fx:Math.cos(angle),fy:Math.sin(angle)}};
+    obj.bones=rig(obj);
+    var key=[face,frame,s.walk&&phase,s.duck,s.hurt,s.down,s.wary,!!obj.main,!!obj.off,
+      Math.round(push*6),Math.round(reach*7)].join("/");
+    var img=isoSurface(obj,key);
+    var paint=img?function(){stamp(img,0,0,1,1)}:plainAvatar(obj,key,angle);
+    function socket(name,x,y,z){
+      var p=point(obj.bones[name],x,y,z),a=angle-Math.PI*.25;
+      var h=p[0]*Math.sin(a)+p[1]*Math.cos(a);
+      return [p[0]*Math.cos(a)-p[1]*Math.sin(a),.5*h-p[2]*.8660254,.866*h+.5*p[2]-.5*z]
+    }
+    return {draw:paint,right:socket("hand-1",-.215,0,.56),
+      left:socket("hand1",.215,0,.56),pack:socket("body",0,-.15,.99),head:socket("head",0,0,1.43),
+      chest:socket("body",0,.13,1.022),belt:socket("hips",0,.15,.773)}
+  }
   function shoulderBody(c){
     if(!c||c.riding||c.dist<.12)return null;
     var dt=clamp(frameTime||.016,.001,.085),g=gaitFor(P),still=fpAir.still;
@@ -32288,7 +32996,7 @@ var fpFurniture=(function(){
     if(P.eq.head)b.crown=b.head;
     return actor
   }
-  function shoulderItems(r,body,co,si,f,hz){
+  function shoulderItems(r,body,co,si,f,hz,opacity){
     var b=body.bones;
     function carry(id,s,angle,tilt){
       if(!id)return;
@@ -32296,12 +33004,17 @@ var fpFurniture=(function(){
       var mesh=model("!"+id,false,bright);if(!mesh)return;
       var hand=point(b["hand"+s],s*.215,0,.562);
       var obj={mesh:mesh,pose:body.pose,k:body.k,lit:bright,held:true,bones:{"":pivot(0,0,0,hand,angle,tilt,0)}};
-      skin(obj);drawModel(r,obj,co,si,f,hz)
+      skin(obj);
+      var grip=window.SVArt&&window.SVArt.hands();
+      if(grip){
+        var wick=bright&&point(obj.bones[""],0,id==="torch"?0:.22,id==="torch"?.329:-.061);
+        grip.collect(mesh,id,body.pose,bright,wick,opacity)
+      }else drawModel(r,obj,co,si,f,hz)
     }
     var aim=body.aim,sw=body.swing;
     var bow=kin(body.main)==="bow",spear=/^(spear|harpoon|staff)$/.test(kin(body.main));
     carry(body.main,-1,bow?-.13:spear?-.6-.94*aim-.71*sw:-.44+.62*aim-1.36*sw,.12+.19*(1-aim));
-    carry(body.off,1,body.off==="shield"?-.08:.02,-.1)
+    carry(body.off,1,body.off==="shield"?-.08:.02,body.off==="torch"?.36:-.1)
   }
   function castPeople(r,co,si,f,hz){
     gatherPeople(r,co,si,f);
@@ -32781,10 +33494,10 @@ function fiendModel(kind,m){
 function neighborModel(kind,m){
   var pilgrim=kind.indexOf("walker-")===0;
   var colors={
-    "walker-scout":    ["#c48966","#342325","#aba286","#395b60","#d3b16c"],
-    "walker-shepherd": ["#b37b58","#44312b","#eee0b4","#8a4132","#e4ba7f"],
-    "walker-medic":    ["#cf926d","#332323","#e4d9b8","#387561","#d4b882"],
-    "walker-carpenter":["#b17555","#33231e","#b0977a","#704636","#d19d60"],
+    "walker-scout":    ["#c48966","#342325","#eedfc6","#395b60","#d3b16c"],
+    "walker-shepherd": ["#b37b58","#44312b","#d7c4a1","#835742","#e4ba7f"],
+    "walker-medic":    ["#cf926d","#332323","#49423b","#983a2e","#d4b882"],
+    "walker-carpenter":["#b17555","#ddc7ac","#9e352e","#813023","#d19d60"],
     widow:   ["#bd8057","#625149","#697780","#274754","#dcba84"],
     injured: ["#cd895c","#432b23","#bd9360","#893d2f","#eac880"],
     porter:  ["#9f5c3e","#30201e","#e3ad56","#3b6572","#ffcf88"],
@@ -33098,7 +33811,7 @@ function neighborModel(kind,m){
     [ .032,.081,.035,.021,.019,.0100,-.18]
   ];
   function palmMesh(id,m){
-    var skin="#c88664",tan="#ba7758",pad="#cc8c6a",nail="#dc9f83";
+    var skin="#c88867",tan="#b97958",pad="#cc8c6a",nail="#dc9f83";
     var fine=m.detail,n=fine?9:6;
     function bulge(x,y,z,w,d,h,c){
       m.ball(x,y,z,w,d,h,c,"",n,fine?4:3)
@@ -33216,7 +33929,12 @@ function neighborModel(kind,m){
       [-.108,.056,.047,fabric[0]],[-.103,.057,.048,fabric[3]],[-.099,.056,.048,fabric[2]],
       [-.095,.054,.046,fabric[3]],[-.09,.053,.046,fabric[2]],[-.086,.038,.033,fabric[0]]],fine?18:10,"cloth");
     rings([[-.125,.047,.037],[-.081,.043,.033,tan],[-.057,.038,.028,skin],
-      [-.024,.034,.023,skin],[-.003,.032,.022,skin],[.016,.025,.017,skin]],fine?16:8);
+      [-.024,.034,.023,skin],[-.003,.032,.022,skin],[.016,.025,.017,skin]],fine?22:10);
+    // The leather wrap covers the wrist seam at the angle of a tight grip.
+    rings([[-.045,.037,.028],[-.042,.040,.031,"#57311e"],[-.039,.041,.031,"#a47641"],
+      [-.031,.041,.031,"#744a30"],[-.026,.041,.032,"#58311f"],[-.021,.041,.032,"#b07b46"],
+      [-.008,.04,.032,"#6e4429"],[-.006,.04,.032,"#b68550"],[-.001,.039,.031,"#533624"],
+      [.004,.037,.029,"#583420"]],fine?22:10,"post");
   }
   function handJoints(root,curl,spread){
     var bones={"":root};
@@ -33570,7 +34288,7 @@ function playerSupport(id,m){
   var dark="#452824",leather="#73402b",ochre="#b66b38",wood="#94502c",ash="#deb274";
   var bronze="#99572d",brass="#d89542",gold="#f7c76a",iron="#53555b",steel="#a6b2b4";
   var flax="#eadbb0",rust="#903429",teal="#23726b",tau=2*Math.PI;
-  var n=m.detail?12:8,i,j,s,a,b,x,z;
+  var n=m.detail?24:12,i,j,s,a,b,x,z;
   function grip(half){
     m.cyl(0,0,0,.017,2*half,dark,"post",n);
     for(var i=0;i<9;i++)m.cyl(0,0,(i-4)*half*.207,.018,half*.18,i%3?leather:"#87472b","cloth",n);
@@ -33760,6 +34478,8 @@ function playerSupport(id,m){
   }
   function drawHands(){
     var r=handLayer(),still=fpAir.still,dt=clamp(frameTime,.001,.069);
+    var foreground=window.SVArt&&window.SVArt.hands();
+    if(foreground)foreground.begin();
     var main=P.eq.main&&P.eq.main.id,off=P.eq.off&&P.eq.off.id,work=workForm();
     if(work){main=work.id;if(off==="shield"||work.form!=="lunge"&&off!=="torch"&&off!=="lamp")off=null}
     var foc=+!!fightFocused(),lit=!!lightR(),fine=!OPT.low;
@@ -33791,6 +34511,7 @@ function playerSupport(id,m){
     lift+=(still?0:state.nod)-(P.hurtT>0?.04*P.hurtT:0)-state.swap*.126-state.lower*.106;
     var fabric=P.eq.body&&P.eq.body.id;
     var sleeves=fabric==="cloak"||fabric==="robe"?"red":fabric==="tunic"||fabric==="breast"?"blue":"linen";
+    var cuff=costume(null,true)||({carpenter:[.32,.34,.36],medic:[.33,.32,.29],shepherd:[.82,.78,.67]})[profile().job];
     var reach=push<0?0:push<.18?smoothUnit(.19+push*4.6):1-smoothUnit((push-.24)/.76);
     var grab=P.grabT>0;
     if(grab)reach=Math.max(reach,still?.63:.63+.065*Math.sin(TM*19));
@@ -33832,7 +34553,11 @@ function playerSupport(id,m){
         }
         if(glow[1]>.09)flame=glow
       }
-      drawModel(r,obj,1,0,r.f,r.h*.5)
+      if(foreground){
+        var bright=lit&&(id==="torch"||id==="lamp");
+        var wick=bright&&point(root,0,id==="torch"?0:.22,id==="torch"?.329:-.061);
+        foreground.collect(mesh,id,null,bright,wick,1,id===sleeves?cuff:null,root)
+      }else drawModel(r,obj,1,0,r.f,r.h*.5)
     }
     function pose(s,x,y,z,rx,ry,rz){
       var root=pivot(0,0,0,[x*s+drift,y,z+lift+fpEye],rx,ry,rz);
@@ -34008,7 +34733,12 @@ function playerSupport(id,m){
       auxiliary();
       tool()
     }
-    fpPanelDraw(r.main);
+    if(foreground){
+      window.SVArt.fore(cx,{held:true,air:fpAir,width:CW,height:CH,time:still?0:TM,
+        scale:OPT.low?.76:Math.max(1,Math.min(DPR,1.6)),camera:[0,0,1,0],lens:[2*r.f/r.w,2*r.f/r.h,0,fpEye]})
+    }else{
+      fpPanelDraw(r.main)
+    }
     if(spark&&spark[1]>.09){
       var lensScale=r.f/spark[1];
       strikeDraw(guard,CW*(.5+lensScale*spark[0]/r.w),CH*(.5+lensScale*(fpEye-spark[2])/r.h),
@@ -34017,8 +34747,9 @@ function playerSupport(id,m){
     if(flame){
       var k=r.f/flame[1],x=CW*(.5+k*flame[0]/r.w),y=CH*(.5+k*(fpEye-flame[2])/r.h);
       var size=CH*(off==="torch"?.26:.147)*fpAir.flicker;
-      size*=1+.23*(fpAir.night||0);
+      size*=(foreground?.86:1)*(1-.62*fpAir.gloom);
       cx.save();cx.globalCompositeOperation="screen";
+      cx.globalAlpha*=1-.77*fpAir.gloom;
       var shine=cx.createRadialGradient(x,y,0,x,y,size);
       shine.addColorStop(0,"rgba(255,223,91,.58)");
       shine.addColorStop(.23,"rgba(255,148,44,.24)");
@@ -34030,7 +34761,7 @@ function playerSupport(id,m){
         for(var spark=0;spark<4;spark++){
           var age=(TM*(1.1+.08*spark)+spark*.415)%1;
           var shift=Math.sin(7*spark+age*3)*.14-.18*pace*age;
-          cx.globalAlpha*=1-age;
+          cx.globalAlpha*=(1-age)*(1-.61*fpAir.gloom);
           cx.fillRect(x+size*shift,y-size*(.14+age*.47),wick,wick*(1.9-age));
           cx.globalAlpha=1
         }
@@ -34045,7 +34776,7 @@ function playerSupport(id,m){
     var pixels=r.main.data,depth=r.fDepth;
     for(var i=0;i<r.people.length;i++){
       var obj=r.people[i];
-      if(!obj.enemy||obj.host||roman(obj.actor)||obj.kind==="informer"||obj.actor.dead)continue;
+      if(obj.modern||!obj.enemy||obj.host||roman(obj.actor)||obj.kind==="informer"||obj.actor.dead)continue;
       var p=obj.pose,b=obj.bones.head;
       for(var s=-1;s<=1;s+=2){
         var pt=point(b,.043*s,.125,1.392);
@@ -34725,7 +35456,7 @@ function wildStone(id,m){
     }
   }
   function prepareLand(r,co,si,f,hz){
-    var a=fpAir,cave=a.cave,low=OPT.low,range=low?14:21,maxGrass=low?6.7:9.6;
+    var a=fpAir,cave=a.cave,low=OPT.low,range=a.range||(low?14:21),maxGrass=low?6.7:9.6;
     var w=r.w,land=r.land||(r.land=[]),count=0;
     for(var y=Math.max(0,(fpY|0)-range);y<Math.min(MH,(fpY|0)+range+1);y++){
       for(var x=Math.max(0,(fpX|0)-range);x<Math.min(MW,(fpX|0)+range+1);x++){
@@ -34774,10 +35505,44 @@ function wildStone(id,m){
     }
     land.length=count
   }
+  var forestColors={oak:[.87,1.08,.92],elm:[1.02,1.13,.97],golden:[1.5,1.17,.78],
+    amber:[1.63,.8,.61],pine:[.58,.82,.66],cedar:[.47,.74,.62],cypress:[.48,.71,.73],
+    olive:[.88,1.07,.91],fig:[1.06,1.1,.8],pomeg:[1.27,.98,.81],date:[.82,1.12,.79]};
+  function wildSurface(r,o){
+    var art=window.SVArt,land=art&&art.nature();
+    if(!land)return false;
+    var p=o.pose,id=o.id.replace(/Bare$/,""),near=o.detail&&!OPT.low,w=o.size,h=o.rise;
+    var heat=fpFire(o.k,p.x%1,p.y%1),c=forestColors[id],distance=hyp(p.x-fpX,p.y-fpY);
+    if(id==="grass"){
+      if(h>.01)land.add("herb",near,p,1,1,h,heat,[.89,1.03,.71]);
+    }else if(id==="bush"||id==="briar"||id==="bloom"){
+      var dye=id==="bloom"?[1.43,1.18,1.23]:id==="briar"?[1.35,.97,.67]:[.88,1.11,.79];
+      land.add("scrub",near,p,w,w,h,heat,dye)
+    }else if(id==="rock"||id==="rocks"){
+      land.add("stone",near,p,w,w,h*(id==="rocks"?.75:1.12),heat,[1.18,1.17,1.15])
+    }else if(id==="thick"||id==="wild"){
+      land.add("hedge",false,p,w,w,h,heat,[.62,.84,.69])
+    }else if(c){
+      if(id==="cypress"||id==="pine"||id==="cedar"||id==="date"){
+        land.add(id==="cypress"?"spire":id==="date"?"palm":"pine",near,p,w,w,h,heat,c)
+      }else{
+        var height=id==="olive"||id==="fig"||id==="pomeg"?.79:id==="elm"?1.1:1;
+        if(distance<(OPT.low?3.7:8.6)&&art.ready("olive")){
+          art.submit({id:"olive",size:[2.55*w,2.49*w,3.22*h*height],pose:p,exposure:fpAir.direct,
+            warmth:heat,flicker:fpAir.flicker,light:[P.x,P.y,P.sneak?.88:1.21]})
+        }else land.add("trunk",false,p,w,w,h*height,heat,[1,1,1]);
+        land.add(id==="olive"?"olive":"oak",near,p,w,w,h*height,heat,c)
+      }
+    }else return false;
+    r.wild=true;
+    return true
+  }
   function drawLand(r,co,si,f,hz){
+    r.wild=false;
     if(!r.land)return;
     for(var i=0;i<r.land.length;i++){
-      var obj=r.land[i];bend(obj);drawModel(r,obj,co,si,f,hz)
+      var obj=r.land[i];if(wildSurface(r,obj))continue;
+      bend(obj);drawModel(r,obj,co,si,f,hz)
     }
   }
 
@@ -34898,7 +35663,7 @@ function wildStone(id,m){
     return child
   }
   function prepareProps(r,co,si,f){
-    var cave=inCave(),nearby=OPT.low?14:21,ev=G.ev,i;
+    var cave=inCave(),nearby=fpAir.range||(OPT.low?14:21),ev=G.ev,i;
     var extras=r.extras||(r.extras=[]);extras.length=0;
     r.opening=null;r.ship=null;
     function add(t,id,radius,cue,lit,angle,scale){
@@ -38925,6 +39690,7 @@ function marketModel(id,m){
   }
 
 
+  var gearPart={sword:1,lantern:1,bundle:1,crown:1};
   function drawModel(r,obj,co,si,f,hz){
     r.hole=(obj.id==="stairsDown"||obj.id==="hatch"&&obj.lit)&&r.opening?{f:f,hz:hz,open:r.opening}:null;
     var pose=obj.pose,verts=obj.mesh.v,faces=obj.mesh.faces,x=pose.x-fpX,y=pose.y-fpY;
@@ -38973,6 +39739,7 @@ function marketModel(id,m){
     var keyZ=horizontal*(a.elevation||0),shine=warmth*.26/Math.max(.8,d);
     keyX=keyX*.41+shine*eyeX;keyY=keyY*.41+shine*eyeY;
     keyZ=.161+.21*keyZ;
+    var ink=obj.hero&&costume(obj.kind,true);
     var dark=obj.enemy&&!obj.host&&!roman(obj.actor)&&obj.kind!=="informer";
     var dusk=a.night||0,patrol=dusk&&!!obj.actor&&roman(obj.actor)&&d<10;
     // A lamp below a soldier's hand should pick out his knuckles and
@@ -39010,6 +39777,9 @@ function marketModel(id,m){
           warmth+=heat*a.flicker*.67;level+=heat*.29
         }
       }
+      // Darken opaque arms in software too. Lowering the layer's opacity
+      // would show the floor and rock textures through the hand.
+      level*=1-.56*(a.gloom||0);warmth*=1-.56*(a.gloom||0)
     }else{
       level*=1-solar*(indoors?.12:.36*shade);
       if(indoors&&r.aperture&&r.aperture.id===bid[obj.k]){
@@ -39019,7 +39789,7 @@ function marketModel(id,m){
     }
     for(var i=0;i<faces.length;i++){
       var side=faces[i],v=side.p,first=v[0];
-      if(first.inactive)continue;
+      if(first.inactive||obj.modern&&!gearPart[first.bone])continue;
       var s=(eyeX-first.x)*side.nx+(eyeY-first.y)*side.ny+((r.reflect?-fpEye:fpEye)-first.z)*side.nz;
       if(side.one&&s<=0)continue;
       var poly=close<near?clip(v,f,hz,mid,r):v;
@@ -39095,8 +39865,8 @@ function marketModel(id,m){
       }
       if(side.tex===5)strength=1.1+.10*fpAir.flicker;
       if(obj.actor&&obj.actor.fl>0){strength+=obj.actor.fl*2.8}
-      var color=dark?fpColor(side.col,side.tex===5?1.08:strength,Math.max(0,obj.actor.fl||0)*3,
-          side.tex===5?fog*.54:fog*.77):fpSurface(side.col,strength,localHeat+Math.max(0,obj.actor?obj.actor.fl||0:0)*5,fog,
+      var color=dark?(side.tex===5&&!obj.actor.dead?side.col:0xff000000):
+          fpSurface(ink?travelerCloth(side,ink):side.col,strength,localHeat+Math.max(0,obj.actor?obj.actor.fl||0:0)*5,fog,
           exposure*clamp(.68+light,0,1));
       raster(r,poly,side,color,obj.detail,su,sv,base)
     }
@@ -39113,7 +39883,7 @@ function marketModel(id,m){
     r.items.length=0;
     if(!r.leaves)r.leaves=[];
     r.leaves.length=0;
-    var range=OPT.low?14:21,spot=hideObject(),w=r.w;
+    var range=fpAir.range||(OPT.low?14:21),spot=hideObject(),w=r.w;
     for(var y=Math.max(0,(fpY|0)-range);y<Math.min(MH,(fpY|0)+range+1);y++){
       for(var x=Math.max(0,(fpX|0)-range);x<Math.min(MW,(fpX|0)+range+1);x++){
         var k=I(x,y),t=st[k];
@@ -39164,11 +39934,14 @@ function marketModel(id,m){
     castPeople(r,co,si,f,hz);
     for(var i=0;i<r.items.length+extra.length;i++){
       var it=i<r.items.length?r.items[i]:extra[i-r.items.length];
+      if(submitObject(it))continue;
       if(it.bones)skin(it);
       drawModel(r,it,co,si,f,hz)
     }
     for(var i=0;i<r.people.length;i++){
       var person=r.people[i];
+      person.modern=submitObject(person);
+      if(person.modern&&person.kind!=="legion")continue;
       skin(person);drawModel(r,person,co,si,f,hz)
     }
     if(r.pilgrim){
@@ -39182,8 +39955,11 @@ function marketModel(id,m){
         if(!r.behind)r.behind=new Uint32Array(r.w*r.h);
         r.behind.set(pixels)
       }
-      skin(r.pilgrim);drawModel(r,r.pilgrim,co,si,f,hz);
-      shoulderItems(r,r.pilgrim,co,si,f,hz);
+      r.pilgrim.modern=submitObject(r.pilgrim,opacity);
+      if(!r.pilgrim.modern||P.eq.back||P.eq.head){
+        skin(r.pilgrim);drawModel(r,r.pilgrim,co,si,f,hz)
+      }
+      shoulderItems(r,r.pilgrim,co,si,f,hz,opacity);
       if(opacity<.998){
         var weight=Math.round(256*opacity),rest=256-weight;
         for(var j=0;j<pixels.length;j++){
@@ -39240,7 +40016,7 @@ function marketModel(id,m){
       var x=p.x*r.w/CW|0,y=p.y*r.h/CH|0;
       if(Math.max(r.wallQ[x],r.fDepth[y*r.w+x])*(p.d-.11)>1)continue;
       var radius=p.scale*(it.id==="hatch"?.231:lamp?.48:hearth?.29:.56)*fpAir.flicker;
-      if(fpAir.night>.15){eveningGlow(r,it,p,radius);continue}
+      if(fpAir.night>.15||fpAir.cave){eveningGlow(r,it,p,radius);continue}
       var g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);
       g.addColorStop(0,"#ffdc89ae");g.addColorStop(.33,"#ffac5359");g.addColorStop(1,"#ff783000");
       cx.fillStyle=g;cx.fillRect(p.x-radius,p.y-radius,2*radius,2*radius)
@@ -39334,12 +40110,14 @@ function marketModel(id,m){
     var pose=position(k,id,mesh),fx=pose.fx,fy=pose.fy;
     var key=name+":"+fx+":"+fy+(lit?":fire":"");
     if(mesh.hinged)key+=":"+Math.round(lidLift(o)*8)+":"+Math.min(3,o.inv?o.inv.length:0);
-    var img=roomSprite(mesh,pose,key,o);
+    var art=isoSurface({id:id,pose:pose,lit:lit},key);
+    var img=!art&&roomSprite(mesh,pose,key,o);
     var dx=pose.x-o.x-.5,dy=pose.y-o.y-.5;
     x+=(dx-dy)*HW;y+=(dx+dy)*HH;
     cx.save();
     cx.globalAlpha=alpha*(f<.4?.38:f<.86?.62:1);
-    cx.drawImage(img,x-img.width*Z/8,y-(img.height-img.foot)*Z/4,img.width*Z/4,img.height*Z/4);
+    if(art)stamp(art,x,y,HW*Math.SQRT2,HH*2*Math.SQRT2);
+    else cx.drawImage(img,x-img.width*Z/8,y-(img.height-img.foot)*Z/4,img.width*Z/4,img.height*Z/4);
     if(f>.86&&alpha>.6&&(id==="menorah"||lit&&fx+fy>0)){
       var oven=id==="oven",size=(oven?8:15)*Z;
       var gx=x+(oven?(fx-fy)*6.5*Z:0),gy=y-(oven?4:28)*Z;
@@ -39428,7 +40206,7 @@ function marketModel(id,m){
   /* A mounted soldier in the quarter view: the same mesh on a small canvas.
      Sixteen bearings and a dozen steps of the gallop, kept while they are seen. */
   var riderFrames=new Map(),riderPaint=null;
-  function isoPaint(mesh,bones,img){
+  function isoPaint(mesh,bones,img,ink){
     var w=img.width,h=img.height;
     if(!riderPaint){
       var depth=new Float32Array(w*h),data=new ImageData(w,h);
@@ -39445,7 +40223,7 @@ function marketModel(id,m){
       if(face.p[0].inactive)continue;
       var facing=face.nx+face.ny+.819*face.nz;
       if(face.one&&facing<=0)continue;
-      var shade=.68+.48*Math.max(0,(facing>0?1:-1)*(.88*face.nz+.55*face.ny-.31*face.nx)),p=face.p,c=face.col;
+      var shade=.68+.48*Math.max(0,(facing>0?1:-1)*(.88*face.nz+.55*face.ny-.31*face.nx)),p=face.p,c=travelerCloth(face,ink);
       for(var i=2;i<p.length;i++)riderPaint.triangle(p[0].iso,p[i-1].iso,p[i].iso,shade*(c&255),shade*(c>>8&255),shade*(c>>16&255))
     }
     img.getContext("2d").putImageData(riderPaint.data,0,0)
@@ -39513,6 +40291,36 @@ function marketModel(id,m){
     cx.drawImage(straySprite(p),x-20*Z,y-30*Z,40*Z,40*Z);
     cx.restore()
   }
+  function isoPerson(e,kind,g,bones,ghost){
+    var pose={fx:Math.cos(g.angle),fy:Math.sin(g.angle)};
+    var key=[Math.round(g.angle*5),Math.round(g.head*4),g.walk>.08?Math.floor(g.phase*7):0,
+      Math.round(g.down*5),g.hurt>.25,Math.round(g.reach*5),Math.round((e.wind||0)*13),Math.round((e.at||0)*12),
+      Math.round((g.duck||0)*2),Math.round((g.wary||0)*3),!!e.watch,!!e.dead];
+    return isoSurface({actor:e,kind:kind,pose:pose,gait:g,bones:bones},key,ghost)
+  }
+  function resident(n,kind,ghost,enemy,face){
+    if(!n||!window.SVArt)return false;
+    if(!kind)kind=settlerWear[n.id]||roadsideAttire[n.id]||errandAttire[n.id]||
+      (G.ev.journey&&n===G.ev.journey.npc?"guide":"porter");
+    if(!roles[kind]||!window.SVArt.ready(roles[kind]))return false;
+    var g=gaitFor(n),s=g;
+    if(!enemy&&!civilianPose(n)&&face!=null)s=Object.assign({},g,{angle:(face+1)*Math.PI*.25});
+    var o={actor:n,kind:kind,gait:s,enemy:!!enemy,distance:3,host:n.t==="host",crew:n.id};
+    var b=rig(o),q=isoPerson(n,kind,s,b,ghost);
+    if(!q)return false;
+    function project(part,x,y,z){
+      var a=s.angle-Math.PI*.25,p=point(b[part],x,y,z);
+      var f=p[0]*Math.sin(a)+p[1]*Math.cos(a);
+      return [p[0]*Math.cos(a)-p[1]*Math.sin(a),.5*f-.866*p[2],f]
+    }
+    if(b.sword){
+      var hand=project("sword",0,0,0),tip=project("sword",0,0,.57);
+      if(hand[2]<-.034)actorWeapon("sword",hand,tip)
+    }
+    stamp(q,0,0,1,1);
+    if(b.sword&&hand[2]>=-.034)actorWeapon("sword",hand,tip);
+    return true
+  }
   function isometricEnemy(e,ghost){
     var gait=gaitFor(e),kind=e.t,angle=gait.angle-Math.PI*.25;
     var bones=rig({actor:e,kind:kind,gait:gait,enemy:true,distance:3});
@@ -39524,6 +40332,8 @@ function marketModel(id,m){
       var chest=project("body",0,0,1.095);
       hit.iso=[chest[0]*1.13*24.5*ELK[kind].w,-chest[1]*1.16*22.4*ELK[kind].sc];hit.frame=FRM
     }
+    var portrait=isoPerson(e,kind,gait,bones,ghost);
+    if(portrait){stamp(portrait,0,0,scale,scale);return}
     var build=kind==="brute"?1.12:kind==="shade"?1:.92;
     function project(part,x,y,z){
       var p=point(bones[part],x,y,z);
@@ -39565,12 +40375,7 @@ function marketModel(id,m){
       link(knee,heel,.065*build,.039);disk(heel,.052);
       link(heel,toe,.052,.048);disk(toe,.048)
     }
-    var hit=e.fl>0;
-    if(!ghost){
-      cx.lineJoin="round";cx.lineWidth=hit?.058:.042;
-      cx.strokeStyle=hit?"#e8806c":"rgba(145,172,205,.48)";cx.stroke()
-    }
-    cx.fillStyle=ghost?"#110e23":hit?"#401c23":"#040509";cx.fill();
+    cx.fillStyle="#000";cx.fill();
     if(ghost||e.dead||gait.down>.52)return;
     // Test each temple against the camera, preserving a single glint in
     // profile. Translucent ellipses give a soft halo without blur.
@@ -39589,7 +40394,7 @@ function marketModel(id,m){
       glint(.036,.025,"#ff130b");glint(.018,.012,"#ff8970")
     }
   }
-  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isometricEnemy:isometricEnemy,isoRider:isoRider,isoBack:isoBack,isoProp:isoProp,isoThing:isoThing,thingPreview:thingPreview,thingArt:thingArt,thingTrim:thingTrim,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
+  return {prepare:prepare,prepareProps:prepareProps,prepareLand:prepareLand,castLand:castLand,isoPilgrim:isoPilgrim,resident:resident,isometricEnemy:isometricEnemy,isoRider:isoRider,isoBack:isoBack,isoProp:isoProp,isoThing:isoThing,thingPreview:thingPreview,thingArt:thingArt,thingTrim:thingTrim,bedPose:bedPose,bedPreview:bedPreview,isoStray:isoStray,isoMount:isoMount,draw:draw,shadow:shadow,glow:glow,hands:drawHands}
 })();
 
 /* First person. All heights and distances are world tiles. The depth buffer is
@@ -40392,7 +41197,12 @@ function fpCast(room,co,si,f,hz){
       // Without a flame or a direct beam the light tint is constant along
       // a wall column. Keep the same texture sampling and corner darkening.
       var lamp=room.watchLamp&&interior&&type===DOOR&&watchTorch.slit(k);
-      if(!lit&&!shaft&&!lamp){
+      if(cave&&type===TWALL&&hillside.ready()){
+        if(window.SVArt&&window.SVArt.nature()){
+          // There is no rectangular backdrop under the sculpted cavern.
+          for(var y=start;y<end;y++,j+=w)pix[j]=0xff000000
+        }else hillside.rockColumn(pix,j,w,start,end,row,py,side,dx,dy,d,strength,lit,fog)
+      }else if(!lit&&!shaft&&!lamp){
         var air=fpAir,inv=1-fog,cool=(air.cool||0)*(1-Math.min(1,warm));
         var gold=(air.gold||0)*exposure,shade=(1-exposure)*air.day;
         var red=1+.22*gold-.19*cool-.085*shade,green=1-.044*gold-.032*cool,blue=1-.28*gold+.31*cool+.16*shade;
@@ -40746,6 +41556,7 @@ function fpPlanes(r,co,si,f,hz){
       }
       if(shadow)intensity*=fpFurniture.shadow(shadow,px,py);
       var p=tex[v*320+u];
+      if((cave&&tex===atlas.cave||!cave&&!interior&&!plant&&d<17)&&hillside.ready())p=hillside.floor(px,py,floor,p,cave,ceil,k);
       if(inlay&&tex===base){
         var ix=(px-inlay.x)*inlay.sx,iy=(py-inlay.y)*inlay.sy;
         if(ix>=0&&iy>=0&&ix<256&&iy<256)p=inlay.sw.pixels[((iy|0)<<8)+(ix|0)]||p
@@ -40761,7 +41572,7 @@ function fpPlanes(r,co,si,f,hz){
 function fpRain(co,si,intensity){
   var left=fpX|0,top=fpY|0,length=OPT.low?7:10,drops=OPT.low?2:4;
   var time=TM*2.25;
-  cx.save();cx.globalAlpha*=intensity;
+  cx.save();cx.globalAlpha*=intensity*(1-.73*fpAir.gloom);
   cx.lineWidth=clamp(CW/1080,.8,1.5);
   cx.strokeStyle=fpAir.day>.4?"rgba(214,238,245,.45)":"rgba(161,195,217,.24)";
   cx.beginPath();
@@ -40775,7 +41586,7 @@ function fpRain(co,si,intensity){
       var seed=k*4+i,offset=time+hash2(seed,27),t=offset-Math.floor(offset);
       var cycle=offset|0;
       var dx=lx+.72*hash2(seed,cycle)+.24*t,dy=ly+hash2(seed,cycle+71),d=dx*co+dy*si;
-      if(d<.6||d>length)continue;
+      if(d<.6||d>length||fpAir.gloom>.8&&hyp(dx+fpX-P.x,dy+fpY-P.y)>fpAir.reach)continue;
       var scale=fpFocal/d,u=CW*.5+(dy*co-dx*si)*scale;
       if(u<0||u>=CW||fpDepth[u|0]<d)continue;
       var v=fpHorizon+(fpEye-3.5*(1-t))*scale;
@@ -40828,7 +41639,7 @@ function fpLampShaft(r,co,si,f,hz,q){
       data[j]=fpRGB((pixel&255)+82*light,((pixel>>8)&255)+47*light,((pixel>>16)&255)+16*light)
     }
   }
-  if(fpAir.still||OPT.low)return;
+  if(fpAir.still||OPT.low||fpBudget.level>=2)return;
   for(var i=0;i<36;i++){
     var a=hash2(q.k,i)*6.283+TM*.44;
     var z=q.d*(.08+.83*hash2(i+17,q.k)),offset=(hash2(i+38,q.k)-.5)*(.65+z*.15)+.05*Math.cos(a);
@@ -40859,6 +41670,10 @@ function fpWorld(){
     fpDepth=new Float32Array(Math.ceil(CW))
   }
   a.lamp=doorPeeking()?0:lightR();a.day=daylight;a.inside=inside;a.cave=cave;a.still=still;
+  a.gloom=duskLevel(cave,daylight);
+  a.hearth=cave&&caveHearth();
+  a.reach=nightReach(a.lamp);
+  a.range=a.gloom>.98&&!a.hearth?9:low?14:21;
   a.flicker=still?1:.98+.04*Math.sin(TM*13)+.02*Math.sin(TM*17);
   a.cloud=.67*weather.shade+.20*weather.rain;
   a.mist=cave?.085:.118*weather.fog+.056*weather.rain+(.043+.038*(1-daylight))*(1-weather.fog-weather.rain);
@@ -40867,7 +41682,9 @@ function fpWorld(){
   a.g=cave?10:blood?11:15+daylight*(202-a.cloud*43)|0;
   a.b=cave?17:blood?24:29+daylight*(168-a.cloud*18)|0;
   var hide=hideObject(),step=P.walkPh||0,walk=still||hide||P.sleep?0:Math.min(1,P.mv||0);
-  fpFocal=.5*CW;
+  // On a wide phone the belt otherwise covers the only visible patch of
+  // ground. The same focal length drives picking and the forward projection.
+  fpFocal=Math.min(.5*CW,CH*(1.3-.47*a.gloom));
   // Look just below the rail, keeping a passing pair of boots in frame.
   var lowGap=hide&&hide.t==="bed";
   var ride=mountAnimal();
@@ -40885,7 +41702,8 @@ function fpWorld(){
   }else fpEye+=walk*(P.running?.029:.016)*Math.sin(step*2);
   var fallen=heartDown();if(fallen)fpEye*=1-.68*fallen;
   var pitch=(doorPeeking()?.044:typeof fpPitch==="number"?fpPitch:0)-.13*fallen;
-  fpHorizon=clamp((lowGap?.52:hide?.46:.405)+pitch,.045,.86)*CH;
+  var footroom=.067*a.gloom*clamp(CW/CH-1,.5,1);
+  fpHorizon=clamp((lowGap?.52:hide?.46:.405-footroom)+pitch,.045,.86)*CH;
   var shoulder=shoulderFrame();if(shoulder)shoulderLens(shoulder,still,fallen);
   var r=fpRoom,f=fpFocal*w/CW,hz=fpHorizon*h/CH,co=Math.cos(fpAngle),si=Math.sin(fpAngle);
   fpSeason(a,weather,blood);fpNightAir(a,weather,blood);
@@ -40904,13 +41722,26 @@ function fpWorld(){
     // depth-tested frame directly into the colour buffer before scattering.
     fpFrames(0,true);fpSunlight(r,co,si,f,hz);
   }
-  if(a.night>.15)fpFurniture.glow(r);
-  if(r.watchLamp&&!low&&fpBudget.level<2){
+  if(a.night>.15||cave)fpFurniture.glow(r);
+  if(a.gloom>0){fpFrames(0,true);fpNightFalloff(r,co,si,f,hz)}
+  if(r.watchLamp){
+    // Only the narrow, depth-tested sweep through a window penetrates the
+    // blackout. The player must still be able to time a duck in the dark.
     var beam=watchTorch.focus();
-    if(beam){fpFrames(0,true);fpLampShaft(r,co,si,f,hz,beam)}
+    if(beam&&hyp(P.x-beam.x,P.y-beam.y)<5.15){
+      fpFrames(0,true);fpLampShaft(r,co,si,f,hz,beam)
+    }
   }
   fpPanelDraw(r.main);
-  if(a.night<=.15)fpFurniture.glow(r);
+  if(cave)caveSeep.paint(true);
+  if(window.SVArt){
+    var fire=a.hearth;
+    window.SVArt.finish(cx,r,{width:CW,height:CH,scale:low?.76:Math.max(1,Math.min(DPR,1.6)),
+      camera:[fpX,fpY,co,si],lens:[2*f/w,2*f/h,1-2*hz/h,fpEye],air:a,time:still?0:TM,
+      wild:r.wild,drops:cave&&caveSeep.drops,cavern:cave&&{grid:st,floor:fl,w:MW,h:MH,wall:TWALL,road:ROAD},
+      lamp:[P.x,P.y,P.sneak?.59:.94,a.lamp?a.reach:0],hearth:fire&&[fire.x+.5,fire.y+.5,.23,4.25]})
+  }
+  if(a.night<=.15&&!cave)fpFurniture.glow(r);
   if(weather.rain>.001&&!cave&&!still)fpRain(co,si,weather.rain)
 }
 
@@ -40919,6 +41750,7 @@ function fpWorld(){
 function fpCues(){
   var room=fpRoom;
   function spark(obj,height){
+    if(fpAir.gloom>.8&&hyp(obj.pose.x-P.x,obj.pose.y-P.y)>fpAir.reach*.87)return;
     var p=fpProject(obj.pose.x,obj.pose.y,height);
     if(!p||p.d>9||p.x<0||p.x>=CW||p.y<0||p.y>=CH||fpDepth[p.x|0]<p.d)return;
     var x=p.x*room.w/CW|0,y=p.y*room.h/CH|0;
@@ -41406,8 +42238,8 @@ function dreadEyes(){
   c.eyes.forEach(function(q){
     var blink=Math.sin(age*1.3+q[2])>.955?.08:1,x=sx(q[0],q[1]),y=sy(q[0],q[1])-25*Z;
     for(var i=-1;i<2;i+=2){
-      cx.globalAlpha=fade*.34;cx.fillStyle="#ff5a4a";cx.beginPath();cx.ellipse(x+i*3.6*Z,y,3.6*Z,3.1*Z*blink,0,0,6.283);cx.fill();
-      cx.globalAlpha=fade*.95;cx.fillStyle="#ffd9c4";cx.beginPath();cx.ellipse(x+i*3.6*Z,y,1.35*Z,1.1*Z*blink,0,0,6.283);cx.fill()
+      cx.globalAlpha=fade*.34;cx.fillStyle="#ff0610";cx.beginPath();cx.ellipse(x+i*3.6*Z,y,3.6*Z,3.1*Z*blink,0,0,6.283);cx.fill();
+      cx.globalAlpha=fade*.95;cx.fillStyle="#ff2118";cx.beginPath();cx.ellipse(x+i*3.6*Z,y,1.35*Z,1.1*Z*blink,0,0,6.283);cx.fill()
     }
   });
   cx.restore()
@@ -42810,7 +43642,7 @@ function taleCues(){
   hostSmoke(true);
   if(!taleOn()||!taleEye.rows)return;
   var row=taleEye.rows[bid[I(P.x|0,P.y|0)]];
-  if(row&&!row.r&&row.k>=0){
+  if(row&&!row.r&&row.k>=0&&!fpOutOfLight(row.k%MW+.5,(row.k/MW|0)+.5)){
     var q=fpProject(row.k%MW+.5,(row.k/MW|0)+.5,.98);
     if(q&&q.x>0&&q.x<CW&&q.y>0&&q.y<CH&&fpDepth[q.x|0]>q.d){
       var r=clamp(q.scale*.05,2.6,6);
@@ -42820,7 +43652,7 @@ function taleCues(){
   }
   var p=potHot();if(!p)return;
   var inside=bid[I(P.x|0,P.y|0)]===p.b,d=hyp(p.x-P.x,p.y-P.y);
-  if(d>30)return;
+  if(d>30||fpOutOfLight(p.x,p.y))return;
   var s=fpProject(p.x,p.y,inside?.5:2.9);
   if(!s||s.x<-80||s.x>CW+80)return;
   if(inside&&(s.x<0||s.x>=CW||fpDepth[s.x|0]<s.d-.2))return;
