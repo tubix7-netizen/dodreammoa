@@ -3634,11 +3634,21 @@ body.svon nav{display:none}
 }
 
 #sv #svhud .field-tools #svReverse[hidden],
+#sv #svhud .field-tools #svLevelView[hidden],
 #sv #svhud .field-tools #svShoulder[hidden]{display:none!important}
+#sv #svLevelView svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.7}
 #sv #svReverse svg,#sv #svShoulder svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
 #sv #svShoulder.on-left svg{transform:scaleX(-1)}
 #sv #svhud .field-tools #svShoulder{color:#efd3a1}
 #sv #svhud .field-tools #svReverse:disabled{opacity:.45}
+#sv .camera-tools{display:contents}
+@container (height < 590px) or (width < 1000px){
+  #sv:not(.sv-lesson) #svhud.first-view:not(.in-cover) .camera-tools:has(button:not([hidden])){
+    display:flex;position:absolute;left:-1px;top:calc(100% + 5px);gap:0;
+    padding:1px;background:#151716d9;border:1px solid #ffffff30
+  }
+  #sv #svhud.first-view .field-tools .camera-tools button::before{inset:0}
+}
 #sv #svLessonView button,#sv .sv-view .bt{letter-spacing:normal;white-space:nowrap}
 #sv .sv-view .bt{min-width:58px;padding-inline:10px}
 #sv .sv-view .bt[aria-pressed="true"]{color:#ffe4ae;border-color:#d6ac73;background-color:#94714752}

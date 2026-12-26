@@ -54,11 +54,14 @@ function tests(){
       move(fps,.15,touch);
       assert(doorSwing(k).fraction>angle&&along()>at&&along()<-.73);
       assert(!hitsSolid(P.x,P.y,.238));
-      move(fps,.6,touch);
+      // The hinge takes the same time at either walking pace. Allow a
+      // further 1.3 metres of travel once the panel clears the shoulder.
+      const pace=first?1.9:2.28;
+      move(fps,.17+1.3/pace,touch);
       assert.equal(st[k],DOORO);assert(!opaque(k)&&!solid(k));
       assert(along()>.45);assert(!hitsSolid(P.x,P.y,.238));
       unlatched();
-      if(along()<.85)move(fps,.1,touch);
+      if(along()<.85)move(fps,.3/pace,touch);
       assert(along()>.8);idle(fps,.63);
       const closing=doorSwing(k);assert(closing&&closing.fraction>0&&closing.fraction<1);unlatched();
       idle(fps,.7);assert.equal(st[k],DOOR);assert(!doorSwing(k));assert.equal(lck[k],0);
@@ -73,7 +76,7 @@ function tests(){
   reset();P.x=50.71;P.y=50.72;
   G.ev.fort={pieces:{[k]:{i:1,face:1}},cloth:{}};
   move(60,.25);assert(doorSwing(k).fraction>0&&doorSwing(k).fraction<.65);
-  move(60,.8);assert(P.x>52&&st[k]===DOORO);
+  move(60,1);assert(P.x>52&&st[k]===DOORO);
   idle(60,2);assert.equal(st[k],DOOR);
   reset();move(60,.22);idle(60,1);
   assert.equal(st[k],DOOR);assert(!doorSwing(k)&&!hitsSolid(P.x,P.y,.238));

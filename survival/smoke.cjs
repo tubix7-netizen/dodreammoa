@@ -108,7 +108,7 @@ reset();enemy=spawnE("shade",P.x+.8,P.y,'chase');enemy.wind=.35;enemy.windMax=.4
 reset('d7','bow');give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;enemy.stun=9;attack();assert(!SHOT&&cnt('arrow')===3);ATKH=true;attack();assert(SHOT&&SHOT.foe===enemy&&cnt('arrow')===3);for(let i=0;i<200&&SHOT.p<1;i++)fightTick(.05);ATKH=false;assert(shotUp("key"));ticks(.7,.05);assert(enemy.hp<ET.shade.hp);assert.equal(cnt('arrow'),2);ticks(.7);assert.equal(FX.length,0);
 reset("d7","bow");give("arrow",3);enemy=spawnE("shade",P.x+4.8,P.y,"chase");enemy.fa=Math.PI;st[I(52,50)]=WALL;ATKH=true;attack();ticks(.7,.05);assert(SHOT&&!SHOT.foe);ATKH=false;assert(!shotUp("key"));assert.equal(enemy.hp,ET.shade.hp);assert.equal(cnt('arrow'),3);
 reset();st[I(51,50)]=WIN;enemy=spawnE('shade',52.3,50.5,'chase');P.x=50.7;attack();ticks(.22);assert.equal(enemy.hp,ET.shade.hp);
-reset();IN.kx=1;ticks(1);assert(Math.abs(hyp(P.x-50.5,P.y-50.5)-3.12)<1e-3);P.run=true;ticks(1);assert(P.running);assert(P.sta<90);P.sneak=true;P.run=false;ticks(.5);assert(!P.running);
+reset();IN.kx=1;ticks(1);assert(Math.abs(hyp(P.x-50.5,P.y-50.5)-2.28)<1e-3);P.run=true;ticks(1);assert(P.running);assert(P.sta<90);P.sneak=true;P.run=false;ticks(.5);assert(!P.running);
 reset();st[I(51,50)]=WALL;P.x=50.71;P.y=50.87;IN.kx=.8944;IN.ky=.4472;ticks(.65);assert(P.x>51.5);
 reset();P.sneak=true;enemy=spawnE('shade',P.x+4,P.y,'wander');enemy.fa=0;noise(P.x,P.y,5);hearNoise();assert.equal(enemy.s,'go');
 reset();P.sneak=true;st[I(52,50)]=WALL;enemy=spawnE('shade',P.x+4,P.y,'wander');enemy.fa=0;noise(P.x,P.y,5);hearNoise();assert.equal(enemy.s,'wander');
@@ -125,7 +125,7 @@ console.log('all combat checks passed');
   reset();P.y=49.92;IN.kx=.8944;IN.ky=.4472;
   st[I(51,49)]=st[I(51,51)]=WALL;st[I(51,50)]=DOOR;
   ticks(.5);assert(P.x<51);assert.equal(st[I(51,50)],DOOR);
-  st[I(51,50)]=DOORO;doorChanged();ticks(.6);assert(P.x>52);assert(!hitsSolid(P.x,P.y,.238));
+  st[I(51,50)]=DOORO;doorChanged();ticks(.84);assert(P.x>52);assert(!hitsSolid(P.x,P.y,.238));
   console.log("Save, rescue, resupply and walking checks passed");
   // Profiles, controls and district state must survive a round trip in all modes.
   Math.random=mulberry(2004);
@@ -1255,7 +1255,9 @@ console.log('all combat checks passed');
     near.s="chase";near.tx=58;hordeAlert(near);
     assert.equal(gone.s,"wander"); // no relay in the same breath
     reset();
-    IN.kx=1;footwork(.05,0);
+    IN.kx=1;
+    // A footfall is emitted on contact after the first short stride.
+    for(let i=0;i<10&&!NZ.some(z=>z.foot);i++)footwork(.05,0);
     const sound=NZ.find(z=>z.foot);
     assert(sound&&sound[2]<2.6);
     const walker=spawnE("shade",P.x+2.8,P.y,"wander");
@@ -1767,7 +1769,7 @@ console.log('all combat checks passed');
       ticks(.4,.04);assert(lck[k]===PLAYER_BOLT&&st[k]===DOOR);
       pressNearby(0);assert(!lck[k]&&st[k]===DOOR);
       if(view==="first")IN.ky=-1;else{IN.kx=.8944;IN.ky=.4472}
-      ticks(1.62,.04);assert.equal(st[k],DOORO);assert(P.x>45);
+      ticks(2.24,.04);assert.equal(st[k],DOORO);assert(P.x>45);
       exitLesson();assert(!lesson&&!G&&!P);
       assert.equal(localStorage.getItem(SKEY),save);assert.equal(localStorage.getItem(slotKey(2)),prev)
     }

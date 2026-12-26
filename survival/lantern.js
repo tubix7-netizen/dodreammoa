@@ -67,6 +67,8 @@ void main(){
 const nightLight=`
 uniform float gloom;
 uniform vec2 nightPool;              // effective radius, near exposure
+uniform sampler2D nightDust;
+uniform vec3 scatter;
 float nearLight(){
   vec3 d=pos-lamp.xyz;
   float r=nightPool.x;
@@ -80,7 +82,14 @@ float nearLight(){
 vec3 attenuate(vec3 rgb, float t){
   vec3 night=rgb*(nightPool.y*t*t*(2.5-1.5*t));
   if(!cave)night+=.017*rgb+vec3(1.,2.,5.)/255.;
-  return mix(rgb,night,gloom);
+  // Carry the same in-scattered light across the edges of distant trees
+  // and cave rock. Their silhouettes must not reveal the path beyond it.
+  vec3 col=mix(rgb,night,gloom);
+  if(scatter.y>0.&&t<.62){
+    vec2 address=vec2(gl_FragCoord.x*pixel.x,1.-gl_FragCoord.y*pixel.y);
+    col+=scatter*texture(nightDust,address).r*(1.-smoothstep(0.,.62,t));
+  }
+  return col;
 }
 `;
 const FRAG=`#version 300 es
@@ -196,7 +205,7 @@ const faces={runner:[.032,1.406,.063],shade:[.035,1.406,.154],
 const uploads=new Map(),assets=new Map(),sprites=new Map(),failures=new Map();
 const queue=[],packed=new Float32Array(45*4),unit=[1,0,0,0,0,1,0,0,0,0,1,0];
 const black=[0,0,0,0],white=[1,1,1];
-let canvas,gl,program,u,wall,depth,neutral,grip,wilds,rockSource,leafSource,available=false,lost=false;
+let canvas,gl,program,u,wall,depth,dust,neutral,grip,wilds,rockSource,leafSource,available=false,lost=false;
 let used=[],error="",generation=0,started=false;
 function shader(type,text){
   const s=gl.createShader(type);
@@ -247,8 +256,8 @@ function init(){
       const name=gl.getActiveUniform(program,i).name;
       u[name.split("[")[0]]=gl.getUniformLocation(program,name)
     }
-    ["colorMap","detailMap","solidQ","wallQ"].forEach((name,i)=>gl.uniform1i(u[name],i));
-    neutral=stub();wall=stub();depth=stub();
+    ["colorMap","detailMap","solidQ","wallQ","nightDust"].forEach((name,i)=>gl.uniform1i(u[name],i));
+    neutral=stub();wall=stub();depth=stub();dust=stub();
     available=true;
     if(window.SVGrip){
       try{grip=window.SVGrip(gl)}catch(e){error=String(e.message||e);grip=null}
@@ -429,6 +438,8 @@ function finish(ctx,r,opt){
   const scale=Math.min(opt.scale,1536/Math.max(w,h));
   clear(Math.round(w*scale),Math.round(h*scale),false);
   occlusion(2,depth,r.w,r.h,r.fDepth);occlusion(3,wall,r.w,1,r.wallQ);
+  if(a.scatter)occlusion(4,dust,r.w,r.h,r.mistMask);
+  else bind(4,neutral);
   if(nature()){
     wilds.paint(canvas.width,canvas.height,opt);
     gl.useProgram(program)
@@ -440,6 +451,7 @@ function finish(ctx,r,opt){
   gl.uniform1i(u.cave,!!a.cave);
   gl.uniform1f(u.time,opt.time);
   gl.uniform1f(u.gloom,a.gloom);
+  gl.uniform3fv(u.scatter,a.scatter||[0,0,0]);
   gl.uniform2f(u.nightPool,a.reach,a.nightPower);
   gl.uniform4f(u.haze,a.r/255,a.g/255,a.b/255,a.mist);
   const l=Math.hypot(a.sunX,a.sunY,a.elevation)||1;
@@ -458,7 +470,7 @@ function sprite(o,key){
   }
   const n=192,extent=o.extent||1.35,center=.63;
   clear(n,n,true);
-  bind(2,neutral);bind(3,neutral);
+  bind(2,neutral);bind(3,neutral);bind(4,neutral);
   gl.uniform1i(u.cave,false);
   gl.uniform1f(u.time,0);gl.uniform1f(u.gloom,0);
   gl.uniform4f(u.lens,extent,center,0,0);

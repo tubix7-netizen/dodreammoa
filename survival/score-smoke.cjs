@@ -91,6 +91,31 @@ async function tests(){
   // Gone: both layers settle back to silence.
   EN=[];await run(20);
   assert(DRONE.dread.g.gain.value<.01&&DRONE.chase.g.gain.value<.01);
+  // An extinguished torch should not finish crackling at the player's ear.
+  // Tunnel drops, the air layer and their mix must stay cosmetic.
+  const oldOff=P.eq.off,oldLamp=P.lampOn,oldView=G.ev.survivor.view;
+  G.ev.survivor.view="first";night=1;
+  P.eq.off={id:"torch",c:60};P.lampOn=true;
+  await run(3);
+  const room=foleyScene(),wick=room.wick;
+  assert(wick&&room.stone&&room.stoneSource.buffer.name==="amb/deepstone");
+  P.lampOn=false;foleyMix();
+  assert(!room.wick&&wick.gain.value===0);
+  dread.hush=1;foleyMix();
+  assert(room.tune.gain.value<.1&&room.air.gain.value<.1);
+  assert.equal(room.dry.gain.value,1);
+  dread.hush=0;foleyMix();assert.equal(room.air.gain.value,1);
+  caveTop=caveSurface();G.ev.survivor.view="third";foleyMix();
+  assert(room.wet.gain.value>.2);
+  for(let n=0;n<3;n++){
+    foleyPlay("drip",P.x+1,P.y,.7,1,"seep",0);
+    assert(/^foley\/seep[1-4]$/.test(starts.at(-1).name));
+    assert.notEqual(starts.at(-2).name,starts.at(-1).name);
+  }
+  caveTop=null;G.ev.survivor.view=oldView;P.eq.off=oldOff;P.lampOn=oldLamp;night=0;
+  foleyMix();assert.equal(room.wet.gain.value,0);
+  foleyPlay("drip",P.x+1,P.y,.7,1,"seep",0);
+  assert(/^foley\/drip[1-3]$/.test(starts.at(-1).name));
   // Far-off sounds stay far away and never play with danger near.
   const far=[];foleyPlay=(name,x,y)=>far.push({name,d:hyp(x-P.x,y-P.y)});
   for(let i=0;i<60;i++){clock.now+=5;foleyDistant()}

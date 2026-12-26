@@ -348,7 +348,7 @@ function create(gl,nightLight){
     const name=gl.getActiveUniform(program,i).name;
     u[name]=gl.getUniformLocation(program,name)
   }
-  ["strata","leaves","solidQ","wallQ"].forEach((k,i)=>gl.uniform1i(u[k],i));
+  ["strata","leaves","solidQ","wallQ","nightDust"].forEach((k,i)=>gl.uniform1i(u[k],i));
   // Streaks use the depth buffer after the walls and skinned actors. A
   // hanging drop in front of a rock must survive the rock's colour pass.
   const water=gl.createProgram();
@@ -449,6 +449,7 @@ void main(){
     gl.uniform4f(u.sun,a.sunX/len,a.sunY/len,a.elevation/len,a.cave?0:a.day);
     gl.uniform1i(u.cave,a.cave);gl.uniform1f(u.flicker,a.flicker);gl.uniform1f(u.gloom,a.gloom);
     gl.uniform2f(u.nightPool,a.reach,a.nightPower);
+    gl.uniform3fv(u.scatter,a.scatter||[0,0,0]);
     const breeze=a.still?0:.034+.032*(a.cloud||0);
     gl.uniform3f(u.wind,breeze,breeze*.62,opt.time*1.47);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bark);

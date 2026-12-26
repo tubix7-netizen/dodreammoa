@@ -1563,7 +1563,7 @@ function skill(k){return lvOf(P.xp[k]||0)}
 var SKN={fight:["⚔️","전투","공격력이 세져요"],carp:["🔨","목공","바리케이드가 튼튼하고 빨라져요"],fora:["🌿","채집","열매·물고기를 더 많이 얻어요"],faith:["🕊️","믿음","두려움이 덜 생기고 트라우마가 나아요 · 3단계: 성령의 검"]};
 function addXP(k,v){if(k==="faith")return heartEase(v);growXP(k,v)}
 function newPlayer(x,y){return{x:x,y:y,fa:Math.PI*.5,hp:100,hun:80,thi:80,ene:92,awake:0,fear:12,sta:100,bleed:0,inv:[],eq:{main:null,off:null,head:null,body:null,belt:null,feet:null,back:null},
-  xp:{fight:0,carp:0,fora:0,faith:0},run:false,sneak:false,lampOn:false,atkT:0,swing:0,swA:0,act:null,hurtT:0,bub:null,sleep:false,buf:{},walkPh:0,noiseT:0,harpT:-9999,prayN:0,prayT:-9999,mv:0,moods:{},hot:[null,null,null,null,null,null],shoveCd:0,shoveT:0,grabT:0}}
+  xp:{fight:0,carp:0,fora:0,faith:0},run:false,sneak:false,lampOn:false,atkT:0,swing:0,swA:0,act:null,hurtT:0,bub:null,sleep:false,buf:{},walkPh:.6*Math.PI,harpT:-9999,prayN:0,prayT:-9999,mv:0,moods:{},hot:[null,null,null,null,null,null],shoveCd:0,shoveT:0,grabT:0}}
 /* 무게 */
 // A search is a suggestion, not a transfer. Keep the original stack references
 // so old windows, partial moves and floor piles use the same safety checks.
@@ -1779,7 +1779,7 @@ function saveGame(){if(lesson||!G||G.over&&!G.ev.fallen)return;try{
   var o={v:1,seed:G.seed,mode:G.mode,T:G.T,g:{recK:G.recK||0,stats:G.stats,ev:world.ev,eid:G.eid,lh:G.lh,home:G.home,wx:G.wx,fires:G.fires||[],wplan:G.wplan||null,alarm:G.alarm||null},bu:BL.filter(function(b){return b.burnt}).map(function(b){return b.id}),p:p,st:stc.join(""),sh:sh,bh:bh,lk:lk,seen:packBits(seen),
     ob:OB.map(function(o){var q={};for(var f in o){if(f==="inv")q.inv=packI(o.inv);else q[f]=o[f]}return q}),
     gi:GI.map(function(g){return[Math.round(g.x*100)/100,Math.round(g.y*100)/100,packI([g.it])[0],g.fg||0]}),
-    en:EN.filter(function(e){return e.hp>0&&!e.dead&&e.t!=="host"}).map(function(e){return foeNote(e,[e.t,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.hp),e.s==="chase"?"go":e.s,Math.round(e.tx),Math.round(e.ty)].concat(e.watch?[0,0,0,0,Object.assign({},e.watch,{bearing:e.fa})]:e.raid?[e.raid]:e.post?[0,e.post,e.postX,e.postY]:[]))}),
+    en:EN.filter(function(e){return e.hp>0&&!e.dead&&e.t!=="host"}).map(function(e){return foeNote(e,[e.t,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.hp),e.s==="chase"?"go":e.s,Math.round(e.tx),Math.round(e.ty)].concat(e.watch?[0,e.post||0,e.postX||0,e.postY||0,Object.assign({},e.watch,{bearing:e.fa})]:e.raid?[e.raid]:e.post?[0,e.post,e.postX,e.postY]:[]))}),
     fg:FG,pr:BL.filter(function(b){return b.prot}).map(function(b){return b.id})};
   slotWrite(JSON.stringify(o));window.__svSaveErr=undefined
   }catch(e){
@@ -1825,7 +1825,7 @@ function loadGame(o){
     if(G.ev.climate.robe&&!P.eq.body)P.eq.body=P.inv.find(function(it){return it.id==="robe"})||null;
     delete G.ev.climate.robe;
   }
-  EN=[];o.en.forEach(function(e){if(e[0]==="archer")e[0]="legion";if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[11]&&n.t==="legion"&&BL[e[11].b]&&Array.isArray(e[11].points)){n.watch=e[11];n.s="go";n.fa=e[11].bearing||0}else if(e[7]&&n.t==="legion"){n.raid=e[7];n.s="go";n.hear=0}else if(e[8]){n.post=e[8];n.postX=e[9];n.postY=e[10]}foeRecall(n,e[12])}});
+  EN=[];o.en.forEach(function(e){if(e[0]==="archer")e[0]="legion";if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[11]&&(n.t==="legion"||n.t==="rider"&&e[11].passing)&&BL[e[11].b]&&Array.isArray(e[11].points)){n.watch=e[11];n.s="go";n.fa=e[11].bearing||0}else if(e[7]&&n.t==="legion"){n.raid=e[7];n.s="go";n.hear=0}if(e[8]&&!n.raid){n.post=e[8];n.postX=e[9];n.postY=e[10]}foeRecall(n,e[12])}});
   gritSave();
   tideField();
   caveLocate();
@@ -2270,6 +2270,7 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
       }else if(roman(e)){if(pd<15)sfxAt("horn",e.x,e.y,.34)}else if(pd<13&&Math.random()<.7)sfxAt("moan",e.x,e.y);
       spotted(pd)
   }
+  if(roman(e)&&!e.watch&&e.s!=="chase"&&pd<19)watchPassing(e,dt);
   if(e.watch&&e.s!=="chase"){
     watchCheck(e,dt);
     if(!stealthTurn(e,dt))watchMarch(e,dt);
@@ -2683,7 +2684,7 @@ var ESNT=0,EMNT=2;
 function enemySounds(dt){ESNT-=dt;EMNT-=dt;if(ESNT>0&&EMNT>0)return;var best=null,bd=8;
   var seat=hideObject(),earX=seat?seat.x+.5:P.x,earY=seat?seat.y+.5:P.y;
   for(var i=0;i<EN.length;i++){var e=EN[i];if(e.dead)continue;var d=hyp(e.x-earX,e.y-earY);if(d<bd&&(e.vel||0)>.15){bd=d;best=e}}
-  if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(best,bd);else if(best&&listenState.left<=0)foleyPursuer(best,bd)}
+  if(ESNT<=0){ESNT=.42+Math.random()*.2;if(hiding())nookListen(best,bd);else if(best&&listenState.left<=0&&!patrolStride(best))foleyPursuer(best,bd)}
   if(EMNT<=0){EMNT=3+Math.random()*5*(1-nightK()*.6);var m=null,md=14;for(i=0;i<EN.length;i++){e=EN[i];if(e.dead||spared(e))continue;d=hyp(e.x-P.x,e.y-P.y);if(d<md&&Math.random()<.5){md=d;m=e}}if(m)sfxAt("moan",m.x,m.y,Math.max(.15,1-md/14)*.8)}}
 function visE(e){
   if(caveDark())return false;
@@ -5716,7 +5717,7 @@ function drawObj(o,tx,ty,f){
       propGlint(x,y-(h+2.5+1.05*Math.sin(a))*Z,a,gold)
     }
   }
-  if(t==="campfire"&&provisionFuel(o)>0){
+  if(t==="campfire"&&fireShines(o)){
     cx.save();cx.translate(x,y-4*Z);cx.scale(Z,Z);
     for(var i=0;i<4;i++){
       var b=(i-1.5)*2.6, phase=TM*10+i*4, hh=10+4*Math.sin(phase)+i;
@@ -6892,7 +6893,7 @@ try{var oo=JSON.parse(localStorage.getItem(OKEY));if(oo)for(var q0 in oo)OPT[q0]
 function saveOpt(){foleyMaster();try{localStorage.setItem(OKEY,JSON.stringify(OPT))}catch(e){}}
 /* Recorded and modelled sound (see sound-lab/). The files decode after the
    first tap. A cue whose file is still loading is skipped, never delayed. */
-var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,bird:4,insect:2,crow:3,creak:2,owl:2};
+var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,seep:4,bird:4,insect:2,crow:3,creak:2,owl:2};
 var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
 var SVA={buf:Object.create(null),wait:Object.create(null),busy:0,warm:false,last:Object.create(null)};
 function svList(){
@@ -6901,7 +6902,7 @@ function svList(){
     if(SV_SFX[n])for(i=1;i<=SV_SFX[n];i++)out.push("sfx/"+n+i);else out.push("sfx/"+n)
   });
   for(k in SV_FOLEY)for(i=1;i<=SV_FOLEY[k];i++)out.push("foley/"+k+i);
-  "patrol palm brace weight edge open gate close rap splinter glass jar tools cloth paper chest hush water pebbles toll".split(" ").forEach(function(n){out.push("foley/"+n)});
+  "patrol palm brace weight edge open gate close rap splinter glass jar tools cloth paper chest hush water pebbles toll pass".split(" ").forEach(function(n){out.push("foley/"+n)});
   return out
 }
 function svURL(p){var d=window.SV_AUDIO;return d&&d[p]||"survival/audio/"+p+".mp3"+(/^(sfx|foley)/.test(p)?"?r=2":"")}
@@ -7037,9 +7038,38 @@ function loneTick(t,calm,night,cave){
     LONE.node=g;s.onended=function(){if(LONE.node===g)LONE.node=null;try{g.disconnect()}catch(e){}}
   })
 }
+// Stone resonance is a phrase with rests, not a metronomic alarm.
+// Feed the ambience bus so a held breath or suspicious step can silence it.
+function stoneAir(t,active,cave,th){
+  var f=foleyScene(),m=f.stone;
+  if(m){
+    var gain=active&&!P.sleep?(cave?.84:.61)*(1-.79*th.dread):0;
+    m.gain.setTargetAtTime(gain,t,gain>m.gain.value?.95:.29)
+  }
+  if(!active||P.sleep||foleyPaused()||th.dread>.35||m||t<(f.nextStone||0))return;
+  var name="amb/deepstone";
+  if(!SVA.buf[name]){
+    if(!SVA.wait[name]){
+      // Keep the existing score if this optional file is offline.
+      f.nextStone=t+30;
+      svLoad(name).then(function(b){if(b)f.nextStone=0})
+    }
+    return
+  }
+  var g=AC.createGain(),pitch=.87+foleyRand()*.16;
+  g.gain.value=0;g.connect(f.air);
+  var src=svPlay(name,1,g,t+.05,pitch);
+  if(!src){g.disconnect();return}
+  g.gain.setTargetAtTime(cave?.84:.61,t,.84);
+  f.stone=g;f.stoneSource=src;f.nextStone=t+SVA.buf[name].duration/pitch+14+foleyRand()*34;
+  src.onended=function(){src.disconnect();g.disconnect();if(f.stone===g)f.stone=f.stoneSource=null}
+}
 function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),play=STATE==="play"&&!!P,cave=play&&inCave(),t=AC.currentTime;
   var lv=play?(.018+nk*.035+(P&&P.fear>60?.012:0))*12.7:0,th=play?threatLevel():{dread:0,chase:0};
-  th.dread=Math.max(th.dread,dread.swell);
+  var eerie=play&&fpActive()&&!lesson&&dreadOn()&&(cave||nk>.55);
+  if(eerie||foleyRoom&&foleyRoom.stone)stoneAir(t,eerie,cave,th);
+  // Leave a short unscored gap before the shape resolves in the torch.
+  th.dread=Math.max(th.dread,echoTension()&&!dread.cue.fx?0:dread.swell);
   if(!DRONE&&play){DRONE={};svLoad("music/dread");svLoad("music/chase")}
   if(DRONE){
     var air=foleyScene().tune,duck=1-.55*th.dread,dayK=clamp(1-nk*1.25,0,1);
@@ -7047,6 +7077,7 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
     if(!DRONE.night&&play&&!cave&&nk>.05)DRONE.night=svLoop("music/night",air,0);
     if(!DRONE.cave&&cave)DRONE.cave=svLoop("music/cave",air,0);
     if(DRONE.bed)DRONE.bed.g.gain.setTargetAtTime(cave?0:lv*dayK*duck,t,1.5);
+    if(eerie)duck*=foleyRoom.stone?.48:.73;
     if(DRONE.night)DRONE.night.g.gain.setTargetAtTime(cave?0:lv*(1-dayK)*duck,t,1.5);
     if(DRONE.cave)DRONE.cave.g.gain.setTargetAtTime(cave?lv*1.1*duck:0,t,1.5);
     // Both threat layers start on one beat once both files are ready.
@@ -7061,7 +7092,7 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
       DRONE.chase.g.gain.setTargetAtTime(cv,t,cv>DRONE.chase.g.gain.value?.25:2.2)
     }
   }
-  if(play)loneTick(t,th.dread<.06&&P.fear<45&&!dangerNear()&&!P.sleep&&!(G.alarm&&G.alarm.t>0),nk>.55,cave);
+  if(play)loneTick(t,!eerie&&th.dread<.06&&P.fear<45&&!dangerNear()&&!P.sleep&&!(G.alarm&&G.alarm.t>0),nk>.55,cave);
   var indoors=play&&bid[I(P.x|0,P.y|0)]>=0;
   if(w.rain>0&&play&&!cave){if(!RAIN)RAIN=svLoop("amb/rain",foleyScene().air,0);RAIN.g.gain.setTargetAtTime((indoors?.019:.061)*8.9*w.rain,t,.62)}else if(RAIN){RAIN.g.gain.setTargetAtTime(0,t,.8)}
   var loc=G&&G.ev&&G.ev.loc&&G.ev.loc.e>G.T&&STATE==="play";if(loc&&!BUZZ)BUZZ=svLoop("amb/swarm",foleyScene().air,0);if(BUZZ)BUZZ.g.gain.setTargetAtTime(loc?(indoors?.03:.09)*3.4:0,t,1);
@@ -8487,7 +8518,7 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
   (lesson?'':'<div class="opt"><span>목표까지 길 안내</span><button class="bt'+(OPT.path!==0?" on":"")+'" data-a="path">'+(OPT.path!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>고요한 순간 <small>· 멈춰 서면 떠오르는 생각</small></span><button class="bt'+(OPT.linger!==0?" on":"")+'" data-a="linger">'+(OPT.linger!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>몰입 화면 <small>· 평온할 때 버튼을 흐리게</small></span><button class="bt'+(OPT.calm!==0?" on":"")+'" data-a="calm">'+(OPT.calm!==0?"켜짐":"꺼짐")+'</button></div>')+
-  (lesson?'':'<div class="opt"><span>밤의 기척 <small>· 어두워지는 화면과 뒤따르는 소리</small></span><button class="bt'+(OPT.dread!==0?" on":"")+'" data-a="dread">'+(OPT.dread!==0?"켜짐":"꺼짐")+'</button></div>')+
+  (lesson?'':'<div class="opt"><span>밤의 기척 <small>· 그림자와 소리 연출</small></span><button class="bt'+(OPT.dread!==0?" on":"")+'" data-a="dread">'+(OPT.dread!==0?"켜짐":"꺼짐")+'</button></div>')+
   '<div class="opt"><span>가벼운 그래픽</span><button class="bt'+(OPT.low?" on":"")+'" data-a="low">'+(OPT.low?"켜짐":"꺼짐")+'</button></div>'+
   '<div class="opt"><span>타이틀 배경</span><button class="bt" data-a="gateArt">'+['해돋이','동굴의 십자가','성문','항구의 아침'][coverMode()]+'</button></div>'+
   '<div class="opt"><span>전체 화면</span><button class="bt" data-a="fs">전환</button></div>'+
@@ -11230,7 +11261,7 @@ function update(dt){
   AMBT-=dt;if(AMBT<=0){AMBT=2+Math.random()*4;if(!inCave()&&nightK()>.6)foleyWildlife(true);else if(amb()>.9&&bid[I(P.x|0,P.y|0)]<0&&Math.random()<.5)foleyWildlife(false);foleyDistant()}
   var faint=P.hp<30?(30-P.hp)/30:0;
   // The nearer the searching boots, the faster and louder the heart.
-  var stalk=Math.max(spoorDread(),sweepDread()*.84);
+  var stalk=Math.max(spoorDread(),sweepDread()*.84,echoTension()*.73);
   if((P.fear>72||faint||stalk>.12)&&!P.sleep){HBT-=dt;if(HBT<=0){HBT=.95-.25*Math.max(faint,P.fear>72?.4:0,stalk*1.75);heartAt=performance.now()/1000;sfx("heart",Math.max(P.fear>72?.7:faint?.34+.4*faint:0,stalk>.12?.22+.62*stalk:0))}}
   if(hiding())hideTick();
   else if(ATKH&&P.atkT<=0)attack();
@@ -11428,6 +11459,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   }
   if(a==="shoulder")return swapShoulder();
   if(a==="reverseBearing")return reverseBearing();
+  if(a==="levelView"&&fpActive()&&!PANEL)return levelLook();
   if(a==="calm"){OPT.calm=OPT.calm===0?1:0;saveOpt();calmWake();openMenu();return}
   if(a==="dread"){OPT.dread=OPT.dread===0?1:0;saveOpt();openMenu();return}
   if(a==="linger"){OPT.linger=OPT.linger===0?1:0;saveOpt();openMenu();return}
@@ -12592,7 +12624,7 @@ function viewBind(){
   var c=lens;
   cv.addEventListener("wheel",function(e){
     if(!canChangeView()||e.ctrlKey||e.metaKey||!e.deltaY)return;
-    if(fpActive()){e.preventDefault();fpPitch=clamp(fpPitch-e.deltaY*.0008,-.33,.25);return}
+    if(fpActive()){e.preventDefault();tiltLook(-e.deltaY*(e.deltaMode===1?.032:e.deltaMode===2?.4:.00086));return}
     e.preventDefault();
     var t=performance.now();if(t-viewStamp>175||viewWheel*e.deltaY<0)viewWheel=0;
     viewStamp=t;viewWheel+=e.deltaY*(e.deltaMode===1?30:e.deltaMode===2?100:1);
@@ -13505,7 +13537,7 @@ function hordeLight(){
   if(nightK()<.32)return false;
   for(var i=0;i<OB.length;i++){
     var o=OB[i];
-    if(((o.t==="campfire"||o.t==="oven"&&ignitionLean())&&provisionFuel(o)>0||o.t==="menorah")&&hyp(o.x+.5-P.x,o.y+.5-P.y)<3.6&&los(o.x+.5,o.y+.5,P.x,P.y))return true;
+    if((fireShines(o)||o.t==="menorah")&&hyp(o.x+.5-P.x,o.y+.5-P.y)<3.6&&los(o.x+.5,o.y+.5,P.x,P.y))return true;
   }
   return false;
 }
@@ -15692,8 +15724,9 @@ function toolRow(){
 }
 function hudLayout(){
   return hideControls()+'<div class="tb field-tools">'+toolRow()+
-    '<button type="button" data-a="shoulder" id="svShoulder" aria-label="어깨 전환" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3.25"/><path d="M2 20v-3a6 6 0 0 1 12 0v3M13 9h9l-3-3m3 3-3 3"/></svg><span>어깨 전환</span><i>[ ]</i></button>'+
-    '<button type="button" data-a="reverseBearing" id="svReverse" aria-label="뒤돌기" title="뒤돌기 (End)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h12a6 6 0 0 1 0 12h-3"/></svg><span>뒤돌기</span><i>End</i></button></div>'+
+    '<div class="camera-tools"><button type="button" data-a="shoulder" id="svShoulder" aria-label="어깨 전환" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3.25"/><path d="M2 20v-3a6 6 0 0 1 12 0v3M13 9h9l-3-3m3 3-3 3"/></svg><span>어깨 전환</span><i>[ ]</i></button>'+
+    '<button type="button" data-a="reverseBearing" id="svReverse" aria-label="뒤돌기" title="뒤돌기 (End)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h12a6 6 0 0 1 0 12h-3"/></svg><span>뒤돌기</span><i>End</i></button>'+
+    '<button type="button" data-a="levelView" id="svLevelView" aria-label="정면 보기" title="정면 보기 (Home)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h20M5 9a8 8 0 0 1 14 0M8 17h8M10 20h4"/></svg><span>정면 보기</span></button></div></div>'+
     '<div class="survivor-bar"><button class="portrait" data-a="char" id="svface" aria-label="몸 상태"></button>'+
     '<div class="vitals" data-a="char"><div class="bar-line hp">'+sigil("heart")+'<span><u id="svhp"></u></span><b id="svvital"></b></div>'+
     '<div class="bar-line st">'+sigil("spark")+'<span><u id="svst"></u></span><b id="svbreath"></b></div>'+
@@ -15767,6 +15800,8 @@ function kineticsReset(){
   if(!P)return;
   P.kvx=P.kvy=P.mv=P.plant=P.strafe=P.nzR=P.fastT=0;
   P.running=P.sprinting=P.backpedal=P.autoWalk=false;
+  var gait=gaitBook&&gaitBook.get(P);
+  if(gait)gait.walk=gait.run=0
 }
 // Transient marks belong to this player and this floor only. Plant on the
 // measured footfall, once, then let simulation time (including pauses) age it.
@@ -16068,10 +16103,12 @@ function footwork(dt,handful){
   var push=P.shoveT>0?Math.sin(clamp(P.shoveT/.35,0,1)*Math.PI):0;
   var contact=P.swing>0&&!weapon().rngd?clamp(1-Math.abs(P.swA/P.swDur-(P.combo===3?.39:.28))*2.7,0,1):0;
   P.plant=Math.max(push*.85,contact*(P.combo===3?1:.73));
-  var speed=P.sneak?1.68:sprint?6.92:jogging?5.05:3.12;
+  // A measured walk in the close cameras. Running still clears the same
+  // gap in a chase, and a mount keeps its own cadence and stamina.
+  var close=fpActive();
+  var speed=P.sneak?1.15:sprint?6.92:jogging?5.05:close?1.9:2.28;
   if(rider)speed=jogging?7.45:4.92;
-  // The same pace looks slower from behind the eyes than from above.
-  else if(fpActive()&&!dest&&!P.sneak&&!sprint)speed*=jogging?1.06:1.12;
+  else if(close&&!dest&&jogging&&!sprint)speed*=1.06;
   if(laden)speed*=.76;
   speed*=clamp((mag-.07)*1.27,.12,1)*legs*skyStepWind(wx,wy);
   if(focused){
@@ -16163,10 +16200,17 @@ function footwork(dt,handful){
     P.sta=Math.max(0,P.sta-drain*dt*(1-scriptureBonus("run")/100)*(talent("travel",0)?.8:1)*(1+.55*excess+(sand?.18:0)));
     P.effortT=P.sprinting?.42:.21;
   }
+  // One phase for soles, prints, sound, arms and the eye. Integrate actual
+  // displacement once, even when several simulation ticks share a draw.
+  var step=P.sneak?.72:P.sprinting?1.58:P.running?1.37:focused?(P.backpedal?.65:.78-.08*Math.abs(P.strafe)):close?.91:.98;
+  var before=P.walkPh/Math.PI,after=before+moved/step;
+  P.walkPh=(after%2)*Math.PI;
+  var gait=gaitFor(P),blend=1-Math.exp(-dt*12);
+  gait.walk+=(clamp(P.mv/(P.sneak?.85:1.3),0,1)-gait.walk)*blend;
+  gait.run=(gait.run||0)*(1-blend)+(P.running?blend:0);
+  gait.stride+=(Math.min(.91,step*.84)-gait.stride)*blend;
+  gait.phase=after%2;
   if(moved<=.00015)return;
-  var step=P.sneak?.70:P.sprinting?1.18:P.running?1.055:focused?(P.backpedal?.63:.76-.085*Math.abs(P.strafe)):.89;
-  var phase=moved*Math.PI/step*(P.backpedal?-1:1);
-  P.walkPh=(P.walkPh+phase+Math.PI*2)%(Math.PI*2);
   var nr=P.sneak?.42:P.sprinting?10.5:P.running?7:2.5;
   nr*=1-scriptureBonus("quiet")/100;
   nr*=glass?1.65:brush?1.33:wood?1.19:stone?1.05:sand?.76:1;
@@ -16176,12 +16220,10 @@ function footwork(dt,handful){
   if(P.sneak&&talent("quiet",0))nr*=.7;nr*=climateStep()*(1+excess*.26)*skyStepNoise();
   if(waypostMat(bid[I(P.x|0,P.y|0)]))nr*=.45;
   P.nzR=nr;
-  P.noiseT-=moved;
-  if(P.noiseT<=0){
-    stepTrace.plant(mx,my,Math.min(-P.noiseT,moved));
-    P.noiseT=step+Math.max(-step*.6,P.noiseT);
+  if(Math.floor(after)!==Math.floor(before)){
+    stepTrace.plant(mx,my,(after%1)*step);
     var stepSound=[P.x,P.y,nr,1];stepSound.foot=true;NZ.push(stepSound);
-    foleyWalk(P.sneak?.13:P.sprinting?.81:P.running?.56:.35,wood,stone,sand,glass,brush,rain&&bid[k]<0)
+    foleyWalk(P.sneak?.11:P.sprinting?.78:P.running?.53:.31,wood,stone,sand,glass,brush,rain&&bid[k]<0)
   }
 }
 function groundedFoe(face,focused){
@@ -16300,7 +16342,7 @@ function eveningRim(e,face,row){
 var watchTorch=(function(){
   var near=[],rays=[];
   function on(e){
-    return !!(e.watch&&!lesson&&!e.dead&&e.t==="legion"&&!(e.fall>0)&&nightK()>.42&&!inCave())
+    return !!(e.watch&&!e.watch.passing&&!lesson&&!e.dead&&e.t==="legion"&&!(e.fall>0)&&nightK()>.42&&!inCave())
   }
   function light(nk){
     near.length=rays.length=0;
@@ -16476,7 +16518,7 @@ function visionSources(nk){
   for(var i=0;i<OB.length;i++){
     var obj=OB[i],x=obj.x+.5,y=obj.y+.5;
     if(Math.abs(P.x-x)>25||Math.abs(P.y-y)>25)continue;
-    if((obj.t==="campfire"||obj.t==="oven"&&ignitionLean())&&provisionFuel(obj)>0)visionEmit(x,y,obj.t==="oven"?3.5:6.5,.94+.06*Math.sin(time*13+i));
+    if(fireShines(obj))visionEmit(x,y,obj.t==="oven"?3.5:6.5,.94+.06*Math.sin(time*13+i));
     else if(obj.t==="menorah")visionEmit(x,y,4.25,.85);
     else if(obj.t==="holy"&&obj.inv&&obj.inv.length)visionEmit(x,y,2,.58)
   }
@@ -17413,7 +17455,7 @@ function ignitionSeed(){
   var own=OB.filter(function(o){return o.b===G.home});
   var stove=own.find(function(o){return o.t==="oven"});
   var chest=own.find(function(o){return o.t==="chest"});
-  if(stove){stove.fuel=hard?180:240;stove.bankedAt=G.T}
+  if(stove){stove.fuel=hard?180:240;stove.bankedAt=G.T;stove.covered=true}
   if(chest){addTo(chest.inv,"flint",1);addTo(chest.inv,"stick",1)}
   var smith=OB.find(function(o){return o.t==="chest"&&BL[o.b]&&BL[o.b].type==="smithy"});
   if(smith)addTo(smith.inv,"flint",hard?1:2);
@@ -17449,8 +17491,42 @@ function provisionFuel(o){
   if(!n||!Number.isFinite(o.bankedAt))return 0;
   return Math.max(0,Math.round((n-Math.max(0,G.T-o.bankedAt)*ignitionRate(o))*1e6)/1e6)
 }
+// Banked embers keep their fuel and warmth. Legacy decorative ovens only
+// become light sources once someone tends them.
+var flameCache=null;
+function fireShines(o){
+  return !!(o&&!o.covered&&(o.t==="campfire"||o.t==="oven"&&(ignitionLean()||o.covered===false))&&provisionFuel(o)>0)
+}
+function surfaceFlames(){
+  if(!flameCache||flameCache.objects!==OB||flameCache.n!==OB.length||Math.abs(G.T-flameCache.at)>.25){
+    flameCache={objects:OB,n:OB.length,at:G.T,fires:OB.filter(fireShines)}
+  }
+  return flameCache.fires
+}
+function houseFlame(){
+  var id=bid[countryCell(P)],near=null,best=Infinity;
+  for(var o of surfaceFlames()){
+    var d=hyp(P.x-o.x-.5,P.y-o.y-.5);
+    if(d<best&&d<5.6&&bid[countryCell(o)]===id&&fireShines(o)&&visionClear(P.x,P.y,o.x,o.y)){near=o;best=d}
+  }
+  return near
+}
+function fireChanged(){
+  flameCache=null;hordeGlowT=0;CTT=VT=HUDT=0;visionStamp=-1
+}
+function bankFire(o){
+  if(P.act||G.over||P.sleep||inCave()||!provisionBy(o)||!provisionFuel(o)||
+     (o.t!=="oven"&&o.t!=="campfire"))return;
+  var cover=fireShines(o),owner=P,world=G;
+  closePanel();
+  startAct(cover?"불씨를 재로 덮는 중":"재를 걷어 내는 중",.62,function(){
+    if(P!==owner||G!==world||inCave()||!provisionBy(o)||!provisionFuel(o))return;
+    o.covered=cover;fireChanged();foleyPlay("cloth",null,null,.32,.8,"bank",.3);
+    toast(cover?"불씨만 남기고 빛을 가렸어요.":"다시 불빛이 새어 나와요.")
+  })
+}
 function ignitionSet(o,n){
-  o.fuel=n;
+  o.fuel=n;o.covered=false;fireChanged();
   if(ignitionLean())o.bankedAt=G.T
 }
 function ignitionTime(o){
@@ -17533,6 +17609,7 @@ function provisionContext(k,A){
     var a={lb:label,ic:"🔥",fn:fuelF(o)};
     if(o.t==="campfire"&&A[A.length-1].lb.indexOf("장작 넣기")===0)A.pop();
     A.splice(n?1:0,0,a);
+    if(watchNight()&&fireShines(o))A.unshift({lb:"불빛 가리기",ic:"🔥",fn:function(){bankFire(o)}});
   }
   else if(!st[k]&&fl[k]===WATER&&!seaAt(k))A[0].lb="강물 긷기 · 탁함"
 }
@@ -17640,6 +17717,10 @@ function provisionOpen(ref){
     button("boil","물 모두 끓이기"+(cost?" · 불씨 "+cost+"회":""),!cost||!hot,true);
   if(stove){
     if(cost&&!hot)body+='<p class="pv-caution">끓일 동안 유지될 불씨가 부족해요.</p>';
+    if(!inCave()&&provisionFuel(stove)>0){
+      body+=button("bank",fireShines(stove)?"불빛 가리기":"불빛 밝히기",false,watchNight()&&fireShines(stove));
+      body+='<p>재로 덮어도 불씨는 남아요. 요리하거나 땔감을 보태면 다시 빛이 새요.</p>'
+    }
     if(ignitionLean())body+=ignitionButtons(stove,button);
     else{
     var sticks=P.inv.some(function(it){return it.id==="stick"&&!isEq(it)});
@@ -17674,6 +17755,7 @@ function provisionAct(a,i,k){
     });return true
   }
   if(!provisionBy(o))return true;
+  if(k==="bank"){bankFire(o);return true}
   if(k==="boil"){
     var water=waterCont().filter(function(it){return it.bad&&it.c>0});
     if(!water.length||!f.cost||provisionFuel(o)<30*f.cost)return true;
@@ -17689,7 +17771,7 @@ function provisionAct(a,i,k){
     closePanel();startAct("불씨 보충 중",1.25,function(){
       var fuel=P.inv.find(function(it){return it.id===k&&!isEq(it)});
       if(!provisionBy(o)||!fuel||provisionFuel(o)>=1440)return;
-      take1(fuel);o.fuel=Math.min(1440,provisionFuel(o)+(k==="stick"?90:480));CTT=0;sfx("fire");
+      take1(fuel);ignitionSet(o,Math.min(1440,provisionFuel(o)+(k==="stick"?90:480)));CTT=0;sfx("fire");
       toast("불씨 "+Math.floor(o.fuel/30)+"회분 남음","good")
     },{snd:"rustle",si:.8,nz:2})
   }
@@ -25148,34 +25230,68 @@ function nightWatchTick(){
   if(!state)state=G.ev.nightWatch={next:0,round:0};
   if(state.next>G.T)return;
   state.next=G.T+18;
-  if(EN.some(function(e){return e.watch&&!e.dead}))return;
+  if(EN.some(function(e){return e.watch&&!e.watch.passing&&!e.dead}))return;
   var b=watchDistrict();
   if(b&&watchOrder(b,state))state.active=true
 }
 function watchDismiss(e){
+  var passing=e.watch&&e.watch.passing;
   delete e.watch;delete e.watchPath;delete e.watchPorts;
   if(e.s==="chase"||e.dead)return;
+  if(passing){e.fireCheck=5;hordeLook(e);return}
   if(hyp(e.x-P.x,e.y-P.y)>11&&!visE(e)){e.dead=1;e.fade=1;e.dt=0}
   else hordeLook(e)
 }
 function watchOpenings(e){
   return e.watchPorts||(e.watchPorts=watchPortals(BL[e.watch.b]))
 }
-// The guard can see a lit opening even when the lamp bearer stands to
-// the side of it. Both halves of the optical path must be clear.
-function nightWatchLight(e){
-  if(!e.watch||!pLit()||hiding()||bid[countryCell(P)]!==e.watch.b||!watchNight())return -1;
-  var r=lightR(),limit=wxK()==="fog"?4.5:wxK()==="rain"?6:7.5,k=-1,best=Infinity;
-  for(var p of watchOpenings(e)){
-    if(opaque(p.k)||bhp[p.k]||!watchOutside(p.out))continue;
-    var d=watchDist(e,p.k),inside=watchDist(P,p.k);
-    if(inside>r||d>limit||d+inside*.33>=best)continue;
-    var x=p.k%MW+.5,y=(p.k/MW|0)+.5;
-    if(d>1.45&&Math.abs(angD(Math.atan2(y-e.y,x-e.x),e.fa||0))>1.32)continue;
-    if(!sightOpen(e,d,{x:x,y:y})||!stealthTrace(P.x,P.y,x,y,false))continue;
-    k=p.k;best=d+inside*.33
+// A real flame must illuminate the opening from one side and the
+// observer must have a clear view of the other. Only the opening is
+// remembered. No ray or target continues following the bearer in the dark.
+function watchPane(e,house,ports){
+  var best=Infinity,k=-1,limit=wxK()==="fog"?4.5:wxK()==="rain"?6:7.5;
+  function cast(src,r){
+    for(var p of ports){
+      if(opaque(p.k)||bhp[p.k]||!watchOutside(p.out))continue;
+      var d=watchDist(e,p.k),inside=watchDist(src,p.k);
+      if(inside>r||d>limit||d+inside*.33>=best)continue;
+      var x=p.k%MW+.5,y=(p.k/MW|0)+.5,nx=p.out%MW-p.k%MW,ny=(p.out/MW|0)-(p.k/MW|0);
+      if((e.x-x)*nx+(e.y-y)*ny<=0||(src.x-x)*nx+(src.y-y)*ny>=0)continue;
+      if(Math.abs(angD(Math.atan2(y-e.y,x-e.x),e.fa||0))>1.32)continue;
+      if(!sightOpen(e,d,{x:x,y:y})||!stealthTrace(src.x,src.y,x,y,false))continue;
+      k=p.k;best=d+inside*.33
+    }
   }
+  if(pLit()&&!hiding()&&bid[countryCell(P)]===house)cast(P,nightReach(lightR())+.35);
+  for(var o of surfaceFlames())if(bid[countryCell(o)]===house&&fireShines(o))
+    cast({x:o.x+.5,y:o.y+.5},o.t==="oven"?3.5:4.25);
   return k
+}
+function nightWatchLight(e){
+  if(!e.watch||!watchNight()||!watchOutside(countryCell(e)))return -1;
+  return watchPane(e,e.watch.b,watchOpenings(e))
+}
+// An ordinary patrol can leave its beat to inspect the same evidence.
+// This never creates a new enemy, grants a lantern or cancels a pursuit.
+function watchPassing(e,dt){
+  if(e.raid||e.party||e.siege||e.hired||e.drill||e.quarry||e.wind>0||e.scent||
+     e.lured&&e.hear>0||!watchNight()||!watchOutside(countryCell(e)))return;
+  if((e.fireCheck=(e.fireCheck||0)-dt)>0)return;
+  e.fireCheck=.14+.011*(e.id%5);
+  function investigate(id){
+    var b=BL[id];if(!b||b.burnt||e.x<b.x0-8||e.x>b.x1+9||e.y<b.y0-8||e.y>b.y1+9)return;
+    var ports=watchPortals(b);
+    if(watchPane(e,id,ports)<0)return;
+    e.watchPorts=ports;
+    e.watch={b:id,passing:true,at:0,points:[],look:[],hold:0,until:G.T+GMS*26};
+    return true
+  }
+  var id=pLit()&&!hiding()?bid[countryCell(P)]:-1;
+  if(id>=0&&investigate(id))return;
+  for(var o of surfaceFlames()){
+    var other=bid[countryCell(o)];
+    if(other>=0&&other!==id&&investigate(other))return
+  }
 }
 function watchNearest(e,b,x,y,door){
   var best=Infinity,port=null;
@@ -25200,7 +25316,7 @@ function watchSignal(e,clue,cell,face){
 }
 function watchThreshold(e,building,x,y){
   var w=e.watch;
-  if(w.gate||w.investigated||challenge()==="story")return;
+  if(w.gate||w.investigated||e.t==="rider"||challenge()==="story")return;
   var gate=watchNearest(e,building,x,y,true);
   if(!gate)return;
   w.gate=gate;w.hold=0;w.investigated=1;
@@ -25293,7 +25409,7 @@ function sweepLow(){
 // below the sill also works while the guard is walking up to it. An open
 // doorway beside the window, a breach or a man already inside stays unsafe.
 function belowSill(e){
-  var b=BL[e.watch.b];
+  var b=BL[e.watch?e.watch.b:bid[countryCell(P)]];
   if(!b||bid[countryCell(P)]!==b.id||bid[countryCell(e)]===b.id)return false;
   var dx=e.x-P.x,dy=e.y-P.y,edge=1;
   if(dx<0)edge=Math.min(edge,(b.x0+1-P.x)/dx);
@@ -25380,9 +25496,9 @@ function sweepEar(){
 var sweepFeel={owner:null,p:0,scan:null,room:-1,close:0,back:0,phase:0};
 function sweepPulse(dt){
   var v=sweepFeel,k=countryCell(P),b=bid[k],level=0,back=0,close=0;
-  if(v.owner!==P){v.owner=P;v.p=v.phase=0}
+  if(v.owner!==P){v.owner=P;v.p=v.phase=v.breath=0}
   v.scan=null;v.room=b;
-  if(!lesson&&!P.sleep&&!G.over&&!inCave()&&nightK()>.35){
+  if(!lesson&&!P.sleep&&!G.over&&(inCave()?fpActive():nightK()>.35)){
     for(var i=0;i<EN.length;i++){
       var e=EN[i];
       if(e.dead||e.fall>0||e.stun>0||!e.watch&&e.s!=="chase"&&!e.scent)continue;
@@ -25399,11 +25515,18 @@ function sweepPulse(dt){
     }
   }
   v.back=back;v.close=close;
+  if(fpActive()&&!lesson&&dreadOn()&&!G.over&&!P.sleep&&!hiding()){
+    if((v.breath=(v.breath||0)-dt)<=0&&level>.44){
+      // Distinct from the pursuer's breath. It never enters the AI sound map.
+      v.breath=3.95-2.25*level+foleyRand()*.58;
+      foleyPlay("hush",null,null,(shoulderView()?.37:.54)*level,.87+.29*level,"heldBreath",.95)
+    }
+  }
   v.p+=(level-v.p)*(1-Math.exp(-dt*(level>v.p?4:.82)));
   v.phase=(v.phase+dt*(.88+v.p*.76))%1
 }
 function sweepDread(){
-  return !lesson&&G&&P&&sweepFeel.owner===P&&dreadOn()&&!P.sleep&&!G.over&&!inCave()?sweepFeel.p:0
+  return !lesson&&G&&P&&sweepFeel.owner===P&&dreadOn()&&!P.sleep&&!G.over&&(!inCave()||fpActive())?sweepFeel.p:0
 }
 function watchCheck(e,dt){
   var w=e.watch;
@@ -25413,8 +25536,11 @@ function watchCheck(e,dt){
   var k=nightWatchLight(e);
   if(k<0){w.heat=Math.max(0,(w.heat||0)-.19);return}
   var p=watchOpenings(e).find(function(a){return a.k===k});
+  if(w.clue!=="light"||w.stop!==p.out){
+    if(w.clue!=="light")foleyPlay("tread",e.x,e.y,1,.73,"lampStop",1.2);
+    w.heat=0;watchSignal(e,"light",p.out,p.k)
+  }
   w.heat=(w.heat||0)+.12;
-  if(w.clue!=="light"||w.stop!==p.out)watchSignal(e,"light",p.out,p.k);
   if(w.heat>=(challenge()==="hard"?1.7:2.55))watchThreshold(e,BL[w.b],k%MW+.5,(k/MW|0)+.5)
 }
 function watchClear(e){
@@ -25452,7 +25578,7 @@ function watchWalk(e,k,dt,gate){
     if((e.watch.blocks=(e.watch.blocks||0)+1)>2){e.watch.blocks=0;return -1}
     return 0
   }
-  var done=moveC(e,e.mvx*stride,e.mvy*stride,ET.legion.r);
+  var done=moveC(e,e.mvx*stride,e.mvy*stride,ET[e.t].r);
   m.stuck=done<stride*.4?m.stuck+dt:0;
   if(m.stuck>.8){e.watchPath=null;return -1}
   return 0
@@ -25462,6 +25588,13 @@ function watchWalk(e,k,dt,gate){
 function watchDoor(e,dt){
   var w=e.watch,g=w.gate;
   if(!w.inside){
+    // Two tests of the latch with a listening pause. The physical door
+    // itself makes the sound, and the hold clock also survives a reload.
+    if(!w.back&&st[g.k]===DOOR&&fpActive()&&w.hold<1.85){
+      var x=g.k%MW+.5,y=(g.k/MW|0)+.5;
+      if(w.hold>=.29&&w.hold-dt<.29)foleyPlay("brace",x,y,.67,.69,"latch",.13);
+      if(w.hold>=1.24&&w.hold-dt<1.24)foleyPlay("creak",x,y,.92,.72,"latch",.13)
+    }
     if(w.hold<1.85)return;
     var s=st[g.k],b=BL[bid[g.k]];
     if(b&&!b.prot&&!bhp[g.k]&&s===DOOR&&lck[g.k]&&lck[g.k]!==HOOK_BOLT){
@@ -25482,7 +25615,7 @@ function watchDoor(e,dt){
     if(!b||b.prot||bhp[g.k]||lck[g.k]||solid(g.inside)||occupied(g.k%MW,g.k/MW|0)||
        s!==DOOR&&s!==DOORO&&s!==DOORB){watchClear(e);return}
     if(s===DOOR){
-      st[g.k]=DOORO;hordeInvalidate();CTT=VT=0;journeyNav=null
+      st[g.k]=DOORO;hordeInvalidate();CTT=VT=0;foleyLatch(g.k,false,true,false);journeyNav=null
     }
     w.inside=true;w.stop=g.inside;w.hold=0;w.expires=G.T+GMS*8;
     if(P.sleep&&bid[countryCell(P)]===b.id)wake("문이 열렸다. 로마군이다.")
@@ -25527,8 +25660,8 @@ function watchMarch(e,dt){
 function watchNearby(){
   var byDay=G.ev.tableBook&&G.ev.tableBook.patrolUntil>G.T;
   if(!byDay&&!watchNight())return;
-  var id=bid[countryCell(P)],state=G.ev.nightWatch;
-  if(id<0||!byDay&&(!state||!state.active))return;
+  var id=bid[countryCell(P)];
+  if(id<0)return;
   var seat=hideObject(),origin=seat?{x:seat.x+.5,y:seat.y+.5}:P;
   for(var e of EN){
     if(!e.watch||e.dead||e.fall>0||e.stun>0||e.watch.b!==id)continue;
@@ -25539,7 +25672,7 @@ function watchNearby(){
     if(w.inside||bid[countryCell(e)]===id)return ["문 안쪽","방 안에 군화 소리가 들린다."];
     if(w.gate&&!w.back)return w.pound!=null&&lck[w.gate.k]?["문을 부수는 중","잠긴 문이 쿵쿵 울린다."]:w.hold?["문 앞에 멈춤","문고리가 흔들린다."]:["문 쪽으로","군화 소리가 문 쪽으로 다가온다."];
     if(w.clue==="stone")return ["돌이 떨어진 쪽","군화 소리가 돌이 떨어진 쪽으로 향한다."];
-    if(w.clue==="light"&&pLit())return ["불빛이 샌다","창가에 군화 소리가 멎었다."];
+    if(w.clue==="light")return ["불빛을 들켰다",pLit()?"불을 끄고 창에서 물러나자.":"불빛이 새던 곳으로 군화 소리가 다가온다."];
     if(w.hold||e.peek||e.listen>0)return ["걸음이 멎음","밖에서 발소리가 멎었다."];
     var dx=e.x-origin.x,dy=e.y-origin.y;
     if(w.at===w.points.length-1&&!w.clue&&dx*e.mvx+dy*e.mvy>0)return ["멀어지는 중","군화 소리가 멀어진다."];
@@ -28819,6 +28952,7 @@ function foleyMaster(){
 function foleyClose(){
   var f=foleyRoom;if(!f)return;
   foleyRoom=null;
+  if(f.stoneSource)f.stoneSource.stop();
   f.live.forEach(function(source){try{source.stop()}catch(_){}});
   f.live.clear();f.out.disconnect();f.dry.disconnect();f.air.disconnect()
 }
@@ -28836,6 +28970,25 @@ function foleyMix(){
   if(playing&&sweepDread()>.14)level=Math.min(level,sweepFeel.close>.5?.095:sweepFeel.p>.55?.3:.62);
   if(f.level!==level){
     [f.air,f.tune].forEach(function(n){n.gain.setTargetAtTime(level,AC.currentTime,level<f.level?dread.hush?.6:.084:.45)});f.level=level
+  }
+  var silence=!playing||!dreadOn();
+  if(f.stone&&silence&&!f.stoneMuted)f.stone.gain.setTargetAtTime(0,AC.currentTime,.08);
+  f.stoneMuted=silence;
+  // Sustained sounds stay at the spot that made them. A quick turn swaps
+  // ears without reporting any subsequent movement behind the wall.
+  if(!paused&&fpActive()&&AC.currentTime>=(f.bearings||0)){
+    f.bearings=AC.currentTime+.044;
+    f.live.forEach(function(src){
+      var spot=src.svPlace;if(!spot)return;
+      var path=foleyPath(spot.x,spot.y);
+      spot.p.pan.setTargetAtTime(path.pan,AC.currentTime,.033);
+      spot.lp.frequency.setTargetAtTime(earCutoff(path),AC.currentTime,.05)
+    })
+  }
+  // The handheld flame moves with us. Close its channel on the
+  // same frame that the light disappears, even between ambience ticks.
+  if(f.wick&&(!playing||!P||!fpActive()||!pLit()||P.eq.off.id!=="torch")){
+    f.wick.gain.setTargetAtTime(0,AC.currentTime,.022);f.wick=null
   }
   if(cave!==f.cave){
     f.cave=cave;
@@ -28885,7 +29038,10 @@ function foleyPath(x,y){
   return {walls:Math.min(2,blocks),pan:fpActive()?fpPan(dx,dy):clamp((dx-dy)/(1.5+1.18*d),-.88,.88),dist:d,
     rear:fpActive()&&dx*Math.cos(P.fa)+dy*Math.sin(P.fa)<-.4*d}
 }
-function foleyPlay(name,x,y,volume,pitch,group,gap){
+function earCutoff(path){
+  return path.walls?1500/(.56+path.walls):path.rear?3650:15800
+}
+function foleyPlay(name,x,y,volume,pitch,group,gap,passSide){
   if(!AC||AC.state!=="running"||foleyPaused()||!P||volume<.008)return;
   try{
     var f=foleyScene(),t=AC.currentTime;
@@ -28897,28 +29053,40 @@ function foleyPlay(name,x,y,volume,pitch,group,gap){
       if(volume<.045)return;
       if(wxK()==="rain")volume*=.83;
     }
-    var clip=foleyClip(name);if(!clip)return;
+    var clip=(name==="drip"&&fpActive()&&inCave()&&foleyClip("seep"))||foleyClip(name);
+    if(!clip)return;
     var src=AC.createBufferSource(),g=AC.createGain(),last=g;
     src.buffer=clip;src.playbackRate.value=pitch*(.955+.09*foleyRand());
     g.gain.value=Math.min(volume,1.24);src.connect(g);
-    if(path&&path.walls){
-      var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1500/(.56+path.walls);lp.Q.value=.42;
+    var anchored=path&&fpActive()&&!passSide&&clip.duration>.36;
+    if(path&&(path.walls||anchored||path.rear)){
+      var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=earCutoff(path);lp.Q.value=.42;
       last.connect(lp);last=lp
     }
     if(path&&AC.createStereoPanner){
-      var p=AC.createStereoPanner();p.pan.value=path.pan;last.connect(p);last=p
+      var p=AC.createStereoPanner();p.pan.value=path.pan;last.connect(p);last=p;
+      if(passSide&&p.pan.linearRampToValueAtTime){
+        p.pan.setValueAtTime(path.pan,t);p.pan.linearRampToValueAtTime(.88*passSide,t+.46)
+      }else if(anchored&&p.pan.setTargetAtTime)src.svPlace={x:x,y:y,p:p,lp:lp}
     }
-    var ambient=group==="air";
+    var ambient=group==="air"||group==="wick";
+    if(group==="wick"){
+      f.wick=g;
+      if(AC.createStereoPanner){
+        var hand=AC.createStereoPanner();hand.pan.value=shoulderView()?-.12:-.33;
+        last.connect(hand);last=hand
+      }
+    }
     if((group==="enemy"||group==="bash")&&volume>.26)f.threat=t+1.18;
     last.connect(ambient?f.air:f.dry);
-    src.onended=function(){f.live.delete(src);src.disconnect();last.disconnect()};
+    src.onended=function(){if(f.wick===g)f.wick=null;f.live.delete(src);src.svPlace=null;src.disconnect();last.disconnect()};
     f.times[group]=t+gap;f.live.add(src);src.start(0,clip.svLead||0)
   }catch(_){}
 }
 function foleyWalk(gain,wood,stone,sand,glass,brush,wet){
   var k=I(P.x|0,P.y|0),plant=fl[k]===GRASS||fl[k]===FIELD||brush;
   var sound=glass?"shards":wet?"rain":wood?"wood":stone?"stone":plant?"leaves":sand?"sand":"soil";
-  var pitch=(P.walkPh<Math.PI?.954:1.046)*(P.eq.feet?1:.926);
+  var pitch=(P.walkPh<Math.PI?.985:1.015)*(P.eq.feet?1:.94)*(P.sneak?.82:P.running?.96:.865);
   foleyPlay(sound,null,null,gain*(P.eq.feet?.83:1),pitch,"sole",.088)
 }
 // A brief impression of a *heard* footstep, in one of eight sectors.
@@ -28963,7 +29131,7 @@ function drawPassingStep(){
 function foleyPursuer(e,d){
   if(!e||e.fall>0||e.stun>0||e.dead)return;
   var boot=roman(e),loud=e.raid||e.s==="chase";
-  var pitch=boot?1:e.t==="brute"?.7:e.t==="runner"?1.19:.92;
+  var pitch=boot?patrolStride(e)?.79:1:e.t==="brute"?.7:e.t==="runner"?1.19:.92;
   var gain=(.85-d*.044)*(loud?1.24:1)*(P.sneak?1.11:1);
   hearPassingStep(e,d,gain);
   if(e.t==="rider"){
@@ -28993,6 +29161,9 @@ function foleyFoeVoice(x,y,gain){
 function foleyAround(){
   if(!AC||AC.state!=="running"||foleyPaused()||!P)return;
   var f=foleyScene(),t=AC.currentTime;
+  if(fpActive()&&pLit()&&P.eq.off.id==="torch"&&!f.wick&&!dread.hush&&!P.sleep){
+    foleyPlay("embers",null,null,.16,.86,"wick",3.2)
+  }
   if(t<f.next)return;
   f.next=t+1.25+foleyRand()*1.7;
   var cave=inCave(),night=nightK(),indoors=bid[I(P.x|0,P.y|0)]>=0;
@@ -29002,7 +29173,7 @@ function foleyAround(){
   for(var j=y-4;j<=y+4;j++)for(var i=x-4;i<=x+4;i++){
     if(!inb(i,j))continue;
     var k=I(i,j),o=OB[oid[k]];
-    if(o&&(o.t==="campfire"||o.t==="oven"&&ignitionLean())&&provisionFuel(o)>0){
+    if(fireShines(o)){
       foleyPlay("embers",i+.5,j+.5,.8,.92,"air",1);return
     }
     var d=(x-i)*(x-i)+(y-j)*(y-j);
@@ -29141,7 +29312,7 @@ function stillFrame(now){
 function foleyWildlife(night){
   if(!AC||!P||inCave()||wxK()==="rain"||P.fear>72)return;
   var angle=foleyRand()*6.283;
-  foleyPlay(night?"insect":"bird",P.x+4*Math.cos(angle),P.y+4*Math.sin(angle),.88,.79+foleyRand()*.34,"air",1)
+  foleyPlay(night?"insect":"bird",P.x+4*Math.cos(angle),P.y+4*Math.sin(angle),night&&fpActive()?.45:.88,.79+foleyRand()*.34,"air",1)
 }
 /* Far-off signs of an empty town: a crow on a roof, a shutter working loose
    in the wind, an owl after dark, one toll of a bell nobody is ringing.
@@ -30289,7 +30460,12 @@ function noticePlayer(e,pd,dt){
   if(!tracking&&pd>14.5&&!e.peek&&!e.aw)return false;
   var range=sightR(e)*(tracking?1.3:1),visible=canSee(e,pd,range);
   var inspecting=visible&&!tracking&&e.watch&&sweepActive(e);
-  if(inspecting&&sweepLow()&&belowSill(e))visible=false;
+  var sentry=visible&&!tracking&&roman(e)&&watchNight();
+  if(sentry&&sweepLow()&&belowSill(e))visible=false;
+  // An unlit room seen from the street. A lantern sweep or lightning
+  // shows the interior again. A soldier at arm's length can still see in.
+  if(sentry&&pd>2.15&&!pLit()&&!hordeGlow&&!(G.flashT>0)&&!(inspecting&&e.watch.scan)&&
+     bid[countryCell(P)]>=0&&bid[countryCell(e)]<0&&pd>range*.54)visible=false;
   var beam=visible&&inspecting&&e.watch.scan&&e.watch.b===bid[countryCell(P)]&&sweepRay(e.watch);
   if(tracking){
     if(visible){
@@ -30326,6 +30502,10 @@ function noticePlayer(e,pd,dt){
   if(P.mv<.1)rate*=.86;
   if(e.s==="go"||e.s==="look")rate*=1.09;
   if(e.hunt>0)rate*=1.35;
+  // Direct sight of the actual flame is a much stronger signal than
+  // light on a window. This branch still requires a clear ray to P.
+  if(sentry&&pLit())rate=Math.max(rate,(P.eq.off.id==="torch"?1.76:1.47)*
+    (1-.29*pd/range)*(1-.22*Math.min(1,side)));
   // While his attention is following the flame, there is a moment to
   // duck at the edge of the light. Running and a lit lamp still give us away.
   if(beam&&!pLit()&&!P.running){
@@ -30670,7 +30850,7 @@ function nookFrame(o){
 }
 // These cues are only in the player's mix. They never enter the AI noise queue.
 function nookListen(e,d){
-  if(!AC||AC.state!=="running"||foleyPaused())return;
+  if(!AC||AC.state!=="running"||foleyPaused()||P.haven&&P.haven.hold)return;
   var near=P.haven&&P.haven.level>1||e&&d<5&&e.fall<=0&&e.stun<=0;
   foleyPlay("hush",null,null,near?.87:.54,near?1.07:.91,"heldBreath",near?1.69:3.1)
 }
@@ -31657,6 +31837,8 @@ function swapShoulder(){
   if(ROOT)cameraTools()
 }
 function cameraTools(){
+  var level=$s("svLevelView");
+  if(level)level.hidden=!fpActive()||hiding()||!!doorPeeking()||Math.abs(fpPitch)<.13;
   var turn=$s("svReverse");
   if(turn){
     turn.hidden=!fpActive()||hiding()||!!doorPeeking();
@@ -31727,6 +31909,19 @@ function advancePivot(dt){
   if(q.t>=1)fpPivot=null
 }
 function fpReset(){fpPivot=null;fpTurn=0;fpDrag=null;fpPaintPad()}
+// Wheel, keys, free-look, drag and the thumb stick share a hard stop.
+// Keep horizontal aim independent, including at the bottom of a stroke.
+function tiltLook(delta){
+  if(!Number.isFinite(delta)||!P||P.sleep||PANEL||doorPeeking())return;
+  var old=fpPitch;
+  fpPitch=clamp(fpPitch+delta,hiding()?-.23:shoulderView()?-.61:-.76,.25);
+  if((Math.abs(old)<.13)!==(Math.abs(fpPitch)<.13))HUDT=0;
+  CTT=0
+}
+function levelLook(){
+  if(fpDrag)fpDrag.dy=fpDrag.py=0;
+  fpPitch=0;HUDT=CTT=0
+}
 function fpLook(dx,dy){
   if(!fpActive()||PANEL||G.over||P.sleep)return;
   if(dx||dy)fpPivot=null;
@@ -31734,7 +31929,7 @@ function fpLook(dx,dy){
   var speed=fightFocused()?.66:1;
   P.fa=angD(P.fa+dx*speed*3.7/CW,0);
   // Looking up moves the horizon down in screen coordinates.
-  fpPitch=clamp(fpPitch-dy*speed*.89/CH,-.33,.25);CTT=0
+  tiltLook(-dy*speed*.89/CH)
 }
 function fpKey(k,e,down){
   if(PANEL)return false;
@@ -31758,7 +31953,7 @@ function fpKey(k,e,down){
     e.preventDefault();return true
   }
   if(k==="="||k==="+"||k==="-"||k==="home"){
-    if(down)fpPitch=k==="home"?0:clamp(fpPitch+(k==="-"?-.05:.05),-.33,.25);
+    if(down){if(k==="home")levelLook();else tiltLook(k==="-"?-.06:.06)}
     e.preventDefault();return true
   }
   return false
@@ -32092,8 +32287,7 @@ function turnShoulder(dx,dy){
   var aim=fightFocused()||!!SHOT;
   // A short drag centres a target without pitching the whole corridor.
   P.fa=angD(P.fa+dx*(aim?2.31:4.22)/CW,0);
-  fpPitch=clamp(fpPitch-dy*(aim?.44:.64)/CH,-.255,.275);
-  CTT=0
+  tiltLook(-dy*(aim?.44:.72)/CH)
 }
 function cameraBlock(k){
   var t=st[k];
@@ -32164,13 +32358,20 @@ function aimCamera(){
 }
 function shoulderFrame(){return shoulderCam&&shoulderCam.owner===P&&shoulderView()&&!hiding()&&!doorPeeking()?shoulderCam:null}
 function shoulderLens(c,still,fallen){
-  var pace=still?0:clamp(P.mv||0,0,1),beat=Math.sin((P.walkPh||0)*2);
+  var gait=gaitFor(P),pace=still?0:gait.walk,beat=-Math.cos((P.walkPh||0)*2-.36);
+  var down=clamp(-fpPitch/.61,0,1),scan=smoothUnit(down);
   fpFocal=Math.min(CW*(.515+.13*c.aim),CH*(1.23+.24*c.aim))*(1-.14*c.pinch);
-  fpEye=(c.riding?2.075:1.695-.33*c.duck)-.105*c.aim+.055*c.pinch+pace*beat*.007;
+  fpEye=(c.riding?2.075:1.695-.33*c.duck)-.105*c.aim+.055*c.pinch+pace*beat*.003;
+  // Lift the eye along the collision-tested arm. Stay under lintels and
+  // retain enough lateral space to see the patch in front of the boots.
+  fpEye+=scan*(c.riding?.11:.45)*(1-.68*c.pinch);
   fpEye*=1-.62*fallen;
   // On wide phones the inventory belt occupies the bottom of the lit path.
   var footroom=.072*(fpAir.gloom||0)*clamp((CW/CH-1.65)*2,0,1)*(1-c.aim);
-  fpHorizon=CH*clamp(.348-footroom+.04*c.aim+fpPitch-.12*fallen,.055,.79)
+  var base=.348-footroom+.04*c.aim;
+  fpFocal-=scan*Math.max(0,fpFocal-CH*.91);
+  var ground=.5-fpFocal/CH*Math.min(1.11,fpEye/(c.dist+.88));
+  fpHorizon=CH*(base+(ground-base)*down+Math.max(fpPitch,0)-.12*fallen)
 }
 function shoulderTarget(target){
   // Intersect the real attack direction with the current view. This also
@@ -32301,7 +32502,7 @@ function fpEyes(){
   for(var q of c.eyes){
     var p=fpProject(q[0],q[1],1.2+.22*Math.sin(q[2]));
     if(!p||p.d<2||p.x<2||p.x>=CW-2||p.y<1||p.y>=CH-1)continue;
-    if(fpAir.gloom>.8&&hyp(q[0]-P.x,q[1]-P.y)>fpAir.reach+.35)continue;
+    if(caveDark()||fpAir.gloom>.8&&hyp(q[0]-P.x,q[1]-P.y)>fpAir.reach+.35)continue;
     var w=clamp(p.scale*.018,.72,2.5),blink=!fpAir.still&&Math.sin(t*1.54+q[2])>.964?.08:1;
     var strength=fade*blink*clamp(1.2-p.d*.061,.2,.95);
     for(var s=-1;s<2;s+=2){
@@ -32320,7 +32521,7 @@ function fpEyes(){
 function fpDreadEdges(){
   if(lesson||!dreadOn()||!P||P.sleep||G.over)return;
   var v=sweepFeel,h=P.haven,air=h&&h.hold?1-h.air:0;
-  var rear=v.owner===P?v.back:0,pressure=sweepDread();
+  var rear=v.owner===P?v.back:0,pressure=Math.max(sweepDread(),echoTension());
   if(stalk.on&&stalk.owner===P&&!stalk.seen){
     var distance=hyp(stalk.x-P.x,stalk.y-P.y);
     rear=Math.max(rear,clamp(1-distance/9,0,1))
@@ -32409,9 +32610,19 @@ function listenHud(){
   el.classList.toggle("listening",sec>0);
   setTxt("svListenText",sec?"살피는 중 "+sec:"주변 살피기")
 }
+function patrolStride(e){
+  return e.t==="legion"&&e.watch&&e.s!=="chase"&&fpActive()&&!lesson
+}
 function footSignal(e,g,side){
   var ear=listenState.left>0,hidden=hiding();
-  if(!ear&&!hidden||e.dead||e.fall>0||e.stun>0||P.sleep||G.over)return;
+  if(e.dead||e.fall>0||e.stun>0||P.sleep||G.over)return;
+  if(!ear&&!hidden){
+    if(patrolStride(e)){
+      var d=hyp(e.x-P.x,e.y-P.y);
+      if(d<9)foleyPursuer(e,d)
+    }
+    return
+  }
   var foot=legTarget(g,side),fx=Math.cos(g.angle),fy=Math.sin(g.angle),size=actorScale(e.t);
   var x=e.x+(foot.x*fy+foot.y*fx)*size,y=e.y+(foot.y*fy-foot.x*fx)*size;
   var path=foleyPath(x,y),rain=wxK()==="rain";
@@ -32481,7 +32692,9 @@ function walkCycle(e,g,kind,dx,dy,dt,enemy){
     var travel=Math.atan2(dy,dx);
     g.travel=wasWalking?angD(g.travel+angD(travel,g.travel)*blend,0):travel;
     var old=g.phase;
-    g.stride+=((kind==="rider"?clamp(.72+speed*.16,.8,1.55):clamp(.35+speed*.15,.40,.674))-g.stride)*blend;
+    var step=kind==="rider"?clamp(.72+speed*.16,.8,1.55):
+      patrolStride(e)?clamp(.63+speed*.1,.68,.86):clamp(.35+speed*.15,.40,.674);
+    g.stride+=(step-g.stride)*blend;
     g.phase=(old+dist/(g.stride*actorScale(kind)))%2;
     if(enemy&&Math.floor(old)!==Math.floor(g.phase))footSignal(e,g,g.phase<1?1:-1)
   }
@@ -32492,6 +32705,13 @@ function legTarget(g,s){
   var lift=Math.sin(air*Math.PI),amt=g.walk;
   var delta=(t<1?.5-t:smoothUnit(air)-.5)*g.stride*amt;
   var dir=g.travel-g.angle;
+  if(g.run!=null){
+    // The survivor rolls the foot close to the floor. Ease into lift and
+    // heel contact, with extra clearance only for a run.
+    lift*=lift;
+    return {x:s*.108-Math.sin(dir)*delta*.64,y:Math.cos(dir)*delta,
+      z:.085+amt*lift*(.046+.047*g.run),toe:amt*lift*(air-.55)*(.31+.29*g.run)}
+  }
   return {x:s*.108-Math.sin(dir)*delta*.76,y:Math.cos(dir)*delta,
     z:.085+amt*lift*(.084+.14*Math.max(0,g.stride-.46)),toe:amt*lift*(air-.58)*.72}
 }
@@ -32652,7 +32872,15 @@ var fpFurniture=(function(){
     var swipe=Math.max(extend,smoothUnit(recovery*1.24));
     var reach=Math.max(g.reach,swipe);
     var hand=sword||(e.swipes||0)%2?1:-1;
+    // While carrying a light the survivor keeps a low centre of mass.
+    // Stride length alone cannot tell a slow, deliberate step from a run.
+    if(obj.hero)running=(g.run||0)*walk;
+    else if(sword&&patrolStride(e))running=0;
     var rise=walk*(.022+.034*Math.cos(2*phase)),side=.027*walk*Math.sin(phase);
+    if(obj.hero){
+      rise=walk*(.044+(.012+.009*running)*Math.cos(2*phase));
+      side*=.42
+    }
     var slump=fiend?(runner?.23:brute?.14:.09):0;
     var bend=slump+(load?.2:0)+.047*walk+.10*running+.26*reach-.13*ready-.23*g.hurt+.012*relax;
     var a=clamp(1.72-obj.distance,0,1);
@@ -32664,7 +32892,7 @@ var fpFurniture=(function(){
     height-=.235*duck+.033*guard;
     bend+=.37*duck+.06*guard;
     var fold=4*down*(1-down);bend+=.62*fold;
-    var twist=hand*(.51*ready-.50*reach)+.14*stride+.3*fold*hand;
+    var twist=hand*(.51*ready-.50*reach)+(obj.hero?.055+.032*running:.14)*stride+.3*fold*hand;
     var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down],1.565*down,0,0);
     var impact=obj.enemy&&strikeNow(e),force=impact?strikeForce(impact)*(1-down):0;
     var lean=side-.17*g.hurt;
@@ -32676,10 +32904,10 @@ var fpFurniture=(function(){
       lean+=force*(.32*across+.13*g.hurt);
       twist+=force*(.24*across+(impact.contact.style==="blade"?.19*impact.contact.side:0))
     }
-    var b={hips:pivot(0,0,.72,[side,0,height],0,0,-stride*.085)};
+    var b={hips:pivot(0,0,.72,[side,0,height],0,0,stride*(obj.hero?.12:-.085))};
     b.body=pivot(0,0,.72,[side,0,height+.007*relax],-bend,lean,twist);
-    b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.26*bend+.16*g.hurt+.026*relax,lean*.6,
-        g.head-.04*stride+twist*.14+(still?0:.073*Math.sin(clock*1.4+g.seed)));
+    b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.26*bend+.16*g.hurt+.026*relax-(g.inspect||0)*.28,lean*.6+(g.cant||0),
+        g.head-(obj.hero?.016:.04)*stride+twist*.14+(still?0:(obj.hero?.029:.073)*Math.sin(clock*1.4+g.seed)));
     for(var s=-1;s<=1;s+=2){
       var x=s*.108,hip=point(b.hips,x,0,.72),toe=legTarget(g,s);
       var spread=fiend?.028:.008;
@@ -32696,7 +32924,7 @@ var fpFurniture=(function(){
       b["foot"+s]=pivot(x,0,.085,foot,toe.toe,0,-s*.09);
       var shoulder=point(b.body,s*.215,0,1.145);
       var active=hand===s||e.grab>0||e.contact&&e.contact.grab;
-      var swing=-s*stride*(.40+.35*running);
+      var swing=-s*stride*(obj.hero?.163+.25*running:.40+.35*running);
       var upper=(fiend?.03:-.12)+swing+.04*relax+.22*g.hurt;
       var lower=upper+(fiend?.15:.27)+.47*running;
       var spreadArm=(brute?.19:fiend?.123:.145)+.20*force+.75*fold+.5*down;
@@ -32715,14 +32943,15 @@ var fpFurniture=(function(){
         palmTurn=s*guard*.49
       }
       if(obj.hero){
+        if(!obj.push&&!e.grabT){upper+=.11;lower+=.37+.12*(1-running);spreadArm*=.79}
         if(s<0&&obj.main){
           upper+=.23+obj.aim*.76-.35*obj.swing;
           lower+=.61+obj.aim*.49-.32*obj.swing;
           elbowTurn=.27*obj.swing
         }
         if(s>0&&obj.off){
-          upper=.33+.08*stride;lower=1.91+.15*stride;
-          spreadArm=obj.off==="torch"?.58:.31
+          upper=.34+.027*stride;lower=1.90+.038*stride;
+          spreadArm=obj.off==="torch"?.44:.31
         }
         if(obj.push||e.grabT>0){
           var shove=e.grabT>0?.7:obj.push;
@@ -32812,7 +33041,7 @@ var fpFurniture=(function(){
       return list[list.length-1]
     }
     for(var i=0;i<EN.length;i++){var man1=EN[i].t==="host"?EN[i]:null,put=place(EN[i],man1?settlerWear[man1.who]||"porter":EN[i].t,true,null,true);if(man1&&put)put.host=1}
-    for(i=0;i<FX.length;i++)if((FX[i].k==="wraith"||FX[i].k==="bolt")&&FX[i].e.al>.25)place(FX[i].e,FX[i].e.t,true,null,true);
+    for(i=0;i<FX.length;i++)if((FX[i].k==="wraith"||FX[i].k==="bolt")&&FX[i].e.al>(FX[i].e.omen?.025:.25))place(FX[i].e,FX[i].e.t,true,null,true);
     if(!inCave()){
       var ev=G.ev,j=ev.journey;
       var man=j&&j.npc&&place(j.npc,"guide",false,"#ffe799",true);
@@ -32869,7 +33098,11 @@ var fpFurniture=(function(){
     if(still||!dreadOn()||OPT.sense===0||busy||fpPivot||P.sleep||G.over){
       c.glance=0;return 0
     }
-    var goal=0;
+    var q0=dread.cue,goal=0;
+    if(q0&&q0.k==="crossing"&&q0.n&&q0.below===inCave()){
+      var p=q0.fx||{x:q0.bx,y:q0.by};
+      goal=.51*clamp(angD(Math.atan2(p.y-P.y,p.x-P.x),P.fa),-1,1)
+    }
     for(var i=shortSteps.length-1;i>=0;i--){
       var q=shortSteps[i];
       if(q.power<.14||Math.sin(q.a)<.45)continue;
@@ -32980,15 +33213,15 @@ var fpFurniture=(function(){
     var aim=guard?1:0,push=P.shoveT>0?Math.sin(Math.PI*clamp(P.shoveT/.35,0,1)):0;
     var reach=smoothUnit(progress/.29)*(1-smoothUnit((progress-.29)/.60));
     var down=P.sleep||P.dropAt&&G.over===1;
-    var phase=Math.round((P.walkPh||0)*7/Math.PI)%14;
-    var s={phase:phase/7,angle:angle,travel:angle,walk:P.mv>.07?1:0,stride:P.running?.68:.53,
+    var phase=Math.round((P.walkPh||0)*10/Math.PI)%20;
+    var s={phase:phase/10,angle:angle,travel:angle,walk:Math.round(g.walk*4)/4,run:P.running?1:0,stride:P.running?.91:P.sneak?.60:.80,
       seed:g.seed,clock:0,head:0,wary:guard?.62:0,duck:P.sneak?1:0,hurt:P.hurtT>0?.65:0,
       reach:Math.max(push,reach),down:down?1:0};
     var obj={actor:P,kind:"walker-"+profile().job,hero:true,crew:"me",distance:3,gait:s,
       main:active&&main,off:active&&off,push:push,swing:reach,aim:aim,
       pose:{fx:Math.cos(angle),fy:Math.sin(angle)}};
     obj.bones=rig(obj);
-    var key=[face,frame,s.walk&&phase,s.duck,s.hurt,s.down,s.wary,!!obj.main,!!obj.off,
+    var key=[face,s.walk,s.run,s.walk&&phase,s.duck,s.hurt,s.down,s.wary,!!obj.main,!!obj.off,
       Math.round(push*6),Math.round(reach*7)].join("/");
     var img=isoSurface(obj,key);
     var paint=img?function(){stamp(img,0,0,1,1)}:plainAvatar(obj,key,angle);
@@ -33004,8 +33237,8 @@ var fpFurniture=(function(){
   function shoulderBody(c){
     if(!c||c.riding||c.dist<.12)return null;
     var dt=clamp(frameTime||.016,.001,.085),g=gaitFor(P),still=fpAir.still;
-    var first=c.gait!==g,face=c.face,dx=P.x-g.x,dy=P.y-g.y;
-    walkCycle(P,g,"pilgrim",dx,dy,dt,false);
+    var first=c.gait!==g,face=c.face;
+    g.clock+=dt;g.phase=P.walkPh/Math.PI;
     var moving=P.mv>.06&&hyp(P.kvx||0,P.kvy||0)>.03;
     var travel=moving?Math.atan2(P.kvy,P.kvx):P.fa;
     var work=workForm(),busy=!!(P.act||P.swing>0||P.shoveT>0||P.grabT>0||SHOT||fightFocused());
@@ -33014,12 +33247,14 @@ var fpFurniture=(function(){
     var delta=angD(travel,P.fa),turn=busy?0:Math.sin(delta)*(P.running?1.08:.65);
     var aim=P.fa+turn;
     c.face=first||still?aim:angD(face+angD(aim,face)*(1-Math.exp(-dt*(busy?22:13))),0);
-    c.gait=g;g.angle=c.face;g.travel=travel;
-    if(first)g.walk=moving?1:0;
+    c.gait=g;g.angle=c.face;
+    if(first||still||g.walk<.08)g.travel=travel;
+    else if(moving)g.travel+=angD(travel,g.travel)*(1-Math.exp(-dt*19));
+    g.inspect=smoothUnit((-fpPitch-.08)/.52);
     g.duck=c.duck;g.wary=busy?c.aim*.62:clamp((P.fear-38)*.011,0,.58);
     g.hurt=clamp((P.hurtT||0)*2.3,0,1);g.down=heartDown();
     var glance=glanceBack(c,busy,still,dt);
-    g.wary=Math.max(g.wary,.82*Math.abs(glance));
+    g.wary=Math.max(g.wary,.82*Math.abs(glance),busy||still?0:.74*Math.max(sweepDread(),echoTension()));
     g.head=clamp(angD(P.fa,c.face)+glance,-.76,.76);
     var push=P.shoveT>0?Math.sin(Math.PI*clamp(P.shoveT/.35,0,1)):0;
     var progress=work?work.p:P.swing>0?clamp((P.swA||0)/(P.swDur||.48),0,1):0;
@@ -34541,10 +34776,11 @@ function playerSupport(id,m){
     var push=P.shoveT>0?clamp(1-P.shoveT/.35,0,1):-1;
     var swing=push<0&&(P.swing>0||work)&&main,aim=state.hold;
     var phase=work?work.p:swing?clamp((P.swA||0)/Math.max(.05,P.swDur||.5),0,1):0;
-    var beat=fpThump(),step=P.walkPh||0,pace=still?0:clamp(P.mv||0,0,1.2);
-    var lift=still?0:Math.sin(TM*2.45)*.003+Math.sin(step*2)*pace*.008;
-    var drift=still?0:Math.sin(step)*pace*.012+state.sway*(1-.66*aim);
-    var pulse=still?0:sweepDread()*(1-aim);
+    var beat=fpThump(),step=P.walkPh||0,gait=gaitFor(P);
+    var pace=still?0:gait.walk*(.48+.47*(gait.run||0))*(1-.55*aim);
+    var lift=still?0:Math.sin(TM*1.83)*.0024-Math.cos(step*2-.42)*pace*.005;
+    var drift=still?0:Math.sin(step-.18)*pace*.008+state.sway*(1-.66*aim);
+    var pulse=still?0:Math.max(sweepDread(),echoTension())*(1-aim);
     if(pulse>.05){
       var thud=Math.max(0,TM-heartAt);
       lift+=pulse*(.006*Math.sin(TM*3.7)-.012*Math.exp(-thud*12));
@@ -34648,7 +34884,7 @@ function playerSupport(id,m){
       var z=(off==="lamp"?-.101:-.149)+.081*defend-(blocked?0:reach*.055);
       if(lit&&!still&&!blocked){
         var sway=Math.sin(step-.72)*pace;
-        x+=.012*sway;y+=.016*sway;z+=.008*Math.sin(step*2-.94)*pace
+        x+=.006*sway;y+=.009*sway;z+=.004*Math.sin(step*2-.94)*pace
       }
       if(guard){
         var deflect=strikeForce(guard);
@@ -34657,7 +34893,7 @@ function playerSupport(id,m){
       var grip=pose(-1,x,y,z,blocked?-.15:off==="torch"?-.63:.01,.065,.31);
       arm(-1,grip,false);
       var gear=pose(-1,x,y,z,blocked?.17*(1-defend):off==="torch"?-.54:0,
-          blocked?.1:(off==="torch"?-.06:0)+.071*(sway||0),blocked?.77*(1-defend):.2);
+          blocked?.1:(off==="torch"?-.06:0)+.035*(sway||0),blocked?.77*(1-defend):.2);
       drawItem(off,gear);
       if(guard)spark=point(gear,.05*Math.sin(guard.from-P.fa),.04,.082)
     }
@@ -35506,6 +35742,8 @@ function wildStone(id,m){
         if(cave&&t!==ROCK||t&&t<TREE||t===FENCE)continue;
         var dx=x+.5-fpX,dy=y+.5-fpY,d=dx*co+dy*si,side=dy*co-dx*si;
         if(d< -1.7||d>range||Math.abs(side)>d+2.65)continue;
+        if(!cave&&a.gloom>.99&&fpOutOfLight(x+.5,y+.5)&&
+           hyp(x+.5-P.x,y+.5-P.y)>a.reach+1.8)continue;
         var id=terrainKind(k,t,x,y,cave);if(!id)continue;
         var grass=id==="grass",field=id==="field"||id==="stubble",wall=t===THICK;
         var tree=t===TREE||t===FURN||wall,stone=t===ROCK||t===STUMP;
@@ -39945,7 +40183,7 @@ function marketModel(id,m){
         var id=identify(o?o.t:t,o,k);
         if(!id)continue;
         var detail=dx*dx+dy*dy<(OPT.low?11:25);
-        var lit=!!(o&&(id==="oven"||id==="campfire"?((id==="oven"&&!ignitionLean())||provisionFuel(o)>0):id==="basket"?o.w>=1:id==="well"?!o.dry&&!wellClosed(o):o.fuel>0));
+        var lit=!!(o&&(id==="oven"||id==="campfire"?fireShines(o):id==="basket"?o.w>=1:id==="well"?!o.dry&&!wellClosed(o):o.fuel>0));
         var mesh=model(id==="open"?o.t:id,detail,lit);if(!mesh)continue;
         var pose=position(k,id,mesh);
         var obj={k:k,id:id,pose:pose,mesh:mesh,detail:detail,lit:lit};
@@ -39982,7 +40220,7 @@ function marketModel(id,m){
     }
     for(var i=0;i<r.people.length;i++){
       var person=r.people[i];
-      person.modern=submitObject(person);
+      person.modern=submitObject(person,person.actor.omen?person.actor.al:null);
       if(person.modern&&person.kind!=="legion")continue;
       skin(person);drawModel(r,person,co,si,f,hz)
     }
@@ -40146,7 +40384,7 @@ function marketModel(id,m){
     var k=I(o.x,o.y);
     if(bid[k]<0&&!o.fort&&o.t!=="bed")return false;
     var id=identify(o.t,o,k),name=id==="open"?o.t:id;
-    var lit=id==="oven"&&(!ignitionLean()||provisionFuel(o)>0);
+    var lit=id==="oven"&&fireShines(o);
     var mesh=model(name,true,lit);
     if(!mesh)return false;
     var pose=position(k,id,mesh),fx=pose.fx,fy=pose.fy;
@@ -41162,7 +41400,7 @@ function fpCast(room,co,si,f,hz){
       var col=Math.min(159,Math.floor(160*(flip?1-across:across)));
       var wall=type===TWALL&&!cave||type===GATE||type===GATEO?3.55:type===THICK?3.05:2.5;
       var unit=f/Math.max(.015,d),y0=hz-(wall-fpEye)*unit,y1=hz+fpEye*unit;
-      var start=Math.max(0,Math.round(y0)),end=Math.min(h,Math.round(y1));
+      var start=Math.max(0,Math.round(y0)),end=clamp(Math.round(y1),0,h);
       var py=400/(y1-y0),row=(start+.5-y0)*py;
       var prev=k-(side?ix:iy*MW);
       var lit=fpFire(prev,side?.5:across,side?across:.5);
@@ -41696,6 +41934,67 @@ function fpLampShaft(r,co,si,f,hz,q){
     data[j]=fpRGB((p&255)+151*v,((p>>8)&255)+107*v,((p>>16)&255)+48*v)
   }
 }
+// Two thin, broken banks of suspended dust at the limit of the light.
+// Sample a small seamless field along the view rays. Test against the
+// real depth buffer before compositing, ahead of the skinned actors.
+var breathField=null;
+function mistGrain(){
+  if(breathField)return breathField;
+  var rnd=mulberry(70193),tile=new Float32Array(256*128);
+  function octave(span,weight){
+    var w=256/span,h=128/span,map=new Float32Array(w*h);
+    for(var i=0;i<map.length;i++)map[i]=rnd();
+    for(var y=0;y<128;y++){
+      var row=(y/span|0)*w,next=(row+w)%map.length,v=smoothUnit(y%span/span);
+      for(var x=0;x<256;x++){
+        var col=x/span|0,right=(col+1)%w,u=smoothUnit(x%span/span);
+        var a=map[row+col]*(1-u)+map[row+right]*u,b=map[next+col]*(1-u)+map[next+right]*u;
+        tile[y*256+x]+=weight*(a+(b-a)*v)
+      }
+    }
+  }
+  octave(32,.42);octave(16,.28);octave(8,.18);octave(4,.084);octave(2,.036);
+  breathField=tile;return tile
+}
+function fpDust(r,co,si,f,hz){
+  var a=fpAir;
+  if(lesson||!dreadOn()||a.gloom<.24||a.cave&&!a.lamp&&!a.hearth||a.inside&&!a.cave&&!a.lamp&&!a.hearth)return;
+  var u=mistGrain(),w=r.w,h=r.h,pixels=r.main.data;
+  var mask=r.mistMask||(r.mistMask=new Float32Array(w*h));
+  mask.fill(0);
+  var time=a.still?0:TM,lit=a.lamp||a.hearth,high=!OPT.low&&fpBudget.level<2;
+  var cx=fpX-P.x,cy=fpY-P.y,forward=cx*co+cy*si,side=cy*co-cx*si;
+  var edge=Math.min(3.55,a.reach*.77),slice=Math.max(.55,edge-forward);
+  var scale=a.gloom*(lit?.88:.52)*(1+.25*echoTension())*(a.cave?.92:a.inside?.51:1);
+  var warm=lit&&(a.cave||a.inside),yellow=warm?.98:.67,blue=warm?.91:1.38;
+  a.scatter=[yellow,1,blue];
+  var cols=r.mistCols||(r.mistCols=new Float32Array(w*3));
+  var drift=(fpX+fpY)*18+time*3.7,wind=fpX*14-fpY*9+time*6.2;
+  for(var x=0;x<w;x++){
+    var vx=(x+.5-w*.5)/f,s=side+slice*vx;
+    var theta=Math.atan2(si+co*vx,co-si*vx);
+    cols[x]=clamp(1-s*s/(a.reach*a.reach),0,1)*scale;
+    cols[w+x]=(theta*122.231+drift+1024|0)&255;
+    cols[2*w+x]=(theta*203.718-wind+1024|0)&255
+  }
+  for(var y=0;y<h;y++){
+    var slope=(hz-y-.5)/f,z=fpEye+slope*slice;
+    if(z<-.3||z>2.9)continue;
+    var band=clamp(1-Math.abs(z-.71)*.47,0,1)*clamp((z+.3)*2,0,1);
+    var lo=((z*45+time*.81+256|0)&127)*256,hi=((z*87-time*1.43+256|0)&127)*256;
+    var plane=slope<0?-slope/fpEye:a.inside&&fpEye<2.48?slope/(2.48-fpEye):0;
+    for(x=0;x<w;x++){
+      var j=y*w+x,q=Math.max(r.wallQ[x],r.fDepth[j],plane);
+      if(q*slice>=1.5||!cols[x])continue;
+      var cloud=u[lo+cols[w+x]];
+      if(high)cloud=.65*cloud+.35*u[hi+cols[w*2+x]];
+      var density=Math.max(0,cloud-.21)*cols[x]*band*Math.min(1,(1.5-q*slice)*1.4);
+      var p=pixels[j],fog=density*(a.cave?53:61);
+      mask[j]=fog/255;
+      pixels[j]=fpRGB((p&255)+fog*yellow,((p>>>8)&255)+fog,((p>>>16)&255)+fog*blue)
+    }
+  }
+}
 function fpWorld(){
   if(!fpAtlas)fpAtlas=fpMaterials();
   var still=!!(stillView&&stillView.matches),low=OPT.low,weather=weatherAir(),cave=inCave(),a=fpAir;
@@ -41712,19 +42011,24 @@ function fpWorld(){
     fpDepth=new Float32Array(Math.ceil(CW))
   }
   a.lamp=doorPeeking()?0:lightR();a.day=daylight;a.inside=inside;a.cave=cave;a.still=still;
-  a.gloom=duskLevel(cave,daylight);
-  a.hearth=cave&&caveHearth();
+  a.scatter=null;a.gloom=duskLevel(cave,daylight);
+  a.hearth=cave?caveHearth():a.gloom>0&&houseFlame();
   a.reach=nightReach(a.lamp);
   a.nightPower=nightPower(a.lamp,cave,a.hearth);
   a.range=a.gloom>.98&&!a.hearth?9:low?14:21;
   a.flicker=still?1:.98+.04*Math.sin(TM*13)+.02*Math.sin(TM*17);
+  if(!still&&a.lamp&&a.gloom>.5){
+    var gust=Math.max(sweepDread()*.5,echoTension());
+    a.nightPower*=1-gust*(.093+.067*Math.sin(TM*7.1)+.021*Math.sin(TM*14.3));
+    a.flicker*=1-gust*.11
+  }
   a.cloud=.67*weather.shade+.20*weather.rain;
   a.mist=cave?.085:.118*weather.fog+.056*weather.rain+(.043+.038*(1-daylight))*(1-weather.fog-weather.rain);
   var blood=bloodNight()&&!cave;
   a.r=cave?9:blood?70:8+daylight*(216-a.cloud*55)|0;
   a.g=cave?10:blood?11:15+daylight*(202-a.cloud*43)|0;
   a.b=cave?17:blood?24:29+daylight*(168-a.cloud*18)|0;
-  var hide=hideObject(),step=P.walkPh||0,walk=still||hide||P.sleep?0:Math.min(1,P.mv||0);
+  var hide=hideObject(),step=P.walkPh||0,gait=gaitFor(P),walk=still||hide||P.sleep?0:gait.walk;
   // On a wide phone the belt otherwise covers the only visible patch of
   // ground. The same focal length drives picking and the forward projection.
   fpFocal=Math.min(.5*CW,CH*(1.3-.47*a.gloom));
@@ -41738,15 +42042,20 @@ function fpWorld(){
     fpEye=1.703+clamp(.236*CH/CW,.071,.196)+(still?0:walk*(.026*Math.cos(phase*2)-.014));
     walk=0
   }
-  if(ROOT&&ROOT.classList.contains("touch")){
-    var bob=walk*(P.running?.020:.010);
-    a.bob=(a.bob||0)+(bob-(a.bob||0))*(1-Math.exp(-frameTime*19));
-    if(!hide&&!still)fpEye+=a.bob*Math.sin(step*2)
-  }else fpEye+=walk*(P.running?.029:.016)*Math.sin(step*2);
+  // The eyes settle just after the heel lands. A fixed amplitude per
+  // step keeps a dropped frame or a change of device from adding a jolt.
+  fpEye-=walk*(.0045+.009*(gait.run||0))*(P.sneak?.55:1)*Math.cos(step*2-.41);
   var fallen=heartDown();if(fallen)fpEye*=1-.68*fallen;
   var pitch=(doorPeeking()?.044:typeof fpPitch==="number"?fpPitch:0)-.13*fallen;
   var footroom=.067*a.gloom*clamp(CW/CH-1,.5,1);
-  fpHorizon=clamp((lowGap?.52:hide?.46:.405-footroom)+pitch,.045,.86)*CH;
+  if(hide||doorPeeking())fpHorizon=clamp((lowGap?.52:hide?.46:.405-footroom)+pitch,.045,.86)*CH;
+  else{
+    // The horizon can move above the viewport. Use one projection for the
+    // true floor intersection, the meshes, dropped objects and touch picking.
+    var down=clamp(-pitch/.76,0,1),base=.405-footroom;
+    fpFocal-=smoothUnit(down)*Math.max(0,fpFocal-CH*.89);
+    fpHorizon=CH*(base+Math.max(pitch,0)+down*(.5-base-1.18*fpFocal/CH))
+  }
   var shoulder=shoulderFrame();if(shoulder)shoulderLens(shoulder,still,fallen);
   var r=fpRoom,f=fpFocal*w/CW,hz=fpHorizon*h/CH,co=Math.cos(fpAngle),si=Math.sin(fpAngle);
   fpSeason(a,weather,blood);fpNightAir(a,weather,blood);
@@ -41766,7 +42075,7 @@ function fpWorld(){
     fpFrames(0,true);fpSunlight(r,co,si,f,hz);
   }
   if(a.night>.15||cave)fpFurniture.glow(r);
-  if(a.gloom>0){fpFrames(0,true);fpNightFalloff(r,co,si,f,hz)}
+  if(a.gloom>0){fpFrames(0,true);fpNightFalloff(r,co,si,f,hz);fpDust(r,co,si,f,hz)}
   if(r.watchLamp){
     // Only the narrow, depth-tested sweep through a window penetrates the
     // blackout. The player must still be able to time a duck in the dark.
@@ -42185,9 +42494,9 @@ function dreadOn(){return OPT.dread!==0}
 function dreadReset(now){
   dreadCueEnd();dawnHush();
   dread.owner=G;dread.v=dread.swell=dread.hush=dread.run=dread.still=dread.peril=dread.slow=dread.sun=dread.hold=0;
-  dread.cool=0;dread.last=now;dread.next=now+24000+foleyRand()*20000;dread.kills=G.stats.kills;dread.hour=Math.floor(hourF());
+  dread.cool=0;dread.last=now;dread.next=now+(fpActive()&&!G.ev.sawEcho?10500+foleyRand()*6000:24000+foleyRand()*20000);dread.kills=G.stats.kills;dread.hour=Math.floor(hourF());
   ["svChapter","svFar"].forEach(function(id){var e=$s(id);if(e)e.className=""});
-  var m=$s("svMood");if(m)m.className="";dread.shown=-1;dread.red=false
+  var m=$s("svMood");if(m)m.className="";dread.shown=-1;dread.red=false;dread.lastCue=""
 }
 function moodFlash(name){
   var m=$s("svMood");if(!m)return;
@@ -42252,6 +42561,10 @@ function dreadHouse(){
   return {b:b,door:best}
 }
 function dreadSpot(){
+  if(fpActive()){
+    var p=nearSilhouette(foleyRand()<.5?-1:1);
+    return p?[p.x,p.y]:null
+  }
   for(var i=0;i<26;i++){
     var a=P.fa+(foleyRand()*2-1)*1.15,d=lightR()>0?5.6+foleyRand()*3.4:3.7+foleyRand()*1.1,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,k;
     if(!inb(x|0,y|0))continue;
@@ -42264,11 +42577,146 @@ function dreadWraith(x,y,fa,max){
   var f={k:"wraith",x:x,y:y,t:0,max:max,e:{t:"shade",x:x,y:y,fa:fa,hp:9,s:"wander",ph:0,al:0,at:0,fl:0,fall:0,stun:0,wind:0,grab:0,id:-7,kx:0,ky:0,mvx:0,mvy:0}};
   FX.push(f);return f
 }
-// Pairs of eyes just past the edge of the light.
+// Something answers the last footstep. The echo is a short-lived FX actor:
+// no obstacle, aggro, damage, loot, occupant or invisible AI noise at spawn.
+// The whole sequence takes place in the world. Looking away is always safe.
+function echoTension(){
+  var c=dread.cue;
+  return c&&c.k==="crossing"&&dread.owner===G&&dreadOn()&&!P.sleep&&!lesson&&!G.over&&c.below===inCave()?
+    c.force||.18:0
+}
+function nightSight(a,d){
+  var x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
+  if(!inb(x|0,y|0)||hitsSolid(x,y,.2)||fl[I(x|0,y|0)]===WATER||
+     !inCave()&&bid[I(x|0,y|0)]>=0||!stealthTrace(P.x,P.y,x,y,false))return;
+  return [x,y]
+}
+function nearSilhouette(side){
+  var reach=nightReach(lightR()),third=shoulderView(),free=third?shoulderSide():1;
+  for(var i=0;i<20;i++){
+    // The torch occupies the left third. In shoulder view the body
+    // occupies the side opposite the camera. Try open sightlines first.
+    var flank=i<8?free:i%2?side:-side;
+    var angle=i<5?.22+foleyRand()*.24:i<10?.03+foleyRand()*.19:foleyRand()*.51;
+    if(flank!==free&&angle>.13&&angle<.46)angle*=.26;
+    var d=Math.min(3.86,reach*(.87-.008*i-.05*foleyRand()));
+    var p=nightSight(P.fa+angle*flank,d);
+    if(!p)continue;
+    if(third&&shoulderCam&&shoulderCam.owner===P){
+      // Looking around a cave bend, the eye above the shoulder can be
+      // on the other side of a jamb from the survivor's centre.
+      var camera={x:fpX,y:fpY},d0=hyp(p[0]-fpX,p[1]-fpY);
+      if(!sightOpen(camera,d0,{x:p[0],y:p[1]}))continue;
+      var sx=Math.sin(P.fa)*.23,sy=Math.cos(P.fa)*.23;
+      if(!stealthTrace(fpX,fpY,p[0]-sx,p[1]+sy,false)||!stealthTrace(fpX,fpY,p[0]+sx,p[1]-sy,false))continue
+    }
+    return {x:p[0],y:p[1],side:flank}
+  }
+}
+function shadeAhead(c,now){
+  if(c.below!==inCave()||P.act||P.grabT>0||doorPeeking()||!dreadOn()||
+     !fpActive()||!inCave()&&bid[countryCell(P)]>=0||caveDark())return false;
+  if(!c.n){
+    // A foot on loose stone, then the same sound a little closer and
+    // out of time. Keep the original source when the player turns.
+    c.n=1;c.at=now+540;
+    c.side=foleyRand()<.5?-1:1;
+    var a=P.fa+c.side*2.04;
+    c.bx=P.x+Math.cos(a)*2.4;c.by=P.y+Math.sin(a)*2.4;
+    foleyPlay(inCave()?"stone":"tread",c.bx,c.by,.78,.74,"secondStep",.15);
+    return true
+  }
+  if(c.n===1){
+    if(P.mv>.15&&now-c.t<3200){c.at=now+90;return true}
+    c.n=2;c.at=now+530;
+    foleyPlay("drag",c.bx,c.by,.92,.69,"secondStep",.15);
+    return true
+  }
+  if(!c.fx){
+    // Place it only inside the actual torch falloff. In a narrow
+    // passage a sound alone is better than a body embedded in rock.
+    var p=nearSilhouette(c.side);
+    if(!p){
+      if(++c.n<7){c.at=now+230;return true}
+      foleyPlay("breath",c.bx,c.by,.72,.68,"secondStep",.24);return false
+    }
+    c.fx=dreadWraith(p.x,p.y,Math.atan2(P.y-p.y,P.x-p.x),9);
+    c.side=p.side;c.fx.e.omen=1;c.show=now;c.clock=now;c.noticed=0;c.gone=0;
+    c.span=1.25+foleyRand()*1.1;
+    dread.swell=.68;G.ev.sawEcho=1;
+    foleyPlay("cloth",p.x,p.y,.71,.67,"secondStep",.18);
+    return true
+  }
+  return !c.done
+}
+function shadeLunge(c,now){
+  var f=c.fx,co=Math.cos(P.fa),si=Math.sin(P.fa);
+  c.lunge=now;c.from=[f.x,f.y];c.to=c.from;
+  // A near miss to one side, with a fixed landing. No homing while
+  // the player moves. Stop short in front of any wall or door.
+  var side=shoulderView()?-shoulderSide():-.37;
+  var dx=P.x+co*1.12+si*side*.49-f.x,dy=P.y+si*1.12-co*side*.49-f.y;
+  for(var i=1;i<=18;i++){
+    var x=f.x+dx*i/18,y=f.y+dy*i/18;
+    if(!inb(x|0,y|0)||hitsSolid(x,y,.19)||hyp(x-P.x,y-P.y)<.99||
+       !stealthTrace(P.x,P.y,x,y,false)||fl[I(x|0,y|0)]===WATER)break;
+    c.to=[x,y]
+  }
+  c.span=.33+Math.min(.25,hyp(dx,dy)*.084);c.force=1;
+  foleyPlay("pass",f.x,f.y,1.13,.82,"rush",.16,c.side);
+  sfxAt("gust",f.x,f.y,.23)
+}
+function shadeFrame(c,now){
+  var f=c.fx,e=f.e,age=(now-c.show)*.001,dt=clamp((now-c.clock)*.001,0,.08);
+  c.clock=now;
+  var d=hyp(P.x-f.x,P.y-f.y),face=Math.atan2(f.y-P.y,f.x-P.x);
+  var open=stealthTrace(P.x,P.y,f.x,f.y,false),turn=Math.abs(angD(face,P.fa));
+  var seen=open&&turn<.73&&fpPitch>-.29&&d<nightReach(lightR())+.08;
+  if(c.done||d<.78||d>5.8||!open||age>6||c.below!==inCave()||caveDark()||!dreadOn()){
+    e.al=0;c.done=true;return
+  }
+  if(seen){c.noticed+=dt;c.gone=0}else c.gone+=dt;
+  var g=gaitFor(e),still=stillView&&stillView.matches,alpha=smoothUnit(age/.52),rush=0;
+  if(!c.exhale&&age>.49&&seen){
+    c.exhale=true;
+    foleyPlay("breath",f.x,f.y,.84,.62,"secondStep",.35)
+  }
+  if(!c.lunge&&!c.fade){
+    if(c.gone>.48||c.hadLight&&!pLit()||still&&age>2.8||age>4.4)c.fade=now;
+    else if(seen&&(c.noticed>c.span||d<2.05&&age>.14)){
+      if(!still&&c.attack&&d>1.35)shadeLunge(c,now);
+      else c.fade=now
+    }
+    if(c.fade)foleyPlay("tread",f.x,f.y,.86,.67,"secondStep",.12)
+  }
+  if(c.lunge){
+    var t=clamp((now-c.lunge)*.001/c.span,0,1);
+    rush=smoothUnit(t);
+    var x=c.from[0]+rush*(c.to[0]-c.from[0]),y=c.from[1]+rush*(c.to[1]-c.from[1]);
+    if(hitsSolid(x,y,.16)||!stealthTrace(f.x,f.y,x,y,false)){e.al=0;c.done=true;return}
+    g.travel=Math.atan2(y-f.y,x-f.x);
+    g.phase=(g.phase+hyp(x-f.x,y-f.y)/.77)%2;
+    f.x=e.x=x;f.y=e.y=y;
+    alpha*=1-smoothUnit((t-.63)/.37);
+    if(t>.54&&!c.passed){
+      c.passed=true;
+      foleyPlay("breath",x,y,.98,.82,"rush",.16);sfx("heart",.57)
+    }
+  }else if(c.fade)alpha*=1-smoothUnit((now-c.fade)/410);
+  if((c.fade||c.lunge)&&alpha<.025)c.done=true;
+  e.al=alpha;g.clock=age;g.walk=Math.sin(rush*Math.PI);g.stride=.63;
+  g.angle=e.fa=face+Math.PI;g.head=still?0:c.side*.12*(1-rush);
+  g.duck=still?0:clamp((P.sneak?.72:.42)*(1-smoothUnit(age/.93))+.29*rush,0,1);
+  g.cant=still?0:c.side*(.09+.34*smoothUnit((age-.51)/.48))*(1-rush);
+  g.reach=rush*.84;
+  c.force=alpha*(.54+.43*rush);dread.swell=.48+c.force*.47
+}
+// Pairs of eyes in the last strip of torchlight.
 function dreadEyesAt(){
   var out=[],want=1+Math.floor(foleyRand()*3);
   for(var i=0;i<60&&out.length<want;i++){
-    var a=fpActive()&&!out.length?P.fa+(foleyRand()-.5)*1.36:foleyRand()*6.283,d=5+foleyRand()*3.5,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,k=I(x|0,y|0);
+    var a=fpActive()?P.fa+(foleyRand()-.5)*(out.length?1.53:1.08):foleyRand()*6.283;
+    var d=fpActive()?nightReach(lightR())*(.78+.19*foleyRand()):5+foleyRand()*3.5,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,k=I(x|0,y|0);
     if(inb(x|0,y|0)&&!solid(k)&&fl[k]!==WATER&&(inCave()||bid[k]<0)&&(!fpActive()||los(P.x,P.y,x,y))&&!out.some(function(q){return hyp(q[0]-x,q[1]-y)<2}))out.push([x,y,foleyRand()*5])
   }
   return out
@@ -42296,26 +42744,39 @@ function dreadCueStart(now){
     if(lightR()>0)kinds.push("gutter")
   }else{
     if(P.mv>.4)kinds.push("steps","steps");
-    if(!inCave())kinds.push("figure","figure","dash","cry");
+    if(fpActive()){
+      if(!inCave())kinds.push("cry");
+      if(!caveDark())kinds.push("crossing","crossing","crossing","crossing","crossing")
+    }else if(!inCave())kinds.push("figure","figure","dash","cry");
     kinds.push("eyes","eyes","nape","quiet");
     if(lightR()>0)kinds.push("gutter")
   }
   kinds=kinds.filter(function(k){return k!==dread.lastCue});
   var kind=kinds.length?kinds[Math.floor(foleyRand()*kinds.length)]:"quiet";
+  if(fpActive()&&!house&&!G.ev.sawEcho&&!caveDark()&&dread.lastCue!=="crossing")kind="crossing";
   dread.lastCue=kind;dread.hush=1;dread.swell=.42;
   dread.cue={k:kind,t:now,at:now+2600,n:0,way:0,x:P.x,y:P.y,door:house&&house.door};
-  var m=$s("svMood");if(m)m.classList.add("hush")
+  if(kind==="crossing"){
+    var c=dread.cue;c.below=inCave();c.at=now+1230;c.hadLight=pLit();
+    c.attack=!G.ev.sawEcho||foleyRand()<.59
+  }
+  var m=$s("svMood");if(m&&!fpActive())m.classList.add("hush")
 }
 function dreadCueEnd(){
   var c=dread.cue;dread.cue=null;dread.hush=0;dread.swell=0;
-  if(c&&c.fx)c.fx.max=Math.min(c.fx.max,c.fx.t+.35);
+  if(c&&c.fx){c.fx.max=Math.min(c.fx.max,c.fx.t+.35);if(c.k==="crossing")c.fx.e.al=0}
   var m=$s("svMood");if(m)m.classList.remove("hush")
 }
 function dreadCueTick(now,danger){
   var c=dread.cue;
-  if(danger||P.sleep||hiding()||now-c.t>14000){dreadCueEnd();return}
+  if(danger||P.sleep||hiding()||!dreadOn()||now-c.t>14000||
+     c.k==="crossing"&&(sweepDread()>.38||!inCave()&&nightK()<.35)){
+    dreadCueEnd();dread.next=now+14000;return
+  }
   if(now<c.at)return;
-  if(c.k==="knock"){
+  if(c.k==="crossing"){
+    if(shadeAhead(c,now))return
+  }else if(c.k==="knock"){
     if(c.n<3){
       foleyPlay("rap",c.door%MW+.5,(c.door/MW|0)+.5,1.2,.9,"rap",.1);
       if(!c.n&&G.ev.vigil)G.ev.vigil.knock={c:c.door};
@@ -42381,7 +42842,7 @@ function dreadCueTick(now,danger){
     if(now-c.t<9000&&!c.eyes.some(function(q){return hyp(q[0]-P.x,q[1]-P.y)<3.2}))return;
     say("…나를 보고 있었다")
   }else if(now-c.t<5200)return;
-  dreadCueEnd();dread.next=now+(30000+foleyRand()*36000)*(1-.3*Math.min(1,day()/25))
+  dreadCueEnd();dread.next=now+(fpActive()?21000+foleyRand()*27000:30000+foleyRand()*36000)*(1-.3*Math.min(1,day()/25))
 }
 
 /* ---- 등 뒤 ----
@@ -42636,7 +43097,8 @@ function vigilFrame(now){
   }
   // Fade the standing figure with the frame, not with the slower tick.
   var f=dread.cue&&dread.cue.fx;
-  if(f&&dread.cue.go!=null){
+  if(f&&dread.cue.k==="crossing")shadeFrame(dread.cue,now);
+  else if(f&&dread.cue.go!=null){
     // It crosses the view and is gone.
     var gone=Math.min(.05,(now-dread.cue.last)/1000);dread.cue.last=now;
     f.x=f.e.x+=Math.cos(dread.cue.go)*5.6*gone;f.y=f.e.y+=Math.sin(dread.cue.go)*5.6*gone;f.e.ph+=gone*13;
@@ -44105,7 +44567,7 @@ function clueLamp(){
 }
 function clueHearth(){
   if(bid[I(P.x|0,P.y|0)]!==G.home)return false;
-  return OB.some(function(o){return o.b===G.home&&(o.t==="menorah"||o.t==="oven")&&provisionFuel(o)>0})
+  return OB.some(function(o){return o.b===G.home&&(o.t==="menorah"&&provisionFuel(o)>0||fireShines(o))})
 }
 // The voice at the door that knows a name.
 function clueKnock(k){
