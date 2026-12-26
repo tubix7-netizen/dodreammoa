@@ -67,5 +67,7 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
 - amb/deepstone, foley/pass and foley/seep1–4 were generated with OpenAI
   Sound for this game. The atmosphere was filtered and faded. The cloth
   rush and water drops were edited and mixed to mono for spatial playback.
+- foley/snarl and foley/fracture were generated with OpenAI Sound for
+  this game, trimmed, filtered and mixed to mono for directional playback.
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

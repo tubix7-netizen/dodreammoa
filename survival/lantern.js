@@ -69,6 +69,14 @@ uniform float gloom;
 uniform vec2 nightPool;              // effective radius, near exposure
 uniform sampler2D nightDust;
 uniform vec3 scatter;
+// Both the detailed olive and the distant woodland have branches wider
+// than their collision trunks. Clear the path to the near shoulder only.
+bool acrossShoulder(){
+  float arm=dot(lamp.xy-camera.xy,camera.zw);
+  if(arm<.16||depth>=arm-.05)return false;
+  vec2 ray=mix(camera.xy,lamp.xy,depth/arm);
+  return depth<.59||distance(pos.xy,ray)<.68+.15*depth;
+}
 float nearLight(){
   vec3 d=pos-lamp.xyz;
   float r=nightPool.x;
@@ -123,6 +131,7 @@ vec3 relief(vec3 n,vec3 view,vec2 bump){
 ${nightLight}
 void main(){
   if(!iso){
+    if(material==3&&acrossShoulder())discard;
     ivec2 wh=textureSize(solidQ,0);
     ivec2 at=clamp(ivec2(vec2(gl_FragCoord.x*pixel.x,1.-gl_FragCoord.y*pixel.y)*vec2(wh)),ivec2(0),wh-1);
     float q=max(texelFetch(solidQ,at,0).r,texelFetch(wallQ,ivec2(at.x,0),0).r);
@@ -391,7 +400,7 @@ function render(o){
     for(let j=0;j<bones.length;j++)packed.set(o.bones[bones[j]]||unit,12*j);
     gl.uniform4fv(u.joint,packed)
   }else gl.uniform3fv(u.size,o.size);
-  gl.uniform1i(u.material,eyes?1:o.id==="oven"&&o.lit?2:0);
+  gl.uniform1i(u.material,eyes?1:o.id==="oven"&&o.lit?2:o.id==="olive"?3:0);
   if(eyes)gl.uniform4f(u.eyes,...eyes,o.eyes);
   gl.uniform4fv(u.dress,o.dress||black);
   gl.uniform4f(u.tone,o.exposure,o.warmth,o.flicker,alpha);

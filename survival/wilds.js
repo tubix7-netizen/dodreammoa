@@ -74,10 +74,14 @@ void main(){
     base=tint*mix(vec3(.127,.132,.048),vec3(.48,.447,.238),uv.y);
   }else if(blade){
     vec4 leaf=texture(leaves,uv);
-    if(leaf.a<.45)discard;
+    // Erode leaves between the eye and the shoulder. The lamp position is
+    // the survivor even when unlit. Cover ahead keeps its depth.
+    float arm=max(.71,dot(lamp.xy-camera.xy,camera.zw));
+    if(leaf.a*smoothstep(arm-.34,arm+.17,depth)<.45)discard;
     base=leaf.rgb*tint*(kind==4?.75:.94);
     if(kind==4)base*=.84+.16*smoothstep(.52,.98,leaf.a);
   }else if(kind==5){
+    if(acrossShoulder())discard;
     vec3 bark=detail(vec2(uv.x*.35,uv.y*.58),vec2(0.));
     base=bark*vec3(1.07,.82,.66)*tint;
   }else{
