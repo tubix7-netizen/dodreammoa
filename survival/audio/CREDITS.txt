@@ -69,9 +69,10 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
   rush and water drops were edited and mixed to mono for spatial playback.
 - foley/snarl and foley/fracture were generated with OpenAI Sound for
   this game, trimmed, filtered and mixed to mono for directional playback.
-- foley/heave1–2, foley/grunt1–2, foley/rasp1–3, foley/collapse and
-  music/pursuit use original sounds generated with OpenAI Sound for this
-  game. Contact and breathing were layered in mono for spatial playback.
-  The stereo score loops with a 1.2-second crossfade.
+- foley/heave1–2, foley/grunt1–2, foley/rasp1–3, foley/collapse,
+  foley/thud1–2 and music/pursuit use original sounds generated with
+  OpenAI Sound for this game. Contact and breathing were layered
+  in mono for spatial playback. The stereo score loops with a
+  1.2-second crossfade.
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

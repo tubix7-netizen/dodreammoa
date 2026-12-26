@@ -73,12 +73,48 @@ function checks(){
   hurtP(e);FOCUS.toggle=false;
   assert(P.hp===100&&!effects.includes('block')&&cues().includes('heave'));
   e=field('first','legion');e.hp=3;hitE(e,20,.2,false,'club');
-  assert(e.faint>0&&e.fall>0&&!effects.includes('poof'));
-  updFX(.5);assert.deepEqual(cues(),['grunt','collapse']);
+  assert(e.faint>0&&e.fall>0&&!effects.some(id=>['crit','hit','poof','block','lvl'].includes(id)));
+  updFX(.5);assert.deepEqual(cues(),['thud','grunt','collapse']);
+  e=field('first','shade');hitE(e,2,.2,true,'finish');fpStrikeBeat(e,'club',1,false);
+  assert.deepEqual(cues(),['thud','grunt']);assert(!effects.includes('crit'));
   e=field('third','shade');e.fall=.69;e.wind=0;e.contact=null;
   for(let i=0;i<12;i++)tick(e,.05);
   assert.deepEqual(cues(),['rasp']);assert(e.fall>0);
   console.log('Walls, miss, grab release, heavy foe, shield, knockout and breath before rising passed.')
+  // The UI, sprite and sound must agree even if the victim comes into view late.
+  let html='';
+  $s=()=>({dataset:{}});setHtml=(id,h)=>{if(id==='svstl')html=h};
+  OPT.low=1;
+  for(const view of ['first','third','quarter']){
+    e=field(view,'legion');shove();
+    for(let i=0;i<22;i++){
+      TM+=.05;tick(e,.05);pursuitHud();
+      if(clock<.59)assert(html.includes('추격 중')&&!html.includes('달아나세요'),html);
+      else assert(html.includes('쓰러졌어요')&&html.includes('달아나세요'),html);
+      if(view==='quarter'&&i>=4){
+        const row=fallRow(e);
+        if(i===4)assert.equal(row,0);
+        if(i===9)assert(row>1&&row<8);
+        if(i>=14)assert.equal(row,9);
+      }
+    }
+    assert.deepEqual(cues(),['heave','grunt','collapse']);
+    const other=spawnE('shade',P.x+3,P.y,'chase');other.seen=1;
+    pursuitHud();assert(html.includes('추격 중')&&!html.includes('달아나세요'),html)
+  }
+  console.log('Landing cue, late sprite, single thud and a second active pursuer passed.')
+  // Picking up a weapon while fending off a pursuer must not ring over the fall.
+  const later=[];setTimeout=fn=>later.push(fn);
+  const flush=()=>{while(later.length)later.shift()()};
+  e=field();G.ev.joy={};P.inv=[];P.fear=50;P.hun=P.thi=100;
+  give('axe',1);shove();joyTick();flush();
+  assert(G.ev.joy.axe&&P.fear===42&&bondEye.say===JOYS.axe);
+  assert(!effects.some(id=>['holy','lvl'].includes(id))&&!FX.some(f=>f.k==='ring'));
+  EN=[];FX=[];P.shoveT=P.swing=P.hurtT=P.grabT=0;PANEL='bag';
+  give('honey',1);joyTick();assert(effects.includes('lvl')&&FX.some(f=>f.k==='ring'));
+  EN=[e];flush();assert(!effects.includes('holy'),'a new pursuit cancels a pending reward sound');
+  EN=[];give('saw',1);joyTick();flush();assert(effects.includes('holy'));
+  console.log('First pickup stays quiet in combat, keeps the reward and plays normally in safety.')
 }
 const src=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
 const shell={window:{},console,document:{getElementById(){return null}},performance,assert,

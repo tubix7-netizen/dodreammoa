@@ -2607,7 +2607,9 @@ function hitE(e,dm,kb,crit,kind,angle,stroke,weapon,flight){
     else e.stun=Math.max(e.stun,big?crit?.55:.18:crit?.75:.26);
   }
   e.hitKind=kind||"light";e.woundT=2.3;
-  sfx(crit?"crit":"hit");
+  // Leave space for the voice on a knockout. Multiple targets share a
+  // single contact and use the same attenuation as the sounds of the fall.
+  foleyPlay("thud",e.x,e.y,e.hp<=0?.64:crit?1.06:.83,crit?.87:1.03,"strike",.09);
   combatImpact(e,Math.round(dm),e.hitKind,crit);
   strikeBind(FX[FX.length-1],flight==null?hitAngle:flight,weapon||kind,stroke);
   SHK=Math.max(SHK,crit?.66:.24);
@@ -2623,13 +2625,23 @@ function hitE(e,dm,kb,crit,kind,angle,stroke,weapon,flight){
 function toastQ(){}
 // A shove catches the incoming attack immediately. The force starts only
 // once the hands are planted, and both bodies follow the same clock.
-var shoveSpan=.98,shoveTouch=.18,shoveRelease=.54;
+var shoveSpan=.98,shoveTouch=.18,shoveRelease=.54,shoveLand=.59;
+function shoveFall(t){return clamp((t-.285)/.445,0,1)}
+function closeCombat(){
+  return P.shoveT>0||P.swing>0||P.hurtT>0||P.grabT>0||EN.some(function(e){
+    return !e.dead&&(e.s==="chase"||e.fall>0||e.stun>0)&&hyp(e.x-P.x,e.y-P.y)<11
+  })
+}
+function shovePending(e){
+  var f=strikeNow(e);
+  return f&&f.press&&f.t<shoveLand
+}
 function shoveDrive(t){
   return smoothUnit((t-shoveTouch)/(shoveRelease-shoveTouch))
 }
 function shoveReach(t){
   var grip=smoothUnit(t/shoveTouch);
-  return (.49*grip+.51*shoveDrive(t))*(1-smoothUnit((t-.59)/(shoveSpan-.59)))
+  return (.49*grip+.51*shoveDrive(t))*(1-smoothUnit((t-shoveLand)/(shoveSpan-shoveLand)))
 }
 function shovePose(){
   return P.shoveT>0?shoveReach(shoveSpan-P.shoveT):0
@@ -2653,7 +2665,7 @@ function pressTick(f,before){
     }
     if(f.primary&&before<shoveTouch&&f.t>=shoveTouch)breathOut(e)
   }
-  var landing=f.press?.59:.19;
+  var landing=f.press?shoveLand:.19;
   if(before<landing&&f.t>=landing&&(e.dead||e.fall>0))
     foleyPlay("collapse",e.x,e.y,.83,e.t==="brute"?.81:1,"groundFall",.3)
 }
@@ -6148,8 +6160,7 @@ function drawOverlays(){var px=sx(P.x,P.y),py=sy(P.x,P.y);
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 // A quiet floor timer in the overhead view. At eye level, watch them stir.
 function dazeMark(x,y,z,e){
-  var impact=strikeNow(e);
-  if(impact&&impact.press&&impact.t<.6)return;
+  if(shovePending(e))return;
   var most=e.faint||4.2,left=clamp(e.fall/most,0,1),u=clamp(z,.8,1.9);
   cx.save();cx.lineCap="round";
   cx.strokeStyle="#18141c6b";cx.lineWidth=2.6*u;cx.beginPath();cx.ellipse(x,y,14*u,7*u,0,0,6.284);cx.stroke();
@@ -6397,8 +6408,15 @@ function fallRow(e){
   var b=fallBook.get(e),now=TM;
   if(!b||now-b.seen>.4||now<b.seen)fallBook.set(e,b={at:now,seen:now,hit:false});
   b.seen=now;
-  var k=clamp((now-b.at)/.72,0,1);
-  if(!b.hit&&k>.52){b.hit=true;if(!OPT.low)part(e.x,e.y,"#a58c66",5,1.2);foleyPlay("weight",e.x,e.y,.5)}
+  // A sprite first seen mid-fall uses the same clock as the rig and sound.
+  // Never play a second thump just because the victim came back on screen.
+  var hit=strikeNow(e),press=hit&&hit.press;
+  if(press)b.at=now-hit.t;
+  var k=press?shoveFall(hit.t):clamp((now-b.at)/.72,0,1);
+  if(!b.hit&&(press?hit.t>=shoveLand:k>.52)){
+    b.hit=true;
+    if(!OPT.low)part(e.x,e.y,"#a58c66",5,1.2)
+  }
   if(!e.dead&&e.fall<.95&&k>=1)return 10+Math.round(7*clamp(1-e.fall/.95,0,1));
   return Math.round(9*k)
 }
@@ -6735,7 +6753,8 @@ function drawEnemy(e,ghost){
     frame=e.job==="point"?11:e.vel>2.5?17+actorCycle((e.ph||0)*1.25,8):e.vel>.09?1+actorCycle(gait,10):0
   }else if(prone){
     var limp=(type==="legion"||type==="informer")&&actorHas(type+"-fall")?fallRow(e):-1;
-    var fall=e.dead?Math.max(0,time*4.6):Math.min(e.fall/.31,impact&&!impact.low?impact.t*5.7:1);
+    var fall=e.dead?Math.max(0,time*4.6):impact&&impact.press?shoveFall(impact.t):
+      Math.min(e.fall/.31,impact&&!impact.low?impact.t*5.7:1);
     frame=13+Math.round(3*clamp(fall,0,1));
   }else if(e.stun>0||e.fl>0)frame=13;
   else if(type==="legion"&&e.wind>0){
@@ -6949,7 +6968,7 @@ try{var oo=JSON.parse(localStorage.getItem(OKEY));if(oo)for(var q0 in oo)OPT[q0]
 function saveOpt(){foleyMaster();try{localStorage.setItem(OKEY,JSON.stringify(OPT))}catch(e){}}
 /* Recorded and modelled sound (see sound-lab/). The files decode after the
    first tap. A cue whose file is still loading is skipped, never delayed. */
-var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={heave:2,grunt:2,rasp:3,stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,seep:4,bird:4,insect:2,crow:3,creak:2,owl:2};
+var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={heave:2,grunt:2,rasp:3,thud:2,stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,seep:4,bird:4,insect:2,crow:3,creak:2,owl:2};
 var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"music/pursuit":24,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
 var SVA={buf:Object.create(null),wait:Object.create(null),busy:0,warm:false,last:Object.create(null)};
 function svList(){
@@ -8661,7 +8680,17 @@ function hud(){if(!G||!P||STATE!=="play")return;cavePrompt();var a=amb(),wk=wxK(
   setHtml("svwi",ico(wk==="rain"?"rain":wk==="fog"?"fog":a<.35?"moon":"sun"));setTxt("svtime",lesson?"09:00":clock24());setTxt("svday",lesson?"탈출":day()+"일째");
   var md=MODES[G.mode];setTxt("svgoal",lesson?"연습":md.days?"D-"+Math.max(0,Math.ceil((md.days*DAYMIN+T0-G.T)/DAYMIN)):"∞");
   var hp=Math.round(clamp(P.hp,0,100)),sta=Math.round(P.sta);if(HC.hp!==hp){HC.hp=hp;var e=$s("svhp");if(e){e.style.width=hp+"%";e.parentNode.parentNode.classList.toggle("lo",hp<30)}}if(!lesson&&HC.lost!==100-bodyTop()){HC.lost=100-bodyTop();var lost=$s("svhp");if(lost)lost.parentNode.style.setProperty("--lost",HC.lost+"%")}if(HC.sta!==sta){HC.sta=sta;var e2=$s("svst");if(e2)e2.style.width=sta+"%"}
-  var M=moodles(),now=performance.now();M.forEach(function(m){if(!P.moods[m[1]]){MNEW[m[1]]=now;if(m[2]!=="g"&&SAYM[m[1]])say(SAYM[m[1]])}});P.moods={};M.forEach(function(m){P.moods[m[1]]=1});
+  var M=moodles(),now=performance.now();
+  M.forEach(function(m){
+    var name=m[1];
+    if(P.moods[name])return;
+    MNEW[name]=now;
+    // The fear icon is already visible. Keep the outstretched hand clear
+    // of automatic exclamations during close combat. Story lines stay.
+    if(fpActive()&&(name==="두려움"||name==="공황")&&closeCombat())return;
+    if(m[2]!=="g"&&SAYM[name])say(SAYM[name])
+  });
+  P.moods={};M.forEach(function(m){P.moods[m[1]]=1});
   setHtml("svmood",M.map(function(m){var cls=m[2]==="g"?"g":"l"+m[2];return '<div class="md pe '+cls+(now-(MNEW[m[1]]||0)<3500?" new":"")+'" data-a="mood" data-k="'+m[1]+'"><i>'+moodIcon(m)+'</i><span>'+m[1]+'</span></div>'}).join(""));
   for(var i=0;i<2;i++){var c=CTX[i],el=$s("svctx"+(i+1));if(!el)continue;var label=c&&c.lb;var t=c?c.ic+label+(c.fn?1:0):"";if(HC["ctx"+i]!==t){HC["ctx"+i]=t;el.innerHTML=c?'<i>'+fieldCue(c)+'</i>'+escH(label)+(i?' <kbd>'+(OPT.oldKeys?'Q':'G')+'</kbd>':' <kbd>E</kbd>'):"";el.style.display=c?"":"none";el.classList.toggle("dis",!!(c&&!c.fn))}}
   if(!hiding())pursuitHud();
@@ -15730,7 +15759,8 @@ function trainTick(dt){
     var l=lvOf(b[k]);
     if(l!==before){
       var line=branches[k][0]+" "+l+"단계";
-      journalLine(line);toast(line+(trainFree(k)?" · 숙련에서 특기를 고르세요":""),"good");sfx("lvl")
+      journalLine(line);toast(line+(trainFree(k)?" · 숙련에서 특기를 고르세요":""),"good");
+      if(!closeCombat())sfx("lvl")
     }
   }
   if(P.running)earn("travel",Math.min(P.mv,7)*dt*.125);
@@ -30021,8 +30051,10 @@ function pursuitHud(){
     if(e.dead)continue;
     var d=hyp(e.x-P.x,e.y-P.y);
     if(e.s==="chase"&&d<24){
-      if(e.fall>0){down++;rise=Math.min(rise,e.fall)}
-      else if(e.seen)hot++;
+      // Interrupt immediately, but announce an escape only at ground contact.
+      var falling=e.fall>0&&shovePending(e);
+      if(e.fall>0&&!falling){down++;rise=Math.min(rise,e.fall)}
+      else if(e.seen||falling)hot++;
       else if(e.den>=0){den++;if(bid[I(e.x|0,e.y|0)]===e.den)within=true}
       else if(e.trail>0)heard=true;
       tracking++;time=Math.max(time,stealthMemory()-(e.lost||0))
@@ -32972,7 +33004,7 @@ function walkCycle(e,g,kind,dx,dy,dt,enemy){
   g.hurt+=(hurt-g.hurt)*(pose&&hurt>g.hurt?1:blend);
   var fallen=enemy&&(e.dead||e.fall>0);
   var press=fallen&&strikeNow(e);
-  if(press&&press.press)g.down=clamp((press.t-.285)/.445,0,1);
+  if(press&&press.press)g.down=shoveFall(press.t);
   else if(fallen){
     // Lift the shoulders and head a fraction before trying to stand.
     var high=fpActive()&&!e.dead?1-.24*smoothUnit((.64-e.fall)/.59):1;
@@ -33666,8 +33698,20 @@ var fpFurniture=(function(){
         obj.mouth=fpProject(p.x+chin[0]*p.fy+chin[1]*p.fx,p.y-chin[0]*p.fx+chin[1]*p.fy,chin[2])
       }
       if(obj.back)continue;
-      var down=obj.lying||obj.gait.down>.45;
-      footShadow(r,p.x,p.y,down||obj.kind==="rider"?.68:.35,down||obj.kind==="rider"?.63:.31,.38,co,si,f,hz);
+      var low=obj.lying||obj.kind==="rider"?1:smoothUnit(obj.gait.down),down=low>.43;
+      footShadow(r,p.x,p.y,.35+.33*low,.31+.32*low,.38,co,si,f,hz);
+      // Ground the falling body along its actual heading. The chest and
+      // boots travel in opposite directions as the knees give way.
+      if(obj.enemy&&low>.08&&obj.distance<6&&obj.kind!=="rider"&&obj.bones.body){
+        var back=point(obj.bones.body,0,0,1.13);
+        footShadow(r,p.x+back[0]*p.fy+back[1]*p.fx,p.y-back[0]*p.fx+back[1]*p.fy,
+          .46,.43,.58*low*clamp(1.48-2*back[2],0,1),co,si,f,hz);
+        for(var leg=-1;leg<=1;leg+=2){
+          var boot=point(obj.bones["shin"+leg],leg*.108,0,.18);
+          footShadow(r,p.x+boot[0]*p.fy+boot[1]*p.fx,p.y-boot[0]*p.fx+boot[1]*p.fy,
+            .27,.26,.56*low*clamp(1.36-2*boot[2],0,1),co,si,f,hz)
+        }
+      }
       if(obj.kind==="rider"&&obj.distance<9)for(var leg=0;leg<4;leg++){
         var hoof=point(obj.bones["hfoot"+leg],(leg%2?1:-1)*.15,leg<2?.47:-.52,0);
         footShadow(r,p.x+hoof[0]*p.fy+hoof[1]*p.fx,p.y-hoof[0]*p.fx+hoof[1]*p.fy,.17,.19,clamp(.66-2*hoof[2],.1,.66),co,si,f,hz)
@@ -43379,8 +43423,11 @@ function vigilRelief(now,won){
   chapterCard(won?"물리쳤다":"따돌렸다",P.hp<35?"아직, 살아 있다":"숨을 고른다","relief");
   moodFlash("relief");
   foleyPlay("breath",null,null,.7,1.08,"voice",.7);sfx("heart",.4);
-  setTimeout(function(){if(G&&!G.over&&STATE==="play")sfx("heart",.26)},950);
-  setTimeout(function(){if(G&&!G.over&&STATE==="play")sfx("holy",.22)},1300)
+  var owner=P;
+  setTimeout(function(){if(G&&P===owner&&!G.over&&STATE==="play")sfx("heart",.26)},950);
+  if(!fpActive())setTimeout(function(){
+    if(G&&P===owner&&!G.over&&STATE==="play"&&!closeCombat())sfx("holy",.22)
+  },1300)
 }
 /* The world's own time stretches for a moment as the last pursuer falls. */
 function vigilPace(now){
@@ -43408,7 +43455,11 @@ function vigilTick(now){
   if(run){
     if(!dread.run){
       dread.from=dread.kills;
-      if(dreadOn()&&now>(dread.jolt||0)){dread.jolt=now+22000;moodFlash("jolt");sfx("sting",.55);sfx("heart",.8)}
+      if(dreadOn()&&now>(dread.jolt||0)){
+        dread.jolt=now+22000;moodFlash("jolt");
+        if(!fpActive())sfx("sting",.55);
+        sfx("heart",.8)
+      }
     }
     dread.run+=dt;dread.still=0;
     if(P.hp<35||P.grabT>0)dread.peril=1
@@ -45467,7 +45518,7 @@ function wordRoll(u){
 }
 function growXP(k,v){
   var b=skill(k);P.xp[k]=(P.xp[k]||0)+v;var a=skill(k);
-  if(a>b){toast(SKN[k][1]+" "+a+"단계가 되었어요! ("+SKN[k][2]+")","good");if(k!=="fight")sfx("lvl")}
+  if(a>b){toast(SKN[k][1]+" "+a+"단계가 되었어요! ("+SKN[k][2]+")","good");if(k!=="fight"&&!closeCombat())sfx("lvl")}
 }
 function faithGain(v){growXP("faith",v);heartMend()}
 
@@ -46131,9 +46182,23 @@ function joyTick(){
   if(bondEye.first!==G){bondEye.first=G;bondEye.say=null}
   P.inv.forEach(function(it){
     if(!JOYS[it.id]||J[it.id])return;J[it.id]=1;if(fresh)return;
-    if(IT[it.id].fine){toast("귀한 물건을 찾았어요 · "+IT[it.id].n,"good");P.fear=Math.max(0,P.fear-14);if(!OPT.low)part(P.x,P.y,"#ffd36a",16,2.2);setTimeout(function(){sfx("lvl",.5)},420)}
-    sfx("lvl",.7);setTimeout(function(){sfx("holy",.35)},180);P.fear=Math.max(0,P.fear-8);
-    FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1.1,c:"255,221,130",r:2.6});bondEye.say=JOYS[it.id]
+    var fine=IT[it.id].fine,owner=P;
+    if(fine)toast("귀한 물건을 찾았어요 · "+IT[it.id].n,"good");
+    P.fear=Math.max(0,P.fear-(fine?22:8));bondEye.say=JOYS[it.id];
+    // A first pickup can coincide with a knockout. Keep the relief and
+    // journal state without layering a reward jingle over the struggle.
+    if(closeCombat())return;
+    function chime(name,level,delay){
+      setTimeout(function(){
+        if(G&&P===owner&&!G.over&&STATE==="play"&&!closeCombat())sfx(name,level)
+      },delay)
+    }
+    if(fine){
+      if(!OPT.low)part(P.x,P.y,"#ffd36a",16,2.2);
+      chime("lvl",.5,420)
+    }
+    sfx("lvl",.7);chime("holy",.35,180);
+    FX.push({k:"ring",x:P.x,y:P.y,t:0,max:1.1,c:"255,221,130",r:2.6})
   });
   if(bondEye.say&&!PANEL&&!P.act&&!dangerNear()){taleSay(bondEye.say,true);bondEye.say=null}
 }
