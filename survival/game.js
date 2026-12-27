@@ -10489,6 +10489,7 @@ function openMap(){
 /* ----- 멈춤 메뉴 ----- */
 function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-menu"':'')+'><div class="opt"><span>소리</span><button class="bt'+(OPT.snd?" on":"")+'" data-a="snd">'+(OPT.snd?"켜짐":"꺼짐")+'</button></div>'+
   '<div class="opt"><span>키보드 조작</span><button class="bt" data-a="oldKeys">'+(OPT.oldKeys?'2.0 방식':'생존 방식')+'</button></div>'+
+  (!lesson&&G.ev.flight&&window.SVPrologue?'<div class="opt"><span>첫째 밤</span><button class="bt" data-a="readNight">서막 다시 보기</button></div>':'')+
   viewButtons()+nightLightButtons()+lockOption()+
   (fpActive()?(ROOT.classList.contains("touch")?fpTouchSetting():''):'<div class="opt"><span>화면 확대</span><div class="seg">'+["멀리","보통","가까이"].map(function(n,i){return '<button class="bt'+((OPT.zoom===undefined?1:OPT.zoom)===i?" on":"")+'" data-a="zoom" data-k="'+i+'">'+n+'</button>'}).join("")+'</div></div>')+
   '<div class="opt"><span>시야 · 소리 · 수색 표시</span><button class="bt'+(detailedCues()?" on":"")+'" data-a="sense">'+(detailedCues()?"켜짐":"꺼짐")+'</button></div>'+
@@ -10535,7 +10536,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>함께 사는 사람들</h3><p>동료는 쉽게 따라나서지 않아요. 마음을 열고, 며칠 <b>밥을 함께 먹고</b>, <b>잃어버린 것</b>을 찾아 주고, <b>하룻밤 집을 지켜</b> 준 다음, 마음속 물음에 <b>신약 말씀</b>으로 답해야 해요. 집을 지키는 이웃들도 잃어버린 것이 있어요. 믿는 사이가 되면 보물의 소문도 들려줘요.</p><p>함께 살게 되면 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>로마병을 아는 사람은 멀리서도 병사를 알아보고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p><p>이웃 곁에서 <b>부탁하기</b>를 누르면 세 가지를 고를 수 있어요. <b>따라오기</b>는 나와 똑같이 걷고 뛰고 숨어요. <b>이 집에 머물기</b>는 내가 들어가 있는 집에서 지내게 해요. 어느 빈집이든 함께 들어가 누르세요. 밖에서는 그 자리에서 기다려요. <b>자유롭게 지내기</b>는 빈집을 구해 스스로 살아가요. 적은 이웃의 모습과 발소리도 알아차리니 위험한 길에는 두고 가세요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
-'<h3>모드와 조작</h3><p>여정 준비에서 모드를 고르세요. 시작하면 그 여정의 모드는 바뀌지 않아요.<br>• <b>어드밴처</b>는 쿼터뷰 전용입니다. 화면 방향에 맞춰 움직이며 주변을 살피세요.<br>• <b>서바이벌</b>은 설정(⋯)에서 1인칭과 3인칭 숄더뷰를 오갈 수 있어요. 1인칭은 눈높이에서, 숄더뷰는 어깨 너머에서 봅니다. 두 시점에서 <b>뒤돌기(End)</b>를 누르면 바로 뒤를 봐요. 3인칭에서는 어깨 전환 단추나 마우스 가운데 버튼, [ 또는 ] 키로 보는 쪽을 바꿔 보세요. 조준하면 시야가 가까워집니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요. F2로 마우스를 움직여 둘러보고 Esc로 해제하세요. 메뉴를 열어도 마우스가 풀려요.<br>• 휴대폰은 왼쪽을 끌어 걷습니다. 오른쪽은 1인칭에서 밀고 있으면 계속 돌고, 숄더뷰에서는 끌다가 놓으면 멈춰요. 설정에서 각각 조절할 수 있어요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 물매는 짧게 눌러 견제하고, 멀리 쏠 때는 꾹 눌렀다 놓으세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
+'<h3>모드와 조작</h3><p>여정 준비에서 모드를 고르세요. 시작하면 그 여정의 모드는 바뀌지 않아요.<br>• <b>어드밴처</b>는 쿼터뷰 전용입니다. 화면 방향에 맞춰 움직이며 주변을 살피세요.<br>• <b>서바이벌</b>은 설정(⋯)에서 1인칭과 3인칭 숄더뷰를 오갈 수 있어요. 1인칭은 눈높이에서, 숄더뷰는 어깨 너머에서 봅니다. 두 시점에서 <b>뒤돌기(End)</b>를 누르면 바로 뒤를 봐요. 3인칭에서는 어깨 전환 단추나 마우스 가운데 버튼, [ 또는 ] 키로 보는 쪽을 바꿔 보세요. 조준하면 시야가 가까워집니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요. F2로 마우스를 움직여 둘러보고 Esc로 해제하세요. 메뉴를 열어도 마우스가 풀려요.<br>• 휴대폰은 왼손으로 걸으면서 오른손으로 조작하세요. 서바이벌에서는 오른쪽 빈 곳이나 달리기·비추기·공격 버튼에서 손가락을 밀어 시점을 돌릴 수 있어요. ‘스틱’은 미는 동안 계속 돌고 ‘끌기’는 손가락이 움직인 만큼만 돕니다. 시점마다 설정할 수 있어요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 물매는 짧게 눌러 견제하고, 멀리 쏠 때는 꾹 눌렀다 놓으세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
 '<h3>로마병과 악귀</h3><p>• <b>켜진 횃불</b>은 검은 무리를 밀어냅니다. 가방 속 횃불이나 등잔으로는 막을 수 없어요. 로마병은 빛을 따라옵니다.<br>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• <b>로마병</b>은 칼을 두 번 이어서 휘둘러요. 한 발 물러서거나 첫 칼을 밀쳐서 막으세요. <b>기병</b>은 아주 빠르지만 집 안에는 못 들어와요. <b>화살이나 물매</b>로만 말에서 떨어뜨릴 수 있어요. 로마병은 죽지 않고 기절만 해요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 서바이벌의 생존·혹독함 난이도에서는 <b>질주하는 악귀</b>가 밤길과 지하에서 몸을 낮추고 숨을 들이켜요. 발을 떼는 순간 옆으로 비키거나, 닿기 직전에 밀쳐내세요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
 '<h3>불빛과 두 손</h3><p>횃불을 들면 발밑부터 밝아져요. ‘비추기’를 누르면 팔을 뻗은 곳으로 빛이 옮겨가요. PC에서는 L을 길게 누르세요. 짧게 누르면 불을 끕니다. 활·곡괭이·갈퀴·도리깨·노·삽을 들면 불을 끄고 보조 장비를 넣어요. 아래 ‘불 들기’나 L을 누르면 무기를 넣고 다시 불을 켭니다. 물매는 횃불과 함께 쓸 수 있어요.</p><h3>물매와 막대기</h3><p>• 집으로 가는 길에 <b>붉은 천이 묶인 돌탑</b>을 살피세요. 물매를 들고 공격을 짧게 누르면 5m 안의 적을 견제해요. 잠시 비틀거릴 때 다가가 <b>다시 공격</b>하면 가방 속 막대기나 곤봉, 지팡이로 후려쳐요.<br>• 먼 적은 공격을 길게 누른 채 겨누세요. 원이 겹쳐 <b>지금</b>이 뜰 때 놓으면 더 강해요. 원이 겹치기 전에 놓으면 활이나 5m 밖의 물매는 탄약을 쓰지 않아요. 돌은 강가에서 찾아보세요.</p>'+
 '<h3>목자의 매듭</h3><p>지도에서 매듭을 선택하면 길을 찾을 수 있어요. 겉짐에 다음 장소가 적혀 있고, 쇠고리 안에는 기술을 전수하는 쪽지가 있어요. 고리를 풀수록 소리가 멀리 퍼집니다. 발소리가 들리면 움직여 수색을 멈추세요. 이미 챙긴 짐은 남아요.</p>'+
@@ -11350,9 +11351,14 @@ function prepareNight(){
   film.warm(["survival/art/breaking-bread.webp","survival/art/night-raid.webp"]);
   if(OPT.snd&&au())film.cues.forEach(svLoad)
 }
-function showIntro(){
-  hideScr();
-  if(lesson||!ROOT||!window.SVPrologue||!G.ev.flight||!firstSolitude())return arrivalWords();
+function showIntro(replay){
+  if(replay){
+    if(PANEL!=="menu"||lesson||!window.SVPrologue||!G.ev.flight)return;
+    closePanel()
+  }else{
+    hideScr();
+    if(lesson||!ROOT||!window.SVPrologue||!G.ev.flight||!firstSolitude())return arrivalWords()
+  }
   prepareNight();resetControls();PANEL="prologue";
   var bus=null,track=[];
   function cue(path,gain,pan){
@@ -11365,20 +11371,26 @@ function showIntro(){
     var source=svPlay(path,gain,out);
     if(source)track.push(source)
   }
+  // Going back must not leave the next scene's knocks or footsteps playing.
+  function cut(){
+    if(!bus)return;
+    var tail=bus,time=AC.currentTime;
+    tail.gain.setTargetAtTime(0,time,.024);
+    track.forEach(function(s){try{s.stop(time+.15)}catch(e){}});
+    setTimeout(function(){tail.disconnect()},230);
+    bus=null;track=[]
+  }
   function finish(destroy){
-    if(bus){
-      var time=AC.currentTime;
-      bus.gain.setTargetAtTime(0,time,.024);
-      track.forEach(function(s){try{s.stop(time+.15)}catch(e){}});
-      setTimeout(function(){bus.disconnect()},230)
-    }
+    cut();
     nightOpening=null;PANEL=null;LAST=performance.now();
     if(destroy)return;
+    if(replay)return openMenu();
     resetControls();HUDT=VT=CTT=0;fpHintUntil=LAST+8200;hud();arrivalWords()
   }
   try{
     nightOpening=window.SVPrologue.open({
-      root:ROOT,site:G.ev.flight.site,still:!!(stillView&&stillView.matches),sound:cue,
+      root:ROOT,site:G.ev.flight.site,below:!!G.ev.flight.below,replay:!!replay,
+      still:!!(stillView&&stillView.matches),sound:cue,cut:cut,
       preview:function(){try{draw()}catch(e){window.__svDrawErr=String(e&&e.stack||e)}},done:finish
     })
   }catch(e){
@@ -11390,7 +11402,7 @@ function showIntro(){
 function arrivalWords(){
   var j=G.ev.journey;
   if(G.ev.flight&&firstSolitude()){
-    say(inCave()?"갈림길에 물고기 표식을 남겼다고 했어.":"목동이 돌탑에 붉은 천을 묶어 뒀다고 했어.");
+    say(inCave()?"갈림길에 물고기 표식을 남겼다고 했어.":"돌탑에 목동이 내 몫을 두고 갔다고 했지.");
     toast((CW<825?"첫밤 · ":"로마병을 피해 달아난 첫밤 · ")+G.ev.flight.site);
     return
   }
@@ -11411,7 +11423,7 @@ function arrivalWords(){
   }
 }
 function resetControls(){
-  lightDrop();releaseMouseLook();stillWake();
+  forgetThumbs();lightDrop();releaseMouseLook();stillWake();
   hudTaps.clear();if(hudSlides)hudSlides.clear();
   if(doorPeeking())peekOff();
   cameraCancel();fpReset();
@@ -11943,7 +11955,8 @@ function roadHint(dt,touch,quiet){
   }else if(!h.draw&&h.aim>2.3&&cnt(IT[main.id].ammo)){
     id="draw";line=touch?"공격을 누르고 조준 원이 모일 때 놓으세요.":(OPT.oldKeys?"Space":"F")+"를 누르고 조준 원이 모일 때 놓으세요."
   }else if(!h.lift&&lamp&&lightFree()){
-    id="lift";line=touch?"‘비추기’를 한 번 누르면 걸으면서 앞을 비춰요.":"L을 길게 눌러 앞을 비추세요. 짧게 누르면 불이 꺼져요."
+    id="lift";line=!touch?"L을 길게 눌러 앞을 비추세요. 짧게 누르면 불이 꺼져요.":
+      fpActive()?"걸으면서 ‘비추기’를 누르고 밀면 불빛과 시선이 함께 돌아요.":"‘비추기’를 한 번 누르면 걸으면서 앞을 비춰요."
   }else if(!h.duck&&bid[countryCell(P)]>=0&&!inCave()&&nightK()>.6){
     id="duck";line=touch?"웅크린 사람을 누르면 발소리가 작아져요.":"C로 몸을 낮추면 발소리가 작아져요."
   }
@@ -12681,7 +12694,7 @@ function flightBegin(){
   }else{
     flightQuiet(spot);flightArrive(spot);computeVis();findCtx()
   }
-  journalLine("로마병이 마을에 들이닥쳤다. 횃불 한 자루와 빵 하나를 움켜쥐고 "+ev.site+"까지 달렸다.");
+  journalLine("로마병이 떠나면 우리 집에서 다시 만나기로 했다. 횃불과 보리떡 하나를 들고 "+ev.site+"까지 달렸다.");
   if(ev.gallery)journalLine("돌문 고리를 갈림길의 물고기 표식 아래 숨겼다. 그곳까지 횃불을 들고 가자.");
   if(G.ev.ward)journalLine("목동이 집에 가는 길에 물매를 걸어 두었다고 했다. 붉은 천을 따라가자. 지도에서 ‘목자의 매듭’을 펴면 된다.");
   journalLine("검은 것들은 타는 횃불을 두려워한다. 하지만 로마병은 불빛을 보고 찾아온다.");
@@ -12697,7 +12710,7 @@ function flightBreathingRoom(){
   var a=f.below?caveMouth():f;
   return !inCave()&&(G.T<(f.emerged||G.ev.startedAt)+60||hyp(P.x-a.x,P.y-a.y)<34)
 }
-function flightGoal(){
+function flightGoal(forRoute){
   var e=G.ev.flight;
   if(!e||e.arrived||G.ev.pin||profile().deaths||(!firstSolitude()&&!flightGallery()))return;
   if(flightSealed())return {x:FISH_STONE.x,y:FISH_STONE.y,title:"물고기 표식 찾기",detail:"갈림길의 표식을 불빛으로 비추세요."};
@@ -12708,8 +12721,13 @@ function flightGoal(){
   if(tableHome()){e.arrived=1;journeyNav=null;return}
   var m=G.ev.ward&&G.ev.ward.knots,first=m&&m[0],second=m&&m[1];
   var hint="집의 나무 궤에 물과 짐이 남아 있어요.";
-  if(first&&!first.taken)hint="붉은 천이 묶인 돌탑에 물매가 있어요.";
-  else if(second&&!second.taken&&hyp(P.x-second.x,P.y-second.y)<18)hint="붉은 매듭 아래 보자기와 돌이 있어요.";
+  // The cairn is a landmark on the route home. Keep the entire route
+  // intact and only change the short-range guidance as the player passes.
+  if(!forRoute&&first&&!first.taken&&hyp(P.x-first.x,P.y-first.y)<24&&
+      hyp(P.x-e.home.x,P.y-e.home.y)+4>=hyp(first.x-e.home.x,first.y-e.home.y)){
+    return {x:first.x,y:first.y,title:"붉은 천이 묶인 돌탑",detail:"목동이 마을로 가는 길에 짐을 남겨 뒀어요."}
+  }
+  if(second&&!second.taken&&hyp(P.x-second.x,P.y-second.y)<18)hint="붉은 매듭 아래 보자기와 돌이 있어요.";
   return {x:e.home.x,y:e.home.y,title:"마을로 돌아가기",detail:hint}
 }
 
@@ -13828,6 +13846,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   }
   if(a==="lessonQuit"&&lesson&&PANEL==="menu")return exitLesson();
   if(a==="lessonRestart"&&lesson&&PANEL==="menu")return startLesson(playingView(),lesson.route);
+  if(a==="readNight")return showIntro(true);
   if(a==="titleSound"){OPT.snd=OPT.snd?0:1;saveOpt();titleSoundState();return}
   if(a==="quality"&&PANEL==="menu"&&fpActive()&&/^[012]$/.test(k))return setQuality(+k);
   if(a==="lookDrag"&&PANEL==="menu"&&fpActive()){
@@ -13965,18 +13984,16 @@ function hudTapStart(e,b,a){
 function hudTapEvent(e){
   var t=hudTaps.get(e.pointerId);
   if(!t)return;
-  var drag=hyp(e.clientX-t.x,e.clientY-t.y)>15;
+  var drag=hyp(e.clientX-t.x,e.clientY-t.y)>tapSlop(t.a);
   if(t.a==="beam"&&(drag||t.aiming)){
     // The right thumb can start aiming here, keep turning, and lift.
     // Only a new, stationary tap lowers the light. An interrupted drag
     // restores the state that finger found, independently of the stick.
-    if(e.type==="pointermove"){
-      if(!t.aiming){
-        t.aiming=true;
-        if(!lightHand.latched)t.raised=lightLock(true)
-      }
-      return
+    if(!t.aiming&&(e.type==="pointermove"||e.type==="pointerup")){
+      t.aiming=true;
+      if(!lightHand.latched)t.raised=lightLock(true)
     }
+    if(e.type==="pointermove")return;
     if(e.type!=="pointerup"&&t.raised)lightLock(false);
     hudTaps.delete(e.pointerId);return
   }
@@ -13999,7 +14016,12 @@ function hudTapEvent(e){
   if(t.hold)clearTimeout(t.hold);
   if(drag||e.type!=="pointerup"||!ROOT||STATE!=="play"||PANEL||!P||G.over||t.b.disabled)return;
   var el=document.elementFromPoint(e.clientX,e.clientY);
-  if(!el||el.closest("[data-a]")!==t.b)return;
+  var under=el&&el.closest("[data-a]");
+  // Keep a short touch on the control it started on. During a walk either
+  // the thumb or the nearby actions can shift by a few pixels. Never hand
+  // the tap to a neighbour or accept it after the button went away.
+  if(under!==t.b&&(under||e.pointerType!=="touch"||!t.b.isConnected||!t.b.offsetWidth||
+      !SLIDE_LOOK[t.a]&&t.a!=="lamp"&&t.a!=="hot"))return;
   if(t.index>=0){
     // A turn while the button is down can replace it with another action.
     findCtx();
@@ -14014,9 +14036,14 @@ function hudTapEvent(e){
 // In first person a thumb that lands on an action button can keep going:
 // slide it and the view turns, so the right hand can run or strike and aim
 // while the left keeps walking. The button keeps its pointer capture.
-var hudSlides=new Map(),SLIDE_LOOK={beam:1,atk:1,run:1,sneak:1,shove:1,ctx1:1,ctx2:1,survey:1};
+var hudSlides=new Map(),SLIDE_LOOK={beam:1,atk:1,run:1,sneak:1,shove:1,ctx1:1,ctx2:1,actions:1,survey:1,chronicle:1,map:1};
+function tapSlop(a){return a==="beam"?16:a==="ctx1"||a==="ctx2"?20:15}
 function hudSlideStart(e,a){
-  if(e.pointerType==="touch"&&SLIDE_LOOK[a]&&fpActive())hudSlides.set(e.pointerId,{x:e.clientX,y:e.clientY,wick:a==="beam"})
+  if(e.pointerType!=="touch"||!SLIDE_LOOK[a]||!fpActive())return;
+  // Run, crouch and shove already fired on down. The other buttons
+  // reserve a little travel for a tap before the thumb starts steering.
+  var dead=a==="run"||a==="sneak"||a==="shove"?7:a==="atk"?12:tapSlop(a);
+  hudSlides.set(e.pointerId,{x:e.clientX,y:e.clientY,wick:a==="beam",dead:dead})
 }
 function hudSlideMove(e){
   var s=hudSlides.get(e.pointerId);
@@ -14024,17 +14051,16 @@ function hudSlideMove(e){
   var d=fpDrag;
   if(d&&d.hud&&d.id===e.pointerId){fpSampleLook(d,contactPoint(d,e));return}
   var distance=hyp(e.clientX-s.x,e.clientY-s.y);
-  if(d||distance<=(s.wick?15:14))return;
+  var dead=s.dead||15;
+  if(d||distance<=dead)return;
   if(!cv||!fpActive()||STATE!=="play"||PANEL||!P||!G||G.over||P.sleep||hiding()){hudSlides.delete(e.pointerId);return}
   d=fpDrag=contactOrigin(e,cvPos(e));
   d.captured=false;d.mouse=false;d.hud=true;d.shared=true;d.dx=d.dy=d.dist=0;
-  if(s.wick||shoulderView()){
-    // Start at the edge of the tap tolerance. A single coalesced move
-    // must steer even if the thumb then stays completely still.
-    var dx=e.clientX-s.x,dy=e.clientY-s.y,a=1-10/distance;
-    d.wick=!!s.wick;d.x-=(ROT?dy:dx)*a;d.y-=(ROT?-dx:dy)*a;
-    fpSampleLook(d,[d.startX,d.startY])
-  }
+  // Apply the first displacement too. A phone may coalesce the entire
+  // motion into this one sample before the thumb holds still.
+  var dx=e.clientX-s.x,dy=e.clientY-s.y,a=1-Math.max(0,dead-6)/distance;
+  d.wick=!!s.wick;d.x-=(ROT?dy:dx)*a;d.y-=(ROT?-dx:dy)*a;
+  fpSampleLook(d,[d.startX,d.startY]);
   if(hand.touch)hand.touch.moved=true
 }
 // Some embedded browsers turn a tap into mousedown/up + click without
@@ -14319,7 +14345,7 @@ function packDraw(){
 }
 function selectGoal(forRoute){
   if(lesson)return lessonGoal();
-  var escape=flightGoal();if(escape)return escape;
+  var escape=flightGoal(forRoute);if(escape)return escape;
   var request=tableGoal();
   if(request&&(!forRoute||request.table==="door"))return request;
   var trail=trailGoal(),pin=G.ev.pin;
@@ -15086,6 +15112,11 @@ function viewBind(){
       if(e.button!==1)return;
       consume(e);c.look={id:e.pointerId,p:cvPos(e)};hand.hover=null;cv.style.cursor="move"
     }else if(e.pointerType==="touch"&&!hordeAiming()){
+      // A second finger cannot turn an ongoing walk into a pinch. Pinch
+      // still works when both fingers go down before starting to move.
+      if(!c.pinch&&hand.touch&&hand.touch.id!==e.pointerId&&(JS.on||hand.touch.rest)){
+        hand.touch.moved=true;return
+      }
       c.fingers.set(e.pointerId,cvPos(e));
       if(c.fingers.size<2)return;
       consume(e);
@@ -16820,6 +16851,9 @@ function fightBind(){
     au();walkTarget=hand.arrived=null;f.angle=P.fa;
     if(hand.touch)hand.touch.moved=true;
     if(fpDrag&&!fpDrag.mouse)fpDrag.shared=true;
+    // This button consumes pointerdown before it bubbles to the HUD.
+    // Let its owner pan with the same stick or drag as the rest of the screen.
+    hudSlideStart(e,"atk");
     f.touch={id:e.pointerId,start:cvPos(e),time:0,aim:false,auto:false,cancel:false};
     if(shotArmed()&&!shotFinish()){f.touch.shot=true;shotDown("touch")}
   });
@@ -16831,7 +16865,10 @@ function fightBind(){
     if(t.auto){t.auto=false;ATKH=false}
     t.aim=true;t.cancel=len<9;
     if(fpActive()){
-      fpLook((dx-(t.lastX||0))*fpTouchGain(),(dy-(t.lastY||0))*fpTouchGain());t.lastX=dx;t.lastY=dy;t.angle=P.fa
+      if(e.pointerType!=="touch"){
+        fpLook((dx-(t.lastX||0))*fpTouchGain(),(dy-(t.lastY||0))*fpTouchGain());t.lastX=dx;t.lastY=dy
+      }
+      t.angle=P.fa
     }else if(!t.cancel)t.angle=Math.atan2(dy-.5*dx,dy+.5*dx);
   });
   function lift(e){
@@ -18027,7 +18064,109 @@ function contactPoint(t,e){
   var dx=e.clientX-t.clientX,dy=e.clientY-t.clientY;
   return ROT?[t.startX+dy,t.startY-dx]:[t.startX+dx,t.startY+dy]
 }
-function lostContact(t){return t.captured&&!cv.hasPointerCapture(t.id)}
+// Use one owner for the whole contact, even as a thumb crosses the
+// centre line or the icon inside a button gets redrawn. Some mobile
+// browsers supply both event streams, some omit the non-primary pointer.
+// Match at touchdown only: Touch.identifier is NOT PointerEvent.pointerId.
+var thumbs=new Map(),nextThumb=-10,relayedThumb=null;
+function thumbTarget(el){
+  if(!el||!ROOT||STATE!=="play"||!P||!G||PANEL||G.over||P.sleep||ROOT.classList.contains("scr-on"))return;
+  if(el===cv)return cv;
+  var b=el.closest&&el.closest("#svhud [data-a],#svpeek [data-a]");
+  if(b&&!b.disabled&&ROOT.contains(b)&&!b.closest(".svscroll"))return b
+}
+function rememberThumb(id,node,p){
+  var t={id:id,node:node,x:p.clientX,y:p.clientY,nativeId:null};
+  thumbs.set(id,t);
+  if(node!==cv)node.classList.add("held-thumb");
+  return t
+}
+function forgetThumb(t){
+  thumbs.delete(t.id);
+  if(t.node!==cv){
+    for(var other of thumbs.values())if(t.node===other.node)return;
+    t.node.classList.remove("held-thumb")
+  }
+}
+function forgetThumbs(){
+  for(var t of thumbs.values())forgetThumb(t)
+}
+function observeThumb(e){
+  if(e.pointerType!=="touch"||e===relayedThumb)return;
+  var id=e.pointerId,t=thumbs.get(id);
+  if(e.type==="pointerdown"){
+    var node=thumbTarget(e.target);
+    if(!node)return;
+    // WebViews can deliver a Touch first. It already owns this control.
+    for(var contact of thumbs.values()){
+      if(contact.id<0&&contact.node===node&&hyp(contact.x-e.clientX,contact.y-e.clientY)<2){
+        e.stopImmediatePropagation();return
+      }
+    }
+    if(t)forgetThumb(t);
+    rememberThumb(id,node,e);return
+  }
+  if(!t)return;
+  if(e.type==="lostpointercapture"&&t.nativeId!=null){
+    // An icon can disappear while its button and finger still exist.
+    // Its touchend/cancel still reaches the window.
+    e.stopImmediatePropagation();return
+  }
+  // A WebView can re-target move/up to the element under the thumb
+  // when capture fails. The associated Touch still has its original owner.
+  if(t.nativeId!=null&&e.target!==t.node&&!t.node.contains(e.target)){
+    e.stopImmediatePropagation();return
+  }
+  if(e.type==="pointermove"){t.x=e.clientX;t.y=e.clientY}
+  else forgetThumb(t)
+}
+// Reuse the field's actual handlers for a missing sample. Do not turn a
+// touch into a click (which would drop holds, aim, release and cancel).
+function relayThumb(t,f,type){
+  var down=type==="pointerdown",move=type==="pointermove";
+  t.x=f.clientX;t.y=f.clientY;
+  if(!move&&!down)forgetThumb(t);
+  var target=t.node;
+  if(!target.isConnected){if(move||down)return;target=ROOT;type="pointercancel"}
+  var ev=new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:"touch",pointerId:t.id,
+    clientX:t.x,clientY:t.y,buttons:down||move?1:0,button:move?-1:0});
+  relayedThumb=ev;
+  try{target.dispatchEvent(ev)}finally{relayedThumb=null}
+}
+function nativeThumbs(e){
+  var start=e.type==="touchstart",move=e.type==="touchmove",handled=false;
+  for(var i=0;i<e.changedTouches.length;i++){
+    var f=e.changedTouches[i],t=null;
+    if(start){
+      var node=thumbTarget(f.target);
+      if(!node)continue;
+      for(var v of thumbs.values()){
+        if(v.nativeId==null&&v.node===node&&hyp(v.x-f.clientX,v.y-f.clientY)<3){t=v;break}
+      }
+      var missing=!t;
+      if(!t)t=rememberThumb(nextThumb--,node,f);
+      t.nativeId=f.identifier;
+      if(missing)relayThumb(t,f,"pointerdown")
+    }else{
+      for(var a of thumbs.values())if(a.nativeId===f.identifier){t=a;break}
+      if(!t)continue;
+      if(move){
+        if(Math.abs(t.x-f.clientX)>.5||Math.abs(t.y-f.clientY)>.5)relayThumb(t,f,"pointermove")
+      }else relayThumb(t,f,e.type==="touchend"?"pointerup":"pointercancel")
+    }
+    handled=true
+  }
+  // An interruption can end several fingers but report only one change.
+  // Cancel any missing owners, never fire a late attack or leave a key down.
+  if(!move&&e.touches){
+    for(var held of thumbs.values()){
+      if(held.nativeId!=null&&touchEnded(held,e))
+        relayThumb(held,{clientX:held.x,clientY:held.y},"pointercancel")
+    }
+  }
+  if(handled&&e.cancelable)e.preventDefault()
+}
+function lostContact(t){return t.captured&&thumbs.get(t.id)?.nativeId==null&&!cv.hasPointerCapture(t.id)}
 function verifyStick(){
   if(!JS.on)return;
   var t=hand.touch;
@@ -18037,6 +18176,7 @@ function endStickPointer(e){
   // Let the canvas finish a normal release, including single-finger taps.
   if(JS.on&&e.pointerId===JS.id||
      e.target!==cv&&hand.touch&&e.pointerId===hand.touch.id)dropStickTouch();
+  if(e.type==="pointerup"&&hudSlides.has(e.pointerId))hudSlideMove(e);
   hudSlides.delete(e.pointerId);
   if(e.target!==cv&&fpDrag&&!fpDrag.mouse&&e.pointerId===fpDrag.id){
     if(e.type==="pointerup")fpDrainLook(fpDrag,0,true);
@@ -18045,17 +18185,18 @@ function endStickPointer(e){
 }
 function beginStickPointer(e){
   if(e.pointerType!=="touch")return;
-  if(e.isPrimary){
+  var alone=e.isPrimary&&thumbs.size<=1;
+  if(alone){
     if(lightHand.press&&typeof lightHand.press.id==="number")lightDrop();
     hudTaps.clear();hudSlides.clear()
   }
   // Recover an abandoned contact before assigning its replacement. A real
   // second thumb can still be holding the other control.
   var t=hand.touch,d=fpDrag;
-  if(t&&(t.id===e.pointerId||lostContact(t)||e.isPrimary&&!t.captured))dropStickTouch();
-  else if(!t&&JS.on&&e.isPrimary)dropStickTouch();
-  if(d&&!d.mouse&&(d.id===e.pointerId||lostContact(d)||e.isPrimary&&!d.captured))fpDrag=null;
-  if(e.isPrimary&&!hand.touch&&(lens.fingers.size||lens.pinch))cameraCancel()
+  if(t&&(t.id===e.pointerId||lostContact(t)||alone&&!t.captured))dropStickTouch();
+  else if(!t&&JS.on&&alone)dropStickTouch();
+  if(d&&!d.mouse&&(d.id===e.pointerId||lostContact(d)||alone&&!d.captured))fpDrag=null;
+  if(alone&&!hand.touch&&(lens.fingers.size||lens.pinch))cameraCancel()
 }
 function trackStickTouch(e){
   // Touch identifiers and pointer IDs are separate number spaces.
@@ -18085,7 +18226,7 @@ function endNativeTouch(e){
   }
 }
 function interruptGestures(){
-  lightDrop();hudTaps.clear();hudSlides.clear();
+  forgetThumbs();lightDrop();hudTaps.clear();hudSlides.clear();
   if(FOCUS.touch)fightReset();
   if(hordeAiming())lureOff();
   dropStickTouch();cameraCancel();
@@ -18094,6 +18235,12 @@ function interruptGestures(){
 function bindStickGuards(enabled){
   var bind=enabled?"addEventListener":"removeEventListener";
   var opt={capture:true,passive:true};
+  ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"].forEach(function(type){
+    window[bind](type,observeThumb,opt)
+  });
+  ["touchstart","touchmove","touchend","touchcancel"].forEach(function(type){
+    window[bind](type,nativeThumbs,{capture:true,passive:false})
+  });
   window[bind]("pointerdown",beginStickPointer,opt);
   ["pointermove","pointerup","pointercancel","lostpointercapture"].forEach(function(type){
     window[bind](type,hudTapEvent,opt)
@@ -18118,18 +18265,41 @@ function fieldTouchDown(e,p){
   if(e.pointerType==="mouse")return false;
   cancelPointerWalk();
   if(hordeAiming())return true;
-  if(hand.touch&&hand.touch.id!==e.pointerId)return true;
+  if(hand.touch&&hand.touch.id!==e.pointerId){
+    if(JS.on&&!hand.touch.other){
+      hand.touch.moved=true;
+      hand.touch.other={id:e.pointerId,p:p};
+      try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    }
+    return true
+  }
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   canvasTouch(e,p);
   return true
 }
 function fieldTouchMove(e){
-  var t=hand.touch;if(!t||t.id!==e.pointerId)return;
-  if(e.buttons===0){dropStickTouch();return}
+  var t=hand.touch;
+  if(t&&t.other&&t.other.id===e.pointerId){
+    var p=cvPos(e),o=t.other;
+    if(hyp(p[0]-o.p[0],p[1]-o.p[1])>12)o.drag=true;
+    return
+  }
+  if(!t||t.id!==e.pointerId)return;
+  if(e.buttons===0&&e.pointerType!=="touch"){dropStickTouch();return}
   moveStick(t,contactPoint(t,e))
 }
 function fieldTouchUp(e){
-  var t=hand.touch;if(!t||e.pointerId!==t.id)return;
+  var t=hand.touch;
+  if(t&&t.other&&t.other.id===e.pointerId){
+    var o=t.other;t.other=null;
+    if(!o.drag&&e.type==="pointerup"&&!PANEL&&JS.on){
+      var prior=P.act;
+      worldTap(o.p[0],o.p[1]);
+      if(P.act&&!prior&&JS.on)restStick()
+    }
+    return
+  }
+  if(!t||e.pointerId!==t.id)return;
   hand.touch=null;stopStick();
   if(e.type==="pointerup"&&!t.moved&&!PANEL){
     if(performance.now()-t.t>=410)fieldMenu(t.x,t.y);else worldTap(t.x,t.y)
@@ -34871,7 +35041,7 @@ function fpTouchGain(){
 function fpSampleLook(d,p){
   var dx=p[0]-d.x,dy=p[1]-d.y;
   if(fpLookPad(d)){fpPushLook(d,dx,dy,p);return}
-  if(!d.moved&&dx*dx+dy*dy<=9)return;
+  if(!Number.isFinite(dx+dy)||!d.moved&&dx*dx+dy*dy<=9)return;
   d.moved=true;d.x=p[0];d.y=p[1];fpHintUntil=0;
   d.dx+=dx;d.dy+=dy
 }
@@ -34882,8 +35052,8 @@ var LOOK_R=44,SHOULDER_R=31;
 function fpLookPad(d){return !lookWithDrag()&&d&&!d.mouse}
 function fpPushLook(d,dx,dy,p){
   var rear=shoulderView(),rim=rear?SHOULDER_R:LOOK_R,len=hyp(dx,dy);
-  if(!d.moved&&len<=(rear?3.5:5))return;
-  if(!d.moved&&rear)d.panStart=performance.now();
+  if(!Number.isFinite(len)||!d.moved&&len<=(rear?3.5:4))return;
+  if(!d.moved)d.panStart=performance.now();
   d.moved=true;fpHintUntil=0;
   if(len>rim){
     d.x=p[0]-dx/len*rim;d.y=p[1]-dy/len*rim;
@@ -34918,12 +35088,17 @@ function shoulderStick(d,dt,finish){
   // turnShoulder applies the same aim reduction to stick and mouse.
   fpLook(x/len*speed*yaw*CW/4.22,y/len*speed*pitch*CH/.72)
 }
-function fpTurnLook(d,dt){
+function fpTurnLook(d,dt,finish){
   if(!d.moved)return;
+  if(finish){
+    if(d.steered)return;
+    dt=clamp((performance.now()-d.panStart)*.001,1/36,.062)
+  }
   var len=hyp(d.px||0,d.py||0),n=clamp((len-4)/(LOOK_R-6),0,1);
   // Held at the rim the turn gathers speed: a glance back takes half a second.
   d.full=n>.9?(d.full||0)+dt:0;
   if(!n)return;
+  d.steered=true;
   var gain=fpTouchGain(),rate=n*(.42+.58*n),x=d.px/len,y=d.py/len;
   // Turning sideways should not make the horizon creep.
   if(Math.abs(x)>Math.abs(y)*2.2)y*=.25;
@@ -34944,7 +35119,7 @@ function fpPaintPad(){
 function fpDrainLook(d,dt,finish){
   if(fpLookPad(d)){
     if(shoulderView())shoulderStick(d,dt,finish);
-    else if(!finish)fpTurnLook(d,dt);
+    else fpTurnLook(d,dt,finish);
     return
   }
   if(!d.moved||!d.dx&&!d.dy)return;
@@ -35185,7 +35360,7 @@ function fpBind(){
     var d=fpDrag;
     if(!d||d.id!==e.pointerId)return;
     if(!d.mouse){
-      if(e.buttons===0){fpDrag=null;return}
+      if(e.buttons===0&&e.pointerType!=="touch"){fpDrag=null;return}
       fpSampleLook(d,contactPoint(d,e));return
     }
     var p=cvPos(e),dx=p[0]-d.x,dy=p[1]-d.y;d.x=p[0];d.y=p[1];d.dist+=hyp(dx,dy);
@@ -35201,7 +35376,10 @@ function fpBind(){
       if(!d||d.id!==e.pointerId)return;
       own(e);fpDrag=null;
       if(!d.mouse){
-        if(e.type==="pointerup")fpDrainLook(d,0,true);
+        if(e.type==="pointerup"){
+          if(!d.moved)fpSampleLook(d,contactPoint(d,e));
+          fpDrainLook(d,0,true)
+        }
         if(d.moved||d.shared)return
       }
     }

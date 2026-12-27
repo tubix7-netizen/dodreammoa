@@ -48,8 +48,8 @@ function ash(c,x,y,clock,wind,smoke){
     }
   }
 }
-function table(c,t,still){
-  const clock=still?0:t;
+function table(c,t,still,elapsed){
+  const clock=still?0:elapsed;
   const knock=t-7.67;
   const alive=1-ease(knock/.19);
   const heat=alive*(1+.06*Math.sin(clock*9)+.056*Math.sin(clock*23));
@@ -114,69 +114,85 @@ function alley(c,t,still){
     c.save();c.transform(1,0,-.28,1,0,0);c.fillStyle=shade;c.fillRect(x-310,394,620,436);c.restore()
   }
 }
-// These are spoken phrases, not a typewriter. All boxes are measured once,
-// before any opacity changes. The first phrase is readable immediately.
+// The player owns the page turn. Scene time animates light and sound,
+// while a separate, optional reading clock advances the first five pages.
 const lines=[
-  [3180,["그날 밤,","우리는 함께","떡을 뗐다."],[[.17,"foley/cloth",.28,-.23],[.75,"foley/embers2",.17,-.33]]],
-  [3100,["세 번 두드리면","문을 열어 주기로 했다."],[[0,"foley/rap",.99,.61],[1.14,"foley/boot1",.22,.82],[1.75,"foley/boot2",.29,.57],[2.3,"foley/creak1",.27,.38]]],
-  [2040,["그런데…","한 번 더."],[[0,"sfx/bang",.63,.59],[.045,"foley/weight",.46,.46],[.29,"foley/inhale",.49,-.15]]],
-  [2940,["골목은 이미","로마 병사들로","가득했다."],[[.04,"foley/watchiron",.46,-.34],[.94,"foley/boot3",.42,-.32],[1.53,"foley/boot2",.39,-.08],[2.15,"foley/boot1",.45,.18]]],
-  [3250,["떡 한 조각과","횃불 하나를 들고","뒷문으로 달렸다."],[[0,"foley/cloth",.62,0],[.21,"foley/gate",.47,.67],[1.14,"foley/stone1",.55,-.14],[1.56,"foley/stone3",.61,.14],[1.97,"foley/stone2",.65,-.11],[2.32,"foley/stone4",.65,.15],[2.63,"foley/stone3",.55,-.13]]],
-  [2650,["뒤돌아보니","나 혼자였다."],[[.03,"foley/breath2",.81,.04]]]
+  [6600,["그날 밤, 예수님을 믿는 이웃들이 우리 집에 모였다.","로마병에게 들킬까 봐 작은 소리로 기도했다."],[[.17,"foley/cloth",.28,-.23],[.75,"foley/embers2",.17,-.33]]],
+  [5800,["누군가 문을 세 번 두드렸다.","늦게 온 이웃을 알아보려고 정한 신호였다."],[[0,"foley/rap",.99,.61],[2.31,"foley/boot1",.22,.82],[3.16,"foley/boot2",.29,.57],[4.18,"foley/creak1",.27,.38]]],
+  [4800,["빗장을 풀려는 순간, 네 번째 소리가 울렸다.","“열지 마! 밖에 로마병이야!”"],[[0,"sfx/bang",.63,.59],[.045,"foley/weight",.46,.46],[.29,"foley/inhale",.49,-.15]]],
+  [6800,["창밖에선 로마병들이 옆집 문을 부수고 있었다.","“일단 흩어져! 병사들이 떠나면 여기서 다시 만나자.”"],[[.04,"foley/watchiron",.46,-.34],[1.36,"foley/boot3",.42,-.32],[2.13,"foley/boot2",.39,-.08],[2.92,"foley/boot1",.45,.18]]],
+  [5600,["나는 횃불 하나와 보리떡 한 개만 챙겼다.","뒷문으로 빠져나와 마을 밖으로 내달렸다."],[[0,"foley/cloth",.62,0],[.46,"foley/gate",.47,.67],[1.68,"foley/stone1",.55,-.14],[2.1,"foley/stone3",.61,.14],[2.51,"foley/stone2",.65,-.11],[2.86,"foley/stone4",.65,.15],[3.17,"foley/stone3",.55,-.13]]],
+  [0,["정신을 차려 보니 나 혼자였다. 집으로 돌아가야 한다."],[[.03,"foley/breath2",.81,.04]]]
 ];
 function open(opts){
-  const {root,site,still,sound}=opts;
+  const {root,site,still,sound,below,replay}=opts;
+  const end=lines.length-1;
   const el=document.createElement("section");
   el.id="svFirstNight";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");
   el.setAttribute("aria-label","서막 · 첫째 밤");
   el.innerHTML='<canvas aria-hidden="true"></canvas><div class="old-shade"></div>'+
-   '<button type="button" class="next-phrase" aria-label="문장 완성 또는 다음 장면"></button>'+
-   '<div class="opening-line"><small></small><p role="status" aria-atomic="true"></p></div>'+
-   '<button type="button" class="pass-night">건너뛰기 <span aria-hidden="true">›</span></button>';
+    '<button type="button" class="next-phrase" aria-hidden="true" tabindex="-1"></button>'+
+    '<div class="opening-line"><small></small><p role="status" aria-atomic="true"></p></div>'+
+    '<button type="button" class="auto-night"></button>'+
+    '<button type="button" class="pass-night">'+(replay?'닫기':'건너뛰기')+'</button>'+
+    '<div class="night-nav"><button type="button" class="back-night">‹ 이전</button>'+
+    '<div class="night-count"><i></i><b></b></div><button type="button" class="turn-night"></button></div>';
   const canvas=el.querySelector("canvas"),c=canvas.getContext("2d");
   const subtitle=el.querySelector("p"),location=el.querySelector("small");
-  const pass=el.querySelector(".pass-night"),next=el.querySelector(".next-phrase");
+  const pass=el.querySelector(".pass-night"),field=el.querySelector(".next-phrase");
+  const back=el.querySelector(".back-night"),next=el.querySelector(".turn-night");
+  const count=el.querySelector(".night-count b"),progress=el.querySelector(".night-count i");
+  const auto=el.querySelector(".auto-night");
   let chapter=-1,ms=0,ended=false,all=false,words=[],cue=0,last=0,painted=-1;
-  let width=0,height=0,latest=null;
+  let width=0,height=0,latest=null,playing=false,read=0;
   root.appendChild(el);root.classList.add("first-night");
   function stop(skip){
     if(ended)return;
     ended=true;root.classList.remove("first-night");el.remove();canvas.width=canvas.height=1;
     opts.done(skip)
   }
+  function playback(on){
+    playing=on&&chapter<end;read=0;
+    auto.textContent=playing?"Ⅱ  멈추기":"▷  자동 넘김";
+    auto.setAttribute("aria-pressed",String(playing));
+    progress.style.transform="scaleX(0)"
+  }
   function card(index){
     if(index>=lines.length)return stop(false);
-    chapter=index;ms=0;cue=0;all=still;painted=-1;el.dataset.card=String(index);
-    const phrases=lines[chapter][1];
+    if(index<0||ended)return;
+    if(chapter>=0&&opts.cut)opts.cut();
+    const returning=index<chapter;
+    chapter=index;ms=0;cue=0;last=0;all=still||returning;painted=-1;el.dataset.card=String(index);
+    const final=index===end;
+    playback(!returning&&playing);
+    back.disabled=!index;auto.hidden=pass.hidden=final;
+    next.textContent=final?(replay?"설정으로":"첫밤 시작"):"다음  ›";
+    count.textContent=(index+1)+" / "+lines.length;
+    const phrases=lines[index][1].slice();
+    if(final)phrases.push(below?"갈림길의 물고기 표식에 횃불을 비춰 보자.":"먼저 붉은 천이 묶인 돌탑을 찾아보자.");
     const box=document.createDocumentFragment();
     words=phrases.map((word,i)=>{
       const span=document.createElement("span");
       if(i)box.append(" ");
-      span.textContent=word;span.style.opacity=i===0||still?"1":"0";box.appendChild(span);return span
+      span.textContent=word;span.style.opacity=i===0||all?"1":"0";box.appendChild(span);return span
     });
     subtitle.replaceChildren(box);
-    location.textContent=chapter===5?"첫째 밤  ·  "+site:"";
-    if(chapter===5)opts.preview();
-    paint(true)
+    location.textContent=final?"첫째 밤  ·  "+site:index===0?"로마 시대  ·  어느 항구 마을":"";
+    if(final&&!replay)opts.preview();
+    canvas.style.opacity="1";paint(true)
   }
   function paint(force){
     const [duration,,sounds]=lines[chapter],t=ms/1000;
     while(cue<sounds.length&&sounds[cue][0]<=t){
       const entry=sounds[cue++];if(t-entry[0]<.5)sound(entry[1],entry[2],entry[3])
     }
-    words.forEach((word,i)=>{
-      const v=all||!i?1:ease((ms-(i===1?340:761))/215);
-      if(v===1&&word.style.opacity==="1")return;
-      word.style.opacity=String(v)
-    });
-    const final=chapter===5,plate=chapter<=2?0:1,picture=plates[plate];
-    const fadeOut=all||still?0:ease((ms-duration+240)/240);
-    subtitle.parentElement.style.opacity=String(1-fadeOut);
-    if(final){
-      canvas.style.opacity=String(1-ease(ms/620));
-      el.style.opacity=String(still?1:1-ease((ms-duration+420)/420));
+    if(!all&&words[1].style.opacity!=="1")words[1].style.opacity=String(ease((ms-740)/360));
+    if(playing)progress.style.transform="scaleX("+clamp(read/duration)+")";
+    if(chapter===end&&!replay){
+      canvas.style.opacity=String(still?0:1-ease(ms/620));
       return
     }
+    const plate=chapter<=2?0:1,picture=plates[plate];
     const w=root.clientWidth,h=root.clientHeight,ready=picture.complete&&picture.naturalWidth;
     if(!w||!h)return;
     if(width!==w||height!==h){
@@ -184,7 +200,7 @@ function open(opts){
       const k=Math.min(window.devicePixelRatio||1,1.6,1620/w,820/h);
       canvas.width=Math.round(w*k);canvas.height=Math.round(h*k)
     }
-    if(!force&&painted>=0&&latest===ready&&(still||ms-painted<33))return;
+    if(!force&&painted>=0&&latest===ready&&(still||ms-painted<(ms>7200?90:33)))return;
     latest=ready;painted=ms;
     const W=canvas.width,H=canvas.height;
     const aw=plate===0?1902:1896,ah=plate===0?827:830;
@@ -193,32 +209,34 @@ function open(opts){
     c.setTransform(s,0,0,s,(W-aw*s)*(plate===0?.714:.5),(H-ah*s)*.5);
     if(ready){
       c.drawImage(picture,0,0,aw,ah);
-      if(plate===0)table(c,chapter===0?t:chapter===1?3.18+4.49*t/3.10:7.67+t,still);
-      else alley(c,chapter===3?t:2.94+t,still)
+      if(plate===0)table(c,chapter===0?Math.min(3.1,t):chapter===1?3.18+4.42*Math.min(1,t/5.6):7.67+t,still,t);
+      else alley(c,chapter===3?t:6.8+t,still)
     }else{
-      // A slow or missing image must not delay either the text or skip.
       glow(c,829,409,610,"155,77,31",.22);flame(c,829,433,89,t,.03)
     }
-    if(!still){
-      const fade=chapter===0?1-ease(t/.74):chapter===2?ease((t-1.57)/.47):
-        chapter===3?1-ease(t/.32):chapter===4?ease((t-2.75)/.5):0;
-      if(fade>0){c.fillStyle="rgba(0,0,0,"+fade+")";c.fillRect(0,0,aw,ah)}
+    if(!still&&(chapter===0||chapter===3)&&t<.62){
+      c.fillStyle="rgba(0,0,0,"+(1-ease(t/.62))+")";c.fillRect(0,0,aw,ah)
     }
   }
   function step(){
     if(ended)return;
-    if(!all&&words.some(w=>w.style.opacity!=="1")){all=true;paint(true)}
-    else card(chapter+1)
+    if(!all&&words[1].style.opacity!=="1"){all=true;words[1].style.opacity="1"}
+    else if(chapter<end)card(chapter+1)
   }
-  next.addEventListener("click",step);
+  function advance(){card(chapter+1)}
+  field.addEventListener("click",step);
+  next.addEventListener("click",advance);
+  back.addEventListener("click",()=>card(chapter-1));
+  auto.addEventListener("click",()=>playback(!playing));
   pass.addEventListener("click",()=>stop(false));
   card(0);
   return {
     tick(now){
       if(ended||document.hidden){last=0;return}
-      if(last)ms+=Math.min(160,Math.max(0,now-last));
-      last=now;
-      if(ms>=lines[chapter][0])card(chapter+1);else paint(false)
+      const dt=last?Math.min(160,Math.max(0,now-last)):0;
+      last=now;ms+=dt;
+      if(playing)read+=dt;
+      if(playing&&read>=lines[chapter][0])advance();else paint(false)
     },
     key(e,down){
       const code=e.code||e.key;
@@ -226,8 +244,12 @@ function open(opts){
       e.preventDefault();
       if(!down||e.repeat)return;
       if(code==="Escape"||code==="KeyS")stop(false);
-      else if(code==="Space"||code==="Enter"||code==="NumpadEnter"||code==="ArrowRight"){
-        if(document.activeElement===pass)stop(false);else step()
+      else if(code==="ArrowLeft")card(chapter-1);
+      else if(code==="ArrowRight"&&chapter<end)advance();
+      else if(code==="Space"||code==="Enter"||code==="NumpadEnter"){
+        const focused=document.activeElement;
+        if([pass,auto,back,next].includes(focused)&&!focused.disabled&&!focused.hidden)focused.click();
+        else if(chapter===end)advance();else step()
       }
     },
     reset(){last=0},

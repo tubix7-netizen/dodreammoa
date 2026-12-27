@@ -3950,9 +3950,6 @@ body.svon>nav{display:none}
   #sv.touch #svhud #svmood:has(.md:nth-child(4)) .md span{display:none}
 }
 @container (height < 352px){
-  #sv.touch #svhud .ab #svbeam{right:101px;bottom:62px}
-  #sv.touch #svhud .ab .run{right:54px}
-  #sv.touch #svhud .cxb{right:calc(var(--sr) + var(--edge) + 153px)}
   #sv.touch #svhud #svmood.mds{bottom:calc(var(--sb) + var(--edge) + 121px)}
 }
 @container (height < 312px){
@@ -3961,45 +3958,90 @@ body.svon>nav{display:none}
   }
 }
 
+/* Both thumbs can stay down. Leave a gap between the live circles, even
+   where the torch, crouch and attack buttons meet on a short display. */
+#sv.touch #svhud .ab{width:134px;height:166px}
+#sv.touch #svhud .ab button::before{content:"";position:absolute;inset:-4px;border-radius:50%}
+#sv.touch #svhud .ab .atk{width:70px;height:70px;right:1px;bottom:1px}
+#sv.touch #svhud .ab .shv{width:52px;height:52px;right:79px;bottom:1px}
+#sv.touch #svhud .ab .snk{width:48px;height:48px;right:5px;bottom:77px;padding:11px}
+#sv.touch #svhud .ab .run{width:50px;height:50px;right:61px;bottom:59px;padding:11px}
+#sv.touch #svhud .ab #svbeam{width:50px;height:50px;right:61px;bottom:115px}
+#sv.touch #svhud .ab #svbeam small{font-size:11px}
+#sv.touch #svhud .ab button.held-thumb,
+#sv.touch #svhud .cxb button.held-thumb{border-color:#fff0cb;background-color:#503f27;box-shadow:inset 0 0 0 2px #f4d29899}
+#sv.touch #svhud .cxb button{min-height:39px}
+@container(height < 380px){#sv.touch #svhud .cxb button{min-height:35px}}
+@container(height < 352px){
+  #sv.touch #svhud .ab{height:125px}
+  #sv.touch #svhud .ab #svbeam{right:114px;bottom:61px}
+  #sv.touch #svhud .cxb{right:calc(var(--sr) + var(--edge) + 170px)}
+}
+
 /* First night. Leave the camera canvas below the last caption, with no HUD. */
 #sv.first-night > :not(#svc):not(#svFirstNight){display:none!important}
 #sv #svFirstNight{
+  --night-edge:clamp(10px,3cqw,42px);
   position:absolute;inset:0;z-index:1050;isolation:isolate;overflow:hidden;
-  touch-action:manipulation;color:#fff4df;background:#08090b
+  touch-action:manipulation;color:#fff4df;background:#08090b;letter-spacing:normal;word-spacing:normal
 }
 #sv #svFirstNight[data-card="5"]{background:transparent}
 #svFirstNight canvas,#svFirstNight .old-shade,#svFirstNight .next-phrase{
   position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none
 }
 #svFirstNight .old-shade{
-  background:linear-gradient(180deg,rgba(2,4,6,.4),transparent 20%,transparent 54%,rgba(3,5,7,.49) 74%,#030508f5),
-    radial-gradient(ellipse at center,transparent 31%,#01030752 85%,#01030791)
+  background:linear-gradient(180deg,#02040666,transparent 22%,transparent 42%,#030507b3 71%,#030508fa),
+    radial-gradient(ellipse at center,transparent 33%,#0103074d 85%,#01030791)
 }
 #sv #svFirstNight .next-phrase{
   pointer-events:auto;z-index:1;outline-offset:-3px;background:transparent;border:0;border-radius:0;
   padding:0;margin:0;box-shadow:none
 }
 #svFirstNight .opening-line{
-  position:absolute;left:calc(var(--sl) + 13px);right:calc(var(--sr) + 13px);
-  bottom:calc(var(--sb) + clamp(23px,9cqh,92px));pointer-events:none;text-align:center;
-  text-shadow:0 1px 5px #000,0 0 14px #000,0 0 26px #000;letter-spacing:normal;word-spacing:normal
+  position:absolute;left:calc(var(--sl) + 12px);right:calc(var(--sr) + 12px);
+  bottom:calc(var(--sb) + clamp(66px,19cqh,132px));pointer-events:none;text-align:center;
+  text-shadow:0 1px 5px #000,0 0 14px #000,0 0 26px #000
 }
 #svFirstNight .opening-line p{
-  font:600 clamp(16px,min(3.05cqw,5.4cqh),33px)/1.61 "AppleMyungjo","Nanum Myeongjo","Noto Serif KR","Batang",serif;
-  color:#fff4df;white-space:normal;word-break:keep-all;letter-spacing:normal;
-  text-wrap:balance;margin:0 auto;max-width:40em
+  font:600 clamp(16px,min(3.05cqw,5.3cqh),32px)/1.58 "AppleMyungjo","Nanum Myeongjo","Noto Serif KR","Batang",serif;
+  color:#fff4df;white-space:normal;word-break:keep-all;letter-spacing:normal;text-wrap:balance;margin:0 auto
 }
 #svFirstNight .opening-line small{
-  display:block;margin:0 auto .54em;color:#e3c694;font-size:clamp(12px,1.62cqw,17px);
-  font-weight:650;line-height:1.45;letter-spacing:normal
+  display:block;margin:0 auto .46em;color:#e8c58e;font-size:clamp(13px,1.8cqw,18px);font-weight:650;line-height:1.4
 }
-#svFirstNight .opening-line small:empty{display:none}
-#svFirstNight .opening-line span{display:inline-block;white-space:nowrap}
-#sv #svFirstNight .pass-night{
-  position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 9px);z-index:2;
-  display:flex;align-items:center;gap:8px;padding:0 14px;min-height:44px;
-  color:#f0e8de;background:#0a0a0dbc;border:1px solid #dbbe8e52;border-radius:4px;
-  font:500 clamp(13px,1.57cqw,16px)/1.3 system-ui,sans-serif;letter-spacing:normal;white-space:nowrap
+#svFirstNight .opening-line small:empty,#sv #svFirstNight [hidden]{display:none}
+#svFirstNight .opening-line span{display:block;overflow-wrap:anywhere}
+#svFirstNight[data-card="5"] .opening-line span:last-child{color:#ffda9c}
+#sv #svFirstNight button:not(.next-phrase){
+  z-index:2;display:flex;align-items:center;justify-content:center;gap:7px;
+  color:#f0e8de;background:#0a0a0dba;border:1px solid #dbbe8e54;border-radius:5px;
+  padding:0 clamp(13px,2.4cqw,28px);min-height:44px;touch-action:manipulation;
+  font:550 clamp(14px,1.72cqw,17px)/1.3 system-ui,sans-serif;letter-spacing:normal;white-space:nowrap
 }
-#svFirstNight .pass-night span{font-size:1.35em;line-height:1;color:#e3c694}
-#svFirstNight button:focus-visible{outline:2px solid #f2d3a3}
+#sv #svFirstNight button[hidden]:not(.next-phrase){display:none}
+#sv #svFirstNight :is(.pass-night,.auto-night){position:absolute;top:calc(var(--st) + 9px)}
+#sv #svFirstNight .pass-night{right:calc(var(--sr) + var(--night-edge))}
+#sv #svFirstNight .auto-night{left:calc(var(--sl) + var(--night-edge))}
+#sv #svFirstNight .auto-night[aria-pressed=true]{color:#ffd895;border-color:#e8bd71a3}
+#sv #svFirstNight .night-nav{
+  position:absolute;left:calc(var(--sl) + var(--night-edge));right:calc(var(--sr) + var(--night-edge));
+  bottom:calc(var(--sb) + clamp(7px,3cqh,28px));display:grid;z-index:2;
+  grid-template-columns:1fr auto 1fr;align-items:center;pointer-events:none
+}
+#sv #svFirstNight .night-nav button{min-width:clamp(86px,13cqw,148px);pointer-events:auto}
+#sv #svFirstNight .night-nav .back-night{justify-self:start}
+#sv #svFirstNight .night-nav .back-night:disabled{visibility:hidden}
+#sv #svFirstNight .night-nav .turn-night{
+  justify-self:end;background:linear-gradient(180deg,#ffdfaa,#e8ba79);border-color:#ffe5b6;color:#241b12;font-weight:750
+}
+#svFirstNight .night-count{
+  color:#ddcebb;font:500 clamp(14px,1.6cqw,17px)/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  position:relative;text-align:center;padding:7px 9px;width:clamp(72px,12cqw,130px)
+}
+#svFirstNight .night-count i{position:absolute;left:0;right:0;bottom:0;height:2px;background:#edc481;transform-origin:left}
+#svFirstNight button:focus-visible{outline:2px solid #f2d3a3;outline-offset:2px}
+#svFirstNight button:not(.next-phrase):active{filter:brightness(1.2)}
+@container(height<330px){
+  #svFirstNight .opening-line{bottom:calc(var(--sb) + 57px)}
+  #svFirstNight .opening-line p{font-size:clamp(14px,3.1cqw,16px);line-height:1.43}
+}
