@@ -63,7 +63,9 @@ function exercise(){
     caveEnter(false);assert(shoulderView());blocked('quarter');saveGame();reload();assert(shoulderView());
     caveLeave();assert(shoulderView());blocked('quarter')
   }
-  assert(lookWithDrag());OPT.shoulderSpeed=2;OPT.turnTouch=0;assert.equal(lookPace(),2);
+  assert(!lookWithDrag(),"shoulder uses its own short stick by default");
+  OPT.shoulderDrag=1;assert(lookWithDrag(),"keep an explicit drag preference");
+  OPT.shoulderSpeed=2;OPT.turnTouch=0;assert.equal(lookPace(),2);
   PANEL='menu';selectView('first');assert(!lookWithDrag());assert.equal(lookPace(),0);
   function field(view){
     STATE='play';PANEL=null;st.fill(0);bid.fill(-1);shp.fill(0);bhp.fill(0);lck.fill(0);oid.fill(-1);fl.fill(GRASS);

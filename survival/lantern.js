@@ -62,7 +62,7 @@ void main(){
   }
 }`;
 // One extinction curve for the cave walls, the grove and all the figures.
-// lamp.xyz is the traveller even when the wick is out. A vanishingly dim
+// lamp.xyz moves with the light and returns to the traveller when out. A dim
 // patch of moonlight close to their feet is then the only outdoor fill.
 const nightLight=`
 uniform float gloom;
@@ -184,7 +184,13 @@ void main(){
       float pleats=sin(curve)+.54*sin(curve*1.82+rest.z*9.);
       float cloth=linen*(1.-.86*belt)*(1.-smoothstep(.006,.021,fwidth(rest.x)));
       n=normalize(n+cloth*(.092+.08*hem)*pleats*vec3(facing.y,-facing.x,0.));
-      base*=1.-linen*(.05+.095*belt+.087*hem)-cloth*.072*pleats;
+      // The fold just below the leather stays in shade. Keep thread
+      // detail only while its pitch covers multiple display pixels.
+      float tuck=1.-smoothstep(.006,.046,abs(rest.z-.749-.006*sin(19.*x)));
+      float grain=sin(418.*rest.x+pleats*1.25)*sin(367.*rest.z+.51*pleats);
+      grain*=1.-smoothstep(.002,.006,max(fwidth(rest.x),fwidth(rest.z)));
+      base*=1.-linen*(.05+.10*belt+.087*hem+.188*tuck)-cloth*(.096*pleats+.039*grain);
+      gloss*=1.-cloth*.19;
     }
     vec3 d=flame-pos;
     float d2=dot(d,d),dist=sqrt(.0001+d2);
@@ -498,7 +504,7 @@ function nature(){return !basicFrame&&available&&wilds&&wilds.ready()?wilds:null
 function hands(){return !basicFrame&&available&&grip}
 function fore(ctx,opt){
   if(!hands()||!grip.pending())return;
-  const w=opt.width,h=opt.height,scale=Math.min(opt.scale,1536/Math.max(w,h));
+  const w=opt.width,h=opt.height,scale=Math.min(opt.scale,1920/Math.max(w,h));
   clear(Math.round(w*scale),Math.round(h*scale),false);
   bind(2,neutral);bind(3,neutral);
   grip.paint(canvas.width,canvas.height,opt);
@@ -508,7 +514,7 @@ function fore(ctx,opt){
 function finish(ctx,r,opt){
   if(basicFrame||!available||!r.surf&&!queue.length&&(!nature()||!opt.cavern&&!opt.wild)&&!(grip&&grip.pending()))return;
   const {air:a,width:w,height:h}=opt;
-  const scale=Math.min(opt.scale,1536/Math.max(w,h));
+  const scale=Math.min(opt.scale,1920/Math.max(w,h));
   clear(Math.round(w*scale),Math.round(h*scale),false);
   occlusion(2,depth,r.w,r.h,r.fDepth);occlusion(3,wall,r.w,1,r.wallQ);
   if(a.scatter)occlusion(4,dust,r.w,r.h,r.mistMask);

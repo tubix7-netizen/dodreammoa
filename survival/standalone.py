@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-renderer = "\n".join((here / name).read_text(encoding="utf-8") for name in ("handlight.js", "relief.js", "wilds.js", "lantern.js"))
+renderer = "\n".join((here / name).read_text(encoding="utf-8") for name in ("handlight.js", "relief.js", "wilds.js", "lantern.js", "prologue.js"))
 models = {f.stem: base64.b64encode(f.read_bytes()).decode("ascii")
           for f in sorted((here / "art" / "night").glob("*.svm"))}
 js = (here / 'game.js').read_text(encoding='utf-8')

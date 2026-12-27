@@ -46,7 +46,7 @@ function slotPage(title,body,note){
     '<header><h2>'+title+'</h2><button data-a="title" aria-label="처음 화면으로">'+ico("close")+'</button></header>'+
     body+'<p>'+note+'</p></section></div>')
 }
-function slotsOpen(preparing,notice){
+function slotsOpen(preparing,notice,view){
   if(STATE!=="title"||lesson)return;
   slotPending=null;
   var body="";
@@ -54,20 +54,21 @@ function slotsOpen(preparing,notice){
     var s=slotRead(n),ev=s&&s.g.ev,finished=ev&&ev.testimony&&ev.testimony.result;
     var cont=finished?"결말 보기":ev&&ev.fallen?"다음 생존자":"이어하기";
     var action=s&&!preparing?"slotLoad":"slotStart";
+    var fromLesson=preparing&&(view==="first"||view==="third")?' data-k="'+view+'"':"";
     var empty='<b>빈 저장 칸</b><small>새로운 여정을 시작하세요</small>';
-    body+='<div class="sv-slot-row'+(n===activeSlot?' current':'')+'"><button data-a="'+action+'" data-i="'+n+'">'+
+    body+='<div class="sv-slot-row'+(n===activeSlot?' current':'')+'"><button data-a="'+action+'" data-i="'+n+'"'+fromLesson+'>'+
       '<em>0'+n+'</em><span>'+(s?slotDescription(s):empty)+'</span><strong>'+(s&&!preparing?cont:s?'새로 시작':'시작하기')+' ›</strong></button>'+
       (s&&!preparing?'<button class="sv-slot-reset" data-a="slotStart" data-i="'+n+'">새 여정</button>':'')+'</div>'
   }
   slotPage(preparing?"새 여정을 저장할 칸":"저장 칸",body,notice||"모드는 여정마다 고정됩니다. 다른 모드는 빈 칸에서 새로 시작하세요.")
 }
-function slotSelect(n,load){
+function slotSelect(n,load,view){
   if(STATE!=="title"||!slotActivate(n))return;
   if(load){
     if(!hasSave())return slotsOpen(false,"이 칸의 진행이 달라졌어요. 다시 선택하세요.");
     if(ROOT.classList.contains("touch"))goFull(true);
     contGame()
-  }else showModes()
+  }else showModes(view)
 }
 function slotBegin(mode,seed,confirming){
   if(STATE!=="title"||lesson||!modeAllowed(mode)||seed===null)return;
@@ -180,15 +181,15 @@ jaw:{n:"나귀의 새 턱뼈",ic:"🦴",c:"w",w:.6,dmg:21,rng:1.1,cd:.6,dur:45,k
 ehud:{n:"에훗의 양날 칼",ic:"🗡️",c:"w",w:.5,dmg:18,rng:1.1,cd:.4,dur:90,kb:.5,d:"길이가 한 규빗 되는 좌우에 날선 칼이에요 (삿 3:16). 아주 빨라요."},
 sword:{n:"성령의 검",ic:"⚔️",c:"w",w:1,dmg:42,rng:1.6,cd:.42,dur:0,kb:1.5,arc:2.8,faith:3,d:"성령의 검 곧 하나님의 말씀 (엡 6:17). 넓게 베고 절대 부러지지 않아요. 믿음 3단계부터 들 수 있어요."},
 sickle:{n:"낫",ic:"",c:"w",w:.5,dmg:13,rng:1.1,cd:.48,dur:60,kb:.6,d:"낮게 끌어당겨 베는 낫이에요. 갖고 있으면 보리와 들나물을 더 많이 거둬요."},
-mattock:{n:"곡괭이",ic:"",c:"w",w:1.7,tool:1,dmg:20,rng:1.2,cd:.95,dur:80,kb:1.1,d:"무겁지만 땅을 금방 파요. 잠긴 성문을 두 번 내리찍으면 빗장이 부서져요."},
+mattock:{twoHands:1,n:"곡괭이",ic:"",c:"w",w:1.7,tool:1,dmg:20,rng:1.2,cd:.95,dur:80,kb:1.1,d:"무겁지만 땅을 금방 파요. 잠긴 성문을 두 번 내리찍으면 빗장이 부서져요."},
 knife:{n:"부엌칼",ic:"",c:"w",w:.25,dmg:12,rng:.95,cd:.34,dur:55,kb:.3,d:"가볍고 재빠르게 찔러요. 갖고 있으면 요리를 더 빨리 끝내요."},
 harpoon:{n:"작살",ic:"",c:"w",w:1.1,dmg:16,rng:1.75,cd:.72,dur:55,kb:.7,d:"세 갈래 미늘이 달렸어요. 멀리서 찌르고, 그물 없이도 물고기를 잡아요."},
-fork:{n:"타작 갈퀴",ic:"",c:"w",w:1.1,dmg:12,rng:1.75,cd:.76,dur:60,kb:1.7,d:"네 갈래로 넓게 밀어내요. 몰려드는 적과 거리를 벌리기 좋아요."},
-flail:{n:"도리깨",ic:"",c:"w",w:1.3,dmg:18,rng:1.5,cd:.9,dur:65,kb:1.1,d:"한 바퀴 돌려 후려쳐요. 갖고 있으면 맷돌 없이 보리를 타작해 가루를 내요."},
+fork:{twoHands:1,n:"타작 갈퀴",ic:"",c:"w",w:1.1,dmg:12,rng:1.75,cd:.76,dur:60,kb:1.7,d:"네 갈래로 넓게 밀어내요. 몰려드는 적과 거리를 벌리기 좋아요."},
+flail:{twoHands:1,n:"도리깨",ic:"",c:"w",w:1.3,dmg:18,rng:1.5,cd:.9,dur:65,kb:1.1,d:"한 바퀴 돌려 후려쳐요. 갖고 있으면 맷돌 없이 보리를 타작해 가루를 내요."},
 spear:{n:"로마 병사의 창",ic:"",c:"w",w:1.4,dmg:21,rng:1.95,cd:.8,dur:75,kb:.8,d:"성읍 병기고에서만 나와요. 누구보다 멀리서 깊게 찔러요."},
 pan:{n:"무쇠 번철",ic:"",c:"w",w:1.2,dmg:11,rng:.95,cd:.6,dur:120,kb:1,d:"머리를 맞으면 한참 비틀거려요. 부침과 볶음 요리에 꼭 필요해요."},
 pestle:{n:"절굿공이",ic:"",c:"w",w:1,dmg:14,rng:1.05,cd:.64,dur:90,kb:1,d:"묵직하게 내리찧어요. 콩을 으깨고 양념을 빻을 때 써요."},
-oar:{n:"노",ic:"",c:"w",w:1.8,dmg:13,rng:1.85,cd:.92,dur:70,kb:1.6,d:"크게 휘둘러 여럿을 한꺼번에 밀쳐내요. 마지막엔 온몸으로 한 바퀴 돌아요."},
+oar:{twoHands:1,n:"노",ic:"",c:"w",w:1.8,dmg:13,rng:1.85,cd:.92,dur:70,kb:1.6,d:"크게 휘둘러 여럿을 한꺼번에 밀쳐내요. 마지막엔 온몸으로 한 바퀴 돌아요."},
 onion:{n:"양파",ic:"",c:"f",w:0.12,h:4,d:"애굽에서도 그리워하던 채소예요 (민 11:5). 끓이면 훨씬 든든해요."},
 garlic:{n:"마늘",ic:"",c:"f",w:0.05,h:2,d:"한 알만 넣어도 국물 맛이 달라져요 (민 11:5)."},
 leek:{n:"부추",ic:"",c:"f",w:0.08,h:4,sp:5760,d:"향긋한 부추예요 (민 11:5). 달걀과 부치면 잘 어울려요."},
@@ -248,7 +249,7 @@ frankin:{n:"유향 향료",ic:"",c:"h",w:0.05,heal:2,fe:-38,d:"피우면 마음�
 blanket:{n:"양털 담요",ic:"",c:"a",w:0.9,slot:"body",def:0.03,warm:30,rain:0.2,qt:0.05,d:"두르면 가장 따뜻해요. 발소리도 조금 줄어요."},
 jerkin:{n:"가죽 조끼",ic:"",c:"a",w:1.1,slot:"body",def:0.14,warm:9,rain:0.3,d:"두꺼운 가죽이 칼날을 막아 줘요."},
 sling:{n:"다윗의 물매",ic:"🪢",c:"w",w:.2,rngd:1,dmg:28,rng:7.5,cd:1.0,ammo:"stone",stun:1.4,d:"매끄러운 돌을 날려요(삼상 17:40). 짧게 누르면 5m, 원이 겹칠 때 놓으면 7.5m까지 닿아요."},
-bow:{n:"요나단의 활",ic:"🏹",c:"w",w:.8,rngd:1,dmg:22,rng:9.5,cd:.8,ammo:"arrow",stun:.5,d:"요나단의 활은 물러가지 아니하였도다 (삼하 1:22). 화살을 쏴요."},
+bow:{twoHands:1,n:"요나단의 활",ic:"🏹",c:"w",w:.8,rngd:1,dmg:22,rng:9.5,cd:.8,ammo:"arrow",stun:.5,d:"요나단의 활은 물러가지 아니하였도다 (삼하 1:22). 화살을 쏴요."},
 stone:{n:"매끄러운 돌",ic:"🪨",c:"m",w:.15,d:"시내에서 매끄러운 돌 다섯을 골라 (삼상 17:40). 강가 모래밭에서 주워요. 물매로 쏘거나 던져서 무리를 유인해요. 돌 2개에 베 1개를 묶으면 착지 4초 뒤에 소리가 나요."},
 arrow:{n:"화살",ic:"🪶",c:"m",w:.04,d:"활로 쏴요. 막대기로 만들 수 있어요."},
 helm:{n:"구원의 투구",ic:"⛑️",c:"a",slot:"head",w:.8,def:.15,wd:.5,d:"구원의 투구를 쓰라 (엡 6:17). 받는 피해 -15%, 상처가 덜 생겨요."},
@@ -278,7 +279,7 @@ rel6:{n:"낡은 겉옷 자락",ic:"🧥",c:"s",w:.05,d:"늙은 목자 엘리가 
 rel7:{n:"싹 난 살구나무 가지",ic:"🌿",c:"s",w:.05,d:"말라 죽은 줄 알았던 가지에 밤사이 꽃이 피었대요. 대장장이 디모는 이 가지를 보고 칼 대신 낫을 벼렸어요 (민 17:8, 렘 1:11)."},
 rel8:{n:"광주리 손잡이 매듭",ic:"🧺",c:"s",w:.05,d:"빵집 딸 루디아가 '남은 조각을 하나도 버리지 말자'며 엮은 매듭이에요. 모임이 끝나면 광주리마다 빵이 남아 이웃에게 돌렸대요 (요 6:12-13)."},
 rel9:{n:"그물 한 자락",ic:"🕸️",c:"s",w:.05,d:"어부 바르나의 오래된 그물 조각이에요. 밤새 아무것도 못 잡은 날, 말씀대로 다시 던진 그물이래요. 매듭 사이에 쪽지가 끼어 있어요. '나루에서 다시 만나자.' (눅 5:5-6)"},
-shovel:{n:"삽",ic:"⛏️",c:"w",w:1.2,tool:1,dmg:14,rng:1.4,cd:.82,dur:80,kb:1.2,d:"땅을 빨리 파요. 감추인 보화를 캘 때 좋고, 손에 들면 퍼 올리듯 후려쳐요."},
+shovel:{twoHands:1,n:"삽",ic:"⛏️",c:"w",w:1.2,tool:1,dmg:14,rng:1.4,cd:.82,dur:80,kb:1.2,d:"땅을 빨리 파요. 감추인 보화를 캘 때 좋고, 손에 들면 퍼 올리듯 후려쳐요."},
 meal:{n:"마르지 않는 가루통",ic:"🫙",c:"s",w:.6,d:"엘리야 때 사르밧 과부의 가루통처럼 (왕상 17:16) 매일 아침 가루와 기름이 생겨요."},
 scroll:{n:"말씀 두루마리",ic:"📜",c:"r",w:.2,d:"처음 얻은 구절마다 능력이 자랍니다. 읽으면 두려움이 가라앉고, 신약 말씀은 믿음을 키워요."}
 };
@@ -1569,7 +1570,7 @@ d40:{n:"40일 환난",days:40,init:100,wave:[10,5],ic:"🏜️",d:"광야의 40�
 inf:{n:"끝없는 환난",days:0,init:100,wave:[10,5],ic:"♾️",d:"끝이 없어요. 며칠을 버틸 수 있는지 도전해 보세요."}};
 var SLOTS=[["main","손","✋"],["off","보조","🫲"],["head","머리","🙂"],["body","몸","👕"],["belt","허리","➖"],["feet","발","🦶"],["back","등","🎒"]];
 function day(){return lesson?1:Math.floor(G.T/DAYMIN)+1}
-function hourF(){return lesson?9:(G.T%DAYMIN)/60}
+function hourF(){return lesson?(lesson.shore?21:9):(G.T%DAYMIN)/60}
 function amb(){if(inCave())return .035;var h=hourF(),v;if(h>=6.5&&h<18.5)v=1;else if(h>=21||h<4.5)v=0;else if(h<6.5)v=(h-4.5)/2;else v=1-(h-18.5)/2.5;var ec=G&&G.ev&&G.ev.ecl;if(ec&&G.T>=ec.s&&G.T<ec.e){var p=Math.min(1,Math.min(G.T-ec.s,ec.e-G.T)/25);v=Math.min(v,1-.88*p)}return v}
 function bloodNight(){return G&&G.ev&&G.ev.blood===Math.floor((G.T-360)/DAYMIN)+1&&nightK()>.4}
 function nightK(){return 1-amb()}
@@ -1781,7 +1782,7 @@ function defK(){var d=0;[P.eq.head,P.eq.body,P.eq.feet].forEach(function(it){if(
 function fullArmor(){return !!(P.eq.head&&P.eq.head.id==="helm"&&P.eq.body&&P.eq.body.id==="breast"&&P.eq.belt&&P.eq.belt.id==="belt"&&P.eq.feet&&P.eq.feet.id==="shoes"&&P.eq.off&&P.eq.off.id==="shield"&&P.eq.main&&P.eq.main.id==="sword")}
 function armorCount(){var n=0;["helm","breast","belt","shoes","shield","sword"].forEach(function(id){if(P.inv.some(function(it){return it.id===id}))n++});return n}
 function weapon(){var w=P.eq.main;return w?IT[w.id]:{n:"맨손",dmg:0,rng:1.4,cd:.73,kb:0,ic:"✋"}}
-function lightR(){var o=P.eq.off;if(!o||!P.lampOn)return 0;var d=IT[o.id];if(!d.lr||o.c<=0)return 0;return d.lr}
+function lightR(){var o=P.eq.off;if(!o||!P.lampOn||bothHands(P.eq.main))return 0;var d=IT[o.id];if(!d.lr||o.c<=0)return 0;return d.lr}
 /* 저장 */
 function packI(inv){return inv.map(function(it){leanDate(it);var a=[it.id,it.n||1];if(it.c!==undefined||it.sp!==undefined||it.b!==undefined)a.push(it.c===undefined?null:Math.round(it.c*10)/10,it.sp===undefined?null:leanDays()?it.sp:Math.round(it.sp),it.b===undefined?null:it.b);if(it.bad&&it.c>0)a[5]=it.bad===2?2:1;return a})}
 function unpackI(a){return (a||[]).map(function(q){var it={id:q[0],n:q[1]||1};if(q[2]!=null)it.c=q[2];if(q[3]!=null)it.sp=q[3];if(q[4]!=null)it.b=q[4];if(it.c==null&&IT[it.id]&&IT[it.id].dur)it.c=IT[it.id].dur;if((q[5]===1||q[5]===2)&&it.c>0)it.bad=q[5];return it}).filter(function(it){return !!IT[it.id]})}
@@ -1793,6 +1794,7 @@ function saveGame(){if(lesson||!G||G.over&&!G.ev.fallen)return;try{
   var sh=[],bh=[],lk=[];for(k=0;k<NT;k++){if(shp[k])sh.push(k,shp[k]);if(bhp[k])bh.push(k,bhp[k]);if(lck[k])lk.push(k,lck[k])}
   var eqi={};for(var s in P.eq)if(P.eq[s])eqi[s]=P.inv.indexOf(P.eq[s]);
   var p={};["x","y","fa","hp","hun","thi","ene","awake","fear","sta","bleed","xp","lampOn","buf","harpT","prayT","prayN","sneak","hot","haven","grassStill","grassLeft"].forEach(function(q){p[q]=P[q]});p.inv=packI(P.inv);p.eq=eqi;
+  if(packedFlame())p.tuckedLight=P.inv.indexOf(P.tuckedLight);
   if(inCave()){var entry=caveMouth();p.x=entry.x;p.y=entry.y}
   var o={v:1,seed:G.seed,mode:G.mode,T:G.T,g:{recK:G.recK||0,stats:G.stats,ev:world.ev,eid:G.eid,lh:G.lh,home:G.home,wx:G.wx,fires:G.fires||[],wplan:G.wplan||null,alarm:G.alarm||null},bu:BL.filter(function(b){return b.burnt}).map(function(b){return b.id}),p:p,st:stc.join(""),sh:sh,bh:bh,lk:lk,seen:packBits(seen),
     ob:OB.map(function(o){var q={};for(var f in o){if(f==="inv")q.inv=packI(o.inv);else q[f]=o[f]}return q}),
@@ -1833,6 +1835,15 @@ function loadGame(o){
     GI.forEach(function(g){leanDate(g.it)})
   }
   restoreWords();for(var s in o.p.eq){var it=P.inv[o.p.eq[s]];if(it)P.eq[s]=it}
+  if(Number.isInteger(o.p.tuckedLight))P.tuckedLight=P.inv[o.p.tuckedLight];
+  if(P.eq.off||!packedFlame())delete P.tuckedLight;
+  // Old slots could hold a bow and a burning torch. Keep a lit exit
+  // visible, otherwise prefer the main weapon. Both items stay packed.
+  if(bothHands(P.eq.main)&&P.eq.off){
+    if(P.lampOn&&IT[P.eq.off.id].burn&&P.eq.off.c>0)P.eq.main=null;
+    else{if(IT[P.eq.off.id].lr)P.tuckedLight=P.eq.off;P.eq.off=null;P.lampOn=false}
+    P.queueStrike=P.strike=null;P.swing=0
+  }
   restoreBelt();
   // Old saves treated rolled-up robes as a stack and tracked wearing one in the weather state.
   // Append the extra copies only after restoring every saved equipment index.
@@ -2000,6 +2011,14 @@ function torchBurns(){
   return !!(P&&P.lampOn&&o&&o.id==="torch"&&o.c>0)
 }
 var FIRE_GAP=3.18;
+// An enemy that has actually reached the edge listens first, then tests
+// the fire. This is a pose, not attack windup. The safety radius and the
+// monster's world position are never changed by the effect.
+function fireTestAt(e){return .84+(e.id%4)*.115}
+function fireTest(e){
+  var age=e.fireWait-fireTestAt(e);
+  return smoothUnit(age/.89)*(1-smoothUnit((age-1.97)/.68))
+}
 function torchBreak(e){
   if(e.grab>0)P.grabT=0;
   if(e.quarry)hunterRelease(e);
@@ -2036,6 +2055,9 @@ function torchStand(e,dt,pd){
       e.s="chase";e.seen=e.aw=1;e.tx=P.x;e.ty=P.y;e.lost=0
     }
     var t=e.fireWait,awayX=-Math.cos(bearing),awayY=-Math.sin(bearing);
+    if(!lesson&&fpActive()&&dreadOn()&&t>=fireTestAt(e)&&t-dt<fireTestAt(e)&&!hiding()){
+      foleyPlay("inhale",e.x,e.y,.87,e.t==="brute"?.65:.79,"testFlame",3.5)
+    }
     var stop=FIRE_GAP+.31+(e.id%4)*.095+.17*Math.max(0,1-t*1.8);
     // After a stare it backs beyond the torch falloff. A long held flame
     // buys a quiet interval instead of a continuous full-speed chase.
@@ -2618,9 +2640,11 @@ function attack(tx,ty,stomp,bufferedAngle){
   if(!down)aim+=strikeWild();
   P.fa=aim;
   var fresh=P.chainT>0&&P.chainId===id&&!ranged,move=MOVES[id]||MOVES.fist;
+  var lastGrip=fresh&&!down&&fpActive()&&sweepGuard(id);
   P.downBlow=!!down;P.combo=down?3:ranged?0:fresh&&P.combo<3?P.combo+1:1;
   var woodHold=!down&&swingWood(it)&&focused&&FOCUS.hold>=.78&&P.mv<.4&&P.sta>=11&&P.ene>=12;
   if(woodHold)P.combo=3;
+  sweepStart=lastGrip?{owner:P,item:it,combo:P.combo,hand:lastGrip}:null;
   var heavy=P.combo===3,tired=P.sta<6||P.ene<12||P.stumbleT>.1;
   var trained=(kin(id)==="staff"||id==="sling")&&profession("shepherd");
   P.chainId=id;P.chainT=0;P.queueStrike=null;
@@ -2635,8 +2659,10 @@ function attack(tx,ty,stomp,bufferedAngle){
   var counter=P.riposteT>0&&!down&&!ranged,braced=focused&&FOCUS.hold>=.78&&P.mv<.4&&!tired;
   P.riposteT=0;if(!ranged)FOCUS.hold=0;
   var wind=heavy?.39:move[6]==="thrust"?.21:move[6]==="smash"?.33:.28;
-  P.contactFrame=wind;P.missCue=null;
-  P.strike={it:it,w:w,delay:Math.min(.27*Math.min(1.75,drag),P.swDur*wind),aim:aim,target:target,counter:counter,braced:braced,
+  if(fpActive()&&!down)wind=heavy?.44:move[6]==="smash"?.414:.38;
+  var impact=Math.min(.27*Math.min(1.75,drag),P.swDur*wind);
+  P.contactFrame=impact/P.swDur;P.missCue=null;
+  P.strike={it:it,w:w,delay:impact,aim:aim,target:target,counter:counter,braced:braced,
     ambush:P.sneak&&target&&target.s!=="chase"&&Math.abs(angD(target.fa||0,Math.atan2(P.y-target.y,P.x-target.x)))>1.95,
     drive:clamp(((P.kvx||0)*Math.cos(aim)+(P.kvy||0)*Math.sin(aim))/4,-1,1),
     heavy:heavy,tired:tired,down:down,move:move};
@@ -4124,7 +4150,7 @@ function jarSites(route,home){
 }
 function jarEach(fn){
   var w=G&&G.ev&&G.ev.ward;
-  if(w&&w.jars&&!lesson&&!inCave())w.jars.forEach(function(p){if(p&&!p.broken)fn(p)})
+  if(w&&w.jars&&(!lesson||lesson.shore)&&!inCave())w.jars.forEach(function(p){if(p&&!p.broken)fn(p)})
 }
 function jarInLight(q){
   if(!fpActive())return true;
@@ -4140,7 +4166,7 @@ function jarBreak(p){
   foleyPlay("pebbles",x,y,.92,1.14,"pebbles",.24);
   GI.push({x:x,y:y,it:{id:"stone",n:p.id?2:3}});
   noise(x,y,18);NZ[NZ.length-1].stone=true;
-  if(!p.id){
+  if(!p.id&&!lesson){
     journalLine("매달린 항아리를 맞히자 돌이 쏟아졌다. 야영지의 항아리를 깨면 보초가 소리 쪽으로 갈지도 모른다.");
     if(!dangerNear())toast("돌 세 개가 떨어졌어요. 야영지에서는 이 소리로 보초를 유인해 보세요.")
   }
@@ -4429,7 +4455,7 @@ function craftChestTake(p){
     if(!wardNear(p)||w!==G.ev.ward||w.chests[p.id]!==p||again!==!!p.taken||!craftChestReady(p)||!craftChestFits(p))return;
     var id=craftChestReward(p),def=IT[id],it=give(id,1),note=def.n;
     if(!again){
-      if(def.slot&&!P.eq[def.slot]){P.eq[def.slot]=it;note+=" 착용"}
+      if(def.slot&&!P.eq[def.slot]&&!(def.slot==="off"&&bothHands(P.eq.main))){switchGrip(def.slot,it);note+=" 착용"}
       if(deep){give(d.ration,1);note+=" · "+IT[d.ration].n}
       p.seen=p.taken=1;
       journalLine(walledTowns[p.town].n+" · "+p.place+"에서 "+def.n+" 획득. "+craftChestNote(w,p));
@@ -4525,8 +4551,8 @@ function knotTake(p){
       if(!id){
         p.open=1;
         if(!P.eq.main)P.eq.main=P.inv.find(function(it){return it.id==="sling"});
-        journalLine("목동의 물매와 돌 다섯, 막대기를 주웠다. 쪽지에는 ‘"+entry[2]+"’ 지도에 다음 매듭의 위치를 그렸다.");
-        toast("물매 · 막대기 · 돌 5개"+(CW<700?"":"  /  지도에서 다음 매듭을 찾으세요."),"good")
+        if(!lesson)journalLine("목동의 물매와 돌 다섯, 막대기를 주웠다. 쪽지에는 ‘"+entry[2]+"’ 지도에 다음 매듭의 위치를 그렸다.");
+        if(!lesson)toast("물매 · 막대기 · 돌 5개"+(CW<700?"":"  /  지도에서 다음 매듭을 찾으세요."),"good")
       }else{
         var list=knotItems(id);
         journalLine("매듭 "+id+" 쪽지에 적혀 있다. ‘"+entry[2]+"’");
@@ -4660,7 +4686,7 @@ function knotItems(id){
 }
 function wardEach(fn){
   var w=G&&G.ev&&G.ev.ward;
-  if(!w||lesson||inCave())return;
+  if(!w||lesson&&!lesson.shore||inCave())return;
   w.camps.forEach(function(p){if(p)fn(p,w.keys[p.town]?"wardEmpty":"wardCamp")});
   w.drops.forEach(function(p){if(p)fn(p,"wardKey")});
   if(w.chests)w.chests.forEach(function(p){if(p)fn(p,craftChestModel(p))});
@@ -5053,9 +5079,43 @@ function drinkIt(it,confirmed){
   if(dirty){provisionIll(360);sickFood(.24)}else toast("수분 +28 · 남은 물 "+it.c+"/"+IT[it.id].cap)
 }
 function healIt(it){medUse(it)}
+// Both inventory and the belt choose a hand through this path. Stowing
+// never mutates the inventory, item charge, stack, index or hotkey.
+function bothHands(it){return !!(it&&IT[it.id]?.twoHands)}
+function packedFlame(){
+  var it=P.tuckedLight;
+  if(it&&it.c>0&&IT[it.id]?.lr&&P.inv.includes(it))return it
+}
+function readyLight(){
+  if(!P.eq.off)return packedFlame()||(bothHands(P.eq.main)?handLight():null)
+}
+function switchGrip(slot,it){
+  if(slot!=="main"&&slot!=="off"){P.eq[slot]=it;return}
+  var stow=slot==="main"?bothHands(it)&&P.eq.off? "off":"":it&&bothHands(P.eq.main)?"main":"";
+  if(slot==="main"||stow==="main"){
+    // A queued release must not fire with a newly selected weapon.
+    fightReset();ATKH=false;P.queueStrike=null;
+    P.strike=slingCast=slingStroke=null;P.swing=0;
+  }
+  if(stow){
+    var previous=P.eq[stow];
+    if(stow==="off"&&IT[previous.id].lr)P.tuckedLight=previous;
+    P.eq[stow]=null;
+    toast(IT[previous.id].n+" 수납 · "+IT[it.id].n+(slot==="main"?" 양손 장착":" 장착"))
+  }
+  P.eq[slot]=it;
+  if(slot==="off")delete P.tuckedLight;
+  if(slot==="off"||stow==="off"){
+    lightDrop();P.lampOn=!!(slot==="off"&&it&&IT[it.id].burn&&it.c>0&&(inCave()||nightK()>.3));
+    if(P.lampOn)torchCatch();
+    VT=0;visionStamp=-1;
+    if(inCave())computeVis()
+  }
+  HUDT=CTT=0;HC={}
+}
 function equipIt(it,slot){if(usesBag()&&isCarryBag(it))return retieBag(it);var d=IT[it.id];if(d.faith&&skill("faith")<d.faith){toast("믿음 "+d.faith+"단계부터 들 수 있어요 · 흔적과 신약 말씀으로 믿음을 키워요","bad");sfx("nope");return}
-  slot=slot||(d.c==="w"?"main":d.slot);if(!slot)return;var cur=P.eq[slot];if(cur===it){P.eq[slot]=null;if(slot==="off")P.lampOn=false;sfx("tap");return}
-  P.eq[slot]=it;if(slot==="off"){P.lampOn=!!(d.burn&&it.c>0&&nightK()>.3)}sfx("equip");if(fullArmor()&&!G.ev.armorMsg){G.ev.armorMsg=1;toast("✨ 하나님의 전신갑주를 모두 입었어요! 두려움이 절반으로 줄고 체력이 빨리 회복돼요 (엡 6:13)","good");say("주님의 전신갑주!")}}
+  slot=slot||(d.c==="w"?"main":d.slot);if(!slot)return;var cur=P.eq[slot];if(cur===it){switchGrip(slot,null);sfx("tap");return}
+  switchGrip(slot,it);sfx("equip");if(fullArmor()&&!G.ev.armorMsg){G.ev.armorMsg=1;toast("✨ 하나님의 전신갑주를 모두 입었어요! 두려움이 절반으로 줄고 체력이 빨리 회복돼요 (엡 6:13)","good");say("주님의 전신갑주!")}}
 function readIt(it){if(!it||it.id!=="scroll"||!P.inv.includes(it)||P.act||P.sleep||G.over||lesson)return;var b=it.b;if(b===undefined)b=it.b=wordRoll(Math.random());closePanel();startAct("말씀 읽는 중",5,function(){readVerse(b)},{snd:"page",si:1.6})}
 function readVerse(b){if(!VS[b]||G.over||lesson)return;rememberWord(b,false);var v=VS[b],first=G.stats.read.indexOf(b)<0,recent=(G.ev["rv"+b]||-9999)>G.T-DAYMIN;G.ev["rv"+b]=G.T;
   var fresh=wordNew(b);if(first)G.stats.read.push(b);
@@ -5225,13 +5285,13 @@ var caveSeep=(function(){
   function paint(first){
     drops.length=0;
     if(!wet||!inCave()||!spots.length)return;
-    var fire=caveHearth(),radius=first&&lightR()?nightReach(lightR()):lightR()*.79;
+    var fire=caveHearth(),radius=first&&lightR()?nightReach(lightR()):lightR()*.79,pool=torchPool();
     var still=!!(stillView&&stillView.matches);
     cx.save();cx.lineCap="round";
     for(var i=0;i<spots.length;i++){
       var s=spots[i],d=hyp(s.x-P.x,s.y-P.y);
       if(st[s.k]||d<.28||d>5.1||VIS[s.k]!==VST)continue;
-      var illum=radius?1-(d*d+.72)/(radius*radius):0;
+      var illum=radius?1-((s.x-pool.x)**2+(s.y-pool.y)**2+.72)/(radius*radius):0;
       if(fire)illum=Math.max(illum,1-((fire.x+.5-s.x)**2+(fire.y+.5-s.y)**2)/18.0625);
       if(illum<=.06||!visionClear(P.x,P.y,s.x|0,s.y|0))continue;
       var p=first?fpProject(s.x,s.y,.014):{x:sx(s.x,s.y),y:sy(s.x,s.y),scale:HW*1.41};
@@ -5286,7 +5346,7 @@ function caveDark(){return !!(P&&inCave()&&!lightR()&&!caveHearth())}
 function handLight(){
   function usable(it){return it&&IT[it.id].lr&&it.c>0}
   if(usable(P.eq.off))return P.eq.off;
-  return P.inv.find(usable)
+  return packedFlame()||P.inv.find(usable)
 }
 function flightEmber(){return flightGallery()&&!G.ev.flight.ember}
 function caveLightAction(){
@@ -5317,17 +5377,17 @@ function cavePrompt(){
 // The wall cast and the model rasterizer both store reciprocal depth.
 // Measure from the light in the player's hand, not from the trailing
 // shoulder camera. A dark corner must stay dark after a shoulder swap.
-// A short cone of readable ground survives at night. Use the same world
+// A small pool of readable ground survives at night. Use the same world
 // space falloff in the wall pass and in the actor/vegetation shaders. Do
 // not shrink the game's fuel meter, enemy detection or quarter-view torch.
 function fpNightFalloff(r,co,si,f,hz){
   var a=fpAir,w=r.w,h=r.h,pixels=r.main.data,inv=1/f;
   var fire=a.hearth,held=a.lamp>0,outer=a.reach*a.reach;
-  var ox=P.x+(a.beamX||0),oy=P.y+(a.beamY||0);
+  var source=a.firePoint||torchPool(held),ox=source.x,oy=source.y;
   var fx=fire&&fire.x+.5-ox,fy=fire&&fire.y+.5-oy;
   var fireForward=co*fx+si*fy,fireSide=co*fy-si*fx;
   var dx=fpX-ox,dy=fpY-oy,forward=dx*co+dy*si,right=dy*co-dx*si;
-  var lift=fpEye-(P.sneak?.59:.94),g=a.gloom,air=a.cave?0:g;
+  var lift=fpEye-source.z,g=a.gloom,air=a.cave?0:g;
   var floor=1-g+air*.017,k=a.nightPower*g;
   for(var y=0;y<h;y++){
     var slope=(hz-y-.5)*inv;
@@ -5364,6 +5424,7 @@ function lightFree(){
     !ATKH&&!SHOT&&!fightFocused()&&!hordeAiming()&&pLit())
 }
 function lightDrop(){
+  if(lightHand.pose)VT=0;
   lightHand.press=lightHand.owner=lightHand.item=null;
   lightHand.latched=false;lightHand.pose=lightHand.at=0;HUDT=0
 }
@@ -5409,7 +5470,9 @@ function lightTick(dt){
   var now=performance.now();
   dt=Math.max(dt,Math.min(.4,(now-h.at)*.001));
   if(held||!q)h.at=now;
+  var before=h.pose;
   h.pose=stillView&&stillView.matches?(held?1:0):clamp(h.pose+dt*(held?1/.38:-1/.29),0,1);
+  if(before!==h.pose)VT=0;
   if(!q&&!h.pose&&!h.latched)lightDrop()
 }
 function lightPose(){
@@ -5419,16 +5482,29 @@ function lightPose(){
 // Keep the flame on our side of a shutter, door, tree or inside corner.
 // The forward pool is displaced, never enlarged. No change to the range
 // of the torch against a shade or the guard's detection of a light.
-function lightLead(){
-  var lift=lightPose();if(!lift)return 0;
-  var dx=Math.cos(P.fa),dy=Math.sin(P.fa);
-  for(var i=1;i<=11;i++){
-    var x=P.x+dx*.088*i,y=P.y+dy*.088*i;
-    if(!inb(x|0,y|0)||opaque(I(x|0,y|0))||!visionClear(P.x,P.y,x|0,y|0))
-      return lift*smoothUnit((i-1)/11)
+// A single point in world space for the grid, terrain, actors and shadow
+// camera. At the hip fire fills the space around the traveller. Lifting
+// it describes an arc to the left hand, independent of the free camera.
+function torchPool(lit){
+  var lift=lit===false?0:lightPose(),dx=0,dy=0;
+  if(lift){
+    var co=Math.cos(P.fa),si=Math.sin(P.fa);
+    var reach=.926,side=.224;
+    dx=reach*co+side*si;dy=reach*si-side*co;
+    // Trace the actual left-hand path. Never round the arm up through
+    // the far side of a jamb, even while turning against it.
+    for(var i=1;i<=12;i++){
+      var x=P.x+dx*i/12,y=P.y+dy*i/12;
+      if(!inb(x|0,y|0)||opaque(I(x|0,y|0))||!visionClear(P.x,P.y,x|0,y|0)){
+        lift*=(i-1)/12;break
+      }
+    }
+    dx*=lift;dy*=lift
   }
-  return lift
+  var z=(P.sneak?.65:1.01)+lift*(.19+(fpActive()?clamp(fpPitch,-.7,.4)*.37:0));
+  return {x:P.x+dx,y:P.y+dy,z:z,dx:dx,dy:dy,extend:lift}
 }
+function lightLead(){return torchPool().extend}
 function lightKey(k,e,down){
   var fast=e.code==="Backquote"||k==="\x60"||k==="₩";
   if(!fast&&k!=="l")return false;
@@ -5440,7 +5516,13 @@ function lightKey(k,e,down){
   if(!lightDown(who,fast,e.timeStamp)&&!fast&&!lightHand.press)return false;
   e.preventDefault();return true
 }
-function lampToggle(){lightDrop();if(caveDark())return caveLightAction();var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;torchCatch();sfx("fire");if(inCave()){computeVis();VT=HUDT=0}}
+function lampToggle(){
+  lightDrop();if(caveDark())return caveLightAction();
+  var carry=readyLight();
+  if(carry){
+    switchGrip("off",carry);P.lampOn=true;torchCatch();sfx("fire");return
+  }
+  var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;torchCatch();sfx("fire");if(inCave()){computeVis();VT=HUDT=0}}
 function refillLamp(it){if(cnt("oil")<1)return toast("감람유가 없어요","bad");if(it.c>=99)return toast("이미 가득해요");take("oil",1);it.c=100;sfx("drink");toast("🪔 등불에 기름을 가득 채웠어요","good")}
 // Small goods with one plain use each.
 function candleIt(it){
@@ -6075,8 +6157,43 @@ var hillside=(function(){
     if(f===FIELD)return mix(p,0xff487baf,.55);
     return p
   }
+  // Sample one bank on both sides of the old water cell. The simulation
+  // still uses fl[] for walking, fishing, fording and structure placement.
+  function riverEdge(k){
+    return fl[k-1]===WATER||fl[k+1]===WATER||fl[k-MW]===WATER||fl[k+MW]===WATER||
+      fl[k-MW-1]===WATER||fl[k-MW+1]===WATER||fl[k+MW-1]===WATER||fl[k+MW+1]===WATER
+  }
+  function bankColor(x,y,i,deep,ground){
+    // A slow meander, then smaller gravel at the edge. At the centre
+    // of each square the original water / dry classification survives.
+    var u=x-.5+.122*Math.sin(x*2.17+y*3.52)+.053*Math.sin(x*7.1-y*6.2);
+    var v=y-.5+.128*Math.cos(y*2.04-x*2.83)+.062*Math.sin(y*6.7+x*5.1);
+    var ix=Math.floor(u),iy=Math.floor(v),l=ix+iy*MW;
+    u-=ix;v-=iy;
+    var A=fl[l],B=fl[l+1],C=fl[l+MW],D=fl[l+MW+1];
+    var a=(1-u)*(1-v),b=u*(1-v),c=(1-u)*v,d=u*v;
+    var wet=(A===WATER?a:0)+(B===WATER?b:0)+(C===WATER?c:0)+(D===WATER?d:0);
+    if(wet<.001&&ground!=null)return ground;
+    var gravel=maps[2][i],speck=clamp(((gravel&255)-119)*.00135,-.055,.051);
+    var lip=wet+speck+.023*Math.sin(x*31+y*17);
+    var grass=(A===GRASS?a:0)+(B===GRASS?b:0)+(C===GRASS?c:0)+(D===GRASS?d:0);
+    var dirt=ground||mix(gravel,maps[3][i],smoothUnit(grass*1.6));
+    var sand=mix(gravel,0xff92aec6,.58);
+    var w=smoothUnit((lip-.42)*6.2);
+    var damp=smoothUnit((lip-.19)*3.4);
+    var silt=mix(mix(dirt,sand,smoothUnit(wet*4.7)),mix(gravel,0xff353430,.65),damp);
+    var shallows=mix(0xff716545,gravel,.27+speck);
+    var river=mix(shallows,deep,smoothUnit((wet-.55)*2.3));
+    var line=smoothUnit(1-Math.abs(lip-.495)*22);
+    var result=mix(mix(silt,river,w),0xffbbd5df,line*(.2+speck*2.8));
+    if(wet<.16&&ground!=null){
+      var fade=smoothUnit(wet/.16);
+      return (mix(ground,result,fade)&0xffffff)|(((ground>>>24)*(1-fade)+255*fade)<<24)
+    }
+    return result
+  }
   // Interpolate four terrain samples at a slightly meandering position.
-  // Threshold the weight of the road and shoreline, not a straight tile edge.
+  // The road fades into dirt independently of the location of the bank.
   function sample(x,y,k,f){
     var a=x*95+y*23,b=y*95-x*23;
     var i=fold(a+grain[b*1.3&8191]*7)+fold(b+grain[a*.83&8191]*7)*512;
@@ -6088,19 +6205,12 @@ var hillside=(function(){
     var lt=(1-u)*(1-v),rt=u*(1-v),lb=(1-u)*v,rb=u*v;
     var road=(A===ROAD?lt:0)+(B===ROAD?rt:0)+(C===ROAD?lb:0)+(D===ROAD?rb:0);
     if(road>.7)return 0;
-    var wet=(A===WATER?lt:0)+(B===WATER?rt:0)+(C===WATER?lb:0)+(D===WATER?rb:0);
-    if(wet>.79)return 0;
     var meadow=(A===GRASS?lt:0)+(B===GRASS?rt:0)+(C===GRASS?lb:0)+(D===GRASS?rb:0);
     var dust=maps[2][i],green=maps[3][i],pepper=((green&255)-93)*.0017;
     var p=mix(dust,green,smoothUnit((meadow-.17+pepper)*1.48));
     if(f===SAND||f===FIELD)p=mix(p,earth(f,i),.74);
     if(road>.06)p=mix(p,dust,Math.min(1,road*2));
-    if(wet>.04){
-      p=mix(p,0xffadcfdb,.47*smoothUnit(wet*2.5));
-      p=mix(p,0xff84734a,smoothUnit((wet-.43)*3.2));
-      p=mix(p,0xffd7f6fb,.74*Math.max(0,1-19*Math.abs(wet-.48+pepper*.82)))
-    }
-    var t=1-Math.max(smoothUnit((road-.36)/.34),smoothUnit((wet-.62)/.17));
+    var t=1-smoothUnit((road-.36)/.34);
     return (p&0xffffff)|(t*255<<24)
   }
   function natural(f){return f===DIRT||f===GRASS||f===SAND||f===FIELD||f===ROAD||f===WATER}
@@ -6116,12 +6226,16 @@ var hillside=(function(){
         if(x<=0||y<=0||x>=MW||y>=MH)continue;
         var k=(y|0)*MW+(x|0),f=fl[k];
         if(bid[k]<0&&natural(f)){
-          var margin=fl[k-1]===WATER||fl[k+1]===WATER||fl[k-MW]===WATER||fl[k+MW]===WATER;
-          out[i]=stones&&f!==WATER&&!margin?weathered(x,y,k,f):sample(x,y,k,f)
+          if(f===WATER||riverEdge(k)){
+            var n=fold(x*95+y*23)+512*fold(y*95-x*23);
+            var deep=mix(0xff665138,maps[2][n],.08+.09*grain[(x*22+y*192)&8191]);
+            var dry=f===WATER?null:stones?weathered(x,y,k,f):sample(x,y,k,f);
+            out[i]=bankColor(x,y,n,deep,dry)
+          }else out[i]=stones?weathered(x,y,k,f):sample(x,y,k,f)
         }
       }
     }
-    g.putImageData(pic,0,0);q.save();q.globalAlpha=stones?.95:.78;
+    g.putImageData(pic,0,0);q.save();q.globalAlpha=.982;
     q.drawImage(patch,0,0,w*step,h*step);
     q.restore()
   }
@@ -6189,15 +6303,18 @@ var hillside=(function(){
       return mix(p,rock,Math.max(.38+wear,.98+wear-edge*1.8))
     }
     if(!natural(f))return p;
+    if(f===WATER||riverEdge(k)){
+      var n=fold(x*95+y*23)+512*fold(y*95-x*23);
+      var dry=stones&&f!==WATER?weathered(x,y,k,f):null;
+      return bankColor(x,y,n,f===WATER?mix(p,0xff645537,.64):0xff645537,dry)
+    }
     // Keep one continuous stone pattern when WebGL is unavailable
     // or the player selects the lighter renderer on a phone.
-    if(stones&&f!==WATER){
+    if(stones){
       if(f===ROAD&&fl[k-1]===ROAD&&fl[k+1]===ROAD&&fl[k-MW]===ROAD&&fl[k+MW]===ROAD)
         return stones[(x*122.88&255)+((-y*122.88&255)<<8)];
-      if(fl[k-1]!==WATER&&fl[k+1]!==WATER&&fl[k-MW]!==WATER&&fl[k+MW]!==WATER){
-        var pigment=weathered(x,y,k,f);
-        return f===FIELD?mix(p,pigment,.43):pigment
-      }
+      var pigment=weathered(x,y,k,f);
+      return f===FIELD?mix(p,pigment,.43):pigment
     }
     var v=sample(x,y,k,f);
     return v?mix(p,v,(v>>>24)*.00349):p
@@ -6206,7 +6323,7 @@ var hillside=(function(){
     var X=fpX+d*dx,Y=fpY+d*dy,along=side?Y:X;
     var u=along*158+(side?X:Y)*77;
     var a=grain[u&8191]*8+grain[u*.24&8191]*19;
-    var lx=P.x-X,ly=P.y-Y;
+    var lx=fpAir.firePoint.x-X,ly=fpAir.firePoint.y-Y;
     var radius=Math.sqrt(.3+lx*lx+ly*ly);
     var slope=(side?ly:lx)/radius*(u&512?-1:1);
     var key=Math.abs((side?lx:ly)/radius);
@@ -8135,18 +8252,86 @@ function actorGear(index,dir,pin){
 var actorTools=["stick","hammer","axe","staff","sword","ehud","goad","jaw","bow","sling",
   "sickle","mattock","knife","harpoon","fork","flail","spear","pan","pestle","oar","shovel"];
 var actorReach=[.804,.578,.85,1.015,1.159,.607,1.324,.66,.52,.42,.56,.98,.60,1.33,1.36,1.36,1.41,.90,.90,1.36,1.28];
-/* 무기마다 다른 몸놀림. Each tool has its own three blows: a lunge, a quick
-   stab, a two-handed pound, a rising cut, a low reaping stroke, a slanting hew,
-   a wide two-handed swing, a whirling flail, a full turn on the heel. "R" comes
-   back from the other side. A name missing here keeps the plain sweep. */
+/* The second stroke comes back from the opposite side ("R").
+   Keep the straight-line work poses separate from fighting. */
 var weaponForms={
-  hammer:["pound","hewR","pound"],axe:["hew","hewR","pound"],staff:["swing","swingR","spin"],sword:["swing","swingR","spin"],
-  ehud:["stab","hewR","lunge"],goad:["lunge","rise","lunge"],jaw:["rise","hewR","pound"],
-  sickle:["reap","reapR","rise"],mattock:["pound","hewR","pound"],knife:["stab","stab","rise"],harpoon:["lunge","lunge","pound"],
-  fork:["lunge","rise","swing"],flail:["whirl","whirl","whirl"],spear:["lunge","swingR","lunge"],pan:["hew","hewR","pound"],
-  club:["hew","rise","pound"],dagger:["stab","rise","lunge"],ironaxe:["hew","hewR","spin"],steelblade:["swing","rise","lunge"],
-  pestle:["pound","rise","pound"],oar:["swing","swingR","spin"],shovel:["rise","rise","pound"]
+  stick:["swing","swingR","hew"],hammer:["pound","hewR","pound"],axe:["hew","hewR","pound"],staff:["swing","swingR","spin"],sword:["swing","swingR","spin"],
+  ehud:["hew","riseR","reap"],goad:["swing","riseR","hew"],jaw:["rise","hewR","pound"],
+  sickle:["reap","reapR","rise"],mattock:["pound","hewR","pound"],knife:["hew","reapR","rise"],harpoon:["swing","hewR","pound"],
+  fork:["reap","riseR","swing"],flail:["hew","swingR","whirl"],spear:["swing","swingR","hew"],pan:["hew","hewR","pound"],
+  club:["hew","riseR","pound"],dagger:["reap","riseR","hew"],ironaxe:["hew","hewR","spin"],steelblade:["swing","riseR","hew"],
+  pestle:["pound","riseR","pound"],oar:["swing","swingR","spin"],shovel:["rise","reapR","pound"]
 };
+// The hand leads the head of the weapon through a cross-body cut. Use
+// the actual impact time, including a queued return, gate or rod follow-up.
+// x is right, y forward and z relative to the eye, in metres. Only the
+// forearm reverses at the end. The recovery passes below the sight line.
+function sweepPath(id,p,hit,combo,down,blocked){
+  var k=kin(id),side=combo===2?-1:1,heavy=combo===3;
+  var names=weaponForms[id]||weaponForms[k];
+  var form=names?names[clamp((combo||1)-1,0,2)].replace(/R$/,""):"swing";
+  var long=/^(spear|harpoon|fork|staff|goad|oar|shovel)$/.test(k);
+  var short=/^(knife|dagger|ehud|sickle|hammer|pestle)$/.test(k);
+  var over=down||form==="pound",under=form==="rise",low=form==="reap";
+  var arc=over?.995:low||form==="spin"?1.26:1.1;
+  var slope=over?.765:under?-.56:form==="hew"?.54:low?.05:.23;
+  var before=Math.max(.09,hit*.63),after=Math.min(.26,(1-hit)*.42);
+  var t=clamp((p-hit)/(p<hit?before:after),-1,1);
+  var cut=Math.sin(t*1.57079633);
+  // Contact absorbs some travel, but the wrist still finishes on the
+  // opposite side. Do not let a short-lived impact effect restart the cut.
+  if(blocked&&cut>0)cut*=.71;
+  var prep=smoothUnit(p/(hit-before*.87));
+  var recover=smoothUnit((p-hit-after*.84)/(1-hit-after*.84));
+  var weight=prep*(1-recover),dip=Math.sin(Math.PI*recover);
+  var angle=-cut*arc,load=Math.cos(t*1.57079633);
+  var lead=long?.39:short?.64:.55;
+  var high=under?-.033:low?-.018:over?.023:0;
+  var hand=clamp(angle-lead,-1.35,1.32);
+  var x=side*(.283*Math.sin(hand)-.019-.016*load);
+  var y=.348+.122*Math.cos(hand)+.012*load;
+  var z=-.113+high+clamp(-cut*slope,-.82,.88)*.169-.066*dip;
+  if(long){x*=.91;y-=.037}
+  if(down)z-=.138*load;
+  return {x:x,y:y,z:z,w:weight,side:side,dip:dip,drive:load,turn:angle,
+    yaw:side*(angle+lead*.92),
+    elevation:(down?-.16:low?.09:long?.189:short?.40:.29)-slope*cut-.26*dip,
+    twist:side*weight*(angle*.48-.19*load),heavy:heavy}
+}
+// While the player's combo window is still open, let a connected swing
+// finish low on the far side. The next cut can start from that very grip.
+// A miss, shove, broken tool, finisher or interrupted attack has no guard.
+var sweepStart=null;
+function sweepGuard(id){
+  if(!P.chainT||P.chainId!==id||P.combo!==1&&P.combo!==2||P.downBlow||P.act||
+     P.hurtT>0||P.shoveT>0||P.grabT>0||P.sleep||!P.eq.main||P.eq.main.id!==id)return null;
+  var w=smoothUnit((P.chainT-.045)/.36);
+  if(!w)return null;
+  var s=P.combo===2?-1:1;
+  return {x:-.182*s,y:.405,z:-.184,w:.89*w,side:s,dip:.24*w,drive:0,turn:-.55,
+    yaw:-.797*s,elevation:.126,twist:-.258*s,heavy:false}
+}
+function mixSweep(a,b,t){
+  var q={heavy:b.heavy};
+  for(var k in a)if(k!=="heavy")q[k]=a[k]+(b[k]-a[k])*t;
+  return q
+}
+function playerSweep(id,phase){
+  if(!id||!IT[id]||IT[id].rngd||P.shoveT>0||P.grabT>0)return null;
+  var guard=sweepGuard(id);
+  if(!(P.swing>0))return guard;
+  // Repay the few milliseconds spent holding contact during recovery.
+  var elapsed=clamp(1-P.swing/Math.max(.01,P.swDur||.5),0,1);
+  phase+=(elapsed-phase)*smoothUnit((elapsed-.62)/.38);
+  var hit=P.contactFrame||.34,blocked=fpBeat&&fpBeat.owner===P&&!fpBeat.push;
+  var q=sweepPath(id,guard?Math.min(phase,hit+.195):phase,hit,P.combo,P.downBlow,blocked);
+  var start=sweepStart;
+  if(phase<hit*.7&&start&&start.owner===P&&start.item===P.eq.main&&start.combo===P.combo){
+    q.w=1;
+    return mixSweep(start.hand,q,smoothUnit(phase/(hit*.7)))
+  }
+  return guard?mixSweep(q,guard,smoothUnit((phase-hit-.14)/Math.max(.16,.8-hit))):q
+}
 // First row and length of the body motion, then the weapon: time, bearing,
 // pitch and how far it slides through the hands.
 var formBody={lunge:[120,7],stab:[127,5],pound:[132,7],rise:[139,7],reap:[146,7],swing:[153,7],hew:[153,7],spin:[153,7],whirl:[132,7]};
@@ -8705,12 +8890,13 @@ function sfxAt(k,x,y,vol){
    phrase now and then, so the empty town has someone in it. */
 var LONE={next:0,node:null,last:0};
 function threatLevel(){
-  var near=0,run=0;
+  var near=0,run=0,watch=0;
   for(var i=0;i<EN.length;i++){
     var e=EN[i];if(e.dead||e.fade)continue;
     var d=hyp(e.x-P.x,e.y-P.y);
     if(e.s==="chase"&&!(e.fall>0||e.stun>0)){
       var held=e.fireWait>0&&torchBurns()?smoothUnit((e.fireWait-.45)/1.75):0;
+      if(held&&d<4.5&&blackHorde(e))watch=Math.max(watch,fireTest(e));
       run=Math.max(run,clamp(1.3-d/14,0,1)*(1-held*.87))
     }
     var w=e.s==="chase"||e.s==="look"?1:e.s==="horde"||e.s==="go"?.72:.58;
@@ -8719,7 +8905,9 @@ function threatLevel(){
   if(P.grabT>0)run=Math.max(run,1);
   if(P.hurtT>0||P.bleed)near=Math.max(near,.7);
   var fear=clamp((P.fear-35)/55,0,1)*.8;
-  return {dread:Math.max(near,fear,run),chase:run}
+  // Let the breath and the fire come forward, unless another threat
+  // has broken through. Avoid ducking spatial cues such as footfalls.
+  return {dread:Math.max(near,fear,run),chase:run,watch:watch*(1-smoothUnit((run-.22)/.54))}
 }
 function loneQuiet(fast){
   var n=LONE.node;if(!n||!AC)return;LONE.node=null;
@@ -8787,10 +8975,11 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
     // the older score available in daylight and if the new file is missing.
     if(eerie&&!DRONE.pursuit)DRONE.pursuit=svLoop("music/pursuit",foleyScene().song,0);
     var stalk=eerie&&SVA.buf["music/pursuit"];
+    var listening=eerie?th.watch||0:0,score=1-.86*listening;
     if(DRONE.pursuit){
-      var gain=stalk?(.22*th.dread*th.dread+.56*th.chase):0;
+      var gain=stalk?(.22*th.dread*th.dread+.56*th.chase)*score:0;
       var track=DRONE.pursuit.g.gain;
-      track.setTargetAtTime(gain,t,!eerie?.12:gain>track.value?.24:1.45)
+      track.setTargetAtTime(gain,t,!eerie?.12:listening>.04?.15:gain>track.value?.24:1.45)
     }
     // Both threat layers start on one beat once both files are ready.
     if(!DRONE.dread&&play&&SVA.buf["music/dread"]&&SVA.buf["music/chase"]){
@@ -8799,9 +8988,9 @@ function ambUpd(){if(!OPT.snd||!AC)return;var nk=P&&G?nightK():0,w=weatherAir(),
     }
     if(DRONE.dread){
       // Rise quickly when something comes, ease off slowly after it goes.
-      var dv=(stalk?.18:.7)*th.dread*th.dread,cv=stalk?0:.85*th.chase;
-      DRONE.dread.g.gain.setTargetAtTime(dv,t,dv>DRONE.dread.g.gain.value?.45:2.6);
-      DRONE.chase.g.gain.setTargetAtTime(cv,t,cv>DRONE.chase.g.gain.value?.25:2.2)
+      var dv=(stalk?.18:.7)*th.dread*th.dread*score,cv=stalk?0:.85*th.chase*score;
+      DRONE.dread.g.gain.setTargetAtTime(dv,t,listening>.04?.16:dv>DRONE.dread.g.gain.value?.45:2.6);
+      DRONE.chase.g.gain.setTargetAtTime(cv,t,listening>.04?.14:cv>DRONE.chase.g.gain.value?.25:2.2)
     }
   }
   if(play)loneTick(t,!eerie&&th.dread<.06&&P.fear<45&&!dangerNear()&&!P.sleep&&!(G.alarm&&G.alarm.t>0),nk>.55,cave);
@@ -9572,7 +9761,7 @@ function itActs(it){var d=IT[it.id],A=[],eq=isEq(it);
   if(it.id==="whetstone")A.push(["whet",P.eq.main&&IT[P.eq.main.id].dur?IT[P.eq.main.id].n+" 갈기":"든 무기 갈기"]);
   if(it.id==="bell")A.push(["bell","앞으로 굴리기"]);if(d.use)A.push(["use",d.use.lb+(goodWait(it.id)>0?" ("+provisionTime(goodWait(it.id))+" 뒤)":"")]);
   if(d.c==="d"||it.id==="purifier")A.push(["watercare","물 관리 · 정수와 끓이기"]);
-  if(usesBag()&&isCarryBag(it)){if(!eq)A.push(["eq","짐을 옮겨 메기 · 한도 "+carryLimit(it)])}else if(d.c==="w"||d.slot)A.push(["eq",d.slot==="body"?(eq?"벗기":P.eq.body?"갈아입기":"입기"):eq?"장착 해제":(d.c==="w"?"손에 들기":"착용하기")]);if(d.burn&&eq==="off")A.push(["lamp",P.lampOn?"불 끄기":"불 켜기"]);if(it.id==="lamp")A.push(["oil","기름 채우기"]);
+  if(usesBag()&&isCarryBag(it)){if(!eq)A.push(["eq","짐을 옮겨 메기 · 한도 "+carryLimit(it)])}else if(d.c==="w"||d.slot)A.push(["eq",d.slot==="body"?(eq?"벗기":P.eq.body?"갈아입기":"입기"):eq?"장착 해제":(d.twoHands?(P.eq.off?"두 손에 들기 · 보조 해제":"두 손에 들기"):d.slot==="off"&&bothHands(P.eq.main)?"양손 무기 넣고 들기":d.c==="w"?"손에 들기":"착용하기")]);if(d.burn&&eq==="off")A.push(["lamp",P.lampOn?"불 끄기":"불 켜기"]);if(it.id==="lamp")A.push(["oil","기름 채우기"]);
   if(it.id==="scroll")A.push(["read","읽기"]);if(it.id==="stone")A.push(["lure","던져서 유인하기"]);if(it.id==="shofar")A.push(["shofar","불기"]);if(it.id==="harp")A.push(["harp","연주하기"]);if(it.id==="gideon")A.push(["gideon","던지기"]);if(it.id==="note")A.push(["note","읽기"]);if(it.id==="diary")A.push(["diary","읽기"]);
   if((beltAllowed(it.id)&&!(d.c==='f'&&spoiled(it)))||P.hot.indexOf(it.id)>=0)A.push(['hot',P.hot.indexOf(it.id)>=0?'단축칸 바꾸기 · 빼기':'단축칸에 넣기']);
   if(!eq){
@@ -10307,13 +10496,13 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
   (lesson?'':'<div class="opt"><span>고요한 순간 <small>· 멈춰 서면 떠오르는 생각</small></span><button class="bt'+(OPT.linger!==0?" on":"")+'" data-a="linger">'+(OPT.linger!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>몰입 화면 <small>· 평온할 때 버튼을 흐리게</small></span><button class="bt'+(OPT.calm!==0?" on":"")+'" data-a="calm">'+(OPT.calm!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>밤의 기척 <small>· 그림자·놀람·피격 연출</small></span><button class="bt'+(OPT.dread!==0?" on":"")+'" data-a="dread">'+(OPT.dread!==0?"켜짐":"꺼짐")+'</button></div>')+
-  '<div class="opt"><span>가벼운 그래픽</span><button class="bt'+(OPT.low?" on":"")+'" data-a="low">'+(OPT.low?"켜짐":"꺼짐")+'</button></div>'+
+  (fpActive()?qualityButtons():'<div class="opt"><span>가벼운 그래픽</span><button class="bt'+(OPT.low?" on":"")+'" data-a="low">'+(OPT.low?"켜짐":"꺼짐")+'</button></div>')+
   '<div class="opt"><span>타이틀 배경</span><button class="bt" data-a="gateArt">'+['해돋이','동굴의 십자가','성문','항구의 아침'][coverMode()]+'</button></div>'+
   '<div class="opt"><span>전체 화면</span><button class="bt" data-a="fs">전환</button></div>'+
   '<div class="sv-menu-actions"><button class="bt p" data-a="close">계속하기</button><button class="bt" data-a="help">도움말</button>'+(lesson?
-    '<button class="bt" data-a="lessonRestart">다시 연습</button><button class="bt" data-a="lessonQuit">연습 종료</button>':
+    '<button class="bt" data-a="lessonRestart">다시 연습</button><button class="bt" data-a="lessonList">다른 연습</button><button class="bt" data-a="lessonQuit">연습 종료</button>':
     '<button class="bt" data-a="savequit">저장하고 처음 화면으로</button>')+'</div>'+
-  '<div style="padding:0 12px 10px;font-size:11px;color:var(--tx2)">'+(lesson?'탈출 연습 · 본편의 저장 기록은 그대로 유지돼요.':
+  '<div style="padding:0 12px 10px;font-size:11px;color:var(--tx2)">'+(lesson?'생존 연습 · 본편의 저장 기록은 그대로 유지돼요.':
     activeSlot+'번 칸 자동 저장 · '+MODES[G.mode].n+' · '+day()+'일째 '+clockStr())+'</div></div>';
   layer("menu",win("S","설정","",b))}
 var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라”<br>요한복음 16:33</p><h3>목표</h3><p>검은 무리가 땅을 덮은 환난의 날. 집과 성읍을 뒤져 <b>양식·물·무기</b>를 모으고, 밤에는 숨고, 끝까지 살아남으세요. 새 여정의 목표는 40일 생존입니다. 두 번 결말을 보면 기한이 없는 무한 모드가 열려요. 배를 타고 떠난 여정도 포함됩니다.</p>'+
@@ -10348,7 +10537,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
 '<h3>모드와 조작</h3><p>여정 준비에서 모드를 고르세요. 시작하면 그 여정의 모드는 바뀌지 않아요.<br>• <b>어드밴처</b>는 쿼터뷰 전용입니다. 화면 방향에 맞춰 움직이며 주변을 살피세요.<br>• <b>서바이벌</b>은 설정(⋯)에서 1인칭과 3인칭 숄더뷰를 오갈 수 있어요. 1인칭은 눈높이에서, 숄더뷰는 어깨 너머에서 봅니다. 두 시점에서 <b>뒤돌기(End)</b>를 누르면 바로 뒤를 봐요. 3인칭에서는 어깨 전환 단추나 마우스 가운데 버튼, [ 또는 ] 키로 보는 쪽을 바꿔 보세요. 조준하면 시야가 가까워집니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요. F2로 마우스를 움직여 둘러보고 Esc로 해제하세요. 메뉴를 열어도 마우스가 풀려요.<br>• 휴대폰은 왼쪽을 끌어 걷습니다. 오른쪽은 1인칭에서 밀고 있으면 계속 돌고, 숄더뷰에서는 끌다가 놓으면 멈춰요. 설정에서 각각 조절할 수 있어요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 물매는 짧게 눌러 견제하고, 멀리 쏠 때는 꾹 눌렀다 놓으세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
 '<h3>로마병과 악귀</h3><p>• <b>켜진 횃불</b>은 검은 무리를 밀어냅니다. 가방 속 횃불이나 등잔으로는 막을 수 없어요. 로마병은 빛을 따라옵니다.<br>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• <b>로마병</b>은 칼을 두 번 이어서 휘둘러요. 한 발 물러서거나 첫 칼을 밀쳐서 막으세요. <b>기병</b>은 아주 빠르지만 집 안에는 못 들어와요. <b>화살이나 물매</b>로만 말에서 떨어뜨릴 수 있어요. 로마병은 죽지 않고 기절만 해요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 서바이벌의 생존·혹독함 난이도에서는 <b>질주하는 악귀</b>가 밤길과 지하에서 몸을 낮추고 숨을 들이켜요. 발을 떼는 순간 옆으로 비키거나, 닿기 직전에 밀쳐내세요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
-'<h3>물매와 막대기</h3><p>• 집으로 가는 길에 <b>붉은 천이 묶인 돌탑</b>을 살피세요. 물매를 들고 공격을 짧게 누르면 5m 안의 적을 견제해요. 잠시 비틀거릴 때 다가가 <b>다시 공격</b>하면 가방 속 막대기나 곤봉, 지팡이로 후려쳐요.<br>• 먼 적은 공격을 길게 누른 채 겨누세요. 원이 겹쳐 <b>지금</b>이 뜰 때 놓으면 더 강해요. 원이 겹치기 전에 놓으면 활이나 5m 밖의 물매는 탄약을 쓰지 않아요. 돌은 강가에서 찾아보세요.</p>'+
+'<h3>불빛과 두 손</h3><p>횃불을 들면 발밑부터 밝아져요. ‘비추기’를 누르면 팔을 뻗은 곳으로 빛이 옮겨가요. PC에서는 L을 길게 누르세요. 짧게 누르면 불을 끕니다. 활·곡괭이·갈퀴·도리깨·노·삽을 들면 불을 끄고 보조 장비를 넣어요. 아래 ‘불 들기’나 L을 누르면 무기를 넣고 다시 불을 켭니다. 물매는 횃불과 함께 쓸 수 있어요.</p><h3>물매와 막대기</h3><p>• 집으로 가는 길에 <b>붉은 천이 묶인 돌탑</b>을 살피세요. 물매를 들고 공격을 짧게 누르면 5m 안의 적을 견제해요. 잠시 비틀거릴 때 다가가 <b>다시 공격</b>하면 가방 속 막대기나 곤봉, 지팡이로 후려쳐요.<br>• 먼 적은 공격을 길게 누른 채 겨누세요. 원이 겹쳐 <b>지금</b>이 뜰 때 놓으면 더 강해요. 원이 겹치기 전에 놓으면 활이나 5m 밖의 물매는 탄약을 쓰지 않아요. 돌은 강가에서 찾아보세요.</p>'+
 '<h3>목자의 매듭</h3><p>지도에서 매듭을 선택하면 길을 찾을 수 있어요. 겉짐에 다음 장소가 적혀 있고, 쇠고리 안에는 기술을 전수하는 쪽지가 있어요. 고리를 풀수록 소리가 멀리 퍼집니다. 발소리가 들리면 움직여 수색을 멈추세요. 이미 챙긴 짐은 남아요.</p>'+
 '<h3>앞잡이와 옥</h3><p>• 보라색 두건을 쓴 <b>앞잡이</b>는 싸우지 않아요. 나를 보면 소리치고 병사에게 달려가 알려요. 그러면 <b>나를 본 자리</b>로 수색대가 와요. 지도에 붉은 원이 뜨면 그 근처를 피하세요.<br>• 달려가기 전에 두 번 밀치면 기절해요. 곁에서 <b>앞잡이 업기</b>를 누르거나 따라오는 이웃에게 부탁하세요. 업은 사람은 뛰거나 싸울 수 없어요. 아무 데나 내려놓으면 깨어나 달아나요.<br>• <b>옥</b>은 집 마당에 직접 지어요(V). 두 사람까지 가둘 수 있고 한 사람에게 <b>하루 한 끼</b>를 줘야 해요. 사흘 굶기면 달아나 집을 알려요. 사흘을 먹이면 마음이 열려서, 풀어 줄 때 병사들이 선 자리를 알려 줍니다.</p>'+
 '<h3>마당에 짓기</h3><p>V에서 건물을 고르고 <b>터를 잡은 뒤</b> 재료를 나르세요. 한 번에 다 없어도 돼요. 세 단계로 올라가고, 지을수록 목공이 늘어 다음 건물이 열려요. 같은 건물은 하나씩만 지을 수 있어요. 취소하면 아직 쓰지 않은 재료는 모두, 쓴 재료는 절반을 돌려받아요.</p>'+
@@ -10403,13 +10592,13 @@ function hud(){if(!G||!P||STATE!=="play")return;cavePrompt();var a=amb(),wk=wxK(
   var r=$s("svrun"),s2=$s("svsneak");if(r)r.classList.toggle("on",!!P.run);if(s2)s2.classList.toggle("on",!!P.sneak);
   var w=P.eq.main,wi=w?IT[w.id].ic:ico("hand");setHtml("svatki",w?itemArt(w.id):wi);
   var wd=w&&IT[w.id].dur?Math.round(w.c/IT[w.id].dur*100):-1,amt=w&&IT[w.id].rngd?cnt(IT[w.id].ammo):-1;
-  setHtml("sveq1",(w?'<small>손</small>':'<small>맨손</small>')+(w?itemArt(w.id):wi)+(amt>=0?'<em>'+amt+'</em>':'')+(wd>=0?'<u><b style="width:'+wd+'%"></b></u>':''));
-  var o=P.eq.off,extended=!!lightHand.press?.held;
-  setHtml("sveq2",'<small>'+(extended?"비추기":(o&&IT[o.id].burn?(pLit()?"불 끄기":"불 켜기"):"보조"))+'</small>'+(o?itemArt(o.id):'<span style="opacity:.3">·</span>')+(o&&IT[o.id].burn?'<u><b style="width:'+Math.round(o.c)+'%;background:#e0a040"></b></u>':''));var q2=$s("sveq2");if(q2){
+  setHtml("sveq1",(bothHands(w)?'<small>양손</small>':w?'<small>손</small>':'<small>맨손</small>')+(w?itemArt(w.id):wi)+(amt>=0?'<em>'+amt+'</em>':'')+(wd>=0?'<u><b style="width:'+wd+'%"></b></u>':''));
+  var o=P.eq.off,extended=!!lightHand.press?.held,packed=readyLight();
+  setHtml("sveq2",packed?'<small>불 들기</small><span style="opacity:.59">'+itemArt(packed.id)+'</span><u><b style="width:'+Math.round(packed.c)+'%;background:#d3b47f"></b></u>':'<small>'+(extended?"비추기":(o&&IT[o.id].burn?(pLit()?"불 끄기":"불 켜기"):"보조"))+'</small>'+(o?itemArt(o.id):'<span style="opacity:.3">·</span>')+(o&&IT[o.id].burn?'<u><b style="width:'+Math.round(o.c)+'%;background:#e0a040"></b></u>':''));var q2=$s("sveq2");if(q2){
     q2.classList.toggle("on",!!(o&&P.lampOn));
     q2.classList.toggle("casting",extended);
-    q2.title=extended?"놓으면 팔을 거둡니다":o&&pLit()?"짧게 눌러 불 끄기 · 길게 눌러 앞으로 비추기 (L)":"";
-    q2.setAttribute("aria-label",o&&IT[o.id].burn?(pLit()?q2.title:"불 켜기 (L)"):"보조 장비")
+    q2.title=packed?(bothHands(P.eq.main)?"양손 무기 넣고 ":"")+IT[packed.id].n+" 켜기 (L)":extended?"놓으면 팔을 거둡니다":o&&pLit()?"짧게 눌러 불 끄기 · 길게 눌러 앞으로 비추기 (L)":"";
+    q2.setAttribute("aria-label",packed?q2.title:o&&IT[o.id].burn?(pLit()?q2.title:"불 켜기 (L)"):"보조 장비")
   }
   var beam=$s("svbeam");
   if(beam){
@@ -10704,6 +10893,111 @@ function drillMessage(s){
 }
 
 
+// Each lesson uses the regular input, sight, interaction and projectile
+// paths. The beach has no scheduled spawns or cost for a failed throw.
+function shoreSetup(l){
+  G.T=21*60;G.lh=21;
+  for(var y=61;y<=62;y++)for(var x=42;x<=49;x++)fl[I(x,y)]=GRASS;
+  st[I(44,61)]=0; // Leave the cairn clear of the shore brush.
+  P.x=40.4;P.y=61.55;P.fa=.07;P.thi=76;
+  P.eq.off=give("torch",1);P.lampOn=true;give("bread",1);
+  l.knot=knotSpot(0,{x:44.2,y:61.92},"바닷가");l.knot.a=2.9;
+  l.jar={x:46.43,y:61.36,a:2.84,id:0,kind:"clay"};
+  G.ev.ward={keys:{},drops:[],camps:[],knots:[l.knot],jars:[l.jar]};
+  l.shotOnly=l.route==="sling";
+  if(l.shotOnly){
+    l.knot.open=l.knot.taken=1;
+    P.x=43.42;P.y=61.95;P.fa=-.18;
+    P.eq.main=give("sling",1);give("stick",1);give("stone",5)
+  }
+  l.from={x:P.x,y:P.y};l.seenFire=false;l.quiet=0;l.brokeAt=null;
+  l.total=l.shotOnly?1:6
+}
+function shoreStep(l,n,title,text,key,t,aim){
+  if(l.stage!==n||l.key!==key||l.text!==text)HUDT=0;
+  if(l.target!==t)journeyNav=null;
+  l.stage=n;l.title=title;l.text=text;l.target=t;l.aim=aim;l.key=key
+}
+function shoreGuide(l,dt){
+  var touch=ROOT&&ROOT.classList.contains("touch"),first=fpActive(),q=l.knot,j=l.jar;
+  var beam=touch?"‘비추기’를 한 번 누르세요.":"L을 길게 눌러 횃불을 내미세요.";
+  var face=touch?lookWithDrag()?"오른쪽을 끌어":"오른쪽 스틱을 밀어":"마우스로";
+  var walk=touch?"왼쪽을 밀어":"WASD로";
+  var back=!q.open?q:j;
+  var d=hyp(P.x-back.x,P.y-back.y);
+  var aim=Math.abs(angD(Math.atan2(back.y-P.y,back.x-P.x),P.fa));
+  var aligned=!first||aim<.52||d<.86;
+  if(!l.shotOnly&&lightPose()>.58&&aligned&&d<4.65)l.seenFire=true;
+  var step=function(n,title,line,key,t,name){
+    shoreStep(l,l.shotOnly?1:n,title,line,key,t,name)
+  };
+  if(j.broken){
+    if(l.brokeAt==null){
+      l.brokeAt=l.age;
+      lightDrop();
+      if(!l.shotOnly)foleyPlay("watchiron",j.x+3,j.y-2,.88,.81,"arrival",1)
+    }
+    var time=l.age-l.brokeAt;
+    if(time<.93)return step(4,"항아리가 깨졌다","소리가 난 곳으로 병사들이 몰려올 수 있어요.");
+    if(l.shotOnly)return shoreFinish(l);
+    if(!l.boot){l.boot=1;foleyPlay("boot2",j.x+2.4,j.y-1,.72,.85,"farStep",.27)}
+    if(pLit())return step(5,"멀리서 군화 소리",touch?"아래 횃불을 짧게 눌러 불을 끄세요.":"L을 짧게 눌러 불빛을 숨기세요.","#sveq2");
+    if(P.sneak&&P.mv>.1)l.quiet+=dt;
+    if(l.quiet>.65)return shoreFinish(l);
+    return P.sneak?step(6,"바람 소리에 묻혀",walk+" 살금살금 몇 걸음 옮기세요."):
+      step(6,"들키지 않게",touch?"웅크린 사람을 누르고 조용히 걸으세요.":"C로 몸을 낮춘 뒤 조금 걸으세요.","#svsneak")
+  }
+  var label=q.open?"항아리":"붉은 천";
+  if(P.act)return step(l.stage,"매듭을 푸는 중","잠시 멈춰 숨을 고르세요.");
+  if(!pLit())return step(q.open?4:1,"어두운 바닷가",touch?"아래 횃불을 짧게 눌러 켜세요.":"L을 짧게 눌러 불을 켜세요.","#sveq2");
+  if(!q.open&&!l.seenFire&&(lessonNear(l.from,.75)||d>=4.65))
+    return step(1,"돌탑에 매인 붉은 천",walk+" 표식 쪽으로 걸어 보세요.","",q,label);
+  // If the player already found the bundle, keep going. Don't make them
+  // return to the marker merely to tick off an earlier instruction.
+  if(!q.open&&!l.seenFire){
+    if(!aligned)return step(2,"빛이 닿는 곳",face+" 돌탑을 바라보세요.","",back,label);
+    return step(2,"횃불을 내밀어 보기",beam,touch?"#svbeam":"#sveq2",back,label)
+  }
+  if(!q.open){
+    if(wardNear(q)&&CTX[0]?.wardProp)return step(3,"목동의 선물",touch?"‘물매와 막대기 줍기’를 누르세요.":"E로 물매와 막대기를 챙기세요.","#svctx1");
+    return step(3,"붉은 천을 따라",!aligned?face+" 돌탑을 바라보세요.":walk+" 돌탑 가까이 가세요.","",q,label)
+  }
+  if(P.eq.main?.id!=="sling")return step(4,"물매를 쥐기",touch?"아래 물매를 눌러 손에 드세요.":"1 키로 물매를 손에 드세요.",'#svhot [data-k="0"]');
+  if(d<.88)return step(4,"한 걸음 뒤로","항아리에서 조금 떨어지세요.","",j,label);
+  if(!shotSees(j,0))return step(4,"매달린 항아리",walk+" 항아리 근처까지 다가가세요.","",j,label);
+  if(!stoneBearing(j,P.fa))return step(4,"항아리 겨누기",face+" 항아리를 화면 가운데 두세요.","",j,label);
+  var ready=SHOT&&SHOT.foe===j;
+  if(ready)return step(4,SHOT.p>=1?"지금 놓으세요":"원이 좁아질 때까지",SHOT.p>=1?"손을 떼면 돌이 날아가요.":"누른 채 항아리를 바라보세요.","#svatk");
+  if(slingCast||P.atkT>0)return step(4,"돌이 날아간다","항아리가 깨지는 소리를 들어 보세요.");
+  return step(4,"항아리를 맞혀 보기",touch?"공격을 꾹 누르고 원이 모이면 놓으세요.":(OPT.oldKeys?"Space":"F")+"를 꾹 누르고 원이 모이면 놓으세요.","#svatk",j,label)
+}
+function shoreTick(l,dt){
+  // Fuel, practice ammunition and accidentally dropped essentials cannot
+  // strand a learner. The campaign inventory is never involved.
+  if(!l.jar.broken&&!P.act&&!PANEL){
+    if(!P.eq.off){
+      P.eq.off=P.inv.find(function(it){return it.id==="torch"})||give("torch",1)
+    }
+    if(P.eq.off.id==="torch")P.eq.off.c=100;
+    if(l.knot.open){
+      if(!cnt("sling"))give("sling",1);
+      if(!cnt("stone")&&!slingCast)give("stone",5);
+      P.hot[0]="sling";P.hot[1]="stick"
+    }
+  }
+  shoreGuide(l,dt)
+}
+function shoreFinish(l){
+  if(l.done)return;
+  l.done=true;
+  if(!ROOT)return;
+  resetControls();
+  layer("lessonDone",'<section class="shore-end svscroll"><small>바닷가 · 연습 완료</small><h2>'+
+    (l.shotOnly?"돌 하나로 길을 열었다":"군화 소리가 멀어졌다")+'</h2><p>'+
+    (l.shotOnly?"초소의 항아리를 깨면 보초가 소리를 따라 움직여요. 그때 빈틈을 노리세요.":"검은 무리는 횃불을 피하지만 로마병은 불빛을 쫓아요. 누가 다가오는지 먼저 들어 보세요.")+
+    '</p><footer><button data-a="lessonAgain">한 번 더</button><button data-a="lessonList">다른 연습</button><button data-a="lessonHome">처음으로</button><button data-a="lessonJourney">새 여정 준비</button></footer></section>')
+}
+
 function lessonBegin(){
   var l=lesson,m=l.map;
   P.hot=["skin","bread","bandage","staff",null,null];
@@ -10711,6 +11005,7 @@ function lessonBegin(){
   l.age=0;l.stage=1;l.stepTime=0;
   l.target=l.chest;l.aim="궤";l.leg=0;
   if(ROOT)ROOT.querySelectorAll(".lesson-glow").forEach(function(el){el.classList.remove("lesson-glow")});
+  if(l.shore){P.hot=[l.shotOnly?"sling":null,l.shotOnly?"stick":null,"bread",null,null,null];return shoreGuide(l,0)}
   lessonGuide()
 }
 function lessonGoal(){
@@ -10720,6 +11015,10 @@ function lessonGoal(){
 function lessonNear(p,range){return hyp(P.x-p.x,P.y-p.y)<=range}
 function lessonRank(C){
   if(P.act||P.sleep||hiding())return;
+  if(lesson.shore){
+    for(var c of C)if(c.a[0]?.wardProp)c.sc=-30;
+    return
+  }
   var m=lesson.map;
   if(codexAtDock())C.push({sc:-30,a:[{lb:"배에 오르기",ic:"⚓",fn:codexBoard}]});
   var needWater=!lesson.quick&&!lesson.out&&!lesson.drank&&!cnt("skin")&&
@@ -10749,6 +11048,7 @@ function lessonTurn(l,t){
   return a.point=t
 }
 function lessonGuide(){
+  if(lesson.shore)return shoreGuide(lesson,0);
   var l=lesson,m=l.map,first=fpActive(),touch=ROOT&&ROOT.classList.contains("touch");
   var t=m.boat,aim="배",title="배에 오르기",text="",key="",n=8;
   var use=touch?"누르세요.":"누르세요 (E).";
@@ -10865,6 +11165,7 @@ function lessonGuide(){
 }
 function lessonTick(dt){
   var l=lesson,m=l.map;l.age+=dt;
+  if(l.shore)return shoreTick(l,dt);
   // A quiet vault lands outside too. Grant the same gear and guard once.
   if(!l.out&&bid[countryCell(P)]!==G.home){
     l.out=true;
@@ -10898,11 +11199,12 @@ function lessonHud(){
   if(!ROOT)return;
   var l=lesson,el=$s("svlesson");
   if(!el)return;
-  setTxt("svlessonStep",(l.quick?Math.max(1,l.stage-3)+" / 5":l.stage+" / 8"));setTxt("svlessonTitle",l.title);setTxt("svlessonHint",l.text);
+  var step=l.quick?Math.max(1,l.stage-3):l.stage,total=l.total||(l.quick?5:8);
+  setTxt("svlessonStep",total===1?"물매":step+" / "+total);setTxt("svlessonTitle",l.title);setTxt("svlessonHint",l.text);
   var dist=l.target?Math.ceil(hyp(P.x-l.target.x,P.y-l.target.y)):0;
   setTxt("svlessonDist",dist>1?dist+" m":"");
-  el.style.setProperty("--progress",(l.quick?Math.max(1,l.stage-3)/5:l.stage/8)*100+"%");
-  var status=l.stage!==4&&l.stage!==5?"":l.stage===5&&l.sweep.safe?"clear":"search";
+  el.style.setProperty("--progress",step/total*100+"%");
+  var status=l.shore?(l.stage===5?"search":l.stage===6?"clear":""):l.stage!==4&&l.stage!==5?"":l.stage===5&&l.sweep.safe?"clear":"search";
   if(el.dataset.alert!==status)el.dataset.alert=status;
   var next=l.key&&!P.act?ROOT.querySelector(l.key):null;
   if(next!==l.lit){
@@ -10915,7 +11217,7 @@ function lessonHud(){
 function lessonMarker(){
   var l=lesson,t=l.target;
   if(!t||PANEL||goods||hiding()||P.act||hordeAiming())return;
-  if(l.stage===4&&!l.key&&!l.sweep.retry){
+  if(!l.shore&&l.stage===4&&!l.key&&!l.sweep.retry){
     var other=t===l.map.bed?l.map.closet:l.map.bed;
     var r=fpActive()?fpProject(other.x,other.y,.88):null;
     var p=fpActive()?fpProject(t.x,t.y,.88):null;
@@ -10928,7 +11230,7 @@ function lessonPointer(l,t,name){
   var x,y,edge=null,first=fpActive(),s=clamp(CH/430,.82,1.32);
   if(first){
     var bearing=angD(Math.atan2(t.y-P.y,t.x-P.x),P.fa);
-    var h=t===l.map.bed?.68:t===l.map.closet?1.38:t===l.chest?.93:t===l.map.exit?1.3:t===l.map.boat?1.1:.42;
+    var h=t===l.jar?1.1:t===l.knot?.86:t===l.map.bed?.68:t===l.map.closet?1.38:t===l.chest?.93:t===l.map.exit?1.3:t===l.map.boat?1.1:.42;
     var p=fpProject(t.x,t.y,h);
     if(!p||p.x<.09*CW||p.x>CW*.91){
       edge=bearing>0?1:-1;
@@ -10966,7 +11268,7 @@ function lessonFinish(){
     '<section><small>탈출 연습 완료</small><h2>마지막 배에 올랐어요</h2>'+
     '<div class="port-list">'+items+'</div>'+
     '<p>본편에서는 승선패 두 조각(정찰꾼은 한 조각), 보존식 두 개와 물 두 모금을 챙기세요. 지도에서 여정의 결말을 살펴보세요. 마을에 남는다면 네 사람의 증언을 모아 집에서 복음을 필사하고 마지막 아침을 맞아 보세요.</p>'+
-    '<footer><button data-a="lessonAgain">다시 연습</button><button data-a="lessonHome">처음 화면으로</button></footer></section></div>')
+    '<footer><button data-a="lessonAgain">다시 연습</button><button data-a="lessonList">다른 연습</button><button data-a="lessonHome">처음으로</button><button data-a="lessonJourney">새 여정 준비</button></footer></section></div>')
 }
 
 function lessonSea(){
@@ -10988,15 +11290,20 @@ function lessonSea(){
     '<path fill="#173d47" d="M0 139l137-5v7L0 155zm15-15h10v42H15zm104 1h7v30h-7zM0 170v-12l27-6 40 9 38 9z"/>'+
     '<path fill="#c88d5e" d="M0 139l137-6v3L0 145zm14-16h11v3H14zm104 1h8v2h-8z"/></svg>';
 }
-function lessonIntro(){
-  var picture=lessonSea();
+function lessonIntro(view){
+  var icons=[
+    "M4 3C3 11 7 19 13 20c4 1 7-3 6-6L15 4m-8 1c0 7 1 10 5 11m0-2c1-2 6-2 7 1l-3 4-4-1z",
+    "M4 21V3h12v18M8 21V7l8-4M12 13v1m7-5 2-1m-2 4h3m-3 3 2 1",
+    "M2 16h20l-4 5H6zm10-13v13M9 5l-5 8h5zm6 2 5 6h-5z"
+  ];
   var h=titleArt()+'<div class="prep-wrap"><section class="prep lesson-entry">'+
-    '<header><button data-a="title" aria-label="처음 화면으로">‹</button><h2>탈출 연습</h2><small>약 3~5분</small></header>'+
-    '<div class="lesson-trip svscroll">'+picture+'<div><h3>마지막 배를 타고</h3>'+
-    '<p>짐을 챙기고 옷장이나 침대 밑에 숨으세요. 로마군이 지나가면 선착장으로 빠져나가 배에 오르세요.</p>'+
-    '<div id="svLessonView" role="group" aria-label="연습 시점">'+
-    Object.keys(journeyViews).map(function(k){return '<button data-a="lessonView" data-k="'+k+'" aria-pressed="'+(k==="quarter")+'"><small>'+playModes[modeOf({view:k})]+'</small><span>'+journeyViews[k][0]+'</span></button>'}).join("")+'</div></div></div>'+
-    '<footer><span>본편 저장은 유지돼요.</span><button data-a="lessonCover">은신부터</button><button data-a="lessonStart">처음부터 →</button></footer></section></div>';
+    '<header><button data-a="title" aria-label="처음 화면으로">‹</button><h2>생존 연습</h2><small>본편 저장은 그대로예요</small></header>'+
+    '<div class="lesson-paths svscroll"><div id="svLessonView" role="group" aria-label="연습 시점">'+
+    Object.keys(journeyViews).map(function(k){return '<button data-a="lessonView" data-k="'+k+'" aria-pressed="'+(k===(view||"quarter"))+'"><small>'+playModes[modeOf({view:k})]+'</small><span>'+journeyViews[k][0]+'</span></button>'}).join("")+'</div>'+
+    '<div class="practice-choices"><button data-a="lessonNight"><img alt="" src="'+"survival/art/night-raid.webp"+'"><small>첫걸음 · 약 1분</small><b>밤길의 붉은 천</b><span>횃불로 돌탑을 찾아 <br>발소리를 피해 보세요.</span><strong>밤길로 ›</strong></button>'+
+    [["lessonSling","물매 한 발","항아리 겨누고 놓기"],["lessonCover","문밖의 군화","집 안에 숨어 수색 피하기"],["lessonStart","마지막 배","짐을 챙겨 부두까지 탈출하기"]].map(function(row,i){
+      return '<button data-a="'+row[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><b>'+row[1]+'</b><span>'+row[2]+'</span><i aria-hidden="true">›</i></button>'
+    }).join("")+'</div></div></section></div>';
   scrHtml("survival-prep",h)
 }
 function lessonView(view){
@@ -11021,7 +11328,7 @@ function showTitle(){
     '<div class="sv-choices" role="group" aria-label="시작 메뉴">'+
     '<button class="is-current" data-a="'+(sv?'cont':'newsel')+'">'+label+details+'</button>'+
     (sv?'<button data-a="newsel">새로 시작</button>':'')+
-    '<button data-a="lessonIntro">탈출 연습<small>튜토리얼</small></button>'+
+    '<button data-a="lessonIntro">생존 연습<small>튜토리얼</small></button>'+
     '<button data-a="help2">생존 안내서</button><button data-a="rec">나의 기록</button></div></section>'+
     '<button data-a="saveSlots" class="sv-slot-button" aria-label="저장 칸 선택 · 현재 '+activeSlot+'번"><i aria-hidden="true">'+
       [1,2,3].map(function(n){return '<span class="'+(n===activeSlot?'on':'')+'"></span>'}).join('')+'</i>저장 칸 '+activeSlot+' / 3</button>'+
@@ -11036,8 +11343,51 @@ function showTitle(){
   menu.addEventListener("focusin",select)
 }
 
+var nightOpening=null;
+function prepareNight(){
+  var film=window.SVPrologue;
+  if(!film||!ROOT)return;
+  film.warm(["survival/art/breaking-bread.webp","survival/art/night-raid.webp"]);
+  if(OPT.snd&&au())film.cues.forEach(svLoad)
+}
 function showIntro(){
   hideScr();
+  if(lesson||!ROOT||!window.SVPrologue||!G.ev.flight||!firstSolitude())return arrivalWords();
+  prepareNight();resetControls();PANEL="prologue";
+  var bus=null,track=[];
+  function cue(path,gain,pan){
+    if(!OPT.snd||!AC||!MG||document.hidden||!SVA.buf[path])return;
+    if(!bus){bus=AC.createGain();bus.connect(MG)}
+    var out=bus;
+    if(AC.createStereoPanner){
+      out=AC.createStereoPanner();out.pan.value=pan;out.connect(bus)
+    }
+    var source=svPlay(path,gain,out);
+    if(source)track.push(source)
+  }
+  function finish(destroy){
+    if(bus){
+      var time=AC.currentTime;
+      bus.gain.setTargetAtTime(0,time,.024);
+      track.forEach(function(s){try{s.stop(time+.15)}catch(e){}});
+      setTimeout(function(){bus.disconnect()},230)
+    }
+    nightOpening=null;PANEL=null;LAST=performance.now();
+    if(destroy)return;
+    resetControls();HUDT=VT=CTT=0;fpHintUntil=LAST+8200;hud();arrivalWords()
+  }
+  try{
+    nightOpening=window.SVPrologue.open({
+      root:ROOT,site:G.ev.flight.site,still:!!(stillView&&stillView.matches),sound:cue,
+      preview:function(){try{draw()}catch(e){window.__svDrawErr=String(e&&e.stack||e)}},done:finish
+    })
+  }catch(e){
+    window.__svPrologueErr=String(e&&e.stack||e);
+    var opening=$s("svFirstNight");if(opening)opening.remove();
+    ROOT.classList.remove("first-night");finish(false)
+  }
+}
+function arrivalWords(){
   var j=G.ev.journey;
   if(G.ev.flight&&firstSolitude()){
     say(inCave()?"갈림길에 물고기 표식을 남겼다고 했어.":"목동이 돌탑에 붉은 천을 묶어 뒀다고 했어.");
@@ -11076,13 +11426,15 @@ function resetControls(){
 function startLesson(view,fromCover){
   if(!lesson&&STATE!=="title")return;
   closePanel();resetControls();
-  lesson={view:viewName(view),quick:!!fromCover};
+  var route=fromCover===true?"cover":fromCover||"escape";
+  lesson={view:viewName(view),quick:route==="cover",route:route,shore:route==="night"||route==="sling"};
   caveTop=null;districtSprites=[];journeyNav=null;
   EN=[];GI=[];NZ=[];FX=[];PFT=0;
   G=newG(49214,"d40");G.ev.openCountry=false;G.ev.nextDrift=Infinity;
   G.ev.survivor=normalizeJourneyMode({view:lesson.view,job:"scout",risk:"story",death:"last",trait:"plain",deaths:0});
   P=newPlayer(50.5,50.5);P.hun=75;P.thi=52;P.ene=100;
   lesson.map=lessonMap();
+  if(lesson.shore)shoreSetup(lesson);
   if(lesson.quick){
     P.fa=Math.atan2(-1,-2);P.thi=80;
     drillStart(lesson)
@@ -11391,7 +11743,7 @@ function sessionStart(fresh){
   if(!lesson&&G.ev.ward&&inCave())workshopRestore(G.ev.ward);
   if(!lesson){wardCamps();if(!fresh||!G.ev.flight)knotStart();courierDispatch()}
   trainState();hand.voice=0;hand.sprint=false;WCACHE=invW();findCtx();HC={};
-  if(ROOT)$s("svtoast").replaceChildren();
+  if(ROOT){$s("svtoast").replaceChildren();if(cv&&!PANEL)resize()}
 }
 /* Hand-set waypoints. The tape lives inside the existing map button.
    Use the route's first walkable stretch, not a bearing through a wall. */
@@ -11558,18 +11910,57 @@ function guideBeacon(){
   cx.restore()
 }
 
-function tips(dt){
-  navTip();
-  if(OPT.tipDone||challenge()!=="story")return;
-  var touch=ROOT&&ROOT.classList.contains('touch');
-  var list=touch?[[4,"왼쪽 드래그로 이동 · 가까운 물건을 길게 눌러 살피기"],[8,"걸어서 밀기 · 문이 닫히면 행동 버튼으로 잠그거나 잠금 해제"],[12,armedForStrike()?"공격 버튼에서 끌어 조준 · 놓아서 공격":"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]]:
-    [[5,"WASD 이동 · E 행동 · 우클릭으로 살피기"],[8,"걸어서 밀기 · 문이 닫히면 E로 잠그거나 잠금 해제"],[12,!armedForStrike()?"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요":OPT.oldKeys?"Space 공격 · F 밀치기":"우클릭 유지 + 좌클릭 공격 · Space 밀치기"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]];
-  list.splice(3,0,[20,touch?"오른쪽 비추기를 한 번 누르면 걸으면서 앞을 비춰요":"L 길게 눌러 앞으로 비추기 · 짧게 눌러 불 켜기와 끄기"]);
-  G.tipT=(G.tipT||0)+dt;var n=G.tipN||0;
-  if(n<list.length&&G.tipT>=list[n][0]){
-    if(!$s('svtoast').children.length&&!goods&&!P.act)toast(list[n][1]);
-    G.tipN=n+1;if(G.tipN>=list.length){OPT.tipDone=1;saveOpt()}
+// First-night help follows the player's hands. Keep progress with this
+// journey so a full queue, a fight or loading another slot costs no hint.
+// There is no required order. Attempting an action retires its hint.
+function roadHint(dt,touch,quiet){
+  var h=G.ev.roadHelp||(G.ev.roadHelp={wait:7});
+  if(P.mv>.1||P.running)h.walk=1;
+  if(lightPose()>.31)h.lift=1;
+  if(SHOT||slingCast)h.draw=1;
+  if(P.sneak)h.duck=1;
+  if(P.act&&CTX[0]?.wardProp)h.knot=1;
+  var lamp=pLit(),main=P.eq.main;
+  var bow=main&&IT[main.id]?.rngd;
+  if(!lamp&&P.eq.off?.c>0&&IT[P.eq.off.id]?.burn)h.dark=(h.dark||0)+dt;
+  else h.dark=0;
+  h.aim=bow?(h.aim||0)+dt:0;
+  h.near=CTX[0]?.wardProp?(h.near||0)+dt:0;
+  h.wait=Math.max(0,h.wait-dt);
+  if(!quiet||h.wait>0||P.act||P.sleep||PANEL||P.bub?.t>0||goods||hiding()||
+      P.hurtT>0||P.swing>0||SHOT||G.over)return;
+  var id,line;
+  if(!h.flame&&h.dark>3&&inCave()){
+    id="flame";line=touch?"아래 불빛 칸을 짧게 눌러 불을 켜세요.":"L을 짧게 누르면 다시 불을 켤 수 있어요."
+  }else if(!h.both&&bothHands(main)&&readyLight()){
+    id="both";line=touch?"‘불 들기’를 누르면 양손 무기를 넣고 다시 불을 들어요.":"L로 양손 무기를 넣고 다시 불을 드세요."
+  }else if(!h.knot&&h.near>2.1&&/물매/.test(CTX[0].lb)){
+    id="knot";line=touch?"‘물매와 막대기 줍기’를 누르세요.":"E로 붉은 천에 묶인 짐을 챙기세요."
+  }else if(!h.walk){
+    id="walk";line=touch?"화면 왼쪽을 누른 채 가려는 쪽으로 미세요.":"WASD로 움직이고 E로 가까운 물건을 살펴보세요."
+  }else if(!h.door&&CTX[0]?.door===DOOR&&CTX[0].ic==="lock"){
+    id="door";line=touch?"문을 향해 걸어서 밀고, 행동 버튼으로 걸어 잠그세요.":"문을 향해 걸어 밀고, 닫힌 문은 E로 잠그세요."
+  }else if(!h.draw&&h.aim>2.3&&cnt(IT[main.id].ammo)){
+    id="draw";line=touch?"공격을 누르고 조준 원이 모일 때 놓으세요.":(OPT.oldKeys?"Space":"F")+"를 누르고 조준 원이 모일 때 놓으세요."
+  }else if(!h.lift&&lamp&&lightFree()){
+    id="lift";line=touch?"‘비추기’를 한 번 누르면 걸으면서 앞을 비춰요.":"L을 길게 눌러 앞을 비추세요. 짧게 누르면 불이 꺼져요."
+  }else if(!h.duck&&bid[countryCell(P)]>=0&&!inCave()&&nightK()>.6){
+    id="duck";line=touch?"웅크린 사람을 누르면 발소리가 작아져요.":"C로 몸을 낮추면 발소리가 작아져요."
   }
+  if(!line||dangerNear())return;
+  h[id]=1;h.wait=12;
+  return line
+}
+function tips(dt){
+  if(lesson||!ROOT)return;
+  var night=flightNight(),risk=challenge(),touch=ROOT.classList.contains("touch");
+  if(!OPT.tipDone&&(risk==="story"&&day()<=2||night&&risk==="normal")){
+    var line=roadHint(dt,touch,!$s("svtoast").children.length);
+    if(line){toast(line);return}
+  }
+  // Keep the first walk and the view of the actual starting point clear.
+  if(night&&(!G.ev.pin&&G.T<21*60+GMS*28||G.ev.roadHelp?.wait>3))return;
+  navTip()
 }
 
 /* Compact journey history. Positions are sampled on movement. Milestones
@@ -13291,11 +13682,12 @@ function sharpTick(raw){
   }
 }
 function loop(ts){RAF=requestAnimationFrame(loop);var raw=(ts-LAST)/1000||.016,dt=Math.min(.0667,Math.max(.001,raw));LAST=ts;frameTime=dt;foleyMix();
+  if(nightOpening){nightOpening.tick(ts);return}
   if(STATE==="play"&&P&&G){stillFrame(ts);calmFrame(ts);placeFrame(ts);vigilFrame(performance.now())}
   if(STATE==="play"&&!PANEL&&fpActive())fpBudgetTick(raw);
   if(PANEL==="catch"){catchFrame(dt);return}
   if(PANEL==="press"){paintPress(performance.now());return}
-  if(STATE==="play"&&!PANEL&&raw<.25)sharpTick(raw);
+  if(STATE==="play"&&!PANEL&&!fpActive()&&raw<.25)sharpTick(raw);
   if(STATE==="play"&&G&&P){if(PANEL&&!(PANEL==="bag"&&challenge()!=="story"&&!document.hidden)||$s("svscr").classList.contains("on"))return;if(!G.over)tickWorld(dt*vigilPace(performance.now()));else{updFX(dt);EN.forEach(function(e){if(e.dead)e.dt+=dt})}
     if(SHK>0)SHK=Math.max(0,SHK-dt*2.5);try{caveSeep.step(dt);draw()}catch(er){window.__svDrawErr=String(er&&er.stack||er)}HUDT-=dt;if(HUDT<=0){HUDT=.2;hud()}}}
 /* 입력 · 가로 화면 */
@@ -13306,7 +13698,9 @@ function resize(){if(!cv||!ROOT)return;var vw=window.innerWidth,vh=window.innerH
   ROT=rot;
   if(ROT){ROOT.classList.add("rot");ROOT.style.width=vh+"px";ROOT.style.height=vw+"px";CW=vh;CH=vw;ROOT.style.setProperty("--sl",ins[0]+"px");ROOT.style.setProperty("--sr",ins[2]+"px");ROOT.style.setProperty("--st",ins[1]+"px");ROOT.style.setProperty("--sb",ins[3]+"px")}
   else{ROOT.classList.remove("rot");ROOT.style.width=vw+"px";ROOT.style.height=vh+"px";CW=vw;CH=vh;ROOT.style.setProperty("--st",ins[0]+"px");ROOT.style.setProperty("--sr",ins[1]+"px");ROOT.style.setProperty("--sb",ins[2]+"px");ROOT.style.setProperty("--sl",ins[3]+"px")}
-  CW=Math.max(200,CW);CH=Math.max(150,CH);SAFEB=ROT?ins[3]:ins[2];DPR=Math.min(OPT.low?Math.min(1,DPRC):DPRC,window.devicePixelRatio||1,Math.sqrt((OPT.low?800000:1780000)/(CW*CH)));
+  CW=Math.max(200,CW);CH=Math.max(150,CH);SAFEB=ROT?ins[3]:ins[2];var first=G&&P&&fpActive();
+  var target=first?survivalDensity():OPT.low?Math.min(1,DPRC):DPRC;
+  DPR=Math.min(target,window.devicePixelRatio||1,Math.sqrt((OPT.low?800000:1780000)/(CW*CH)));
   // Mobile browsers deliver several late resize events at the very same
   // dimensions. Assigning either width or height clears the canvas.
   var bw=Math.round(CW*DPR),bh=Math.round(CH*DPR);
@@ -13394,15 +13788,15 @@ function worldTap(px,py,walk){
 }
 
 var KD={};
-function onKey(e,down){var trip=ROOT&&$s("svtrip");if(trip&&trip.tripKey)return trip.tripKey(e,down);if(down&&STATE==="title")titleKey(e);else handKey(e,down)}
-function cycleWeapon(){var W=P.inv.filter(function(it){return IT[it.id].c==="w"&&!(IT[it.id].faith&&skill("faith")<IT[it.id].faith)});if(!W.length)return toast("가진 무기가 없어요");var i=W.indexOf(P.eq.main),n=W[(i+1)%(W.length+1)]||null;P.eq.main=n;sfx("equip");toast((n?IT[n.id].ic+" "+IT[n.id].n:"✊ 맨손")+" 들었어요");HC={};hud()}
+function onKey(e,down){if(nightOpening)return nightOpening.key(e,down);var trip=ROOT&&$s("svtrip");if(trip&&trip.tripKey)return trip.tripKey(e,down);if(down&&STATE==="title")titleKey(e);else handKey(e,down)}
+function cycleWeapon(){var W=P.inv.filter(function(it){return IT[it.id].c==="w"&&!(IT[it.id].faith&&skill("faith")<IT[it.id].faith)});if(!W.length)return toast("가진 무기가 없어요");var i=W.indexOf(P.eq.main),n=W[(i+1)%(W.length+1)]||null;switchGrip("main",n);sfx("equip");toast((n?IT[n.id].ic+" "+IT[n.id].n:"✊ 맨손")+(bothHands(n)?" · 양손":" 들었어요"));HC={};hud()}
 function goFull(on){try{var d=document,el=d.documentElement;if(on===false||(on===undefined&&(d.fullscreenElement||d.webkitFullscreenElement))){if(d.fullscreenElement&&d.exitFullscreen)d.exitFullscreen().catch(function(){});return}
   var pr=el.requestFullscreen?el.requestFullscreen({navigationUI:"hide"}):(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);if(pr&&pr.then)pr.then(function(){try{screen.orientation.lock("landscape").catch(function(){})}catch(e){}}).catch(function(){})}catch(e){}}
 /* 버튼 처리 */
 function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.getAttribute?el.getAttribute("data-k"):null;au();if(a==="dawnPick")return dawnPick(k);if(a==="trip")return tripOpen(k);if(a==="saveSlots")return slotsOpen(false);
   if(a==="tableGo")return tableBegin(k);
   if(a==="tableLetter")return tableLetter();
-  if(a==="slotStart"||a==="slotLoad")return slotSelect(+i,a==="slotLoad");
+  if(a==="slotStart"||a==="slotLoad")return slotSelect(+i,a==="slotLoad",k);
   if(a==="slotConfirm"&&slotPending)return slotBegin(slotPending.mode,slotPending.seed,true);
   if(a==="slotBack"&&slotPending){slotPending=null;return setupView()}
   if(a==="stopPeek"){peekOff();return}
@@ -13414,20 +13808,28 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
     if(a==="emerge")return leaveHide();
     if(a!=="menu"&&a!=="pace"&&a!=="chronicle")return
   }
+  if(a==="lessonList"&&lesson&&(PANEL==="lessonDone"||PANEL==="menu")){
+    var view=playingView();exitLesson();return lessonIntro(view)
+  }
   if(lesson&&PANEL==="lessonDone"){
-    if(a==="lessonAgain")return startLesson(playingView(),lesson.quick);
+    if(a==="lessonAgain")return startLesson(playingView(),lesson.route);
     if(a==="lessonHome")return exitLesson();
+    if(a==="lessonJourney"){
+      var practiced=playingView();exitLesson();
+      return hasSave()?slotsOpen(true,null,practiced):slotSelect(activeSlot,false,practiced)
+    }
     return
   }
   if(a==="lessonIntro"&&STATE==="title")return lessonIntro();
   if(a==="lessonView"&&STATE==="title")return lessonView(k);
-  if((a==="lessonStart"||a==="lessonCover")&&STATE==="title"&&$s("svLessonView")){
+  if(["lessonStart","lessonCover","lessonNight","lessonSling"].includes(a)&&STATE==="title"&&$s("svLessonView")){
     if(ROOT.classList.contains("touch"))goFull(true);
-    return startLesson($s("svLessonView").querySelector('[aria-pressed="true"]').getAttribute("data-k"),a==="lessonCover")
+    return startLesson($s("svLessonView").querySelector('[aria-pressed="true"]').getAttribute("data-k"),{lessonStart:"escape",lessonCover:"cover",lessonNight:"night",lessonSling:"sling"}[a])
   }
   if(a==="lessonQuit"&&lesson&&PANEL==="menu")return exitLesson();
-  if(a==="lessonRestart"&&lesson&&PANEL==="menu")return startLesson(playingView(),lesson.quick);
+  if(a==="lessonRestart"&&lesson&&PANEL==="menu")return startLesson(playingView(),lesson.route);
   if(a==="titleSound"){OPT.snd=OPT.snd?0:1;saveOpt();titleSoundState();return}
+  if(a==="quality"&&PANEL==="menu"&&fpActive()&&/^[012]$/.test(k))return setQuality(+k);
   if(a==="lookDrag"&&PANEL==="menu"&&fpActive()){
     OPT[shoulderView()?"shoulderDrag":"lookDrag"]=+k?1:0;fpReset();saveOpt();openMenu();return
   }
@@ -13521,7 +13923,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"it":openCM(el,+i);break;case"ia":itAct(+i,k);break;
   case"packAct":packAct(el.packChoice);break;
   case"invfilter":INVFILTER=k;openInv();break;case"search":lootSearch(LTAB,k==="quiet");break;case"lt":lootTake(+i,false,k==="one");break;case"ltab":LTAB=+i<0?"floor":CONTS[+i];openInv();break;case"lall":lootAll();break;case"takeExtra":lootTake(0,true,false,true);break;
-  case"slot":var it2=P.eq[k];if(k==="back"&&usesBag()){openInv();break}if(k==="body"&&!it2){climateOpen();break}if(it2){P.eq[k]=null;if(k==="off")P.lampOn=false;sfx("tap")}openChar();break;
+  case"slot":var it2=P.eq[k];if(k==="back"&&usesBag()){openInv();break}if(k==="body"&&!it2){climateOpen();break}if(it2){switchGrip(k,null);sfx("tap")}openChar();break;
   case"crt":CRT=k;openCraft();break;case"crs":CRS=+i;sfx("tap");openCraft();break;case"benchSource":case"benchCount":case"make":benchAction(a,+i);break;
   case"prayNow":prayAct();break;case"harp":harpAct();break;case"rd":readIt(P.inv[+i]);break;case"vview":if(VS[+i]&&G.stats.read.includes(+i))showVerse(VS[+i],false,"",true,true);break;
   case"snd":OPT.snd=OPT.snd?0:1;saveOpt();if(!OPT.snd){windOff();ambOff()}else windOn();openMenu();break;case"zoom":delete OPT.lens;OPT.zoom=+k;saveOpt();resetView();openMenu();break;case"low":OPT.low=OPT.low?0:1;fpBudget.stalls=0;saveOpt();resize();openMenu();break;case"fs":goFull();break;case"path":OPT.path=OPT.path===0?1:0;saveOpt();openMenu();break;case"sense":OPT.sense=detailedCues()?0:1;saveOpt();openMenu();break;case"stl":toast("부채꼴은 무리의 눈길이에요. 살금살금(소리 범위 작게) 등 뒤로 다니면 들키지 않아요. 쫓기면 시야를 끊고 빨간 점선 밖으로 벗어나세요");break;
@@ -13533,7 +13935,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"atk":attack();break;case"shove":combatPress(false);break;case"sneak":P.sneak=!P.sneak;if(P.sneak)P.run=hand.sprint=false;sfx("tap");HC={};hud();break;
   case"ctx1":case"ctx2":walkTarget=null;var c=CTX[a==="ctx1"?0:1];if(c&&c.fn){c.fn();CTT=0}else if(c)toast(c.lb);break;
   case"beam":lightLock(!lightHand.latched);hud();return;
-  case"caveLight":caveLightAction();hud();return;case"wep":cycleWeapon();break;case"lamp":if(caveDark()||P.eq.off&&IT[P.eq.off.id].burn)lampToggle();else openChar();HC={};hud();break;case"hot":useHot(+k);break;
+  case"caveLight":caveLightAction();hud();return;case"wep":cycleWeapon();break;case"lamp":if(caveDark()||readyLight()||P.eq.off&&IT[P.eq.off.id].burn)lampToggle();else openChar();HC={};hud();break;case"hot":useHot(+k);break;
   case"mood":if(MOODD[k])toast(k+" · "+MOODD[k]);break}}
 // A second finger often gets no browser click. Commit HUD taps on their
 // own release and leave dragging, held attacks and searches to their handlers.
@@ -13626,11 +14028,11 @@ function hudSlideMove(e){
   if(!cv||!fpActive()||STATE!=="play"||PANEL||!P||!G||G.over||P.sleep||hiding()){hudSlides.delete(e.pointerId);return}
   d=fpDrag=contactOrigin(e,cvPos(e));
   d.captured=false;d.mouse=false;d.hud=true;d.shared=true;d.dx=d.dy=d.dist=0;
-  if(s.wick){
+  if(s.wick||shoulderView()){
     // Start at the edge of the tap tolerance. A single coalesced move
     // must steer even if the thumb then stays completely still.
     var dx=e.clientX-s.x,dy=e.clientY-s.y,a=1-10/distance;
-    d.wick=true;d.x-=(ROT?dy:dx)*a;d.y-=(ROT?-dx:dy)*a;
+    d.wick=!!s.wick;d.x-=(ROT?dy:dx)*a;d.y-=(ROT?-dx:dy)*a;
     fpSampleLook(d,[d.startX,d.startY])
   }
   if(hand.touch)hand.touch.moved=true
@@ -13710,7 +14112,7 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
   ROOT.addEventListener("touchmove",function(ev){if(!(ev.target.closest&&ev.target.closest(".svscroll,.scr,#svtrip")))ev.preventDefault()},{passive:false});
   ROOT.addEventListener("contextmenu",function(ev){ev.preventDefault()});
 }
-function onVis(){foleyMaster();foleyMix();if(STATE==="title")titleSoundState();if(document.hidden){resetControls();if(STATE==="play"&&G&&!G.over){saveGame();if(!PANEL||PANEL==="bag")openMenu()}}}
+function onVis(){if(nightOpening)nightOpening.reset();foleyMaster();foleyMix();if(STATE==="title")titleSoundState();if(document.hidden){resetControls();if(STATE==="play"&&G&&!G.over){saveGame();if(!PANEL||PANEL==="bag")openMenu()}}}
 function kd(e){stillWake();if(!/^(Key[WASD]|Arrow|Shift|Control)/.test(e.code||''))calmWake();onKey(e,true)}function ku(e){onKey(e,false)}
 var DPRC=OPT.res>=.79?Math.min(2,OPT.res):2;
 /* While the game is open the page around it must not show. Safari paints its
@@ -13747,7 +14149,7 @@ window.survInit=function(){foleyMaster();if(window.SVArt)window.SVArt.warm();ROO
   window.addEventListener("resize",settleResize);window.addEventListener("orientationchange",settleResize);if(window.visualViewport)visualViewport.addEventListener("resize",settleResize);window.addEventListener("blur",resetControls);window.addEventListener("keydown",kd);window.addEventListener("keyup",ku);document.addEventListener("visibilitychange",onVis);
   if(G&&P&&!G.over){STATE="play";hideScr();openMenu()}else showTitle();
   if(OPT.snd&&STATE==="play")windOn();cancelAnimationFrame(RAF);LAST=performance.now();RAF=requestAnimationFrame(loop)};
-window.survStop=function(){unbindMouseLook();bindStickGuards(false);resetControls();roomQuiet();cancelAnimationFrame(RAF);RAF=0;if(G&&P&&!G.over&&STATE==="play")saveGame();windOff();ambOff();try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}catch(e){}
+window.survStop=function(){if(nightOpening)nightOpening.close();unbindMouseLook();bindStickGuards(false);resetControls();roomQuiet();cancelAnimationFrame(RAF);RAF=0;if(G&&P&&!G.over&&STATE==="play")saveGame();windOff();ambOff();try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}catch(e){}
   discardLesson();
   document.body.classList.remove("svon");gameChrome(false);settleTimers.forEach(clearTimeout);window.removeEventListener("resize",settleResize);window.removeEventListener("orientationchange",settleResize);if(window.visualViewport)visualViewport.removeEventListener("resize",settleResize);window.removeEventListener("blur",resetControls);window.removeEventListener("keydown",kd);window.removeEventListener("keyup",ku);document.removeEventListener("visibilitychange",onVis);ROOT=null};
 window.gpPick=function(k){gpick=k;if(k){S.gsel=k;if(k==="surv")S.svSeen=1;try{save()}catch(e){}}msg=null;render();try{window.scrollTo(0,0)}catch(e){}};
@@ -13780,8 +14182,9 @@ function nameplate(){
   var s=profile(),j=origins[s.job];
   return (j?j.n:"생존자")+" · "+traits[s.trait||"plain"][0]+" · "+challenges[challenge()][0]+(s.deaths?" · "+(s.deaths+1)+"번째 생존자":"")
 }
-function showModes(){
+function showModes(view){
   setup={job:"scout",trait:"plain",risk:"normal",death:"legacy",mode:"d40",playMode:"adventure",view:"quarter",startAt:"flight",seed:freshSeed()};
+  if(view==="first"||view==="third"){setup.playMode="survival";setup.view=view}
   setupView()
 }
 function chooseSetup(i,k,restoreFocus){
@@ -13806,6 +14209,7 @@ function chooseSetup(i,k,restoreFocus){
   }
 }
 function setupView(){
+  prepareNight();
   var sv=hasSave(),old=$s('sv-prep'),top=old?old.scrollTop:0;
   normalizeJourneyMode(setup);
   function option(field,key,label){
@@ -14570,7 +14974,7 @@ function cameraCancel(){
 function resetView(){
   if(discovery)discovery.done=true;
   flinch=null;pressurePose=readyPose=0;
-  shoulderCam=null;visionStamp=-1;
+  shoulderCam=null;firstCarry={};visionStamp=-1;
   cameraCancel();
   lens.x=lens.y=lens.dx=lens.dy=lens.lagX=lens.lagY=0;
   lens.px=P?P.x:0;lens.py=P?P.y:0;
@@ -15959,6 +16363,30 @@ function drawHorde(){
 // belongs to the foe actually hit (a nearer foe can intercept), not the
 // outline under the reticle. The flight itself reveals nothing through rock.
 var slingGap=null,slingStroke=null,slingCast=null;
+// One throw clock drives both viewpoints. The rotation starts under
+// gravity, rises to the side of the head, then loses tension as the
+// release cord leaves the fingers. No angle wraps when the thumb lifts.
+function slingMotion(still){
+  var s=SHOT&&SHOT.it.id==="sling"&&SHOT;
+  var last=slingCast&&slingCast.owner===P&&P.swing>0?slingCast:null;
+  var age=last?last.age:0,spin=s?s.spin:last?last.spin:0;
+  var load=smoothUnit(spin/.31),t=clamp(age/.418,0,1);
+  var out=last?1-smoothUnit((t-.28)/.72):0;
+  var snap=last?smoothUnit(t/.23)*out:0;
+  var wind=load*(last?1-smoothUnit(t/.25):1);
+  var a=still?.44:-1.16+spin*8.9+Math.min(spin,1)*Math.min(spin,1)*1.64+3.28*Math.max(0,spin-1);
+  var c=Math.cos(a),h=Math.sin(a);
+  var lash=last?smoothUnit(t/.135)*(1-smoothUnit((t-.48)/.49)):0;
+  var arm=snap*(last ? .7+.3*last.power : 1);
+  return {wind:wind,c:c,h:h,snap:arm,out:out,loose:lash,age:age,
+    x:.216+(.021-.021*c)*wind-.32*arm,
+    y:.446+(.009-.013*c)*wind+.107*arm,
+    z:-.114+(.065+.012*h)*wind+.066*arm-.084*arm*smoothUnit((t-.28)/.32),
+    dx:-.041+(.048-.093*c)*wind+arm*(.064-.219*smoothUnit((t-.09)/.36)),
+    dy:.137+(-.054+.131*c)*wind+.112*arm-.049*arm*smoothUnit((t-.11)/.43),
+    dz:-.118+(.132+.162*h)*wind+.154*arm-.16*arm*smoothUnit((t-.25)/.53)}
+}
+
 function shotWindow(s){return s.it.id==="sling"&&knotSkill(3)?.7:.42}
 function stoneBearing(e,aim){
   var d=hyp(e.x-P.x,e.y-P.y);
@@ -16059,7 +16487,7 @@ function rodLand(s){
 }
 function slingTick(dt){
   if(slingStroke&&(slingStroke.owner!==P||P.swing<=0||P.eq.main!==slingStroke.it||P.strike&&P.strike!==slingStroke))slingStroke=null;
-  if(slingCast&&(slingCast.owner!==P||(slingCast.age+=dt)>.32))slingCast=null;
+  if(slingCast&&(slingCast.owner!==P||(slingCast.age+=dt)>.43))slingCast=null;
   var a=slingGap;
   if(a&&(a.owner!==P||a.foe.dead||a.foe.faint||(a.left-=dt)<=0||!EN.includes(a.foe)))slingGap=null
 }
@@ -16219,7 +16647,7 @@ function shotUp(src){
   var stone=s.it.id==="sling",quick=s.p<1;
   if(stone&&P.atkT>0){shotHint("다음 돌을 꺼내는 중");return false}
   if(s.foe&&shotSees(s.foe,quick?0:.7)&&(!stone||stoneBearing(s.foe,fightBearing()))){
-    if(!quick||snapReady(s)){shotLoose(s.foe,!quick&&s.over<=shotWindow(s),quick);return true}
+    if(!quick||snapReady(s)){shotLoose(s.foe,!quick&&s.over<=shotWindow(s),quick,s.spin);return true}
   }
   if(stone){shotHint(s.foe?"5m 밖 · 원이 맞을 때 놓기":"보이는 적을 겨누세요");return false}
   shotHint(s.foe?"원이 맞을 때 떼세요":"겨눌 적이 없어요");return false
@@ -16235,7 +16663,7 @@ function castPoint(f,back){
   var side=.195*(1-t),z=f.handZ*(1-t)+f.targetZ*t+4.905*d*Math.max(0,len-d)/(f.speed*f.speed);
   return {x:f.x-u*back-v*side,y:f.y-v*back+u*side,z:z}
 }
-function shotLoose(foe,perfect,quick){
+function shotLoose(foe,perfect,quick,spin){
   var w=weapon(),id=P.eq.main.id,trained=id==="sling"&&profession("shepherd"),tired=P.sta<6||P.ene<12;
   P.combo=0;P.chainId=id;P.chainT=0;P.queueStrike=null;P.riposteT=0;
   P.atkT=Math.max(.26,w.cd*(quick?.69:.84))*(tired?1.32:1)*(trained?.93:1)*medSwing();
@@ -16243,7 +16671,7 @@ function shotLoose(foe,perfect,quick){
   P.sta=Math.max(0,P.sta-4.5*(trained?.8:1));P.effortT=.19;P.sprinting=false;P.fastT=0;
   take(w.ammo,1);P.missCue=null;P.downBlow=false;
   slingGap=slingStroke=null;
-  if(id==="sling")slingCast={owner:P,foe:foe,age:0,power:quick?.59:1};
+  if(id==="sling")slingCast={owner:P,foe:foe,age:0,power:quick?.59:1,spin:spin||0};
   var speed=id==="sling"?quick?18:22:24,lead=foe.fall>0||foe.stun>0?0:hyp(foe.x-P.x,foe.y-P.y)/speed*Math.min(3.5,foe.vel||0);
   var aim=Math.atan2(foe.y-P.y+(foe.mvy||0)*lead,foe.x-P.x+(foe.mvx||0)*lead);
   if(!fpActive())P.fa=aim;
@@ -18458,6 +18886,7 @@ function footwork(dt,handful){
   var gait=gaitFor(P),blend=1-Math.exp(-dt*12);
   gait.walk+=(clamp(P.mv/(P.sneak?.85:1.3),0,1)-gait.walk)*blend;
   gait.run=(gait.run||0)*(1-blend)+(P.running?blend:0);
+  gait.stepLength=step;
   gait.stride+=(Math.min(.91,step*.84)-gait.stride)*blend;
   gait.phase=after%2;
   if(moved<=.00015)return;
@@ -18750,15 +19179,15 @@ function visionSources(nk){
   visionLight.fill(0);
   eveningTrack=nk>.04&&!OPT.low&&!inCave();
   if(eveningTrack&&(!eveningPoint||eveningPoint.length!==2*NT))eveningPoint=new Float32Array(2*NT);
-  var lr=lightR(),time=G.T*.032;
+  var lr=lightR(),time=G.T*.032,point=lr&&torchPool();
   if(inCave()){
-    if(lr)visionEmit(P.x,P.y,lr,.98+.018*Math.sin(time*17));
+    if(lr)visionEmit(point.x,point.y,lr,.98+.018*Math.sin(time*17));
     var hearth=caveHearth();
     if(hearth)visionEmit(hearth.x+.5,hearth.y+.5,5.6,.94+.05*Math.sin(time*13));
     return
   }
   watchTorch.light(nk);
-  if(lr)visionEmit(P.x,P.y,lr+.5,.98+.018*Math.sin(time*17));
+  if(lr)visionEmit(point.x,point.y,lr+.5,.98+.018*Math.sin(time*17));
   if(nk<.05)return;
   trailLights();
   var scene=streetActive();
@@ -18804,7 +19233,7 @@ function nightPower(lamp,cave,fire){
 }
 function fpOutOfLight(x,y){
   var a=fpAir;
-  if((a.gloom||0)<.98||hyp(x-P.x,y-P.y)<a.reach+.48)return false;
+  if((a.gloom||0)<.98||hyp(x-a.firePoint.x,y-a.firePoint.y)<a.reach+.48)return false;
   return !a.hearth||hyp(x-a.hearth.x-.5,y-a.hearth.y-.5)>4.55
 }
 function visionCast(){
@@ -18827,7 +19256,7 @@ function visionCast(){
   // A burning hearth can still illuminate its own patch of ground.
   var closeView=fpActive(),dusk=duskLevel(below,1-nk),fire=below&&caveHearth();
   var horizon=closeView?nightReach(lightR())+.42:below?15:lightR()?6.1:4.1;
-  var nightLimit=horizon+(15-horizon)*(1-dusk);
+  var nightLimit=horizon+(15-horizon)*(1-dusk),pool=torchPool();
   var radius=P.sleep?2:Math.ceil(Math.max(reach,13*weather)),co=Math.cos(P.fa),si=Math.sin(P.fa);
   var left=Math.max(0,(px|0)-radius),right=Math.min(MW-1,(px|0)+radius),bottom=Math.min(MH-1,(py|0)+radius);
   var front=Math.cos(cone),side=Math.cos(cone+.38);
@@ -18836,7 +19265,7 @@ function visionCast(){
     if(d>radius+.1)continue;
     var k=I(x,y),dot=(dx*co+dy*si)/Math.max(d,.001),v=clamp((dot-side)/(front-side),0,1);
     if(below&&visionLight[k]<=.003)continue;
-    if(dusk&&d>nightLimit&&(!fire||hyp(x-fire.x,y-fire.y)>4.45))continue;
+    if(dusk&&hyp(dx-pool.dx,dy-pool.dy)>nightLimit&&(!fire||hyp(x-fire.x,y-fire.y)>4.45))continue;
     // A lit doorway or fire can be seen beyond the unlit stretch leading to it.
     var range=P.sleep?2:Math.max(reach,visionLight[k]>.18?13*weather:0);
     var limit=Math.min(rear,range)+(Math.max(range-rear,0))*v;
@@ -18871,7 +19300,7 @@ function visionTone(nk){
   var wx=.012+.108*air.shade+.07*air.rain,baseR=blood?48:8,baseG=blood?15:22,baseB=blood?26:36;
   var below=inCave(),dusk=duskLevel(false,1-nk),nearEdge=lightR()?2.95:1.65;
   var exposure=(nightLevel()-1)*(below?1:dusk);
-  var extend=lightLead(),beamX=.95*extend*Math.cos(P.fa),beamY=.95*extend*Math.sin(P.fa);
+  var pool=torchPool(),beamX=pool.dx,beamY=pool.dy;
   if(below){
     baseR=baseG=baseB=0;
     sun=0;night=.635;wx=0
@@ -18886,7 +19315,8 @@ function visionTone(nk){
     var vis=visionKnown[k],known=seen[k],warm=visionLight[k]*(known?.52+.48*vis:0);
     var shade=(known?.245:.415)*(1-vis),dx=k%MW+.5-P.x,dy=(k/MW|0)+.5-P.y;
     if(bid[k]>=0&&bid[k]!==home&&!known)shade+=.035;
-    var near=Math.max(0,1-(dx*dx+dy*dy)/(below?12:12+6*nk))*vis;
+    var nearSq=(dx-beamX)**2+(dy-beamY)**2;
+    var near=Math.max(0,1-nearSq/(below?12:12+6*nk))*vis;
     var dark=(night+wx)*(1-.44*near)*(1-.98*warm);
     var cool=dark+(1-dark)*shade;
     var amber=(.032+.215*nk)*warm+sun*vis;
@@ -18926,7 +19356,7 @@ function visionTone(nk){
     if(!below&&dusk){
       // Keep the adventure view readable around the survivor. Fade distant
       // ground into the same darkness whether or not it was mapped earlier.
-      var rim=dusk*smoothUnit((Math.hypot(dx-beamX,dy-beamY)-nearEdge)/3.9);
+      var rim=dusk*smoothUnit((Math.sqrt(nearSq)-nearEdge)/3.9);
       bytes[i]+=(2-bytes[i])*rim;bytes[i+1]+=(4-bytes[i+1])*rim;bytes[i+2]+=(9-bytes[i+2])*rim;
       alpha+=(.995-alpha)*rim
     }
@@ -18941,11 +19371,11 @@ function visionTone(nk){
         bytes[i]*=tint;bytes[i+1]*=tint;bytes[i+2]*=tint
       }
     }
-    if(extend&&warm>.012&&vis>.01){
-      var focus=Math.max(0,1-((dx-2.9*beamX)**2+(dy-2.9*beamY)**2)/6.25)*vis*extend;
+    if(warm>.012&&vis>.01&&nearSq<6.25){
+      var focus=(1-nearSq/6.25)*vis*warm;
       var gain=focus*focus*(below?1:dusk);
-      alpha*=1-.53*gain;
-      bytes[i]+=22*gain;bytes[i+1]+=11*gain
+      alpha*=1-.34*gain;
+      bytes[i]+=22*gain;bytes[i+1]+=10*gain
     }
     bytes[i+3]=alpha*255;
   }
@@ -24540,7 +24970,7 @@ function codexInside(){
   return !inCave()&&bid[I(P.x|0,P.y|0)]===G.home
 }
 function codexAtDock(){
-  return !inCave()&&journeyNear(harbourSpot())
+  return !(lesson&&lesson.shore)&&!inCave()&&journeyNear(harbourSpot())
 }
 /* Ordinary departures open after seven tenths of the journey have been
    lived through: 28 of forty days, and the same 28 without a limit. The
@@ -34299,7 +34729,7 @@ function selectView(view){
   if(!lesson)saveGame();
   hud()
 }
-function lookWithDrag(){return shoulderView()?OPT.shoulderDrag!==0:!!OPT.lookDrag}
+function lookWithDrag(){return shoulderView()?!!OPT.shoulderDrag:!!OPT.lookDrag}
 function lookPace(){
   var v=shoulderView()?OPT.shoulderSpeed:OPT.turnTouch;
   return v===0||v===2?v:1
@@ -34448,17 +34878,45 @@ function fpSampleLook(d,p){
 // The right thumb has a stick too: it appears where the screen is pressed and
 // the view keeps turning for as long as it is pushed. Past the rim the stick
 // comes along, so turning back answers at once. Dragging stays as an option.
-var LOOK_R=44;
+var LOOK_R=44,SHOULDER_R=31;
 function fpLookPad(d){return !lookWithDrag()&&d&&!d.mouse}
 function fpPushLook(d,dx,dy,p){
-  var len=hyp(dx,dy);
-  if(!d.moved&&len<=5)return;
+  var rear=shoulderView(),rim=rear?SHOULDER_R:LOOK_R,len=hyp(dx,dy);
+  if(!d.moved&&len<=(rear?3.5:5))return;
+  if(!d.moved&&rear)d.panStart=performance.now();
   d.moved=true;fpHintUntil=0;
-  if(len>LOOK_R){
-    d.x=p[0]-dx/len*LOOK_R;d.y=p[1]-dy/len*LOOK_R;
-    dx*=LOOK_R/len;dy*=LOOK_R/len
+  if(len>rim){
+    d.x=p[0]-dx/len*rim;d.y=p[1]-dy/len*rim;
+    dx*=rim/len;dy*=rim/len
   }
+  if(rear&&d.px*dx+d.py*dy<0)d.full=0;
   d.px=dx;d.py=dy
+}
+// Shoulder view orbits the player at the end of a camera arm. A shorter
+// throw keeps both thumbs out of the belt. Horizontal pans ignore small
+// vertical drift, but a deliberate diagonal still follows the thumb.
+function shoulderStick(d,dt,finish){
+  if(!d.moved)return;
+  if(finish){
+    // On a busy phone a whole flick can land between two frames. Consume
+    // this stroke once on pointerup, never on cancellation or after a turn.
+    if(d.steered)return;
+    dt=clamp((performance.now()-d.panStart)*.001,1/36,.062)
+  }
+  var x=d.px||0,y=d.py||0,len=hyp(x,y);
+  var n=clamp((len-3)/(SHOULDER_R-4),0,1);
+  if(!n){d.full=0;return}
+  var held=n>.91?(d.full||0)+dt:0;
+  var speed=fpTouchGain()*dt*n*(1.16-.16*n);
+  var yaw=d.wick?2.23:4.14+1.34*smoothUnit((held-.08)/.26);
+  var pitch=d.wick?.93:1.39;
+  var ax=Math.abs(x),ay=Math.abs(y);
+  y*=smoothUnit((ay-.14*ax)/Math.max(1,.37*ax));
+  x*=smoothUnit((ax-.09*ay)/Math.max(1,.26*ay));
+  d.full=held;d.steered=true;
+  // Use radians/second and pitch/second, independent of aspect ratio.
+  // turnShoulder applies the same aim reduction to stick and mouse.
+  fpLook(x/len*speed*yaw*CW/4.22,y/len*speed*pitch*CH/.72)
 }
 function fpTurnLook(d,dt){
   if(!d.moved)return;
@@ -34480,10 +34938,15 @@ function fpPaintPad(){
   if(pad.hidden===on)pad.hidden=!on;
   if(!on)return;
   pad.style.transform="translate("+d.x+"px,"+d.y+"px)";
-  pad.firstElementChild.style.transform="translate("+(d.px||0)*.68+"px,"+(d.py||0)*.68+"px)"
+  var amount=shoulderView()?.94:.68;
+  pad.firstElementChild.style.transform="translate("+(d.px||0)*amount+"px,"+(d.py||0)*amount+"px)"
 }
 function fpDrainLook(d,dt,finish){
-  if(fpLookPad(d)){if(!finish)fpTurnLook(d,dt);return}
+  if(fpLookPad(d)){
+    if(shoulderView())shoulderStick(d,dt,finish);
+    else if(!finish)fpTurnLook(d,dt);
+    return
+  }
   if(!d.moved||!d.dx&&!d.dy)return;
   // A small, time-based filter damps irregular input delivery. Limit its
   // lag on flicks and settle exactly on release, including sub-pixel motion.
@@ -34492,7 +34955,9 @@ function fpDrainLook(d,dt,finish){
   if(Math.abs(x)<.025)x=0;
   if(Math.abs(y)<.025)y=0;
   var gain=fpTouchGain();
-  fpLook((d.dx-x)*gain,(d.dy-y)*gain);d.dx=x;d.dy=y
+  var rear=shoulderView()&&!d.mouse;
+  var pan=rear?clamp(CW/Math.min(636,1.35*CH),1.14,1.82):1;
+  fpLook((d.dx-x)*gain*pan,(d.dy-y)*gain*(rear?1.19:1));d.dx=x;d.dy=y
 }
 function fpTouchSetting(){
   var selected=lookPace();
@@ -34503,8 +34968,27 @@ function fpTouchSetting(){
     return '<button class="bt'+(on?' on':'')+'" data-a="lookDrag" data-k="'+i+'" aria-pressed="'+on+'">'+label+'</button>'
   }).join("")+'</div></div>'
 }
-// Scale only the 3D buffers on consistently slow phones. Keep the UI
-// sharp and avoid alternating buffer sizes on single expensive frames.
+// Pick one physical pixel density for the scene, skin, hands and canvas.
+// Previously the adaptive setting from the map, the 3D budget and another
+// enlargement in the browser could all scale the image within one frame.
+function survivalDensity(){
+  if(OPT.low)return 1;
+  return OPT.crisp?2:[1.68,1.48,1.25,1.06][fpBudget.level]
+}
+function sceneScale(){return OPT.low?.84:Math.min(DPR,survivalDensity())}
+function qualityButtons(){
+  var choice=OPT.low?0:OPT.crisp?2:1;
+  return '<div class="opt"><span>화질</span><div class="seg">'+["가볍게","자동","선명하게"].map(function(label,i){
+    var on=i===choice;
+    return '<button class="bt'+(on?' on':'')+'" data-a="quality" data-k="'+i+'" aria-pressed="'+on+'">'+label+'</button>'
+  }).join("")+'</div></div>'
+}
+function setQuality(mode){
+  OPT.low=+(mode===0);OPT.crisp=+(mode===2);
+  fpBudget.level=fpBudget.stalls=fpBudget.fast=fpBudget.slow=0;
+  saveOpt();resize();openMenu()
+}
+// Ignore occasional long frames and stable 30 Hz displays.
 var fpBudget={level:0,slow:0,fast:0,stalls:0};
 function fpBudgetTick(raw){
   var b=fpBudget;
@@ -34516,12 +35000,14 @@ function fpBudgetTick(raw){
     if(b.stalls<8&&raw<.65)b.stalls=clamp(b.stalls+(raw>.11?1:-2),0,8);
     return
   }
-  if(raw>.55||!ROOT.classList.contains("touch"))return;
+  if(OPT.crisp||raw>.55||!ROOT.classList.contains("touch"))return;
+  var before=b.level;
   raw=Math.min(raw,.09);
-  b.slow=clamp(b.slow+(raw>.0215?raw:-raw*1.6),0,1);
-  b.fast=raw<.019?b.fast+raw:Math.max(0,b.fast-raw*4);
-  if(b.level<3&&b.slow>.7){b.level++;b.slow=b.fast=0}
-  if(b.level&&b.fast>6.5){b.level--;b.slow=b.fast=0}
+  b.slow=clamp(b.slow+(raw>.036?raw:-raw*1.4),0,1.4);
+  b.fast=raw<.023?b.fast+raw:Math.max(0,b.fast-raw*2);
+  if(b.level<3&&b.slow>1.2){b.level++;b.slow=b.fast=0}
+  if(b.level&&b.fast>5.2){b.level--;b.slow=b.fast=0}
+  if(b.level!==before&&cv)resize()
 }
 function fpStep(dt){
   if((mouseLook.active||mouseLook.asking)&&!lockReady())releaseMouseLook();
@@ -34865,9 +35351,115 @@ function fpKick(){
   var zoom=1+.019*beat.power*Math.exp(-t*18);
   cx.scale(zoom,zoom);cx.translate(-CW/2,-CH/2)
 }
+// Aiming raises the bow. Only the attack actually draws the string.
+// Share the release and the trip down to the quiver between both views.
+// This state lives in the camera, never in a save or in the hit test.
+function bowMotion(m,still,dt){
+  var fired=P.swing>0&&P.chainId==="bow"&&P.combo===0;
+  var t=fired?clamp(P.swA/Math.max(.01,P.swDur),0,1):1;
+  var ammo=cnt("arrow")>0;
+  var demand=SHOT&&SHOT.it.id==="bow"?smoothUnit(SHOT.p):0;
+  if(!fired){
+    m.loosed=null;
+    if(m.bowPull==null||still)m.bowPull=demand;
+    else if(demand>=m.bowPull)m.bowPull=demand;
+    else m.bowPull+=(demand-m.bowPull)*(1-Math.exp(-dt*16))
+  }else if(!m.loosed){
+    m.loosed={grip:m.grip,pull:m.bowPull||0};
+    m.bowPull=0
+  }
+  var hold=fired?Math.max(m.grip,m.loosed.grip*(1-smoothUnit((t-.2)/.8))):m.grip;
+  var pull=fired?m.loosed.pull:m.bowPull;
+  var recoil=smoothUnit(t/.18)*(1-smoothUnit((t-.22)/.34));
+  var reach=smoothUnit((t-.19)/.34),rise=ammo?smoothUnit((t-.54)/.46):0;
+  // At release the string travels first. The fingers follow the cheek
+  // before they lower to find another arrow, if there is one.
+  var toString=1-smoothUnit(t/.105)+rise;
+  return {hold:hold,back:recoil*(.48+.52*pull),drop:reach-rise,pull:fired?pull*(1-reach):pull,
+    string:toString,arrow:ammo&&t>=.52,
+    tremor:fired&&!still?.012*Math.sin(t*23)*Math.exp(-6*t):0}
+}
 // Over-the-shoulder camera. Simulation, footstep position and all strikes
 // stay at P. Only the renderer moves back along a collision-tested arm.
-var shoulderCam=null;
+// Presentation only. Steering and the attack ray use the current input
+// immediately. Cloth, wrists and the viewing distance take a short time
+// to catch up. The critically damped solution is stable across frame rates.
+function settlePose(m,k,target,rate,dt){
+  var v=k+"V",e=m[k]-target,s=m[v]||0,b=s+e*rate,a=Math.exp(-rate*dt);
+  m[v]=(s-rate*b*dt)*a;
+  return m[k]=target+(e+b*dt)*a
+}
+// Sample along each forearm in player space, including the outside of
+// the fist. The shoulder camera may be on either side of a door.
+function sleeveRoom(s,co,si){
+  var x=P.x-s*.306*si,y=P.y+s*.306*co;
+  if(!cameraClear(x+.25*co,y+.25*si))return 1;
+  if(!cameraClear(x+.54*co,y+.54*si))return .86;
+  return cameraClear(x+.79*co,y+.79*si)?0:.46
+}
+function drawElbows(m,dt){
+  var id=P.eq.main?.id;
+  if(m.still||P.act||P.grabT>0||P.shoveT>0||bothHands(P.eq.main)){
+    m.foldL=m.foldR=m.leftWall=m.rightWall=m.leftWallV=m.rightWallV=0;return
+  }
+  var co=Math.cos(P.fa),si=Math.sin(P.fa);
+  var left=P.eq.off?sleeveRoom(-1,co,si):0;
+  var right=id&&!IT[id]?.rngd?sleeveRoom(1,co,si):0;
+  if(m.leftWall==null){m.leftWall=left;m.rightWall=right}
+  settlePose(m,"leftWall",left,left>m.leftWall?29:15,dt);
+  settlePose(m,"rightWall",right,right>m.rightWall?29:15,dt);
+  // Keep aim, the strike and an extended light under the player's control.
+  m.foldL=m.leftWall*(1-lightPose());
+  m.foldR=m.rightWall*(1-m.grip)
+}
+function carryFlow(cache,dt,still,aim){
+  var m=cache.carry,g=gaitFor(P),duck=+!!P.sneak;
+  var yaw=P.fa,pitch=fpPitch||0;
+  var speed=Math.min(P.mv||0,hyp(P.kvx||0,P.kvy||0));
+  var fore=0,cross=0;
+  if(speed>.04){
+    var a=Math.atan2(P.kvy,P.kvx)-yaw;
+    fore=Math.cos(a)*Math.min(speed/3.4,1);
+    cross=Math.sin(a)*Math.min(speed/2.5,1)
+  }
+  if(!m||m.owner!==P||m.cave!==inCave()||hyp(P.x-m.x,P.y-m.y)>1.6||m.still!==still){
+    m=cache.carry={owner:P,cave:inCave(),still:still,yaw:yaw,pitch:pitch,turn:0,tilt:0,forward:fore,
+      across:cross,duck:duck,grip:aim,focus:aim,run:g.run||0,settle:0,speed:speed,heel:0}
+  }
+  var change=angD(yaw,m.yaw),look=pitch-m.pitch;
+  m.x=P.x;m.y=P.y;m.yaw=yaw;m.pitch=pitch;
+  var bow=P.eq.main&&P.eq.main.id==="bow";
+  if(!bow){m.archery=m.bowPull=m.loosed=null}
+  if(still){
+    m.duck=duck;m.focus=m.grip=aim;
+    drawElbows(m,dt);
+    if(bow)m.archery=bowMotion(m,true,dt);
+    m.turn=m.tilt=m.bank=m.run=m.brake=m.heel=m.sweep=0;
+    return m
+  }
+  dt=clamp(dt||.016,.001,.08);
+  settlePose(m,"duck",duck,duck?18:15,dt);
+  settlePose(m,"focus",aim,aim?22:14,dt);
+  // Keep a guard for a moment as the lens opens up again.
+  settlePose(m,"grip",aim,aim?21:8.5,dt);
+  drawElbows(m,dt);
+  if(bow)m.archery=bowMotion(m,false,dt);
+  settlePose(m,"turn",clamp(change/(dt*3.1),-1,1),25,dt);
+  settlePose(m,"tilt",clamp(look/(dt*.95),-1,1),24,dt);
+  settlePose(m,"forward",fore,15,dt);
+  settlePose(m,"across",cross,14,dt);
+  settlePose(m,"run",g.run||0,17,dt);
+  m.sweep=change;
+  m.bank=(.74*m.turn+.41*m.across)*(1-.72*m.focus);
+  m.brake=clamp(m.forward-fore,-.72,.72);
+  // A heel earns a single small give. It decays even if the player
+  // stops on the exact landing frame, without retriggering at rest.
+  var beat=Math.floor((P.walkPh||0)/Math.PI);
+  if(m.beat!=null&&beat!==m.beat&&speed>.1)m.heel=g.walk*(.4+.6*m.run);
+  m.beat=beat;m.heel*=Math.exp(-dt*13);
+  return m
+}
+var shoulderCam=null,firstCarry={};
 function turnShoulder(dx,dy){
   var aim=fightFocused()||!!SHOT;
   // A short drag centres a target without pitching the whole corridor.
@@ -34913,14 +35505,15 @@ function aimCamera(){
     c=shoulderCam={owner:P,level:inCave(),aim:aim,side:side,dist:0,init:true,duck:+!!P.sneak,sprint:0}
   }
   var fast=still?1:1-Math.exp(-16*dt);
-  c.x=P.x;c.y=P.y;c.aim+=(aim-c.aim)*fast;c.duck+=(+!!P.sneak-c.duck)*fast;
+  var motion=carryFlow(c,dt,still,aim);
+  c.x=P.x;c.y=P.y;c.aim=motion.focus;c.duck=motion.duck;
   c.side+=(side-c.side)*fast;c.sprint+=(+!!P.sprinting-c.sprint)*fast;
-  var nominal=(mounted?2.88:2.17)-.83*c.aim+.16*c.sprint;
-  var offset=(mounted?.91:.864)-.235*c.aim;
+  var nominal=(mounted?2.88:2.17)-.84*c.aim+.16*c.sprint;
+  var offset=.91-.259*c.aim;
   // Keep the selected side, but slide inboard when a post is in the way.
   var best=-1,dist=0,slide=0;
   for(var i=0;i<3;i++){
-    var lateral=c.side*offset*(1-.5*i);
+    var lateral=(c.side*offset+.052*motion.bank)*(1-.5*i);
     var free=cameraReach(-co*nominal-si*lateral,-si*nominal+co*lateral);
     var score=free*nominal-i*.24;
     if(score>best){best=score;dist=free*nominal;slide=lateral}
@@ -34949,7 +35542,7 @@ function shoulderFrame(){return shoulderCam&&shoulderCam.owner===P&&shoulderView
 function shoulderLens(c,still,fallen){
   var gait=gaitFor(P),pace=still?0:gait.walk,beat=-Math.cos((P.walkPh||0)*2-.36);
   var down=clamp(-fpPitch/.61,0,1),scan=smoothUnit(down);
-  fpFocal=Math.min(CW*(.515+.13*c.aim),CH*(1.23+.24*c.aim))*(1-.14*c.pinch);
+  fpFocal=Math.min(CW*(.545+.151*c.aim),CH*(1.27+.28*c.aim))*(1-.14*c.pinch);
   fpEye=(c.riding?2.075:1.695-.33*c.duck)-.105*c.aim+pace*beat*.003;
   // With our back to a trunk, keep a sliver of the near shoulder and the
   // attack lane in frame. Leave room for the downward inspection pose.
@@ -35011,6 +35604,10 @@ function fpText(text,x,y,color,size){
   cx.fillStyle=color;cx.fillText(text,x,y);cx.restore()
 }
 function fpField(){
+  // Keyboard, gamepad and touch all dismiss the initial help on use.
+  // Hide it permanently for this entry, even if the player stops again.
+  if(fpHintUntil&&(P.mv>.1||IN.kx||IN.ky||JS.on||P.act||P.swing>0||P.shoveT>0||
+     fightFocused()||lightPose()>.15))fpHintUntil=0;
   var x=CW*.5,y=CH*.495,u=clamp(CH/510,.78,1.7);
   if(P.sleep||G.over)return;
   var target=fightTarget(weapon(),P.fa,null,null,true,!armedForStrike());
@@ -35058,15 +35655,17 @@ function fpField(){
     dangerNear()||$s("svtoast").children.length))return;
   var touch=ROOT&&ROOT.classList.contains("touch"),narrow=CW<1000||CH<590;
   var line=thought?CH*.7:CH*.31;
-  if(narrow&&(!thought||touch&&CW<=800)){
-    // CSS positions the location card below the toolbar and safe-area
-    // inset. Reserve one line above its border, including in rotated play.
-    var card=$s("svArrive");
-    line=(card&&card.offsetTop||CH*.44)-12;
+  if(narrow){
+    // Keep the location card, reticle and subtitle on separate rows.
+    // On a short landscape screen the card alone may sit at eye height.
+    if(!thought){
+      var card=$s("svArrive");
+      line=Math.min(CH*.32,(card&&card.offsetTop||CH*.44)-13)
+    }else line=CH*(CH<330?.666:.693);
     size=Math.min(size,12)
   }
   var words=thought;
-  if(!words)words=touch?(lookWithDrag()?"왼쪽 드래그로 이동 · 오른쪽 드래그로 둘러보기":"왼쪽 드래그로 이동 · 오른쪽을 밀고 있으면 회전"):
+  if(!words)words=touch?(lookWithDrag()?"왼쪽은 이동 · 오른쪽은 쓸어 둘러보기":"왼쪽은 이동 · 오른쪽은 밀어서 회전"):
     "WASD 이동 · 드래그 또는 ← → 시선 · E 행동";
   fpText(words,CW*.5,line,thought?"#fff6d6":"#fff4d5",size)
 }
@@ -35313,11 +35912,26 @@ function walkCycle(e,g,kind,dx,dy,dt,enemy){
     g.charge=(g.charge||0)+((sprint?weight:0)-(g.charge||0))*(1-Math.exp(-dt*17))
   }
   if(enemy&&blackHorde(e)){
-    var held=e.fireWait||0,lean=!(stillView&&stillView.matches)&&held&&dreadOn();
-    var tilt=lean?e.fireSide*(.16+.21*smoothUnit((held-1.1)/.46)+.035*Math.sin(held*2)):0;
+    var held=e.fireWait||0,lean=!(stillView&&stillView.matches)&&held&&dreadOn()&&!locked;
+    var ask=lean&&fpActive()&&!lesson?fireTest(e):0,shy=0;
+    if(ask&&lightPose()>.01){
+      // Only a flame extended towards this figure makes it recoil.
+      var wick=torchPool(true);
+      var nearer=heroDist-hyp(e.x-wick.x,e.y-wick.y);
+      shy=ask*smoothUnit((nearer-.12)/.65);
+      if(shy>.59&&!g.flinched){
+        g.flinched=true;
+        foleyPlay("drag",e.x,e.y,.84,.76,"shieldEyes",2.6)
+      }
+    }
+    if(!held)g.flinched=false;
+    g.testFlame=(g.testFlame||0)+(ask-shy-(g.testFlame||0))*blend;
+    g.shy=(g.shy||0)+(shy-(g.shy||0))*blend;
+    var tilt=lean?(e.fireSide||1)*(.16+.21*smoothUnit((held-1.1)/.46)+.035*Math.sin(held*2)-.57*shy):0;
     g.cant=(g.cant||0)+(tilt-(g.cant||0))*blend;
-    g.head+=(Math.sin(held*1.4)*tilt*.34-g.head)*blend;
-    g.duck=(g.duck||0)+((lean?.49*(1-smoothUnit(held/.84)):0)-(g.duck||0))*blend
+    g.head+=(Math.sin(held*1.4)*tilt*.34+(e.fireSide||1)*shy*.51-g.head)*blend;
+    var crouch=lean?.49*(1-smoothUnit(held/.84))+.16*ask+.47*shy:0;
+    g.duck=(g.duck||0)+(crouch-(g.duck||0))*blend
   }
   g.reset=false;
   g.clock+=dt;g.x=e.x;g.y=e.y;
@@ -35344,6 +35958,51 @@ function walkCycle(e,g,kind,dx,dy,dt,enemy){
     if(enemy&&Math.floor(old)!==Math.floor(g.phase))footSignal(e,g,g.phase<1?1:-1)
   }
 }
+// Feet in shoulder view. The original animation scaled the whole stride
+// to fit the leg. Instead pin the support foot in world space and shorten
+// its contact time at speed. The free foot rolls through on the same beat
+// that produces the sound and footprint. These anchors never enter saves.
+function shoulderFeet(c,g,dt){
+  var m=c.carry,feet=c.feet||(c.feet={}),walking=g.walk;
+  var run=g.run||0,pace=g.stepLength||Math.min(1.58,g.stride/.84+run*.49);
+  var span=clamp((.59-.052*m.duck)/Math.max(.45,pace),.34,.85);
+  var sn=Math.sin(g.angle),cs=Math.cos(g.angle);
+  var dir=angD(g.travel,g.angle),left=-Math.sin(dir),front=Math.cos(dir);
+  var pivoting=Math.abs(m.sweep)*(1-walking);
+  c.pivotStep=((c.pivotStep||0)+pivoting/1.06)%2;
+  var turning=Math.abs(m.turn)*(1-walking);
+  for(var s=-1;s<=1;s+=2){
+    var f=feet[s]||(feet[s]={}),t=(g.phase+(s>0?0:1))%2;
+    var plant=t<span;
+    var a=clamp((t-span)/(2-span),0,1);
+    var lift=Math.sin(a*Math.PI);
+    var d=(plant?.5*span-t:span*(smoothUnit(a)-.5))*pace*walking;
+    // A side step opens the stance rather than crossing both shins.
+    var x=s*.116+clamp(left*d,-.096,.096),y=front*d;
+    var phase=(c.pivotStep+(s>0?0:1))%2;
+    var kick=Math.sin(Math.min(1,phase)*Math.PI);
+    f.z=.085+lift*lift*walking*(.056+.096*run)+turning*kick*.052;
+    f.toe=walking*lift*(a-.57)*(.48+.61*run)-turning*kick*.092;
+    f.yaw=clamp(-m.turn*.39*(1-walking)+Math.sin(dir)*walking*.46,-.49,.49);
+    if(plant&&walking>.55&&P.mv>.18){
+      if(f.pin){
+        var dx=f.px-P.x,dy=f.py-P.y;
+        var ax=sn*dx-cs*dy,ay=cs*dx+sn*dy;
+        // Release the old foothold after a reversal, shove or a warp.
+        if(Math.abs(ax-x)<.094&&Math.abs(ay-y)<.101&&s*ax>.018){
+          x=ax;y=ay
+        }else f.pin=false
+      }
+      if(!f.pin){
+        f.px=P.x+sn*x+cs*y;f.py=P.y-cs*x+sn*y;f.pin=true
+      }
+    }else f.pin=false;
+    f.x=x;
+    f.y=y+turning*(s*.098*m.turn+.038*kick)
+  }
+  return feet
+}
+
 // A planted sole moves backwards in local space, then lifts for the swing.
 function legTarget(g,s){
   var t=(g.phase+(s>0?0:1))%2,air=Math.max(0,t-1);
@@ -35510,6 +36169,85 @@ var fpFurniture=(function(){
     m[2]=x;m[6]=y;m[10]=z;
     return m
   }
+  // Solve elbow and wrist together. The upper arm is .28 m and the
+  // forearm including the grip .303 m in the bind pose. The elbow bends
+  // out and down instead of crossing the chest during a backhand.
+  function gripTarget(b,s,target,amount){
+    var x=s*.215,shoulder=point(b.body,x,0,1.145);
+    var prev=point(b["hand"+s],x,0,.562);
+    var d=target.map(function(p,i){return prev[i]+amount*(p-prev[i])-shoulder[i]});
+    var len=Math.max(.001,Math.hypot(d[0],d[1],d[2]));
+    var n=[d[0]/len,d[1]/len,d[2]/len];
+    var pole=[s*.79,-.34,-1],dot=pole[0]*n[0]+pole[1]*n[1]-n[2];
+    for(var i=0;i<3;i++)pole[i]-=dot*n[i];
+    var radius=clamp(len,.085,.58);
+    var along=(radius*radius+.28*.28-.303*.303)/(2*radius);
+    var bend=Math.sqrt(Math.max(0,.28*.28-along*along))/Math.max(.0001,Math.hypot(pole[0],pole[1],pole[2]));
+    var elbow=[],grip=[];
+    for(i=0;i<3;i++){
+      grip[i]=shoulder[i]+radius*n[i];elbow[i]=shoulder[i]+along*n[i]+bend*pole[i]
+    }
+    function link(origin,end,z){
+      var a=end[0]-origin[0],f=end[1]-origin[1],up=end[2]-origin[2];
+      return pivot(x,0,z,origin,Math.atan2(hyp(a,f),-up),0,Math.atan2(-a,f))
+    }
+    b["arm"+s]=link(shoulder,elbow,1.145);
+    b["hand"+s]=b["fore"+s]=link(elbow,grip,.865);
+    return grip
+  }
+  function coupleHands(b,obj){
+    var cut=obj.cut,toss=obj.toss,id=obj.main,two=!!IT[id]?.twoHands;
+    var mid=point(b.body,0,0,1.145),z=mid[2],y=mid[1];
+    if(toss){
+      var set=toss.wind,release=toss.snap;
+      var side=shoulderSide()>0?.37:.102;
+      gripTarget(b,-1,[-.314-side*set+.34*release,
+        y+.245-.186*set+.198*release,
+        z-.328+set*(.507+.043*toss.h)+.318*release-.157*release*smoothUnit((toss.age-.086)/.11)],1);
+      return
+    }
+    if(id==="bow"){
+      var q=obj.archery,a=obj.draw;
+      if(!q)return;
+      gripTarget(b,1,[.071-.235*a,y+.334+.158*a+q.tremor,z-.23+.31*a],1);
+      gripTarget(b,-1,[-.129-.069*a-.073*q.back-.155*q.drop,
+        y+.218+.058*a-.232*q.pull-.07*q.back-.16*q.drop,
+        z-.205+.307*a+.026*q.back-.43*q.drop],1);
+      return
+    }
+    if(!cut&&!two)return;
+    var w=cut?cut.w:0;
+    var right=[-.124,y+.25,z-.275];
+    if(cut){
+      var across=[-cut.x*1.31,y+cut.y-.032,z+cut.z+.095+.083*cut.drive];
+      if(two)for(var i=0;i<3;i++)right[i]+=(across[i]-right[i])*w;
+      else right=across
+    }
+    var hand=gripTarget(b,-1,right,two?1:w);
+    if(two){
+      var pose=heldRoot(obj,hand);
+      gripTarget(b,1,point(pose,0,0,.195),1)
+    }else if(obj.off&&cut){
+      gripTarget(b,1,[.48,y+.124,z-.338],w*smoothUnit((.31-cut.x)/.386))
+    }
+  }
+  function heldRoot(body,hand){
+    var cut=body.cut,aim=body.aim,kind=kin(body.main);
+    var two=!!IT[body.main]?.twoHands;
+    var rx=two?-.66:/^(spear|harpoon|staff)$/.test(kind)?-.58-.69*aim:-.44+.62*aim;
+    var ry=two?.45:-.12-.19*(1-aim),rz=two?-.236:0;
+    if(cut){
+      rx+=(cut.elevation-Math.PI*.5-rx)*cut.w;
+      ry*=1-cut.w;rz+=(cut.yaw-rz)*cut.w
+    }else if(body.flow&&body.flow.foldR){
+      rx+=.22*body.flow.foldR;ry+=.41*body.flow.foldR
+    }else rx-=1.36*body.swing;
+    var pose=pivot(0,0,0,hand,rx,ry,rz);
+    if(cut&&/^(axe|hammer|mattock|knife|sickle|dagger|sword|ehud)$/.test(kind)){
+      pose=compose(pose,pivot(0,0,0,[0,0,0],0,0,-cut.side*cut.w*(kind==="axe"||kind==="hammer"?1.48:.52)))
+    }
+    return pose
+  }
   function rig(obj){
     if(obj.kind==="rider")return riderRig(obj);
     if(obj.back)return backRig(obj);
@@ -35539,6 +36277,8 @@ var fpFurniture=(function(){
     }
     var chase=runner||kind==="shade"?1-down:0,coil=chase*(g.gather||0),drive=chase*(g.charge||0);
     var lead=e.bolt?e.bolt.side:e.id%2?1:-1;
+    var test=fiend&&!still?(g.testFlame||0)*(1-down):0;
+    var shy=fiend&&!still?(g.shy||0)*(1-down):0;
     var slump=fiend?(runner?.23:brute?.14:.09):0;
     var bend=slump+(load?.2:0)+.047*walk+.10*running+.26*reach-.13*ready-.23*g.hurt+.012*relax;
     var a=clamp(1.72-obj.distance,0,1);
@@ -35547,7 +36287,7 @@ var fpFurniture=(function(){
     if(fiend&&fpEye>.95)height-=a*(brute?.19:.09);
     // Pull one shoulder back, sink low, then split the arms on push-off.
     // Keep the head aimed above the shoulders throughout the change of gait.
-    bend+=.43*coil+.23*drive;
+    bend+=.43*coil+.23*drive+.21*test-.38*shy;
     height-=.157*coil+.032*drive;
     // Lower the hips before solving the knees. The feet remain planted.
     var torchLift=obj.extend||0,pry=obj.pry||0,drawUp=obj.lift||0;
@@ -35559,6 +36299,22 @@ var fpFurniture=(function(){
     var tuck=obj.hero&&obj.push||0;
     var recoil=obj.hero&&!load&&!down&&!tuck&&!(e.grabT>0)&&!obj.swing&&!g.hurt?obj.recoil||0:0;
     var away=recoil*(obj.avoid||0);
+    var flow=obj.flow;
+    if(flow){
+      // Give under the landing foot before lifting through the stride.
+      // Settle the chest forward when braking. The feet stay underneath.
+      var weight=1-.7*obj.aim;
+      height-=.012*flow.heel+.027*Math.abs(flow.brake);
+      bend+=(.17*flow.brake+.11*flow.run+.028*walk)*weight;
+      side-=.039*flow.bank;
+      if(obj.soles&&!tuck&&!down){
+        for(var leg=-1;leg<=1;leg+=2){
+          var sole=obj.soles[leg],width=sole.x-side-.108*leg;
+          var limit=sole.z+Math.sqrt(Math.max(.16,.631*.631-width*width-sole.y*sole.y));
+          height=Math.min(height,limit)
+        }
+      }
+    }
     var prepared=obj.hero&&!load&&!down&&!tuck&&!g.hurt?obj.prepared||0:0;
     height-=.034*prepared;bend+=.065*prepared;
     height-=.045*tuck+.097*recoil;
@@ -35572,8 +36328,22 @@ var fpFurniture=(function(){
     var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down-.064*slumpToFloor],1.565*down,0,0);
     var impact=obj.enemy&&strikeNow(e),force=impact?strikeForce(impact)*(1-down):0;
     twist+=.19*torchLift-.28*pry;
-    var lean=side-.17*g.hurt+lead*(.14*coil+.076*drive)+.072*stride*drive;
+    if(obj.cut){
+      var arc=obj.cut;
+      twist+=(arc.twist-twist)*arc.w;
+      bend+=arc.w*(.117*arc.drive-.05*arc.side*arc.turn);
+      height-=arc.w*(.019+.026*arc.drive)
+    }
+    if(obj.toss)twist+=.25*obj.toss.wind-.485*obj.toss.snap;
+    if(obj.coupled&&obj.main==="bow")twist+=.36+.44*obj.draw;
+    var lean=side-.17*g.hurt+lead*(.14*coil+.076*drive+.21*test-.24*shy)+.072*stride*drive;
     lean+=.132*away;
+    if(flow){
+      lean-=.13*flow.bank;
+      twist+=.27*flow.turn*(1-obj.aim)+.18*obj.aim-.061*stride*flow.run;
+      if(obj.cut)twist+=obj.cut.side*obj.cut.w*(.37*obj.cut.turn-.12*obj.cut.drive);
+      if(obj.toss)twist+=.23*obj.toss.wind-.39*obj.toss.snap
+    }
     twist+=lead*(.36*coil-.13*drive+.22*slumpToFloor)+stride*.13*drive+.17*away-.28*prepared;
     if(force){
       // Express the incoming world direction in the torso's local axes.
@@ -35588,12 +36358,12 @@ var fpFurniture=(function(){
     b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.26*bend-.22*recoil+.16*g.hurt+.026*relax-(g.inspect||0)*.28-.16*pry+.16*coil+.13*drive,lean*.6+(g.cant||0)-lead*(.31*coil+.15*drive),
         g.head-.34*away-(obj.hero?.016:.04)*stride+twist*.14+(still?0:(obj.hero?.029:.073)*Math.sin(clock*1.4+g.seed)));
     for(var s=-1;s<=1;s+=2){
-      var x=s*.108,hip=point(b.hips,x,0,.72),toe=legTarget(g,s);
+      var x=s*.108,hip=point(b.hips,x,0,.72),toe=obj.soles&&!tuck?obj.soles[s]:legTarget(g,s);
       if(tuck){
         toe.x+=s*.037*tuck;
         toe.y+=s*(obj.off==="shield"?.139:-.139)*tuck
       }
-      var spread=fiend?.028:.008;
+      var spread=obj.soles&&!tuck?0:fiend?.028:.008;
       var vx=toe.x+s*spread-hip[0],vy=toe.y-hip[1],vz=hip[2]-toe.z;
       var depth=Math.sqrt(vx*vx+vy*vy+vz*vz),roll=-Math.atan2(vx,vz);
       // Two-link leg solve. The shin follows the knee, while the planted
@@ -35604,7 +36374,7 @@ var fpFurniture=(function(){
       var mid=point(thigh,x,0,.395);
       var shin=b["shin"+s]=pivot(x,0,.395,mid,angle-Math.asin(clamp(.325*Math.sin(knee)/.31,-1,1)),roll,0);
       var foot=point(shin,x,0,.085);
-      b["foot"+s]=pivot(x,0,.085,foot,toe.toe,0,-s*.09);
+      b["foot"+s]=pivot(x,0,.085,foot,toe.toe,0,-s*.09+(toe.yaw||0));
       var shoulder=point(b.body,s*.215,0,1.145);
       var active=hand===s||e.grab>0||e.contact&&e.contact.grab;
       var swing=-s*stride*(obj.hero?.163+.25*running:.40+.35*running);
@@ -35629,6 +36399,15 @@ var fpFurniture=(function(){
         elbowTurn=s*(.36*loading+.19*sprinting);
         palmTurn=-s*(.54*loading+.32*sprinting)
       }
+      if(test||shy){
+        // One arm unfolds slowly at the light line. When met by the wick
+        // it folds across the brow while the far shoulder pulls away.
+        var near=s===lead;
+        upper+=near?1.06*test+1.45*shy:-.46*test-.35*shy;
+        lower+=near?1.36*test+2.15*shy:.28*test+.47*shy;
+        spreadArm+=near?.59*test+.27*shy:.34*test+.76*shy;
+        elbowTurn+=s*.27*shy;palmTurn+=s*(.35*test+.96*shy)
+      }
       if(kind==="shade"&&drive){
         upper+=.49*drive*(1-reach)*(s===lead?1:.63);
         lower+=.26*drive*(1-reach);
@@ -35649,11 +36428,22 @@ var fpFurniture=(function(){
         }
         if(s>0&&obj.off){
           upper=.34+.027*stride;lower=1.90+.038*stride;
+          if(flow){
+            var carry=1-.91*torchLift;
+            upper-=carry*(.042+.132*stride+.13*running);
+            lower-=carry*(.11+.07*stride+.19*running);
+            elbowTurn+=carry*flow.turn*.18
+          }
           spreadArm=obj.off==="torch"?.44:.31;
           upper+=.96*torchLift-.08*pry;
           lower+=.022*torchLift+.12*pry;
           spreadArm+=.1*pry+.08*torchLift;
           elbowTurn-=.34*torchLift
+        }
+        if(flow&&obj.coupled&&!obj.cut&&!obj.toss){
+          var foldIn=s>0?flow.foldL:flow.foldR;
+          upper-=.226*foldIn;lower+=.106*foldIn;
+          spreadArm+=(.017-spreadArm)*foldIn;elbowTurn-=s*.31*foldIn
         }
         if(s<0&&pry){
           // Reach low first. The elbow follows only as the latch gives.
@@ -35738,6 +36528,7 @@ var fpFurniture=(function(){
           -.12*still0+(.35+.9*cutting)*reach)
       }
     }
+    if(obj.hero&&obj.coupled&&!load&&!down&&!obj.push&&!(e.grabT>0))coupleHands(b,obj);
     for(var name in b){
       var m=compose(base,b[name]);
       if(scale!==1)for(var i=0;i<12;i++)m[i]*=scale;
@@ -35883,7 +36674,7 @@ var fpFurniture=(function(){
     var eyes=!ghost&&e&&!e.dead&&obj.gait.down<=.52;
     var air=fpAir,still=air.still||iso;
     var o={id:id,carrier:!!obj.hero,bones:obj.bones,size:fixtures[obj.id],pose:iso?{x:0,y:0,fx:p.fx,fy:p.fy}:p,
-      eyes:eyes?(still?1:.965+.035*Math.sin(TM*3+obj.gait.seed)):0,dress:dress,lit:obj.lit,
+      eyes:eyes?(still?1:.965+.035*Math.sin(TM*3+obj.gait.seed)+.34*(obj.gait.testFlame||0)-.49*(obj.gait.shy||0)):0,dress:dress,lit:obj.lit,
       exposure:.88,warmth:0,flicker:1,light:[0,0,1]};
     if(!iso){
       var indoors=bid[obj.k]>=0&&!obj.wild;
@@ -35899,9 +36690,7 @@ var fpFurniture=(function(){
       }else if(eveningTrack&&visionLight[obj.k]&&o.warmth>0&&!obj.hero&&!air.cave){
         o.light=[eveningPoint[obj.k*2],eveningPoint[obj.k*2+1],1.08]
       }else{
-        var a=P.fa;
-        o.light=[P.x+.38*Math.sin(a)+.18*Math.cos(a)+air.beamX*.84,
-          P.y-.38*Math.cos(a)+.18*Math.sin(a)+air.beamY*.84,P.sneak?.91:1.24]
+        o.light=[air.firePoint.x,air.firePoint.y,air.firePoint.z]
       }
     }
     return o
@@ -35911,6 +36700,7 @@ var fpFurniture=(function(){
     var id=identity(obj);
     if(!id||!window.SVArt.ready(id))return false;
     var q=artObject(obj,id,false);
+    if(obj.hero)graspGear(obj,q);
     if(alpha!=null)q.alpha=alpha;
     window.SVArt.submit(q);
     return true
@@ -36015,18 +36805,30 @@ var fpFurniture=(function(){
     g.head=clamp(angD(P.fa,c.face)+glance,-.76,.76);
     var push=shovePose();
     var progress=work?work.p:P.swing>0?clamp((P.swA||0)/(P.swDur||.48),0,1):0;
-    var hit=P.combo===3?P.contactFrame||.39:.29;
+    var hit=work?.42:P.contactFrame||.29;
     var reach=smoothUnit(progress/hit)*(1-smoothUnit((progress-hit)/.60));
     g.reach=Math.max(push,reach,P.grabT>0?.63:0);
     var job=JOB_PATHS[profile().job]?profile().job:"scout";
-    var kind="walker-"+job,detail=!OPT.low&&fpBudget.level<3;
+    var kind="walker-"+job,detail=!OPT.low;
     var actor={actor:P,kind:kind,hero:true,crew:"me",detail:detail,gait:g,distance:c.dist,
       pose:{x:P.x,y:P.y,fx:Math.cos(c.face),fy:Math.sin(c.face)},k:countryCell(P),
       mesh:model("@"+kind,detail,false),push:push,swing:reach,phase:progress,aim:c.aim,
       main:work?work.id:rodMain(),off:P.eq.off&&P.eq.off.id};
     if(flinch&&!busy){actor.recoil=flinch.brace;actor.avoid=flinch.side}
     if(!busy)actor.prepared=readyPose;
-    actor.extend=fpAir.extend;pryPose(actor,false);
+    actor.extend=fpAir.extend;
+    actor.flow=c.carry;
+    actor.aim=c.carry.grip;
+    if(!still&&g.down<=.01)actor.soles=shoulderFeet(c,g,dt);
+    pryPose(actor,false);
+    actor.coupled=!work&&!P.act&&!push&&!(P.grabT>0);
+    if(actor.coupled){
+      actor.cut=playerSweep(actor.main,progress);
+      actor.toss=actor.main==="sling"&&slingMotion(still);
+      actor.archery=actor.main==="bow"&&c.carry.archery;
+      actor.draw=actor.archery?actor.archery.hold:0;
+      if(actor.cut||actor.toss||actor.main==="bow")g.reach=0
+    }
     actor.bones=rig(actor);
     var b=actor.bones;
     if(P.eq.back)b[P.eq.back.id==="sailbag"?"sailpack":"bundle"]=b.body;
@@ -36034,26 +36836,123 @@ var fpFurniture=(function(){
     if(P.eq.head)b.crown=b.head;
     return actor
   }
+  // The lines have the same anchor points in either hand rig. A returning
+  // empty pouch hangs below the fist. Only the loop side stays attached.
+  function slingParts(m,hand,root,third,put){
+    var f=third?1.52:1,sign=third?-1:1;
+    var loc=[hand[0]+sign*m.dx*f,hand[1]+m.dy*f,hand[2]+m.dz*f];
+    var cup=pivot(0,0,0,loc,-.34*m.wind*m.c-.66*m.loose,
+      sign*(.26*m.wind*m.h+1.12*m.loose),sign*(-.09+.34*m.wind*m.h+.45*m.loose));
+    var loop=point(root,-.021*sign,.023,-.032),tail=point(root,-.036*sign,.024,.021);
+    var a=point(cup,-.049*sign,0,0),b=point(cup,.049*sign,0,0);
+    var slack=1-Math.max(m.wind,m.snap);
+    function line(start,end,bow,sag){
+      var mid=[(start[0]+end[0])*.5+sign*bow,(start[1]+end[1])*.5,(start[2]+end[2])*.5-sag];
+      var prev=start,pieces=sag<.012&&Math.abs(bow)<.01?1:3;
+      for(var n=1;n<=pieces;n++){
+        var u=n/pieces,v=1-u;
+        var pt=n===pieces?end:[0,1,2].map(function(i){return v*v*start[i]+2*v*u*mid[i]+u*u*end[i]});
+        put("cord",tether(prev,pt));prev=pt
+      }
+    }
+    var swing=m.loose,loosen=clamp(m.age/.29,0,1);
+    if(swing){
+      tail[0]+=sign*swing*(.077-.31*loosen);
+      tail[1]+=swing*(.27-.09*loosen);
+      tail[2]+=swing*(.125-.29*loosen)
+    }
+    line(loop,a,-.015*slack,.057*slack);
+    line(tail,b,.02*slack+.107*swing,.084*slack+.092*swing);
+    put("pouch",cup);
+    if(!m.out&&cnt("stone"))put("stone",cup)
+  }
+  function leftRoot(body,p){
+    if(body.main==="bow")return pivot(0,0,0,p,-.068,-.47+.17*(body.draw||0),.04);
+    var torch=body.off==="torch",raised=torch?body.extend||0:0;
+    var fold=body.flow&&body.flow.foldL||0;
+    return pivot(0,0,0,p,body.off==="shield"?-.08:.02-.29*raised,torch?.36+.2*raised-.51*fold:-.1,0)
+  }
+  // The four fitted bodies have open fingers of different lengths.
+  // Tuck the open palm inside the grip and pose the same closed fingers
+  // used in first person around the actual shaft. Leave the arm rig,
+  // equipment sockets and unarmed or pushing hands alone.
+  function graspGear(body,model){
+    var buffer=window.SVArt.hands&&window.SVArt.hands();
+    if(!buffer||!buffer.clasp||!body.coupled||body.gait.down>.1)return;
+    var b=body.bones,p=body.pose,item=body.main,both=IT[item]?.twoHands;
+    var rear=point(b["hand-1"],-.215,0,.562);
+    var shaft=item&&item!=="bow"&&item!=="sling"?heldRoot(body,rear):null;
+    var inward=Object.create(b),hands=[];
+    function close(s,target,axis){
+      var fore=b["fore"+s],w=point(fore,.192*s,0,.625);
+      var up=axis?[axis[2],axis[6],axis[10]]:[0,0,1];
+      // Build a palm tangent perpendicular to the handle. Project the
+      // forearm, never the camera direction, to avoid flipping a thumb.
+      var f=target.map(function(t,i){return t-w[i]});
+      f[1]+=.055;
+      var dot=f[0]*up[0]+f[1]*up[1]+f[2]*up[2];
+      for(var i=0;i<3;i++)f[i]-=dot*up[i];
+      if(Math.hypot(...f)<.018){
+        var base=Math.abs(up[1])<.8?1:0;
+        for(i=0;i<3;i++)f[i]=(i===base?1:0)-up[base]*up[i]
+      }
+      var len=Math.hypot(...f);
+      for(i=0;i<3;i++)f[i]/=len;
+      var m=[],old=b["hand"+s].slice();
+      for(i=0;i<3;i++){
+        var j=(i+1)%3,k=(i+2)%3;
+        var across=s*(f[j]*up[k]-f[k]*up[j]);
+        m.push(.92*across,.92*f[i],.92*up[i],target[i]);
+        var a=4*i;
+        for(j=a;j<a+3;j++)old[j]*=.27;
+        old[a+3]=target[i]+.016*across-.022*f[i]-old[a]*s*.189-old[a+2]*.55
+      }
+      inward["hand"+s]=old;
+      hands.push(compose([p.fy,p.fx,0,p.x,-p.fx,p.fy,0,p.y,0,0,1,0],m))
+    }
+    if(item)close(-1,rear,shaft);
+    if(body.off||both){
+      var front=point(b.hand1,.215,0,.562);
+      close(1,front,both&&shaft?shaft:leftRoot(body,front))
+    }
+    if(hands.length){model.bones=inward;body.clasps=hands}
+  }
   function shoulderItems(r,body,co,si,f,hz,opacity){
     var b=body.bones;
-    function carry(id,s,angle,tilt){
-      if(!id)return;
+    if(body.clasps){
+      var buffer=window.SVArt.hands();
+      for(var m of body.clasps)buffer.clasp(m)
+    }
+    function put(id,root){
       var bright=!!(lightR()&&(id==="lamp"||id==="torch"));
       var mesh=model("!"+id,false,bright);if(!mesh)return;
-      var hand=point(b["hand"+s],s*.215,0,.562);
-      var obj={mesh:mesh,pose:body.pose,k:body.k,lit:bright,held:true,bones:{"":pivot(0,0,0,hand,angle,tilt,0)}};
+      var obj={mesh:mesh,pose:body.pose,k:body.k,lit:bright,held:true,bones:{"":root}};
       skin(obj);
       var grip=window.SVArt&&window.SVArt.hands();
       if(grip){
-        var wick=bright&&point(obj.bones[""],0,id==="torch"?0:.22,id==="torch"?.329:-.061);
+        var wick=bright&&point(root,0,id==="torch"?0:.22,id==="torch"?.329:-.061);
         grip.collect(mesh,id,body.pose,bright,wick,opacity)
       }else drawModel(r,obj,co,si,f,hz)
     }
-    var aim=body.aim,sw=body.swing;
-    var bow=kin(body.main)==="bow",spear=/^(spear|harpoon|staff)$/.test(kin(body.main));
-    carry(body.main,-1,bow?-.13:spear?-.6-.94*aim-.71*sw:-.44+.62*aim-1.36*sw,.12+.19*(1-aim));
-    var raised=body.off==="torch"?body.extend||0:0;
-    carry(body.off,1,body.off==="shield"?-.08:.02-.29*raised,body.off==="torch"?.36+.2*raised:-.1)
+    var hand=point(b["hand-1"],-.215,0,.562),left=point(b.hand1,.215,0,.562);
+    if(body.main==="sling"){
+      var toss=body.toss||slingMotion(true);
+      slingParts(toss,hand,pivot(0,0,0,hand,-.23,0,-.33),true,put)
+    }else if(body.main==="bow"){
+      var bow=leftRoot(body,left);
+      put("bow",bow);
+      var q=body.archery,nocked=q&&q.arrow,notch=point(bow,0,-.125,0);
+      if(q)for(var i=0;i<3;i++)notch[i]+=(hand[i]-notch[i])*q.string;
+      put("string",tether(notch,point(bow,0,-.125,.51)));
+      put("string",tether(notch,point(bow,0,-.125,-.51)));
+      if(nocked){
+        var n=point(bow,-.031-.18*q.drop,.07,.035-.28*q.drop);
+        var x=n[0]-hand[0],y=n[1]-hand[1];
+        put("arrow",pivot(0,0,0,hand,Math.atan2(n[2]-hand[2],hyp(x,y)),0,Math.atan2(-x,y)))
+      }
+    }else if(body.main)put(body.main,heldRoot(body,hand));
+    if(!body.off||IT[body.main]?.twoHands)return;
+    put(body.off,leftRoot(body,left))
   }
   function castPeople(r,co,si,f,hz){
     gatherPeople(r,co,si,f);
@@ -37019,7 +37918,7 @@ function neighborModel(kind,m){
     var fabric=id==="red"?["#703732","#ae4a35","#dc7949","#f5bd69"]:
       id==="blue"?["#26333a","#40616b","#729492","#d9b372"]:
       ["#8e7053","#d6c5a3","#ffedc6","#af6942"];
-    rings([[-.335,.07,.064],[-.24,.066,.057,fabric[1],0,0,.004],
+    rings([[-.57,.076,.071],[-.34,.072,.066,fabric[1]],[-.24,.066,.057,fabric[1],0,0,.004],
       [-.148,.057,.05,fabric[1],0,0,.003],[-.115,.058,.047,fabric[2],0,0,.003],
       [-.108,.056,.047,fabric[0]],[-.103,.057,.048,fabric[3]],[-.099,.056,.048,fabric[2]],
       [-.095,.054,.046,fabric[3]],[-.09,.053,.046,fabric[2]],[-.086,.038,.033,fabric[0]]],fine?18:10,"cloth");
@@ -37656,18 +38555,22 @@ function playerSupport(id,m){
       state.main=main;state.off=off;state.swap=still?0:1
     }
     state.swap=Math.max(0,state.swap-5*dt);
-    state.hold+=(foc-state.hold)*(1-Math.exp(-dt*16));
+    var flow=fpAir.motion&&fpAir.motion.owner===P?fpAir.motion:carryFlow(state,dt,still,foc);
+    state.hold=flow.grip;
     state.lower+=((P.act&&!work?1:0)-state.lower)*(1-Math.exp(-dt*12));
-    state.sway=clamp(state.sway*Math.exp(-dt*11)-angD(P.fa,state.yaw)*.052,-.036,.036);
-    state.nod=clamp(state.nod*Math.exp(-dt*12)-(fpPitch-state.pitch)*.212,-.029,.029);
-    state.yaw=P.fa;state.pitch=fpPitch;
+    // The gaze leads. The right grip responds a fraction before the
+    // heavier torch. Never move the reticle, interaction or projectile.
+    state.sway=-.058*flow.bank;
+    state.nod=-.042*flow.tilt*(1-.67*flow.focus);
     var push=P.shoveT>0?shoveSpan-P.shoveT:-1;
     var swing=push<0&&(P.swing>0||work)&&main,aim=state.hold;
     var phase=work?work.p:swing?clamp((P.swA||0)/Math.max(.05,P.swDur||.5),0,1):0;
     var beat=fpThump(),step=P.walkPh||0,gait=gaitFor(P);
-    var pace=still?0:gait.walk*(.48+.47*(gait.run||0))*(1-.55*aim);
-    var lift=still?0:Math.sin(TM*1.83)*.0024-Math.cos(step*2-.42)*pace*.005;
-    var drift=still?0:Math.sin(step-.18)*pace*.008+state.sway*(1-.66*aim);
+    var pace=still?0:gait.walk*(.72+.28*flow.run)*(1-.71*aim)*(1-.3*flow.duck);
+    var rush=still?0:flow.run*(1-aim);
+    var lift=still?0:Math.sin(TM*1.83)*.0034-Math.cos(step*2-.61)*pace*(.010+.008*rush)
+      -.012*flow.heel-.036*flow.brake;
+    var drift=still?0:Math.sin(step-.38)*pace*.016+state.sway*(1-.66*aim);
     var incoming=P.grabT>0?1:0;
     // Do not warn about foes through a wall or behind the camera.
     if(!P.sleep&&!still)for(var danger of EN){
@@ -37702,6 +38605,7 @@ function playerSupport(id,m){
     if(grab)reach=Math.max(reach,still?.63:.63+.065*Math.sin(TM*19));
     var blocked=off==="shield",loaded=main==="bow"||main==="sling";
     var guard=blocked&&strikeNow(P),spark=null;
+    var cut=!work?playerSweep(main,phase):null;
     var ready=push<0||blocked?0:reach;
     // Ease the arms down when inspecting the ground, or gather them in
     // close quarters. The camera, the simulation and the aim point stay put.
@@ -37747,6 +38651,17 @@ function playerSupport(id,m){
       }else drawModel(r,obj,1,0,r.f,r.h*.5)
     }
     function pose(s,x,y,z,rx,ry,rz){
+      // Bank the forearm around the wrist as a unit. Suppress the
+      // secondary motion during contact, while drawing and on a push.
+      if(!still){
+        var freedom=(1-aim*.86)*(cut?1-cut.w:1)*(1-Math.min(1,reach))*(1-state.tuck*.64);
+        var angle=flow.bank*freedom;
+        x-=s*(s>0?.011:.027)*angle;
+        y+=.037*flow.brake*freedom;
+        rx+=.072*flow.tilt*freedom;
+        ry-=s*(s>0?.114:.165)*angle;
+        rz+=s*.12*angle
+      }
       // Pull both grips in before solving the elbows. Tilt the entire torch
       // with its hand so the shaft and flame cannot slip through the wrist.
       if(recoil){
@@ -37835,11 +38750,19 @@ function playerSupport(id,m){
       var defend=blocked?Math.max(aim,reach):0;
       var x=.237-.081*defend,y=.442+.164*defend+.084*reach-bounce;
       var z=(off==="lamp"?-.101:-.149)+.081*defend-(blocked?0:reach*.055);
+      var offer=lit&&!blocked?fpAir.extend||0:0;
       if(lit&&!still&&!blocked){
-        var sway=Math.sin(step-.72)*pace;
-        x+=.006*sway;y+=.009*sway;z+=.004*Math.sin(step*2-.94)*pace
+        // The grip rides a broad, low arc beside the hip at speed.
+        // When deliberately extended, brace the elbow and steady it.
+        var free=1-.79*offer,sway=Math.sin(step-.82)*pace*free;
+        x+=(.017+.018*rush)*sway;
+        y+=(.026+.052*rush)*sway;
+        z+=.011*Math.sin(step*2-.94)*pace*free-.061*rush*free
       }
-      var offer=lit&&!blocked?fpAir.extend:0;
+      if(cut){
+        var clear=cut.w*smoothUnit((.19-cut.x)/.31);
+        x+=.114*clear;z-=.193*clear;y-=.016*clear
+      }
       // Extend the whole grip. The flame remains attached to the top
       // wrap and never swings across the centre of the aim.
       x+=.032*offer;y+=.193*offer;z+=.065*offer;
@@ -37847,14 +38770,18 @@ function playerSupport(id,m){
         var deflect=strikeForce(guard);
         y-=.066*deflect;x+=.024*deflect;z-=.019*deflect
       }
+      var foldIn=(flow.foldL||0)*(cut?1-cut.w:1);
+      x-=(off==="torch"?.111:.074)*foldIn;y-=.052*foldIn;z-=.089*foldIn;
       var gear;
       if(off==="torch"){
         // A rigid shaft through the curled fingers. Carry it upright,
         // slightly out to the left, drawing it away from a passing hand.
         var part=state.brace*(1-reach);
-        x+=.027+.018*part+.034*reach;y+=.079-.036*part-.129*reach;z-=.077-.008*part;
-        gear=pose(-1,x,y,z,-.139-.038*(sway||0)-.045*reach-.31*offer,
-          -.131+.019*(sway||0)+.067*offer,.247-.136*offer);
+        x+=.066+.018*part+.034*reach-.041*offer;
+        y+=.14-.036*part-.129*reach-.023*offer;
+        z-=.145-.008*part-.083*offer;
+        gear=pose(-1,x,y,z,-.307-.075*(sway||0)-.045*reach-.18*offer,
+          .036+.038*(sway||0)-.097*offer-.074*foldIn,.134-.05*offer);
         arm(-1,gear,false)
       }else{
         arm(-1,pose(-1,x,y,z,blocked?-.1:.042,.045,.32),false);
@@ -37864,123 +38791,99 @@ function playerSupport(id,m){
       if(guard)spark=point(gear,.05*Math.sin(guard.from-P.fa),.04,.082)
     }
     function tool(){
-      var move=MOVES[main]||MOVES.fist,mode=move[6],heavy=P.combo===3;
-      var thrust=mode==="thrust"&&!heavy,smash=mode==="smash"||heavy;
-      // The third person's strokes, seen from behind the hands.
-      var forms=weaponForms[main]||weaponForms[kin(main)],stroke=work?work.form:!swing?"":P.downBlow?thrust||mode==="thrust"?"lunge":"pound":forms?forms[clamp((P.combo||1)-1,0,2)]:"";
-      var second=stroke?stroke.slice(-1)==="R":P.combo===2,reverse=second?-1:1;stroke=stroke.replace(/R$/,"");
-      if(stroke){thrust=stroke==="lunge"||stroke==="stab";smash=stroke==="pound"}
-      var angle=/^(sword|goad|staff|harpoon|fork|spear|oar)$/.test(main)?-1.01:main==="stick"||main==="flail"||main==="shovel"?-.86:-.65;
-      var roll=main==="axe"||main==="hammer"||main==="mattock"?-.83:main==="staff"?-.32:main==="pan"?.5:.032;
-      var wind=0,through=0,finish=0,drive=0;
-      if(swing){
-        var peak=work?.42:P.contactFrame||.28;
-        // A successful blow arrests the arc at its actual contact frame.
-        var after=phase-peak,stop=!work&&fpBeat&&fpBeat.owner===P&&!fpBeat.push;
-        var follow=stop?.25:.195;
-        wind=smoothUnit(phase/(peak*.47))*(1-smoothUnit((phase-peak*.47)/(peak*.53)));
-        through=smoothUnit((phase-peak*.4)/(peak*.6));
-        finish=smoothUnit((after-follow)/Math.max(.125,(stop?.88:1)-peak-follow));
-        drive=through*(1-finish);
-        through=drive*smoothUnit((after-(stop?.075:0))/(follow*.84))*(stop?.51:1)
-      }
+      var kind=kin(main),two=!!IT[main]?.twoHands;
+      var angle=/^(sword|goad|staff|harpoon|fork|spear|oar)$/.test(kind)?-1.01:
+        kind==="stick"||kind==="flail"||kind==="shovel"?-.86:-.65;
+      var roll=kind==="axe"||kind==="hammer"||kind==="mattock"?-.83:kind==="staff"?-.32:kind==="pan"?.5:.032;
       var x=.202-.054*aim,y=.454+.043*aim,z=-.138+.058*aim;
       var rx=angle-.25*aim,ry=-.12+.10*aim,rz=roll;
-      var lower=reach*(blocked?.065:.084);
-      if(stroke==="stab"){
-        // Elbow back, then straight out from the shoulder.
-        x+=.03*wind-.13*drive;y+=.29*drive-.12*wind;z+=.02*wind+.075*drive;
-        rx+=(-1.16-rx)*drive-.2*wind;ry+=.22*wind+.05*drive;rz+=.5*wind+1.1*drive*(P.combo===2?-1:1)
-      }else if(stroke==="rise"){
-        x+=.075*wind-.10*drive-.09*through;y+=.15*drive-.05*wind;z-=.11*wind-.02*drive-.19*through;
-        rx+=(-2.35-rx)*wind+(-1.02-rx)*drive+.95*through;ry+=.24*wind-.16*drive-.2*through;rz+=.3*through
-      }else if(stroke==="reap"){
-        // Low and flat, drawn in towards the body.
-        x+=(second?-.36:.15)*wind-.10*drive-.27*through*reverse;y+=.17*drive-.05*wind-.05*through;z-=.05*wind+.06*drive;
-        rx+=(-1.4-rx)*wind+(-1.36-rx)*drive;ry+=(1.05*reverse-ry)*wind+(.45*reverse-ry)*drive-1.0*reverse*through;rz+=.7*reverse*(wind+drive)
-      }else if(stroke==="hew"){
-        x+=(second?-.32:.11)*wind-.11*drive-.17*through*reverse;y+=.15*drive-.09*wind;z+=.16*wind+.07*drive-.15*through;
-        rx+=(-.08-rx)*wind+(-1.06-rx)*drive-.3*through;ry+=(.62*reverse-ry)*wind+(.22*reverse-ry)*drive-.5*reverse*through;rz+=.3*reverse*through
-      }else if(stroke==="whirl"){
-        // One full turn over the shoulder before the beater lands.
-        var over=smoothUnit(phase/peak),down=(rx+2*Math.PI);
-        x-=.10*drive;y+=.13*drive-.04*wind;z+=.15*wind+.09*drive-.12*through;
-        rx=phase<peak?rx+(-1.12-2*Math.PI-rx)*over:down-2*Math.PI+(-1.12-rx)*drive-.25*through;ry+=.12*wind-.14*drive
-      }else if(stroke==="spin"){
-        x+=.17*wind-.12*drive-.34*through;y+=.17*drive-.1*wind-.04*through;z+=.05*wind+.07*drive-.03*through;
-        rx+=(-1.1-rx)*wind+(-1.16-rx)*drive;ry+=(1.3-ry)*wind+(.2-ry)*drive-1.15*through;rz+=.3*through
-      }else if(thrust){
-        if(stroke==="lunge"){y+=.1*drive-.07*wind;if(P.downBlow)rx-=.4*drive}
-        x+=.045*wind-.165*drive;
-        y+=.252*drive-.086*wind;z-=.048*wind-.062*drive+.028*through;
-        rx+=(-1.2-rx)*drive-.12*wind;ry+=.18*wind+.15*drive;rz+=.092*drive
-      }else if(smash){
-        x+=.069*wind-.140*drive-.11*through;
-        y+=.154*drive-.092*wind;z+=.147*wind+.092*drive-.107*through;
-        rx+=(.034-rx)*wind+(-1.14-rx)*drive-.42*through;
-        ry+=.21*wind-.18*drive-.28*through;rz*=1-.78*drive
-      }else{
-        x+=(second?-.339:.104)*wind-.094*drive-.196*through*reverse;
-        y+=.132*drive-.083*wind;
-        z+=.112*wind+.084*drive-.06*through;
-        rx+=.61*wind+(-1.48-rx)*drive+.31*through;
-        ry+=(.65*reverse-ry)*wind+(-.144-ry)*drive-.50*reverse*through;
-        rz+=.28*reverse*through
+      if(two){x=.108;y=.394;z=-.216;rx=-.97;ry=-.18;rz=.485}
+      var wrist=.36+.27*rz;
+      if(!work){
+        var pendulum=Math.sin(step-.52)*pace,load=1-aim;
+        var heavyCarry=two?.56:1;
+        x+=heavyCarry*(load*(.046-rush*.061)+(.018+.03*rush)*pendulum);
+        y+=heavyCarry*(load*.033-(.028+.056*rush)*pendulum);
+        z-=heavyCarry*(load*.051+.088*rush-.018*pendulum);
+        rx-=heavyCarry*(.18*load+.34*rush+.089*pendulum);
+        ry+=heavyCarry*(.117*load-.276*rush+.077*pendulum);
+        wrist+=.153*rush-.041*pendulum;
+        var foldIn=flow.foldR||0;
+        x-=.089*foldIn;y-=.043*foldIn;z-=.071*foldIn;
+        rx+=.277*foldIn;ry-=.096*foldIn;wrist+=.117*foldIn
       }
-      y-=bounce;z+=bounce*.6-lower;x+=.065*reach;
+      if(cut){
+        var w=cut.w;
+        x+=(cut.x-x)*w;
+        y+=(cut.y-y)*w;
+        z+=(cut.z-z)*w-.074*cut.dip;
+        rx+=(cut.elevation-Math.PI*.5-rx)*w;
+        ry*=1-w;rz+=(-cut.yaw-rz)*w;
+        wrist+=(clamp(Math.atan2(.327-x,y-.11),-.24,1.07)-wrist)*w;
+        wrist-=cut.yaw*.13*w
+      }else if(work){
+        // Work has its own cadence. Spears still go into the water and
+        // the hammer comes down on the fastener rather than sideways.
+        var wind=smoothUnit(phase/.18)*(1-smoothUnit((phase-.18)/.24));
+        var drive=smoothUnit((phase-.18)/.24)*(1-smoothUnit((phase-.56)/.36));
+        var through=drive*smoothUnit((phase-.42)/.19);
+        if(work.form==="lunge"){
+          x+=.045*wind-.165*drive;y+=.252*drive-.086*wind;
+          z-=.048*wind-.062*drive+.028*through;rx+=(-1.2-rx)*drive-.12*wind;ry+=.18*wind+.15*drive
+        }else if(work.form==="rise"){
+          x+=.075*wind-.10*drive-.09*through;y+=.15*drive-.05*wind;z-=.11*wind-.02*drive-.19*through;
+          rx+=(-2.35-rx)*wind+(-1.02-rx)*drive+.95*through;ry+=.24*wind-.16*drive-.2*through;rz+=.3*through
+        }else if(work.form==="reap"){
+          x+=.15*wind-.10*drive-.27*through;y+=.17*drive-.05*wind-.05*through;z-=.05*wind+.06*drive;
+          rx+=(-1.4-rx)*wind+(-1.36-rx)*drive;ry+=(1.05-ry)*wind+(.45-ry)*drive-through;rz+=.7*(wind+drive)
+        }else{
+          x+=.09*wind-.11*drive-.10*through;y+=.15*drive-.09*wind;z+=.15*wind+.07*drive-.13*through;
+          rx+=(-.08-rx)*wind+(-1.06-rx)*drive-.34*through;ry+=.3*wind-.1*drive-.37*through;rz+=.3*through
+        }
+      }
+      y-=bounce;z+=bounce*.6-reach*(blocked?.065:.084);x+=.065*reach;
       var root=pose(1,x,y,z,rx,ry,rz);
-      // The handle and the fist turn together around the shaft. Let the
-      // weapon lead in pitch, so the wrist never flips under the forearm.
-      var fist=pose(1,x,y,z,clamp(rx*.21,-.35,.39),ry*.64,.36+rz*.27);
-      arm(1,fist,false);drawItem(main,root)
+      // Rotate the edge about the grip without changing the head's path.
+      if(cut&&/^(axe|hammer|mattock|knife|sickle|dagger|sword|ehud)$/.test(kind)){
+        root=compose(root,pivot(0,0,0,[0,0,0],0,0,cut.side*cut.w*(kind==="axe"||kind==="hammer"?1.48:.52)))
+      }
+      var fist=pose(1,x,y,z,clamp(rx*.17,-.27,.35),ry*.64,wrist);
+      arm(1,fist,false);drawItem(main,root);
+      if(two){
+        var front=point(root,0,0,.208),left=pose(-1,0,0,0,-.125,.08,.19);
+        left[3]=front[0];left[7]=front[1];left[11]=front[2];
+        arm(-1,left,false)
+      }
     }
     function archery(){
-      var shot=swing&&P.combo!==3,release=shot?1-smoothUnit(phase):0;
-      var drawn=Math.max(aim,release),nocked=cnt("arrow")&&!shot,hold=nocked?drawn:0;
-      var jolt=shot?Math.sin(phase*17)*release*.022:0;
-      var x=.178-.108*drawn,y=.56+.139*drawn,z=-.160+.046*drawn;
-      var root=pose(-1,x,y+jolt,z,-.06,.32*(1-drawn),.07);
-      arm(-1,pose(-1,x,y+jolt,z,-.15,.08,.16),false);
+      var q=flow.archery||bowMotion(flow,still,dt),drawn=q.hold;
+      var x=.178-.108*drawn,y=.56+.139*drawn+q.tremor,z=-.160+.046*drawn;
+      var root=pose(-1,x,y,z,-.06,.32*(1-drawn),.07);
+      arm(-1,pose(-1,x,y,z,-.15,.08,.16),false);
       drawItem("bow",root);
       var top=point(root,0,-.125,.51),bottom=point(root,0,-.125,-.51);
-      var notch=point(root,0,-.125-(nocked?.043+.216*hold:0),nocked?.054:0);
-      // Cant the bow while the arrow is held low. Draw its nock to the
-      // cheek along the weapon's axis as the player sights down the shaft.
-      if(nocked)notch[0]+=.142-.036*hold;
+      var notch=point(root,0,-.125,0);
+      var fingers=point(root,0,-.168-.216*q.pull,.054);
+      fingers[0]+=.142-.036*drawn+.057*q.back+.153*q.drop;
+      fingers[1]-=.042*q.back+.11*q.drop;
+      fingers[2]+=.009*q.back-.328*q.drop;
+      for(var i=0;i<3;i++)notch[i]+=(fingers[i]-notch[i])*q.string;
       cable(notch,top,"string");cable(notch,bottom,"string");
-      if(nocked){
-        var to=point(root,-.026,.075,.054);
-        var dx=to[0]-notch[0],dy=to[1]-notch[1];
-        drawItem("arrow",pivot(0,0,0,notch,Math.atan2(to[2]-notch[2],hyp(dx,dy)),0,Math.atan2(-dx,dy)));
-        var hand=pose(1,0,0,0,.26,.035,.48);
-        hand[3]=notch[0]+.045;hand[7]=notch[1]-.016;hand[11]=notch[2]-.045;
-        arm(1,hand,false)
-      }else empty(1,.35*release)
+      if(q.arrow){
+        var to=point(root,-.026-.155*q.drop,.075,.054-.267*q.drop);
+        var dx=to[0]-fingers[0],dy=to[1]-fingers[1];
+        drawItem("arrow",pivot(0,0,0,fingers,Math.atan2(to[2]-fingers[2],hyp(dx,dy)),0,Math.atan2(-dx,dy)))
+      }
+      var hand=pose(1,0,0,0,.26-.26*q.drop,.035+.24*q.back,.48+.19*q.back-.31*q.drop);
+      hand[3]=fingers[0]+.045;hand[7]=fingers[1]-.016;hand[11]=fingers[2]-.045;
+      arm(1,hand,false)
     }
     function sling(){
-      // Both fingers keep a cord while winding. At release only the loop
-      // stays on the hand. The loose end trails the pouch, then comes down
-      // to the grip as the next stone is set. Leave the sight line clear.
-      var shot=swing&&P.combo!==3,cast=shot?1-smoothUnit((phase-.13)/.87):0;
-      var punch=shot?Math.sin((.38+.62*phase)*Math.PI)*cast:0;
-      var spin=SHOT?SHOT.spin:0,wind=shot?0:aim*smoothUnit(spin/.23);
-      var a=still?.32:spin*(7.2+2.65*Math.min(spin,1.03));
-      var shift=still?0:Math.sin(a)*wind,around=still?0:Math.cos(a)*wind;
-      var root=pose(1,.212-.068*punch+.013*around,.452+.036*aim+.135*punch,
-        -.144+.074*aim+.033*cast+.018*shift,-.22-.26*cast+.078*shift,.10+.15*cast,.29+.071*around);
+      var m=slingMotion(still);
+      var root=pose(1,m.x,m.y,m.z,-.16+.098*m.h*m.wind-.069*m.snap,
+        .11+.14*m.wind*m.c,.21+.072*m.wind*m.c+.63*m.snap);
       arm(1,root,false);
-      var pouch=pose(1,.176+.060*aim+.089*around-.079*punch,.618+.046*aim-.048*around+.16*punch,
-        -.111+.13*aim+.106*shift+.034*cast,-.17*cast-.15*shift,.086+.45*around+.93*cast,.38*cast+.13*shift);
-      if(!shot&&cnt("stone"))drawItem("stone",pouch);
-      drawItem("pouch",pouch);
-      var loop=point(root,-.014,.026,-.034),tail=point(root,-.038,.021,.023);
-      var l=point(pouch,-.048,0,0),r=point(pouch,.048,0,0);
-      cable(loop,l,"cord");
-      if(shot&&cast>.01){
-        var end=[tail[0]+.104*cast,tail[1]+.139*cast,tail[2]-.093*cast];
-        var mid=[(end[0]+r[0])*.5+.033*cast,(end[1]+r[1])*.5,(end[2]+r[2])*.5-.025*cast];
-        cable(end,mid,"cord");cable(mid,r,"cord")
-      }else cable(tail,r,"cord");
+      slingParts(m,point(root,0,0,0),root,false,drawItem);
       auxiliary()
     }
     if(loaded&&!grab&&push<0){
@@ -37989,12 +38892,12 @@ function playerSupport(id,m){
       if(off)auxiliary();else empty(-1,aim);
       empty(1,aim)
     }else{
-      auxiliary();
+      if(!IT[main]?.twoHands)auxiliary();
       tool()
     }
     if(foreground){
       window.SVArt.fore(cx,{held:true,air:fpAir,width:CW,height:CH,time:still?0:TM,
-        scale:OPT.low?.76:Math.max(1,Math.min(DPR,1.6)),camera:[0,0,1,0],lens:[2*r.f/r.w,2*r.f/r.h,0,fpEye]})
+        scale:sceneScale(),camera:[0,0,1,0],lens:[2*r.f/r.w,2*r.f/r.h,0,fpEye]})
     }else{
       fpPanelDraw(r.main)
     }
@@ -44987,17 +45890,34 @@ function fpFrames(distance,inline){
 function fpDaylight(r){
   var a=fpAir,b=BL[bid[I(fpX|0,fpY|0)]];
   if(r.sun.length!==NT)r.sun=new Int32Array(NT);
-  r.sun.fill(0);r.aperture=null;
+  r.sun.fill(0);r.aperture=null;a.skyPorts=null;
   if(!a.inside||a.cave||a.day<.09||!b)return;
   var mask=r.sun;
-  function opening(x,y){
-    var k=I(x,y),s=st[k];
+  // Direct rays need only the two sunward walls. A little diffuse sky
+  // also reaches the plaster by the other windows. Keep one source per
+  // side so walking, looking around and crossing noon cannot swap lights.
+  var ports=r.ports||(r.ports=new Float32Array(16));
+  ports.fill(0);a.skyPorts=ports;
+  a.skyBounds=r.bounds||(r.bounds=new Float32Array(4));
+  a.skyBounds.set([b.x0,b.y0,b.x1+1,b.y1+1]);
+  function opening(px,py,slot,lit){
+    var k=I(px,py),s=st[k];
     if(opaque(k)||barLv(k))return;
-    mask[k]=s===WIN?3:s===WINB?2:s===DOORO||s===DOORB?1:0
+    var pane=s===WIN?3:s===WINB?2:s===DOORO||s===DOORB?1:0;
+    if(!pane)return;
+    if(lit)mask[k]=pane;
+    var weight=pane===3?.68:pane===2?.83:1;
+    if(ports[slot+3]>=weight)return;
+    ports[slot]=px+.5;ports[slot+1]=py+.5;
+    ports[slot+2]=pane>1?1.34:1.12;ports[slot+3]=weight
   }
   var x=a.sunX>=0?b.x1:b.x0,y=a.sunY>=0?b.y1:b.y0;
-  for(var j=b.y0+1;j<b.y1;j++)opening(x,j);
-  for(var i=b.x0+1;i<b.x1;i++)opening(i,y);
+  for(var j=b.y0+1;j<b.y1;j++){
+    opening(b.x0,j,0,x===b.x0);opening(b.x1,j,4,x===b.x1)
+  }
+  for(var i=b.x0+1;i<b.x1;i++){
+    opening(i,b.y0,8,y===b.y0);opening(i,b.y1,12,y===b.y1)
+  }
   r.aperture={id:b.id,x:x,y:y,planeX:x+(a.sunX<0?1:0),planeY:y+(a.sunY<0?1:0),
     rx:1/(a.sunX||1e-9),ry:1/(a.sunY||1e-9)}
 }
@@ -45111,7 +46031,7 @@ function fpPlanes(r,co,si,f,hz){
   var air=fpAir,direct=air.direct,flicker=air.flicker,fireGain=.46+.136*air.night;
   var grow=G.ev.grow,ground=r.shadows,airy=fpRGB(air.r,air.g,air.b);
   var tile,building,interior,floor,s,crop,base,shadow,light,foot,beam,finish;
-  var surf=r.surf,coat=[2,3,1,5,6,4,0,12,6];
+  var surf=r.surf,coat=[2,3,1,5,6,4,13,12,6];
   var lightX=0,lightY=0,topDelta=0,bottom=0,bottomDelta=0;
   var stairs=caveStairs(),entry=stairs?I(stairs.x|0,stairs.y|0):-1;
   for(var y=0;y<h;y++){
@@ -45199,7 +46119,7 @@ function fpPlanes(r,co,si,f,hz){
             var tx0=fx-.5,ty0=fy-.5;
             intensity*=.54+.46*Math.min(1,(tx0*tx0+ty0*ty0)*foot)
           }
-          if(floor===WATER){
+          if(floor===WATER&&(!surf||r.ship)){
             var time=fpAir.still?0:TM;
             var ripple=Math.sin(time*1.84+py*6+px*.54)+.6*Math.sin(px*10-py*4-time*2.3);
             if(r.ship)r.water[j]=12+Math.round(ripple*4.2+2*Math.sin(time*2+py*38+px));
@@ -45223,7 +46143,7 @@ function fpPlanes(r,co,si,f,hz){
         surf[j]=finish;
         // Use a neutral, illuminated base for the seamless street and
         // meadow material, keeping footprints and any shadows above it.
-        if(!cave&&!ceil&&!interior&&(finish<=4||finish===12))p=0xff61717b;
+        if(!cave&&!ceil&&!interior&&(finish<=4||finish===12||finish===13))p=0xff61717b;
         else if(cave&&!ceil)p=floor===ROAD?0xff61717e:0xff4d6068;
       }else if((cave&&(tex===atlas.cave||tex===atlas.tomb)||!cave&&!interior&&!plant&&d<17)&&hillside.ready())p=hillside.floor(px,py,floor,p,cave,ceil,k);
       if(inlay&&tex===base){
@@ -45234,7 +46154,7 @@ function fpPlanes(r,co,si,f,hz){
         }
       }
       if(plant)intensity*=(plant.water&&!plant.dead?.53:.76)*(Math.abs(fy*3%1-.5)>.42?.82:1);
-      if(sparkle>0)p=fpRGB((p&255)+220*sparkle,(p>>8&255)+164*sparkle,(p>>16&255)+126*sparkle);
+      if(sparkle>0&&!surf)p=fpRGB((p&255)+220*sparkle,(p>>8&255)+164*sparkle,(p>>16&255)+126*sparkle);
       data[j]=fpSurface(p,Math.min(1.22,intensity+fireGain*warm),warm,fog,exposure)
     }
   }
@@ -45355,7 +46275,7 @@ function fpDust(r,co,si,f,hz){
   var mask=r.mistMask||(r.mistMask=new Float32Array(w*h));
   mask.fill(0);
   var time=a.still?0:TM,lit=a.lamp||a.hearth,high=!OPT.low&&fpBudget.level<2;
-  var cx=fpX-P.x,cy=fpY-P.y,forward=cx*co+cy*si,side=cy*co-cx*si;
+  var cx=fpX-a.firePoint.x,cy=fpY-a.firePoint.y,forward=cx*co+cy*si,side=cy*co-cx*si;
   var edge=Math.min(3.55,a.reach*.77),slice=Math.max(.55,edge-forward);
   var scale=a.gloom*(lit?.88:.52)*(1+.25*echoTension())*(a.cave?.92:a.inside?.51:1);
   var warm=lit&&(a.cave||a.inside),yellow=warm?.98:.67,blue=warm?.91:1.38;
@@ -45413,8 +46333,8 @@ function fpWorld(){
   if(!fpAtlas)fpAtlas=fpMaterials();
   var still=!!(stillView&&stillView.matches),low=OPT.low,weather=weatherAir(),cave=inCave(),a=fpAir;
   var inside=bid[shoulderFrame()?countryCell(P):I(fpX|0,fpY|0)]>=0||cave,daylight=amb();
-  var w=Math.round(clamp(CW/(low?2.55:1.67),low?246:340,low?390:738));
-  if(!low&&fpBudget.level)w=Math.max(280,Math.round(w*[1,.88,.76,.64][fpBudget.level]));
+  var w=Math.round(low?clamp(CW/2.36,258,416):OPT.crisp?clamp(CW*.94,444,1088):
+    clamp(CW*[.68,.619,.56,.497][fpBudget.level],358,826));
   var h=Math.max(96,Math.round(w*CH/CW));
   if(!fpRoom||fpRoom.w!==w||fpRoom.h!==h){
     fpRoom={w:w,h:h,wallQ:new Float32Array(w),main:fpPanel(w,h),front:fpPanel(w,h),frames:[],count:0,
@@ -45428,10 +46348,11 @@ function fpWorld(){
   a.scatter=null;a.gloom=duskLevel(cave,daylight);
   a.hearth=cave?caveHearth():a.gloom>0&&houseFlame();
   a.reach=nightReach(a.lamp);
-  a.extend=a.lamp?lightLead():0;
-  a.beamX=.82*a.extend*Math.cos(P.fa);a.beamY=.82*a.extend*Math.sin(P.fa);
+  var center=torchPool(!!a.lamp);
+  a.extend=center.extend;
+  a.firePoint=center;
   a.nightPower=nightPower(a.lamp,cave,a.hearth);
-  if(a.lamp)a.nightPower=Math.min(.963,a.nightPower*(1.065+.093*a.extend));
+  if(a.lamp)a.nightPower=Math.min(.963,a.nightPower*1.114);
   a.range=a.gloom>.98&&!a.hearth?9:low?14:21;
   a.flicker=still?1:.98+.04*Math.sin(TM*13)+.02*Math.sin(TM*17);
   if(!still&&a.lamp&&a.gloom>.5){
@@ -45455,7 +46376,9 @@ function fpWorld(){
   // Look just below the rail, keeping a passing pair of boots in frame.
   var lowGap=hide&&hide.t==="bed";
   var ride=mountAnimal();
-  fpEye=hide?(lowGap?.125:.86):P.sneak?.76:1.12;
+  var shoulder=shoulderFrame();
+  a.motion=shoulder?shoulder.carry:carryFlow(firstCarry,frameTime,still,+fightFocused());
+  fpEye=hide?(lowGap?.125:.86):1.12-.36*a.motion.duck;
   if(ride&&ride.riding){
     // Keep the ears just below the middle of even a very wide view.
     var phase=ride.phase||0;
@@ -45476,7 +46399,7 @@ function fpWorld(){
     fpFocal-=smoothUnit(down)*Math.max(0,fpFocal-CH*.89);
     fpHorizon=CH*(base+Math.max(pitch,0)+down*(.5-base-1.18*fpFocal/CH))
   }
-  var shoulder=shoulderFrame();if(shoulder)shoulderLens(shoulder,still,fallen);
+  if(shoulder)shoulderLens(shoulder,still,fallen);
   // Recoil in the projection only. Pitch, yaw, the shoulder boom and the
   // movement/attack vectors are still entirely under player control.
   if(flinch&&!hide&&!doorPeeking()&&!fallen&&!still){
@@ -45518,18 +46441,14 @@ function fpWorld(){
   if(!r.surf){fpPanelDraw(r.main);if(cave)seep()}
   if(window.SVArt){
     var fire=a.hearth;
-    var phase=still?0:.052*Math.sin(TM*3.43)+.038*Math.sin(TM*6.94)+.023*walk*Math.cos(step);
-    var lateral=.32+phase-.066*a.extend;
-    var wick=[P.x+si*lateral+co*.19+a.beamX*.84,P.y-co*lateral+si*.19+a.beamY*.84,
-      (P.sneak?.9:1.27)+phase*.76+.09*a.extend];
+    var wick=[center.x,center.y,center.z];
     // Scale the actual 3D pass, not just the grid buffer. Do not swap
     // materials or interrupt a turn while adapting to a slower phone.
-    var renderScale=[1,.90,.79,.67][fpBudget.level];
-    window.SVArt.finish(cx,r,{width:CW,height:CH,scale:low?.76:Math.min(1.6,DPR)*renderScale,
+    window.SVArt.finish(cx,r,{width:CW,height:CH,scale:sceneScale(),
       camera:[fpX,fpY,co,si],lens:[2*f/w,2*f/h,1-2*hz/h,fpEye],air:a,time:still?0:TM,
       wick:wick,under:cave&&r.surf?seep:null,
       wild:r.wild,drops:cave&&caveSeep.drops,cavern:cave&&{grid:st,floor:fl,w:MW,h:MH,wall:TWALL,road:ROAD},
-      owner:[P.x,P.y],lamp:[P.x+a.beamX,P.y+a.beamY,P.sneak?.59:.94,a.lamp?a.reach:0],hearth:fire&&[fire.x+.5,fire.y+.5,.23,4.25]})
+      owner:[P.x,P.y],lamp:[center.x,center.y,center.z,a.lamp?a.reach:0],hearth:fire&&[fire.x+.5,fire.y+.5,.23,4.25]})
   }
   if(a.night<=.15&&!cave)fpFurniture.glow(r);
   if(weather.rain>.001&&!cave&&!still)fpRain(co,si,weather.rain)

@@ -7,7 +7,7 @@ precision highp float;
 precision highp sampler2D;
 precision highp sampler2DArray;
 precision highp sampler2DShadow;
-uniform vec4 camera,lens,lamp,hearth;  // lamp follows the feet, wick follows the hand
+uniform vec4 camera,lens,lamp,hearth;  // colour, attenuation and shadow share the same flame
 uniform vec3 wick,solar,fog;
 uniform vec2 pixel;
 uniform float dusk,pool,power,day,rain,windTime,mist,flash;
@@ -178,6 +178,20 @@ void main(){
   outColor=vec4(printLight(c,dusk*.58),1.);
 }`;
 const terrainFrag=`uniform sampler2D wallPaint,surface,terrain;
+uniform vec4 skyPorts[4],skyBounds;
+// A restrained, local sky fill for open doors and unboarded windows.
+// Only modulates already visible surfaces of this room, never reveals
+// the far side of a door, nor adds any light in an unlit crypt.
+float skyBounce(vec3 p,vec3 n){
+  float fill=0.;
+  for(int i=0;i<4;++i){
+    vec3 delta=skyPorts[i].xyz-p;
+    float d2=dot(delta,delta);
+    float face=.62+.38*dot(n,delta)*inversesqrt(.001+d2);
+    fill+=skyPorts[i].w*face/(.75+.36*d2);
+  }
+  return min(1.,fill*1.58);
+}
 float rainRing(vec2 p){
   vec2 cell=floor(p);
   vec3 h=fract(vec3(cell.xyx)*vec3(.1031,.103,.0973));
@@ -234,12 +248,22 @@ void main(){
   vec2 st=vec2(dot(p,U),-dot(p,V));
   // RGBA weights are road, green cover, sandy soil and coast. Disturb
   // only the weight field, never the actual obstruction or player's feet.
-  bool soil=!wall&&!indoors&&(kind<=4||kind==12);
+  bool soil=!wall&&!indoors&&(kind<=4||kind==12||kind==13);
   vec2 earthUV=(p.xy-floor(camera.xy)+vec2(32.))/64.;
   vec3 windblown=textureLod(rock,vec3(st*.18,8.),2.+nlod).rgb;
   vec2 fleck=textureLod(bump,vec3(st*.476,5.),2.+nlod).rg-.5;
   vec2 warp=.11*sin(p.xy*vec2(4.5,3.1)+p.yx*vec2(2.9,3.7))+2.1*fleck;
   vec4 areas=texture(terrain,earthUV+warp/64.);
+  // The shore is a single field across both materials. Keep the large
+  // bends in phase with the map and the software pass. Small wind ripples
+  // change the reflected sky, never the actual bank or its collision.
+  float bank=0.;
+  if(soil){
+    vec2 bend=vec2(.122*sin(p.x*2.17+p.y*3.52)+.053*sin(p.x*7.1-p.y*6.2),
+                   .128*cos(p.y*2.04-p.x*2.83)+.062*sin(p.y*6.7+p.x*5.1));
+    bank=texture(terrain,earthUV+bend/64.).a;
+    soil=bank<.86;
+  }
   float grit=(windblown.r-.63)*.82;
   float road=soil?smoothstep(.28,.75,areas.r+grit):0.;
   float plant=soil?smoothstep(.15,.86,areas.g+grit):0.;
@@ -279,6 +303,15 @@ void main(){
   float nv=max(.01,dot(view,N));
   lod+=.55*clamp(-log2(nv),0.,3.);
   vec2 q=st*freq;
+  if(wall){
+    // Choose a different stretch of masonry on each wall plane. Use the
+    // plane itself (not the visible tile or screen column) to keep stones
+    // continuous through a pan and between adjoining pieces of plaster.
+    float plane=floor(dot(N.xy,p.xy)+.5);
+    float offset=fract(plane*.618034+N.y*.317+N.x*.107);
+    q.x+=offset;
+    if(kind==1&&p.z>.57)q.y+=.19*fract(plane*.283+offset);
+  }
   // Sample in surface coordinates so joints do not swim under camera
   // movement. Limit parallax near grazing angles and door thresholds.
   vec2 incline=vec2(dot(view,U),-dot(view,V))/(.43+nv);
@@ -324,18 +357,41 @@ void main(){
   diffuse*=1.-water*.16-sheen*.16;
   float moon=mix(.88+.16*n.z,.88+.24*max(0.,dot(n,solar)),day);
   float key=.59+.47*dotL+.50*(dotL-nl);
-  float angle=.5+.5*dot(normalize(p.xy-lamp.xy+vec2(.0001)),camera.zw);
-  float cone=smoothstep(.42,.977,angle);
-  float spread=mix(.47,.96,cone);
+  // A torch radiates in all directions. The falloff is in metres from
+  // the wick, so orbiting the shoulder never steers a beam across a wall.
+  float spread=.75+.48/(1.+.18*dist2);
   float warmth=clamp(lit*(1.-day*.7),0.,1.);
   float shape=mix(moon,key*spread*mix(.25,1.,vis),warmth);
   vec3 tone=mix(vec3(.88,1.,1.12),vec3(1.15,1.01,.86),clamp(dotL*spread*vis*1.3,0.,1.));
+  if(indoors&&!trim&&d<7.&&kind!=10){
+    // Restore local contrast lost to the adaptive ray buffer. Limit both
+    // sides of the correction at a high-contrast edge (e.g. a door jamb).
+    vec2 stepUV=vec2(.87)/vec2(wh);
+    vec3 border=textureLod(wallPaint,uv+vec2(stepUV.x,0.),0.).rgb+
+                textureLod(wallPaint,uv-vec2(stepUV.x,0.),0.).rgb+
+                textureLod(wallPaint,uv+vec2(0.,stepUV.y),0.).rgb+
+                textureLod(wallPaint,uv-vec2(0.,stepUV.y),0.).rgb;
+    vec3 detail=src-.25*border;
+    float limit=min(.032,luminance(src)*.12);
+    src+=clamp(.53*detail,vec3(-limit),vec3(limit))*(1.-smoothstep(3.,7.,d));
+  }
   vec3 c=src*diffuse*max(.11,shape)*mix(vec3(1.),tone,warmth);
   c*=1.-warmth*(wall?.21:.05);
   if(wall){
     // Mottled damp rises a little way from the footing.
-    float stain=.22*(1.-smoothstep(.0,.45+patchwork,p.z));
+    float stain=.26*(1.-smoothstep(.0,max(.18,.51+patchwork+fleck.y*.32),p.z));
     c*=.94-stain;
+    if(indoors)c*=1.-.23*smoothstep(2.11,2.5,p.z+fleck.x*.11);
+  }
+  if(indoors&&!crypt&&day>.09&&all(greaterThanEqual(p.xy,skyBounds.xy))&&all(lessThanEqual(p.xy,skyBounds.zw))){
+    float sky=skyBounce(p,n);
+    float bounce=smoothstep(.09,.53,day)*(1.-.69*warmth);
+    // The doorway reads cooler than the oil flame and the ceiling
+    // receives only the indirect component. Preserve direct sun stripes.
+    vec3 shade=ceiling?vec3(.61,.64,.69):vec3(.71,.77,.84);
+    float direct=smoothstep(.67,1.,luminance(src));
+    vec3 ambient=mix(shade,vec3(1.09,1.15,1.21),sky);
+    c*=mix(vec3(1.),ambient,bounce*(1.-.69*direct));
   }
   // Low ridges catch an elongated grazing reflection. Rain collects in
   // the depressions, never on the ceiling of a dry room.
@@ -355,6 +411,46 @@ void main(){
   float exposure=smoothstep(.006,.15,luminance(src));
   c+=vec3(1.,.63,.27)*(2.*spec*lit*vis/(1.+.42*dist2))*exposure;
   c+=vec3(.15,.245,.34)*sheen*(refl+.06)*exposure*(.23+.67*day);
+  if(bank>.01){
+    vec3 pebble=textureLod(rock,vec3(st*.83,8.),lod+.18).rgb;
+    float sandgrain=clamp((luminance(pebble)-.54)*.26,-.067,.061);
+    float rim=bank+sandgrain+.022*sin(p.x*31.+p.y*17.);
+    float waterline=smoothstep(.407,.573,rim);
+    float shallows=1.-smoothstep(.50,.94,bank);
+    float damp=smoothstep(.22,.49,rim);
+    vec3 silt=src*pebble*vec3(1.99,1.89,1.76)*mix(1.25,.56,damp);
+    silt+=vec3(.078,.052,.021)*damp*lit*vis;
+    c=mix(c,silt,smoothstep(.035,.39,bank)*.91);
+    if(waterline>.0){
+      float clock=windTime;
+      vec2 flow=vec2(.24*st.x+.094*st.y,1.07*st.y-.16*st.x);
+      vec2 sw=textureLod(bump,vec3(flow+vec2(.046,.19)*clock,5.),lod+.88).rg-.502;
+      vec2 crosswave=textureLod(bump,vec3(flow.yx*vec2(.60,1.75)-vec2(.11,.028)*clock,8.),lod+1.4).gr-.502;
+      vec2 phase=vec2(3.13*p.x+7.75*p.y,12.67*p.y-1.72*p.x)+vec2(1.35,-1.82)*clock;
+      vec2 drift=.064*sin(phase+sw*3.)+sw*.89+crosswave*.93;
+      vec3 W=normalize(vec3(drift.x*.63,drift.y,1.));
+      float fres=pow(1.-clamp(dot(view,W),.0,1.),3.);
+      float sky=clamp(.32+fres*.86+dot(W.xy,view.xy)*1.26,.03,1.);
+      float flick=pow(max(0.,dot(W,H)),64.)*lit*vis;
+      float sun=pow(max(.0,dot(W,normalize(view+solar))),148.)*day;
+      float ring=rain*.36*rainRing(p.xy*1.56);
+      vec3 bottom=mix(vec3(.16,.52,.63),vec3(.51,.76,.80)*(.71+.75*pebble),shallows);
+      bottom*=mix(.64,.95,day);
+      vec3 creek=src*bottom*mix(.91,.57,sky);
+      creek+=vec3(.25,.39,.52)*sky*mix(.30,1.08,day)+vec3(.41,.62,.69)*ring;
+      // Reflect a low flame in broken patches. The warm glints stay
+      // under the hand, not at a constant screen position.
+      float alignment=abs(dot(normalize(to.xy+vec2(.0001)),vec2(-camera.w,camera.z)));
+      float firePath=1.-smoothstep(.04,.58,alignment+abs(.67*drift.x));
+      float chop=clamp(.46+drift.y*3.65+sw.x*3.5,0.,1.);
+      creek+=vec3(1.,.51,.16)*lit*vis*(.13+.69*firePath*chop*chop)/(1.+.37*dist2);
+      creek+=vec3(1.,.77,.44)*(.84*sun+flick*1.75/(1.+dist2*.36));
+      // A thin, broken meniscus over darker pebbles at the waterline.
+      float edge=1.-smoothstep(.0,.037,abs(rim-.492+.014*sin(phase.y)));
+      c=mix(c,creek*exposure,waterline);
+      c+=vec3(.29,.31,.30)*edge*max(.0,.49+2.6*sandgrain+drift.y)*exposure*mix(.42,1.,day);
+    }
+  }
   c*=mix(1.,.90+.12*smoothstep(.13,1.18,p.z),float(wall));
   c=printLight(c,dusk*.68);
   c=min(c,vec3(.72))+.28*(1.-exp(-max(c-.72,vec3(0.))*3.55));
@@ -497,6 +593,11 @@ function create(gl,actorVertex){
     gl.uniform4fv(u.camera,opt.camera);
     if(u.lens)gl.uniform4fv(u.lens,opt.lens);
     if(u.wick)gl.uniform3fv(u.wick,wick);
+    if(u.skyPorts){
+      if(a.skyPorts){
+        gl.uniform4fv(u.skyPorts,a.skyPorts);gl.uniform4fv(u.skyBounds,a.skyBounds)
+      }else gl.uniform4f(u.skyBounds,1,1,-1,-1)
+    }
     if(u.day){
       gl.uniform2f(u.pixel,1/gl.canvas.width,1/gl.canvas.height);
       gl.uniform4fv(u.lamp,lamp);gl.uniform4fv(u.hearth,opt.hearth||[0,0,0,0]);

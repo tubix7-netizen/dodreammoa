@@ -1810,23 +1810,51 @@ body.svon>nav{display:none}
 }
 #sv #svhud.in-cover .survivor-bar #svListen{pointer-events:auto}
 
-/* Short coastal escape practice */
-#sv .lesson-entry{width:min(100%,660px)}
-#sv .lesson-trip{display:grid;grid-template-columns:36% 1fr;gap:var(--g);align-items:center;padding:var(--g);min-height:0;overflow:auto}
-#sv .lesson-trip .lesson-sea{width:100%;height:100%;fill:none;stroke:none;display:block;border-radius:6px}
-#sv .lesson-trip h3{font:700 clamp(18px,3.4cqh,26px)/1.3 var(--serif);margin:0;color:#ffdc96}
-#sv .lesson-trip p{margin:.7em 0 1.15em;font-size:clamp(13px,2cqh,16px);line-height:1.65;word-break:keep-all}
-#sv #svLessonView{display:flex;gap:7px}
-#sv #svLessonView button{flex:1;min-height:40px;background:#061b21;border:1px solid #669c9d66;border-radius:6px;color:#dae6de;font-weight:600}
-#sv #svLessonView button[aria-pressed=true]{background:#70532559;border-color:#e3bd77;color:#ffda95}
-#sv #svLessonView button[aria-pressed=true]:before{content:"✓";margin-right:6px}
-@container (height < 400px){
-  #sv .lesson-trip p{margin:.45em 0 .75em;line-height:1.45}
-  #sv #svLessonView button{min-height:34px}
+/* Let each scene start from the picker, with no intermediate rules page. */
+#sv .prep.lesson-entry{width:min(100%,735px);background:#151817f7;border-color:#817765}
+#sv .lesson-paths{--gap:clamp(7px,1.8cqh,15px);padding:var(--gap);overflow:auto;min-height:0}
+#sv .practice-choices{
+ display:grid;gap:var(--gap);margin-top:var(--gap);
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(clamp(52px,17cqh,102px),auto))
 }
-@container (width < 450px){
-  #sv .lesson-trip{display:block}
-  #sv .lesson-trip .lesson-sea{display:none}
+#sv .practice-choices button{
+ text-align:left;position:relative;display:grid;align-content:center;align-items:center;
+ grid-template-columns:auto 1fr auto;gap:3px clamp(8px,1.55cqw,16px);padding:clamp(6px,1.2cqh,12px) clamp(9px,1.7cqw,20px);
+ background:linear-gradient(115deg,#30322e75,#191d1e);border:1px solid #bbac9454;color:#f6ebd6;
+ overflow:hidden;line-height:1.28;letter-spacing:normal;word-break:keep-all
+}
+#sv .practice-choices svg{grid-row:1/3;stroke:currentColor;fill:none;width:clamp(20px,3cqw,30px);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.45;color:#dfc28d}
+#sv .practice-choices b{font-size:clamp(14px,2.57cqh,20px)}
+#sv .practice-choices span{font-size:clamp(12px,1.82cqh,15px);color:#cecec5;line-height:1.4;font-weight:400}
+#sv .practice-choices i{font:23px/1 Georgia,serif;grid-area:1/3/3/4;color:#dac8a7}
+#sv .practice-choices button:first-child{
+ grid-row:1/4;grid-template-columns:1fr;isolation:isolate;align-content:end;gap:clamp(4px,1.1cqh,10px);
+ padding:clamp(12px,3cqh,27px);border-color:#bd9a6b;background:#080908
+}
+#sv .practice-choices img,#sv .practice-choices button:first-child:after{
+ position:absolute;inset:0;width:100%;height:100%;object-position:54% 31%;object-fit:cover;z-index:-1
+}
+#sv .practice-choices button:first-child:after{content:"";background:linear-gradient(68deg,#0b0a08fc,#0b0a08ad 47%,#0b0a0826 75%)}
+#sv .practice-choices small{color:#ffda92;font-size:clamp(12px,1.85cqh,15px)}
+#sv .practice-choices button:first-child b{font:700 clamp(19px,3.94cqh,31px)/1.35 var(--serif)}
+#sv .practice-choices button:first-child span{color:#eee3d1;line-height:1.55}
+#sv .practice-choices strong{margin-top:5px;font-size:clamp(13px,2cqh,16px);color:#ffdc9c}
+#sv .practice-choices button:is(:focus-visible,:hover){border-color:#ffcd87;box-shadow:inset 0 0 18px #ffdb7b0d;outline:none}
+#sv #svLessonView{display:flex;gap:7px}
+#sv #svLessonView button{flex:1;min-height:clamp(38px,7cqh,60px);background:#101312;border:1px solid #aaaf9f54;color:#e7e6de;font-weight:700}
+#sv #svLessonView button[aria-pressed=true]{background:#70532559;border-color:#e3bd77;color:#ffda95}
+#sv .shore-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(445px,92%);max-height:90%;box-sizing:border-box;background:#171a18f5;overflow:auto;padding:clamp(15px,3cqw,28px);border:1px solid #a49172;color:#faf4e7}
+#sv .shore-end small{color:#efcc94}
+#sv .shore-end h2{font:700 clamp(19px,3cqw,26px)/1.3 var(--serif);margin:6px 0}
+#sv .shore-end p{word-break:keep-all;line-height:1.6;color:#e6dfd2;font-size:clamp(13px,1.7cqw,16px)}
+#sv .shore-end footer,#sv .port-finish footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+#sv .shore-end button{padding:9px 12px;color:#e9dec8;font-size:13px;line-height:1.4;border:1px solid #b29f775d}
+#sv .shore-end button:last-child{background:#ebcd98;color:#171a18}
+@container (width < 525px){
+ #sv .practice-choices{grid-template-columns:1fr;grid-template-rows:repeat(3,auto)}
+ #sv .practice-choices button:first-child{grid-row:auto}
+ #sv .practice-choices button:first-child span br{display:none}
+ #sv .practice-choices button:first-child span{max-width:170px}
 }
 /* Keep room for the return link when both saved journeys are listed. */
 @container (height < 531px){
@@ -1898,10 +1926,6 @@ body.svon>nav{display:none}
 #sv #svlesson[data-alert]:after{background:var(--line,#f2c67a)}
 #sv #svlesson[data-alert] small{color:var(--line,#ffdc8f)}
 #sv.sv-lesson #svhud #svhush [data-a=emerge].lesson-glow{color:#18362d;background:#ade6cf;outline-color:#fff0b0}
-#sv .lesson-entry footer{gap:8px}
-#sv .lesson-entry footer span{flex:1}
-#sv .lesson-entry footer button{padding-inline:clamp(10px,2.5cqw,24px)}
-#sv .lesson-entry footer [data-a=lessonCover]{color:#ffdd97;border:1px solid #e2bd7980;background:#392e20}
 #sv #svhush[data-foot]::after{position:absolute;content:"";left:var(--step-x,50%);top:-2px;width:21%;height:3px;opacity:0;background:linear-gradient(90deg,transparent,#ffd695,transparent);transform:translateX(-50%);pointer-events:none}
 #sv #svhush[data-foot=a]::after{animation:bootLeft .34s ease-out}
 #sv #svhush[data-foot=b]::after{animation:bootRight .34s ease-out}
@@ -3936,3 +3960,46 @@ body.svon>nav{display:none}
     right:calc(var(--sr) + var(--edge) + 153px)
   }
 }
+
+/* First night. Leave the camera canvas below the last caption, with no HUD. */
+#sv.first-night > :not(#svc):not(#svFirstNight){display:none!important}
+#sv #svFirstNight{
+  position:absolute;inset:0;z-index:1050;isolation:isolate;overflow:hidden;
+  touch-action:manipulation;color:#fff4df;background:#08090b
+}
+#sv #svFirstNight[data-card="5"]{background:transparent}
+#svFirstNight canvas,#svFirstNight .old-shade,#svFirstNight .next-phrase{
+  position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none
+}
+#svFirstNight .old-shade{
+  background:linear-gradient(180deg,rgba(2,4,6,.4),transparent 20%,transparent 54%,rgba(3,5,7,.49) 74%,#030508f5),
+    radial-gradient(ellipse at center,transparent 31%,#01030752 85%,#01030791)
+}
+#sv #svFirstNight .next-phrase{
+  pointer-events:auto;z-index:1;outline-offset:-3px;background:transparent;border:0;border-radius:0;
+  padding:0;margin:0;box-shadow:none
+}
+#svFirstNight .opening-line{
+  position:absolute;left:calc(var(--sl) + 13px);right:calc(var(--sr) + 13px);
+  bottom:calc(var(--sb) + clamp(23px,9cqh,92px));pointer-events:none;text-align:center;
+  text-shadow:0 1px 5px #000,0 0 14px #000,0 0 26px #000;letter-spacing:normal;word-spacing:normal
+}
+#svFirstNight .opening-line p{
+  font:600 clamp(16px,min(3.05cqw,5.4cqh),33px)/1.61 "AppleMyungjo","Nanum Myeongjo","Noto Serif KR","Batang",serif;
+  color:#fff4df;white-space:normal;word-break:keep-all;letter-spacing:normal;
+  text-wrap:balance;margin:0 auto;max-width:40em
+}
+#svFirstNight .opening-line small{
+  display:block;margin:0 auto .54em;color:#e3c694;font-size:clamp(12px,1.62cqw,17px);
+  font-weight:650;line-height:1.45;letter-spacing:normal
+}
+#svFirstNight .opening-line small:empty{display:none}
+#svFirstNight .opening-line span{display:inline-block;white-space:nowrap}
+#sv #svFirstNight .pass-night{
+  position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 9px);z-index:2;
+  display:flex;align-items:center;gap:8px;padding:0 14px;min-height:44px;
+  color:#f0e8de;background:#0a0a0dbc;border:1px solid #dbbe8e52;border-radius:4px;
+  font:500 clamp(13px,1.57cqw,16px)/1.3 system-ui,sans-serif;letter-spacing:normal;white-space:nowrap
+}
+#svFirstNight .pass-night span{font-size:1.35em;line-height:1;color:#e3c694}
+#svFirstNight button:focus-visible{outline:2px solid #f2d3a3}

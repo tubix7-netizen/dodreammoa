@@ -1867,9 +1867,9 @@ console.log('all combat checks passed');
       computeVis();return e
     }
     const motion=stillView;
-    for(const view of ["quarter","first"]){
+    for(const view of ["quarter","first","third"]){
       let e=scene(view,"legion","sword",1.52);
-      attack();assert(!strikeNow(e));ticks(.14);
+      attack();assert(!strikeNow(e));ticks(P.strike.delay+.035);
       let f=strikeNow(e);assert(f&&e.hp<200);assert.equal(f.contact.style,"blade");
       assert(f.contact.metal&&strikeForce(f)>0);assert(Math.abs(f.contact.angle-Math.atan2(e.ky,e.kx))<.001);
       stillView={matches:true};assert.equal(strikeForce(f),0);stillView=motion;
@@ -1888,12 +1888,17 @@ console.log('all combat checks passed');
       shove();assert(!strikeNow(e));assert.equal(P.missCue.text,"0.4m 더 가까이");
       VIS[I(e.x|0,e.y|0)]=0;
       assert.equal(strikeHint(0,.9,pushReach,false),"");
-      e=scene(view,"shade","goad",1.25);attack();ticks(.17);
+      e=scene(view,"shade","goad",1.25);attack();
+      // Contact is later in the shoulder and first-person cross-body cut.
+      const contact=P.strike.delay;
+      assert(Math.abs(P.swDur*P.contactFrame-contact)<1e-6);
+      assert(contact<=.27);ticks(contact-.044);
+      assert(!strikeNow(e)&&e.hp===200);ticks(.084);
       f=strikeNow(e);assert(f&&f.contact.style==="point"&&f.contact.shadow);
       FX=[];assert(!strikeNow(e));
     }
     resetControls();
-    console.log("Both views: strike recoil, shields, shoves, range and hidden misses passed");
+    console.log("Three views: strike recoil, shields, shoves, range and hidden misses passed");
   }
   testStrikeFeedback();
 
@@ -2483,8 +2488,22 @@ console.log('all combat checks passed');
     P.shoveT=0;give("arrow",3);give("stone",3);
     for(const id of ["axe","stick","sword","jaw","goad","ehud","hammer","staff","bow","sling"]){
       P.eq.main=give(id);const armed=hands();assert.notDeepEqual(armed,bare);
-      P.swDur=P.swing=.5;P.combo=1;P.contactFrame=.28;P.swA=.14;
-      assert.notDeepEqual(hands(),armed);P.swing=0
+      if(IT[id].rngd){
+        assert(shotDown("mouse",e)&&SHOT,id);
+        SHOT.spin=.61;SHOT.p=.74;
+        const drawn=hands();assert.notDeepEqual(drawn,armed,id+" drawing");
+        SHOT=null;shotLoose(e,true,false,.61);
+        P.swA=.10;P.swing=P.swDur-P.swA;
+        if(id==="sling")slingCast.age=P.swA;
+        const released=hands();
+        assert.notDeepEqual(released,drawn,id+" releasing");
+        assert.notDeepEqual(released,armed,id+" follow-through");
+        slingCast=null;P.swing=P.atkT=0
+      }else{
+        P.swDur=.5;P.combo=1;P.contactFrame=.38;P.swA=P.contactFrame*P.swDur;
+        P.swing=P.swDur-P.swA;
+        assert.notDeepEqual(hands(),armed,id+" contact");P.swing=0
+      }
     }
     P.eq.main=null;
     for(const id of ["shield","lamp","torch"]){P.eq.off=give(id);assert.notDeepEqual(hands(),bare)}

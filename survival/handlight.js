@@ -352,22 +352,26 @@ function create(gl){
     gl.uniform3f(u.sky,.19+day*.76,.23+day*.65,.315+day*.52);
     if(source)gl.uniform4f(u.fire,source[0],source[1],source[2]+.057,a.flicker);
     else gl.uniform4f(u.fire,.23,.31,1.34,0);
-    if(opt.held&&palms.length){
-      gl.bindVertexArray(hand);
-      for(const m of palms){
-        gl.uniformMatrix4fv(u.hand,false,[m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,m[3],m[7],m[11],1]);
-        gl.drawElements(gl.TRIANGLES,fist.elements.length,gl.UNSIGNED_SHORT,0)
+    function geometry(){
+      if(palms.length){
+        gl.bindVertexArray(hand);
+        for(const m of palms){
+          gl.uniformMatrix4fv(u.hand,false,[m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,m[3],m[7],m[11],1]);
+          gl.drawElements(gl.TRIANGLES,fist.elements.length,gl.UNSIGNED_SHORT,0)
+        }
       }
+      gl.uniformMatrix4fv(u.hand,false,unit);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES,0,end/13)
     }
-    gl.uniformMatrix4fv(u.hand,false,unit);
-    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,end),gl.STREAM_DRAW);
     if(alpha<.999){
       gl.colorMask(false,false,false,false);
-      gl.drawArrays(gl.TRIANGLES,0,end/13);
+      geometry();
       gl.colorMask(true,true,true,true);gl.depthFunc(gl.EQUAL);gl.enable(gl.BLEND)
     }
-    gl.drawArrays(gl.TRIANGLES,0,end/13);
+    geometry();
     gl.bindVertexArray(null);gl.depthFunc(gl.LESS);
     if(source){
       const v=uniforms(flame);
@@ -379,7 +383,7 @@ function create(gl){
     gl.disable(gl.BLEND);
     end=0
   }
-  return {begin,collect,paint,pending:()=>!!end}
+  return {begin,collect,paint,clasp:m=>palms.push(m),pending:()=>!!end}
 }
 window.SVGrip=create
 })();
