@@ -3361,7 +3361,7 @@ body.svon>nav{display:none}
 #sv .pack-tabs em{position:absolute;right:4px;top:8px;width:6px;height:6px;transform:rotate(45deg);background:#d99a7f}
 #sv #svpan .win.tabbed{height:min(calc(100% - var(--st) - var(--sb) - 12px),560px);max-height:none;width:min(calc(100% - var(--sl) - var(--sr) - 16px),860px)}
 #sv #svpan .win.tabbed .wh{min-height:0}
-/* The lamp or shield has a place of its own only while it is worn. */
+/* Keep the light button in place while a tucked torch can be relit. */
 #sv #svhud .belt #sveq2.emp{display:none}
 
 /* Fear. Sudden things happen at the edges, never over the survivor. */

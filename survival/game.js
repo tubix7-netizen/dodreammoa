@@ -1784,7 +1784,19 @@ function armorCount(){var n=0;["helm","breast","belt","shoes","shield","sword"].
 function weapon(){var w=P.eq.main;return w?IT[w.id]:{n:"맨손",dmg:0,rng:1.4,cd:.73,kb:0,ic:"✋"}}
 function lightR(){var o=P.eq.off;if(!o||!P.lampOn||bothHands(P.eq.main))return 0;var d=IT[o.id];if(!d.lr||o.c<=0)return 0;return d.lr}
 /* 저장 */
-function packI(inv){return inv.map(function(it){leanDate(it);var a=[it.id,it.n||1];if(it.c!==undefined||it.sp!==undefined||it.b!==undefined)a.push(it.c===undefined?null:Math.round(it.c*10)/10,it.sp===undefined?null:leanDays()?it.sp:Math.round(it.sp),it.b===undefined?null:it.b);if(it.bad&&it.c>0)a[5]=it.bad===2?2:1;return a})}
+function packI(inv){
+  return inv.map(function(it){
+    leanDate(it);
+    var a=[it.id,it.n||1];
+    // A positive torch charge must survive a save, even below 0.05%.
+    if(it.c!==undefined||it.sp!==undefined||it.b!==undefined){
+      var charge=it.c===undefined?null:it.id==="torch"?it.c:Math.round(it.c*10)/10;
+      a.push(charge,it.sp===undefined?null:leanDays()?it.sp:Math.round(it.sp),it.b===undefined?null:it.b)
+    }
+    if(it.bad&&it.c>0)a[5]=it.bad===2?2:1;
+    return a
+  })
+}
 function unpackI(a){return (a||[]).map(function(q){var it={id:q[0],n:q[1]||1};if(q[2]!=null)it.c=q[2];if(q[3]!=null)it.sp=q[3];if(q[4]!=null)it.b=q[4];if(it.c==null&&IT[it.id]&&IT[it.id].dur)it.c=IT[it.id].dur;if((q[5]===1||q[5]===2)&&it.c>0)it.bad=q[5];return it}).filter(function(it){return !!IT[it.id]})}
 function packBits(a){var s="",C="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";for(var i=0;i<a.length;i+=6){var v=0;for(var j=0;j<6;j++)if(a[i+j])v|=1<<j;s+=C[v]}return s}
 function unpackBits(s,a){var C="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";for(var i=0;i<s.length;i++){var v=C.indexOf(s[i]);for(var j=0;j<6;j++)if(i*6+j<a.length)a[i*6+j]=(v>>j)&1}}
@@ -5089,7 +5101,7 @@ function packedFlame(){
 function readyLight(){
   if(!P.eq.off)return packedFlame()||(bothHands(P.eq.main)?handLight():null)
 }
-function switchGrip(slot,it){
+function switchGrip(slot,it,ignite){
   if(slot!=="main"&&slot!=="off"){P.eq[slot]=it;return}
   var stow=slot==="main"?bothHands(it)&&P.eq.off? "off":"":it&&bothHands(P.eq.main)?"main":"";
   if(slot==="main"||stow==="main"){
@@ -5104,9 +5116,12 @@ function switchGrip(slot,it){
     toast(IT[previous.id].n+" 수납 · "+IT[it.id].n+(slot==="main"?" 양손 장착":" 장착"))
   }
   P.eq[slot]=it;
+  var motion=P.torchMove;
+  if(slot==="off"||slot==="main"&&bothHands(it))P.torchMove=null;
   if(slot==="off")delete P.tuckedLight;
   if(slot==="off"||stow==="off"){
-    lightDrop();P.lampOn=!!(slot==="off"&&it&&IT[it.id].burn&&it.c>0&&(inCave()||nightK()>.3));
+    lightDrop();P.lampOn=!!(slot==="off"&&it&&IT[it.id].burn&&it.c>0&&(ignite||inCave()||nightK()>.3));
+    if(P.lampOn&&it.id==="torch")torchGesture(it,false,0,motion);
     if(P.lampOn)torchCatch();
     VT=0;visionStamp=-1;
     if(inCave())computeVis()
@@ -5363,7 +5378,9 @@ function caveLightAction(){
     return openInv()
   }
   if(it!==P.eq.off)equipIt(it);
-  if(P.eq.off===it&&!P.lampOn){P.lampOn=true;sfx("fire")}
+  if(P.eq.off===it&&!P.lampOn){
+    P.lampOn=true;if(it.id==="torch")torchGesture(it,false);sfx("fire")
+  }
   torchCatch();computeVis();HUDT=VT=0;HC={}
 }
 function cavePrompt(){
@@ -5461,6 +5478,7 @@ function lightUp(id,cancel,stamp){
   return true
 }
 function lightTick(dt){
+  torchStep(dt);
   var h=lightHand,q=h.press;
   if(!q&&!h.pose&&!h.latched)return;
   if(h.owner!==P||h.item!==P.eq.off||!lightFree()){lightDrop();return}
@@ -5516,13 +5534,60 @@ function lightKey(k,e,down){
   if(!lightDown(who,fast,e.timeStamp)&&!fast&&!lightHand.press)return false;
   e.preventDefault();return true
 }
+// A snuffed torch stays in the same inventory slot. Only the gesture is
+// transient: sight, fuel use and the ward against shades change on the tap.
+function stowTorch(animate){
+  var it=P.eq.off;
+  if(!it||it.id!=="torch"||!P.lampOn)return false;
+  var lead=animate?lightLead():0;
+  var motion=P.torchMove;
+  switchGrip("off",null);
+  P.tuckedLight=it;
+  if(animate){
+    torchGesture(it,true,lead,motion);
+    foleyPlay("cloth",null,null,.48,.82,"snuff",.15)
+  }
+  return true
+}
+// The left hand can reverse halfway down, including from full extension.
+// Never move the right weapon, the camera or a light source after snuffing.
+function torchGesture(it,down,lead,previous){
+  if(stillView?.matches){P.torchMove=null;return}
+  var m=previous&&previous.item===it?previous:null;
+  var t=m?m.t:down?0:1;
+  P.torchMove={item:it,down:down,t:t,dip:smoothUnit(t),lead:Math.max(lead||0,m?.lead||0)}
+}
+function torchStep(dt){
+  var m=P.torchMove;
+  if(!m)return;
+  if(stillView?.matches||P.sleep||bothHands(P.eq.main)||
+      (m.down?P.eq.off||packedFlame()!==m.item:P.eq.off!==m.item||!pLit())){
+    P.torchMove=null;return
+  }
+  m.t=clamp(m.t+dt*(m.down?1/.48:-1/.36),0,1);
+  m.dip=smoothUnit(m.t);
+  m.lead=Math.max(0,m.lead-dt/.27);
+  if(m.t===(m.down?1:0)&&!m.lead)P.torchMove=null
+}
+function heldOff(){
+  var it=P.eq.off;
+  // An unlit torch may still be selected in a pre-update save.
+  if(it)return it.id==="torch"&&!pLit()?null:it.id;
+  return P.torchMove?.down&&!bothHands(P.eq.main)?"torch":null
+}
 function lampToggle(){
+  if(stowTorch(true))return;
   lightDrop();if(caveDark())return caveLightAction();
   var carry=readyLight();
-  if(carry){
-    switchGrip("off",carry);P.lampOn=true;torchCatch();sfx("fire");return
-  }
-  var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;torchCatch();sfx("fire");if(inCave()){computeVis();VT=HUDT=0}}
+  if(carry){switchGrip("off",carry,true);sfx("fire");return}
+  var o=P.eq.off;
+  if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");
+  if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");
+  P.lampOn=!P.lampOn;
+  if(o.id==="torch"&&P.lampOn)torchGesture(o,false);
+  torchCatch();sfx("fire");VT=HUDT=0;visionStamp=-1;
+  if(inCave())computeVis()
+}
 function refillLamp(it){if(cnt("oil")<1)return toast("감람유가 없어요","bad");if(it.c>=99)return toast("이미 가득해요");take("oil",1);it.c=100;sfx("drink");toast("🪔 등불에 기름을 가득 채웠어요","good")}
 // Small goods with one plain use each.
 function candleIt(it){
@@ -8423,7 +8488,7 @@ function drawPlayer(){
   var x=cot?cot.x:P.x,y=cot?cot.y:P.y;
   var face=cot?actorFacing(Math.atan2(cot.fy,cot.fx)):P.sleep?6:actorFacing(P.fa);
   var theta=face*Math.PI*.25,s=Math.sin(theta),c=Math.cos(theta);
-  var main=rodMain(),off=P.eq.off&&P.eq.off.id;
+  var main=rodMain(),off=heldOff();
   var work=!P.sleep&&workForm(),form=null;if(work)main=work.id;
   var w=main&&IT[main]||weapon(),frame=0,sw=P.swing>0&&!(P.shoveT>0)&&!P.sleep;
   var progress=sw?clamp((P.swA||0)/Math.max(.01,P.swDur||w.cd*.9),0,1):0;
@@ -8486,7 +8551,11 @@ function drawPlayer(){
     if(!off||!active)return;
     if(off==="shield"){actorGear(3,face,left);return}
     var torch=off==="torch";
-    actorGear(torch?6:5,face,left);
+    if(torch&&P.torchMove){
+      cx.save();cx.translate(left[0],left[1]);
+      cx.rotate(-.85*s*P.torchMove.dip);
+      actorGear(6,face,[0,0,left[2]]);cx.restore()
+    }else actorGear(torch?6:5,face,left);
     if(!lightR())return;
     var xx=left[0],yy=left[1]-(torch?.383:.151);
     var f=OPT.low||stillView&&stillView.matches?0:.018*Math.sin(TM*7)+.009*Math.sin(TM*12);
@@ -9861,7 +9930,8 @@ function beltStack(id){
       ((d.dur||d.burn)&&it.c>first.c))first=it
   }
   var worn=list.find(function(it){return !!isEq(it)});
-  return {list:list,it:worn||first||list[0],amount:amount,unsafe:unsafe&&!amount,worn:!!worn}
+  var tucked=id==="torch"&&P.tuckedLight?.id===id&&packedFlame();
+  return {list:list,it:worn||tucked||first||list[0],amount:amount,unsafe:unsafe&&!amount,worn:!!worn}
 }
 // Five slots under a thumb, six on a keyboard. The left end of the belt used
 // to sit where the stick is grabbed. A sixth shortcut from an older save moves
@@ -9950,7 +10020,7 @@ function useHot(n){
   else if(id==='bell')bellIt(slot.it);
   else if(d.c==='w'||d.c==='a'||d.c==='l'){
     var equipped=slot.it;
-    if(d.c==='l'&&isEq(equipped)==='off')lampToggle();
+    if(d.c==='l'&&(isEq(equipped)==='off'||id==="torch"&&equipped===packedFlame()))lampToggle();
     else if(!isEq(equipped)){
       equipIt(equipped);
       if(isEq(equipped))toast(d.n+' 장착');
@@ -10537,7 +10607,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
 '<h3>모드와 조작</h3><p>여정 준비에서 모드를 고르세요. 시작하면 그 여정의 모드는 바뀌지 않아요.<br>• <b>어드밴처</b>는 쿼터뷰 전용입니다. 화면 방향에 맞춰 움직이며 주변을 살피세요.<br>• <b>서바이벌</b>은 설정(⋯)에서 1인칭과 3인칭 숄더뷰를 오갈 수 있어요. 1인칭은 눈높이에서, 숄더뷰는 어깨 너머에서 봅니다. 두 시점에서 <b>뒤돌기(End)</b>를 누르면 바로 뒤를 봐요. 3인칭에서는 어깨 전환 단추나 마우스 가운데 버튼, [ 또는 ] 키로 보는 쪽을 바꿔 보세요. 조준하면 시야가 가까워집니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요. F2로 마우스를 움직여 둘러보고 Esc로 해제하세요. 메뉴를 열어도 마우스가 풀려요.<br>• 휴대폰은 왼손으로 걸으면서 오른손으로 조작하세요. 서바이벌에서는 오른쪽 빈 곳이나 달리기·비추기·공격 버튼에서 손가락을 밀어 시점을 돌릴 수 있어요. ‘스틱’은 미는 동안 계속 돌고 ‘끌기’는 손가락이 움직인 만큼만 돕니다. 시점마다 설정할 수 있어요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 물매는 짧게 눌러 견제하고, 멀리 쏠 때는 꾹 눌렀다 놓으세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
 '<h3>로마병과 악귀</h3><p>• <b>켜진 횃불</b>은 검은 무리를 밀어냅니다. 가방 속 횃불이나 등잔으로는 막을 수 없어요. 로마병은 빛을 따라옵니다.<br>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• <b>로마병</b>은 칼을 두 번 이어서 휘둘러요. 한 발 물러서거나 첫 칼을 밀쳐서 막으세요. <b>기병</b>은 아주 빠르지만 집 안에는 못 들어와요. <b>화살이나 물매</b>로만 말에서 떨어뜨릴 수 있어요. 로마병은 죽지 않고 기절만 해요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 서바이벌의 생존·혹독함 난이도에서는 <b>질주하는 악귀</b>가 밤길과 지하에서 몸을 낮추고 숨을 들이켜요. 발을 떼는 순간 옆으로 비키거나, 닿기 직전에 밀쳐내세요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
-'<h3>불빛과 두 손</h3><p>횃불을 들면 발밑부터 밝아져요. ‘비추기’를 누르면 팔을 뻗은 곳으로 빛이 옮겨가요. PC에서는 L을 길게 누르세요. 짧게 누르면 불을 끕니다. 활·곡괭이·갈퀴·도리깨·노·삽을 들면 불을 끄고 보조 장비를 넣어요. 아래 ‘불 들기’나 L을 누르면 무기를 넣고 다시 불을 켭니다. 물매는 횃불과 함께 쓸 수 있어요.</p><h3>물매와 막대기</h3><p>• 집으로 가는 길에 <b>붉은 천이 묶인 돌탑</b>을 살피세요. 물매를 들고 공격을 짧게 누르면 5m 안의 적을 견제해요. 잠시 비틀거릴 때 다가가 <b>다시 공격</b>하면 가방 속 막대기나 곤봉, 지팡이로 후려쳐요.<br>• 먼 적은 공격을 길게 누른 채 겨누세요. 원이 겹쳐 <b>지금</b>이 뜰 때 놓으면 더 강해요. 원이 겹치기 전에 놓으면 활이나 5m 밖의 물매는 탄약을 쓰지 않아요. 돌은 강가에서 찾아보세요.</p>'+
+'<h3>불빛과 두 손</h3><p>횃불을 들면 발밑부터 밝아져요. ‘비추기’를 누르면 팔을 뻗은 곳으로 빛이 옮겨가요. PC에서는 L을 길게 누르세요. 횃불 칸이나 L을 짧게 누르면 불을 끄고 횃불을 챙겨요. 같은 칸의 ‘불 켜기’나 L을 누르면 쓰던 횃불을 다시 듭니다. 활·곡괭이·갈퀴·도리깨·노·삽을 들면 불을 끄고 보조 장비를 넣어요. 아래 ‘불 들기’나 L을 누르면 무기를 넣고 다시 불을 켭니다. 물매는 횃불과 함께 쓸 수 있어요.</p><h3>물매와 막대기</h3><p>• 집으로 가는 길에 <b>붉은 천이 묶인 돌탑</b>을 살피세요. 물매를 들고 공격을 짧게 누르면 5m 안의 적을 견제해요. 잠시 비틀거릴 때 다가가 <b>다시 공격</b>하면 가방 속 막대기나 곤봉, 지팡이로 후려쳐요.<br>• 먼 적은 공격을 길게 누른 채 겨누세요. 원이 겹쳐 <b>지금</b>이 뜰 때 놓으면 더 강해요. 원이 겹치기 전에 놓으면 활이나 5m 밖의 물매는 탄약을 쓰지 않아요. 돌은 강가에서 찾아보세요.</p>'+
 '<h3>목자의 매듭</h3><p>지도에서 매듭을 선택하면 길을 찾을 수 있어요. 겉짐에 다음 장소가 적혀 있고, 쇠고리 안에는 기술을 전수하는 쪽지가 있어요. 고리를 풀수록 소리가 멀리 퍼집니다. 발소리가 들리면 움직여 수색을 멈추세요. 이미 챙긴 짐은 남아요.</p>'+
 '<h3>앞잡이와 옥</h3><p>• 보라색 두건을 쓴 <b>앞잡이</b>는 싸우지 않아요. 나를 보면 소리치고 병사에게 달려가 알려요. 그러면 <b>나를 본 자리</b>로 수색대가 와요. 지도에 붉은 원이 뜨면 그 근처를 피하세요.<br>• 달려가기 전에 두 번 밀치면 기절해요. 곁에서 <b>앞잡이 업기</b>를 누르거나 따라오는 이웃에게 부탁하세요. 업은 사람은 뛰거나 싸울 수 없어요. 아무 데나 내려놓으면 깨어나 달아나요.<br>• <b>옥</b>은 집 마당에 직접 지어요(V). 두 사람까지 가둘 수 있고 한 사람에게 <b>하루 한 끼</b>를 줘야 해요. 사흘 굶기면 달아나 집을 알려요. 사흘을 먹이면 마음이 열려서, 풀어 줄 때 병사들이 선 자리를 알려 줍니다.</p>'+
 '<h3>마당에 짓기</h3><p>V에서 건물을 고르고 <b>터를 잡은 뒤</b> 재료를 나르세요. 한 번에 다 없어도 돼요. 세 단계로 올라가고, 지을수록 목공이 늘어 다음 건물이 열려요. 같은 건물은 하나씩만 지을 수 있어요. 취소하면 아직 쓰지 않은 재료는 모두, 쓴 재료는 절반을 돌려받아요.</p>'+
@@ -10588,17 +10658,24 @@ function hud(){if(!G||!P||STATE!=="play")return;cavePrompt();var a=amb(),wk=wxK(
   setHtml("svmood",M.map(function(m){var cls=m[2]==="g"?"g":"l"+m[2];return '<div class="md pe '+cls+(now-(MNEW[m[1]]||0)<3500?" new":"")+'" data-a="mood" data-k="'+m[1]+'"><i>'+moodIcon(m)+'</i><span>'+m[1]+'</span></div>'}).join(""));
   for(var i=0;i<2;i++){var c=CTX[i],el=$s("svctx"+(i+1));if(!el)continue;var label=c&&c.lb;var t=c?c.ic+label+(c.fn?1:0):"";if(HC["ctx"+i]!==t){HC["ctx"+i]=t;el.innerHTML=c?'<i>'+fieldCue(c)+'</i>'+escH(label)+(i?' <kbd>'+(OPT.oldKeys?'Q':'G')+'</kbd>':' <kbd>E</kbd>'):"";el.style.display=c?"":"none";el.classList.toggle("dis",!!(c&&!c.fn))}}
   if(!hiding())pursuitHud();
-  var off=$s("sveq2");if(off&&off.classList)off.classList.toggle("emp",!P.eq.off);
   var r=$s("svrun"),s2=$s("svsneak");if(r)r.classList.toggle("on",!!P.run);if(s2)s2.classList.toggle("on",!!P.sneak);
   var w=P.eq.main,wi=w?IT[w.id].ic:ico("hand");setHtml("svatki",w?itemArt(w.id):wi);
   var wd=w&&IT[w.id].dur?Math.round(w.c/IT[w.id].dur*100):-1,amt=w&&IT[w.id].rngd?cnt(IT[w.id].ammo):-1;
   setHtml("sveq1",(bothHands(w)?'<small>양손</small>':w?'<small>손</small>':'<small>맨손</small>')+(w?itemArt(w.id):wi)+(amt>=0?'<em>'+amt+'</em>':'')+(wd>=0?'<u><b style="width:'+wd+'%"></b></u>':''));
-  var o=P.eq.off,extended=!!lightHand.press?.held,packed=readyLight();
-  setHtml("sveq2",packed?'<small>불 들기</small><span style="opacity:.59">'+itemArt(packed.id)+'</span><u><b style="width:'+Math.round(packed.c)+'%;background:#d3b47f"></b></u>':'<small>'+(extended?"비추기":(o&&IT[o.id].burn?(pLit()?"불 끄기":"불 켜기"):"보조"))+'</small>'+(o?itemArt(o.id):'<span style="opacity:.3">·</span>')+(o&&IT[o.id].burn?'<u><b style="width:'+Math.round(o.c)+'%;background:#e0a040"></b></u>':''));var q2=$s("sveq2");if(q2){
-    q2.classList.toggle("on",!!(o&&P.lampOn));
+  var o=P.eq.off,extended=!!lightHand.press?.held,packed=readyLight(),q2=$s("sveq2");
+  if(q2){
+    // Leave the relight target and the remaining charge under the same thumb.
+    var item=o||packed,lit=pLit(),burn=item&&IT[item.id].burn;
+    var word=packed?(bothHands(w)?"불 들기":"불 켜기"):extended?"비추기":burn?(lit?"불 끄기":"불 켜기"):"보조";
+    var icon=item?itemArt(item.id):"";
+    var fuel=burn?'<u><b style="width:'+Math.round(item.c)+'%;background:'+(packed?"#d3b47f":"#e0a040")+'"></b></u>':"";
+    setHtml("sveq2",'<small>'+word+'</small>'+(packed?'<span style="opacity:.59">'+icon+'</span>':icon)+fuel);
+    q2.classList.toggle("emp",!item);
+    q2.classList.toggle("on",lit);
     q2.classList.toggle("casting",extended);
-    q2.title=packed?(bothHands(P.eq.main)?"양손 무기 넣고 ":"")+IT[packed.id].n+" 켜기 (L)":extended?"놓으면 팔을 거둡니다":o&&pLit()?"짧게 눌러 불 끄기 · 길게 눌러 앞으로 비추기 (L)":"";
-    q2.setAttribute("aria-label",packed?q2.title:o&&IT[o.id].burn?(pLit()?q2.title:"불 켜기 (L)"):"보조 장비")
+    q2.title=packed?(bothHands(w)?"양손 무기 넣고 ":"")+IT[packed.id].n+" 켜기 (L)":
+      extended?"놓으면 팔을 거둡니다":lit?"짧게 눌러 불 끄기 · 길게 눌러 앞으로 비추기 (L)":burn?"불 켜기 (L)":"";
+    q2.setAttribute("aria-label",q2.title||"보조 장비")
   }
   var beam=$s("svbeam");
   if(beam){
@@ -10968,10 +11045,9 @@ function shoreTick(l,dt){
   // Fuel, practice ammunition and accidentally dropped essentials cannot
   // strand a learner. The campaign inventory is never involved.
   if(!l.jar.broken&&!P.act&&!PANEL){
-    if(!P.eq.off){
-      P.eq.off=P.inv.find(function(it){return it.id==="torch"})||give("torch",1)
-    }
-    if(P.eq.off.id==="torch")P.eq.off.c=100;
+    var held=P.eq.off||packedFlame();
+    if(!held)held=P.eq.off=P.inv.find(function(it){return it.id==="torch"})||give("torch",1);
+    if(held.id==="torch")held.c=100;
     if(l.knot.open){
       if(!cnt("sling"))give("sling",1);
       if(!cnt("stone")&&!slingCast)give("stone",5);
@@ -11740,7 +11816,7 @@ function sessionStart(fresh){
   if(P.haven){
     var cover=hideObject();
     if(!cover||P.haven.kind!==cover.t||!hideReach(cover))delete P.haven;
-    else{P.sneak=true;P.run=P.lampOn=false;if(!fpActive())P.fa=coverAngle(cover);hideTick()}
+    else{P.sneak=true;stowTorch(false);P.run=P.lampOn=false;if(!fpActive())P.fa=coverAngle(cover);hideTick()}
   }
   if(!lesson&&!G.ev.trip&&!(fresh&&G.ev.flight))routeRemember(fresh?1:22);
   if(!lesson)chronicleWelcome(fresh);
@@ -11926,7 +12002,7 @@ function roadHint(dt,touch,quiet){
   if(P.act&&CTX[0]?.wardProp)h.knot=1;
   var lamp=pLit(),main=P.eq.main;
   var bow=main&&IT[main.id]?.rngd;
-  if(!lamp&&P.eq.off?.c>0&&IT[P.eq.off.id]?.burn)h.dark=(h.dark||0)+dt;
+  if(!lamp&&(P.eq.off?.c>0&&IT[P.eq.off.id]?.burn||!bothHands(main)&&packedFlame()))h.dark=(h.dark||0)+dt;
   else h.dark=0;
   h.aim=bow?(h.aim||0)+dt:0;
   h.near=CTX[0]?.wardProp?(h.near||0)+dt:0;
@@ -33645,7 +33721,7 @@ function enterHide(o){
   startAct(bed?"침대 밑으로 들어가는 중":"옷장 문을 닫는 중",(bed?.52:.42)*(waypostMat(bid[k])?.5:1),function(){
     if(actor!==P||!hideReach(o)||P.grabT>0||G.over)return;
     if(hideWitness())return toast("눈이 마주쳤어요. 먼저 몸을 가리세요.","bad");
-    resetControls();P.bub=null;P.run=P.lampOn=false;P.sneak=true;
+    resetControls();P.bub=null;stowTorch(false);P.run=P.lampOn=false;P.sneak=true;
     if(G.ev.pin&&G.ev.pin.coverCell!=null){delete G.ev.pin;journeyNav=null}
     P.haven={cell:k,kind:o.t,entered:G.T};
     fpPitch=0;P.fa=coverAngle(o);
@@ -35441,7 +35517,7 @@ function drawElbows(m,dt){
     m.foldL=m.foldR=m.leftWall=m.rightWall=m.leftWallV=m.rightWallV=0;return
   }
   var co=Math.cos(P.fa),si=Math.sin(P.fa);
-  var left=P.eq.off?sleeveRoom(-1,co,si):0;
+  var left=heldOff()?sleeveRoom(-1,co,si):0;
   var right=id&&!IT[id]?.rngd?sleeveRoom(1,co,si):0;
   if(m.leftWall==null){m.leftWall=left;m.rightWall=right}
   settlePose(m,"leftWall",left,left>m.leftWall?29:15,dt);
@@ -36465,6 +36541,7 @@ var fpFurniture=(function(){
           elbowTurn=.27*obj.swing
         }
         if(s>0&&obj.off){
+          var looseUpper=upper,looseLower=lower,looseSpread=spreadArm;
           upper=.34+.027*stride;lower=1.90+.038*stride;
           if(flow){
             var carry=1-.91*torchLift;
@@ -36476,7 +36553,16 @@ var fpFurniture=(function(){
           upper+=.96*torchLift-.08*pry;
           lower+=.022*torchLift+.12*pry;
           spreadArm+=.1*pry+.08*torchLift;
-          elbowTurn-=.34*torchLift
+          elbowTurn-=.34*torchLift;
+          // Unbend the elbow first, then let the shoulder return to its
+          // walking arc. The attached item shares the hand's real socket.
+          if(obj.dip&&obj.off==="torch"){
+            var downArm=obj.dip;
+            upper+=(looseUpper-upper)*downArm;
+            lower+=(looseLower-lower)*downArm;
+            spreadArm+=(looseSpread-spreadArm)*downArm+.085*Math.sin(Math.PI*downArm);
+            elbowTurn*=1-downArm
+          }
         }
         if(flow&&obj.coupled&&!obj.cut&&!obj.toss){
           var foldIn=s>0?flow.foldL:flow.foldR;
@@ -36804,9 +36890,11 @@ var fpFurniture=(function(){
     obj.recoil=flinch&&!P.act&&!guard?Math.round(flinch.brace*4)/4:0;
     obj.avoid=obj.recoil?Math.round(flinch.side):0;
     obj.prepared=Math.round(readyPose*4)/4;
-    obj.extend=Math.round(lightLead()*6)/6;pryPose(obj,true);
+    obj.extend=Math.round(Math.max(lightLead(),P.torchMove?.lead||0)*6)/6;
+    obj.dip=Math.round((P.torchMove?.dip||0)*8)/8;
+    pryPose(obj,true);
     obj.bones=rig(obj);
-    var key=[face,s.walk,s.run,s.walk&&phase,s.duck,s.hurt,s.down,s.wary,!!obj.main,!!obj.off,
+    var key=[face,s.walk,s.run,s.walk&&phase,s.duck,s.hurt,s.down,s.wary,!!obj.main,obj.off,obj.dip,
       Math.round(push*6),Math.round(reach*7),obj.recoil,obj.avoid,obj.prepared,obj.extend,obj.pry,obj.lift].join("/");
     var img=isoSurface(obj,key);
     var paint=img?function(){stamp(img,0,0,1,1)}:plainAvatar(obj,key,angle);
@@ -36851,10 +36939,11 @@ var fpFurniture=(function(){
     var actor={actor:P,kind:kind,hero:true,crew:"me",detail:detail,gait:g,distance:c.dist,
       pose:{x:P.x,y:P.y,fx:Math.cos(c.face),fy:Math.sin(c.face)},k:countryCell(P),
       mesh:model("@"+kind,detail,false),push:push,swing:reach,phase:progress,aim:c.aim,
-      main:work?work.id:rodMain(),off:P.eq.off&&P.eq.off.id};
+      main:work?work.id:rodMain(),off:heldOff()};
     if(flinch&&!busy){actor.recoil=flinch.brace;actor.avoid=flinch.side}
     if(!busy)actor.prepared=readyPose;
-    actor.extend=fpAir.extend;
+    actor.extend=Math.max(fpAir.extend||0,P.torchMove?.lead||0);
+    actor.dip=P.torchMove?.dip||0;
     actor.flow=c.carry;
     actor.aim=c.carry.grip;
     if(!still&&g.down<=.01)actor.soles=shoulderFeet(c,g,dt);
@@ -36908,7 +36997,9 @@ var fpFurniture=(function(){
     if(body.main==="bow")return pivot(0,0,0,p,-.068,-.47+.17*(body.draw||0),.04);
     var torch=body.off==="torch",raised=torch?body.extend||0:0;
     var fold=body.flow&&body.flow.foldL||0;
-    return pivot(0,0,0,p,body.off==="shield"?-.08:.02-.29*raised,torch?.36+.2*raised-.51*fold:-.1,0)
+    var dip=torch?body.dip||0:0;
+    return pivot(0,0,0,p,body.off==="shield"?-.08:.02-.29*raised-.73*dip,
+      torch?.36+.2*raised-.51*fold+.33*dip:-.1,0)
   }
   // The four fitted bodies have open fingers of different lengths.
   // Tuck the open palm inside the grip and pose the same closed fingers
@@ -38582,16 +38673,17 @@ function playerSupport(id,m){
     var r=handLayer(),still=fpAir.still,dt=clamp(frameTime,.001,.069);
     var foreground=window.SVArt&&window.SVArt.hands();
     if(foreground)foreground.begin();
-    var main=rodMain(),off=P.eq.off&&P.eq.off.id,work=workForm();
+    var main=rodMain(),off=heldOff(),work=workForm();
     if(work){main=work.id;if(off==="shield"||work.form!=="lunge"&&off!=="torch"&&off!=="lamp")off=null}
     var foc=+!!fightFocused(),lit=!!lightR(),fine=!OPT.low;
     if(!drawViewBody||drawViewBody.hero!==P){
       drawViewBody={hero:P,yaw:P.fa,pitch:fpPitch,hold:foc,sway:0,nod:0,main:main,off:off,swap:0,lower:0,brace:0}
     }
     var state=drawViewBody;
-    if(main!==state.main||off!==state.off){
-      state.main=main;state.off=off;state.swap=still?0:1
-    }
+    // The torch has its own left-arm travel. Changing it should never
+    // kick the weapon in the other hand down and back up.
+    if(main!==state.main||off!==state.off&&off!=="torch"&&state.off!=="torch")state.swap=still?0:1;
+    state.main=main;state.off=off;
     state.swap=Math.max(0,state.swap-5*dt);
     var flow=fpAir.motion&&fpAir.motion.owner===P?fpAir.motion:carryFlow(state,dt,still,foc);
     state.hold=flow.grip;
@@ -38788,8 +38880,9 @@ function playerSupport(id,m){
       var defend=blocked?Math.max(aim,reach):0;
       var x=.237-.081*defend,y=.442+.164*defend+.084*reach-bounce;
       var z=(off==="lamp"?-.101:-.149)+.081*defend-(blocked?0:reach*.055);
-      var offer=lit&&!blocked?fpAir.extend||0:0;
-      if(lit&&!still&&!blocked){
+      var travel=off==="torch"&&P.torchMove;
+      var offer=Math.max(lit&&!blocked?fpAir.extend||0:0,travel?.lead||0);
+      if((lit||travel)&&!still&&!blocked){
         // The grip rides a broad, low arc beside the hip at speed.
         // When deliberately extended, brace the elbow and steady it.
         var free=1-.79*offer,sway=Math.sin(step-.82)*pace*free;
@@ -38818,8 +38911,13 @@ function playerSupport(id,m){
         x+=.066+.018*part+.034*reach-.041*offer;
         y+=.14-.036*part-.129*reach-.023*offer;
         z-=.145-.008*part-.083*offer;
-        gear=pose(-1,x,y,z,-.307-.075*(sway||0)-.045*reach-.18*offer,
-          .036+.038*(sway||0)-.097*offer-.074*foldIn,.134-.05*offer);
+        // Bring the grip back towards the hip in one arc. Rotate the
+        // shaft with the fist; the charred wrap leaves the frame last.
+        var tuck=travel?.dip||0;
+        x+=.031*Math.sin(tuck*Math.PI)-.048*tuck;
+        y-=.29*tuck;z-=.34*tuck;
+        gear=pose(-1,x,y,z,-.307-.075*(sway||0)-.045*reach-.18*offer-.46*tuck,
+          .036+.038*(sway||0)-.097*offer-.074*foldIn+.26*tuck,.134-.05*offer+.14*tuck);
         arm(-1,gear,false)
       }else{
         arm(-1,pose(-1,x,y,z,blocked?-.1:.042,.045,.32),false);

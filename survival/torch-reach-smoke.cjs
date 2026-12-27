@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
 function checks(){
   OPT.snd=0;OPT.tipDone=1;OPT.dread=1;Math.random=mulberry(438);
-  showIntro=toast=say=openMap=()=>{};
+  hud=showIntro=toast=say=openMap=()=>{};
   let body='';
   layer=(panel,html)=>{PANEL=panel;body=html};
   closePanel=()=>{PANEL=null};
@@ -37,11 +37,11 @@ function checks(){
     assert(lightKey("l",event(),false));assert(!pLit(),"tap must turn the flame off");
     assert(!lightDown("test",true));assert(!lightLock(true));
     // A physical tap can be delivered over two slow animation frames.
-    P.lampOn=true;
+    lampToggle();assert(pLit());
     assert(lightDown(12,false,71));clock+=405;lightTick(.32);
     assert(lightUp(12,false,146));assert(!pLit());
     // Conversely an entire hold can arrive between two frames.
-    P.lampOn=true;assert(lightDown(12,false,611));assert(lightUp(12,false,991));assert(pLit());
+    lampToggle();assert(lightDown(12,false,611));assert(lightUp(12,false,991));assert(pLit());
     // The quick-reach keyboard shortcut is always momentary.
     assert(lightDown("wick",true,992));lightUp("wick",false,1008);assert(pLit());
     P.lampOn=true;
@@ -67,6 +67,58 @@ function checks(){
     P.hurtT=-.02;PANEL=null;P.lampOn=true;
     assert(lightLock(true));P.eq.off.c=0;lightTick(.14);
     assert(!lightHand.latched&&!lightPose());
+  }
+  // Dousing frees the off hand immediately; the rendered grip follows.
+  // Relighting during the arc must reverse it without picking a fresher spare.
+  for(const view of ["first","third","quarter"]){
+    start(view);
+    const item=P.eq.off,spare=give("torch",1);
+    item.c=37;spare.c=92;
+    const main=P.eq.main=give("stick",1),ix=P.inv.indexOf(item);
+    const count=P.inv.length,ground=GI.length;
+    P.hot[2]="torch";
+    const cell=countryCell(P);st[cell]=st[cell+1]=st[cell+2]=0;
+    assert(lightLock(true));lightTick(.4);
+    assert.equal(lightLead(),1);
+    lampToggle();
+    assert(!P.eq.off&&!pLit()&&!torchBurns()&&!lightHand.latched&&!lightHand.press);
+    assert.equal(readyLight(),item);assert.equal(heldOff(),"torch");
+    assert.equal(P.torchMove.lead,1);assert.equal(lightLead(),0);
+    lightTick(.18);
+    const dip=P.torchMove.dip;assert(dip>0&&dip<1);
+    assert(P.torchMove.lead<1&&P.torchMove.lead>0);
+    lampToggle();assert.equal(P.torchMove.dip,dip);
+    assert(pLit()&&torchBurns());assert.equal(P.eq.off,item);assert.equal(P.eq.main,main);
+    lightTick(.064);assert(P.torchMove.dip<dip);lightTick(.4);
+    assert(!P.torchMove&&heldOff()==="torch");
+    lampToggle();lightTick(.51);
+    assert(!heldOff()&&!P.torchMove);assert.equal(readyLight(),item);
+    assert.equal(P.inv[ix],item);assert.equal(P.inv.length,count);assert.equal(GI.length,ground);
+    assert.equal(item.c,37);assert.equal(spare.c,92);
+    G.T=12*60;
+    assert.equal(beltStack("torch").it,item);
+    useHot(2);assert(pLit()&&P.eq.off===item&&P.eq.main===main);
+    useHot(2);assert(!pLit()&&!P.eq.off);assert.equal(readyLight(),item);
+    equipIt(give("bow",1));assert(!P.torchMove&&!heldOff()&&!P.eq.off&&!pLit());
+    lampToggle();assert(!P.eq.main&&pLit()&&P.eq.off===item);
+    lampToggle();equipIt(give("shield",1));
+    assert(!P.torchMove&&heldOff()==="shield"&&!readyLight());
+    switchGrip("off",item,true);lightTick(.5);lampToggle();lightTick(.14);
+    saveGame();const saved=hasSave();
+    assert.equal(saved.p.tuckedLight,ix);assert(!saved.p.lampOn&&!saved.p.torchMove&&saved.p.eq.off==null);
+    loadGame(saved);
+    assert(!heldOff()&&!P.torchMove&&!pLit());assert.equal(readyLight(),P.inv[ix]);
+    assert.equal(readyLight().c,37);
+    // Saving a final sliver of fuel used to round it to zero, which
+    // would remove the only relight shortcut on the next load.
+    readyLight().c=.04;
+    saveGame();loadGame(hasSave());
+    assert.equal(readyLight()?.c,.04);
+    const old=stillView;stillView={matches:true};
+    lampToggle();assert(pLit()&&!P.torchMove&&P.eq.off===P.inv[ix]);
+    lampToggle();assert(!heldOff()&&!pLit()&&!P.torchMove);
+    stillView=old;
+    rmInst(P.inv[ix]);assert(!packedFlame()&&!readyLight());
   }
   // On the first-night path in seed 7 two trees are within arm's reach.
   // A duplicate button covered the turn area. Both cells must stay usable.

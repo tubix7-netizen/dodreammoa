@@ -59,12 +59,15 @@ function exercise(){
       P.eq.off.c=27+i;lampToggle();const a=snap();saveGame();
       const sv=hasSave();assert(sv);
       loadGame(sv);sessionStart(false);assert.deepEqual(snap(),a);
+      assert(!P.eq.off&&!heldOff());assert.equal(readyLight()?.c,27+i);
       if(inCave()){
         assert(caveDark());computeVis();
         assert(!visionLight.some(Boolean));assert(!VIS.includes(VST));
         const memory=seen.reduce((n,x)=>n+x,0);
         P.x+=.12;computeVis();assert.equal(seen.reduce((n,x)=>n+x,0),memory);
+        const storedFire=readyLight();
         caveLightAction();assert(!caveDark());assert(visionLight[countryCell(P)]>.76);
+        assert.equal(P.eq.off,storedFire);assert.equal(P.eq.off.c,27+i);
         P.eq.off.c=0;assert(caveDark());P.eq.off=null;assert(caveDark());
         const lamp=give('lamp',1);caveLightAction();assert.equal(P.eq.off,lamp);assert.equal(lightR(),6.5);
         const mouth=caveMouth();
