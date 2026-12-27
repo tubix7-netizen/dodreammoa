@@ -68,6 +68,26 @@ function checks(){
     assert(lightLock(true));P.eq.off.c=0;lightTick(.14);
     assert(!lightHand.latched&&!lightPose());
   }
+  // On the first-night path in seed 7 two trees are within arm's reach.
+  // A duplicate button covered the turn area. Both cells must stay usable.
+  for(const view of ["first","third","quarter"]){
+    start(view,7);
+    P.x=149;P.y=116.33;P.fa=0;computeVis();findCtx();
+    const trees=nearActions.filter(o=>o.lb==="둥지 · 가지 살피기");
+    assert.equal(trees.length,2);
+    assert.notEqual(trees[0].cell,trees[1].cell);
+    assert(trees.every(o=>typeof o.fn==="function"));
+    assert.notEqual(CTX[0]?.lb,CTX[1]?.lb);
+    if(view!=="quarter"){
+      assert.equal(CTX[0].cell,trees[0].cell);
+      assert(!CTX[1],"do not advertise a stone outside the field of view");
+      findCtx(trees[1].cell);
+      assert.equal(CTX[0].cell,trees[1].cell);
+    }else{
+      assert(CTX.some(o=>o?.lb==="바위 틈 살펴보기"));
+      assert(CTX.some(o=>o?.lb==="둥지 · 가지 살피기"))
+    }
+  }
   // Reproduce one coalesced move, a stationary thumb and its release.
   // Test both look schemes, both swipe directions and a rotated viewport.
   const button={setPointerCapture(){},isConnected:true};

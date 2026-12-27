@@ -3245,9 +3245,9 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       if(o.t==="barrel")A.push({lb:rainLabel(o),ic:o.basket?"🧺":"🛢️",fn:o.w>=1?barrelF(o):needF(rainWait(o))});
       if(o.t==="npcT")A.push({lb:"강도 만난 사람 돌보기",ic:"🤕",fn:samarF(o)});if(o.t==="npcW")A.push({lb:"과부와 이야기하기",ic:"🙍",fn:widowF(o)});
       if(o.t==="ftree"){var f=FT[o.k];if(o.rp<=G.T)A.push({lb:"따기 · "+IT[f.it].n,ic:IT[f.it].ic,fn:harvF(o)});else A.push({lb:f.n+" (아직 열매 없음)",ic:"🌳",fn:null});if(hasTool("axe"))A.push({lb:"나무 베기",ic:"🪓",fn:chopF(k,o)})}}
-    else if(s===TREE){if(hasTool("axe"))A.push({lb:"나무 베기",ic:"🪓",fn:chopF(k)});if(cdOk(k+"n"))A.push({lb:"둥지 · 가지 살피기",ic:"🪺",fn:nestF(k)})}
-    else if(s===BUSH&&cdOk(k+"s"))A.push({lb:"나뭇가지 꺾기",ic:"🥢",fn:stickF(k)});
-    else if(s===ROCK&&cdOk(k+"r"))A.push({lb:"바위 틈 살펴보기",ic:"🪨",fn:rockF(k)});
+    else if(s===TREE){if(hasTool("axe"))A.push({lb:"나무 베기",ic:"🪓",forage:true,fn:chopF(k)});if(cdOk(k+"n"))A.push({lb:"둥지 · 가지 살피기",ic:"🪺",forage:true,fn:nestF(k)})}
+    else if(s===BUSH&&cdOk(k+"s"))A.push({lb:"나뭇가지 꺾기",ic:"🥢",forage:true,fn:stickF(k)});
+    else if(s===ROCK&&cdOk(k+"r"))A.push({lb:"바위 틈 살펴보기",ic:"🪨",forage:true,fn:rockF(k)});
     else if(s===0&&oid[k]>=0&&OB[oid[k]].t==="stash"){var so=OB[oid[k]];if(so.ruinCache&&so.rev&&!so.dug)A.push({lb:"숨겨 둔 짐 꺼내기",ic:"⛏️",fn:ruinDigF(so)});
       else if(so.rev&&!so.dug)A.push({lb:"땅 파기 · 감추인 보화",ic:"⛏️",fn:digF(so)});else if(so.dug)offerGoods(so,A)}
     else if(s===0){if(fl[k]===WATER){A.push(seaAt(k)?{lb:"바닷물 · 짜서 마실 수 없어요",ic:"💧",fn:null}:{lb:"강물 마시기 · 담기",ic:"💧",fn:drinkF(false,k)});var shoal=skyId()==="sShoal";
@@ -3255,8 +3255,8 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       else if(hasTool("net"))A.push({lb:shoal?"그물 던지기 · 세 마리":"그물 던지기",ic:"🕸️",fn:fishF(k)});
       else if(hasTool("harpoon"))A.push({lb:"작살로 물고기 잡기",ic:"🐟",fn:fishF(k)});
       else if(shoal&&skyEvent().hand)A.push({lb:"맨손으로 잡기 · "+skyEvent().hand+"회 남음",ic:"🐟",fn:skyHandFish(k)})}
-      else if(fl[k]===SAND&&d<1.2&&cdOk(k+"t"))A.push({lb:"매끄러운 돌 줍기",ic:"🪨",fn:stoneF(k)});
-      else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
+      else if(fl[k]===SAND&&d<1.2&&cdOk(k+"t"))A.push({lb:"매끄러운 돌 줍기",ic:"🪨",forage:true,fn:stoneF(k)});
+      else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",forage:true,fn:barleyF(k)})}
     provisionContext(k,A);fortContext(k,A);thresholdContext(k,A);tableOffer(k,A);if(A.length){A.forEach(function(a){a.cell=k});C.push({sc:k===chosen?-4:sc,a:A})}}
   caveContext(C);passageContext(C,chosen);wardContext(C,chosen);
   journeyContext(C);districtContext(C);settlersContext(C);hostContext(C);orderContext(C);carryContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);taleContext(C);
@@ -3267,9 +3267,9 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
   nearActions=[];C.forEach(function(group){group.a.forEach(function(a){nearActions.push(a)})});
   if(fpActive())C=C.filter(fpInFront);
   var c0=C[0],c1=C[1];CTX[0]=c0?c0.a[0]:null;CTX[1]=c0&&c0.a[1]?c0.a[1]:(c1?c1.a[0]:null);
-  // A field can contain several identical harvest prompts. Keep every
-  // cell in the full list but offer a different action on the second key.
-  if(CTX[0]&&CTX[1]&&CTX[0].lb===CTX[1].lb&&(CTX[0].lb==="보리 거두기"||CTX[0].lb==="매끄러운 돌 줍기")){
+  // Adjacent trees, shrubs or plots should not cover the same view
+  // twice. Keep each direction available under the full action list.
+  if(CTX[0]?.forage&&CTX[1]?.forage&&CTX[0].lb===CTX[1].lb){
     CTX[1]=null;
     for(var fieldChoice of C){
       var other=fieldChoice.a.find(function(a){return a.lb!==CTX[0].lb});
@@ -5977,7 +5977,7 @@ var hillside=(function(){
   }
   function surfaces(){
     if(materialLoad||typeof Image!=="function")return;
-    if(OPT.low||!window.SVArt?.swatches){compact();return}
+    if(OPT.low||!window.SVArt?.swatches||!window.SVArt.connected?.()){compact();return}
     materialLoad=true;
     var color=new Image(),relief=new Image(),loaded=0;
     function ready(){
@@ -37578,6 +37578,69 @@ function playerSupport(id,m){
     }
     return Math.max(wall,smoothUnit(1-d2/.23))
   }
+  // When acceleration is unavailable keep a small, reusable sprite for
+  // the flame. Its rising noise and taper follow the hot gas in handlight.js.
+  // Use a private seed so the effect cannot advance the world's random stream.
+  var coal;
+  function firePixels(clock){
+    if(!coal){
+      var sheet=document.createElement("canvas");
+      sheet.width=48;sheet.height=72;
+      var pen=sheet.getContext("2d"),noise=new Float32Array(4096),random=mulberry(17035);
+      for(var j=0;j<noise.length;j++)noise[j]=random();
+      coal={sheet:sheet,pen:pen,noise:noise,picture:pen.createImageData(48,72),frame:-1}
+    }
+    var frame=Math.floor(clock*(OPT.low?18:28));
+    if(coal.frame===frame)return coal.sheet;
+    var field=coal.noise,bytes=coal.picture.data;
+    function grain(u,v){
+      var x=Math.floor(u),y=Math.floor(v),a=(y&63)<<6,b=((y+1)&63)<<6;
+      var l=x&63,r=(x+1)&63;
+      u=smoothUnit(u-x);v=smoothUnit(v-y);
+      return (1-v)*((1-u)*field[a+l]+u*field[a+r])+v*((1-u)*field[b+l]+u*field[b+r])
+    }
+    for(var row=0,i=0;row<72;row++){
+      var y=(59-row)/48,h=clamp(y,0,1);
+      var wind=h*(.11*Math.sin(clock*6+y*5.8)+.059*Math.sin(y*12-clock*8)+.097*Math.sin(clock*2.93));
+      var taper=.279*(1-smoothUnit(y-.07)),v=y*2.41-3.44*clock;
+      for(var col=0;col<48;col++,i+=4){
+        var x=(col-23.5)/48-wind,u=x*3.75,t=clock*.97;
+        var n=grain(u,v)*.54+grain(u*2.17+t,v*2.17+t)*.32+grain(u*4.17-t,v*4.17-t)*.14;
+        var w=Math.abs(x+(n-.5)*(.068+.29*h));
+        var heat=(taper*(.72+.4*n)-w)*7.2+2.33*(n-.54)-.77*h;
+        var alpha=smoothUnit((heat+.53)*1.1)*smoothUnit((y+.062+.04*n)*7.1)*
+          smoothUnit((1.21-y-.44*(.58-n))*3.2);
+        var core=smoothUnit((heat+.41*(1-h)-.52)*1.46);
+        var gold=smoothUnit((heat+.26)*.92);
+        bytes[i]=255;bytes[i+1]=43+119*gold+71*core;bytes[i+2]=8+14*gold+112*core;
+        if(y<.035){
+          // The brightest fibres sit just below the flame. Leave gaps
+          // between them so the original charred binding remains visible.
+          var strip=x*x*19+y*y*16,ash=grain(x*22,y*24)*.73+grain(x*51+1,y*48-2)*.27;
+          var glow=smoothUnit((1-strip)*3.2)*smoothUnit((ash-.24)*2.7);
+          bytes[i+1]-=(1-alpha)*(138-57*glow);bytes[i+2]*=alpha;
+          alpha=Math.max(alpha,glow*.95)
+        }
+        bytes[i+3]=255*alpha
+      }
+    }
+    coal.pen.putImageData(coal.picture,0,0);coal.frame=frame;
+    return coal.sheet
+  }
+  function handFire(r,root,clock){
+    var tip=point(root,0,0,.326);
+    if(tip[1]<.09)return;
+    var k=r.f/tip[1],w=CH*k*.186/r.h;
+    var x=CW*(.5+k*tip[0]/r.w),y=CH*(.5+k*(fpEye-tip[2])/r.h);
+    cx.save();cx.imageSmoothingEnabled=true;
+    var light=cx.createRadialGradient(x,y-w*.15,0,x,y-w*.15,w*.81);
+    light.addColorStop(0,"rgba(255,117,27,.48)");
+    light.addColorStop(.54,"rgba(255,89,13,.17)");
+    light.addColorStop(1,"rgba(191,56,5,0)");
+    cx.fillStyle=light;cx.fillRect(x-w,y-w,2*w,2*w);
+    cx.drawImage(firePixels(clock),x-w*.5,y-w*59/48,w,w*1.5);
+    cx.restore()
+  }
   function drawHands(){
     var r=handLayer(),still=fpAir.still,dt=clamp(frameTime,.001,.069);
     var foreground=window.SVArt&&window.SVArt.hands();
@@ -37658,14 +37721,15 @@ function playerSupport(id,m){
     var cd=Math.cos(dip),sd=Math.sin(dip),cf=Math.cos(fan),sf=Math.sin(fan);
     var impact=beat&&!still?beat.push?beat.power*smoothUnit((beat.age-.14)/.105)*
       (1-smoothUnit((beat.age-.245)/.23)):beat.power*Math.exp(-beat.age*20)*Math.sin(beat.age*69):0;
-    var bounce=impact*.017,flame=null;
+    var bounce=impact*.017,flame=null,fireGrip=null;
     function drawItem(id,root,joints){
-      var mesh=model("!"+id,fine,lit&&(id==="torch"||id==="lamp"));
+      var mesh=model("!"+id,fine,lit&&(id==="lamp"||id==="torch"&&!!foreground));
       if(!mesh)return;
       var obj={mesh:mesh,view:true,detail:fine,bones:joints||{"":root},pose:{x:fpX,y:fpY,fx:1,fy:0}};
       skin(obj);
       if(lit&&(id==="torch"||id==="lamp")){
         var high=id==="torch",base=high?.325:-.058;
+        if(high&&!foreground)fireGrip=root;
         var drift=still?0:.016*Math.sin(TM*9)+.009*Math.sin(TM*16)-.018*pace*Math.sin(step-.63);
         var glow=point(root,0,high?0:.22,high?.384:-.036);
         for(var i=0;i<mesh.v.length;i++){
@@ -37940,6 +38004,7 @@ function playerSupport(id,m){
         clamp(CH/260,1,2),-Math.sin(guard.from-P.fa))
     }
     if(flame){
+      if(fireGrip)handFire(r,fireGrip,still?0:TM);
       var k=r.f/flame[1],x=CW*(.5+k*flame[0]/r.w),y=CH*(.5+k*(fpEye-flame[2])/r.h);
       var size=CH*(off==="torch"?.26:.147)*fpAir.flicker;
       size*=(foreground?.91:1)*(1-.27*fpAir.gloom);

@@ -239,6 +239,7 @@ const black=[0,0,0,0],white=[1,1,1];
 let canvas,gl,program,u,wall,depth,dust,neutral,grip,wilds,rockSource,leafSource,available=false,lost=false;
 let used=[],error="",generation=0,started=false;
 let detail=null,source=null,detailError="";
+function connected(){return available}
 function relief(){return !basicFrame&&available&&detail?.ready()?detail:null}
 function swatches(colorMap,slopeMap){
   source=[colorMap,slopeMap];
@@ -289,7 +290,11 @@ function init(){
     canvas.addEventListener("webglcontextrestored",()=>{
       lost=false;started=false;error="";warm()
     });
+    // Some WebKit hosts return an already-lost context. Keep the
+    // restoration listener above, and let the CPU draw the first frame.
+    if(gl.isContextLost()){lost=true;return false}
     program=gl.createProgram();
+    if(!program)return false;
     shader(gl.VERTEX_SHADER,VERT);shader(gl.FRAGMENT_SHADER,FRAG);
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -570,5 +575,5 @@ function info(){
   return {available,lost,error,basicFrame,detail:detail?.info(),detailError,grip:!!grip,wild:wilds&&wilds.info(),loaded:[...assets.keys()],missing:[...failures.keys()],
     used:[...new Set(used)],calls:used.length,cache:sprites.size}
 }
-window.SVArt={warm,begin,ready,submit,finish,sprite,info,grove,strata,nature,hands,fore,swatches,relief}
+window.SVArt={warm,begin,connected,ready,submit,finish,sprite,info,grove,strata,nature,hands,fore,swatches,relief}
 })();
