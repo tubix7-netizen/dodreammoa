@@ -76,7 +76,7 @@ void main(){
     vec4 leaf=texture(leaves,uv);
     // Erode leaves between the eye and the shoulder. The lamp position is
     // the survivor even when unlit. Cover ahead keeps its depth.
-    float arm=max(.71,dot(lamp.xy-camera.xy,camera.zw));
+    float arm=max(.71,dot(traveller-camera.xy,camera.zw));
     if(leaf.a*smoothstep(arm-.34,arm+.17,depth)<.45)discard;
     base=leaf.rgb*tint*(kind==4?.75:.94);
     if(kind==4)base*=.84+.16*smoothstep(.52,.98,leaf.a);
@@ -447,6 +447,7 @@ void main(){
     gl.useProgram(program);
     gl.uniform2f(u.pixel,1/width,1/height);
     gl.uniform4fv(u.camera,opt.camera);gl.uniform4fv(u.lens,opt.lens);
+    gl.uniform2fv(u.traveller,opt.owner);
     gl.uniform4fv(u.lamp,opt.lamp);gl.uniform4fv(u.hearth,opt.hearth||[0,0,0,0]);
     gl.uniform4f(u.haze,a.r/255,a.g/255,a.b/255,a.mist);
     const len=Math.hypot(a.sunX,a.sunY,a.elevation)||1;

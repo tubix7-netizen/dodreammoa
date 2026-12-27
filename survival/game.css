@@ -3830,6 +3830,49 @@ body.svon>nav{display:none}
   #sv .workshop footer{margin-top:3px}
   #sv .workshop footer button{padding:6px 10px}
 }
+/* Clues are read separately from the ledger. Keep the wax visible on
+   small screens without relying on colour to signal an unread letter. */
+#sv .workshop .wax-search{display:flex;gap:clamp(10px,3cqw,20px);align-items:center;margin:14px 0;padding:14px 12px;background:linear-gradient(110deg,#ab71201e,#0d100f33);border-block:1px solid #b88c544a}
+#sv .workshop .wax-search svg{width:clamp(72px,21cqh,120px);flex:none;filter:drop-shadow(0 5px 4px #07050099)}
+#sv .workshop .wax-search b{font:700 18px/1.45 var(--serif);color:var(--braid)}
+#sv .workshop .wax-search p{margin:6px 0 0;line-height:1.65;text-wrap:pretty}
+#sv .workshop .wax-pages{display:flex;flex-wrap:wrap;gap:6px}
+#sv .workshop .wax-pages button{display:flex;align-items:center;gap:6px;color:#ecd9b7;font-size:13px}
+#sv .workshop .wax-pages button:before{content:"";width:7px;height:7px;background:#ab4230;border:1px solid #cf8056;border-radius:50%}
+#sv .workshop .wax-fold{border-color:#d4a064;color:#ffe3ab;background:linear-gradient(115deg,#a248282e,#c0924517)}
+#sv .workshop .wax-fold em{border-bottom:1px solid #caa46a}
+#sv .workshop .wax-leaf{isolation:isolate;position:relative;margin:15px 0 10px;padding:clamp(14px,3.6cqh,26px) clamp(18px,3.6cqw,30px);background:radial-gradient(ellipse at 100% 54%,#7b46132b,transparent 26%),linear-gradient(115deg,#cfab73,#f2dfb8 40%,#e9c995 90%,#d1af76);border-radius:1px 6px 2px 3px;box-shadow:0 5px 12px #08050288,inset 0 0 24px #965f293d;line-height:1.6;color:#321e11}
+#sv .workshop .wax-leaf:before{content:"";position:absolute;z-index:-1;inset:6px;border:1px solid #82451d44;box-shadow:inset 0 -2px 1px #f8e4b353}
+#sv .workshop .wax-leaf p{color:#392116;font:600 clamp(15px,2.7cqh,18px)/1.68 var(--serif);letter-spacing:normal;margin:0;text-wrap:pretty}
+#sv .workshop .wax-leaf p+p{margin-top:.74em}
+#sv .workshop .wax-leaf b{font-weight:800;color:#77261b;background:linear-gradient(transparent 76%,#952d1829 76%)}
+#sv .workshop .wax-author{display:flex;gap:9px;justify-content:flex-end;align-items:center;color:#66432c;font:600 14px/1.5 var(--serif);margin-top:10px}
+#sv .workshop .wax-author:before{content:"";display:block;width:22px;height:1px;background:#74472c8a}
+#sv .workshop footer .wax-route{background:var(--dye);border-color:var(--fabric);color:var(--braid);font-weight:700}
+#sv .workshop .vault-entry-detail{min-width:0;text-wrap:pretty}
+#sv .workshop .vault-entry-detail small{line-height:1.45}
+#sv .workshop .wax-pages:empty{display:none}
+#sv .workshop .wax-pages:empty+button{margin-left:auto}
+@container (max-height:405px){
+  #sv .workshop .wax-search{padding:8px;margin:8px 0}
+  #sv .workshop .wax-search p{margin:3px 0 0;font-size:13px}
+  #sv .workshop .wax-leaf{margin:7px 0;padding:14px 19px}
+  #sv .workshop .wax-leaf p+p{margin-top:6px}
+  #sv .workshop .wax-leaf p{font-size:14px;line-height:1.54}
+  #sv .workshop .wax-author{font-size:13px;margin-top:4px}
+  #sv .workshop .wax-pages button{padding:6px 9px}
+}
+@container (max-height:375px) and (min-width:520px){
+  #sv .workshop .wax-pages button{font-size:12px}
+  #sv .workshop.wax-reader header small{display:block}
+  #sv .workshop.wax-reader header>div{display:flex;flex-direction:row-reverse;align-items:center;gap:12px}
+}
+@container (max-width:430px){
+  #sv .workshop .wax-search{padding:9px;gap:9px}
+  #sv .workshop .wax-search svg{width:66px}
+  #sv .workshop .wax-search b{font-size:16px}
+  #sv .workshop .wax-search p{font-size:13px}
+}
 #sv #svhud #svtoast.nt .vault-pick{
   --trim:#edc070;display:flex;gap:9px;padding:8px 11px;align-items:center;text-align:left;line-height:1.42;
   background:linear-gradient(105deg,#332b1fee,#101719f2 76%);border:1px solid #eacd8a61;border-left:3px solid var(--trim);letter-spacing:normal;color:#fff2d8
@@ -3847,4 +3890,49 @@ body.svon>nav{display:none}
 }
 @container (width < 720px) or (height < 340px){
   #sv #svhud #svtoast.nt .vault-pick small{display:none}
+}
+
+/* The same slot toggles on tap, reaches forward on a sustained press. */
+#sv #svhud .belt #sveq2.casting{
+  background:radial-gradient(ellipse at 47% 72%,#b65619aa,#422008d9 81%);
+  border-color:#ffd483;
+  box-shadow:0 0 9px #fd902e5c,inset 0 0 0 1px #ffc47152
+}
+#sv #svhud .belt #sveq2.casting small{color:#ffe8ae;letter-spacing:normal}
+#sv #svhud .belt #sveq2.casting svg{filter:drop-shadow(0 0 2px #e27a29)}
+
+#sv #svhud .ab #svbeam[hidden]{display:none}
+#sv #svhud .ab #svbeam{
+  width:46px;height:46px;right:56px;bottom:111px;gap:1px;padding:4px 0 5px;
+  touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  background:#181817cf;border:1px solid #cdbb9e93;color:#f3e7d2;box-shadow:0 2px 6px #07050355
+}
+#sv #svhud .ab #svbeam svg{width:18px;height:18px;color:#ffc67d;flex:none}
+#sv #svhud .ab #svbeam small{position:static;font-size:10px;font-weight:700;letter-spacing:normal;white-space:nowrap;line-height:1.08}
+#sv #svhud .ab #svbeam[aria-pressed=true]{
+  color:#fff4d7;border-color:#f1c77e;background:radial-gradient(ellipse at top,#9a5319,#442814eb 84%);
+  box-shadow:0 0 8px #e9a4465e,inset 0 0 0 2px #33180d84
+}
+#sv #svhud .ab #svbeam[aria-pressed=true] svg{color:#ffe6ab;fill:#ffc26c;stroke:#fff2ca}
+#sv #svhud .ab #svbeam:active{border-color:#fff4cc}
+
+/* Reserve the right thumb's travel even with a route and several ailments. */
+#sv.touch #svhud #svmood.mds{
+  bottom:calc(var(--sb) + var(--edge) + 175px);
+  flex-wrap:wrap-reverse;align-content:flex-start;min-height:24px
+}
+#sv.touch #svhud #svmood .md{flex:none}
+@container (height < 460px){
+  #sv.touch #svhud #svmood:has(.md:nth-child(4)) .md span{display:none}
+}
+@container (height < 352px){
+  #sv.touch #svhud .ab #svbeam{right:101px;bottom:62px}
+  #sv.touch #svhud .ab .run{right:54px}
+  #sv.touch #svhud .cxb{right:calc(var(--sr) + var(--edge) + 153px)}
+  #sv.touch #svhud #svmood.mds{bottom:calc(var(--sb) + var(--edge) + 121px)}
+}
+@container (height < 312px){
+  #sv.touch #svhud #svnews:not([hidden])~#svguide.nav-route~#svmood.mds{
+    right:calc(var(--sr) + var(--edge) + 153px)
+  }
 }

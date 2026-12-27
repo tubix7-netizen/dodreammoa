@@ -66,15 +66,16 @@ void main(){
 // patch of moonlight close to their feet is then the only outdoor fill.
 const nightLight=`
 uniform float gloom;
+uniform vec2 traveller;
 uniform vec2 nightPool;              // effective radius, near exposure
 uniform sampler2D nightDust;
 uniform vec3 scatter;
 // Both the detailed olive and the distant woodland have branches wider
 // than their collision trunks. Clear the path to the near shoulder only.
 bool acrossShoulder(){
-  float arm=dot(lamp.xy-camera.xy,camera.zw);
+  float arm=dot(traveller-camera.xy,camera.zw);
   if(arm<.16||depth>=arm-.05)return false;
-  vec2 ray=mix(camera.xy,lamp.xy,depth/arm);
+  vec2 ray=mix(camera.xy,traveller,depth/arm);
   return depth<.59||distance(pos.xy,ray)<.68+.15*depth;
 }
 float nearLight(){
@@ -171,6 +172,20 @@ void main(){
       base=mix(base,garment,min(1.,dress.w)*yarn);
       if(dress.w>1.)gloss=mix(gloss,.78,yarn);
     }
+    if(material==4&&!iso){
+      // Folds converge on the belt. Work in the bind pose so walking,
+      // crouching or raising the arm never scrolls the cloth under a seam.
+      float back=(1.-smoothstep(-.09,.012,rest.y))*(1.-smoothstep(.167,.217,abs(rest.x)));
+      float linen=back*smoothstep(.535,.61,rest.z)*(1.-smoothstep(1.12,1.19,rest.z));
+      float hem=1.-smoothstep(.66,.79,rest.z);
+      float belt=1.-smoothstep(.026,.078,abs(rest.z-.785));
+      float x=rest.x*(1.-.23*hem+.12*belt);
+      float curve=93.*x+.98*sin(rest.z*13.+rest.x*15.)+1.68*sin(x*37.);
+      float pleats=sin(curve)+.54*sin(curve*1.82+rest.z*9.);
+      float cloth=linen*(1.-.86*belt)*(1.-smoothstep(.006,.021,fwidth(rest.x)));
+      n=normalize(n+cloth*(.092+.08*hem)*pleats*vec3(facing.y,-facing.x,0.));
+      base*=1.-linen*(.05+.095*belt+.087*hem)-cloth*.072*pleats;
+    }
     vec3 d=flame-pos;
     float d2=dot(d,d),dist=sqrt(.0001+d2);
     vec3 l=d/dist;
@@ -187,6 +202,13 @@ void main(){
     vec3 fire=vec3(1.18,.73,.34)*(key*diffuse+.19*light);
     vec3 rim=vec3(.43,.57,.77)*(.045+.13*(1.-sun.w))*edge;
     float spec=pow(max(0.,dot(n,normalize(l+v))),mix(8.,53.,gloss));
+    if(material==4&&!iso){
+      // The near shoulder picks up fire. The far shoulder occludes it.
+      float nearArm=smoothstep(-.17,.206,rest.x);
+      float wrap=nearArm*(.32+.68*edge)*max(0.,1.-.59*d2);
+      fire*=.61+.46*nearArm;
+      rim+=vec3(1.,.5,.18)*light*.48*wrap;
+    }
     rgb=base*(lightSky+direct+fire)*ao+rim;
     rgb+=vec3(1.,.74,.45)*spec*key*(.043+gloss*.32)*ao;
     if(material==2){
@@ -216,6 +238,21 @@ const queue=[],packed=new Float32Array(45*4),unit=[1,0,0,0,0,1,0,0,0,0,1,0];
 const black=[0,0,0,0],white=[1,1,1];
 let canvas,gl,program,u,wall,depth,dust,neutral,grip,wilds,rockSource,leafSource,available=false,lost=false;
 let used=[],error="",generation=0,started=false;
+let detail=null,source=null,detailError="";
+function relief(){return !basicFrame&&available&&detail?.ready()?detail:null}
+function swatches(colorMap,slopeMap){
+  source=[colorMap,slopeMap];
+  if(!available||!window.SVRelief||detail?.ready())return;
+  try{
+    detail=window.SVRelief(gl,VERT);
+    detail.upload(colorMap,slopeMap);
+    detailError=""
+  }catch(e){
+    detail=null;detailError=String(e.message||e)
+  }finally{
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0);gl.useProgram(program)
+  }
+}
 function shader(type,text){
   const s=gl.createShader(type);
   gl.shaderSource(s,text);
@@ -246,7 +283,7 @@ function init(){
     gl=canvas.getContext("webgl2",{alpha:true,premultipliedAlpha:true,antialias:true,depth:true,stencil:false});
     if(!gl||!gl.createVertexArray)return false;
     canvas.addEventListener("webglcontextlost",e=>{
-      e.preventDefault();lost=true;generation++;available=false;
+      e.preventDefault();lost=true;generation++;available=false;detail=null;
       queue.length=0;assets.clear();uploads.clear();sprites.clear()
     });
     canvas.addEventListener("webglcontextrestored",()=>{
@@ -268,6 +305,7 @@ function init(){
     ["colorMap","detailMap","solidQ","wallQ","nightDust"].forEach((name,i)=>gl.uniform1i(u[name],i));
     neutral=stub();wall=stub();depth=stub();dust=stub();
     available=true;
+    if(source)swatches(...source);
     if(window.SVGrip){
       try{grip=window.SVGrip(gl)}catch(e){error=String(e.message||e);grip=null}
       gl.useProgram(program)
@@ -391,16 +429,33 @@ function clear(w,h,iso){
   gl.uniform1i(u.iso,iso);
   gl.uniform2f(u.pixel,1/w,1/h)
 }
-function render(o){
-  const m=assets.get(o.id),pose=o.pose,alpha=o.alpha??1;
-  const eyes=faces[o.id];
+function poseActor(o,m,u){
+  const pose=o.pose;
   gl.uniform4f(u.pose,pose.x,pose.y,pose.fx,pose.fy);
   gl.uniform1i(u.skin,m.human);
   if(m.human){
     for(let j=0;j<bones.length;j++)packed.set(o.bones[bones[j]]||unit,12*j);
     gl.uniform4fv(u.joint,packed)
   }else gl.uniform3fv(u.size,o.size);
-  gl.uniform1i(u.material,eyes?1:o.id==="oven"&&o.lit?2:o.id==="olive"?3:0);
+}
+function shadows(uniforms,opt){
+  let count=0;
+  for(const o of queue){
+    const p=o.pose;
+    if(o.carrier||Math.hypot(p.x-opt.wick[0],p.y-opt.wick[1])>opt.air.reach+1.6)continue;
+    const m=assets.get(o.id);
+    poseActor(o,m,uniforms);
+    gl.bindVertexArray(m.vao);
+    gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);
+    count++
+  }
+  gl.bindVertexArray(null);
+  return count
+}
+function render(o){
+  const m=assets.get(o.id),alpha=o.alpha??1,eyes=faces[o.id];
+  poseActor(o,m,u);
+  gl.uniform1i(u.material,eyes?1:o.id==="oven"&&o.lit?2:o.id==="olive"?3:o.carrier?4:0);
   if(eyes)gl.uniform4f(u.eyes,...eyes,o.eyes);
   gl.uniform4fv(u.dress,o.dress||black);
   gl.uniform4f(u.tone,o.exposure,o.warmth,o.flicker,alpha);
@@ -423,7 +478,7 @@ function render(o){
 let basicFrame=false;
 function begin(basic){
   basicFrame=!!basic;
-  queue.length=0;used=[];if(wilds)wilds.begin();if(grip)grip.begin()
+  queue.length=0;used=[];if(detail)detail.begin();if(wilds)wilds.begin();if(grip)grip.begin()
 }
 function submit(o){queue.push(o)}
 function grove(pic){
@@ -446,19 +501,32 @@ function fore(ctx,opt){
   ctx.drawImage(canvas,0,0,w,h)
 }
 function finish(ctx,r,opt){
-  if(basicFrame||!available||!queue.length&&(!nature()||!opt.cavern&&!opt.wild)&&!(grip&&grip.pending()))return;
+  if(basicFrame||!available||!r.surf&&!queue.length&&(!nature()||!opt.cavern&&!opt.wild)&&!(grip&&grip.pending()))return;
   const {air:a,width:w,height:h}=opt;
   const scale=Math.min(opt.scale,1536/Math.max(w,h));
   clear(Math.round(w*scale),Math.round(h*scale),false);
   occlusion(2,depth,r.w,r.h,r.fDepth);occlusion(3,wall,r.w,1,r.wallQ);
   if(a.scatter)occlusion(4,dust,r.w,r.h,r.mistMask);
   else bind(4,neutral);
+  if(r.surf&&detail){
+    if(opt.under){
+      const overlay=opt.under;
+      opt.under=()=>{
+        ctx.drawImage(canvas,0,0,w,h);
+        overlay();
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      }
+    }
+    detail.paint(r,opt,shadows);
+    gl.useProgram(program)
+  }
   if(nature()){
     wilds.paint(canvas.width,canvas.height,opt);
     gl.useProgram(program)
   }
   gl.uniform4fv(u.camera,opt.camera);
   gl.uniform4fv(u.lens,opt.lens);
+  gl.uniform2fv(u.traveller,opt.owner);
   gl.uniform4fv(u.lamp,opt.lamp);
   gl.uniform4fv(u.hearth,opt.hearth||black);
   gl.uniform1i(u.cave,!!a.cave);
@@ -499,8 +567,8 @@ function sprite(o,key){
   return item
 }
 function info(){
-  return {available,lost,error,basicFrame,grip:!!grip,wild:wilds&&wilds.info(),loaded:[...assets.keys()],missing:[...failures.keys()],
+  return {available,lost,error,basicFrame,detail:detail?.info(),detailError,grip:!!grip,wild:wilds&&wilds.info(),loaded:[...assets.keys()],missing:[...failures.keys()],
     used:[...new Set(used)],calls:used.length,cache:sprites.size}
 }
-window.SVArt={warm,begin,ready,submit,finish,sprite,info,grove,strata,nature,hands,fore}
+window.SVArt={warm,begin,ready,submit,finish,sprite,info,grove,strata,nature,hands,fore,swatches,relief}
 })();

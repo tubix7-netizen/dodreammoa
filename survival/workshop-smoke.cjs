@@ -8,6 +8,10 @@ const shell={window:{},document:{hidden:false,getElementById(){return null}},con
   localStorage:{getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,String(v)),removeItem:k=>disk.delete(k)}};
 function exercise(){
   const sounds=[],messages=[];
+  let html="";
+  layer=(kind,body)=>{PANEL=kind;html=body};
+  openMap=()=>{PANEL="map";html=""};
+  const hide=()=>{PANEL=null;html=""};
   hideScr=hud=say=showIntro=()=>{};toast=t=>messages.push(t);sfx=sfxAt=()=>{};
   const realFoley=foleyPlay;
   foleyPlay=function(n,x,y){sounds.push([n,x,y]);return realFoley.apply(this,arguments)};
@@ -40,7 +44,7 @@ function exercise(){
     fresh(seed,["first","third","quarter"][i%3],["normal","hard","story"][i%3]);
     if(inCave())caveLeave();
     assert(!G.ev.courier&&EN.every(e=>hyp(e.x-P.x,e.y-P.y)>=48));
-    const w=G.ev.ward,all=[...boxes(),...w.knots,...w.jars,...w.camps,...w.drops].filter(Boolean);
+    const w=G.ev.ward,all=[...boxes(),...w.postings,...w.knots,...w.jars,...w.camps,...w.drops].filter(Boolean);
     assert.equal(new Set(all.map(countryCell)).size,all.length);
     assert.equal(new Set(boxes().map(craftChestItem)).size,6);
     const seen=new Set();
@@ -48,17 +52,25 @@ function exercise(){
       const k=countryCell(p),town=walledTowns[p.id>>1],id=craftChestItem(p);
       assert.equal(townAt(p.x,p.y),town);assert.equal(st[k],0);assert.equal(oid[k],-1);
       assert(!p.taken&&wardReserved(k)&&!p.place.includes("undefined")&&wardCan(p));
-      assert.equal(craftChestKnown(w,p),!(p.id%2));
+      assert.equal(craftChestKnown(w,p),false);
       assert(IT[id]&&!seen.has(id));seen.add(id);
       for(let j=0;j<4;j++){
         const gate=wardCells(town,j)[0],path=journeyRoute(gate,k,false);
         assert(path&&countryCell(path.at(-1))===k,"blocked gate "+j+" seed "+seed)
       }
     }
+    assert.equal(w.postings.length,3);
+    assert.equal(workshopMarks().length,0);
+    for(const note of w.postings){
+      const t=walledTowns[note.town],k=countryCell(note);
+      assert.equal(townAt(note.x,note.y),t);
+      assert(wardReserved(k)&&wardCan(note)&&!st[k]&&bid[k]<0&&oid[k]<0);
+      for(let j=0;j<4;j++)assert(journeyRoute(wardCells(t,j)[0],k,false))
+    }
     assert(!OB.some(o=>o.inv?.some(it=>CITY_GOODS[it.id])));
     assert(!GI.some(g=>CITY_GOODS[g.it?.id]));
     const first=mapId();
-    if(i===0){delete w.chests;reload();assert.equal(mapId(),first)}
+    if(i===0){delete w.chests;delete w.postings;reload();assert.equal(mapId(),first)}
     if(i===1){reload();assert.equal(mapId(),first)}
   }
   console.log(worlds,"worlds, six distinct sites, gate routes, existing save and exclusive rewards passed");
@@ -73,8 +85,12 @@ function exercise(){
     wardVisit(a);tick(18);cancelAct();tick(88);assert(!a.taken&&!cnt("softwraps"));
     wardVisit(a);const fast=P.act.d;tick(10);P.x+=4;tick(95);assert(!a.taken&&!cnt("softwraps"));
     arrive(a);P.sneak=true;wardVisit(a);assert(P.act.quiet&&P.act.d>fast);tick(149);
-    assert.equal(P.eq.feet.id,"softwraps");assert(!wardCan(a)&&craftChestKnown(w,b));
-    assert(!window.__svErr&&mapId()===position);assert(craftChestNote(w,a).includes(b.place));
+    assert.equal(P.eq.feet.id,"softwraps");assert(!wardCan(a)&&!craftChestKnown(w,b));
+    assert(!window.__svErr&&mapId()===position);assert(!craftChestNote(w,a).includes(b.place));
+    assert(foldedLetter(a));workshopBook(0);
+    assert(html.includes("접힌 쪽지")&&!html.includes(b.place)&&!html.includes(IT[craftChestItem(b)].n));
+    workshopRead(b.id);
+    assert(craftChestKnown(w,b)&&html.includes(b.place)&&!html.includes(IT[craftChestItem(b)].n));hide();
     // A note is a hint, not an extra lock. Test taking one pair in reverse.
     for(const p of [b,d,c,e,f]){
       arrive(p);findCtx(countryCell(p));assert(CTX[0].wardProp);
@@ -82,7 +98,7 @@ function exercise(){
       P.sneak=true;NZ=[];wardVisit(p);assert(P.act.vault===p);tick(165);
       assert(!window.__svErr&&p.taken&&!wardCan(p)&&wardReserved(countryCell(p)));
       assert(craftChestModel(p).endsWith("Open"));
-      wardVisit(p);assert(!P.act);assert.equal(cnt(craftChestItem(p)),1)
+      wardVisit(p);assert(!P.act);assert.equal(cnt(craftChestItem(p)),1);hide()
     }
     assert.equal(workshopTotal(w),6);assert.equal(P.eq.belt.id,"slingbelt");
     assert.equal(P.eq.back.id,"sailbag");assert.equal(capW(),bagLimit()+22);
@@ -110,6 +126,68 @@ function exercise(){
     assert(!messages.some(t=>String(t).includes("undefined")));
     console.log(view,"cancel, capacity, collection, equipment, notes, resupply and medicine passed")
   }
+
+  // Do not pass a hidden address or reward to a template, pin, log or
+  // preview. A glance, cancelling, a full pack and a trip back to the map
+  // must all leave the same empty page.
+  const privateLoot=()=>ids.filter(id=>!cnt(id)).flatMap(id=>[IT[id].n,IT[id].tip,itemArt(id)]);
+  const noPreview=()=>{
+    for(const value of privateLoot())assert(!html.includes(value),"premature loot "+value.slice(0,20));
+    for(const p of boxes())if(!craftChestKnown(G.ev.ward,p))assert(!html.includes(p.place),"address leak "+p.place)
+  };
+  const entries=()=>trainState().days.map(row=>row[1]).join(" ");
+  for(const view of ["first","third","quarter"]){
+    fresh(7,view);EN=[];NZ=[];delete G.ev.pin;
+    let w=G.ev.ward,post=w.postings[0],[p,q]=w.chests;
+    assert(!p.read&&!q.read);
+    workshopBook(2);noPreview();assert(!html.includes("wardPin")&&!html.includes("길 안내"));hide();
+    wardVisit(post);assert(!p.read); // Across the map
+    for(const a of [p,q]){
+      arrive(a);knotTick(.3);a.seen=1;workshopTick(w);workshopBook(0);noPreview();
+      assert(!entries().includes(a.place));assert(!craftChestKnown(w,a));
+      wardPin("vault",a.id);assert(!G.ev.pin);hide();
+      wardVisit(a);tick(15);cancelAct();assert(!a.taken&&!a.read);
+      workshopBook(0);noPreview();hide()
+    }
+    arrive(post);findCtx(countryCell(post));assert.equal(CTX[0].lb,"봉인된 문서 읽기");
+    assert(!craftChestKnown(w,p)&&!workshopMarks().length);
+    G.ev.pin={x:11,y:9,label:"내 표식"};
+    pressNearby(0);assert(p.read&&!q.read&&!p.taken);assert(html.includes(p.place));noPreview();
+    assert.equal(G.ev.pin.label,"내 표식");assert.equal(workshopMarks()[0],p);
+    workshopRead(1);assert(!q.read);
+    workshopBook(0);noPreview();assert(html.includes(p.place)&&html.includes("길 안내"));
+    wardPin("vault",1);assert.equal(G.ev.pin.label,"내 표식");
+    wardPin("vault",0);assert.equal(G.ev.pin.label,p.place+" · 봉인된 궤");hide();
+    reload();EN=[];w=G.ev.ward;[p,q]=w.chests;assert(p.read&&!p.taken&&!q.read);
+    assert.equal(G.ev.pin.label,craftPinLabel(p));assert.equal(wardCan(w.postings[0]),false);
+    arrive(p);const dirt=give("stone",100);wardVisit(p);assert(!P.act&&!p.taken);
+    workshopBook(0);noPreview();hide();rmInst(dirt);
+    wardVisit(p);tick(160);assert(p.taken&&!q.read&&!G.ev.pin);
+    assert(!entries().includes(q.place));assert(!workshopMarks().includes(q));
+    reload();EN=[];w=G.ev.ward;[p,q]=w.chests;
+    workshopBook(0);assert(html.includes(IT[craftChestItem(p)].n)&&html.includes("펼쳐 읽기"));noPreview();
+    assert(!q.read);wardPin("vault",1);assert(!G.ev.pin);
+    workshopRead(1);assert(q.read&&!q.taken);assert(html.includes(q.place));noPreview();
+    assert.equal(workshopMarks()[0],q);workshopBook(0);noPreview();assert(!html.includes("보급"));
+    wardPin("vault",1);assert.equal(G.ev.pin.label,craftPinLabel(q));hide();
+    arrive(q);wardVisit(q);tick(162);assert(q.taken);workshopBook(0);
+    assert(html.includes(IT[craftChestItem(q)].n)&&html.includes(IT[WORKSHOPS[0].ration].n));
+    assert(!workshopMarks().length);G.T=q.next;assert.equal(workshopMarks()[0],q);
+    noPreview();hide();
+    assert(!window.__svErr&&!window.__svSaveErr)
+  }
+  // The two chests are independent. Stumbling on the deeper one first
+  // does not unlock a route to the other, or invalidate the posted note.
+  fresh(420,"third");if(inCave())caveLeave();EN=[];
+  {
+    const w=G.ev.ward,[p,q]=boxes().slice(4);
+    assert.equal(p.slot,1);assert.equal(q.slot,0);
+    arrive(q);wardVisit(q);tick(154);assert(q.taken&&!p.read&&!p.taken&&cnt("slingbelt"));
+    workshopBook(2);noPreview();assert(!html.includes("wardPin"));hide();
+    arrive(w.postings[2]);wardVisit(w.postings[2]);assert(p.read&&html.includes(p.place));noPreview();hide();
+    arrive(p);wardVisit(p);tick(161);assert(cnt("ironstaff")&&cnt("slingbelt")&&!foldedLetter(p));
+  }
+  console.log("Sealed pages, private rewards, explicit directions, unmarked finds and shuffled pairs passed");
 
   // A real idle guard in the lane is outside a slow search's range.
   // Reset it between attempts to avoid borrowing a previous pursuit.

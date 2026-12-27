@@ -93,10 +93,15 @@ void main(){
     if(kind==14){
       float wrap=local.z*40.+(local.x+local.y*.44)*4.+.06*grain(uv*58.);
       float seam=fract(wrap);
-      c*=.63+.51*smoothstep(0.,.16,seam)-.2*smoothstep(.59,1.,seam);
+      float ash=grain(uv*144.+.61*grain(uv*61.));
+      c*=.59+.55*smoothstep(0.,.17,seam)-.27*smoothstep(.59,1.,seam);
+      c*=.64+.5*ash+.23*speck;
       float charred=smoothstep(.265,.337,local.z+.025*grain(uv*82.));
       c=mix(c,vec3(.101,.053,.04),charred*.94);
-      c+=vec3(.84,.22,.012)*fire.w*smoothstep(.29,.349,local.z+.018*speck)*(.38+.62*speck);
+      float glow=smoothstep(.245,.343,local.z+.027*ash-.01*speck);
+      float ember=glow*smoothstep(.26,.78,ash+.14*speck+.17*cos(18.*seam));
+      c+=vec3(.93,.22,.025)*fire.w*glow*(.43+.67*speck);
+      c+=vec3(1.8,.52,.04)*fire.w*ember;
     }
   }else if(kind==6){
     gloss=42.;spec=.52;
@@ -109,7 +114,13 @@ void main(){
   vec3 rgb=c*(ambient+tint*hot+warm*vec3(.13,.04,.008));
   rgb+=spec*(tint*warm*pow(max(0.,dot(N,normalize(L+view))),gloss)+sky*edge);
   if(kind==5)rgb=vec3(1.,.77,.23);
-  result=vec4(min(rgb,vec3(1.))*opacity*(1.-.58*gloom),opacity);
+  float nearFire=smoothstep(.0,.86,warm);
+  // Warm reflected light stays local to the shaft and skin. Preserve
+  // absolute darkness with the flame out, even at the edge of a cuff.
+  float level=1.-gloom*(.58-.25*nearFire);
+  if(kind==14)level+=.27*nearFire*gloom;
+  if(kind==10)rgb+=vec3(.086,.029,.012)*nearFire*(.28+.72*max(0.,N.z));
+  result=vec4(min(rgb*level,vec3(1.))*opacity,opacity);
 }`;
 const flameV=header+project+`
 uniform vec4 emitter;
@@ -148,8 +159,10 @@ void main(){
   fire=mix(fire,vec3(1.,.977,.731),smoothstep(.56,1.28,shape+.41*(1.-h)));
   float halo=exp(-3.7*dot(uv-vec2(0.,.27),uv-vec2(0.,.27)));
   float flicker=.84+.073*sin(t*11.3)+.10*noise;
-  fire*=mix(vec3(1.),vec3(.92,.60,.36),gloom);
-  vec3 rgb=fire*alpha+vec3(.46,.179,.038)*halo*flicker*(1.-alpha)*(1.-.7*gloom);
+  float core=smoothstep(.15,.96,shape+.67*(1.-h));
+  fire=mix(fire,vec3(1.,.89,.57),core*.79);
+  fire*=mix(vec3(1.),vec3(1.,.91,.75),gloom);
+  vec3 rgb=fire*alpha+vec3(.55,.227,.043)*halo*flicker*(1.-alpha)*(1.-.29*gloom);
   result=vec4(rgb,alpha+.025*halo)*opacity;
 }`;
 // An unbroken surface around the shaft. Blend only at the palm and knuckles
@@ -358,7 +371,7 @@ function create(gl){
     gl.bindVertexArray(null);gl.depthFunc(gl.LESS);
     if(source){
       const v=uniforms(flame);
-      gl.uniform4f(v.emitter,source[0],source[1],source[2],source[3]*(1-.39*a.gloom));
+      gl.uniform4f(v.emitter,source[0],source[1],source[2],source[3]*(1-.21*a.gloom));
       gl.enable(gl.BLEND);gl.depthMask(false);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       gl.depthMask(true)

@@ -4149,22 +4149,31 @@ function jarBreak(p){
 /* 장인의 궤. Each pair follows two actual buildings, independent of
    camp choice, profession, loot quality and map generation order. */
 var WORKSHOPS=[
-  {sites:["inn","synagogue"],items:["softwraps","bronzeawl"],ration:"nardpress",ribbon:"황토빛",mark:"등잔",sound:"latch",
-   first:"밤마다 여관 문을 세 번 두드렸어. 어젯밤엔 빈방 쪽에서 세 번 답이 왔어.",
+  {sites:["inn","synagogue"],title:"문지기의 당부",author:"여관을 지키던 유다",
+   text:"한밤중에 문을 세 번 두드리면 식구인 줄 알았다. 오늘은 빈방에서도 세 번 두드리더구나.",
+   items:["softwraps","bronzeawl"],ration:"nardpress",ribbon:"황토빛",mark:"등잔",sound:"latch",
+   first:"문을 잠그고 아이들 이름을 지웠다. 남은 명단은 등잔불에 태워 다오. 발소리가 멎거든 그때 움직여.",
    letter:"회당에서 이름을 긁어 지웠다. 붙잡혀도 너희 이름만큼은 말하지 않으려고.",
    tell:"문 안쪽에서 누가 답했다."},
-  {sites:["warehouse","customs"],items:["sailbag","wickbox"],ration:"shorecake",ribbon:"청록빛",mark:"닻",sound:"mooring",
+  {sites:["warehouse","customs"],title:"젖은 뱃삯 장부",author:"마지막 배를 보낸 사공",
+   text:"닻을 거두고 나서도 부두 끝 밧줄이 팽팽했다. 누군가 물 아래에서 천천히 당기고 있었다.",
+   items:["sailbag","wickbox"],ration:"shorecake",ribbon:"청록빛",mark:"닻",sound:"mooring",
    first:"마지막 배를 그냥 보냈다. 세관 창에 아직 네 등불이 보여서.",
    letter:"불을 꺼도 바다에 불빛 하나가 남았다. 동틀 때까지 나는 그쪽으로 노를 저었다.",
    tell:"배는 없는데 닻줄이 당겨진다."},
-  {sites:["barracks","armory"],items:["slingbelt","ironstaff"],ration:"guardbrew",ribbon:"핏빛",mark:"방패",sound:"watchiron",
+  {sites:["barracks","armory"],title:"고쳐 쓴 점호표",author:"서문 불침번",
+   text:"명단에서 한 줄을 지우면 이튿날 새벽에 다시 적혀 있었다. 오늘은 내 이름이 두 번이다.",
+   items:["slingbelt","ironstaff"],ration:"guardbrew",ribbon:"핏빛",mark:"방패",sound:"watchiron",
    first:"병영에서 마지막으로 센 사람은 열둘이었다. 발을 맞추자 열세 걸음이 들렸다.",
-   letter:"병기고 문을 열어 두었다. 이 봉은 도망치는 사람들 뒤를 지켜 주던 백부장의 것이다.",
+   letter:"병기고 문을 열어 두었다. 그날 우리 뒤를 지켜 주던 백부장은 다시 보지 못했다.",
    tell:"빈 초소에서 쇠 울리는 소리가 난다."}
 ];
-function craftChestItem(p){return WORKSHOPS[p.town].items[p.id%2]}
+// Older journeys used a fixed order. Keep that order for the whole pair.
+function craftChestItem(p){return WORKSHOPS[p.town].items[p.slot==null?p.id%2:p.slot]}
 function craftChestReady(p){return !p.taken||!!(p.next&&G.T>=p.next)}
-function craftChestKnown(w,p){return !!p&&(!(p.id%2)||p.seen||p.taken||!!w.chests[p.id-1]?.taken)}
+// Seeing an object, reading its address and opening it are separate events.
+function craftChestKnown(w,p){return !!(p&&w.chests[p.id]===p&&(p.read||p.taken))}
+function craftPinLabel(p){return p.place+" · "+(p.taken?"보급품":"봉인된 궤")}
 function craftChestReward(p){return p.taken?WORKSHOPS[p.town].ration:craftChestItem(p)}
 function craftChestModel(p){
   return "casket"+p.town+(craftChestReady(p)?p.id%2?"Vault":"Case":"Open")
@@ -4194,7 +4203,7 @@ function workshopBusy(w){
   if(taleEye&&taleEye.rows)for(var row of Object.values(taleEye.rows)){
     if(row){if(row.p)row.p.forEach(mark);mark(row.q)}
   }
-  for(var list of [w.knots,w.jars,w.chests,districtSprites])if(list)list.forEach(function(p){
+  for(var list of [w.knots,w.jars,w.chests,w.postings,districtSprites])if(list)list.forEach(function(p){
     if(p)skip.add(p.k!=null?p.k:countryCell(p))
   });
   return skip
@@ -4256,16 +4265,77 @@ function workshopSite(i,inner,cells,skip,first){
   }
   return p
 }
+// A real letter on a post just off the crossroads. Keep the through
+// lanes and every approach clear, including the side facing the camera.
+function workshopPost(i,cells,skip,boxes){
+  var t=walledTowns[i],best=Infinity,post;
+  for(var k of cells){
+    var x=k%MW,y=k/MW|0;
+    if(st[k]||oid[k]>=0||bid[k]>=0||skip.has(k)||fl[k]===WATER||fl[k]===BRIDGE)continue;
+    var dx=x-t.cx-.5,dy=y-t.cy-.5,dist=hyp(dx,dy);
+    var score=Math.abs(dist-4.7)+hash2(k,G.seed+2573)*2.8;
+    if(score>=best)continue;
+    if(Math.abs(dx)<1||Math.abs(dy)<1)score+=9;
+    if(boxes.some(function(p){return p&&p.town===i&&hyp(x+.5-p.x,y+.5-p.y)<5}))score+=12;
+    if(score>=best||districtReserved(k)||codexReserved(k)||growReserved(k)||settlersReserved(k))continue;
+    var free=0;
+    for(var n of [MW,-MW,1,-1]){
+      if(cells.has(k+n)&&!st[k+n]&&oid[k+n]<0&&!skip.has(k+n))free++;
+      if(isDoorish(st[k+n]))score+=12
+    }
+    if(!free)continue;
+    score+=(4-free)*1.5;
+    for(var n of [MW,1,1+MW])if(st[k+n]||oid[k+n]>=0||skip.has(k+n))score+=6;
+    if(score>=best)continue;
+    best=score;
+    post={kind:"posting",id:i,town:i,x:x+.5,y:y+.5,a:Math.atan2(-dy,-dx)}
+  }
+  return post
+}
+function workshopRestore(w){
+  if(!w.postings){
+    w.postings=[];
+    // The pre-letter release copied a real note into the journal on
+    // opening the first chest. Its automatic arrival hints were not clues.
+    if(w.chests)w.chests.forEach(function(p){
+      if(!p||p.id%2)return;
+      var q=w.chests[p.id+1];
+      if(p.taken&&q&&!q.taken)q.read=1;
+      if(p.intro&&G.ev.training&&G.ev.training.days){
+        var old=TOWNS[p.town].n+"의 담벼락에서 "+WORKSHOPS[p.town].ribbon+" "+WORKSHOPS[p.town].mark+" 표식을 보았다. 지도에 "+p.place;
+        G.ev.training.days=G.ev.training.days.filter(function(row){return !String(row[1]).startsWith(old)})
+      }
+      delete p.intro
+    })
+  }
+  // Old pins may contain the actual reward in the label. Don't keep a
+  // destination from the old catalogue, even when it was previously seen.
+  var pin=G.ev.pin;
+  if(pin&&pin.ward==="knot"&&pin.index>0&&!inCave())pin.label="목자의 매듭 "+pin.index;
+  if(pin&&pin.ward==="vault"&&!inCave()){
+    var p=w.chests&&w.chests[pin.index];
+    if(!p||!craftChestKnown(w,p)||!craftChestReady(p))wardUnpin("vault",pin.index);
+    else{pin.x=p.x;pin.y=p.y;pin.label=craftPinLabel(p)}
+  }
+}
 function workshopStart(w){
-  if(!w||!w.knots||lesson||inCave()||!landWide()||w.chests&&w.chests.filter(Boolean).length===6)return;
-  var boxes=w.chests||(w.chests=[]),skip=workshopBusy(w);
+  if(!w||!w.knots||lesson||inCave()||!landWide())return;
+  workshopRestore(w);
+  var boxes=w.chests||(w.chests=[]),skip;
   walledTowns.forEach(function(t,i){
-    var cells=workshopStreets(t);
+    if(boxes[i*2]&&boxes[i*2+1]&&w.postings[i])return;
+    if(!skip)skip=workshopBusy(w);
+    var cells=workshopStreets(t),other=boxes[i*2]||boxes[i*2+1];
+    var swap=other?other.slot==null?0:other.slot^(other.id%2):+(hash2(G.seed,4301+i)>.5);
     for(var j=0;j<2;j++){
       var id=i*2+j;
       if(boxes[id])continue;
       var p=workshopSite(i,j,cells,skip,j?boxes[id-1]:null);
-      if(p){boxes[id]=p;skip.add(countryCell(p))}
+      if(p){p.slot=j^swap;boxes[id]=p;skip.add(countryCell(p))}
+    }
+    if(!w.postings[i]){
+      var post=workshopPost(i,cells,skip,boxes);
+      if(post){w.postings[i]=post;skip.add(countryCell(post))}
     }
   })
 }
@@ -4306,18 +4376,39 @@ function knotStart(from){
 }
 function wardNear(p){
   return !!(p&&!inCave()&&!P.sleep&&!G.over&&!hiding()&&!PANEL&&!P.grabT&&
-    (p.kind!=="vault"||townAt(P.x,P.y)===walledTowns[p.town])&&
+    (p.kind!=="vault"&&p.kind!=="posting"||townAt(P.x,P.y)===walledTowns[p.town])&&
     lootReach(p.x,p.y,p.kind==="camp"?1.88:1.65)&&los(P.x,P.y,p.x,p.y))
 }
 function wardUnpin(kind,id){
   var pin=G.ev.pin;
   if(pin&&pin.ward===kind&&pin.index===id){delete G.ev.pin;journeyNav=null}
 }
-// The first seal carries a direction, not a second key. A player who
-// finds the far chest first can always open it. Only provisions refill.
+// A seal unlocks directions only. Both chests can be found and opened
+// without paperwork. The second letter travels with the player.
 function craftChestNote(w,p){
-  var d=WORKSHOPS[p.town],q=w.chests[p.id+1];
-  return p.id%2?d.letter:d.first+(q&&!q.taken?"  다음 표식은 "+q.place+"에 있다.":"")
+  return p.id%2?WORKSHOPS[p.town].letter:"뚜껑 안쪽에서 접힌 쪽지를 챙겼다."
+}
+function foldedLetter(p){
+  if(p.kind!=="vault"||p.id%2||!p.taken)return false;
+  var next=G.ev.ward.chests[p.id+1];
+  return !!(next&&!next.read&&!next.taken)
+}
+function workshopRead(id,post){
+  var w=G.ev.ward,p=w&&w.chests&&w.chests[id];
+  if(!p||inCave()||lesson||G.over||P.sleep||P.grabT||P.act)return;
+  var slip=id%2,d=WORKSHOPS[p.town];
+  if(!p.read){
+    if(slip){
+      if(!w.chests[id-1]?.taken)return
+    }else if(!post||post!==w.postings[p.town]||!wardNear(post))return;
+    walkTarget=null;
+    foleyPlay("paper",null,null,.74,.84,"wax",.27);
+    p.read=1;
+    var title=slip?"접힌 쪽지":d.title;
+    journalLine(walledTowns[p.town].n+"에서 읽은 "+title+" · "+p.place+"에 "+d.mark+" 표식이 있다.");
+    CTT=HUDT=0;saveGame()
+  }
+  workshopLetterPage(p,d)
 }
 function craftChestFits(p){
   var id=craftChestReward(p),d=IT[id],weight=invW()+d.w;
@@ -4326,7 +4417,7 @@ function craftChestFits(p){
   if(!P.eq.back&&d.slot==="back")cap=carryLimit({id:id});
   if(!P.eq.belt&&d.slot==="belt")cap+=d.cap;
   if(weight<=cap+.00001)return true;
-  toast("가방을 "+(Math.ceil((weight-cap)*10)/10)+"kg 더 비워 주세요. 궤는 그대로 있어요.");
+  toast("가방에 자리가 없어요. 짐을 조금 덜어 내세요. 궤는 그대로예요.");
   return false
 }
 function craftChestTake(p){
@@ -4341,7 +4432,7 @@ function craftChestTake(p){
       if(def.slot&&!P.eq[def.slot]){P.eq[def.slot]=it;note+=" 착용"}
       if(deep){give(d.ration,1);note+=" · "+IT[d.ration].n}
       p.seen=p.taken=1;
-      journalLine(walledTowns[p.town].n+" · "+def.n+"  “"+craftChestNote(w,p)+"”");
+      journalLine(walledTowns[p.town].n+" · "+p.place+"에서 "+def.n+" 획득. "+craftChestNote(w,p));
       addXP("fora",2)
     }
     if(deep)p.next=G.T+3*DAYMIN;
@@ -4352,8 +4443,7 @@ function craftChestTake(p){
     foleyPlay("cloth",p.x,p.y,.8,.8,"binder",.45);
     if(!again&&safe)craftNotice(p,id,note);
     else toast(note,"good");
-    if(!again&&!deep&&safe&&w.chests[p.id+1]&&!w.chests[p.id+1].taken)
-      say("쪽지에 적혀 있어. "+w.chests[p.id+1].place+"…");
+    if(safe&&foldedLetter(p))say("뚜껑 안쪽에 쪽지가 있어. 챙겨 두자.");
     saveGame()
   },{vault:p,quiet:quiet});
   var opening=P.act
@@ -4377,14 +4467,16 @@ function craftChestSound(a){
     if(p.taken)foleyPlay("pouch",p.x,p.y,a.quiet?.37:.68,.79,"stock",.5);
     else foleyPlay("hasp",p.x,p.y,a.quiet?.38:.92,clamp(3.18/a.d,.69,1.48),"hasp",.24)
   }
-  if(!a.pull&&t>=.16){a.pull=true;click(deep?9:6)}
-  if(!a.lift&&t>=.52){
+  // Let the sound travel before the lid rises. A nearby listener has
+  // time to answer while the player can still move away empty-handed.
+  if(!a.pull&&t>=.14){a.pull=true;click(deep?9:6)}
+  if(!a.lift&&t>=.38){
     a.lift=true;click(deep?16:11);
-    if(!rattleState())a.lb=p.taken?"보급품 꺼내는 중":a.quiet?"걸쇠 살며시 푸는 중":"뚜껑 들어 올리는 중"
+    if(!rattleState())a.lb=p.taken?"보급품 꺼내는 중":a.quiet?"걸쇠 살며시 푸는 중":"걸쇠가 걸렸다…"
   }
-  if(!a.open&&t>=.84){
+  if(!a.open&&t>=.61){
     a.open=true;click(deep?23:16);
-    if(!rattleState())a.lb=p.taken?"보급품 챙기기":"유품 꺼내는 중"
+    if(!rattleState())a.lb=p.taken?"보급품 챙기기":"뚜껑 들어 올리는 중"
   }
 }
 function workshopTick(w){
@@ -4393,10 +4485,16 @@ function workshopTick(w){
   if(i<0)return;
   var d=WORKSHOPS[i],p=w.chests[i*2],q=w.chests[i*2+1];
   if(!p||!q)return;
-  if(!p.intro&&!p.taken&&!dangerNear()&&!P.bub){
-    p.intro=1;
-    say(p.place+"에 "+d.mark+" 표식이 있어.");
-    journalLine(walledTowns[i].n+"의 담벼락에서 "+d.ribbon+" "+d.mark+" 표식을 보았다. 지도에 "+p.place+particle(p.place)+" 표시했다.")
+  // A rustle draws the eye, without treating a glimpse as a read.
+  var post=w.postings&&w.postings[i];
+  if(post&&!p.read&&post.rustle!==day()&&!dangerNear()&&!P.bub&&
+     hyp(P.x-post.x,P.y-post.y)<5.8&&VIS[countryCell(post)]===VST&&
+     jarInLight(post)&&los(P.x,P.y,post.x,post.y)&&
+     (!fpActive()||Math.abs(angD(Math.atan2(post.y-P.y,post.x-P.x),P.fa))<.82)){
+    post.rustle=day();
+    foleyPlay("paper",post.x,post.y,.68,.9,"loosePage",3);
+    say("말뚝에 매달린 종이… 붉은 봉인이야.");
+    return
   }
   if(!dreadOn()||rattleState()||dangerNear())return;
   // The town's motif comes from the actual object. No phantom enemy
@@ -4431,7 +4529,7 @@ function knotTake(p){
         toast("물매 · 막대기 · 돌 5개"+(CW<700?"":"  /  지도에서 다음 매듭을 찾으세요."),"good")
       }else{
         var list=knotItems(id);
-        journalLine(entry[0]+" 쪽지에 적혀 있다. ‘"+entry[2]+"’");
+        journalLine("매듭 "+id+" 쪽지에 적혀 있다. ‘"+entry[2]+"’");
         toast(list+" · 안쪽 쇠고리는 소리가 나요.")
       }
       foleyPlay("pouch",null,null,.88,.92,"stock",.85);WCACHE=invW()
@@ -4501,12 +4599,12 @@ function rattleTick(dt){
   }
   w.pulse=Math.max(0,w.pulse-dt);
   var d=hyp(e.x-P.x,e.y-P.y);
-  if(!w.spoke&&d<11.5&&w.t>.36){
+  if(!w.spoke&&d<11.5&&w.t>(w.vault?.22:.36)){
     w.spoke=true;w.pulse=.9;
     var soldier=roman(e),behind=foleyPath(e.x,e.y);
     foleyPlay(soldier?"boot":behind.walls?"scrape":"drag",e.x,e.y,1.2,soldier?.85:.75,"searchAnswer",1.7);
     if(w.vault)foleyPlay("wardhush",null,null,.54,.81,"wardHunt",14);
-    if(P.act&&(P.act.pry||P.act.vault)&&P.act.t<P.act.d*.8)P.act.lb=behind.walls?"벽 너머 발소리":behind.rear?"등 뒤의 발소리":"발소리가 가까워진다"
+    if(P.act&&(P.act.pry||P.act.vault)&&P.act.t<P.act.d*(w.vault?.94:.8))P.act.lb=behind.walls?"벽 너머 발소리":behind.rear?"등 뒤의 발소리":"발소리가 가까워진다"
   }
   if(!w.close&&w.t>.81&&d<5.65&&d<w.near){
     w.close=true;w.pulse=1.1;
@@ -4545,7 +4643,7 @@ function knotTick(dt){
         say(p.id?"저걸 깨면 보초가 돌아보겠지.":"매달린 항아리… 물매로 맞혀 볼까?")
       }
     }
-    if(p.seen||!wardCan(p))return;
+    if(p.kind==="posting"||p.kind==="vault"||p.seen||!wardCan(p))return;
     var x=p.x-P.x,y=p.y-P.y,dist=hyp(x,y);
     if(dist>(p.kind==="key"?2:4.1)||VIS[countryCell(p)]!==VST||
        fpActive()&&dist>1.26&&x*Math.cos(P.fa)+y*Math.sin(P.fa)<dist*.56||!los(P.x,P.y,p.x,p.y))return;
@@ -4566,6 +4664,7 @@ function wardEach(fn){
   w.camps.forEach(function(p){if(p)fn(p,w.keys[p.town]?"wardEmpty":"wardCamp")});
   w.drops.forEach(function(p){if(p)fn(p,"wardKey")});
   if(w.chests)w.chests.forEach(function(p){if(p)fn(p,craftChestModel(p))});
+  if(w.postings)w.postings.forEach(function(p){if(p)fn(p,wardCan(p)?"waxNote":"waxPost")});
   if(w.jars)w.jars.forEach(function(p){if(p)fn(p,p.broken?"clayShards":"clayAlarm")});
   if(w.broken)w.broken.forEach(function(p){if(st[p.k]===GATEB)fn(p,"gateWood")});
   if(w.knots)w.knots.forEach(function(p){if(p&&!p.open)fn(p,!p.id?"slingStone":p.taken?"sealedRoll":"supplyRoll")})
@@ -4573,26 +4672,33 @@ function wardEach(fn){
 function wardCan(p){
   if(p.kind==="wreck"||p.kind==="clay")return false;
   if(p.kind==="vault")return craftChestReady(p);
+  if(p.kind==="posting")return !G.ev.ward.chests[p.town*2]?.read;
   if(p.kind==="knot")return !p.open;
   return !G.ev.ward.keys[p.town]
 }
 function wardAction(p){
+  if(p.kind==="posting")return "봉인된 문서 읽기";
+  if(foldedLetter(p))return "접힌 쪽지 읽기";
   if(p.kind==="vault")return (p.taken?"보급품 꺼내기":"장인의 궤 열기")+(P.sneak?" · 조용히":" · 소음");
   if(p.kind==="camp")return P.sneak?"열쇠 빼내기 · 조용히":"야영지 열쇠 · 소음";
   if(p.kind==="key")return "성문 열쇠 줍기";
   return p.taken?"쇠고리 풀기 · 소음":p.id?"겉짐만 챙기기":"물매와 막대기 줍기"
 }
 function wardVisit(p){
-  if(!wardCan(p)||P.act||P.sleep||PANEL||P.swing>0)return;
+  if(P.act||P.sleep||PANEL||P.swing>0)return;
+  if(foldedLetter(p)&&wardNear(p))return workshopRead(p.id+1);
+  if(!wardCan(p))return;
+  if(p.kind==="posting")return workshopRead(p.town*2,p);
   if(p.kind==="vault")craftChestTake(p);else if(p.kind==="knot")knotTake(p);else wardTake(p)
 }
 function wardContext(C,chosen){
   if(P.act)return;
   wardEach(function(p){
-    if(!wardCan(p)||!wardNear(p))return;
-    var k=countryCell(p),list=[{lb:wardAction(p),cell:k,ic:"lock",wardProp:true,wardKey:p.kind==="key",fn:function(){wardVisit(p)}}];
-    if(p.kind==="vault")list.push({lb:WORKSHOPS[p.town].mark+" 표식 살피기",cell:k,ic:"book",wardProp:true,fn:function(){workshopBook(p.town)}});
-    if(p.kind==="knot"&&p.id)list.push({lb:KNOTS[p.id][0]+" 살피기",cell:k,ic:"book",wardProp:true,fn:function(){wardBook(-1,p.id)}});
+    if(!(wardCan(p)||foldedLetter(p))||!wardNear(p))return;
+    var read=p.kind==="posting"||foldedLetter(p);
+    var k=countryCell(p),list=[{lb:wardAction(p),cell:k,ic:read?"book":"lock",wardProp:true,wardKey:p.kind==="key",fn:function(){wardVisit(p)}}];
+    if(p.kind==="vault"&&craftChestKnown(G.ev.ward,p))list.push({lb:"장인의 궤 기록",cell:k,ic:"book",wardProp:true,fn:function(){workshopBook(p.town)}});
+    if(p.kind==="knot"&&p.id)list.push({lb:"목자의 매듭 살피기",cell:k,ic:"book",wardProp:true,fn:function(){wardBook(-1,p.id)}});
     C.push({sc:k===chosen?-4.3:p.kind==="key"?-3.6:-1.72,a:list})
   })
 }
@@ -4600,8 +4706,8 @@ function wardTap(x,y,walk){
   if(P.act||P.sleep||hiding())return false;
   var at=null,best=Infinity;
   wardEach(function(p){
-    if(!wardCan(p)||VIS[countryCell(p)]!==VST)return;
-    var tall=p.kind==="camp"||p.kind==="vault",d=hyp(x-sx(p.x,p.y),y-sy(p.x,p.y)+(tall?17:5)*Z);
+    if(!(wardCan(p)||foldedLetter(p))||VIS[countryCell(p)]!==VST)return;
+    var tall=p.kind==="camp"||p.kind==="vault"||p.kind==="posting",d=hyp(x-sx(p.x,p.y),y-sy(p.x,p.y)+(p.kind==="posting"?27:tall?17:5)*Z);
     if(d<Math.max(14,(tall?25:15)*Z)&&d<best){at=p;best=d}
   });
   if(!at)return false;
@@ -4610,7 +4716,7 @@ function wardTap(x,y,walk){
 }
 function wardReserved(k){
   var blocked=false;
-  wardEach(function(p){if(countryCell(p)===k&&(p.kind==="vault"||p.kind==="camp"||p.kind==="clay"&&!p.broken||wardCan(p)))blocked=true});
+  wardEach(function(p){if(countryCell(p)===k&&(p.kind==="posting"||p.kind==="vault"||p.kind==="camp"||p.kind==="clay"&&!p.broken||wardCan(p)))blocked=true});
   return blocked
 }
 
@@ -4621,37 +4727,92 @@ function knotKnown(p){
 function workshopTotal(w){
   return w.chests.filter(function(p){return p&&p.taken}).length
 }
+// Only the wax and the paper are visible before a successful search.
+// These drawings never receive an item id or a hidden location.
+function workshopInk(post){
+  return '<svg viewBox="0 0 96 96" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">'+
+    (post?'<path d="M44 10l6-4 5 5-2 75-9 3z" fill="#835032" stroke="#452918" stroke-width="2"/><path d="M47 12l-1 71 4-16M54 14l-2 30" stroke="#cf9554" stroke-width="2"/><path d="M14 22l4-5 61-3 6 12-4 6-69 2z" fill="#9d5931" stroke="#542e22" stroke-width="2"/><path d="M18 20l58-3M16 25l22-1M64 29l16-1" stroke="#df9d57" stroke-width="2"/><path d="M68 20q7-8 16-5l7-4-5 8 7 2q-14 1-23 8" fill="#be432c"/><path d="M28 87l11-6 11 2 8-4 13 7-16 5-25-1" fill="#786653"/>':'')+
+    '<g transform="'+(post?'translate(12 12) scale(.75) rotate(-4 48 45)':'rotate(-9 48 45)')+'">'+
+    '<path d="M11 15h73l-3 53-7 8-64-2 4-29z" fill="#ad723c"/>'+
+    '<path d="M11 14l71 2-4 48 2 8-69-2 2-23z" fill="#e3b876" stroke="#835135" stroke-width="1.6"/>'+
+    '<path d="M13 69l28-26 18 1 19 26" fill="#efcb8b" stroke="#b58651" stroke-width="1.6"/>'+
+    '<path d="M11 15l36 33 35-31" fill="#ffe7b3" stroke="#b8844b" stroke-width="2"/>'+
+    '<path d="M12 25l66 34M81 26L12 57" stroke="#865028" stroke-width="2"/>'+
+    '<path d="M42 47l-6 33 8-6 4 7 4-33m2 2 10 26-8-4-4 5-4-29" fill="#9e2e24"/>'+
+    '<path d="M39 34l7-4 8 2 7 7-1 12-6 6-11 1-9-6-2-11z" fill="#ad3223" stroke="#7f2015" stroke-width="2"/>'+
+    '<circle cx="46.5" cy="43.5" r="10" fill="#922421" stroke="#e06338" stroke-width="2"/>'+
+    '<path d="M40 44q6-8 13 3v-6q-7 10-13 3z" stroke="#ffca7c" stroke-width="1.45"/></g></svg>'
+}
+function workshopHeader(i,title,sub,cls){
+  return '<div class="seal-card ward-book workshop svscroll towntone-'+i+' '+(cls||"")+'"><header>'+
+    '<div><small>'+sub+'</small><h2>'+title+'</h2></div>'+
+    '<button data-a="close" aria-label="닫기">'+ico("close")+'</button></header>'
+}
+function workshopLetterPage(p,d){
+  var slip=p.id%2,text=slip?d.first:d.text,city=walledTowns[p.town].n;
+  var pin=craftChestReady(p)?'<button class="wax-route" data-a="wardPin" data-k="vault" data-i="'+p.id+'">길 안내</button>':"";
+  layer("ward",workshopHeader(p.town,slip?"접힌 쪽지":d.title,city+" · "+(slip?"뚜껑 안쪽":"붉은 봉인"),"wax-reader")+
+    '<article class="wax-leaf"><p>'+text+'</p><p><b>'+p.place+'</b>에 두었다. '+d.ribbon+' '+d.mark+' 표식을 찾아라.</p>'+
+    '<div class="wax-author">'+d.author+'</div></article>'+
+    '<footer><span>'+(p.taken?"이미 열어 본 궤예요.":"지도에 궤의 위치를 기록했어요.")+'</span>'+
+    '<button data-a="workshop" data-i="'+p.town+'">기록장</button>'+pin+'</footer></div>')
+}
 function workshopTab(w,i){
-  return !w.chests?"":'<button class="workshop-link" data-a="workshop" data-i="'+i+'">장인의 궤 '+workshopTotal(w)+'/6</button>'
+  if(!w.chests)return "";
+  var n=workshopTotal(w);
+  return '<button class="workshop-link" data-a="workshop" data-i="'+i+'">장인의 궤'+(n?" "+n+"/6":"")+'</button>'
 }
 function workshopBook(i){
-  var w=G.ev.ward,d=WORKSHOPS[i];
-  if(!w||!d||!w.chests||inCave()||lesson)return;
-  var p=w.chests[i*2],q=w.chests[i*2+1],tabs="",food=IT[d.ration];
-  if(!p||!q)return;
-  walledTowns.forEach(function(t,j){
-    tabs+='<button data-a="workshop" data-i="'+j+'" aria-pressed="'+(i===j)+'">'+t.n+'</button>'
+  var w=G.ev.ward;
+  if(!w||!w.chests||inCave()||lesson)return;
+  var towns=walledTowns.map(function(t,j){return j}).filter(function(j){
+    return craftChestKnown(w,w.chests[j*2])||craftChestKnown(w,w.chests[j*2+1])
+  });
+  var tip="성 안 큰길이 만나는 곳에서 나무 말뚝을 찾아보세요. 붉은 봉인이 찍힌 문서가 걸려 있어요.";
+  if(!towns.length){
+    layer("ward",workshopHeader(0,"장인의 궤","길 위의 기록","wax-empty")+
+      '<div class="wax-search">'+workshopInk(true)+'<div><b>아직 단서가 없어요</b><p>'+tip+'</p></div></div>'+
+      '<footer><span>문서를 읽으면 지도에 위치가 남아요.</span><button data-a="map">지도</button></footer></div>');
+    return
+  }
+  if(!towns.includes(i))i=towns[0];
+  var d=WORKSHOPS[i],p=w.chests[i*2],q=w.chests[i*2+1],tabs="",pages="",stock="";
+  function read(id,label){
+    return '<button data-a="workshopRead" data-i="'+id+'">'+label+'</button>'
+  }
+  towns.forEach(function(j){
+    tabs+='<button data-a="workshop" data-i="'+j+'" aria-pressed="'+(i===j)+'">'+walledTowns[j].n+'</button>'
   });
   function row(a){
-    var known=craftChestKnown(w,a),ready=craftChestReady(a),id=craftChestItem(a),item=IT[id];
-    var hint=known?a.place+(a.taken&&ready?" · "+food.n+" 보급":""):"첫 궤 안의 쪽지에 위치가 적혀 있어요.";
-    var label=!known?"단서 필요":!ready?"획득":Math.ceil(hyp(a.x-P.x,a.y-P.y))+"m · 길 안내";
-    return '<button class="vault-entry'+(a.taken?" found":"")+'" '+
-      (known&&ready?'data-a="wardPin" data-k="vault" data-i="'+a.id+'"':'disabled')+'>'+
-      '<span class="vault-entry-art">'+itemArt(id)+'</span>'+
-      '<span class="vault-entry-detail"><b>'+item.n+(a.taken?"  ✓":"")+'</b><span>'+item.tip+'</span>'+
-      '<small>'+hint+'</small></span><em>'+label+'</em></button>'
+    if(!craftChestKnown(w,a)){
+      if(a===q&&p?.taken)return '<button class="vault-entry wax-fold" data-a="workshopRead" data-i="'+q.id+'">'+
+        '<span class="vault-entry-art">'+workshopInk(false)+'</span><span class="vault-entry-detail"><b>접힌 쪽지</b>'+
+        '<span>뚜껑 안쪽에 끼워져 있었어요.</span></span><em>펼쳐 읽기</em></button>';
+      return ""
+    }
+    var ready=craftChestReady(a),item=a.taken?IT[craftChestItem(a)]:null;
+    var label=ready?Math.ceil(hyp(a.x-P.x,a.y-P.y))+"m · 길 안내":"획득";
+    // If the second coffer was opened first, its folded letter still
+    // belongs to the first lid and remains readable after both are empty.
+    if(a.read||a===q&&p?.taken&&a.taken)pages+=read(a.id,a===p?d.title:"접힌 쪽지");
+    return '<button class="vault-entry'+(item?" found":"")+'" '+
+      (ready?'data-a="wardPin" data-k="vault" data-i="'+a.id+'"':'disabled')+'>'+
+      '<span class="vault-entry-art">'+(item?itemArt(craftChestItem(a)):workshopInk(false))+'</span>'+
+      '<span class="vault-entry-detail"><b>'+(item?item.n+" ✓":a.place)+'</b>'+
+      '<span>'+(item?item.tip:"봉인된 궤 · "+d.ribbon+" "+d.mark)+'</span>'+
+      (item?'<small>'+a.place+(ready?" · 보급 가능":"")+'</small>':"")+
+      '</span><em>'+label+'</em></button>'
   }
-  var message=!p.taken&&!q.taken?d.ribbon+" "+d.mark+" 표식을 찾으세요. 몸을 낮추면 소리가 줄어요.":
-    "“"+(q.taken?d.letter:d.first)+"”";
-  var rest=!q.taken?"두 번째 궤에서 3일마다":craftChestReady(q)?"두 번째 궤에 준비됨":"보급까지 "+Math.ceil((q.next-G.T)/60)+"시간";
-  layer("ward",'<div class="seal-card ward-book workshop svscroll towntone-'+i+'"><header>'+
-    '<div><small>'+d.ribbon+' '+d.mark+'  ·  유품 '+workshopTotal(w)+'/6</small><h2>장인의 궤</h2></div>'+
-    '<button data-a="close" aria-label="닫기">'+ico("close")+'</button></header>'+
-    '<nav>'+tabs+'</nav><p class="craft-note">'+message+'</p>'+row(p)+row(q)+
-    '<div class="provision">'+itemArt(d.ration)+'<div><b>'+food.n+'</b> · '+rest+'<small>'+food.tip+'</small></div></div>'+
-    '<footer><span>유품은 한 번만 얻어요. 움직이면 열기를 멈춰요.</span>'+
-    '<button data-a="ward" data-i="'+i+'">성문 열쇠</button><button data-a="map">지도</button></footer></div>')
+  var entries=row(p)+row(q);
+  if(q?.taken){
+    var food=IT[d.ration],rest=craftChestReady(q)?"보급품 준비됨":"보급까지 "+Math.ceil((q.next-G.T)/60)+"시간";
+    stock='<div class="provision">'+itemArt(d.ration)+'<div><b>'+food.n+'</b> · '+rest+'<small>'+food.tip+'</small></div></div>'
+  }
+  var hint=!craftChestKnown(w,p)?tip:!p.taken?"걸쇠가 울리면 주변에 들려요. 몸을 낮추면 더 조용해요.":
+    foldedLetter(p)?"아직 펼치지 않은 쪽지가 있어요.":q?.taken?"특산품은 챙긴 뒤 사흘이 지나면 다시 채워져요.":"움직이면 멈춰요. 손을 떼도 안의 물건은 그대로예요.";
+  layer("ward",workshopHeader(i,"장인의 궤","길 위의 기록 · 유품 "+workshopTotal(w)+"/6")+
+    '<nav>'+tabs+'</nav><p class="craft-note">'+hint+'</p>'+entries+stock+
+    '<footer><span class="wax-pages">'+pages+'</span><button data-a="map">지도</button></footer></div>')
 }
 function wardTabs(){
   var w=G.ev.ward;
@@ -4696,8 +4857,8 @@ function wardBook(town,selected){
     var d=KNOTS[p.id];
     line=p.taken?"“"+d[2]+"”":p.id?"돌무더기에 묶인 겉짐에 다음 장소를 적은 쪽지가 있어요. 안쪽 쇠고리를 열면 기술이 남습니다.":"돌무더기에 물매가 걸려 있어요. 짧게 떼면 가까운 적을 멈추고, 원이 겹칠 때 떼면 멀리 있는 적도 맞힐 수 있어요.";
     if(!p.id&&p.taken)line+=" 매달린 항아리에 돌이 들었어요. 물매를 들고 5m 안에서 짧게 쏘거나 원이 겹칠 때 놓으세요. 비틀거리는 적에게 붙어 다시 공격하면 가방 속 막대기로 후려쳐요.";
-    if(p.id&&!p.taken)line+=" 겉짐 · "+knotItems(p.id);
-    rows=row(p.open?null:p,p.place+" · "+d[0],d[1]);
+    if(p.id&&p.taken)line+=" 겉짐 · "+knotItems(p.id);
+    rows=p.id&&!p.open?row(p,p.place+" · 매듭 "+p.id,p.taken?"묶여 있는 쇠고리":"붉은 천으로 묶은 짐"):row(p.open?null:p,p.place+" · "+d[0],d[1]);
     if(p.id&&p.taken&&!p.open)footer="발소리가 들리면 움직여서 멈추세요. 겉짐은 남아요.";
     else if(p.open)footer=p.id?"습득한 기술은 이 여정 내내 적용돼요.":"가방 속 막대기는 후려칠 때마다 닳아요."
   }
@@ -4706,17 +4867,64 @@ function wardBook(town,selected){
     '<nav>'+tabs+'</nav><div class="ward-note">'+(img?'<img alt="" src="'+img+'">':'')+'<p>'+line+'</p></div>'+
     '<div class="ward-rows">'+rows+'</div><footer><span>'+footer+'</span>'+(gates?workshopTab(w,town):"")+'<button data-a="map">지도</button></footer></div>')
 }
+function workshopMarks(){
+  var w=G.ev.ward;
+  if(!w||!w.chests||inCave()||lesson)return [];
+  return w.chests.filter(function(p){
+    return craftChestKnown(w,p)&&craftChestReady(p)&&
+      !(G.ev.pin&&G.ev.pin.ward==="vault"&&G.ev.pin.index===p.id)
+  })
+}
+// A small leader keeps a discovered seal tappable when the overview
+// compresses two locations into the same few pixels. Never move the goal.
+function workshopMap(q,view,seals,boxes,X,Y,top,bottom){
+  var pins=view.seals=[];
+  function avoid(p,r=10){
+    if(p&&p.x!=null)boxes.push([X(p.x,p.y),Y(p.x,p.y),r,r])
+  }
+  avoid(P,fpActive()?17:8);
+  inkMarks().forEach(function(p){avoid(p,12)});
+  passageSites().forEach(function(p){avoid(p,8)});
+  if(!inCave()){
+    keepsakeRows().forEach(function(p){if(!p.done)avoid(p)});
+    waypostAll().forEach(function(p){var o=OB[oid[p.k]];avoid({x:o.x+.5,y:o.y+.5})})
+  }
+  if(!seals.length)return;
+  function free(x,y){
+    return x>=12&&x<view.w-12&&y>=top-7&&y<view.h-bottom+7&&
+      !boxes.some(function(r){return Math.abs(x-r[0])<r[2]+11&&Math.abs(y-r[1])<r[3]+11})
+  }
+  q.save();
+  seals.forEach(function(p){
+    var x=X(p.x,p.y),y=Y(p.x,p.y),a=x,b=y;
+    if(x<0||y<0||x>=view.w||y>=view.h)return;
+    if(!free(x,y)){
+      around:for(var r=22;r<=46;r+=12)for(var j=0;j<12;j++){
+        var u=x+r*Math.cos(j*Math.PI/6),v=y+r*Math.sin(j*Math.PI/6);
+        if(free(u,v)){a=u;b=v;break around}
+      }
+      q.beginPath();q.moveTo(x,y);q.lineTo(a,b);q.lineWidth=3;q.strokeStyle="#101815";q.stroke();
+      q.lineWidth=1;q.strokeStyle="#f7deac";q.stroke();
+    }
+    boxes.push([a,b,11,11]);pins.push({id:p.id,x:a,y:b});
+    q.lineWidth=1.5;q.strokeStyle="#f7deac";q.fillStyle=p.taken?"#226453":"#8c3024";
+    q.beginPath();q.arc(a,b,8.5,0,2*Math.PI);q.fill();q.stroke();
+    q.strokeRect(a-4.5,b-3,9,6);q.beginPath();q.moveTo(a-4,b-2.5);
+    q.lineTo(a,b);q.lineTo(a+4,b-2.5);q.stroke()
+  });
+  q.restore()
+}
 function wardPin(kind,i){
-  if(PANEL!=="ward"||inCave())return;
+  if(inCave()||PANEL!=="ward"&&!(kind==="vault"&&PANEL==="map"))return;
   var w=G.ev.ward,p=kind==="vault"?w.chests&&w.chests[i]:kind==="knot"?w.knots[i]:kind==="camp"?w.camps[i]:w.drops[i];
   if(!p||!wardCan(p)||kind==="knot"&&!knotKnown(p)||kind==="vault"&&!craftChestKnown(w,p))return;
   if(!journeyRoute(countryCell(P),countryCell(p),true))return toast("길이 막혀 있어요.");
-  var label=kind==="vault"?p.place+" · "+IT[craftChestReward(p)].n:kind==="knot"?KNOTS[i][0]:walledTowns[i].n+(kind==="camp"?" 야영지":" 열쇠");
+  var label=kind==="vault"?craftPinLabel(p):kind==="knot"?i?"목자의 매듭 "+i:KNOTS[0][0]:walledTowns[i].n+(kind==="camp"?" 야영지":" 열쇠");
   G.ev.pin={x:p.x,y:p.y,label:label,ward:kind,index:i};journeyNav=null;openMap()
 }
 function wardForms(add){
   wardEach(function(p,id){
-    add(p,id,p.kind==="camp"?1.27:p.kind==="vault"?1.04:p.kind==="wreck"?1.19:p.kind==="clay"?.82:.64,wardCan(p)?"#f3c68a":"",false,p.a)
+    add(p,id,p.kind==="camp"?1.27:p.kind==="posting"?1:p.kind==="vault"?1.04:p.kind==="wreck"?1.19:p.kind==="clay"?.82:.64,wardCan(p)?"#f3c68a":"",false,p.a)
   })
 }
 function wardCollect(list){
@@ -4727,8 +4935,8 @@ function wardCollect(list){
   })
 }
 function wardDraw(v){
-  var p=v.p,x=sx(p.x,p.y),y=sy(p.x,p.y),s=p.kind==="camp"||p.kind==="wreck"||p.kind==="clay"?1:p.kind==="vault"?1.14:p.kind==="key"?2.17:p.id?1.29:1.54;
-  fpFurniture.isoThing(v.id,x,y,p.a,1,false,s,p.kind==="vault"?p:null)
+  var p=v.p,x=sx(p.x,p.y),y=sy(p.x,p.y),s=p.kind==="camp"||p.kind==="wreck"||p.kind==="clay"?1:p.kind==="posting"?1.12:p.kind==="vault"?1.14:p.kind==="key"?2.17:p.id?1.29:1.54;
+  fpFurniture.isoThing(v.id,x,y,p.kind==="posting"?Math.PI/4:p.a,1,false,s,p.kind==="vault"?p:null)
 }
 
 function doorF(k){return function(){
@@ -5115,9 +5323,10 @@ function cavePrompt(){
 function fpNightFalloff(r,co,si,f,hz){
   var a=fpAir,w=r.w,h=r.h,pixels=r.main.data,inv=1/f;
   var fire=a.hearth,held=a.lamp>0,outer=a.reach*a.reach;
-  var fx=fire&&fire.x+.5-P.x,fy=fire&&fire.y+.5-P.y;
+  var ox=P.x+(a.beamX||0),oy=P.y+(a.beamY||0);
+  var fx=fire&&fire.x+.5-ox,fy=fire&&fire.y+.5-oy;
   var fireForward=co*fx+si*fy,fireSide=co*fy-si*fx;
-  var dx=fpX-P.x,dy=fpY-P.y,forward=dx*co+dy*si,right=dy*co-dx*si;
+  var dx=fpX-ox,dy=fpY-oy,forward=dx*co+dy*si,right=dy*co-dx*si;
   var lift=fpEye-(P.sneak?.59:.94),g=a.gloom,air=a.cave?0:g;
   var floor=1-g+air*.017,k=a.nightPower*g;
   for(var y=0;y<h;y++){
@@ -5144,7 +5353,94 @@ function fpNightFalloff(r,co,si,f,hz){
     }
   }
 }
-function lampToggle(){if(caveDark())return caveLightAction();var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;torchCatch();sfx("fire");if(inCave()){computeVis();VT=HUDT=0}}
+// A press belongs to this equipment instance and this run. It is never
+// part of a saved character. One owner unifies both keyboard layouts,
+// the hand on the belt and the second thumb still moving the player.
+var lightHand={press:null,pose:0,owner:null,item:null,latched:false,at:0};
+var LIGHT_HOLD=205;
+function lightFree(){
+  return !!(G&&P&&STATE==="play"&&!G.over&&!PANEL&&!P.sleep&&!P.act&&
+    !hiding()&&!doorPeeking()&&!(P.grabT>0)&&!(P.hurtT>0)&&!(P.swing>0)&&!(P.shoveT>0)&&
+    !ATKH&&!SHOT&&!fightFocused()&&!hordeAiming()&&pLit())
+}
+function lightDrop(){
+  lightHand.press=lightHand.owner=lightHand.item=null;
+  lightHand.latched=false;lightHand.pose=lightHand.at=0;HUDT=0
+}
+function lightLock(on){
+  if(on&&!lightFree())return false;
+  var h=lightHand;
+  if(on){h.owner=P;h.item=P.eq.off;waitSpeed=1}
+  h.latched=on;h.at=performance.now();HUDT=0;
+  return true
+}
+function lightDown(id,instant,stamp){
+  if(!lightFree()||lightHand.press)return false;
+  lightHand.owner=P;lightHand.item=P.eq.off;
+  var start=performance.now();
+  lightHand.press={id:id,start:start,stamp:stamp,instant:!!instant,held:!!instant};
+  lightHand.at=start+(instant?0:LIGHT_HOLD);
+  waitSpeed=1;
+  return true
+}
+function lightLong(q){
+  if(!q.held&&performance.now()-q.start>=LIGHT_HOLD){q.held=true;HUDT=0}
+  return q.held
+}
+function lightUp(id,cancel,stamp){
+  var q=lightHand.press;
+  if(!q||q.id!==id)return false;
+  lightHand.press=null;lightHand.at=performance.now();HUDT=0;
+  // A slow draw can delay the delivery of a tap by more than the hold
+  // threshold. Prefer the input device's elapsed time on release.
+  var held=q.instant||(stamp>=q.stamp?stamp-q.stamp>=LIGHT_HOLD:lightLong(q));
+  if(!cancel&&!held&&lightHand.owner===P&&lightHand.item===P.eq.off&&lightFree()){
+    lampToggle()
+  }
+  return true
+}
+function lightTick(dt){
+  var h=lightHand,q=h.press;
+  if(!q&&!h.pose&&!h.latched)return;
+  if(h.owner!==P||h.item!==P.eq.off||!lightFree()){lightDrop();return}
+  var held=q&&lightLong(q)||h.latched;
+  // Simulation steps are capped. A held input should still reach full
+  // extension in real time if a slow frame spans several steps.
+  var now=performance.now();
+  dt=Math.max(dt,Math.min(.4,(now-h.at)*.001));
+  if(held||!q)h.at=now;
+  h.pose=stillView&&stillView.matches?(held?1:0):clamp(h.pose+dt*(held?1/.38:-1/.29),0,1);
+  if(!q&&!h.pose&&!h.latched)lightDrop()
+}
+function lightPose(){
+  if(!lightHand.pose||lightHand.owner!==P||lightHand.item!==P.eq.off||!pLit())return 0;
+  return smoothUnit(lightHand.pose)
+}
+// Keep the flame on our side of a shutter, door, tree or inside corner.
+// The forward pool is displaced, never enlarged. No change to the range
+// of the torch against a shade or the guard's detection of a light.
+function lightLead(){
+  var lift=lightPose();if(!lift)return 0;
+  var dx=Math.cos(P.fa),dy=Math.sin(P.fa);
+  for(var i=1;i<=11;i++){
+    var x=P.x+dx*.088*i,y=P.y+dy*.088*i;
+    if(!inb(x|0,y|0)||opaque(I(x|0,y|0))||!visionClear(P.x,P.y,x|0,y|0))
+      return lift*smoothUnit((i-1)/11)
+  }
+  return lift
+}
+function lightKey(k,e,down){
+  var fast=e.code==="Backquote"||k==="\x60"||k==="₩";
+  if(!fast&&k!=="l")return false;
+  var who=fast?"wick":"lamp";
+  if(!down)return lightUp(who,false,e.timeStamp);
+  if(e.metaKey||e.ctrlKey||e.altKey||PANEL||P.sleep)return false;
+  if(e.repeat)return true;
+  if(!fast&&!pLit())return false;
+  if(!lightDown(who,fast,e.timeStamp)&&!fast&&!lightHand.press)return false;
+  e.preventDefault();return true
+}
+function lampToggle(){lightDrop();if(caveDark())return caveLightAction();var o=P.eq.off;if(!o||!IT[o.id].burn)return toast("보조 손에 등불이나 횃불을 들어야 해요","bad");if(o.c<=0)return toast(o.id==="lamp"?"기름이 없어요 · 🧴 감람유로 채워요":"다 탄 횃불이에요","bad");P.lampOn=!P.lampOn;torchCatch();sfx("fire");if(inCave()){computeVis();VT=HUDT=0}}
 function refillLamp(it){if(cnt("oil")<1)return toast("감람유가 없어요","bad");if(it.c>=99)return toast("이미 가득해요");take("oil",1);it.c=100;sfx("drink");toast("🪔 등불에 기름을 가득 채웠어요","good")}
 // Small goods with one plain use each.
 function candleIt(it){
@@ -5658,6 +5954,43 @@ var houseFloors=(function(){
 // first-person rays. Only the surface wanders. A wall, river or bed always
 // occupies the same simulation cells, including in older saved games.
 var hillside=(function(){
+  var materialLoad=false,compactLoad=false,stones,soil,meadow,silt;
+  function terrainColors(image,small){
+    if(small&&stones)return;
+    var edge=image.naturalWidth/(small?2:3);
+    if(!edge||image.naturalHeight!==image.naturalWidth)return;
+    var tile=canvas(256,256),q=tile.getContext("2d",{willReadFrequently:true});
+    function scan(column,row){
+      q.drawImage(image,column*edge,row*edge,edge,edge,0,0,256,256);
+      return new Uint32Array(q.getImageData(0,0,256,256).data.buffer)
+    }
+    stones=scan(0,0);soil=scan(1,small?0:1);
+    meadow=small?scan(0,1):scan(2,1);silt=small?scan(1,1):scan(2,2);
+    tile.width=tile.height=1;drawFloor.recoat()
+  }
+  function compact(){
+    if(compactLoad||stones)return;
+    compactLoad=true;
+    var path=new Image();
+    path.decoding="async";path.onload=function(){terrainColors(path,true)};
+    path.src="survival/art/footpath.webp"
+  }
+  function surfaces(){
+    if(materialLoad||typeof Image!=="function")return;
+    if(OPT.low||!window.SVArt?.swatches){compact();return}
+    materialLoad=true;
+    var color=new Image(),relief=new Image(),loaded=0;
+    function ready(){
+      if(++loaded!==2||!color.naturalWidth||!relief.naturalWidth)return;
+      terrainColors(color,false);
+      window.SVArt.swatches(color,relief)
+    }
+    color.onload=relief.onload=ready;
+    color.onerror=relief.onerror=compact;
+    color.decoding=relief.decoding="async";
+    color.src="survival/art/limestone.webp";
+    relief.src="survival/art/relief.webp"
+  }
   var maps=null,stone=null,plants=null,loading=false,grain,nx,ny,patch,slab;
   function canvas(w,h){
     var c=document.createElement("canvas");c.width=w;c.height=h;return c
@@ -5665,6 +5998,7 @@ var hillside=(function(){
   function load(){
     if(loading)return;
     loading=true;
+    surfaces();
     var picture=new Image();
     picture.onload=function(){
       var size=512,s=picture.naturalWidth/2;
@@ -5709,6 +6043,29 @@ var hillside=(function(){
     var s=256*t|0,b0=256-s;
     return 0xff000000|(((a&0xff00ff)*b0+(b&0xff00ff)*s>>>8)&0xff00ff)|
       (((a&0xff00)*b0+(b&0xff00)*s>>>8)&0xff00)
+  }
+  // A road is not a rectangle of paving per grid cell. A stone can
+  // cross several tiles or a cache edge. Silt emerges first in its cracks.
+  function weathered(x,y,k,f){
+    var u=x*87.31,v=y*87.31;
+    var twig=soil[(u&255)+((-v&255)<<8)],leaf=meadow[(x*79.87&255)+((-y*79.87&255)<<8)];
+    var gravel=silt[(x*105.6&255)+((-y*105.6&255)<<8)];
+    var sand=((gravel&255)-155)*.0031;
+    var tx=x-.5+.117*grain[(x*126+y*71)&8191]+sand;
+    var ty=y-.5+.114*grain[(y*113-x*104)&8191]-sand;
+    var ix=Math.floor(tx),iy=Math.floor(ty),l=ix+iy*MW;tx-=ix;ty-=iy;
+    var A=fl[l],B=fl[l+1],C=fl[l+MW],D=fl[l+MW+1];
+    var lt=(1-tx)*(1-ty),rt=tx*(1-ty),lb=(1-tx)*ty,rb=tx*ty;
+    var road=(A===ROAD?lt:0)+(B===ROAD?rt:0)+(C===ROAD?lb:0)+(D===ROAD?rb:0);
+    var green=(A===GRASS?lt:0)+(B===GRASS?rt:0)+(C===GRASS?lb:0)+(D===GRASS?rb:0);
+    var paving=stones[(x*122.88&255)+((-y*122.88&255)<<8)];
+    var p=mix(twig,gravel,clamp(.59+sand*2,.17,.94));
+    p=mix(p,leaf,smoothUnit((green-.12+sand)*1.32));
+    if(f===SAND)p=mix(p,0xff97bbd7,.51);
+    if(f===FIELD)p=mix(p,0xff3f7ca5,.48);
+    p=mix(p,paving,smoothUnit((road-.22+sand)*1.96));
+    // Reserve a little of the underlying wear, twigs and pottery.
+    return (p&0xffffff)|(f===FIELD?92:road>.67?232:215)<<24
   }
   function earth(f,i){
     var p=maps[2][i];
@@ -5758,10 +6115,13 @@ var hillside=(function(){
         var dx=((col+.5)*step-ox)*.5/u,x=mid+dx,y=mid-dx;
         if(x<=0||y<=0||x>=MW||y>=MH)continue;
         var k=(y|0)*MW+(x|0),f=fl[k];
-        if(bid[k]<0&&natural(f))out[i]=sample(x,y,k,f)
+        if(bid[k]<0&&natural(f)){
+          var margin=fl[k-1]===WATER||fl[k+1]===WATER||fl[k-MW]===WATER||fl[k+MW]===WATER;
+          out[i]=stones&&f!==WATER&&!margin?weathered(x,y,k,f):sample(x,y,k,f)
+        }
       }
     }
-    g.putImageData(pic,0,0);q.save();q.globalAlpha=.78;
+    g.putImageData(pic,0,0);q.save();q.globalAlpha=stones?.95:.78;
     q.drawImage(patch,0,0,w*step,h*step);
     q.restore()
   }
@@ -5819,6 +6179,7 @@ var hillside=(function(){
       var i=fold(x*132+y*30)+512*fold(y*132-x*30);
       var rock=maps[ceil?0:1][i];
       if(ceil||f!==ROAD)return rock;
+      if(stones)p=stones[(x*105.7&255)+((-y*105.7&255)<<8)];
       // Old slabs disappear under silt where the pavement gives way to
       // rough floor. Vary chips in world coordinates, not screen space.
       var u=x-(x|0),v=y-(y|0),edge=Math.min(
@@ -5828,6 +6189,16 @@ var hillside=(function(){
       return mix(p,rock,Math.max(.38+wear,.98+wear-edge*1.8))
     }
     if(!natural(f))return p;
+    // Keep one continuous stone pattern when WebGL is unavailable
+    // or the player selects the lighter renderer on a phone.
+    if(stones&&f!==WATER){
+      if(f===ROAD&&fl[k-1]===ROAD&&fl[k+1]===ROAD&&fl[k-MW]===ROAD&&fl[k+MW]===ROAD)
+        return stones[(x*122.88&255)+((-y*122.88&255)<<8)];
+      if(fl[k-1]!==WATER&&fl[k+1]!==WATER&&fl[k-MW]!==WATER&&fl[k+MW]!==WATER){
+        var pigment=weathered(x,y,k,f);
+        return f===FIELD?mix(p,pigment,.43):pigment
+      }
+    }
     var v=sample(x,y,k,f);
     return v?mix(p,v,(v>>>24)*.00349):p
   }
@@ -5851,7 +6222,7 @@ var hillside=(function(){
       pixels[j]=fpSurface(p,level+wet*fire*.38,hot*fire*(.16+.43*n),fog,0)
     }
   }
-  return {load:load,chunk:chunk,grass:grass,bedrock:bedrock,crag:crag,rock:rock,shrub:shrub,ready:function(){return !!maps},
+  return {load:load,surfaces:surfaces,chunk:chunk,grass:grass,bedrock:bedrock,crag:crag,rock:rock,shrub:shrub,ready:function(){return !!maps},
     floor:floor,rockColumn:rockColumn}
 })();
 var drawFloor=(function(){
@@ -7935,7 +8306,7 @@ function drawPlayer(){
     var xx=left[0],yy=left[1]-(torch?.383:.151);
     var f=OPT.low||stillView&&stillView.matches?0:.018*Math.sin(TM*7)+.009*Math.sin(TM*12);
     if(!OPT.low){
-      var r=(torch?.71:.56)+f;
+      var r=(torch?.86:.60)+f+.093*lightPose();
       cx.save();cx.globalAlpha=.13+.23*nightK()+f;
       cx.drawImage(paneGlow(0),xx-r,yy-r,r*2,r*2);cx.restore()
     }
@@ -9731,6 +10102,28 @@ function inkBind(c,a){
 }
 
 
+// Reserve icon footprints before setting type. Put the goal and landmarks
+// first, and leave crowded secondary names for the next zoom level.
+function mapNames(q,view,rows,boxes,top,bottom){
+  q.save();q.font='bold 12px '+UIF;q.textBaseline='middle';q.textAlign='center';
+  q.lineJoin='round';q.strokeStyle='#0a1719';q.lineWidth=4;
+  rows.sort(function(a,b){return b.priority-a.priority});
+  for(var row of rows){
+    var x=row.x,y=row.y,w=q.measureText(row.text).width*.5+3,side=w+13;
+    if(x<-w||x>view.w+w||y<-16||y>view.h+16)continue;
+    var shifts=[[row.dx,row.dy],[0,-18],[0,18],[side,0],[-side,0],
+      [side,-18],[-side,-18],[side,18],[-side,18],[0,-35],[0,35]];
+    for(var offset of shifts){
+      var a=x+offset[0],b=y+offset[1];
+      if(a<w+2||a>view.w-w-2||b<top-10||b>view.h-bottom+10)continue;
+      if(boxes.some(function(r){return Math.abs(a-r[0])<w+r[2]+1&&Math.abs(b-r[1])<9+r[3]}))continue;
+      boxes.push([a,b,w,8]);
+      q.fillStyle=row.color;q.strokeText(row.text,a,b);q.fillText(row.text,a,b);
+      break
+    }
+  }
+  q.restore()
+}
 function openMap(){
   if(lesson)return toast("연습에서는 화면의 안내를 따라가세요.");
   var goal=selectGoal();
@@ -9753,12 +10146,20 @@ function openMap(){
   if(inCave())refugeKnown().forEach(function(o){bounds(o.x+.5,o.y+.5)});
   if(!inCave())keepsakeRows().forEach(function(p){if(!p.done)bounds(p.x,p.y)});
   bounds(homeX,homeY);
+  var seals=workshopMarks();
+  seals.forEach(function(p){bounds(p.x,p.y)});
   var mail=courierBag();
   if(mail)bounds(mail.x,mail.y);
   if(courierIntel())G.ev.orders.posts.forEach(function(p){bounds(p.x,p.y)});
   (G.ev.packs||[]).forEach(function(p){bounds(p.x,p.y)});
   if(!inCave()&&G.ev.hunted&&G.ev.hunted.until>G.T)bounds(G.ev.hunted.x,G.ev.hunted.y);
-  var z=Math.min(18,(w-80)/Math.max(18,r-l+5),(h-56)/Math.max(12,b-t+5)),ox=w/2-(l+r)*.5*z,oy=h/2-(t+b)*.5*z-9;
+  // Fit the overview into the usable part of the canvas. The toolbar
+  // intercepts taps and the legend wraps on a short landscape screen.
+  var tools=c.parentElement.querySelector(".map-tools"),legend=$s("svmapmsg");
+  var topPad=Math.min(h*.32,tools.offsetTop+tools.offsetHeight+22);
+  var bottomPad=Math.min(h*.23,legend.offsetHeight+21);
+  var z=Math.min(18,(w-80)/Math.max(18,r-l+5),(h-topPad-bottomPad)/Math.max(12,b-t+5));
+  var ox=w/2-(l+r)*.5*z,oy=(h+topPad-bottomPad-(t+b)*z)*.5;
   var bz=z,bx=ox,by=oy;
   var aview={k:1,dx:0,dy:0,w:w,h:h,base:bz,max:clamp(46/bz,3,14),pin:G.ev.pin};
   function X(x,y){return ox+(x-y)*z}
@@ -9768,7 +10169,7 @@ function openMap(){
     var p=G.ev.pin;
     if(p&&p!==prior.pin){
       var at={x:(X(p.x,p.y)-w/2)*prior.k+w/2+prior.dx,y:(Y(p.x,p.y)-h/2)*prior.k+h/2+prior.dy};
-      if(at.x<18||at.y<18||at.x>w-18||at.y>h-18)inkZoom(aview,prior.k,at,{x:w/2,y:h/2})
+      if(at.x<18||at.y<topPad||at.x>w-18||at.y>h-bottomPad)inkZoom(aview,prior.k,at,{x:w/2,y:h/2})
     }
   }
   aview.paint=function(){
@@ -9777,7 +10178,9 @@ function openMap(){
     aview.player={x:X(P.x,P.y),y:Y(P.x,P.y)};
     aview.tile={x:ox,y:oy,z:z};
     q.fillStyle=g;q.fillRect(0,0,w,h);
+  var boxes=[],names=[];
   function diamond(x,y,s,color){
+    boxes.push([x,y,s,s]);
     q.fillStyle=color;q.beginPath();q.moveTo(x,y-s);q.lineTo(x+s,y);q.lineTo(x,y+s);q.lineTo(x-s,y);q.closePath();q.fill()
   }
   q.save();q.transform(z,.65*z,-z,.65*z,ox,oy);
@@ -9795,10 +10198,8 @@ function openMap(){
   q.restore();
   q.strokeStyle="#ffdb87";q.lineWidth=2.5;q.setLineDash([4,5]);q.beginPath();q.moveTo(X(P.x,P.y),Y(P.x,P.y));
   path.forEach(function(p){q.lineTo(X(p.x,p.y),Y(p.x,p.y))});q.stroke();q.setLineDash([]);
-  function note(x,y,text,col,dx,dy){
-    var a=X(x,y),b=Y(x,y);
-    q.font='bold 12px '+UIF;q.textBaseline='middle';q.textAlign='center';q.fillStyle=col;
-    q.lineJoin='round';q.strokeStyle='#0a1719';q.lineWidth=4;q.strokeText(text,a+dx,b+dy);q.fillText(text,a+dx,b+dy)
+  function note(x,y,text,col,dx,dy,priority){
+    names.push({x:X(x,y),y:Y(x,y),text:text,color:col,dx:dx,dy:dy,priority:priority||0})
   }
   OB.forEach(function(o){
     var label=o.t==="stash"&&o.rev&&!o.dug?(o.ruinCache?"숨겨 둔 짐":"보화"):!seen[I(o.x,o.y)]?"":o.t==="well"?wellLabel(o):o.t==="holy"&&o.inv.length?"성물함":(o.t==="npcT"||o.t==="npcW")&&!o.done?"사람":"";
@@ -9811,7 +10212,7 @@ function openMap(){
   if(!inCave()){
   walledTowns.forEach(function(t){
     if(z>2.2)[[t.cx+.5,t.y0],[t.cx+.5,t.y1],[t.x0,t.cy+.5],[t.x1,t.cy+.5]].forEach(function(p){if(seen[I(p[0]|0,p[1]|0)])note(p[0],p[1],"성문","#f4e6cf",0,0)});
-    if(landWide()&&seen[I(t.cx,t.cy)])note(t.cx+1,t.cy+1,t.n,"#ffe3a1",0,z<2.2?13:0)
+    if(landWide()&&seen[I(t.cx,t.cy)])note(t.cx+1,t.cy+1,t.n,"#ffe3a1",0,z<2.2?13:0,2)
   });
   if(landWide())HAMLETS.forEach(function(h){if(h!==landHub()&&seen[I(h.x,h.y)])note(h.x+.5,h.y+.5,h.n,"#d9e6bb",0,0)});
   if(z>4.5)atlasRooms().forEach(function(p){if(p.n!=="집"&&hyp(p.cx-P.x,p.cy-P.y)>2)note(p.cx,p.cy,p.n,"#d6d8d0",0,0)});
@@ -9838,6 +10239,12 @@ function openMap(){
       return
     }
     if(mark)return inkRoute(mark);
+    var seal,range=14;
+    aview.seals.forEach(function(p){
+      var dist=hyp(p.x-u,p.y-v);
+      if(dist<range){range=dist;seal=p}
+    });
+    if(seal)return wardPin("vault",seal.id);
     if(!inCave()&&!hiding()&&waypostAll().some(function(p){
       var o=OB[oid[p.k]];
       if(hyp(X(o.x+.5,o.y+.5)-u,Y(o.x+.5,o.y+.5)-v)>9)return false;
@@ -9865,7 +10272,7 @@ function openMap(){
     var x=o.x+.5,y=o.y+.5;diamond(X(x,y),Y(x,y),4,"#bddacc");
     if(z>=5&&(!goal||goal.x!==x||goal.y!==y))note(x,y,refugeName(o),"#bddacc",0,-12)
   });
-  if(home)note(homeX,homeY,"나의 집","#fff3d9",0,15);
+  if(home)note(homeX,homeY,"나의 집","#fff3d9",0,15,2);
   diamond(X(stairs.x,stairs.y),Y(stairs.x,stairs.y),6,"#f1ae72");
   if(!inCave()){
     var dock=harbourSpot();
@@ -9878,9 +10285,11 @@ function openMap(){
     var o=OB[oid[p.k]];
     if(!G.ev.pin||countryCell(G.ev.pin)!==p.k)waypostMark(q,X(o.x+.5,o.y+.5),Y(o.x+.5,o.y+.5),8,p)
   });
-  note(stairs.x,stairs.y,flightSealed()?"잠긴 돌문":inCave()?"지상 계단":"지하 동굴","#ffe2b0",0,13);
+  note(stairs.x,stairs.y,flightSealed()?"잠긴 돌문":inCave()?"지상 계단":"지하 동굴","#ffe2b0",0,13,1);
   if(flightSealed())note(FISH_STONE.x,FISH_STONE.y,"물고기 표식","#9fddcc",0,13);
-  if(goal.x!=null){var u=X(goal.x,goal.y),v=Y(goal.x,goal.y);diamond(u,v,10,"#523920");diamond(u,v,7,"#ffd779");note(goal.x,goal.y,G.ev.pin?"표식":"목표","#ffe4a7",0,-17)}
+  if(goal.x!=null){var u=X(goal.x,goal.y),v=Y(goal.x,goal.y);diamond(u,v,10,"#523920");diamond(u,v,7,"#ffd779");note(goal.x,goal.y,G.ev.pin?"표식":"목표","#ffe4a7",0,-17,3)}
+  workshopMap(q,aview,seals,boxes,X,Y,topPad,bottomPad);
+  mapNames(q,aview,names,boxes,topPad,bottomPad);
   inkDraw(q,X,Y,z);
   navFacing(q,X(P.x,P.y),Y(P.x,P.y));
   q.fillStyle="#83ffda";q.beginPath();q.arc(X(P.x,P.y),Y(P.x,P.y),6,0,2*Math.PI);q.fill();q.strokeStyle="#0b2927";q.lineWidth=2.5;q.stroke()
@@ -9915,7 +10324,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>이중 바닥</h3><p>일부 궤와 찬장에는 얕은 밑칸이 있습니다. 가까이 서서 주변 행동을 여세요. 걸쇠 세 개를 풀 때 베 조각을 감으면 한 번의 실수를 막습니다. 망치나 도끼를 쓰면 첫 타격부터 소리가 납니다. 손을 떼도 이미 들은 적은 되돌아가지 않습니다.</p>'+
 '<h3>빈 거리 수첩</h3><p>새 여정에서는 광장의 가판대에 남은 글을 읽어 보세요. <b>지도(M) → 빈 거리 수첩</b>에서 길목까지 안내를 받을 수 있어요. 폐점한 가게의 궤와 항아리는 직접 수색하고, 작업대에 남은 물건을 조사하세요. 한 구역에서 서로 다른 흔적 네 개를 읽으면 숨겨 둔 짐이 수첩에 표시됩니다.</p>'+
 '<h3>성 밖의 세 불빛</h3><p>넓은 들판은 새 여정에서 열립니다. 지도에서 포도원이나 목초지를 눌러 길을 찾으세요. 포도즙을 세 번 짜면 봉화용 기름을 받습니다. 어린양을 어미에게 데려다주면 심지를 얻습니다. 양이 뒤처지면 잠깐 멈춰 주세요. 길을 잃으면 지도에서 다시 찾을 수 있습니다.</p><p>호숫가 언덕에서 불을 지키면 다음 새벽부터 집의 궤에 이웃의 선물이 놓입니다. 세 장소에서 하루 한 번씩 쉬어 갈 수도 있습니다. 결말과 별개로 진행하는 이야기입니다.</p>'+
-'<h3>복음의 증언과 일곱 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 지도에 표시된 동굴 계단에서는 E로 오르내리세요. 쫓기고 있으면 가까운 적이 계단까지 따라와요. 지하에서는 등불이나 횃불을 켜야 앞이 보입니다. 화면의 불 켜기 버튼이나 L을 누르세요. 손에 든 <b>횃불</b>에 불을 붙이면 검은 무리가 물러나요. 등잔에는 이 힘이 없어요. 글을 주우면 <b>말씀 노트(Shift+P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 상선과 정착·전도·요새의 길은 40일 여정에서 <b>29일째 08시</b>에 열립니다. 정찰꾼은 승선패 한 조각, 다른 직업은 두 조각을 찾아 보존식 두 개와 깨끗한 물 두 모금을 챙기세요.</p><p><b>지도 → 여정의 결말</b>에서 직업별 추천과 다음 장소를 확인하세요. 어느 직업이든 모든 길을 고를 수 있어요. 요새의 깃발 외에 보물 제작은 선택입니다. 결말을 한 번 보고 새 여정을 시작하면 편지가 세 통 더 도착합니다.</p>'+
+'<h3>복음의 증언과 일곱 결말</h3><p><b>지도(M)</b>에서 증언을 선택하면 길이 표시됩니다. 지도에 표시된 동굴 계단에서는 E로 오르내리세요. 쫓기고 있으면 가까운 적이 계단까지 따라와요. 지하에서는 등불이나 횃불을 켜야 앞이 보입니다. 불꽃 버튼이나 L을 짧게 눌러 불을 켜고 끕니다. 불을 켠 채로 <b>불꽃 버튼이나 L을 길게</b> 누르면 앞으로 비춰요. 손을 떼면 다시 거둡니다. 키보드에서는 <b>숫자 1 바로 왼쪽 키</b>로 바로 뻗을 수도 있어요. 휴대폰에서는 오른쪽 <b>비추기</b>를 한 번만 눌러도 이동하는 동안 자세가 유지돼요. 1인칭과 숄더뷰에서는 그 버튼을 끌어 둘러보세요. <b>거두기</b>를 누르면 불을 켠 채로 팔을 내려요. 손에 든 <b>횃불</b>에 불을 붙이면 검은 무리가 물러나요. 등잔에는 이 힘이 없어요. 글을 주우면 <b>말씀 노트(Shift+P)</b>에서 다시 읽을 수 있어요.</p><p>네 장을 모아 집에서 복음을 필사하고 정해진 기간을 버티면 진 엔딩입니다. 필사본 없이 버티면 생존 엔딩입니다. 상선과 정착·전도·요새의 길은 40일 여정에서 <b>29일째 08시</b>에 열립니다. 정찰꾼은 승선패 한 조각, 다른 직업은 두 조각을 찾아 보존식 두 개와 깨끗한 물 두 모금을 챙기세요.</p><p><b>지도 → 여정의 결말</b>에서 직업별 추천과 다음 장소를 확인하세요. 어느 직업이든 모든 길을 고를 수 있어요. 요새의 깃발 외에 보물 제작은 선택입니다. 결말을 한 번 보고 새 여정을 시작하면 편지가 세 통 더 도착합니다.</p>'+
 '<h3>흰 세마포 한 벌</h3><p>맨손으로 시작합니다. 집의 궤를 살펴보고 가방의 옷차림에서 옷을 갈아입어 보세요. 젖은 옷은 불 가까이에서 말릴 수 있습니다.</p>'+
 '<h3>잃어버린 열 가지</h3><p>흩어지기 전날 밤, 가정교회 사람들은 아끼던 물건 열 가지에 서로의 이름을 적어 성읍 곳곳에 숨겼습니다. 궤를 처음 열 때 드물게 <b>유물</b>이 나와요. 숨겨진 보화, 잠긴 집, 지하 동굴에서 더 잘 나오고 날이 갈수록 더 잘 보입니다. 처음 찾은 유물은 처음 화면의 <b>나의 기록</b>에 남고, 두 개를 모을 때마다 다음 여정에서 집의 궤에 남아 있는 보급품이 늘어요.</p><p>유물을 <b>나의 집</b>에 가져가 내려놓으면 주인이 남긴 편지를 읽게 됩니다. 두려움이 가라앉고 믿음이 자라며 주인이 남긴 선물도 받아요. 열 가지를 모두 모으면 숨겨진 마지막 이야기가 열립니다.</p>'+
 '<h3>점점 조여 오는 날들</h3><p>배고픔과 목마름은 하루 한두 번 챙기면 될 만큼 천천히 찾아옵니다. 대신 다섯째 날부터는 굶주린 이웃들이 밤사이 빈집을 뒤져, <b>아직 열지 않은 궤</b>의 양식과 재료가 조금씩 사라져요. 필요한 곳은 일찍 수색하세요. 11일, 21일, 31일 새벽마다 로마군의 경계가 삼엄해지고 밤의 무리가 늘어납니다.</p>'+
@@ -9931,7 +10340,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>주변 살피기</h3><p>왼쪽 위 귀 버튼이나 <b>Y</b>를 누르면 5초 동안 근처 적의 발소리에 집중합니다. 발이 닿은 자리에서 파형이 퍼지고, 화면 밖의 소리는 가장자리에 표시됩니다. 벽 너머의 소리는 약해지고 비가 오면 들리는 거리가 줄어요. 소리를 꺼도 파형은 보입니다. 숨어 있을 때는 아래쪽 귀 버튼을 눌러도 됩니다. 원 안의 빛은 방금 들은 발소리의 방향을 가리킵니다.</p>'+
 '<h3>풀숲에 숨기</h3><p>들판에서 <b>주변 살피기</b>를 누르면 시야 안의 덤불과 다 자란 보리에 잎사귀가 떠요. 그 자리에 들어가 <b>살금(C)</b>을 켜고 1초 멈추세요. 초록 고리가 차면 적이 가까이 와야 나를 볼 수 있어요.</p><p>몸을 낮춘 채 풀숲을 벗어나면 <b>2초</b> 동안 덜 들켜요. 다음 풀숲에서 다시 멈추면 시간이 차요. 거둔 보리는 몸을 가려 주지 않아요. 일어서거나 공격하거나 작업을 하면 은신이 풀리고 밤에는 불빛도 조심해야 해요. 풀숲은 발소리를 막아 주지 않아요.</p>'+
 '<h3>우물가의 목소리</h3><p>목소리가 나는 방향을 살피세요. Tab에서 ‘숨죽여 듣기’를 선택하거나 주변에 물건이 없을 때 몸을 낮추고 E를 누르세요. 지도에서 ‘여정 길 찾기’를 켜면 길을 따라갈 수 있어요. 무사히 집에 도착하면 새벽마다 보급품을 찾아 나설 수 있어요. 소음을 감수하면 두 배를 챙길 수 있지만 무리가 쫓아와요. 밤에는 집에서 탈리아에게 무리 유인이나 치료를 한 번 부탁할 수 있어요. 여정은 선택 사항이에요. 멈춤 메뉴에서 길 안내를 끌 수 있어요.</p><h3>싸우거나 피하거나</h3><p>근접 공격을 이어 가면 <b>세 번째에 강타</b>가 나가요. 붉은 원이 차기 전에 밀치면 공격을 끊고 반격할 수 있어요. 살금살금 다가가 뒤를 노리면 기습 피해를 줘요.</p><h3>조작 (터치)</h3><p>• 바닥을 누르면 그곳까지 걸어요. 왼쪽을 끌면 직접 움직여요 · 오른쪽 아래 <b>칼</b> 공격(꾹 누르면 계속), <b>손</b> 밀치기, 달리기·살금 버튼<br>• 오른쪽 아래 <b>행동 버튼</b>으로 문 잠그기와 잠금 해제, 뒤지기, 줍기, 물 긷기 등을 해요 · 화면의 검은 무리를 눌러도 공격해요<br>• 아래 <b>단축칸</b>을 짧게 누르면 바로 사용해요. 빈칸을 누르거나 물건을 길게 눌러 배치를 바꾸세요. 컴퓨터에서는 Shift와 숫자 1~6을 함께 눌러요. 가방 그림 아래에 현재 무게와 한도가 표시돼요.</p>'+
-'<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · Shift+1~6 단축칸 변경 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 등불 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
+'<h3>조작</h3><p>WASD 이동 · Shift 달리기 · Z 또는 Alt 전력 질주 · C 살금 · E 행동 · E 길게 물건 챙기기, 창문 넘기 또는 주변 행동 · G 둘째 행동 · F 공격 · 1~6 단축칸 · Shift+1~6 단축칸 변경 · I 가방 · H 건강 · K 만들기 · P 말씀 · M 지도 · L 짧게 불 켜기와 끄기 · L 길게 앞으로 비추기 · U 숙련 · N 공동체 · Esc 취소 또는 멈춤 · 휠 확대와 축소</p><p>일시 정지에서 2.0 방식으로 바꾸면 Space 공격, F 밀치기, Q 둘째 행동, Shift 달리기 전환으로 바뀝니다.</p>'+
 '<h3>떡을 말려 두기</h3><p>새 생존·혹독함 여정에서 보리떡은 상하기 12시간 전부터 굳어 포만감을 덜 채워요. 상하기 전에 화덕이나 모닥불 곁에서 만들기 → 요리 → 보리떡 말리기를 고르세요. 무교병은 오래 두어도 상하지 않아요.</p><p>10일째와 14일째 아침 6시에 우물이 한 곳씩 봉쇄돼요. 미리 물을 받아 두고 강과 빗물을 이용하세요.</p>'+
 '<h3>식수와 불씨</h3><p>새 여정에서는 우물이 오염되기 하루 전에 경고가 와요. 미리 길어 둔 물은 안전해요. 독이 든 우물물은 빈 가죽부대에 받고 정화석을 쓰거나 화덕에서 끓이세요. 집 밖의 빗물 바구니가 차면 탁한 물을 얻어요. 막대기 두 개와 베 조각으로 더 만들 수 있어요. 탁한 물은 농사와 가열 요리에 먼저 써요. 건강에서 물통과 자동 음수를 관리하세요. 배탈은 쉬거나 우슬초 꿀차로 회복합니다. 새 생존·혹독함 여정은 집 화덕에만 불씨가 남아 있어요. 장작을 보태면 더 오래 가고, 다 꺼진 뒤에는 부싯돌 조각도 하나 필요해요. 카타콤 입구 피신함 곁에도 불자리가 있어요.</p>'+
 '<h3>함께 사는 사람들</h3><p>동료는 쉽게 따라나서지 않아요. 마음을 열고, 며칠 <b>밥을 함께 먹고</b>, <b>잃어버린 것</b>을 찾아 주고, <b>하룻밤 집을 지켜</b> 준 다음, 마음속 물음에 <b>신약 말씀</b>으로 답해야 해요. 집을 지키는 이웃들도 잃어버린 것이 있어요. 믿는 사이가 되면 보물의 소문도 들려줘요.</p><p>함께 살게 되면 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>로마병을 아는 사람은 멀리서도 병사를 알아보고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p><p>이웃 곁에서 <b>부탁하기</b>를 누르면 세 가지를 고를 수 있어요. <b>따라오기</b>는 나와 똑같이 걷고 뛰고 숨어요. <b>이 집에 머물기</b>는 내가 들어가 있는 집에서 지내게 해요. 어느 빈집이든 함께 들어가 누르세요. 밖에서는 그 자리에서 기다려요. <b>자유롭게 지내기</b>는 빈집을 구해 스스로 살아가요. 적은 이웃의 모습과 발소리도 알아차리니 위험한 길에는 두고 가세요.</p>'+
@@ -9945,7 +10354,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>마당에 짓기</h3><p>V에서 건물을 고르고 <b>터를 잡은 뒤</b> 재료를 나르세요. 한 번에 다 없어도 돼요. 세 단계로 올라가고, 지을수록 목공이 늘어 다음 건물이 열려요. 같은 건물은 하나씩만 지을 수 있어요. 취소하면 아직 쓰지 않은 재료는 모두, 쓴 재료는 절반을 돌려받아요.</p>'+
 '<h3>몰래 다니기</h3><p>• 설정(⋯)에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
-'<h3>장인의 궤</h3><p>지도에서 <b>장인의 궤</b>를 열어 보세요. 옛 성읍은 등잔, 바닷가 성읍은 닻, 산성 요새는 방패 표식을 찾아가세요. 첫 궤의 쪽지에 다음 장소가 적혀 있어요. 두 번째 궤에는 3일마다 특산품이 다시 채워집니다. 유품은 여정마다 하나씩만 얻어요.</p><p>걸쇠를 급히 당기면 적이 들을 수 있어요. <b>살금(C)</b>으로 조용히 열면 시간이 더 걸려요. 안전하게 챙기면 두려움도 조금 줄어요. 발소리가 들리면 움직여서 멈추세요.</p>'+
+'<h3>장인의 궤</h3><p>성 안 큰길이 만나는 곳에서 <b>붉은 봉인</b>이 달린 말뚝을 찾아 문서를 읽으세요. 지도에 남은 편지 표시를 누르면 길을 안내해요. 궤에서 챙긴 쪽지는 <b>지도 → 장인의 궤</b>에서 펼쳐 볼 수 있어요. 먼저 발견한 궤는 바로 열 수 있어요.</p><p>걸쇠를 급히 당기면 적이 들을 수 있어요. <b>살금(C)</b>으로 조용히 열면 시간이 더 걸려요. 안전하게 챙기면 두려움도 조금 줄어요. 발소리가 들리면 움직여서 멈추세요.</p>'+
 '<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 지도에서 <b>성문 열쇠</b>를 누르세요. 성 밖의 붉은 야영지를 조용히 뒤지거나 넘어진 로마병이 떨어뜨린 열쇠를 직접 주우세요. 곡괭이나 쇠도끼 2번, 도끼 3번, 망치 4번으로도 문을 부술 수 있지만 소리가 크게 나요.</p>'+
 '<h3>사연이 있는 집</h3><p>마을과 성읍의 집, 가게, 망대에 사람들이 남긴 기록이 있어요. 끝까지 읽으면 두려움이 가라앉고 남겨 둔 것을 받습니다. <b>편지, 깎다 만 배, 뒤집힌 조개</b>는 챙겨서 기다리는 집에 놓아 주세요. 지도에 자리가 표시되고, 하루 뒤 다시 가 보면 달라진 것이 있어요. <b>지도 → 사연</b>에서 다시 읽을 수 있습니다.</p><p>• 읽은 사연은 <b>단서</b>가 됩니다. 갈 곳은 지도에 노란 표로 나오고, 어떤 것은 알고만 있어도 도움이 돼요. 단서끼리 이어지면 새 단서가 열립니다.<br>• 집 안의 흔적이 <b>문밖으로 이어지면</b> 따라가 보세요. 숨겨 둔 꾸러미와 다음 사연이 있는 집을 알 수 있어요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
@@ -9995,9 +10404,20 @@ function hud(){if(!G||!P||STATE!=="play")return;cavePrompt();var a=amb(),wk=wxK(
   var w=P.eq.main,wi=w?IT[w.id].ic:ico("hand");setHtml("svatki",w?itemArt(w.id):wi);
   var wd=w&&IT[w.id].dur?Math.round(w.c/IT[w.id].dur*100):-1,amt=w&&IT[w.id].rngd?cnt(IT[w.id].ammo):-1;
   setHtml("sveq1",(w?'<small>손</small>':'<small>맨손</small>')+(w?itemArt(w.id):wi)+(amt>=0?'<em>'+amt+'</em>':'')+(wd>=0?'<u><b style="width:'+wd+'%"></b></u>':''));
-  var o=P.eq.off;setHtml("sveq2",'<small>'+(o&&IT[o.id].burn?(pLit()?"불 끄기":"불 켜기"):"보조")+'</small>'+(o?itemArt(o.id):'<span style="opacity:.3">·</span>')+(o&&IT[o.id].burn?'<u><b style="width:'+Math.round(o.c)+'%;background:#e0a040"></b></u>':''));var q2=$s("sveq2");if(q2){
+  var o=P.eq.off,extended=!!lightHand.press?.held;
+  setHtml("sveq2",'<small>'+(extended?"비추기":(o&&IT[o.id].burn?(pLit()?"불 끄기":"불 켜기"):"보조"))+'</small>'+(o?itemArt(o.id):'<span style="opacity:.3">·</span>')+(o&&IT[o.id].burn?'<u><b style="width:'+Math.round(o.c)+'%;background:#e0a040"></b></u>':''));var q2=$s("sveq2");if(q2){
     q2.classList.toggle("on",!!(o&&P.lampOn));
-    q2.setAttribute("aria-label",o&&IT[o.id].burn?(pLit()?"불 끄기":"불 켜기"):"보조 장비")
+    q2.classList.toggle("casting",extended);
+    q2.title=extended?"놓으면 팔을 거둡니다":o&&pLit()?"짧게 눌러 불 끄기 · 길게 눌러 앞으로 비추기 (L)":"";
+    q2.setAttribute("aria-label",o&&IT[o.id].burn?(pLit()?q2.title:"불 켜기 (L)"):"보조 장비")
+  }
+  var beam=$s("svbeam");
+  if(beam){
+    var keep=lightHand.latched;
+    beam.hidden=!pLit()||!!P.sleep||hiding()||doorPeeking();
+    beam.setAttribute("aria-pressed",String(keep));
+    beam.setAttribute("aria-label",keep?"불빛 거두기":"앞으로 비추기 · 한번 누르면 유지");
+    setHtml("svbeamWord",keep?"거두기":"비추기")
   }
   setHtml("svhot",beltButtons());
   journeyInfo();expeditionHud();hudDetail();newsHud();goodsHud();fieldState();renderSleep();
@@ -10641,7 +11061,7 @@ function showIntro(){
   }
 }
 function resetControls(){
-  releaseMouseLook();stillWake();
+  lightDrop();releaseMouseLook();stillWake();
   hudTaps.clear();if(hudSlides)hudSlides.clear();
   if(doorPeeking())peekOff();
   cameraCancel();fpReset();
@@ -10968,6 +11388,7 @@ function sessionStart(fresh){
   }
   if(!lesson&&!G.ev.trip&&!(fresh&&G.ev.flight))routeRemember(fresh?1:22);
   if(!lesson)chronicleWelcome(fresh);
+  if(!lesson&&G.ev.ward&&inCave())workshopRestore(G.ev.ward);
   if(!lesson){wardCamps();if(!fresh||!G.ev.flight)knotStart();courierDispatch()}
   trainState();hand.voice=0;hand.sprint=false;WCACHE=invW();findCtx();HC={};
   if(ROOT)$s("svtoast").replaceChildren();
@@ -11143,6 +11564,7 @@ function tips(dt){
   var touch=ROOT&&ROOT.classList.contains('touch');
   var list=touch?[[4,"왼쪽 드래그로 이동 · 가까운 물건을 길게 눌러 살피기"],[8,"걸어서 밀기 · 문이 닫히면 행동 버튼으로 잠그거나 잠금 해제"],[12,armedForStrike()?"공격 버튼에서 끌어 조준 · 놓아서 공격":"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]]:
     [[5,"WASD 이동 · E 행동 · 우클릭으로 살피기"],[8,"걸어서 밀기 · 문이 닫히면 E로 잠그거나 잠금 해제"],[12,!armedForStrike()?"맨손은 밀치기만 가능해요 · 덤불에서 가지를 꺾어 장착하세요":OPT.oldKeys?"Space 공격 · F 밀치기":"우클릭 유지 + 좌클릭 공격 · Space 밀치기"],[40,"밤 9시 전에 돌아와 문과 창을 막으세요"]];
+  list.splice(3,0,[20,touch?"오른쪽 비추기를 한 번 누르면 걸으면서 앞을 비춰요":"L 길게 눌러 앞으로 비추기 · 짧게 눌러 불 켜기와 끄기"]);
   G.tipT=(G.tipT||0)+dt;var n=G.tipN||0;
   if(n<list.length&&G.tipT>=list[n][0]){
     if(!$s('svtoast').children.length&&!goods&&!P.act)toast(list[n][1]);
@@ -12811,6 +13233,7 @@ function journeyDraw(){
 }
 
 function update(dt){
+  lightTick(dt);
   if(lesson)return updateLesson(dt);
   var mul=P.sleep?28:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
   flightFindRing();knotTick(dt);
@@ -13048,6 +13471,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="press")return pressJuice();
   if(a==="courierPin"&&(PANEL==="map"||PANEL==="chronicle"))return courierPin();
   if(a==="workshop")return workshopBook(+i);
+  if(a==="workshopRead"&&PANEL==="ward")return workshopRead(+i);
   if(a==="ward")return wardBook(+i,k==null?-1:+k);
   if(a==="wardPin")return wardPin(k,+i);
   if(a==="courierPick")return courierPick(+i,+k);
@@ -13108,6 +13532,7 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   case"endless":goEndless();break;case"pick":if(location.hash==="#survival")history.replaceState(null,"",location.pathname+location.search);survStop();if(window.gpPick)window.gpPick(null);break;
   case"atk":attack();break;case"shove":combatPress(false);break;case"sneak":P.sneak=!P.sneak;if(P.sneak)P.run=hand.sprint=false;sfx("tap");HC={};hud();break;
   case"ctx1":case"ctx2":walkTarget=null;var c=CTX[a==="ctx1"?0:1];if(c&&c.fn){c.fn();CTT=0}else if(c)toast(c.lb);break;
+  case"beam":lightLock(!lightHand.latched);hud();return;
   case"caveLight":caveLightAction();hud();return;case"wep":cycleWeapon();break;case"lamp":if(caveDark()||P.eq.off&&IT[P.eq.off.id].burn)lampToggle();else openChar();HC={};hud();break;case"hot":useHot(+k);break;
   case"mood":if(MOODD[k])toast(k+" · "+MOODD[k]);break}}
 // A second finger often gets no browser click. Commit HUD taps on their
@@ -13119,6 +13544,10 @@ function hudTapStart(e,b,a){
   var index=a==="ctx1"?0:a==="ctx2"?1:-1;
   var t={b:b,a:a,index:index,action:CTX[index],x:e.clientX,y:e.clientY};
   hudTaps.set(e.pointerId,t);
+  if(a==="lamp"&&pLit()&&lightFree()){
+    t.beam=lightDown(e.pointerId,false,e.timeStamp);
+    if(!t.beam)hudTaps.delete(e.pointerId)
+  }
   if(a==="hot"){
     var finger=e.pointerId;
     // Pointer identity plus node identity reject a cancelled drag, a stale
@@ -13135,6 +13564,34 @@ function hudTapEvent(e){
   var t=hudTaps.get(e.pointerId);
   if(!t)return;
   var drag=hyp(e.clientX-t.x,e.clientY-t.y)>15;
+  if(t.a==="beam"&&(drag||t.aiming)){
+    // The right thumb can start aiming here, keep turning, and lift.
+    // Only a new, stationary tap lowers the light. An interrupted drag
+    // restores the state that finger found, independently of the stick.
+    if(e.type==="pointermove"){
+      if(!t.aiming){
+        t.aiming=true;
+        if(!lightHand.latched)t.raised=lightLock(true)
+      }
+      return
+    }
+    if(e.type!=="pointerup"&&t.raised)lightLock(false);
+    hudTaps.delete(e.pointerId);return
+  }
+  if(t.beam){
+    var q=lightHand.press;
+    if(e.type==="pointermove"){
+      if(!drag)return;
+      if(q&&q.id===e.pointerId&&lightLong(q)){
+        if(e.pointerType==="touch"&&fpActive()&&!hudSlides.has(e.pointerId))
+          hudSlides.set(e.pointerId,{x:t.x,y:t.y,wick:true});
+        return
+      }
+    }
+    hudTaps.delete(e.pointerId);
+    lightUp(e.pointerId,e.type!=="pointerup"||drag||!t.b.isConnected||t.b.disabled,e.timeStamp);
+    return
+  }
   if(!drag&&e.type==="pointermove")return;
   hudTaps.delete(e.pointerId);
   if(t.hold)clearTimeout(t.hold);
@@ -13155,19 +13612,27 @@ function hudTapEvent(e){
 // In first person a thumb that lands on an action button can keep going:
 // slide it and the view turns, so the right hand can run or strike and aim
 // while the left keeps walking. The button keeps its pointer capture.
-var hudSlides=new Map(),SLIDE_LOOK={atk:1,run:1,sneak:1,shove:1,ctx1:1,ctx2:1,survey:1};
+var hudSlides=new Map(),SLIDE_LOOK={beam:1,atk:1,run:1,sneak:1,shove:1,ctx1:1,ctx2:1,survey:1};
 function hudSlideStart(e,a){
-  if(e.pointerType==="touch"&&SLIDE_LOOK[a]&&fpActive())hudSlides.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(e.pointerType==="touch"&&SLIDE_LOOK[a]&&fpActive())hudSlides.set(e.pointerId,{x:e.clientX,y:e.clientY,wick:a==="beam"})
 }
 function hudSlideMove(e){
   var s=hudSlides.get(e.pointerId);
   if(!s)return;
   var d=fpDrag;
   if(d&&d.hud&&d.id===e.pointerId){fpSampleLook(d,contactPoint(d,e));return}
-  if(d||hyp(e.clientX-s.x,e.clientY-s.y)<=14)return;
+  var distance=hyp(e.clientX-s.x,e.clientY-s.y);
+  if(d||distance<=(s.wick?15:14))return;
   if(!cv||!fpActive()||STATE!=="play"||PANEL||!P||!G||G.over||P.sleep||hiding()){hudSlides.delete(e.pointerId);return}
   d=fpDrag=contactOrigin(e,cvPos(e));
   d.captured=false;d.mouse=false;d.hud=true;d.shared=true;d.dx=d.dy=d.dist=0;
+  if(s.wick){
+    // Start at the edge of the tap tolerance. A single coalesced move
+    // must steer even if the thumb then stays completely still.
+    var dx=e.clientX-s.x,dy=e.clientY-s.y,a=1-10/distance;
+    d.wick=true;d.x-=(ROT?dy:dx)*a;d.y-=(ROT?-dx:dy)*a;
+    fpSampleLook(d,[d.startX,d.startY])
+  }
   if(hand.touch)hand.touch.moved=true
 }
 // Some embedded browsers turn a tap into mousedown/up + click without
@@ -13226,7 +13691,7 @@ function buildDom(){ROOT.innerHTML='<canvas id="svc"></canvas>'+
     if(a==="breath"){ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(e){}BREATHID=ev.pointerId;breathHold(true);return}
     if(a==="atk"){ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(e){}ATKH=true;ATKID=ev.pointerId;act(a,b,ev);return}
     if(a==="shove"||a==="run"||a==="sneak"){ev.preventDefault();act(a,b,ev);return}
-    if(!hudTouch&&a==="hot"&&ev.button===0&&!PANEL){
+    if(!hudTouch&&(a==="hot"||a==="lamp"&&P&&pLit())&&ev.button===0&&!PANEL){
       lastPressed=null;hudTapStart(ev,b,a)
     }else if(hudTouch)hudTapStart(ev,b,a)
   });
@@ -16925,6 +17390,7 @@ function handKey(e,down){
   if(!ROOT||STATE!=="play"||!G||G.over||$s("svscr").classList.contains("on"))return;
   var k=/^Key[A-Z]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
   if(/^(input|textarea|select)$/i.test((e.target||{}).tagName||""))return;
+  if(lightKey(k,e,down))return;
   if(lesson&&PANEL==="lessonDone"){
     if(down&&k==="escape")exitLesson();
     return
@@ -17151,7 +17617,10 @@ function endStickPointer(e){
 }
 function beginStickPointer(e){
   if(e.pointerType!=="touch")return;
-  if(e.isPrimary){hudTaps.clear();hudSlides.clear()}
+  if(e.isPrimary){
+    if(lightHand.press&&typeof lightHand.press.id==="number")lightDrop();
+    hudTaps.clear();hudSlides.clear()
+  }
   // Recover an abandoned contact before assigning its replacement. A real
   // second thumb can still be holding the other control.
   var t=hand.touch,d=fpDrag;
@@ -17188,7 +17657,7 @@ function endNativeTouch(e){
   }
 }
 function interruptGestures(){
-  hudTaps.clear();hudSlides.clear();
+  lightDrop();hudTaps.clear();hudSlides.clear();
   if(FOCUS.touch)fightReset();
   if(hordeAiming())lureOff();
   dropStickTouch();cameraCancel();
@@ -17522,7 +17991,7 @@ function hudLayout(){
     '<div class="belt"><button class="eqs" id="sveq1" aria-label="주 무기 바꾸기" data-a="wep"></button><button class="eqs" id="sveq2" aria-label="보조 장비" data-a="lamp"></button><div class="hb" id="svhot"></div><button data-a="bag" class="weight" title="가방 열기 · 현재 무게 / 한도">'+sigil("pack")+'<b id="svload"></b></button></div>'+
     '<div id="svfind" hidden role="dialog" aria-label="수색 결과와 내 가방"></div>'+
     '<div class="cxb"><button id="svmore" hidden data-a="actions" aria-label="주변 행동"><span id="svextra"></span><kbd>Tab</kbd></button><button id="svctx2" data-a="ctx2"></button><button class="main" id="svctx1" data-a="ctx1"></button></div>'+
-    '<div class="ab"><button class="snk" id="svsneak" data-a="sneak" aria-label="살금">'+ico("sneak")+'</button><button class="run" id="svrun" data-a="run" aria-label="달리기">'+ico("run")+'</button><button class="shv" data-a="shove" aria-label="밀치기">'+ico("hand")+'</button><button class="atk" id="svatk" data-a="atk" aria-label="밀치기"><span id="svstance">'+ico("hand")+'</span>'+'<em id="svatki"></em></button></div>'+
+    '<div class="ab"><button hidden id="svbeam" data-a="beam" aria-label="앞으로 비추기" aria-pressed="false">'+sigil("flame")+'<small id="svbeamWord">비추기</small></button><button class="snk" id="svsneak" data-a="sneak" aria-label="살금">'+ico("sneak")+'</button><button class="run" id="svrun" data-a="run" aria-label="달리기">'+ico("run")+'</button><button class="shv" data-a="shove" aria-label="밀치기">'+ico("hand")+'</button><button class="atk" id="svatk" data-a="atk" aria-label="밀치기"><span id="svstance">'+ico("hand")+'</span>'+'<em id="svatki"></em></button></div>'+
     '<div class="jsh" id="svstick" hidden aria-hidden="true"><i></i></div><div class="jsh" id="svlook" hidden aria-hidden="true"><i></i></div><button class="field-help" data-a="help" id="svkeys"></button></div>'
 }
 function hudDetail(){
@@ -18402,6 +18871,7 @@ function visionTone(nk){
   var wx=.012+.108*air.shade+.07*air.rain,baseR=blood?48:8,baseG=blood?15:22,baseB=blood?26:36;
   var below=inCave(),dusk=duskLevel(false,1-nk),nearEdge=lightR()?2.95:1.65;
   var exposure=(nightLevel()-1)*(below?1:dusk);
+  var extend=lightLead(),beamX=.95*extend*Math.cos(P.fa),beamY=.95*extend*Math.sin(P.fa);
   if(below){
     baseR=baseG=baseB=0;
     sun=0;night=.635;wx=0
@@ -18456,7 +18926,7 @@ function visionTone(nk){
     if(!below&&dusk){
       // Keep the adventure view readable around the survivor. Fade distant
       // ground into the same darkness whether or not it was mapped earlier.
-      var rim=dusk*smoothUnit((Math.sqrt(dx*dx+dy*dy)-nearEdge)/3.9);
+      var rim=dusk*smoothUnit((Math.hypot(dx-beamX,dy-beamY)-nearEdge)/3.9);
       bytes[i]+=(2-bytes[i])*rim;bytes[i+1]+=(4-bytes[i+1])*rim;bytes[i+2]+=(9-bytes[i+2])*rim;
       alpha+=(.995-alpha)*rim
     }
@@ -18470,6 +18940,12 @@ function visionTone(nk){
         var tint=1+.32*change;
         bytes[i]*=tint;bytes[i+1]*=tint;bytes[i+2]*=tint
       }
+    }
+    if(extend&&warm>.012&&vis>.01){
+      var focus=Math.max(0,1-((dx-2.9*beamX)**2+(dy-2.9*beamY)**2)/6.25)*vis*extend;
+      var gain=focus*focus*(below?1:dusk);
+      alpha*=1-.53*gain;
+      bytes[i]+=22*gain;bytes[i+1]+=11*gain
     }
     bytes[i+3]=alpha*255;
   }
@@ -18606,8 +19082,12 @@ function streetPatina(q,u,px,py,k,f,x,y){
       q.save();
       if(y!==47&&y!==48){q.translate(1,0);q.rotate(Math.PI/2)}
       var off=y===47||x===48&&y!==48?.38:.62;
-      line(-.015,off,1.015,off,.185,"#2a221e2a");line(0,off,1,off,.068,"#241c194d");
-      for(var i=0;i<9;i++){var a=n();line(a,off+.054,a+.052,off+.045,.019,"#f3daa344")}
+      // Worn, intermittent cart marks instead of a continuous ruler line.
+      for(var i=0;i<9;i++){
+        var a=n(),v=off+n()*.088-.044;
+        spot(a,v,.034+n()*.103,.017+n()*.033,"#34261729");
+        if(i<4)line(a,v+.03,a+.03,v+.025,.013,"#e6c58135")
+      }
       q.restore()
     }
     for(i=0;i<3;i++)spot(n(),n(),.05+n()*.42,.05+n()*.13,n()<.6?"#372d242b":"#b9ac8b30");
@@ -22459,7 +22939,7 @@ function grottoFloor(x0,y0,x1,y1){
     if(px<-HW||px>CW+HW||py<-HH||py>CH+HH)continue;
     var seed=hash2(x,y)*20|0;
     cx.globalAlpha=seen[k]?.84+.16*visionKnown[k]:.29;
-    if(hillside.ready())cx.globalAlpha*=fl[k]===ROAD?.64:.087;
+    if(hillside.ready())cx.globalAlpha*=fl[k]===ROAD?.37:.087;
     cx.drawImage(grottoPaving(seed,fl[k]===ROAD),px-18*Z,py-10*Z,36*Z,20*Z)
   }
   // A narrow band of contact shadow along the base of rock shelves.
@@ -33448,7 +33928,7 @@ function roadPin(){
 function roadMarker(X,Y,note){
   var v=roadCurrent();
   if(!v||v.leaving||G.ev.pin&&G.ev.pin.road===v.key)return;
-  note(X(v.x),Y(v.y),roadStory(v).name,"#b2ead0",0,-9)
+  note(v.x,v.y,roadStory(v).name,"#b2ead0",0,-9)
 }
 function roadCollect(dl){
   var v=roadCurrent();
@@ -33989,7 +34469,10 @@ function fpTurnLook(d,dt){
   var gain=fpTouchGain(),rate=n*(.42+.58*n),x=d.px/len,y=d.py/len;
   // Turning sideways should not make the horizon creep.
   if(Math.abs(x)>Math.abs(y)*2.2)y*=.25;
-  fpLook(x*rate*gain*(1+.5*clamp(d.full/.3,0,1))*3.9*dt*CW/3.7,y*rate*gain*.95*dt*CH/.89)
+  // On the torch button the thumb is searching a doorway. Keep a
+  // controlled pan at full travel. The open field keeps its fast turn.
+  var turn=d.wick?.57:1+.5*clamp(d.full/.3,0,1);
+  fpLook(x*rate*gain*turn*3.9*dt*CW/3.7,y*rate*gain*(d.wick?.72:.95)*dt*CH/.89)
 }
 function fpPaintPad(){
   var pad=$s("svlook"),d=fpDrag;if(!pad)return;
@@ -34033,7 +34516,8 @@ function fpBudgetTick(raw){
     if(b.stalls<8&&raw<.65)b.stalls=clamp(b.stalls+(raw>.11?1:-2),0,8);
     return
   }
-  if(raw>.19||!ROOT.classList.contains("touch"))return;
+  if(raw>.55||!ROOT.classList.contains("touch"))return;
+  raw=Math.min(raw,.09);
   b.slow=clamp(b.slow+(raw>.0215?raw:-raw*1.6),0,1);
   b.fast=raw<.019?b.fast+raw:Math.max(0,b.fast-raw*4);
   if(b.level<3&&b.slow>.7){b.level++;b.slow=b.fast=0}
@@ -35066,7 +35550,10 @@ var fpFurniture=(function(){
     bend+=.43*coil+.23*drive;
     height-=.157*coil+.032*drive;
     // Lower the hips before solving the knees. The feet remain planted.
+    var torchLift=obj.extend||0,pry=obj.pry||0,drawUp=obj.lift||0;
     var duck=g.duck||0,guard=g.wary||0;
+    duck+=pry*.66*(1-duck);
+    bend+=.075*torchLift+.253*pry-.11*drawUp;
     height-=.235*duck+.033*guard;
     bend+=.37*duck+.06*guard;
     var tuck=obj.hero&&obj.push||0;
@@ -35084,6 +35571,7 @@ var fpFurniture=(function(){
     var twist=hand*(.51*ready-.50*reach)+(obj.hero?.055+.032*running:.14)*stride+.3*fold*hand;
     var base=pivot(0,0,height,[0,0,height*(1-down)+.196*down-.064*slumpToFloor],1.565*down,0,0);
     var impact=obj.enemy&&strikeNow(e),force=impact?strikeForce(impact)*(1-down):0;
+    twist+=.19*torchLift-.28*pry;
     var lean=side-.17*g.hurt+lead*(.14*coil+.076*drive)+.072*stride*drive;
     lean+=.132*away;
     twist+=lead*(.36*coil-.13*drive+.22*slumpToFloor)+stride*.13*drive+.17*away-.28*prepared;
@@ -35097,7 +35585,7 @@ var fpFurniture=(function(){
     }
     var b={hips:pivot(0,0,.72,[side,0,height],0,0,stride*(obj.hero?.12:-.085-.075*drive))};
     b.body=pivot(0,0,.72,[side,0,height+.007*relax],-bend,lean,twist);
-    b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.26*bend-.22*recoil+.16*g.hurt+.026*relax-(g.inspect||0)*.28+.16*coil+.13*drive,lean*.6+(g.cant||0)-lead*(.31*coil+.15*drive),
+    b.head=pivot(0,0,1.23,point(b.body,0,0,1.23),-.26*bend-.22*recoil+.16*g.hurt+.026*relax-(g.inspect||0)*.28-.16*pry+.16*coil+.13*drive,lean*.6+(g.cant||0)-lead*(.31*coil+.15*drive),
         g.head-.34*away-(obj.hero?.016:.04)*stride+twist*.14+(still?0:(obj.hero?.029:.073)*Math.sin(clock*1.4+g.seed)));
     for(var s=-1;s<=1;s+=2){
       var x=s*.108,hip=point(b.hips,x,0,.72),toe=legTarget(g,s);
@@ -35161,7 +35649,17 @@ var fpFurniture=(function(){
         }
         if(s>0&&obj.off){
           upper=.34+.027*stride;lower=1.90+.038*stride;
-          spreadArm=obj.off==="torch"?.44:.31
+          spreadArm=obj.off==="torch"?.44:.31;
+          upper+=.96*torchLift-.08*pry;
+          lower+=.022*torchLift+.12*pry;
+          spreadArm+=.1*pry+.08*torchLift;
+          elbowTurn-=.34*torchLift
+        }
+        if(s<0&&pry){
+          // Reach low first. The elbow follows only as the latch gives.
+          upper+=(.72-upper)*pry+.47*drawUp;
+          lower+=(1.19-lower)*pry+.63*drawUp;
+          spreadArm+=(.11-spreadArm)*pry
         }
         if(recoil){
           if(s>0&&obj.off){
@@ -35384,7 +35882,7 @@ var fpFurniture=(function(){
     var p=obj.pose,e=obj.actor,dress=e&&costume(obj.kind,obj.hero);
     var eyes=!ghost&&e&&!e.dead&&obj.gait.down<=.52;
     var air=fpAir,still=air.still||iso;
-    var o={id:id,bones:obj.bones,size:fixtures[obj.id],pose:iso?{x:0,y:0,fx:p.fx,fy:p.fy}:p,
+    var o={id:id,carrier:!!obj.hero,bones:obj.bones,size:fixtures[obj.id],pose:iso?{x:0,y:0,fx:p.fx,fy:p.fy}:p,
       eyes:eyes?(still?1:.965+.035*Math.sin(TM*3+obj.gait.seed)):0,dress:dress,lit:obj.lit,
       exposure:.88,warmth:0,flicker:1,light:[0,0,1]};
     if(!iso){
@@ -35402,7 +35900,8 @@ var fpFurniture=(function(){
         o.light=[eveningPoint[obj.k*2],eveningPoint[obj.k*2+1],1.08]
       }else{
         var a=P.fa;
-        o.light=[P.x+.38*Math.sin(a)+.18*Math.cos(a),P.y-.38*Math.cos(a)+.18*Math.sin(a),P.sneak?.91:1.24]
+        o.light=[P.x+.38*Math.sin(a)+.18*Math.cos(a)+air.beamX*.84,
+          P.y-.38*Math.cos(a)+.18*Math.sin(a)+air.beamY*.84,P.sneak?.91:1.24]
       }
     }
     return o
@@ -35448,6 +35947,17 @@ var fpFurniture=(function(){
     }
     return function(){cx.drawImage(img,-136/96,-236/96,272/96,304/96)}
   }
+  // A timed lean is a pose only. Never move the camera or the collision
+  // capsule to force contact. Turning away lets the hands fall back.
+  function pryPose(o,iso){
+    if(!P.act||!P.act.vault||fpAir.still||stillView&&stillView.matches)return;
+    var p=P.act.vault,t=clamp(P.act.t/P.act.d,0,1);
+    var angle=Math.atan2(p.y-P.y,p.x-P.x),facing=smoothUnit((Math.cos(P.fa-angle)-.38)/.49);
+    var grip=facing*smoothUnit(t/.23)*(1-smoothUnit((t-.864)/.136));
+    o.pry=iso?Math.round(grip*5)/5:grip;
+    o.lift=o.pry*lidLift(p);
+    if(iso)o.lift=Math.round(o.lift*4)/4
+  }
   function isoPilgrim(face,frame,main,off,progress,guard,active){
     if(typeof ImageData!=="function")return null;
     var angle=(face+1)*Math.PI*.25;
@@ -35466,9 +35976,10 @@ var fpFurniture=(function(){
     obj.recoil=flinch&&!P.act&&!guard?Math.round(flinch.brace*4)/4:0;
     obj.avoid=obj.recoil?Math.round(flinch.side):0;
     obj.prepared=Math.round(readyPose*4)/4;
+    obj.extend=Math.round(lightLead()*6)/6;pryPose(obj,true);
     obj.bones=rig(obj);
     var key=[face,s.walk,s.run,s.walk&&phase,s.duck,s.hurt,s.down,s.wary,!!obj.main,!!obj.off,
-      Math.round(push*6),Math.round(reach*7),obj.recoil,obj.avoid,obj.prepared].join("/");
+      Math.round(push*6),Math.round(reach*7),obj.recoil,obj.avoid,obj.prepared,obj.extend,obj.pry,obj.lift].join("/");
     var img=isoSurface(obj,key);
     var paint=img?function(){stamp(img,0,0,1,1)}:plainAvatar(obj,key,angle);
     function socket(name,x,y,z){
@@ -35515,6 +36026,7 @@ var fpFurniture=(function(){
       main:work?work.id:rodMain(),off:P.eq.off&&P.eq.off.id};
     if(flinch&&!busy){actor.recoil=flinch.brace;actor.avoid=flinch.side}
     if(!busy)actor.prepared=readyPose;
+    actor.extend=fpAir.extend;pryPose(actor,false);
     actor.bones=rig(actor);
     var b=actor.bones;
     if(P.eq.back)b[P.eq.back.id==="sailbag"?"sailpack":"bundle"]=b.body;
@@ -35540,7 +36052,8 @@ var fpFurniture=(function(){
     var aim=body.aim,sw=body.swing;
     var bow=kin(body.main)==="bow",spear=/^(spear|harpoon|staff)$/.test(kin(body.main));
     carry(body.main,-1,bow?-.13:spear?-.6-.94*aim-.71*sw:-.44+.62*aim-1.36*sw,.12+.19*(1-aim));
-    carry(body.off,1,body.off==="shield"?-.08:.02,body.off==="torch"?.36:-.1)
+    var raised=body.off==="torch"?body.extend||0:0;
+    carry(body.off,1,body.off==="shield"?-.08:.02-.29*raised,body.off==="torch"?.36+.2*raised:-.1)
   }
   function castPeople(r,co,si,f,hz){
     gatherPeople(r,co,si,f);
@@ -37262,6 +37775,10 @@ function playerSupport(id,m){
         var sway=Math.sin(step-.72)*pace;
         x+=.006*sway;y+=.009*sway;z+=.004*Math.sin(step*2-.94)*pace
       }
+      var offer=lit&&!blocked?fpAir.extend:0;
+      // Extend the whole grip. The flame remains attached to the top
+      // wrap and never swings across the centre of the aim.
+      x+=.032*offer;y+=.193*offer;z+=.065*offer;
       if(guard){
         var deflect=strikeForce(guard);
         y-=.066*deflect;x+=.024*deflect;z-=.019*deflect
@@ -37272,7 +37789,8 @@ function playerSupport(id,m){
         // slightly out to the left, drawing it away from a passing hand.
         var part=state.brace*(1-reach);
         x+=.027+.018*part+.034*reach;y+=.079-.036*part-.129*reach;z-=.077-.008*part;
-        gear=pose(-1,x,y,z,-.139-.038*(sway||0)-.045*reach,-.131+.019*(sway||0),.247);
+        gear=pose(-1,x,y,z,-.139-.038*(sway||0)-.045*reach-.31*offer,
+          -.131+.019*(sway||0)+.067*offer,.247-.136*offer);
         arm(-1,gear,false)
       }else{
         arm(-1,pose(-1,x,y,z,blocked?-.1:.042,.045,.32),false);
@@ -37424,9 +37942,9 @@ function playerSupport(id,m){
     if(flame){
       var k=r.f/flame[1],x=CW*(.5+k*flame[0]/r.w),y=CH*(.5+k*(fpEye-flame[2])/r.h);
       var size=CH*(off==="torch"?.26:.147)*fpAir.flicker;
-      size*=(foreground?.86:1)*(1-.62*fpAir.gloom);
+      size*=(foreground?.91:1)*(1-.27*fpAir.gloom);
       cx.save();cx.globalCompositeOperation="screen";
-      cx.globalAlpha*=1-.77*fpAir.gloom;
+      cx.globalAlpha*=1-.44*fpAir.gloom;
       var shine=cx.createRadialGradient(x,y,0,x,y,size);
       shine.addColorStop(0,"rgba(255,223,91,.58)");
       shine.addColorStop(.23,"rgba(255,148,44,.24)");
@@ -38564,7 +39082,11 @@ function wildStone(id,m){
     if(o.kind==="vault"){
       if(!craftChestReady(o))return 1;
       var pry=P.act&&P.act.vault===o?P.act:null;
-      return pry&&!fpAir.still?smoothUnit((pry.t/pry.d-.43)/.5):0
+      if(!pry||fpAir.still)return 0;
+      var t=pry.t/pry.d;
+      if(o.taken)return smoothUnit((t-.34)/.58);
+      // Take up slack, catch on the seal, then lift the lid free.
+      return .045*(smoothUnit((t-.2)/.18)-smoothUnit((t-.43)/.13))+smoothUnit((t-.59)/.38)
     }
     var work=P.act&&P.act.container===o?P.act:null;
     var count=o.inv?o.inv.length:0;
@@ -40002,6 +40524,50 @@ function knotMesh(id,m){
       rod(x+r*Math.cos(a),y+r*Math.sin(a),z,x+r*Math.cos(b),y+r*Math.sin(b),z,rim,c,mat,5)
     }
   }
+  if(id==="waxNote"||id==="waxPost"){
+    // Two-sided writing, angled out from the post. The red cord stays
+    // when the player takes the paper, so the crossroads still looks used.
+    pebble(-.102,.033,.064,.13,"#70554a");pebble(.076,-.081,.052,.108,"#937360");
+    box(0,0,.69,.112,.125,1.39,hide,"wood");
+    box(-.033,.003,1.409,.038,.112,.082,wood,"wood");
+    box(.018,0,1.397,.061,.11,.057,bronze,"wood");
+    box(.012,0,1.168,.77,.136,.129,wood,"wood");
+    box(-.02,.005,1.231,.669,.139,.019,"#b37337","wood");
+    for(s=-1;s<=1;s+=2){
+      rod(.277*s,-.006,1.125,.27*s,-.005,1.242,.092,wine,"cloth",n);
+      rod(.273*s,0,1.183,.272*s,0,1.217,.095,red,"cloth",n)
+    }
+    m.face([[.301,0,1.201],[.261,.006,1.15],[.458,.069,1.011],[.49,.04,1.087]],red,"cloth",false);
+    m.face([[.458,.069,1.011],[.49,.04,1.087],[.645,.09,1.034],[.583,.106,1.02],[.621,.121,.961]],wine,"cloth",false);
+    if(id==="waxPost")return true;
+    for(s=-1;s<=1;s+=2){
+      var fy=.108*s;
+      m.face([[-.236,fy,1.17],[.24,fy,1.169],[.241,fy*1.31,.76],[-.244,fy*1.31,.76]],"#f5d596","cloth",false);
+      m.face([[-.244,fy*1.31,.76],[.241,fy*1.31,.76],[.229,fy*1.58,.624],[.02,fy*1.5,.591],[-.225,fy*1.43,.607]],linen,"cloth",false);
+      rod(-.266,fy,1.171,.261,fy,1.171,.037,bone,"cloth",n);
+      rod(-.173,fy,1.162,-.173,fy*1.35,1.165,.016,gold,"metal",n);
+      rod(.16,fy,1.162,.16,fy*1.35,1.167,.016,gold,"metal",n);
+      for(i=0;i<(m.detail?6:4);i++){
+        var a=fy*(1.136+i*.041);
+        var line=1.086-.049*i;
+        if(!i||!m.detail)box(-.008*(i%3),a,line,.295-(i%3)*.04,.009,i?.007:.012,"#8a4d27","wood");
+        else for(var j=0;j<3;j++){
+          var size=.085-.009*((i+2*j)%4),shift=.004*((2*i+j)%3);
+          rod(-.153+j*.105,a,line+shift,-.153+j*.105+size,a,line-shift,.004,"#7a4325","wood",4)
+        }
+      }
+      for(j=-1;j<=1;j+=2)rod(.019,fy*1.45,.743,.046*j,fy*1.68,.524+j*.032,.021,red,"cloth",5);
+      rod(.01,fy*1.3,.745,.01,fy*1.68,.745,.084,"#a01e15","cloth",n);
+      rod(.01,fy*1.66,.745,.01,fy*1.74,.745,.059,"#d23c1c","cloth",n);
+      // Two incised arcs meet at the fish's tail.
+      var out=fy*1.76;
+      for(j=-1;j<=1;j+=2){
+        rod(-.034,out,.745,-.006,out,.745+j*.021,.004,gold,"metal",5);
+        rod(-.006,out,.745+j*.021,.048,out,.745-j*.017,.004,gold,"metal",5)
+      }
+    }
+    return true
+  }
   if(id==="clayAlarm"||id==="clayShards"){
     var clay="#b15b34",rim="#df8e55";
     for(s=-1;s<=1;s+=2){
@@ -40198,7 +40764,7 @@ function artisanMesh(id,m){
 }
 function findMesh(id,m){
   if(id.startsWith("casket"))return artisanMesh(id,m);
-  if(id==="clayAlarm"||id==="clayShards"||id==="gateWood"||id==="wardKey"||id==="slingStone"||id==="supplyRoll"||id==="sealedRoll")return knotMesh(id,m);
+  if(id==="waxNote"||id==="waxPost"||id==="clayAlarm"||id==="clayShards"||id==="gateWood"||id==="wardKey"||id==="slingStone"||id==="supplyRoll"||id==="sealedRoll")return knotMesh(id,m);
   if(id==="hatch")return passageArt.mesh(m);
   if(id==="dispatch")return courierMesh(m);
   var clue=id==="keepsake"||id==="keepsake0"||id==="keepsake1"||id==="keepsake2";
@@ -42908,6 +43474,11 @@ function marketModel(id,m){
     for(var i=0;i<r.items.length+extra.length;i++){
       var it=i<r.items.length?r.items[i]:extra[i-r.items.length];
       if(submitObject(it))continue;
+      if(r.surf){
+        var p=it.pose,indoors=bid[it.k]>=0;
+        var ambient=(fpAir.direct||0)*(indoors?.16:1-fpGroundShade(r,p.x,p.y,true)*.7);
+        if(r.rich.accept(it,ambient,fpFire(it.k,p.x%1,p.y%1),indoors))continue
+      }
       if(it.bones)skin(it);
       drawModel(r,it,co,si,f,hz)
     }
@@ -44168,6 +44739,7 @@ function fpCast(room,co,si,f,hz){
         var item=room.frames[room.count]||(room.frames[room.count]={});
         item.done=false;room.far=Math.max(room.far,Math.max(.0001,d));
         item.x=x;item.tex=tex;item.d=d;item.low=start;item.high=end;item.row=row;
+        item.trim=(type===WIN||type===WINB)?(side?17:33)+(interior?64:0):0;
         item.dv=py;item.col=col;item.a=strength;item.fog=fog;item.warm=warm;item.exposure=exposure;
         // Extrude the four reveals behind the opening. The lateral offset
         // grows at grazing angles. Height is measured from the actual eye.
@@ -44229,6 +44801,13 @@ function fpCast(room,co,si,f,hz){
         var sun=shaft?shaft*clamp(.5+.28*Math.min(v-beamTop,beamBase-v),0,1):0;
         var crack=lamp&&v>197?lamp*(v-197)*.48:0;
         pix[j]=fpSurface(p,(strength+.47*sun+crack)*occl*falloff,warm*falloff+.47*sun+crack,fog,exposure+sun)
+      }
+      if(room.surf&&!cave&&type!==THICK){
+        var planeTag=type===WALL?1:type===TWALL?2:type===DOOR||type===GATE?3:0;
+        if(planeTag){
+          planeTag+=(side?16:32)+(interior?64:0);
+          for(var idx=start*w+x,stop=end*w;idx<stop;idx+=w)room.surf[idx]=planeTag
+        }
       }
       top=start;bottom=end;depth=d;break
     }
@@ -44320,6 +44899,12 @@ function fpFrames(distance,inline){
         // Only the timber and plaster accept the reflection. Open spaces
         // between bars stay transparent, including the view of an actor.
         edge=r.reflect*(row>285&&row<298?.32:row<91?.21:.093)
+      }
+      if(inline&&room.surf&&r.d>.01){
+        // The bars occlude GPU detail too. Project the stone under the sill
+        // on this plane, not the rear wall visible between the bars.
+        room.fDepth[j]=1/r.d;
+        room.surf[j]=r.trim&&(row<78||row>313)?128+r.trim:0
       }
       data[j]=fpSurface(p,r.a*occ+edge,r.warm*(1+edge),r.fog,r.exposure)
     }
@@ -44460,7 +45045,8 @@ function fpPlanes(r,co,si,f,hz){
   // shadow edges and the actual ray still advance once per output pixel.
   var air=fpAir,direct=air.direct,flicker=air.flicker,fireGain=.46+.136*air.night;
   var grow=G.ev.grow,ground=r.shadows,airy=fpRGB(air.r,air.g,air.b);
-  var tile,building,interior,floor,s,crop,base,shadow,light,foot,beam;
+  var tile,building,interior,floor,s,crop,base,shadow,light,foot,beam,finish;
+  var surf=r.surf,coat=[2,3,1,5,6,4,0,12,6];
   var lightX=0,lightY=0,topDelta=0,bottom=0,bottomDelta=0;
   var stairs=caveStairs(),entry=stairs?I(stairs.x|0,stairs.y|0):-1;
   for(var y=0;y<h;y++){
@@ -44495,6 +45081,10 @@ function fpPlanes(r,co,si,f,hz){
               crop=grow&&grow[k];
               if(crop||floor===FIELD&&FG[k+"b"]>G.T)base=atlas[DIRT]
             }
+          }
+          if(surf){
+            finish=cave?ceil?11:floor===ROAD?7:8:ceil?9:coat[floor]||0;
+            if(!cave&&interior&&finish)finish+=64
           }
         }
       }
@@ -44564,10 +45154,19 @@ function fpPlanes(r,co,si,f,hz){
       }
       if(shadow)intensity*=fpFurniture.shadow(shadow,px,py);
       var p=tex[v*320+u];
-      if((cave&&(tex===atlas.cave||tex===atlas.tomb)||!cave&&!interior&&!plant&&d<17)&&hillside.ready())p=hillside.floor(px,py,floor,p,cave,ceil,k);
+      if(surf&&finish&&!(r.opening&&r.opening[j])){
+        surf[j]=finish;
+        // Use a neutral, illuminated base for the seamless street and
+        // meadow material, keeping footprints and any shadows above it.
+        if(!cave&&!ceil&&!interior&&(finish<=4||finish===12))p=0xff61717b;
+        else if(cave&&!ceil)p=floor===ROAD?0xff61717e:0xff4d6068;
+      }else if((cave&&(tex===atlas.cave||tex===atlas.tomb)||!cave&&!interior&&!plant&&d<17)&&hillside.ready())p=hillside.floor(px,py,floor,p,cave,ceil,k);
       if(inlay&&tex===base){
         var ix=(px-inlay.x)*inlay.sx,iy=(py-inlay.y)*inlay.sy;
-        if(ix>=0&&iy>=0&&ix<256&&iy<256)p=inlay.sw.pixels[((iy|0)<<8)+(ix|0)]||p
+        if(ix>=0&&iy>=0&&ix<256&&iy<256){
+          var motif=inlay.sw.pixels[((iy|0)<<8)+(ix|0)];
+          if(motif){p=motif;if(surf)surf[j]=0}
+        }
       }
       if(plant)intensity*=(plant.water&&!plant.dead?.53:.76)*(Math.abs(fy*3%1-.5)>.42?.82:1);
       if(sparkle>0)p=fpRGB((p&255)+220*sparkle,(p>>8&255)+164*sparkle,(p>>16&255)+126*sparkle);
@@ -44723,6 +45322,28 @@ function fpDust(r,co,si,f,hz){
     }
   }
 }
+// Only the terrain weights are sampled between cells. The simulation
+// and the ray caster keep their exact door, wall and shore coordinates.
+function fpCoat(r,a,weather){
+  hillside.surfaces();
+  r.rich=!OPT.low&&window.SVArt?.relief?.();
+  r.surf=null;
+  if(!r.rich)return;
+  a.wet=a.cave?surfaceAir().rain:weather.rain;
+  if(!r.material){
+    r.material=new Uint8Array(r.w*r.h);
+    r.soil=new Uint8Array(64*64*4)
+  }
+  r.surf=r.material;r.surf.fill(0);
+  var ox=Math.floor(fpX)-32,oy=Math.floor(fpY)-32;
+  for(var y=0,i=0;y<64;y++)for(var x=0;x<64;x++,i+=4){
+    var k=inb(ox+x,oy+y)?I(ox+x,oy+y):-1,f=fl[k];
+    r.soil[i]=f===ROAD?255:0;
+    r.soil[i+1]=f===GRASS?255:0;
+    r.soil[i+2]=f===SAND?255:0;
+    r.soil[i+3]=f===WATER?255:0
+  }
+}
 function fpWorld(){
   if(!fpAtlas)fpAtlas=fpMaterials();
   var still=!!(stillView&&stillView.matches),low=OPT.low,weather=weatherAir(),cave=inCave(),a=fpAir;
@@ -44742,7 +45363,10 @@ function fpWorld(){
   a.scatter=null;a.gloom=duskLevel(cave,daylight);
   a.hearth=cave?caveHearth():a.gloom>0&&houseFlame();
   a.reach=nightReach(a.lamp);
+  a.extend=a.lamp?lightLead():0;
+  a.beamX=.82*a.extend*Math.cos(P.fa);a.beamY=.82*a.extend*Math.sin(P.fa);
   a.nightPower=nightPower(a.lamp,cave,a.hearth);
+  if(a.lamp)a.nightPower=Math.min(.963,a.nightPower*(1.065+.093*a.extend));
   a.range=a.gloom>.98&&!a.hearth?9:low?14:21;
   a.flicker=still?1:.98+.04*Math.sin(TM*13)+.02*Math.sin(TM*17);
   if(!still&&a.lamp&&a.gloom>.5){
@@ -44798,7 +45422,7 @@ function fpWorld(){
     if(a.lamp)a.flicker*=1-.147*flinch.jolt+.032*flinch.shake
   }
   var r=fpRoom,f=fpFocal*w/CW,hz=fpHorizon*h/CH,co=Math.cos(fpAngle),si=Math.sin(fpAngle);
-  fpSeason(a,weather,blood);fpNightAir(a,weather,blood);
+  fpSeason(a,weather,blood);fpNightAir(a,weather,blood);fpCoat(r,a,weather);
   r.watchLamp=!cave&&inside&&watchTorch.panes(BL[bid[shoulder?countryCell(P):I(fpX|0,fpY|0)]]);
   fpDaylight(r);fpCast(r,co,si,f,hz);
   if(!cave&&(r.skyRows||!fpAtlas.vista.clouds))fpBackdrop(w,h,hz,f,co,si);
@@ -44814,6 +45438,7 @@ function fpWorld(){
     // depth-tested frame directly into the colour buffer before scattering.
     fpFrames(0,true);fpSunlight(r,co,si,f,hz);
   }
+  if(r.surf&&r.far)fpFrames(0,true);
   if(a.night>.15||cave)fpFurniture.glow(r);
   if(a.gloom>0){fpFrames(0,true);fpNightFalloff(r,co,si,f,hz);fpDust(r,co,si,f,hz)}
   if(r.watchLamp){
@@ -44824,14 +45449,22 @@ function fpWorld(){
       fpFrames(0,true);fpLampShaft(r,co,si,f,hz,beam)
     }
   }
-  fpPanelDraw(r.main);
-  if(cave){caveSeep.paint(true);flightChalk(true)}
+  function seep(){caveSeep.paint(true);flightChalk(true)}
+  if(!r.surf){fpPanelDraw(r.main);if(cave)seep()}
   if(window.SVArt){
     var fire=a.hearth;
-    window.SVArt.finish(cx,r,{width:CW,height:CH,scale:low?.76:Math.max(1,Math.min(DPR,1.6)),
+    var phase=still?0:.052*Math.sin(TM*3.43)+.038*Math.sin(TM*6.94)+.023*walk*Math.cos(step);
+    var lateral=.32+phase-.066*a.extend;
+    var wick=[P.x+si*lateral+co*.19+a.beamX*.84,P.y-co*lateral+si*.19+a.beamY*.84,
+      (P.sneak?.9:1.27)+phase*.76+.09*a.extend];
+    // Scale the actual 3D pass, not just the grid buffer. Do not swap
+    // materials or interrupt a turn while adapting to a slower phone.
+    var renderScale=[1,.90,.79,.67][fpBudget.level];
+    window.SVArt.finish(cx,r,{width:CW,height:CH,scale:low?.76:Math.min(1.6,DPR)*renderScale,
       camera:[fpX,fpY,co,si],lens:[2*f/w,2*f/h,1-2*hz/h,fpEye],air:a,time:still?0:TM,
+      wick:wick,under:cave&&r.surf?seep:null,
       wild:r.wild,drops:cave&&caveSeep.drops,cavern:cave&&{grid:st,floor:fl,w:MW,h:MH,wall:TWALL,road:ROAD},
-      lamp:[P.x,P.y,P.sneak?.59:.94,a.lamp?a.reach:0],hearth:fire&&[fire.x+.5,fire.y+.5,.23,4.25]})
+      owner:[P.x,P.y],lamp:[P.x+a.beamX,P.y+a.beamY,P.sneak?.59:.94,a.lamp?a.reach:0],hearth:fire&&[fire.x+.5,fire.y+.5,.23,4.25]})
   }
   if(a.night<=.15&&!cave)fpFurniture.glow(r);
   if(weather.rain>.001&&!cave&&!still)fpRain(co,si,weather.rain)
