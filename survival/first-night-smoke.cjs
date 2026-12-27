@@ -4,6 +4,19 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
 function checks(){
   OPT.snd=0;OPT.tipDone=1;OPT.dread=1;Math.random=mulberry(438);
+  // A cover saved by an older release must never change the title or its lighting.
+  for(const low of [0,1]){
+    OPT.low=low;
+    const art=titleArt();
+    assert.match(art,/class="sv-sanctuary/);
+    assert.equal(art.includes("sv-shaft"),!low);
+    for(const cover of [undefined,0,1,2,3]){
+      OPT.cover=cover;OPT.gateArt=true;
+      assert.equal(titleArt(),art);
+    }
+    delete OPT.cover;delete OPT.gateArt;
+  }
+  OPT.low=0;
   hud=showIntro=toast=say=openMap=()=>{};
   let body='';
   layer=(panel,html)=>{PANEL=panel;body=html};

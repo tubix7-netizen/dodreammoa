@@ -1,9 +1,9 @@
 /* 환난에서 살아남기 — 성문과 글자판의 편집용 원본
-   게임은 art/gate.webp와 art/title.webp만 불러옵니다.
+   편지 삽화는 art/gate.webp, 타이틀의 한글 로고는 art/title.webp입니다.
    이 파일을 일반 브라우저의 빈 페이지에서 실행하면 두 그림을 내려받을 수 있습니다. */
 (function(){
 "use strict";
-/* Ink plate for the first screen. Render once with a browser 2D canvas. */
+/* Ink plate for the first letter. Render once with a browser 2D canvas. */
 function rainGate(c){
   const w=640,h=360,scale=1.5;
   c.width=w*scale;c.height=h*scale;

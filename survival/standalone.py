@@ -25,7 +25,7 @@ for name in ("archer", "brute", "close", "runner", "shade", "town", "whisper"):
     assets.pop("fp-" + name, None)
 for name in ("brute", "runner", "shade", "whisper"):
     assets.pop("actors-" + name, None)
-for name in ('gate', 'profiles', 'sanctuary', 'shutter', 'morning', 'harbor'):
+for name in ('gate', 'profiles', 'sanctuary', 'shutter', 'morning'):
     css = css.replace('art/' + name + '.webp', assets.pop(name))
 # Sound files travel inside the page too; game.js reads window.SV_AUDIO first.
 credits = "\n\n".join(p.read_text(encoding="utf-8") for p in (
@@ -33,7 +33,8 @@ credits = "\n\n".join(p.read_text(encoding="utf-8") for p in (
 )).replace("</", r"<\/")
 audio = {f.relative_to(here / "audio").with_suffix("").as_posix():
          "data:audio/mpeg;base64," + base64.b64encode(f.read_bytes()).decode("ascii")
-         for f in sorted((here / "audio").rglob("*.mp3"))}
+         for f in sorted((here / "audio").rglob("*.mp3"))
+         if f.parent.name != "amb" or f.stem not in {"rainroom", "sea"}}  # Retired title ambiences.
 js = js.replace('"survival/art/actors-"+key+".webp"', 'embeddedArt["actors-"+key]')
 for stem in assets:
     js = js.replace(f'"survival/art/{stem}.webp"', f'embeddedArt[{json.dumps(stem)}]')

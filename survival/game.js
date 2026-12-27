@@ -8774,7 +8774,7 @@ function saveOpt(){foleyMaster();try{localStorage.setItem(OKEY,JSON.stringify(OP
 /* Recorded and modelled sound (see sound-lab/). The files decode after the
    first tap. A cue whose file is still loading is skipped, never delayed. */
 var SV_SFX={swing:3,rustle:3,harp:6,cricket:2,bird:2,hit:3,hurt:2,scratch:3,thunder:2,gust:2,bleat:2,dig:2,rock:2},SV_FOLEY={recoil:2,heave:2,grunt:2,rasp:3,thud:2,stone:4,wood:4,sand:4,soil:4,leaves:4,rain:3,shards:3,boot:3,drag:3,tread:2,bash:3,breath:3,moan:2,embers:3,rooster:2,drip:3,seep:4,bird:4,insect:2,crow:3,creak:2,owl:2};
-var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"music/pursuit":24,"amb/wind":24,"amb/rain":16,"amb/rainroom":20,"amb/swarm":12,"amb/sea":30};
+var SV_LOOP={"music/field":64,"music/vigil":64,"music/day":48,"music/night":48,"music/cave":38.4,"music/dread":58.18181,"music/chase":58.18181,"music/pursuit":24,"amb/wind":24,"amb/rain":16,"amb/swarm":12};
 var SVA={buf:Object.create(null),wait:Object.create(null),busy:0,warm:false,last:Object.create(null)};
 function svList(){
   var out=[],k,i;
@@ -10498,7 +10498,6 @@ function openMenu(){var b='<div style="padding:6px 0"'+(lesson?' class="lesson-m
   (lesson?'':'<div class="opt"><span>몰입 화면 <small>· 평온할 때 버튼을 흐리게</small></span><button class="bt'+(OPT.calm!==0?" on":"")+'" data-a="calm">'+(OPT.calm!==0?"켜짐":"꺼짐")+'</button></div>')+
   (lesson?'':'<div class="opt"><span>밤의 기척 <small>· 그림자·놀람·피격 연출</small></span><button class="bt'+(OPT.dread!==0?" on":"")+'" data-a="dread">'+(OPT.dread!==0?"켜짐":"꺼짐")+'</button></div>')+
   (fpActive()?qualityButtons():'<div class="opt"><span>가벼운 그래픽</span><button class="bt'+(OPT.low?" on":"")+'" data-a="low">'+(OPT.low?"켜짐":"꺼짐")+'</button></div>')+
-  '<div class="opt"><span>타이틀 배경</span><button class="bt" data-a="gateArt">'+['해돋이','동굴의 십자가','성문','항구의 아침'][coverMode()]+'</button></div>'+
   '<div class="opt"><span>전체 화면</span><button class="bt" data-a="fs">전환</button></div>'+
   '<div class="sv-menu-actions"><button class="bt p" data-a="close">계속하기</button><button class="bt" data-a="help">도움말</button>'+(lesson?
     '<button class="bt" data-a="lessonRestart">다시 연습</button><button class="bt" data-a="lessonList">다른 연습</button><button class="bt" data-a="lessonQuit">연습 종료</button>':
@@ -10616,14 +10615,8 @@ function hud(){if(!G||!P||STATE!=="play")return;cavePrompt();var a=amb(),wk=wxK(
 function renderSleep(){var s=$s("svsleep");if(!s)return;if(P&&P.sleep&&STATE==="play"){if(!s.classList.contains("on")){s.classList.add("on");s.innerHTML='<b>잠드는 중</b><span id="svslt"></span>'+taleDream()+'<button class="bt" data-a="wake">깨어나기</button>'}var t=$s("svslt");if(t)t.textContent=day()+"일째 "+clock24()+" · 기력 "+Math.round(P.ene)+(P.awake>0?" · 피로 해소까지 "+restMinutes()+"분":"")}else if(s.classList.contains("on")){s.classList.remove("on");s.innerHTML=""}}
 /* ----- 처음 · 끝 화면 ----- */
 /* Title and expedition selection */
-/* The original two covers remain selectable in pause settings. */
-function coverMode(){return Number.isInteger(OPT.cover)&&OPT.cover>=0&&OPT.cover<4?OPT.cover:OPT.gateArt?2:1}
 function titleArt(){
-  var mode=coverMode();
-  if(mode===3)return '<div class="sv-harbor'+(OPT.low?'':' sea-day')+'" aria-hidden="true"><i></i><i></i><i></i></div>';
-  if(mode===2)return '<div class="sv-gate'+(OPT.low?'':' sv-weather')+'" aria-hidden="true"></div>';
-  if(mode===1)return '<div class="sv-sanctuary'+(OPT.low?'':' sv-shaft')+'" aria-hidden="true"><div class="sv-stone"><i></i><i></i><i></i></div></div>';
-  return '<div class="sv-morning'+(OPT.low?'':' sv-breeze')+'" aria-hidden="true"><div class="first-light"><div class="sea-light"></div><div class="rising"></div></div></div>'
+  return '<div class="sv-sanctuary'+(OPT.low?'':' sv-shaft')+'" aria-hidden="true"><div class="sv-stone"><i></i><i></i><i></i></div></div>'
 }
 
 function titleSoundState(){
@@ -10635,8 +10628,7 @@ function titleSoundState(){
     key.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z '+(OPT.snd?'M15 9q3 3 0 6 M18 6q6 6 0 12':'M16 10l5 5m0-5-5 5')+'"/></svg>'
   }
   if(!ROOT||STATE!=="title"||!OPT.snd||document.hidden)roomQuiet();
-  else if(!coverMode()||coverMode()===3)dawnMusic();
-  else {dawnQuiet();roomAmbience()}
+  else roomAmbience()
 }
 /* A distant, muffled call. Its bearing comes from the actual village. */
 function heardAtWell(vol){
@@ -11325,7 +11317,7 @@ function showTitle(){
   var label=finished?"결말 다시 보기":fallen?"다음 생존자로 이어가기":sv?"이어하기":"새로 시작";
   var details=sv&&!fallen?'<small>'+playModes[modeOf(sv.g.ev.survivor||{})]+' · '+(Math.floor(sv.T/DAYMIN)+1)+'일째</small>':'';
   var h=titleArt()+'<section class="sv-cover'+(sv?' has-extra':'')+'">'+
-    (coverMode()===3?'<h1>'+harborMark()+'</h1>':'<h1><img draggable="false" width="1032" height="562" src="'+mark+'" alt="환난에서 살아남기"></h1>')+
+    '<h1><img draggable="false" width="1032" height="562" src="'+mark+'" alt="환난에서 살아남기"></h1>'+
     '<div class="sv-choices" role="group" aria-label="시작 메뉴">'+
     '<button class="is-current" data-a="'+(sv?'cont':'newsel')+'">'+label+details+'</button>'+
     (sv?'<button data-a="newsel">새로 시작</button>':'')+
@@ -13873,7 +13865,6 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="dread"){OPT.dread=OPT.dread===0?1:0;saveOpt();openMenu();return}
   if(a==="linger"){OPT.linger=OPT.linger===0?1:0;saveOpt();openMenu();return}
   if(a==="packTab"){if(k!==PANEL||$s("svBeltPicker")){sfx("page",.5);act(k,ROOT,ev)}return}
-  if(a==="gateArt"){OPT.cover=(coverMode()+1)%4;saveOpt();openMenu();return}
   if(G&&G.over&&!$s("svscr").classList.contains("on"))return;
   if(a==="beltSet"||a==="beltExit"||a==="beltBag")return beltAction(a,+i,k,el);
   if(a==="goodsTake")return goodsTake(el.goodsItem,k==="one"||!!(ev&&ev.shiftKey));
@@ -22570,42 +22561,25 @@ function waypostBadge(first){
   }else waypostMark(cx,sx(x,y),sy(x,y)-(closet(o)?40:20)*Z-r,r,p)
 }
 
-// Title ambience follows the selected scene. Keep the vigil motif, but
-// underground only a few drops of water interrupt the sustained strings.
+// The cave title plays a quiet vigil punctuated by falling water.
 var roomTrack=null;
 function roomQuiet(){
-  dawnQuiet();
   var r=roomTrack;if(!r)return;
   roomTrack=null;clearTimeout(r.timer);
-  r.music.stop(.12,true);if(r.rain)r.rain.stop(.12);
+  r.music.stop(.12,true);
   if(r.drop)try{r.drop.stop()}catch(_){}
 }
 function roomAmbience(){
   if(!OPT.snd||document.hidden)return roomQuiet();
-  var cave=coverMode()===1;
-  if(roomTrack&&roomTrack.cave!==cave)roomQuiet();
   var a=au();if(!a||roomTrack)return;
-  var r=roomTrack={cave:cave,music:svLoop("music/vigil",MG,cave?.6:.78,.9),
-    rain:cave?null:svLoop("amb/rainroom",MG,.85,.5),timer:0};
+  var r=roomTrack={music:svLoop("music/vigil",MG,.6,.9),timer:0};
   function drip(){
     if(r!==roomTrack)return;
     if(!OPT.snd||document.hidden||STATE!=="title")return roomQuiet();
     if(a.state==="running")r.drop=svPlay(svTake("foley","drip",SV_FOLEY.drip),.34,MG,a.currentTime,.88+foleyRand()*.23);
     r.timer=setTimeout(drip,5200+Math.random()*8300)
   }
-  if(cave){r.timer=setTimeout(drip,1500);return}
-  function shutter(){
-    if(r!==roomTrack)return;
-    if(!OPT.snd||document.hidden)return roomQuiet();
-    if(a.state==="running"){
-      var roll=Math.random();
-      if(roll<.4)svPlay(svTake("sfx","gust",SV_SFX.gust),.42,MG);
-      else if(roll<.88){svPlay("sfx/shutter",.5,MG);if(Math.random()<.5)svPlay("sfx/shutter",.3,MG,a.currentTime+.38+Math.random()*.4,.94)}
-      else svPlay(svTake("sfx","thunder",SV_SFX.thunder),.22,MG)
-    }
-    r.timer=setTimeout(shutter,7000+Math.random()*11000)
-  }
-  r.timer=setTimeout(shutter,3300+Math.random()*2500)
+  r.timer=setTimeout(drip,1500)
 }
 
 /* Door and shutter actions are optional. Keep the ordinary action at index 0. */
@@ -27193,22 +27167,6 @@ function drawLamb(x,y,dir,walk,asImage){
   });
   if(asImage)return art;
   cx.drawImage(art,sx(x,y)-16*Z,sy(x,y)-21*Z,32*Z,28*Z)
-}
-
-/* 빈 들 — a lone shakuhachi over a held D, a cello answering in the second
-   half and a few harp notes, with waves on the shore beneath it. */
-var dawnTrack=null;
-function dawnQuiet(){
-  var song=dawnTrack;
-  if(!song)return;
-  dawnTrack=null;
-  song.music.stop(.1,true);song.sea.stop(.1)
-}
-function dawnMusic(){
-  if(!OPT.snd||document.hidden)return dawnQuiet();
-  if(roomTrack)roomQuiet();
-  var a=au();if(!a||dawnTrack)return;
-  dawnTrack={music:svLoop("music/field",MG,.92,.7),sea:svLoop("amb/sea",MG,coverMode()===3?.26:.16,1.2)}
 }
 
 /* 세 곳의 불빛. Optional countryside journeys do not change the gospel ending. */
@@ -34738,104 +34696,6 @@ function streetDraw(){
   if(!e.collected&&d>.5)halo(d<5?a.verb:"✦",x,y-(h+3.5)*Z,a.danger?"#ffbc90":"#ffe9ae",10);
   cx.restore()
 }
-
-
-/* Hand-lettered title on a shared pixel grid. Each layer is batched into
-   one path per line so this still works offline with no Korean fonts. */
-function harborMark(){
-  var paper="#fff9e3",ink="#102d43",gilt="#ffdb51",row=["",""],light=["",""],edges=["",""],shade=["",""],waves=["",""];
-  function box(x,y,w,h){return "M"+x+" "+y+"h"+w+"v"+h+"h-"+w+"Z"}
-  function type(c,i,x,y){
-    var d="";
-    function bar(a,b,w,h){d+=box(a+x,b+y,w,h)}
-    function lit(a,b,w,h){light[i]+=box(a+x,b+y,w,h||1)}
-    function low(a,b,w,h){shade[i]+=box(a+x,b+y,w,h||1)}
-    function side(a,b,w){edges[i]+=box(a+x,b+y,w,2)}
-    function mid(a,b,w,h){waves[i]+=box(a+x,b+y,w,h)}
-    function cut(a,b,w,h){d+="M"+(a+x)+" "+(b+y)+"v"+h+"h"+w+"v-"+h+"Z"}
-    function ring(a,b,w,h,k,t){
-      bar(a+k,b,w-2*k,h);bar(a,b+k,k,h-k*2);bar(a+w-k,b+k,k,h-k*2);
-      if(k>1){bar(a+1,b+1,k-1,k-1);bar(a+w-k,b+1,k-1,k-1);
-        bar(a+1,b+h-k,k-1,k-1);bar(a+w-k,b+h-k,k-1,k-1)}
-      cut(a+t,b+t,w-2*t,h-2*t)
-    }
-    function wideA(h){bar(21,0,6,h);bar(27,Math.floor(h*.39),4,5);lit(22,1,3)}
-    function narrowA(h){bar(16,0,5,h);bar(21,Math.floor(h*.39),3,4);lit(17,1,3)}
-    function si(h,w){
-      var mid=w>>1;
-      bar(mid-3,0,6,h-mid+1);
-      for(var j=1;j<=mid-2;j++){
-        var step=Math.min(j,mid-3);
-        bar(mid-3-step,h-mid+j,6,3);bar(mid-3+step,h-mid+j,6,3)
-      }
-      lit(mid-2,1,3)
-    }
-    if(c==="환"){
-      bar(5,0,5,2);bar(0,2,14,2);
-      ring(1,6,12,8,2,3);
-      bar(5,14,4,3);bar(0,16,14,2);narrowA(21);
-      bar(1,20,5,6);bar(1,23,20,4);lit(1,2,3);side(1,28,20);low(1,26,20)
-    }else if(c==="난"){
-      bar(1,1,5,13);bar(1,10,13,4);narrowA(18);
-      bar(1,16,5,10);bar(1,22,20,5);lit(2,2,3);side(1,28,20);low(1,26,20)
-    }else if(c==="에"){
-      ring(0,2,12,22,3,4);
-      bar(14,1,4,24);bar(10,10,5,4);bar(20,0,4,27);lit(21,1,2);lit(3,3,3);
-      side(3,25,6);side(14,26,4);side(20,28,4);low(3,23,6);low(14,24,4);low(20,26,4)
-    }else if(c==="서"){
-      bar(6,1,5,9);
-      for(var k=0;k<7;k++){
-        bar(6-k,8+2*k,5,4);bar(6+k,8+2*k,5,4)
-      }
-      bar(19,0,5,27);bar(13,8,7,4);lit(7,2,3);lit(20,1,3);
-      side(0,25,5);side(12,25,5);side(19,28,5);low(0,23,5);low(12,23,5);low(19,26,5)
-    }else if(c==="살"){
-      si(13,18);wideA(15);
-      bar(1,17,26,3);bar(21,20,6,3);bar(1,23,26,3);
-      bar(1,26,6,3);bar(1,29,26,4);lit(2,18,14);lit(2,30,4);
-      side(1,34,26);low(1,32,26);
-      mid(1,23,26,3);mid(1,26,6,3);mid(1,29,26,4)
-    }else if(c==="아"){
-      ring(0,2,19,29,4,6);
-      wideA(33);lit(4,3,5);lit(1,6,1,5);
-      side(4,32,11);side(21,34,6);low(1,28,17,2);low(4,30,11);low(21,31,6,2);
-      mid(0,23,6,4);mid(13,23,6,4);mid(6,25,7,2);mid(1,27,17,3);mid(4,30,11,1);mid(21,23,6,10)
-    }else if(c==="남"){
-      bar(1,1,6,13);bar(1,10,18,5);wideA(17);
-      bar(1,19,26,14);cut(7,24,14,4);
-      lit(2,2,3);lit(2,19,14);
-      side(1,34,26);low(1,31,26,2);
-      mid(1,22,26,2);mid(1,24,6,4);mid(21,24,6,4);mid(1,28,26,5)
-    }else if(c==="기"){
-      bar(0,2,18,6);bar(12,8,6,21);bar(21,0,6,33);
-      lit(1,3,10);lit(22,1,3);
-      side(12,30,6);side(21,34,6);low(12,27,6,2);low(21,31,6,2);mid(12,23,6,6);mid(21,23,6,10)
-    }
-    row[i]+=d
-  }
-  Array.from("환난에서").forEach(function(c,i){type(c,0,16+27*i,[3,2,2,3][i])});
-  Array.from("살아남기").forEach(function(c,i){type(c,1,4+34*i,[36,35,36,35][i])});
-  function path(d,color,y,stroke,size){
-    return '<path d="'+d+'" fill="'+color+'"'+(y?' transform="translate(0 '+y+')"':'')+
-      (stroke?' stroke="'+stroke+'" stroke-width="'+size+'"':'')+'/>'
-  }
-  function letters(n,side,tone,base,shine){
-    return path(row[n],ink,4,ink,4)+path(row[n],ink,0,ink,4)+
-      path(edges[n],side)+path(row[n],tone,1)+path(row[n],base)+
-      (n?path(waves[n],"#ffb43b"):"")+path(shade[n],tone)+path(light[n],shine)
-  }
-  function star(x,y,color){
-    var d=box(x-1,y-5,2,10)+box(x-5,y-1,10,2)+box(x-2,y-2,4,4);
-    return path(d,color,0,ink,2)+path(d,color)
-  }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 76" role="img" aria-label="환난에서 살아남기" shape-rendering="crispEdges"><g transform="scale(1.13 1)">'+
-    path(box(71,7,10,17)+box(51,32,14,4)+box(23,31,6,6)+box(40,42,15,22)+box(79,58,15,9),ink)+
-    letters(0,"#33798a","#94dbe1",paper,"#fff")+
-    letters(1,"#a64e33","#f58536",gilt,"#fffacb")+
-    star(7,20,"#fffacb")+star(130,14,"#ffdf5c")+'</g></svg>'
-}
-
-
 
 
 /* Eye-level mode shares one world, inventory, clock and combat simulation
