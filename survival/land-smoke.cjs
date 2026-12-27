@@ -37,7 +37,8 @@ function tests(){
         if(x!==t.x0&&x!==t.x1&&y!==t.y0&&y!==t.y1)continue;
         const s=st[I(x,y)];if(s===TWALL)wall++;else if(s===GATE||s===GATEO)gates++;else gap++
       }
-      assert.equal(gates,8,label+t.id+' gates');assert(gap>=1&&gap<=3,label+t.id+' has a fallen stretch '+gap);assert(wall>120);
+      assert.equal(gates,8,label+t.id+' gates');assert.equal(gap,0,label+t.id+' sealed perimeter');assert(wall>120);
+      for(let side=0;side<4;side++)for(const k of wardCells(t,side))assert(st[k]===GATE&&lck[k]===CITY_LOCK);
       for(let side=0;side<4;side++){
         const g=townGate(side,{town:walledTowns.indexOf(t)});
         assert(isDoorish(st[I(g.x|0,g.y|0)])||[1,-1,MW,-MW].some(d=>isDoorish(st[I(g.x|0,g.y|0)+d])),label+t.id+' gate '+side)

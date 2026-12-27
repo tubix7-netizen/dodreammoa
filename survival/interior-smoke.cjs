@@ -146,6 +146,21 @@ function tests(){
     assert.equal(G.ev.halls,1);
     assert(!st[spawn]&&!hitsSolid(P.x,P.y,.238)&&bid[spawn]===home.id&&!town(home));
     assert(EN.every(e=>!hitsSolid(e.x,e.y,ET[e.t].r)),"enemy inside an obstacle");
+    // Establish exterior reachability first, then take a real key for
+    // each city. Keep the original street & interior checks behind the gates.
+    if(G.ev.ward){
+      const early=flood(spawn,k=>journeyPass(k,false)),{x,y}=P;
+      for(const camp of G.ev.ward.camps){
+        const t=walledTowns[camp.town],g=siegeGates(t)[camp.side];
+        const k=wardCells(t,camp.side)[0],edge=k+g[2]+g[3]*MW;
+        assert(!early[I(t.cx,t.cy)]&&early[countryCell(camp)]&&early[edge]);
+        P.x=camp.x;P.y=camp.y;wardTake(camp);
+        const act=P.act;assert(act);P.act=null;act.fn();
+        P.x=edge%MW+.5;P.y=(edge/MW|0)+.5;
+        wardUse(k);assert.equal(st[k],GATEO)
+      }
+      P.x=x;P.y=y
+    }
     const foot=flood(spawn,k=>journeyPass(k,false));
     assert(!G.ev.journey);const due=G.ev.journeyDay;G.ev.journeyDay=0;journeyStart(false);
     assert(foot[I(47,47)]&&journeyPath().length,"no path from spawn to town or first quest");G.ev.journeyDay=due;

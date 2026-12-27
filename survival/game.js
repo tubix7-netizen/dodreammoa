@@ -165,10 +165,10 @@ log:{n:"통나무",ic:"🪵",c:"m",w:2.5,d:"톱으로 켜면 판자 3장이 돼�
 flint:{n:"부싯돌 조각",ic:"🪨",c:"m",w:.08,d:"꺼진 화덕과 모닥불에 불을 붙일 때 하나씩 써요. 대장간의 궤나 바위틈에서 찾아요."},
 plank:{n:"판자",ic:"🟫",c:"m",w:1.2,d:"망치와 못이 있으면 문과 창문을 막을 수 있어요."},
 nails:{n:"못",ic:"📌",c:"m",w:.02,d:"바리케이드 1단에 2개가 들어요."},
-stick:{n:"막대기",ic:"🥢",c:"w",w:.4,dmg:7,rng:1.2,cd:.5,dur:20,kb:.9,d:"약하지만 없는 것보단 나아요. 횃불·화살 재료예요."},
-hammer:{n:"망치",ic:"🔨",c:"w",w:.7,tool:1,dmg:9,rng:1.0,cd:.55,dur:80,kb:.8,d:"바리케이드를 칠 때 꼭 필요해요."},
+stick:{n:"막대기",ic:"🥢",c:"w",w:.4,dmg:7,rng:1.2,cd:.5,dur:20,kb:.9,d:"물매에 맞아 비틀거리는 적에게 다가가 다시 공격하면 후려쳐요. 횃불과 화살도 만들 수 있어요."},
+hammer:{n:"망치",ic:"🔨",c:"w",w:.7,tool:1,dmg:9,rng:1.0,cd:.55,dur:80,kb:.8,d:"바리케이드를 세우고, 잠긴 성문을 네 번 두드려 부숴요."},
 saw:{n:"톱",ic:"🪚",c:"t",w:.8,d:"통나무를 판자로 켜요."},
-axe:{n:"도끼",ic:"🪓",c:"w",w:1.4,tool:1,dmg:17,rng:1.15,cd:.8,dur:70,kb:1,d:"나무를 베어 통나무를 얻어요. 무기로도 좋아요."},
+axe:{n:"도끼",ic:"🪓",c:"w",w:1.4,tool:1,dmg:17,rng:1.15,cd:.8,dur:70,kb:1,d:"나무를 베어 통나무를 얻어요. 성문의 빗장은 세 번이면 부서져요."},
 net:{n:"그물",ic:"🕸️",c:"t",w:.9,d:"그물을 배 오른편에 던지라 (요 21:6). 강가에서 물고기를 잡아요."},
 oil:{n:"감람유",ic:"🧴",c:"m",w:.4,d:"등불을 채우거나 상처에 발라요 (마 25:4)."},
 ejar:{n:"빈 항아리",ic:"⚱️",c:"m",w:.8,d:"횃불과 함께 기드온의 항아리를 만들어요."},
@@ -180,7 +180,7 @@ jaw:{n:"나귀의 새 턱뼈",ic:"🦴",c:"w",w:.6,dmg:21,rng:1.1,cd:.6,dur:45,k
 ehud:{n:"에훗의 양날 칼",ic:"🗡️",c:"w",w:.5,dmg:18,rng:1.1,cd:.4,dur:90,kb:.5,d:"길이가 한 규빗 되는 좌우에 날선 칼이에요 (삿 3:16). 아주 빨라요."},
 sword:{n:"성령의 검",ic:"⚔️",c:"w",w:1,dmg:42,rng:1.6,cd:.42,dur:0,kb:1.5,arc:2.8,faith:3,d:"성령의 검 곧 하나님의 말씀 (엡 6:17). 넓게 베고 절대 부러지지 않아요. 믿음 3단계부터 들 수 있어요."},
 sickle:{n:"낫",ic:"",c:"w",w:.5,dmg:13,rng:1.1,cd:.48,dur:60,kb:.6,d:"낮게 끌어당겨 베는 낫이에요. 갖고 있으면 보리와 들나물을 더 많이 거둬요."},
-mattock:{n:"곡괭이",ic:"",c:"w",w:1.7,tool:1,dmg:20,rng:1.2,cd:.95,dur:80,kb:1.1,d:"머리 위로 들어 내리찍어요. 느리지만 묵직해요. 땅도 금방 파요."},
+mattock:{n:"곡괭이",ic:"",c:"w",w:1.7,tool:1,dmg:20,rng:1.2,cd:.95,dur:80,kb:1.1,d:"무겁지만 땅을 금방 파요. 잠긴 성문을 두 번 내리찍으면 빗장이 부서져요."},
 knife:{n:"부엌칼",ic:"",c:"w",w:.25,dmg:12,rng:.95,cd:.34,dur:55,kb:.3,d:"가볍고 재빠르게 찔러요. 갖고 있으면 요리를 더 빨리 끝내요."},
 harpoon:{n:"작살",ic:"",c:"w",w:1.1,dmg:16,rng:1.75,cd:.72,dur:55,kb:.7,d:"세 갈래 미늘이 달렸어요. 멀리서 찌르고, 그물 없이도 물고기를 잡아요."},
 fork:{n:"타작 갈퀴",ic:"",c:"w",w:1.1,dmg:12,rng:1.75,cd:.76,dur:60,kb:1.7,d:"네 갈래로 넓게 밀어내요. 몰려드는 적과 거리를 벌리기 좋아요."},
@@ -247,7 +247,7 @@ myrrh:{n:"몰약",ic:"",c:"h",w:0.05,heal:24,fe:-10,wash:150,d:"상처를 낫게
 frankin:{n:"유향 향료",ic:"",c:"h",w:0.05,heal:2,fe:-38,d:"피우면 마음이 고요해져요 (마 2:11). 두려움이 크게 줄어요."},
 blanket:{n:"양털 담요",ic:"",c:"a",w:0.9,slot:"body",def:0.03,warm:30,rain:0.2,qt:0.05,d:"두르면 가장 따뜻해요. 발소리도 조금 줄어요."},
 jerkin:{n:"가죽 조끼",ic:"",c:"a",w:1.1,slot:"body",def:0.14,warm:9,rain:0.3,d:"두꺼운 가죽이 칼날을 막아 줘요."},
-sling:{n:"다윗의 물매",ic:"🪢",c:"w",w:.2,rngd:1,dmg:28,rng:7.5,cd:1.0,ammo:"stone",stun:1.4,d:"물매를 가지고 블레셋 사람에게로 나아가니라 (삼상 17:40). 매끄러운 돌을 날려요."},
+sling:{n:"다윗의 물매",ic:"🪢",c:"w",w:.2,rngd:1,dmg:28,rng:7.5,cd:1.0,ammo:"stone",stun:1.4,d:"매끄러운 돌을 날려요(삼상 17:40). 짧게 누르면 5m, 원이 겹칠 때 놓으면 7.5m까지 닿아요."},
 bow:{n:"요나단의 활",ic:"🏹",c:"w",w:.8,rngd:1,dmg:22,rng:9.5,cd:.8,ammo:"arrow",stun:.5,d:"요나단의 활은 물러가지 아니하였도다 (삼하 1:22). 화살을 쏴요."},
 stone:{n:"매끄러운 돌",ic:"🪨",c:"m",w:.15,d:"시내에서 매끄러운 돌 다섯을 골라 (삼상 17:40). 강가 모래밭에서 주워요. 물매로 쏘거나 던져서 무리를 유인해요. 돌 2개에 베 1개를 묶으면 착지 4초 뒤에 소리가 나요."},
 arrow:{n:"화살",ic:"🪶",c:"m",w:.04,d:"활로 쏴요. 막대기로 만들 수 있어요."},
@@ -563,7 +563,7 @@ function solidXY(x,y){return !inb(x,y)||solid(I(x,y))}
 function opaque(k){if(fortOpaque(k))return true;var s=st[k];if(s===WALL||s===TWALL||s===DOOR||s===GATE||s===THICK)return true;if((s===WIN||s===WINB||s===DOORB||s===GATEB)&&bhp[k]>=70)return true;return false}
 function wallish(s){return s===WALL||s===TWALL||isDoorish(s)}
 /* 검은 무리 길찾기 비용 (-1 = 못 지나감) */
-function ecost(k){if(fl[k]===WATER||lck[k]===HOOK_BOLT)return -1;var s=st[k],b=bid[k],pr=b>=0&&BL[b].prot,bb=bhp[k];
+function ecost(k){if(fl[k]===WATER||lck[k]===HOOK_BOLT||lck[k]===CITY_LOCK)return -1;var s=st[k],b=bid[k],pr=b>=0&&BL[b].prot,bb=bhp[k];
   if(s===0||s===STUMP||s===BUSH)return 1;
   if(s===DOORO||s===DOORB||s===GATEO||s===GATEB){if(!bb)return 1;return pr?-1:(s===GATEO||s===GATEB?14:7)+bb/8}
   if(s===WINB)return pr?-1:(bb?10+bb/8:2.5);
@@ -1828,11 +1828,18 @@ function loadGame(o){
   EN=[];o.en.forEach(function(e){if(e[0]==="archer")e[0]="legion";if(ET[e[0]]){var n=spawnE(e[0],e[1],e[2],e[4]==="horde"?"horde":e[4]==="go"?"go":"wander");n.hp=e[3];n.tx=e[5];n.ty=e[6];if(e[11]&&(n.t==="legion"||n.t==="rider"&&e[11].passing)&&BL[e[11].b]&&Array.isArray(e[11].points)){n.watch=e[11];n.s="go";n.fa=e[11].bearing||0}else if(e[7]&&n.t==="legion"){n.raid=e[7];n.s="go";n.hear=0}if(e[8]&&!n.raid){n.post=e[8];n.postX=e[9];n.postY=e[10]}foeRecall(n,e[12])}});
   gritSave();
   tideField();
-  caveLocate();
-  if(flightNight()&&!G.ev.flight.rest){
+  var oldCave=!G.ev.ward&&flightNight()&&G.ev.cave&&G.ev.cave.active&&G.ev.flight.below&&!G.ev.flight.left;
+  wardWalls(false);
+  caveLocate(oldCave);
+  if(flightNight()&&(!G.ev.flight.rest||oldCave)){
     var out=G.ev.cave.active?caveMouth():P;
+    // Preserve all suspended enemies from a pre-gate slot. Its original
+    // surface patrols predate the much longer, quiet way out.
+    var resting=G.ev.flight.rest||[];
+    delete G.ev.flight.rest;
     flightQuiet(out);
-    if(G.ev.cave.active&&G.ev.flight.below)flightClear(out,FLIGHT_BUFFER)
+    if(resting.length)G.ev.flight.rest=resting.concat(G.ev.flight.rest);
+    if(G.ev.cave.active&&G.ev.flight.below)flightClear(out,FLIGHT_BUFFER+4)
   }
   if(G.ev.cave.relicUntil!=null){
     if(!G.ev.cave.active&&!G.ev.pin&&G.ev.cave.relicUntil>G.T&&!(codexState().found&8)){
@@ -2111,13 +2118,13 @@ function enemyDoor(e,k){
   }
   return true
 }
-function hitStruct(k,dmg){if(lck[k]===HOOK_BOLT)return;var s=st[k];if(bhp[k]>0){bhp[k]=Math.max(0,bhp[k]-dmg);if(bhp[k]===0){hordeInvalidate();toastNear(k,"바리케이드가 부서졌어요!");foleyFracture(k,false)}return}
+function hitStruct(k,dmg){if(lck[k]===HOOK_BOLT||lck[k]===CITY_LOCK)return;var s=st[k];if(bhp[k]>0){bhp[k]=Math.max(0,bhp[k]-dmg);if(bhp[k]===0){hordeInvalidate();toastNear(k,"바리케이드가 부서졌어요!");foleyFracture(k,false)}return}
   if(s===DOOR&&P&&P.act&&P.act.brace===k)dmg=braceHit(k,dmg);
   shp[k]-=dmg;if(shp[k]<=0){
     if(P&&P.act&&P.act.brace===k)cancelAct();
     shp[k]=0;if(s===DOOR||s===DOORO){st[k]=DOORB;lck[k]=0;journeyNav=null;CTT=VT=0;toastNear(k,"문이 부서졌어요!")}else if(s===WIN){st[k]=WINB;if(fortPiece(k))toastNear(k,"나무벽이 무너졌어요!");else{toastNear(k,"창문이 깨졌어요!")}}else if(s===GATE||s===GATEO){st[k]=GATEB;toast("성문이 부서졌어요! 무리가 성 안으로 들어와요","bad")}foleyFracture(k,s===WIN&&!fortPiece(k));hordeInvalidate()}}
 function toastNear(k,m){var x=k%MW,y=(k/MW)|0;if(hyp(x-P.x,y-P.y)<9)toast(m,"bad")}
-function bash(e,k){if(e.raid&&e.s!=="chase")return;if(bid[k]>=0&&BL[bid[k]].prot)return;if(enemyDoor(e,k))return;e.bt-=e._dt;if(e.bt>0)return;e.bt=1.1+Math.random()*.4;var d=ET[e.t].bash*(nightK()>.5?1.25:1)*(lck[k]?.75:1);hitStruct(k,d);e.at=.25;noise(k%MW+.5,((k/MW)|0)+.5,6,e.id);
+function bash(e,k){if(lck[k]===CITY_LOCK||e.raid&&e.s!=="chase")return;if(bid[k]>=0&&BL[bid[k]].prot)return;if(enemyDoor(e,k))return;e.bt-=e._dt;if(e.bt>0)return;e.bt=1.1+Math.random()*.4;var d=ET[e.t].bash*(nightK()>.5?1.25:1)*(lck[k]?.75:1);hitStruct(k,d);e.at=.25;noise(k%MW+.5,((k/MW)|0)+.5,6,e.id);
   var x=k%MW,y=(k/MW)|0,dd=hyp(x-P.x,y-P.y);if(dd<14){sfxAt("bang",x+.5,y+.5,1);if(dd<7&&G.T-(G.ev.bangT||0)>40){G.ev.bangT=G.T;var b=bid[k],pb=bid[I(P.x|0,P.y|0)];toast(b>=0&&b===pb?(e.t==="legion"?"로마 병사가":"검은 무리가")+" 이 집 문을 부수고 있어요!":"쿵! 쿵! 무언가 부수는 소리가 들려요","bad");if(P.sleep)wake("쿵쿵 소리에 잠에서 깼어요!")}}}
 function blockAhead(e,dx,dy){var x=(e.x+dx*.6)|0,y=(e.y+dy*.6)|0;if(!inb(x,y))return -1;var k=I(x,y);if(solid(k)&&isDoorish(st[k])){var b=bid[k];if(b>=0&&BL[b].prot)return -1;return k}return -1}
 /* 움직임 · 충돌 */
@@ -2333,10 +2340,14 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
   if((e.quarry||e.watchWho)&&(e.s==="chase"||e.fall>0||e.stun>0||e.scare>0||G.over))hunterRelease(e);
   if(!e.quarry&&e.s!=="chase"||e.fall>0||e.stun>0||e.scare>0||G.over)e.lunge=e.grab=0;
   if(e.t==="rider"&&e.fall>0){e.fall=0;e.stun=Math.max(e.stun||0,.9)}
+  if(e.campWalk&&(e.s!=="wander"||e.fall>0||e.stun>0||e.scare>0)){
+    e.campWalk=null;e.wt=0
+  }
   if(e.poise>0)e.poise-=dt;
   // Somebody who has been knocked over loses time, not the memory of a face.
   if((e.fall>0||e.stun>0)&&e.s==="chase")loseSight(e,dt*(e.fall>0?.3:.6));
   if(e.fall>0){
+    if(e.t==="legion"&&pd<9)wardDrop(e);
     var left=e.fall;e.fall-=dt;
     if(left>.64&&e.fall<=.64&&pd<10&&fpActive()&&!lesson&&!informer(e))
       foleyPlay("rasp",e.x,e.y,.85,e.t==="brute"?.73:.89,"rising",.44);
@@ -2432,7 +2443,9 @@ function updE(e,dt,pd){var d=ET[e.t];e._x=e.x;e._y=e.y;e._dt=dt;if(e.woundT>0)e.
     if(Math.random()<.45){e.wx=0;e.wy=0}else{var a=Math.random()*6.28;e.wx=Math.cos(a);e.wy=Math.sin(a);hordeFollow(e)}}mx=e.wx;my=e.wy;sp=spd*.35;if(!e.wx&&!e.wy)e.fa=(e.fa||0)+Math.sin(e.ph*.35+e.id)*dt*.6}
   // A sentry walks a small beat until distracted. After a search it
   // drifts back without bashing a door or gaining sight through walls.
-  if(e.s==="wander"&&e.post<0){
+  var leg=e.campWalk&&campLeg(e,dt);
+  if(leg){mx=leg[0];my=leg[1];sp=Math.min(spd*.73,hyp(mx,my)/dt)}
+  else if(e.s==="wander"&&e.post<0){
     var backX=e.postX-e.x,backY=e.postY-e.y;
     if(backX*backX+backY*backY>3.24){
       mx=backX;my=backY;sp=spd*.4;
@@ -2475,6 +2488,7 @@ function hearNoise(){
     if(e.s==="go"&&e.hear>0&&!winner.stone&&strength<(e.salience||0)*e.hear*.22)continue;
     var w=winner,target=w.anchor||(w.anchor=hordeAnchor(w[0],w[1]));
     if(!target)continue;
+    if(w.rummage)rattleHear(e);
     if(e.quarry)hunterRelease(e);
     if(e.s==="chase"&&w[3]&&!w.stone){trailHeard(e,target);continue}
     if(e.watch&&e.s!=="chase"){
@@ -2549,6 +2563,7 @@ function attack(tx,ty,stomp,bufferedAngle){
   // A tap, held attack, directed click or queued input all use the same rule.
   if(!armedForStrike())return shove(tx,ty);
   hand.push=null;
+  if(slingGap&&rodSwing(tx,ty,stomp))return;
   if(weapon().rngd&&!(stomp||shotFinish())){
     if(ATKH)shotDown("key");else shotHint("꾹 눌러 겨누세요");
     return
@@ -2568,6 +2583,9 @@ function attack(tx,ty,stomp,bufferedAngle){
   var aim=bufferedAngle!=null?bufferedAngle:tx!=null?Math.atan2(ty-P.y,tx-P.x):focused?fightDirection():P.fa;
   var target=stomp||fightTarget(w,aim,tx,ty,guided,false);
   if(stomp&&!canFinish(stomp,aim,.65))return;
+  if(!target&&!ranged&&wardTool()){
+    var gate=wardTarget(aim);if(gate)return wardStrike(gate)
+  }
   var down=canFinish(target,aim,guided?.65:1.08);
   // The close finisher also works while carrying a bow, even with an empty quiver.
   if(ranged&&!down)return;
@@ -2582,12 +2600,14 @@ function attack(tx,ty,stomp,bufferedAngle){
   P.fa=aim;
   var fresh=P.chainT>0&&P.chainId===id&&!ranged,move=MOVES[id]||MOVES.fist;
   P.downBlow=!!down;P.combo=down?3:ranged?0:fresh&&P.combo<3?P.combo+1:1;
+  var woodHold=!down&&swingWood(it)&&focused&&FOCUS.hold>=.78&&P.mv<.4&&P.sta>=11&&P.ene>=12;
+  if(woodHold)P.combo=3;
   var heavy=P.combo===3,tired=P.sta<6||P.ene<12||P.stumbleT>.1;
   var trained=(id==="staff"||id==="sling")&&profession("shepherd");
   P.chainId=id;P.chainT=0;P.queueStrike=null;
   var cd=down?.54:w.cd*(ranged?.84:heavy?1.04:move[3]);
   var drag=strikeDrag();
-  P.atkT=Math.max(.26,cd)*drag*(trained&&!down?.93:1);
+  P.atkT=Math.max(woodHold?.86:.26,cd)*drag*(trained&&!down?.93:1);
   P.atkT*=medSwing();
   fpBeat=null;P.shoveT=0;P.swDur=P.swing=Math.min(P.atkT*.96,(ranged&&!down?.42:.68)*Math.min(1.75,drag));P.swA=0;
   P.sta=Math.max(0,P.sta-(down?8:ranged?4.5:move[4]+(heavy?3:0))*(trained?.8:1));
@@ -2606,6 +2626,8 @@ function attack(tx,ty,stomp,bufferedAngle){
 }
 function resolveStrike(s){
   if(!armedForStrike()||P.eq.main!==s.it||P.sleep||G.over)return;
+  if(s.gate)return wardImpact(s);
+  if(s.rod)return rodLand(s);
   var t=s.target,w=s.w,heavy=s.heavy,move=s.move,reach=s.down?finishReach:meleeReach(w,heavy);
   // The bearing is committed through contact. A target can step clear,
   // and another moving into the arc can intercept the blow.
@@ -2657,6 +2679,7 @@ function resolveStrike(s){
   }
   if(hit){
     // Briefly hold the contact pose. Input, damage timers and enemies keep advancing.
+    if(heavy&&!s.down&&swingWood(s.it))foleyPlay("oak",targets[0].e.x,targets[0].e.y,.83,.92,"rodImpact",.26);
     P.impactT=heavy?.054:move[6]==="smash"?.04:.026;
     fpStrikeBeat(targets[0].e,s.down?"down":id,heavy?1.65:move[6]==="smash"?1.25:.79,false);
     P.chainT=s.down?0:P.atkT+.46;
@@ -2698,6 +2721,7 @@ function hitE(e,dm,kb,crit,kind,angle,stroke,weapon,flight){
   strikeBind(FX[FX.length-1],flight==null?hitAngle:flight,weapon||kind,stroke);
   SHK=Math.max(SHK,crit?.66:.24);
   if(e.t==="rider"&&e.hp>0)unseat(e);
+  if(e.fall>0)wardDrop(e);
   if(e.hp<=0&&faint(e))return;
   if(struck&&e.hp>0){e.reportUntil=0;hordeAlert(e)}
   if(e.hp<=0){
@@ -2809,6 +2833,7 @@ function shove(tx,ty,press,queued){
     gaitFor(e);
     if(topple)e.fall=(timed?4.2:2.9)*(challenge()==="story"?1.25:1);
     else e.stun=Math.max(e.stun,timed?1.6:big?.54:.75);
+    if(topple)wardDrop(e);
     // Bare hands are enough for somebody who does not fight back.
     if(informer(e)&&(e.hp-=24)<=0)faint(e,true);
     if(timed){parry=true;P.riposteT=counterTime();combatImpact(e,0,"parry",true)}
@@ -2881,7 +2906,10 @@ function spotted(e,pd,fear){
   // If the next draw may miss the entire blink, show its attack now.
   // Sample the rest against the sound clock, without stretching the effect.
   var lead=clamp((frameTime-.035)*2,0,.064);
-  discovery={owner:P,at:now,last:now,side:side,k:k,lead:lead};
+  // Keep the impact legible if this is the very target we were sighting.
+  // A different pursuer can still catch us fully off guard.
+  var braced=SHOT&&SHOT.foe===e||slingCast&&slingCast.owner===P&&slingCast.foe===e;
+  discovery={owner:P,at:now,last:now,side:side,k:k,lead:lead,sighted:!!braced};
   if(OPT.snd)foleyPlay("flinch",null,null,k*(fpActive()?1.09:.84),.94+.06*close,"startle",.7)
 }
 // Sample once for all three views. The eyelids lead the shoulders, then
@@ -2900,7 +2928,7 @@ function startleFrame(now){
   var brace=smoothUnit((t-.028)/.15)*(1-smoothUnit((t-.28)/.84));
   var settle=smoothUnit((t-.23)/.16)*(1-smoothUnit((t-.43)/.44));
   var breath=smoothUnit((t-.42)/.16)*(1-smoothUnit((t-.61)/.63));
-  return {side:q.side,blink:q.k*blink,jolt:q.k*jolt,brace:q.k*brace,
+  return {side:q.side,blink:q.k*blink*(q.sighted?.34:1),jolt:q.k*jolt,brace:q.k*brace,
     lift:q.k*(jolt-.29*settle+.08*breath),pulse:q.k*(.74*brace+.26*breath),
     shake:q.k*brace*(Math.sin(39*t)+.39*Math.sin(62*t))*(1-.55*t)}
 }
@@ -2998,6 +3026,7 @@ function updPlayer(dt,gm){
   footworkTick(dt);if(P.shoveWarn>0)P.shoveWarn-=dt;
   if(P.guardT>0)P.guardT-=dt;
   updFX(dt);
+  slingTick(dt);
   if(P.atkT>0)P.atkT-=dt;
   if(P.shoveCd>0)P.shoveCd-=dt;
   if(eyeScar&&(eyeScar.owner!==P||(eyeScar.age+=dt)>=eyeScar.duration||shoulderView()||!dreadOn()))eyeScar=null;
@@ -3049,7 +3078,15 @@ function updPlayer(dt,gm){
   if(fg>0&&!P.sleep)P.fear=Math.min(100,P.fear+fg*dt*(1-scriptureBonus("calm")/100)*markCalm()*(1-aid("calm")));else P.fear=Math.max(0,P.fear-dt*((inside||nk<.4)?1.1:.45)*(P.sleep?3:1));
   heartTick(dt);bodyCough(dt);
   /* 시간 걸리는 행동 */
-  if(P.act){var a=P.act;a.t+=dt;heartSlip(a);if(a.nz){a.nt=(a.nt||0)-dt;if(a.nt<=0){a.nt=1;noise(P.x,P.y,a.nz)}}if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
+  if(P.act){var a=P.act;a.t+=dt;heartSlip(a);if(a.pry)pryTick(a);
+    if(a.nz){
+      a.nt=(a.nt||0)-dt;
+      if(a.nt<=0){
+        a.nt=1;noise(P.x,P.y,a.nz);
+        if(a.container||a.campFind)NZ[NZ.length-1].rummage=true
+      }
+    }
+    if(a.snd){a.st2=(a.st2||0)-dt;if(a.st2<=0){a.st2=a.si||.6;if(a.snd==="search")foleySearch(a);else sfx(a.snd)}}if(a.t>=a.d){P.act=null;try{a.fn()}catch(er){window.__svErr=String(er&&er.stack||er)}}}
 }
 // Awake minutes are a sleep balance, independent of food, buffs and midnight.
 // Every hour asleep repays three active hours. Naps and interrupted nights count.
@@ -3152,8 +3189,11 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
         if(owner&&!owner.foe){sc-=.9;A.push({lb:owner.tie.step?hostName(owner)+" 부르기":"문 두드리기",ic:sigil("hand"),fn:function(){hostKnock(owner)}})}
         if(bolt.fn)A.push(bolt);
         if(lck[k]===PLAYER_BOLT&&braceReady(k))A.push({lb:"문 받치기",ic:"lock",fn:braceDoor(k)})
+      }else if(wardGate(k)){
+        if(!lootReach(tx+.5,ty+.5,1.75))continue;
+        A.push(wardCommand(k));sc-=.46
       }else if(s===GATE||s===GATEO)A.push({lb:s===GATE?"성문 열기":"성문 닫기",ic:"🏯",fn:doorF(k)});
-      if(s!==DOORO&&s!==GATEO&&lck[k]!==HOOK_BOLT&&lv<3&&hasTool("hammer")){var ok=cnt("plank")>=1&&cnt("nails")>=2;A.push({lb:ok?"바리케이드 치기":"바리케이드 (판자·못 부족)",ic:"🪵",fn:ok?barF(k):needF("판자 1장과 못 2개가 필요해요 · 목공소를 찾아보세요")})}
+      if(s!==DOORO&&s!==GATEO&&lck[k]!==HOOK_BOLT&&lck[k]!==CITY_LOCK&&lv<3&&hasTool("hammer")){var ok=cnt("plank")>=1&&cnt("nails")>=2;A.push({lb:ok?"바리케이드 치기":"바리케이드 (판자·못 부족)",ic:"🪵",fn:ok?barF(k):needF("판자 1장과 못 2개가 필요해요 · 목공소를 찾아보세요")})}
       if(win&&cnt("cord")>0&&bid[k]>=0&&!BL[bid[k]].prot&&myB===bid[k])A.unshift({lb:"라합의 붉은 줄 매달기",ic:"🧶",fn:cordF(k)});
       if(win&&bid[k]>=0&&BL[bid[k]].prot&&!A.length)A.push({lb:"붉은 줄이 매달린 집",ic:"🧶",fn:null})}
     else if(s===FURN&&oid[k]>=0){var o=OB[oid[k]],od=OT[o.t];
@@ -3199,7 +3239,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
       else if(fl[k]===SAND&&d<1.2&&cdOk(k+"t"))A.push({lb:"매끄러운 돌 줍기",ic:"🪨",fn:stoneF(k)});
       else if(fl[k]===FIELD&&d<1.1&&cdOk(k+"b")&&!growReserved(k))A.push({lb:"보리 거두기",ic:"🌾",fn:barleyF(k)})}
     provisionContext(k,A);fortContext(k,A);thresholdContext(k,A);tableOffer(k,A);if(A.length){A.forEach(function(a){a.cell=k});C.push({sc:k===chosen?-4:sc,a:A})}}
-  caveContext(C);passageContext(C,chosen);
+  caveContext(C);passageContext(C,chosen);wardContext(C,chosen);
   journeyContext(C);districtContext(C);settlersContext(C);hostContext(C);orderContext(C);carryContext(C);civilianContext(C);packContext(C);growContext(C);codexContext(C);bundleContext(C);relicContext(C);trailContext(C);taleContext(C);
   mountContext(C);
   needsContext(C);
@@ -3219,6 +3259,7 @@ function findCtx(chosen){if(chosen==null)chosen=handFocus();var C=[],px=P.x,py=P
   }
   // A focused window may offer two actions. Always keep the hatch
   // underfoot available without hiding the first interaction.
+  if(CTX[0]&&CTX[0].ward&&CTX[1]&&CTX[1].ward)CTX[1]=nearActions.find(function(a){return !a.ward&&(!fpActive()||fpInFront({a:[a]}))})||null;
   if(c0&&!CTX[0].hatch&&C.length>1){
     for(var z=1;z<C.length;z++){
       var hatch=C[z].a[0];
@@ -3414,7 +3455,7 @@ function mountContext(C){
   if(a.riding){
     // A rider can still open a city gate without going through the care menu.
     var gate=C.filter(function(g){
-      return st[g.a[0].cell]===GATE&&g.a[0].lb==="성문 열기"&&(!fpActive()||fpInFront(g))
+      return st[g.a[0].cell]===GATE&&(g.a[0].lb==="성문 열기"||g.a[0].ward)&&(!fpActive()||fpInFront(g))
     }).sort(function(l,r){return l.sc-r.sc})[0];
     C.push({sc:-12,a:[{lb:"나귀 내리기",ic:"foot",fn:function(){mountOff("나귀에서 내렸어요. 지도에서 다시 찾을 수 있어요.")}},
       gate?gate.a.shift():{lb:mountVitals(a),ic:"heart",fn:mountPanel}]});
@@ -3718,7 +3759,698 @@ function pushDoorStep(dx,dy,wx,wy,pace,dt){
   }
   return false
 }
+/* 성 밖 초소. Both leaves have one beam and one lock. A key is a
+   physical find, then lives on this journey's key ring. Nothing is consumed
+   by opening a door. The saved terrain itself records each opened breach. */
+var CITY_LOCK=6;
+function wardCells(t,side){
+  var a=side===1||side===3,k=a?I(side===1?t.x1:t.x0,t.cy):I(t.cx,side===2?t.y1:t.y0);
+  return [k,k+(a?MW:1)]
+}
+function wardGate(k){
+  if(lesson||!G||!G.ev.ward||inCave()||st[k]!==GATE||lck[k]!==CITY_LOCK)return;
+  var x=k%MW,y=k/MW|0;
+  for(var i=0;i<walledTowns.length;i++){
+    var t=walledTowns[i],d=y===t.y0?0:x===t.x1?1:y===t.y1?2:x===t.x0?3:-1;
+    if(d<0)continue;
+    var pair=wardCells(t,d);
+    if(pair.includes(k))return {town:i,side:d,k:k,pair:pair,x:x+.5,y:y+.5}
+  }
+}
+function wardWalls(fresh){
+  if(lesson||!landWide()||G.ev.ward||inCave())return;
+  var w=G.ev.ward={keys:[],camps:[],drops:[]};
+  walledTowns.forEach(function(t,i){
+    // Never brick up a player, a built structure, or a story breach on a
+    // resumed map. Keep previously visited entrances usable as they were.
+    var keep=!fresh&&(townAt(P.x,P.y)===t||G.ev.siege&&G.ev.siege.open&&t===siegeTown());
+    function gap(x,y){
+      var k=I(x,y);
+      if(st[k]===TWALL||isDoorish(st[k])||keep||!fresh&&(seen[k]||st[k]||occupied(x,y)))return;
+      st[k]=TWALL
+    }
+    for(var x=t.x0;x<=t.x1;x++){gap(x,t.y0);gap(x,t.y1)}
+    for(var y=t.y0+1;y<t.y1;y++){gap(t.x0,y);gap(t.x1,y)}
+    for(var d=0;d<4;d++){
+      var pair=wardCells(t,d);
+      if(keep||pair.some(function(k){
+        return st[k]!==GATEO&&st[k]!==GATE||!fresh&&(seen[k]||bhp[k]||lck[k]||occupied(k%MW,k/MW|0)||shp[k]<320)
+      }))continue;
+      pair.forEach(function(k){st[k]=GATE;lck[k]=CITY_LOCK;shp[k]=320})
+    }
+  });
+  doorChanged()
+}
+function wardAvailable(i){
+  var w=G.ev.ward,t=walledTowns[i];
+  if(!w||!t||w.keys[i])return true;
+  var top=inCave()?caveTop:{st:st,lck:lck};
+  for(var d=0;d<4;d++){
+    var k=wardCells(t,d)[0];
+    if(top.st[k]!==GATE||top.lck[k]!==CITY_LOCK)return true
+  }
+  return false
+}
+function wardTunnel(s){
+  if(!inCave()||!G.ev.ward)return false;
+  var to=passageTarget(s.id),town=to&&townAt(to.x,to.y);
+  return !!town&&!wardAvailable(walledTowns.indexOf(town))
+}
+function wardFacing(k){
+  var x=k%MW+.5-P.x,y=(k/MW|0)+.5-P.y;
+  return Math.atan2(y,x)
+}
+function wardClose(g){
+  return !!g&&!P.sleep&&!G.over&&!hiding()&&!PANEL&&!(P.grabT>0)&&
+    lootReach(g.x,g.y,1.75)&&los(P.x,P.y,g.x,g.y)&&
+    g.pair.every(function(k){return st[k]===GATE&&lck[k]===CITY_LOCK&&!bhp[k]})
+}
+function wardTool(){
+  var it=P.eq.main;
+  return it&&it.c>0&&/^(axe|mattock|hammer)$/.test(it.id)?it:null
+}
+function wardPower(it){return it.id==="hammer"?80:it.id==="axe"?110:160}
+function wardSwings(g,it){return Math.ceil(shp[g.k]/wardPower(it))}
+function wardTarget(aim){
+  if(!G.ev.ward||inCave()||!wardTool())return;
+  var best=null,rank=Infinity;
+  for(var i=-2;i<=2;i++)for(var j=-2;j<=2;j++){
+    var x=(P.x|0)+i,y=(P.y|0)+j;
+    if(!inb(x,y))continue;
+    var k=I(x,y);if(lck[k]!==CITY_LOCK)continue;
+    var a=Math.abs(angD(wardFacing(k),aim)),g=wardGate(k);
+    if(a>.77||!wardClose(g))continue;
+    var score=hyp(g.x-P.x,g.y-P.y)+a;
+    if(score<rank){rank=score;best=g}
+  }
+  return best
+}
+function wardStrike(g){
+  var it=wardTool();
+  if(!it||!wardClose(g)||P.strike||P.atkT>0||P.shoveT>0||P.hurtT>0||burdened()||P.tumbleT>0)return;
+  if(P.sta<10){
+    if(!(P.shoveWarn>0))toast("잠깐 숨을 돌려야 해요.");
+    P.shoveWarn=.9;return
+  }
+  if(P.act)cancelAct();
+  walkTarget=P.queueStrike=hand.push=null;
+  P.fa=wardFacing(g.k);P.sta-=10;P.effortT=.62;P.combo=3;P.chainT=P.fastT=0;
+  P.sprinting=P.downBlow=false;P.atkT=(it.id==="mattock"?1.18:1.02)*medSwing();
+  P.swDur=P.swing=.84;P.swA=0;P.contactFrame=.44;fpBeat=null;
+  P.strike={it:it,w:IT[it.id],aim:P.fa,delay:P.contactFrame*P.swDur,gate:g,
+    heavy:true,move:MOVES[it.id]};
+  foleyPlay("cloth",null,null,.75,.78,"swing",.3)
+}
+function wardImpact(s){
+  var g=s.gate,it=s.it;
+  if(!wardClose(g)||wardTool()!==it||P.hurtT>0||Math.abs(angD(wardFacing(g.k),s.aim))>.91)return;
+  var left=Math.max(0,shp[g.k]-wardPower(it));
+  g.pair.forEach(function(k){shp[k]=left;if(!left){lck[k]=0;st[k]=GATEB}});
+  P.impactT=.06;noise(g.x,g.y,left?18:26);
+  fpStrikeBeat(g,it.id,1.04,false);scatterChips(g,true,!left);
+  foleyPlay("oak",g.x,g.y,1.02,left?.96:.74,"boltHit",.38);
+  if(left)P.missCue={until:TM+.81,text:"빗장 · "+wardSwings(g,it)+"번 더"};
+  else{
+    var w=G.ev.ward,k=g.pair[0],across=g.side%2;
+    (w.broken||(w.broken=[])).push({kind:"wreck",k:k,
+      x:k%MW+(across?.5:1),y:(k/MW|0)+(across?1:.5),a:across?0:Math.PI*.5});
+    foleyFracture(g.k,false);doorChanged();
+    var place=walledTowns[g.town].n+" "+sentryGates[g.side];
+    toast(place+"이 무너졌어요. 이 문은 다시 닫을 수 없어요.");
+    journalLine(place+"의 빗장을 부쉈다. 소리를 들은 자들이 오기 전에 빠져나가야 한다.")
+  }
+  if(--it.c<=0){rmInst(it);toast(IT[it.id].n+"이 부서졌어요.","bad")}
+  CTT=HUDT=0;
+  if(!left)saveGame()
+}
+function wardUse(k){
+  var g=wardGate(k);
+  if(!wardClose(g)||P.act||P.swing>0||P.shoveT>0)return;
+  if(G.ev.ward.keys[g.town]){
+    g.pair.forEach(function(n){lck[n]=0;st[n]=GATEO});
+    foleyLatch(k,true,true,true);noise(P.x,P.y,3);doorChanged();saveGame()
+  }else if(wardTool())wardStrike(g);
+  else wardBook(g.town)
+}
+function wardCommand(k){
+  var g=wardGate(k),it=wardTool(),has=G.ev.ward.keys[g.town];
+  return {lb:has?"열쇠로 성문 열기":it?IT[it.id].n+" · 빗장 "+wardSwings(g,it)+"회":"잠긴 성문 · 단서",
+    ic:has||!it?"lock":it.id,ward:true,fn:function(){wardUse(k)}}
+}
+// Select a real road apron outside each garrison. Flooding from home with
+// the doors locked guarantees that the quiet route never needs its own key.
+function roadCell(k){
+  var x=k%MW,y=k/MW|0;
+  return inb(x,y)&&!st[k]&&fl[k]!==WATER&&fl[k]!==BRIDGE&&bid[k]<0&&oid[k]<0&&
+    !isDoorish(st[k])&&!districtReserved(k)&&!passageReserved(k)&&
+    !growReserved(k)&&k!==countryCell(caveMouth())&&!townAt(x,y)
+}
+// An outpost needs enough space for a pitched tent. A wall or a tree
+// downstage from the tent obscures it completely from the quarter camera.
+function campPenalty(k){
+  var score=0,sites=G.ev.districts&&G.ev.districts.sites||[];
+  for(var i=0;i<sites.length;i++){
+    var d=hyp(sites[i].x-k%MW-.5,sites[i].y-(k/MW|0)-.5);
+    if(d<6)score+=(6-d)*6
+  }
+  for(var y=-2;y<=3;y++)for(var x=-2;x<=3;x++){
+    var j=k+x+y*MW,foot=Math.max(Math.abs(x),Math.abs(y))<=1;
+    if(st[j]||bid[j]>=0||fl[j]===WATER||fl[j]===BRIDGE)score+=foot?24:x>=0&&y>=0?4:1;
+    else if(foot&&fl[j]===FIELD)score+=1.6
+  }
+  return score
+}
+function wardCamps(){
+  var w=G.ev.ward,b=BL[G.home];
+  if(!w||w.camps.length||!b||inCave())return;
+  var home=G.ev.flight&&G.ev.flight.home||journeyRoom(b);
+  if(!home)return;
+  walledTowns.forEach(function(t,i){
+    var rng=mulberry(G.seed^0x3e08bb11^i),spots=[];
+    siegeGates(t).forEach(function(g,d){
+      var skew=(rng()<.5?-1:1)*(7+5*rng()),depth=9+5*rng();
+      for(var a=6;a<=18;a++)for(var j=-17;j<=17;j++){
+        var x=Math.floor(g[0]+g[2]*a+(g[2]?0:j)),y=Math.floor(g[1]+g[3]*a+(g[3]?0:j));
+        if(!inb(x,y)||x<3||x>MW-4||y<3||y>MH-4||!roadCell(I(x,y)))continue;
+        var k=I(x,y),space=0;
+        for(var l=0;l<8;l++)if(!solid(k+D8[l][0]+D8[l][1]*MW))space++;
+        if(space<5)continue;
+        var rank=Math.abs(j-skew)+Math.abs(a-depth)+campPenalty(k)+rng()*4+hyp(x-home.x,y-home.y)*.11;
+        spots.push({x:x+.5,y:y+.5,a:Math.atan2(-g[3],-g[2]),rank:rank,side:d})
+      }
+    });
+    spots.sort(function(a,b){return a.rank-b.rank});
+    var c=spots.find(function(p){return journeyRoute(countryCell(home),countryCell(p),false)});
+    if(c){delete c.rank;c.town=i;c.kind="camp";w.camps[i]=c}
+  })
+}
+// A real posted soldier leaves his gate, checks the gear and walks back.
+// No new enemy, detection roll or path to the player. Sight and sound can
+// interrupt the round at any point, including the return trip.
+function campCheck(c){
+  if(!c||G.ev.ward.keys[c.town]||challenge()==="story"||firstSolitude()||
+     hyp(c.x-P.x,c.y-P.y)>34||G.T<c.next||siegeOn())return;
+  var offset=hash2(countryCell(c),G.seed+911);
+  if(c.next==null){c.next=G.T+GMS*(9+12*offset);return}
+  c.next=G.T+GMS*((challenge()==="hard"?58:81)+14*offset);
+  var post=-200-4*c.town-c.side;
+  var e=EN.find(function(q){return q.post===post&&q.t==="legion"&&hordeIdle(q)&&q.s==="wander"&&
+    !q.campWalk&&!q.watch&&!q.raid&&!q.siege&&!q.faint&&!q.drill&&!(q.hear>0||q.wind>0||q.listen>0)&&
+    hyp(q.postX-q.x,q.postY-q.y)<2.8});
+  if(!e)return;
+  var route=watchCourse(countryCell(e),countryCell(c));
+  // Stop a pace short of the tent and look at the lock. If construction
+  // blocks the exterior path, leave the sentry at his regular post.
+  if(!route||route.length<5||route.length>32)return;
+  route.pop();route.pop();
+  e.campWalk={path:route,at:0,dir:1,wait:3.6,limit:G.T+GMS*57,camp:c};
+  e.wt=58;e.wx=e.wy=0
+}
+function campLeg(e,dt){
+  var r=e.campWalk;
+  if(!r)return;
+  if(e.s!=="wander"||e.watch||e.raid||e.quarry||e.stk>.5||G.T>r.limit){
+    e.campWalk=null;e.wt=0;return
+  }
+  for(;;){
+    if(r.at>=r.path.length){
+      if((r.wait-=dt)>0){
+        faceTo(e,Math.atan2(r.camp.y-e.y,r.camp.x-e.x),dt);
+        return [0,0]
+      }
+      r.dir=-1;r.at=r.path.length-2
+    }
+    var k=r.path[r.at];
+    if(k==null||!watchOutside(k)){e.campWalk=null;e.wt=0;return}
+    var x=k%MW+.5-e.x,y=(k/MW|0)+.5-e.y;
+    if(x*x+y*y>.052)return [x,y];
+    r.at+=r.dir
+  }
+}
+function wardDrop(e){
+  if(!G.ev.ward||inCave()||lesson||!roman(e)||e.dead||e.siege||!(e.fall>0)||hyp(e.x-P.x,e.y-P.y)>11)return;
+  var w=G.ev.ward,i=e.post<=-200&&e.post>=-211?Math.floor((-200-e.post)/4):nearTown(e.x,e.y);
+  if(w.keys[i]||w.drops[i])return;
+  var a=Math.atan2(P.y-e.y,P.x-e.x),x=e.x+.33*Math.cos(a),y=e.y+.33*Math.sin(a);
+  if(hitsSolid(x,y,.1)||!meleeClear(e.x,e.y,x,y)){x=e.x;y=e.y}
+  var p=w.drops[i]={x:x,y:y,kind:"key",a:a,town:i};
+  foleyPlay("pouch",x,y,.95,1.17,"wardDrop",.5);
+  if(visE(e)){
+    p.seen=1;
+    toast(walledTowns[i].n+" 열쇠가 떨어졌어요. 가까이 가서 주우세요.");
+    journalLine(walledTowns[i].n+" 열쇠가 병사의 허리띠에서 떨어졌다. 지도에서 자리를 확인할 수 있다.")
+  }
+  CTT=HUDT=0
+}
+function wardTake(p){
+  var w=G.ev.ward,i=p.town,quiet=!!P.sneak,drop=p.kind==="key";
+  if(w.keys[i]||!wardNear(p))return;
+  walkTarget=null;
+  startAct(drop?"성문 열쇠 줍기":quiet?"고리에서 빼는 중":"야영지 궤짝 여는 중",drop?.24:quiet?3.1:1.6,function(){
+    if(!wardNear(p)||w.keys[i])return;
+    w.keys[i]=1;w.drops[i]=null;wardUnpin("key",i);wardUnpin("camp",i);
+    var name=walledTowns[i].n;
+    journalLine((drop?"쓰러진 병사 옆에서 ":"성 밖 야영지에서 ")+name+"의 열쇠를 챙겼다. 이 성의 네 문에 모두 맞는다.");
+    foleyPlay("pouch",null,null,.87,1.18,"keyRing",.21);
+    toast(name+" 열쇠를 챙겼어요. 네 성문 앞에서 사용할 수 있어요.","good");
+    CTT=HUDT=0;saveGame()
+  },drop?{}:{nz:quiet?1.6:10,snd:"search",si:.69,quiet:quiet,campFind:p})
+}
+
+/* 목자의 매듭. The first find is a sling hung on a cairn. Thereafter the
+   outer binding gives supplies immediately. Cutting into the sealed coffer
+   is a separate, noisy decision. A page learned in the field applies to the
+   whole save slot, even after a change of weapon. */
+var KNOTS=[
+  ["목동의 물매","물매 · 막대기 · 돌 다섯","돌을 던지거든 발부터 봐. 무릎이 꺾일 때 들어가야 해.",[["sling",1],["stick",1],["stone",5]]],
+  ["짧은 물맷줄","물매 조준 시간 20% 단축","세 번 두드리면 내가 문을 열어 줄게. 두 번이면 내가 아니야.",[["wrap",1],["stone",3],["bandage",1]]],
+  ["가죽 손잡이","후려치기 사거리 +30cm · 한 명 더 밀어냄","초소의 경비병이 자리를 비우면 붉은 천막을 뒤져 봐. 열쇠는 궤짝에 있어.",[["axe",1],["stone",3]]],
+  ["고리 매듭","정조준 기회가 0.42초에서 0.7초로 늘어남","어젯밤에 두 번, 오늘도 두 번. 문고리를 잡은 채 아침이 됐다.",[["obandage",1],["stone",4]]],
+  ["돌 고르는 법","정조준에 맞힌 돌은 깨지지 않아 다시 주울 수 있음","새벽에 세 번 두드리는 소리가 났다. 동생이 문 앞에 서 있었다. 손에는 막대기 하나뿐이었다.",[["honey",1],["stone",5]]]
+];
+function knotSkill(n){
+  var w=G&&G.ev&&G.ev.ward;
+  return !!(!lesson&&w&&w.knots&&w.knots[n]&&w.knots[n].open)
+}
+function knotSpot(id,p,place){
+  return {kind:"knot",id:id,x:p.x,y:p.y,place:place,a:Math.PI*2*hash2(countryCell(p),id+741)}
+}
+function knotTrail(path,index,id,place){
+  if(!path||path.length<4)return null;
+  index=clamp(index,1,path.length-2);
+  // Stay on the actual walking line. Prefer a clear shoulder to standing
+  // grain, which hides the cairn in both field and overhead views.
+  var pick=null,best=Infinity;
+  for(var i=0;i<path.length;i++){
+    var diff=Math.abs(i-index),p=path[i];
+    if(diff>=best||!roadCell(countryCell(p))||
+       G.ev.ward.camps.some(function(c){return c&&hyp(c.x-p.x,c.y-p.y)<3})||
+       G.ev.ward.knots.some(function(c){return c&&hyp(c.x-p.x,c.y-p.y)<4}))continue;
+    var k=countryCell(p),score=diff+(diff>6?15:0)+(fl[k]===FIELD?7:0);
+    if(!id&&i<6)score+=20;
+    for(var j=0;j<8;j++){
+      var n=k+D8[j][0]+D8[j][1]*MW;
+      if(st[n]||fl[n]===FIELD)score+=.79
+    }
+    if(score<best){pick=p;best=score}
+  }
+  if(pick)return knotSpot(id,pick,place)
+}
+// The same suspended clay alarm serves twice. Out on the empty road it
+// teaches the sling. At a picket the player can draw a real sentry away.
+// Pick a clear firing lane from a reachable tile, never the walking line.
+function jarSites(route,home){
+  var w=G.ev.ward,a=w.knots,jars=w.jars=[],onRoad=new Set(route.map(countryCell));
+  var taken=a.concat(w.camps).filter(Boolean),origin=route.findIndex(function(p){return a[0]&&countryCell(p)===countryCell(a[0])});
+  function place(id,center,shot,near){
+    var list=[],r=id?8:4;
+    for(var y=-r;y<=r;y++)for(var x=-r;x<=r;x++){
+      var d=hyp(x,y),k=I((center.x|0)+x,(center.y|0)+y);
+      if(id?d<5.4||d>7.8:d<1||d>4||onRoad.has(k))continue;
+      var u=center.x+x,v=center.y+y;
+      if(!inb(u|0,v|0)||!roadCell(k)||taken.some(function(p){return hyp(p.x-u,p.y-v)<3.3}))continue;
+      var range=hyp(u-shot.x,v-shot.y);
+      if(range<3.7||range>(id?7.8:6.2)||!clearStrike(shot.x,shot.y,u,v)||!los(shot.x,shot.y,u,v))continue;
+      // Bias alarms to one side of the guard's route. Shooting puts the
+      // sound several paces from both the chest and the source of the shot.
+      var score=hash2(k,31+id)+(fl[k]===FIELD?4:0)+campPenalty(k)*.72;
+      if(id)score+=Math.abs(d-6.55)+Math.abs(x*Math.cos(center.a)+y*Math.sin(center.a)-1.5)*.52;
+      else{
+        var edge=hyp(near.x-u,near.y-v);
+        // The torch reaches only a short way past the next bend. Prefer
+        // a target that comes into clean view while following the road.
+        score+=Math.abs(range-5.08)+d*.66+Math.abs(edge-3.1)*1.53;
+        if(edge>3.82||!clearStrike(near.x,near.y,u,v))score+=16
+      }
+      list.push({x:u,y:v,score:score})
+    }
+    list.sort(function(a,b){return a.score-b.score});
+    var p=list.find(function(p){return journeyRoute(home,countryCell(p),false)});
+    if(!p)return false;
+    var q=jars[id]={x:p.x,y:p.y,a:Math.atan2(shot.y-p.y,shot.x-p.x),kind:"clay",id:id};
+    taken.push(q);return true
+  }
+  if(origin>=0){
+    var next=route.findIndex(function(p){return a[1]&&countryCell(p)===countryCell(a[1])});
+    var dir=next<0||next>origin?1:-1,span=next<0?route.length-origin:Math.abs(next-origin);
+    // Another bank can be thirty paces away. Look beyond a bridge instead
+    // of putting a target in the water or silently losing the lesson.
+    for(var delta=0;delta<=Math.max(12,span-12)*2;delta++){
+      var steps=12+(delta%2?-(delta+1)/2:delta/2),i=origin+dir*steps,s=i-dir*5;
+      if(steps<Math.min(8,span-5)||steps>span-2||!route[s]||!route[i])continue;
+      if(place(0,route[i],route[s],route[i-dir*3]))break
+    }
+  }
+  w.camps.forEach(function(c,i){if(c)place(i+1,c,c)})
+}
+function jarEach(fn){
+  var w=G&&G.ev&&G.ev.ward;
+  if(w&&w.jars&&!lesson&&!inCave())w.jars.forEach(function(p){if(p&&!p.broken)fn(p)})
+}
+function jarInLight(q){
+  if(!fpActive())return true;
+  var gloom=duskLevel(false,amb());
+  return gloom<.4||hyp(q.x-P.x,q.y-P.y)<=nightReach(lightR())*.81+7.5*(1-gloom)
+}
+function jarBreak(p){
+  if(p.broken)return;
+  p.broken=1;
+  var x=p.x,y=p.y;
+  scatterChips(p,false,true);
+  foleyPlay("shards",x,y,1.12,.78,"jarShards",.32);
+  foleyPlay("pebbles",x,y,.92,1.14,"pebbles",.24);
+  GI.push({x:x,y:y,it:{id:"stone",n:p.id?2:3}});
+  noise(x,y,18);NZ[NZ.length-1].stone=true;
+  if(!p.id){
+    journalLine("매달린 항아리를 맞히자 돌이 쏟아졌다. 야영지의 항아리를 깨면 보초가 소리 쪽으로 갈지도 모른다.");
+    if(!dangerNear())toast("돌 세 개가 떨어졌어요. 야영지에서는 이 소리로 보초를 유인해 보세요.")
+  }
+  CTT=0
+}
+function knotStart(from){
+  var w=G.ev.ward;
+  if(!w||w.knots||inCave()||!w.camps.length||!BL[G.home])return;
+  var f=G.ev.flight,home=f&&f.home||journeyRoom(BL[G.home]);
+  if(!home)return;
+  var origin=from||f&&!f.below&&f.x!=null&&f||caveMouth(),h=countryCell(home);
+  var route=journeyRoute(countryCell(origin),h,false);
+  var camps=w.camps.filter(Boolean).sort(function(a,b){
+    return hyp(a.x-home.x,a.y-home.y)-hyp(b.x-home.x,b.y-home.y)
+  });
+  if(!camps.length)return;
+  var way=journeyRoute(countryCell(camps[0]),h,false);
+  if(!route||route.length<32)route=way;
+  if(!route)return;
+  // A returning survivor has no reason to backtrack to the spawn.
+  var here=!f||f.arrived||!firstSolitude()||profile().deaths;
+  var a=w.knots=[];
+  a[0]=knotTrail(route,here?route.length-10:10,0,here?"마을 어귀":"피난길");
+  a[1]=knotTrail(route,Math.floor(route.length*.62),1,"귀갓길");
+  if(way)a[2]=knotTrail(way,Math.min(17,Math.floor(way.length/3)),2,walledTowns[camps[0].town].n+" 밖");
+  for(var i=0;i<2&&i<camps.length;i++){
+    var t=walledTowns[camps[i].town],list=[];
+    for(var y=t.y0+3;y<t.y1-2;y++)for(var x=t.x0+3;x<t.x1-2;x++){
+      var k=I(x,y);
+      if(st[k]||bid[k]>=0||fl[k]===WATER||oid[k]>=0||passageReserved(k))continue;
+      var dist=hyp(t.cx-x,t.cy-y);if(dist<5||dist>16)continue;
+      list.push({x:x+.5,y:y+.5,rank:hash2(k,G.seed+531)})
+    }
+    list.sort(function(a,b){return a.rank-b.rank});
+    var tile=list.find(function(p){return journeyRoute(h,countryCell(p),true)});
+    if(tile)a[3+i]=knotSpot(3+i,tile,t.n+" 안")
+  }
+  jarSites(route,h)
+}
+function wardNear(p){
+  return !!(p&&!inCave()&&!P.sleep&&!G.over&&!hiding()&&!PANEL&&!P.grabT&&
+    lootReach(p.x,p.y,p.kind==="camp"?1.88:1.65)&&los(P.x,P.y,p.x,p.y))
+}
+function wardUnpin(kind,id){
+  var pin=G.ev.pin;
+  if(pin&&pin.ward===kind&&pin.index===id){delete G.ev.pin;journeyNav=null}
+}
+function knotTake(p){
+  if(!wardNear(p)||P.act||p.open||P.swing>0)return;
+  var id=p.id,entry=KNOTS[id],deep=!!p.taken,stock=entry[3];
+  if(!deep){
+    var mass=stock.reduce(function(n,r){return n+IT[r[0]].w*r[1]},0);
+    if(invW()+mass>capW()+.00001)return toast("가방에 "+Math.ceil(mass*10)/10+"kg 자리가 필요해요.");
+  }
+  walkTarget=null;
+  if(deep)foleyPlay("strain",p.x,p.y,.8,.88,"coffer",1.4);
+  startAct(deep?"쇠고리 푸는 중":id?"겉짐 챙기기":"물매 챙기기",deep?4.15:id?.72:.58,function(){
+    if(!wardNear(p)||p.open||deep!==!!p.taken)return;
+    if(!deep){
+      if(invW()+mass>capW()+.00001)return toast("가방에 자리를 조금 더 비워 주세요.");
+      p.taken=1;
+      stock.forEach(function(r){give(r[0],r[1])});
+      if(!id){
+        p.open=1;
+        if(!P.eq.main)P.eq.main=P.inv.find(function(it){return it.id==="sling"});
+        journalLine("목동의 물매와 돌 다섯, 막대기를 주웠다. 쪽지에는 ‘"+entry[2]+"’ 지도에 다음 매듭의 위치를 그렸다.");
+        toast("물매 · 막대기 · 돌 5개"+(CW<700?"":"  /  지도에서 다음 매듭을 찾으세요."),"good")
+      }else{
+        var list=knotItems(id);
+        journalLine(entry[0]+" 쪽지에 적혀 있다. ‘"+entry[2]+"’");
+        toast(list+" · 안쪽 쇠고리는 소리가 나요.")
+      }
+      foleyPlay("pouch",null,null,.88,.92,"stock",.35);WCACHE=invW()
+    }else{
+      p.open=1;
+      journalLine("목자의 매듭을 풀었다. "+entry[0]+" · "+entry[1]+".");
+      toast(entry[0]+" · "+entry[1],"good");
+      foleyPlay("cloth",null,null,.82,.84,"binder",.4)
+    }
+    wardUnpin("knot",id);
+    addXP("fora",deep?3:1);
+    CTT=HUDT=0;saveGame()
+  },deep?{pry:p}:{nz:1.1})
+}
+/* A knock is a physical noise. Only hearNoise can choose who actually
+   heard it. Keep the unnerving second knock distinct from that answer:
+   the former never creates a pursuer or discloses a position. */
+var rattle=null,knotScan=0;
+function pryNoise(a,r){
+  var p=a.pry;
+  noise(p.x,p.y,r);var z=NZ[NZ.length-1];z.rummage=true;z.forced=r>=16
+}
+function pryTick(a){
+  var t=a.t/a.d,p=a.pry;
+  if(t>=.13&&!a.click){
+    a.click=true;pryNoise(a,6)
+  }
+  if(t>=.34&&!a.knock){
+    a.knock=true;pryNoise(a,11);a.lb="빗장 드는 중";
+    foleyPlay("hollow",p.x,p.y,.66,1.04,"boxWood",1)
+  }
+  if(t>=.55&&!a.lift){
+    a.lift=true;pryNoise(a,16);a.lb="뚜껑 밀어내는 중";
+    if(dreadOn()&&!rattle&&!p.echo){
+      p.echo=1;
+      var side=p.id%2?1:-1,dir=P.fa+side*2.34;
+      foleyPlay("scrape",P.x+Math.cos(dir)*3.8,P.y+Math.sin(dir)*3.8,.62,.84,"oldTimber",2)
+    }
+  }
+  if(t>=.86&&!a.breaking){
+    a.breaking=true;pryNoise(a,20);a.lb="쪽지 꺼내는 중";
+    foleyPlay("oak",p.x,p.y,.74,1.07,"boxOpen",.6)
+  }
+}
+function rattleHear(e){
+  if(!P||!dreadOn()||lesson||P.sleep||G.over)return;
+  var d=hyp(e.x-P.x,e.y-P.y);
+  if(d>14||rattle&&rattle.owner===P&&(rattle.spoke||rattle.near<=d))return;
+  rattle={owner:P,foe:e,near:d,t:0,below:inCave(),pulse:0}
+}
+function rummaging(){
+  return !!(P&&P.act&&(P.act.pry||P.act.campFind))
+}
+function rattleState(){
+  return rattle&&rattle.owner===P&&P&&!P.sleep&&!G.over&&rattle.below===inCave()&&dreadOn()?rattle:null
+}
+function rattleTension(){
+  if(!dreadOn())return 0;
+  var w=rattleState();
+  return Math.max(w?Math.min(1,w.pulse*1.6):0,rummaging()?Math.min(.68,1.2*P.act.t/P.act.d):0)
+}
+function rattleTick(dt){
+  var w=rattleState(),e=w&&w.foe;
+  if(!w||!e||e.dead||e.faint||!EN.includes(e)||(w.t+=dt)>7||e.stun>0||e.fall>0){
+    rattle=null;return
+  }
+  w.pulse=Math.max(0,w.pulse-dt);
+  var d=hyp(e.x-P.x,e.y-P.y);
+  if(!w.spoke&&d<11.5&&w.t>.36){
+    w.spoke=true;w.pulse=.9;
+    var soldier=roman(e),behind=foleyPath(e.x,e.y);
+    foleyPlay(soldier?"boot":behind.walls?"scrape":"drag",e.x,e.y,1.2,soldier?.85:.75,"searchAnswer",1.7);
+    if(P.act&&P.act.pry&&P.act.t<P.act.d*.8)P.act.lb=behind.walls?"벽 너머 발소리":behind.rear?"등 뒤의 발소리":"발소리가 가까워진다"
+  }
+  if(!w.close&&w.t>.81&&d<5.65&&d<w.near){
+    w.close=true;w.pulse=1.1;
+    foleyPlay(roman(e)?"tread":"gasp",e.x,e.y,roman(e)?1.08:.89,e.t==="brute"?.77:.97,"nearSearch",2.1)
+  }
+  if(w.close&&!w.pulse)rattle=null
+}
+function rattleEdges(){
+  var v=rattleTension();
+  if(v<=0||PANEL||P.sleep||G.over||caveDark())return;
+  var still=stillView&&stillView.matches;
+  // Close in at the periphery only. Leave the path, hands and reticle clear.
+  var w=rattleState(),side=w?foleyPath(w.foe.x,w.foe.y).pan:0;
+  cx.save();
+  for(var i=-1;i<=1;i+=2){
+    var a=i===1?CW:0,b=a-i*CW*.23,gr=cx.createLinearGradient(a,0,b,0);
+    gr.addColorStop(0,"rgba(9,4,5,"+v*(still?.16:.27)*(1+i*side*.55)+")");
+    gr.addColorStop(1,"rgba(11,5,3,0)");
+    cx.fillStyle=gr;cx.fillRect(Math.min(a,b),0,Math.abs(b-a),CH)
+  }
+  cx.restore()
+}
+function knotTick(dt){
+  if(rattle)rattleTick(dt);
+  if(!G.ev.ward||inCave()||lesson||P.sleep||G.over||PANEL||(knotScan-=dt)>0)return;
+  knotScan=.19;
+  G.ev.ward.camps.forEach(campCheck);
+  wardEach(function(p){
+    if(p.kind==="clay"&&!p.broken&&!p.seen&&P.eq.main&&P.eq.main.id==="sling"&&
+       !P.act&&!SHOT&&!dangerNear()&&VIS[countryCell(p)]===VST){
+      var d=hyp(p.x-P.x,p.y-P.y);
+      if(d<5.6&&d>1.5&&jarInLight(p)&&clearStrike(P.x,P.y,p.x,p.y)&&
+         (!fpActive()||Math.abs(angD(Math.atan2(p.y-P.y,p.x-P.x),P.fa))<.63)){
+        p.seen=1;
+        say(p.id?"저걸 깨면 보초가 돌아보겠지.":"매달린 항아리… 물매로 맞혀 볼까?")
+      }
+    }
+    if(p.seen||!wardCan(p))return;
+    var x=p.x-P.x,y=p.y-P.y,dist=hyp(x,y);
+    if(dist>(p.kind==="key"?2:4.1)||VIS[countryCell(p)]!==VST||
+       fpActive()&&dist>1.26&&x*Math.cos(P.fa)+y*Math.sin(P.fa)<dist*.56||!los(P.x,P.y,p.x,p.y))return;
+    p.seen=1;
+    if(p.kind==="knot"&&!P.act&&!dangerNear()){
+      say(p.id?"붉은 매듭이 또 있어.":"저 돌무더기 위에… 물매다.")
+    }
+    if(p.kind==="key")toast("로마병이 흘린 열쇠가 보여요.")
+  })
+}
+
+function knotItems(id){
+  return KNOTS[id][3].map(function(r){return IT[r[0]].n+(r[1]>1?" ×"+r[1]:"")}).join(" · ")
+}
+function wardEach(fn){
+  var w=G&&G.ev&&G.ev.ward;
+  if(!w||lesson||inCave())return;
+  w.camps.forEach(function(p){if(p)fn(p,w.keys[p.town]?"wardEmpty":"wardCamp")});
+  w.drops.forEach(function(p){if(p)fn(p,"wardKey")});
+  if(w.jars)w.jars.forEach(function(p){if(p)fn(p,p.broken?"clayShards":"clayAlarm")});
+  if(w.broken)w.broken.forEach(function(p){if(st[p.k]===GATEB)fn(p,"gateWood")});
+  if(w.knots)w.knots.forEach(function(p){if(p&&!p.open)fn(p,!p.id?"slingStone":p.taken?"sealedRoll":"supplyRoll")})
+}
+function wardCan(p){
+  if(p.kind==="wreck"||p.kind==="clay")return false;
+  if(p.kind==="knot")return !p.open;
+  return !G.ev.ward.keys[p.town]
+}
+function wardAction(p){
+  if(p.kind==="camp")return P.sneak?"열쇠 빼내기 · 조용히":"야영지 열쇠 · 소음";
+  if(p.kind==="key")return "성문 열쇠 줍기";
+  return p.taken?"쇠고리 풀기 · 소음":p.id?"겉짐만 챙기기":"물매와 막대기 줍기"
+}
+function wardVisit(p){
+  if(!wardCan(p)||P.act||P.sleep||PANEL||P.swing>0)return;
+  if(p.kind==="knot")knotTake(p);else wardTake(p)
+}
+function wardContext(C,chosen){
+  if(P.act)return;
+  wardEach(function(p){
+    if(!wardCan(p)||!wardNear(p))return;
+    var k=countryCell(p),list=[{lb:wardAction(p),cell:k,ic:"lock",wardProp:true,wardKey:p.kind==="key",fn:function(){wardVisit(p)}}];
+    if(p.kind==="knot"&&p.id)list.push({lb:KNOTS[p.id][0]+" 살피기",cell:k,ic:"book",wardProp:true,fn:function(){wardBook(-1,p.id)}});
+    C.push({sc:k===chosen?-4.3:p.kind==="key"?-3.6:-1.72,a:list})
+  })
+}
+function wardTap(x,y,walk){
+  if(P.act||P.sleep||hiding())return false;
+  var at=null,best=Infinity;
+  wardEach(function(p){
+    if(!wardCan(p)||VIS[countryCell(p)]!==VST)return;
+    var tall=p.kind==="camp",d=hyp(x-sx(p.x,p.y),y-sy(p.x,p.y)+(tall?17:5)*Z);
+    if(d<Math.max(14,(tall?25:15)*Z)&&d<best){at=p;best=d}
+  });
+  if(!at)return false;
+  if(wardNear(at))wardVisit(at);else if(walk)walk(at.x,at.y);
+  return true
+}
+function wardReserved(k){
+  var blocked=false;
+  wardEach(function(p){if(countryCell(p)===k&&(p.kind==="camp"||p.kind==="clay"&&!p.broken||wardCan(p)))blocked=true});
+  return blocked
+}
+
+function knotKnown(p){
+  var a=G.ev.ward.knots;
+  return !!p&&(!p.id||p.taken||p.seen||a[p.id-1]&&a[p.id-1].taken)
+}
+function wardTabs(){
+  var w=G.ev.ward;
+  if(!w||!w.knots||lesson||inCave())return "";
+  var skills=w.knots.filter(function(p){return p&&p.id&&p.open}).length;
+  return '<button class="w-ribbon" data-a="ward" data-i="-1">목자의 매듭 '+skills+'/4</button>'+
+    '<button data-a="ward" data-i="'+nearTown(P.x,P.y)+'">성문 열쇠 '+w.keys.filter(Boolean).length+'/3</button>'
+}
+function wardBook(town,selected){
+  var w=G.ev.ward;
+  if(!w||inCave()||lesson||!w.knots)return;
+  var gates=town>=0,t=walledTowns[town],title=gates?"성문 열쇠":"목자의 매듭",art,line="",rows="",tabs="";
+  var footer=gates?"열쇠는 그 성읍의 네 문에 맞아요.":"겉짐은 조용히, 쇠고리는 소리가 나요.";
+  function tab(n,id,name,on){
+    return '<button data-a="ward" data-i="'+n+'" data-k="'+id+'" aria-pressed="'+!!on+'">'+name+'</button>'
+  }
+  function row(p,name,desc,locked){
+    var distance=p&&!locked?Math.ceil(hyp(p.x-P.x,p.y-P.y))+"m":"";
+    return '<button'+(p&&!locked?' data-a="wardPin" data-i="'+(p.kind==="knot"?p.id:p.town)+'" data-k="'+p.kind+'"':' disabled')+
+      '><b>'+name+'</b><span>'+desc+'</span><em>'+(distance?distance+' · 길 안내':locked?"미확인":"습득")+'</em></button>'
+  }
+  if(gates){
+    if(!t)return;
+    walledTowns.forEach(function(u,i){tabs+=tab(i,-1,u.n,i===town)});
+    var camp=w.camps[town],drop=w.drops[town],got=w.keys[town];
+    art="wardCamp";
+    line="성 밖의 붉은 천막을 찾으세요. 매달린 항아리를 물매로 깨서 보초를 유인하세요. 로마병을 넘어뜨려도 열쇠가 떨어져요.";
+    if(got)rows=row(null,t.n+" 열쇠","문 앞에서 행동 버튼을 누르세요.");
+    else{
+      if(drop&&drop.seen)rows+=row(drop,"떨어진 열쇠","쓰러진 병사 옆에서 직접 주워야 해요.");
+      if(camp)rows+=row(camp,t.n+" "+sentryGates[camp.side]+" 밖","몸을 낮추면 천막의 궤짝을 조용히 열어요.")
+    }
+    line+=" 도구를 손에 들고 빗장을 쳐도 돼요. 곡괭이 두 번, 도끼 세 번, 망치 네 번이면 부서져요. 한 번 부순 문은 다시 닫을 수 없어요."
+  }else{
+    var a=w.knots,p=a[selected];
+    if(!knotKnown(p))p=a.find(function(q){return knotKnown(q)&&!q.open})||a[0];
+    if(!p)return;
+    a.forEach(function(q,i){
+      if(knotKnown(q))tabs+=tab(-1,i,(q.open?"✓ ":"")+(i?"매듭 "+i:"물매"),p===q)
+    });
+    art=p.id?p.taken?"sealedRoll":"supplyRoll":"slingStone";
+    var d=KNOTS[p.id];
+    line=p.taken?"“"+d[2]+"”":p.id?"돌무더기에 묶인 겉짐에 다음 장소를 적은 쪽지가 있어요. 안쪽 쇠고리를 열면 기술이 남습니다.":"돌무더기에 물매가 걸려 있어요. 짧게 떼면 가까운 적을 멈추고, 원이 겹칠 때 떼면 멀리 있는 적도 맞힐 수 있어요.";
+    if(!p.id&&p.taken)line+=" 매달린 항아리에 돌이 들었어요. 물매를 들고 5m 안에서 짧게 쏘거나 원이 겹칠 때 놓으세요. 비틀거리는 적에게 붙어 다시 공격하면 가방 속 막대기로 후려쳐요.";
+    if(p.id&&!p.taken)line+=" 겉짐 · "+knotItems(p.id);
+    rows=row(p.open?null:p,p.place+" · "+d[0],d[1]);
+    if(p.id&&p.taken&&!p.open)footer="발소리가 들리면 움직여서 멈추세요. 겉짐은 남아요.";
+    else if(p.open)footer=p.id?"습득한 기술은 이 여정 내내 적용돼요.":"가방 속 막대기는 후려칠 때마다 닳아요."
+  }
+  var img=ROOT&&fpFurniture.thingTrim&&fpFurniture.thingTrim(art);
+  layer("ward",'<div class="seal-card ward-book svscroll"><header><div><small>길 위의 기록</small><h2>'+title+'</h2></div><button data-a="close" aria-label="닫기">'+ico("close")+'</button></header>'+
+    '<nav>'+tabs+'</nav><div class="ward-note">'+(img?'<img alt="" src="'+img+'">':'')+'<p>'+line+'</p></div>'+
+    '<div class="ward-rows">'+rows+'</div><footer><span>'+footer+'</span><button data-a="map">지도</button></footer></div>')
+}
+function wardPin(kind,i){
+  if(PANEL!=="ward"||inCave())return;
+  var w=G.ev.ward,p=kind==="knot"?w.knots[i]:kind==="camp"?w.camps[i]:w.drops[i];
+  if(!p||!wardCan(p)||kind==="knot"&&!knotKnown(p))return;
+  if(!journeyRoute(countryCell(P),countryCell(p),true))return toast("길이 막혀 있어요.");
+  var label=kind==="knot"?KNOTS[i][0]:walledTowns[i].n+(kind==="camp"?" 야영지":" 열쇠");
+  G.ev.pin={x:p.x,y:p.y,label:label,ward:kind,index:i};journeyNav=null;openMap()
+}
+function wardForms(add){
+  wardEach(function(p,id){
+    add(p,id,p.kind==="camp"?1.27:p.kind==="wreck"?1.19:p.kind==="clay"?.82:.64,wardCan(p)?"#f3c68a":"",false,p.a)
+  })
+}
+function wardCollect(list){
+  wardEach(function(p,id){
+    var k=countryCell(p);
+    if(VIS[k]===VST&&Math.abs(p.x-P.x)<24&&Math.abs(p.y-P.y)<24)
+      list.push(p.x+p.y-.13,24,{p:p,id:id})
+  })
+}
+function wardDraw(v){
+  var p=v.p,x=sx(p.x,p.y),y=sy(p.x,p.y),s=p.kind==="camp"||p.kind==="wreck"||p.kind==="clay"?1:p.kind==="key"?2.17:p.id?1.29:1.54;
+  fpFurniture.isoThing(v.id,x,y,p.a,1,false,s)
+}
+
 function doorF(k){return function(){
+  if(wardGate(k))return wardUse(k);
   var s=st[k],gate=s===GATE||s===GATEO,opening=s!==GATEO,tiles=[k];
   if(!gate)return;
   for(var d=0;d<4;d++){
@@ -5696,6 +6428,16 @@ function wallStanding(k,x,y,pb,s,b,B,cut){
       box(x+.13,y+.13,x+.87,y+.87,h,h+7*Z,'#bba88b','#907e6d','#6f5c4d')
     });
     if(s===TWALL&&!cut&&gateFlag(x,y))cityStandard(px,py-h,gateFlag(x,y)===2);
+    if(!cut&&s===GATE&&lck[k]===CITY_LOCK){
+      fq(x,y,side,-.04,1.04,h*.27,h*.4,'#59301d');
+      fq(x,y,side,-.04,1.04,h*.3,h*.39,'#b57541');
+      for(var b0 of [.09,.82])fq(x,y,side,b0,b0+.1,h*.25,h*.43,'#392c28');
+      if(shp[k]<320){
+        fq(x,y,side,.41,.54,h*.336,h*.405,'#241514');
+        if(shp[k]<=160)fq(x,y,side,.5,.61,h*.27,h*.35,'#241514');
+        if(shp[k]<=80)fq(x,y,side,.29,.67,h*.327,h*.36,'#241514')
+      }
+    }
     if(cut&&op==='door'||cut&&op==='lock'){
       cx.save();cx.translate(px,py-h);cx.scale(Z*.69,Z*.69);cx.strokeStyle='#ffda8a';cx.lineWidth=1.7;
       cx.strokeRect(-4,-7,8,12);circ(2,0,.95,'#ffdb93');cx.restore()
@@ -5975,6 +6717,45 @@ function drawGround(g){var px=sx(g.x,g.y),py=sy(g.x,g.y);if(g.fg){if(groundStill
   if(groundStillLife(g,px,py))return;
   ell(px,py,6*Z,3*Z,"rgba(0,0,0,.22)");drawEmo(IT[g.it.id].ic,px,py-6*Z-Math.sin(TM*2+g.x*3)*1.2*Z,13*Z)}
 /* 효과 */
+// Keep the fracture on the surface that was struck. Each chip has its
+// own short ballistic arc and one damped bounce. Never spend the map RNG.
+function scatterChips(p,wood,broken){
+  if(stillView&&stillView.matches)return;
+  var dx=0,dy=0;
+  if(wood){
+    if(p.side%2)dx=P.x<p.x?-1:1;else dy=P.y<p.y?-1:1
+  }
+  var f={k:"chips",x:p.x+dx*.535,y:p.y+dy*.535,t:0,max:.82,bits:[],wood:wood};
+  var rng=mulberry(countryCell(p)^Math.floor(G.T*317)),count=wood?broken?17:7:13;
+  if(OPT.low)count=Math.ceil(count*.54);
+  for(var i=0;i<count;i++){
+    var a=rng()*6.283,v=.42+rng()*1.38,rise=rng()*2.5-.83,height=(wood?.84:.96)+rng()*.2;
+    var vx=Math.cos(a)*v,vy=Math.sin(a)*v;
+    if(dx)vx=dx*(.12+.29*Math.abs(vx));
+    if(dy)vy=dy*(.12+.29*Math.abs(vy));
+    f.bits.push({vx:vx,vy:vy,z:height,vz:rise,land:(rise+Math.sqrt(rise*rise+19.62*height))/9.81,
+      spin:rng()*23-11,a:a,r:.027+rng()*(wood?.076:.052),c:wood?i%3?"#b07545":"#e1b074":i%3?"#bf5c37":"#e29b66"})
+  }
+  FX.push(f)
+}
+function chipDraw(f,open){
+  if(stillView&&stillView.matches||inCave()||VIS[countryCell(f)]!==VST)return;
+  var t=f.t;
+  for(var b of f.bits){
+    var after=Math.max(0,t-b.land),time=t-after*.71;
+    var x=f.x+b.vx*time,y=f.y+b.vy*time;
+    var z=after?Math.max(.012,after*((9.81*b.land-b.vz)*.225-4.905*after)):b.z+t*(b.vz-4.905*t);
+    var q=open?fpProject(x,y,z):{x:sx(x,y),y:sy(x,y)-z*VPM*Z,scale:VPM*Z};
+    if(open&&(!open(q)||q.y<0||q.y>CH||fpOutOfLight(x,y)))continue;
+    var r=Math.min(b.r*q.scale,CH*.048),h=r*(f.wood?.26:.62);
+    cx.save();cx.translate(q.x,q.y);cx.rotate(b.a+time*b.spin);
+    cx.globalAlpha=clamp((f.max-t)*5.4,0,1)*(open?.91-.36*fpAir.gloom:.92);
+    cx.fillStyle=b.c;cx.beginPath();cx.moveTo(-r,h);cx.lineTo(-r*.54,-h);
+    cx.lineTo(r,-h*.63);cx.lineTo(.22*r,h*.36);cx.fill();
+    cx.fillStyle="#4a2117";cx.beginPath();cx.moveTo(-r,h);cx.lineTo(.22*r,h*.36);
+    cx.lineTo(r,-h*.63);cx.lineTo(.27*r,h);cx.fill();cx.restore()
+  }
+}
 function part(x,y,c,n,sp){
   if(OPT.low)n=Math.ceil(n/2);
   for(var i=0;i<n&&FX.length<(OPT.low?42:105);i++){
@@ -6093,7 +6874,7 @@ function strikeInWorld(){
 function combatImpact(e,amount,kind,big){
   var hurt=kind==="hurt",hue=hurt?"#ff8064":kind==="parry"?"#95edff":kind==="sneak"?"#a8f5d8":
       big?"#ffd564":kind==="sword"||kind==="arrow"?"#bcf5ff":"#fff4d8";
-  var label=kind==="precision"?"정조준 ":kind==="down"?"마무리 ":kind==="break"?"저지 ":kind==="sneak"?"기습 ":kind==="parry"?(armedForStrike()?"반격":"저지"):kind==="finish"?"강타 ":hurt?"−":"";
+  var label=kind==="drive"?"후려치기 ":kind==="precision"?"정조준 ":kind==="down"?"마무리 ":kind==="break"?"저지 ":kind==="sneak"?"기습 ":kind==="parry"?(armedForStrike()?"반격":"저지"):kind==="finish"?"강타 ":hurt?"−":"";
   if(label&&!hurt&&FX.some(function(f){return f.k==="impact"&&f.t===0&&f.kind===kind}))label="";
   FX.push({k:"impact",t:0,max:big?.59:.43,target:e,x:e.x,y:e.y,amount:label+(amount||""),kind:kind,
            hue:hue,big:!!big,rot:Math.random()*6.28,low:kind==="down"||e.fall>0&&!big,hurt:hurt});
@@ -6182,7 +6963,7 @@ function drawCombatHud(){
       cx.globalAlpha=1;
     }
   }
-  fightHud();
+  fightHud();slingHud(false);
   for(i=0;i<FX.length;i++)if(FX[i].k==="arc")drawArc(FX[i]);
   var labels=[];
   for(i=FX.length-1;i>=0;i--){
@@ -6244,6 +7025,7 @@ function drawFX(f){
   if(f.k==="wraith"||f.k==="bolt"){drawEnemy(f.e);return}
   var px=sx(f.x,f.y),py=sy(f.x,f.y);
   if(f.k==="p"){cx.globalAlpha=Math.max(0,1-f.t/f.max);circ(px,py-f.z*Z,1.45*Z,f.c);cx.globalAlpha=1}
+  else if(f.k==="chips")chipDraw(f);
   else if(f.k==="pj"){
     volleyDraw(f,px,py)
   }
@@ -6301,17 +7083,18 @@ function draw(){var nk=nightK();TM=performance.now()/1000;FRM++;
     var cot=P.sleep&&P.sleepO;
     DL.push(cot?cot.x+cot.y+1.05:P.x+P.y,2,0)
   }
+  wardCollect(DL);
   if(!inCave())boundCollect(DL);
   if(!inCave()){journeyCollect(DL);districtCollect(DL);settlersCollect(DL);trailCollect(DL)}
   for(i=0;i<FX.length;i++)if(FX[i].k!=="flash")DL.push(FX[i].x+FX[i].y+.01,5,i);
   /* 깊이 정렬 */
   var n=DL.length/3,ord=new Array(n);for(i=0;i<n;i++)ord[i]=i;ord.sort(function(a,b){return DL[a*3]-DL[b*3]});
-  for(i=0;i<n;i++){var j=ord[i]*3,ty=DL[j+1],v=DL[j+2];try{if(ty===1)drawStruct(v,v%MW,(v/MW)|0,pb);else if(ty===2)drawPlayer();else if(ty===21)fpFurniture.isoMount(donkey);else if(ty===22)taleDraw(v);else if(ty===3)drawEnemy(EN[v]);else if(ty===6)drawEnemy(EN[v],true);else if(ty===7)drawObj(OB[oid[v]],v%MW,(v/MW)|0,tf(v));else if(ty===4)drawGround(GI[v]);else if(ty===8)journeyDraw();else if(ty===9)roofTile(v%MW,(v/MW)|0,BL[bid[v]],roofOpacity[bid[v]]);else if(ty===10)districtDraw(v);else if(ty===11)settlersDraw(v);else if(ty===14)errandDraw();else if(ty===16)roadDraw();else if(ty===15)keepsakeDraw(v);else if(ty===18)streetDraw();else if(ty===19)courierDraw(v);else if(ty===23)boundDraw(v);else if(ty===12)trailDraw(v);else drawFX(FX[v])}catch(er){cx.globalAlpha=1;window.__svDrawErr=String(er&&er.stack||er)}}
+  for(i=0;i<n;i++){var j=ord[i]*3,ty=DL[j+1],v=DL[j+2];try{if(ty===1)drawStruct(v,v%MW,(v/MW)|0,pb);else if(ty===2)drawPlayer();else if(ty===21)fpFurniture.isoMount(donkey);else if(ty===22)taleDraw(v);else if(ty===3)drawEnemy(EN[v]);else if(ty===6)drawEnemy(EN[v],true);else if(ty===7)drawObj(OB[oid[v]],v%MW,(v/MW)|0,tf(v));else if(ty===4)drawGround(GI[v]);else if(ty===8)journeyDraw();else if(ty===9)roofTile(v%MW,(v/MW)|0,BL[bid[v]],roofOpacity[bid[v]]);else if(ty===10)districtDraw(v);else if(ty===11)settlersDraw(v);else if(ty===14)errandDraw();else if(ty===16)roadDraw();else if(ty===15)keepsakeDraw(v);else if(ty===18)streetDraw();else if(ty===19)courierDraw(v);else if(ty===23)boundDraw(v);else if(ty===24)wardDraw(v);else if(ty===12)trailDraw(v);else drawFX(FX[v])}catch(er){cx.globalAlpha=1;window.__svDrawErr=String(er&&er.stack||er)}}
   for(i=0;i<FX.length;i++)if(FX[i].k==="flash")drawFX(FX[i]);
   packDraw();
   drawLight(nk);landscapeEdge(x0,y0,x1,y1);taleColumn();
   drawWeather(nk);skyDraw();dreadEyes();
-  viewEdges(nk);startleEdges(false);
+  viewEdges(nk);rattleEdges();startleEdges(false);
   if(nk>.3||wxK()==="fog")drawSenses(true);
   if(hiding())nookFrame(hideObject());
   grassDraw(false);drawStepWaves(false);civilianSpeech(false);
@@ -6790,9 +7573,9 @@ function drawPlayer(){
   var x=cot?cot.x:P.x,y=cot?cot.y:P.y;
   var face=cot?actorFacing(Math.atan2(cot.fy,cot.fx)):P.sleep?6:actorFacing(P.fa);
   var theta=face*Math.PI*.25,s=Math.sin(theta),c=Math.cos(theta);
-  var main=P.eq.main&&P.eq.main.id,off=P.eq.off&&P.eq.off.id;
+  var main=rodMain(),off=P.eq.off&&P.eq.off.id;
   var work=!P.sleep&&workForm(),form=null;if(work)main=work.id;
-  var w=weapon(),frame=0,sw=P.swing>0&&!(P.shoveT>0)&&!P.sleep;
+  var w=main&&IT[main]||weapon(),frame=0,sw=P.swing>0&&!(P.shoveT>0)&&!P.sleep;
   var progress=sw?clamp((P.swA||0)/Math.max(.01,P.swDur||w.cd*.9),0,1):0;
   var heavy=P.combo===3,reverse=P.combo===2,peak=w.rngd&&!heavy?.28:P.contactFrame||.28;
   var sweep=clamp((progress-peak)*2.30+.5,0,1),returning=clamp((progress-.67)*3,0,1);
@@ -7149,7 +7932,7 @@ function svList(){
     if(SV_SFX[n])for(i=1;i<=SV_SFX[n];i++)out.push("sfx/"+n+i);else out.push("sfx/"+n)
   });
   for(k in SV_FOLEY)for(i=1;i<=SV_FOLEY[k];i++)out.push("foley/"+k+i);
-  "patrol palm brace weight edge open gate close rap splinter glass jar tools cloth paper chest hush water pebbles toll pass snarl fracture collapse inhale sift answer slab flinch".split(" ").forEach(function(n){out.push("foley/"+n)});
+  "patrol palm brace weight edge open gate close rap splinter glass jar tools cloth paper chest hush water pebbles toll pass snarl fracture collapse inhale sift answer slab flinch twirl cast peal oak pouch strain hollow scrape gasp".split(" ").forEach(function(n){out.push("foley/"+n)});
   return out
 }
 function svURL(p){var d=window.SV_AUDIO;return d&&d[p]||"survival/audio/"+p+".mp3"+(/^(sfx|foley)/.test(p)?"?r=2":"")}
@@ -7174,7 +7957,7 @@ function svWarm(){
   var list=svList();
   // Even a slow connection should have the opening sounds before the
   // first turn in the tunnel. Use the regular four-channel queue.
-  var early=["foley/flinch","foley/sift","foley/answer","foley/recoil1","foley/recoil2","foley/inhale","foley/slab"];
+  var early=["foley/flinch","foley/sift","foley/answer","foley/recoil1","foley/recoil2","foley/inhale","foley/slab","foley/pouch","foley/cast","foley/twirl","foley/peal","foley/oak"];
   list=early.concat(list.filter(function(p){return !early.includes(p)}));
   (function pump(){while(SVA.busy<4&&list.length){SVA.busy++;svLoad(list.shift()).then(function(){SVA.busy--;pump()})}})()
 }
@@ -8826,14 +9609,15 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>함께 사는 사람들</h3><p>동료는 쉽게 따라나서지 않아요. 마음을 열고, 며칠 <b>밥을 함께 먹고</b>, <b>잃어버린 것</b>을 찾아 주고, <b>하룻밤 집을 지켜</b> 준 다음, 마음속 물음에 <b>신약 말씀</b>으로 답해야 해요. 집을 지키는 이웃들도 잃어버린 것이 있어요. 믿는 사이가 되면 보물의 소문도 들려줘요.</p><p>함께 살게 되면 본업, 불침번, 휴식을 맡기세요. 아침 6시에 한 명당 한 끼가 필요합니다. 오후 2시까지 본업을 맡긴 사람은 저녁 6시에 물자를 내놓아요.</p><p>로마병을 아는 사람은 멀리서도 병사를 알아보고, 마귀에 익숙한 사람은 발소리를 먼저 알아차려요. 다친 이웃은 공격한 적을 기억합니다. 가까이 가서 붕대로 치료하면 건강이 30 올라요.</p><p>이웃 곁에서 <b>부탁하기</b>를 누르면 세 가지를 고를 수 있어요. <b>따라오기</b>는 나와 똑같이 걷고 뛰고 숨어요. <b>이 집에 머물기</b>는 내가 들어가 있는 집에서 지내게 해요. 어느 빈집이든 함께 들어가 누르세요. 밖에서는 그 자리에서 기다려요. <b>자유롭게 지내기</b>는 빈집을 구해 스스로 살아가요. 적은 이웃의 모습과 발소리도 알아차리니 위험한 길에는 두고 가세요.</p>'+
 '<h3>정착과 탐험</h3><p><b>만들기 → 농사</b>에서 풀밭이나 흙길, 보리밭에 보리와 렌즈콩을 심을 수 있어요. 물 한 번에 하루 동안 자라며 빗물로도 자랍니다. 익으면 사흘 안에 거두세요. 비에 젖은 옷은 실내나 모닥불 옆에서 말리고, 건강 화면에서 온기와 젖음을 확인하세요.</p><p><b>지도 → 피난길 기록</b>에서 장터의 게시판을 찾아보세요. 푸른 실에 얽힌 여섯 편의 이야기가 기다립니다. 열어 본 보관함 수와 작물의 상태도 지도에 표시됩니다.</p>'+
 '<h3>살아남기</h3><p>• <b>배부름·물·기력</b>이 바닥나면 체력이 줄어요. 상태 아이콘이 오른쪽에 뜨면 살펴보세요.<br>• 매일 아침 6시 땅에 <b>만나</b>가 내려요. 낮 12시면 녹고, 하루 지나면 상해요. 일곱째 날(안식일)엔 없으니 여섯째 날 넉넉히 거두세요.<br>• 날것은 화덕·모닥불에서 요리해요. 상처는 붕대로 싸매요. 침상에서 자면 기력이 돌아와요.</p>'+
-'<h3>모드와 조작</h3><p>여정 준비에서 모드를 고르세요. 시작하면 그 여정의 모드는 바뀌지 않아요.<br>• <b>어드밴처</b>는 쿼터뷰 전용입니다. 화면 방향에 맞춰 움직이며 주변을 살피세요.<br>• <b>서바이벌</b>은 설정(⋯)에서 1인칭과 3인칭 숄더뷰를 오갈 수 있어요. 1인칭은 눈높이에서, 숄더뷰는 어깨 너머에서 봅니다. 두 시점에서 <b>뒤돌기(End)</b>를 누르면 바로 뒤를 봐요. 3인칭에서는 어깨 전환 단추나 마우스 가운데 버튼, [ 또는 ] 키로 보는 쪽을 바꿔 보세요. 조준하면 시야가 가까워집니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요. F2로 마우스를 움직여 둘러보고 Esc로 해제하세요. 메뉴를 열어도 마우스가 풀려요.<br>• 휴대폰은 왼쪽을 끌어 걷습니다. 오른쪽은 1인칭에서 밀고 있으면 계속 돌고, 숄더뷰에서는 끌다가 놓으면 멈춰요. 설정에서 각각 조절할 수 있어요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 활과 물매는 공격 버튼을 꾹 눌러 겨누고, 원이 맞으면 떼세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
+'<h3>모드와 조작</h3><p>여정 준비에서 모드를 고르세요. 시작하면 그 여정의 모드는 바뀌지 않아요.<br>• <b>어드밴처</b>는 쿼터뷰 전용입니다. 화면 방향에 맞춰 움직이며 주변을 살피세요.<br>• <b>서바이벌</b>은 설정(⋯)에서 1인칭과 3인칭 숄더뷰를 오갈 수 있어요. 1인칭은 눈높이에서, 숄더뷰는 어깨 너머에서 봅니다. 두 시점에서 <b>뒤돌기(End)</b>를 누르면 바로 뒤를 봐요. 3인칭에서는 어깨 전환 단추나 마우스 가운데 버튼, [ 또는 ] 키로 보는 쪽을 바꿔 보세요. 조준하면 시야가 가까워집니다.<br>• PC에서는 WASD로 걷고 좌우 방향키 또는 마우스 드래그로 둘러보세요. 왼쪽 클릭은 공격, 오른쪽 버튼은 조준, E는 행동, G는 두 번째 행동입니다. 마우스 휠로 시선의 높이를 조절해요. F2로 마우스를 움직여 둘러보고 Esc로 해제하세요. 메뉴를 열어도 마우스가 풀려요.<br>• 휴대폰은 왼쪽을 끌어 걷습니다. 오른쪽은 1인칭에서 밀고 있으면 계속 돌고, 숄더뷰에서는 끌다가 놓으면 멈춰요. 설정에서 각각 조절할 수 있어요. 행동 버튼을 눌러 눈앞의 물건을 이용하고 손바닥으로 밀치세요. 물매는 짧게 눌러 견제하고, 멀리 쏠 때는 꾹 눌렀다 놓으세요.<br>• 침대 밑과 옷장에 숨으면 틈으로 바깥을 살필 수 있어요. E나 나오기로 몸을 빼세요.</p>'+
 '<h3>로마병과 악귀</h3><p>• <b>켜진 횃불</b>은 검은 무리를 밀어냅니다. 가방 속 횃불이나 등잔으로는 막을 수 없어요. 로마병은 빛을 따라옵니다.<br>• 발밑에 부채꼴이 보이면 붉어지기 전에 바깥으로 피하세요. 공격 직전 밀치기로 끊을 수도 있어요. <b>붙잡힘</b>이 뜨면 1초 안에 밀쳐서 빠져나오세요.<br>• <b>로마병</b>은 칼을 두 번 이어서 휘둘러요. 한 발 물러서거나 첫 칼을 밀쳐서 막으세요. <b>기병</b>은 아주 빠르지만 집 안에는 못 들어와요. <b>화살이나 물매</b>로만 말에서 떨어뜨릴 수 있어요. 로마병은 죽지 않고 기절만 해요. 방패는 정면 피해를 35% 줄여요. 적을 조준하면 지구력 7(거인 14)을 써서 완전히 막아요.<br>• 서바이벌의 생존·혹독함 난이도에서는 <b>질주하는 악귀</b>가 밤길과 지하에서 몸을 낮추고 숨을 들이켜요. 발을 떼는 순간 옆으로 비키거나, 닿기 직전에 밀쳐내세요.<br>• 악귀는 <b>소리</b>를 듣고 <b>눈</b>으로 봐요. 달리기·싸움·망치질은 시끄러워요. 살금살금 다니면 잘 들키지 않아요.<br>• 무리는 쉽게 물러가지 않아요. <b>밀쳐서 넘어뜨리거나 기절</b>시킨 뒤 달아나세요. 발밑의 고리가 줄어드는 동안 일어나지 못해요. 막 일어난 적은 버티고 서서 바로 넘어지지 않아요.<br>• 밤 9시엔 성 밖에서 무리가 몰려와요. 성문을 닫고, 판자·못·망치로 문과 창문을 막으세요.<br>• 안개 낀 날엔 앞이 안 보이고, 비 오는 날엔 빗소리가 발소리를 덮어 줘요.</p>'+
-'<h3>활과 물매</h3><p>• 공격 버튼을 <b>꾹 누르면</b> 보이는 적을 바로 잡아 겨눠요. 바깥 원이 줄어들어 조준점과 맞으면 <b>지금!</b>이 떠요. 그때 손을 떼면 쏩니다. 맞는 순간 바로 떼면 더 아파요.<br>• 원이 맞기 전에 떼면 쏘지 않고 거둬요. 걷거나 맞으면 원이 늦게 줄어요.<br>• 누른 채 다른 적 쪽으로 끌면 대상을 바꿔요. 물매는 베 2장으로 만들고, 매끄러운 돌은 강가에서 주워요.</p>'+
+'<h3>물매와 막대기</h3><p>• 집으로 가는 길에 <b>붉은 천이 묶인 돌탑</b>을 살피세요. 물매를 들고 공격을 짧게 누르면 5m 안의 적을 견제해요. 잠시 비틀거릴 때 다가가 <b>다시 공격</b>하면 가방 속 막대기나 곤봉, 지팡이로 후려쳐요.<br>• 먼 적은 공격을 길게 누른 채 겨누세요. 원이 겹쳐 <b>지금</b>이 뜰 때 놓으면 더 강해요. 원이 겹치기 전에 놓으면 활이나 5m 밖의 물매는 탄약을 쓰지 않아요. 돌은 강가에서 찾아보세요.</p>'+
+'<h3>목자의 매듭</h3><p>지도에서 매듭을 선택하면 길을 찾을 수 있어요. 겉짐에 다음 장소가 적혀 있고, 쇠고리 안에는 기술을 전수하는 쪽지가 있어요. 고리를 풀수록 소리가 멀리 퍼집니다. 발소리가 들리면 움직여 수색을 멈추세요. 이미 챙긴 짐은 남아요.</p>'+
 '<h3>앞잡이와 옥</h3><p>• 보라색 두건을 쓴 <b>앞잡이</b>는 싸우지 않아요. 나를 보면 소리치고 병사에게 달려가 알려요. 그러면 <b>나를 본 자리</b>로 수색대가 와요. 지도에 붉은 원이 뜨면 그 근처를 피하세요.<br>• 달려가기 전에 두 번 밀치면 기절해요. 곁에서 <b>앞잡이 업기</b>를 누르거나 따라오는 이웃에게 부탁하세요. 업은 사람은 뛰거나 싸울 수 없어요. 아무 데나 내려놓으면 깨어나 달아나요.<br>• <b>옥</b>은 집 마당에 직접 지어요(V). 두 사람까지 가둘 수 있고 한 사람에게 <b>하루 한 끼</b>를 줘야 해요. 사흘 굶기면 달아나 집을 알려요. 사흘을 먹이면 마음이 열려서, 풀어 줄 때 병사들이 선 자리를 알려 줍니다.</p>'+
 '<h3>마당에 짓기</h3><p>V에서 건물을 고르고 <b>터를 잡은 뒤</b> 재료를 나르세요. 한 번에 다 없어도 돼요. 세 단계로 올라가고, 지을수록 목공이 늘어 다음 건물이 열려요. 같은 건물은 하나씩만 지을 수 있어요. 취소하면 아직 쓰지 않은 재료는 모두, 쓴 재료는 절반을 돌려받아요.</p>'+
 '<h3>몰래 다니기</h3><p>• 설정(⋯)에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
-'<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 성벽마다 무너진 틈이 한 군데씩 있으니 멀리서 살핀 뒤 돌아 들어가세요.</p>'+
+'<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 지도에서 <b>성문 열쇠</b>를 누르세요. 성 밖의 붉은 야영지를 조용히 뒤지거나 넘어진 로마병이 떨어뜨린 열쇠를 직접 주우세요. 곡괭이 2번, 도끼 3번, 망치 4번으로도 문을 부술 수 있지만 소리가 크게 나요.</p>'+
 '<h3>사연이 있는 집</h3><p>마을과 성읍의 집, 가게, 망대에 사람들이 남긴 기록이 있어요. 끝까지 읽으면 두려움이 가라앉고 남겨 둔 것을 받습니다. <b>편지, 깎다 만 배, 뒤집힌 조개</b>는 챙겨서 기다리는 집에 놓아 주세요. 지도에 자리가 표시되고, 하루 뒤 다시 가 보면 달라진 것이 있어요. <b>지도 → 사연</b>에서 다시 읽을 수 있습니다.</p><p>• 읽은 사연은 <b>단서</b>가 됩니다. 갈 곳은 지도에 노란 표로 나오고, 어떤 것은 알고만 있어도 도움이 돼요. 단서끼리 이어지면 새 단서가 열립니다.<br>• 집 안의 흔적이 <b>문밖으로 이어지면</b> 따라가 보세요. 숨겨 둔 꾸러미와 다음 사연이 있는 집을 알 수 있어요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>홀로 맞는 첫밤</h3><p>마을을 덮친 로마병에게 쫓겨 <b>밤 9시</b>에 혼자 출발합니다. 빵 하나와 횃불만 남았어요. 지하에서 출발했다면 갈림길의 <b>물고기 표식</b>을 비추세요. 돌문 고리와 예비 횃불을 얻습니다. 준비되면 계단에서 <b>E</b>나 <b>계단 오르기</b>를 누르세요. 들판과 동굴에서는 첫밤에 잠들 수 없어요. 물과 직업별 짐은 집의 나무 궤에 있어요. O로 물과 식량, 바깥문을 확인하세요. 창살에 불빛이 닿으면 <b>L</b>로 불을 끄고 <b>C</b>로 몸을 낮춘 채 멈추세요. 베 조각으로 창에 가림막을 달 수도 있어요.</p>'+
@@ -9507,7 +10291,7 @@ function showIntro(){
   hideScr();
   var j=G.ev.journey;
   if(G.ev.flight&&firstSolitude()){
-    say(inCave()?"갈림길에 물고기 표식을 남겼다고 했어.":"불을 들면 저것들이 물러가… 군인들만 조심하자.");
+    say(inCave()?"갈림길에 물고기 표식을 남겼다고 했어.":"목동이 돌탑에 붉은 천을 묶어 뒀다고 했어.");
     toast((CW<825?"첫밤 · ":"로마병을 피해 달아난 첫밤 · ")+G.ev.flight.site);
     return
   }
@@ -9836,6 +10620,7 @@ function catchFinish(o,quiet){
   goodsShow(o,note||(quiet?"온전한 꾸러미":"부서진 밑칸"))
 }
 function sessionStart(fresh){
+  slingGap=slingStroke=slingCast=rattle=null;knotScan=0;
   discovery=flinch=null;
   finaleFocus="";
   catchGame=catchChoice=null;
@@ -9854,7 +10639,7 @@ function sessionStart(fresh){
   }
   if(!lesson&&!G.ev.trip&&!(fresh&&G.ev.flight))routeRemember(fresh?1:22);
   if(!lesson)chronicleWelcome(fresh);
-  if(!lesson&&!inCave()&&day()===1&&!G.ev.courier)courierPlace(null);
+  if(!lesson){wardCamps();if(!fresh||!G.ev.flight)knotStart();courierDispatch()}
   trainState();hand.voice=0;hand.sprint=false;WCACHE=invW();findCtx();HC={};
   if(ROOT)$s("svtoast").replaceChildren();
 }
@@ -10496,7 +11281,7 @@ function restPatch(k,terrain,key,minutes){
 /* A village in flight. World generation still works from the original
    homestead so the seed recreates the same buildings, loot and road network.
    The survivor's first position has its own random stream, never the map's. */
-var FLIGHT_HOUR=21,FLIGHT_BUFFER=15;
+var FLIGHT_HOUR=21,FLIGHT_BUFFER=36;
 function flightProvisions(){
   // The household keeps its water, trade tools and any earned relic gifts.
   // Only what can be grabbed in one breath leaves with the survivor.
@@ -10509,12 +11294,40 @@ function flightProvisions(){
   P.awake=570;P.ene=85;P.hun=73;P.thi=76;P.fear=23;
   WCACHE=invW()
 }
+// Distance to the *edge*, including the flanking gates, not the town centre.
+// The first march must also keep its distance from a different town halfway
+// home. Use terrain alone here so job, difficulty and camera never reroll it.
+function wallDistance(x,y){
+  var gap=Infinity;
+  for(var i=0;i<walledTowns.length;i++){
+    var t=walledTowns[i];
+    gap=Math.min(gap,hyp(Math.max(t.x0-x,x-t.x1-1,0),Math.max(t.y0-y,y-t.y1-1,0)))
+  }
+  return gap
+}
+function lonelyGround(x,y){
+  return wallDistance(x,y)>=52&&!HAMLETS.some(function(b){
+    return hyp(Math.max(0,Math.abs(x-b.x)-23),Math.max(0,Math.abs(y-b.y)-18))<32
+  })
+}
+function flightPathSpot(list,from){
+  list.sort(function(a,b){return b.score-a.score});
+  for(var i=0;i<list.length;i++){
+    var p=list[i],route=journeyRoute(countryCell(p),from,false);
+    if(route&&route.length>=65&&!route.some(function(u){return wallDistance(u.x,u.y)<30}))
+      return {x:p.x,y:p.y,site:p.site}
+  }
+  if(list.length){
+    p=list[0];return {x:p.x,y:p.y,site:p.site}
+  }
+}
 function flightSpot(from,below,outlet){
   // Flood out from a reachable doorway/landing. A point across a river,
   // behind a locked door or beyond a diagonal crack is not a valid start.
   var roll=mulberry(G.seed^(below?0x9bb6bd4f:outlet?0xe6dce719:0x469dcc83));
   var originX=from%MW,originY=from/MW|0,wide=landWide();
-  var limit=below?94:wide?122:94,near=below?49:wide?52:27;
+  var limit=below?94:wide?194:94,near=below?49:wide?88:27;
+  var lonely=wide&&!below,options=[],spare=[];
   var target=near+Math.floor(roll()*(below?29:outlet?24:wide?44:38));
   var heading=roll()*Math.PI*2,ax=Math.cos(heading),ay=Math.sin(heading);
   var cost=new Uint16Array(NT),head=0,tail=0,best=null,value=-Infinity,verge=null;
@@ -10534,7 +11347,7 @@ function flightSpot(from,below,outlet){
       if(hyp(x-FISH_STONE.x+.5,y-FISH_STONE.y+.5)<21||
          passageSites().some(function(p){return hyp(x-p.x+.5,y-p.y+.5)<8}))continue
     }else{
-      if(hamletAt(x,y)||townAt(x,y))continue;
+      if(hamletAt(x,y)||townAt(x,y)||lonely&&!lonelyGround(x+.5,y+.5))continue;
       if(outlet&&walledTowns.some(function(t){
         return x>=t.x0-14&&x<=t.x1+14&&y>=t.y0-14&&y<=t.y1+14
       }))continue
@@ -10549,7 +11362,8 @@ function flightSpot(from,below,outlet){
     var score=roll()*5+(dx*ax+dy*ay)/dist*12-Math.abs(d-target)*.46+(exits-3);
     if(!below&&fl[k]===ROAD)score-=3;
     if(!below&&!outlet&&hyp(x+.5-caveMouth().x,y+.5-caveMouth().y)<20)score-=36;
-    if(score<=value||outlet&&districtReserved(k))continue;
+    if(!lonely&&score<=value||(outlet||lonely)&&districtReserved(k))continue;
+    if(lonely&&exits>=3)spare.push({x:x+.5,y:y+.5,site:"성 밖 샛길",score:score});
     var room=true,water=0,stones=0,trees=0;
     for(var j=-4;j<=4&&room;j++)for(var h=-4;h<=4;h++){
       var cell=k+j*MW+h;
@@ -10562,9 +11376,10 @@ function flightSpot(from,below,outlet){
     var name=below?(y<32?"지하 기도실":x>69?"동쪽 묘실":y>=55?"물방울 회랑":x<38?"서쪽 납골당":"무덤 회랑"):
       water>=3?(seaAt(k+4)?"바닷가 벼랑":"갈대 물가"):trees>=4?"감람나무 숲":
       stones>=3?"바람 고개":fl[k]===SAND?"마른 모래 언덕":y>=196&&x<164?"돌산 기슭":"외딴 들길";
-    value=score;best={x:x+.5,y:y+.5,site:name}
+    if(lonely)options.push({x:x+.5,y:y+.5,site:name,score:score});
+    else{value=score;best={x:x+.5,y:y+.5,site:name}}
   }
-  return best||verge
+  return (lonely&&flightPathSpot(options.length?options:spare,from))||best||verge
 }
 function flightClear(spot,radius){
   // Only the first placement changes. No invisible wall or invulnerability
@@ -10588,18 +11403,20 @@ function blackHorde(e){
   return e.t==="shade"||e.t==="runner"||e.t==="brute"||e.t==="whisper"
 }
 function flightNight(){return !!(G.ev.flight&&firstSolitude())}
-// Leave the sentries at their posts. Most shadows only stir on the second
-// evening. Store their original cells, so loading a slot cannot re-roll them.
+// The first march is empty, including both sides of the cave stairs. Store
+// nearby patrols too, so their post logic cannot walk them back to the path.
+// Outside the approach normal sight, torch, noise and pursuit still apply.
 function flightQuiet(spot){
   var f=G.ev.flight;
   if(!flightNight()||f.rest)return;
   var route=journeyRoute(countryCell(spot),countryCell(f.home),false)||[];
-  var n=0,every=challenge()==="story"?7:challenge()==="hard"?4:5;
+  var mouth=caveMouth(),n=0,every=challenge()==="story"?7:challenge()==="hard"?4:5;
   f.rest=[];
   EN=EN.filter(function(e){
-    if(!blackHorde(e)||e.s==="chase"||e.siege||e.raid)return true;
-    if(e.t==="shade"&&++n%every===0&&hyp(spot.x-e.x,spot.y-e.y)>18&&
-       !route.some(function(p){return hyp(p.x-e.x,p.y-e.y)<8}))return true;
+    if(e.dead||e.s==="chase"||e.siege||e.raid||e.t==="host")return true;
+    var far=hyp(spot.x-e.x,spot.y-e.y)>=FLIGHT_BUFFER+4&&hyp(mouth.x-e.x,mouth.y-e.y)>=FLIGHT_BUFFER+4&&
+      !route.some(function(p){return hyp(p.x-e.x,p.y-e.y)<24});
+    if(far&&(!blackHorde(e)||e.t==="shade"&&++n%every===0))return true;
     f.rest.push([countryCell(e),e.post||0,e.t]);return false
   })
 }
@@ -10608,7 +11425,7 @@ function flightWake(){
   if(!f||!f.rest||day()<2||inCave()||G.T<DAYMIN+21*60)return;
   f.rest.forEach(function(q){
     var k=q[0],x=k%MW,y=(k/MW)|0;
-    if(EN.length>=MAXE||!freeTile(x,y)||hyp(P.x-x-.5,P.y-y-.5)<20||
+    if(EN.length>=MAXE||!freeTile(x,y)||hyp(P.x-x-.5,P.y-y-.5)<FLIGHT_BUFFER||
        EN.some(function(e){return hyp(e.x-x-.5,e.y-y-.5)<1.5}))return;
     var e=spawnE(q[2],x+.5,y+.5,"wander");
     if(q[1]){e.post=q[1];e.postX=e.x;e.postY=e.y}
@@ -10713,6 +11530,7 @@ function flightBegin(){
   var underground=cave&&mulberry(G.seed^0xca765d81)()<.22&&
     journeyRoute(home,countryCell(cave),false);
   var spot=underground?null:flightSpot(home,false);
+  knotStart(spot||cave);
   if(!spot&&cave){
     ev.gallery=1;
     flightQuiet(cave);flightClear(cave,FLIGHT_BUFFER);caveEnter(false,null,true)
@@ -10721,8 +11539,19 @@ function flightBegin(){
   }
   journalLine("로마병이 마을에 들이닥쳤다. 횃불 한 자루와 빵 하나를 움켜쥐고 "+ev.site+"까지 달렸다.");
   if(ev.gallery)journalLine("돌문 고리를 갈림길의 물고기 표식 아래 숨겼다. 그곳까지 횃불을 들고 가자.");
+  if(G.ev.ward)journalLine("목동이 집에 가는 길에 물매를 걸어 두었다고 했다. 붉은 천을 따라가자. 지도에서 ‘목자의 매듭’을 펴면 된다.");
   journalLine("검은 것들은 타는 횃불을 두려워한다. 하지만 로마병은 불빛을 보고 찾아온다.");
   journalLine("날이 밝기 전까지는 나 혼자다. 물과 "+origins[profile().job].n+"의 짐은 집의 나무 궤에 남겨 두었다.")
+}
+// A crossing is harmless, but for someone finding their feet it looks
+// identical to a real attack. Let the opening breathe before the first
+// apparition. Deliberately leaving the route still carries its normal risk.
+function flightBreathingRoom(){
+  var f=G.ev.flight;
+  if(!f||!firstSolitude()||profile().deaths||f.arrived)return false;
+  if(flightGallery())return true;
+  var a=f.below?caveMouth():f;
+  return !inCave()&&(G.T<(f.emerged||G.ev.startedAt)+60||hyp(P.x-a.x,P.y-a.y)<34)
 }
 function flightGoal(){
   var e=G.ev.flight;
@@ -10733,7 +11562,11 @@ function flightGoal(){
     return {x:p.x,y:p.y,title:"지상 계단 찾기",detail:"준비되면 계단에서 직접 올라가세요."}
   }
   if(tableHome()){e.arrived=1;journeyNav=null;return}
-  return {x:e.home.x,y:e.home.y,title:"마을로 돌아가기",detail:"집의 나무 궤에 물과 짐이 남아 있어요."}
+  var m=G.ev.ward&&G.ev.ward.knots,first=m&&m[0],second=m&&m[1];
+  var hint="집의 나무 궤에 물과 짐이 남아 있어요.";
+  if(first&&!first.taken)hint="붉은 천이 묶인 돌탑에 물매가 있어요.";
+  else if(second&&!second.taken&&hyp(P.x-second.x,P.y-second.y)<18)hint="붉은 매듭 아래 보자기와 돌이 있어요.";
+  return {x:e.home.x,y:e.home.y,title:"마을로 돌아가기",detail:hint}
 }
 
 function newGame(mode,seed,opening){
@@ -10761,7 +11594,7 @@ function newGame(mode,seed,opening){
       G.wplan=null
     }
   }
-  seedRansackedTown();ignitionSeed();stockTowns();stockGoods();if(!flight&&fpActive())fpStartBearing();
+  seedRansackedTown();ignitionSeed();stockTowns();stockGoods();wardWalls(true);if(!flight&&fpActive())fpStartBearing();
   var kit=lesson?[]:relicKit();if(flight)flightProvisions();else if(kit.length)setTimeout(function(){toast("유물 도감의 선물 · "+kit.join(", "),"good")},2400);
   EN=[];GI=[];FX=[];NZ=[];initialEnemies(Math.round(MODES[mode].init*pressure()));CAMX=P.x;CAMY=P.y;PFT=0;
   if(!flight)computeVis();
@@ -11649,7 +12482,7 @@ function journeyDraw(){
 function update(dt){
   if(lesson)return updateLesson(dt);
   var mul=P.sleep?28:1,gm=dt*GMS*mul;G.T+=gm;tips(dt);chronicleTick(dt,gm);events();climateTick(dt,gm);provisionTick(dt,gm);needs(dt*mul,gm);if(G.over)return;updPlayer(dt,gm);goodsTick();handTick();if(G.over)return;hordeTick(dt,gm);districtTick(dt,gm);civilianTick(dt,gm);settlersTick(dt,gm);trainTick(dt);growTick(dt,gm);journeyTick(dt);visitPin();trailTick(dt);if(!G.over)routeRemember(0);
-  flightFindRing();
+  flightFindRing();knotTick(dt);
   nightWatchTick();
   if(P.sleep){var n=Math.max(1,Math.ceil(dt*mul/.12)),sd=dt*mul/n;for(var i=0;i<n&&!G.over&&P.sleep;i++)updEnemies(sd);sleepCheck()}else updEnemies(dt);
   tableTick(dt);spoorTick(dt);sweepPulse(dt);streetPass(dt);taleTick(dt);keyTick(dt);bondTick(dt);siegeTick(dt);informerClock();carryTick(dt);stairTick(dt);stalkTick(dt);boltTick(dt);
@@ -11662,7 +12495,7 @@ function update(dt){
   AMBT-=dt;if(AMBT<=0){AMBT=2+Math.random()*4;if(!inCave()&&nightK()>.6)foleyWildlife(true);else if(amb()>.9&&bid[I(P.x|0,P.y|0)]<0&&Math.random()<.5)foleyWildlife(false);foleyDistant()}
   var faint=P.hp<30?(30-P.hp)/30:0;
   // The nearer the searching boots, the faster and louder the heart.
-  var stalk=Math.max(spoorDread(),sweepDread()*.84,echoTension()*.73);
+  var stalk=Math.max(spoorDread(),sweepDread()*.84,echoTension()*.73,rattleTension()*.64);
   if((P.fear>72||faint||stalk>.12)&&!P.sleep){HBT-=dt;if(HBT<=0){HBT=.95-.25*Math.max(faint,P.fear>72?.4:0,stalk*1.75);heartAt=performance.now()/1000;sfx("heart",Math.max(P.fear>72?.7:faint?.34+.4*faint:0,stalk>.12?.22+.62*stalk:0))}}
   if(hiding())hideTick();
   else if(ATKH&&P.atkT<=0)attack();
@@ -11790,7 +12623,7 @@ function worldTap(px,py,walk){
     if(d<bd){bd=d;best=e}
   });
   if(best){attack(best.x,best.y);return}
-  if(caveTap(px,py,walk)||passageTap(px,py,walk)||trailTap(px,py,walk)||codexTap(px,py,walk)||districtTap(px,py,walk))return;
+  if(wardTap(px,py,walk)||caveTap(px,py,walk)||passageTap(px,py,walk)||trailTap(px,py,walk)||codexTap(px,py,walk)||districtTap(px,py,walk))return;
   var q=targetAt(px,py);
   if(!walk&&(!q||!q.near))return;
   if(q&&q.obj&&q.o&&q.o.latch&&!q.o.latch.open){goObject(q,"menu");return}
@@ -11883,6 +12716,8 @@ function act(a,el,ev){var i=el.getAttribute?el.getAttribute("data-i"):null,k=el.
   if(a==="way")return trailPin(+i);
   if(a==="press")return pressJuice();
   if(a==="courierPin"&&(PANEL==="map"||PANEL==="chronicle"))return courierPin();
+  if(a==="ward")return wardBook(+i,k==null?-1:+k);
+  if(a==="wardPin")return wardPin(k,+i);
   if(a==="courierPick")return courierPick(+i,+k);
   if(a==="cellarCrew")return passageFind(+i);
   if(a==="cellars")return passageAtlas();
@@ -12441,7 +13276,7 @@ function mapTools(){
   if(inCave())return caveMapTools(extra);
   return '<div class="map-side svscroll"><h3 class="map-start">길 안내'+(countryActive()?'<button data-a="outside">성 밖 ↓</button>':'')+'</h3>'+
     '<div class="map-tabs">'+
-    finaleTab()+nightTab()+taleLink()+(ruinActive()?'<button data-a="ruinBook">'+ruinInk("book")+'빈 거리 수첩</button>':'')+
+    wardTabs()+finaleTab()+nightTab()+taleLink()+(ruinActive()?'<button data-a="ruinBook">'+ruinInk("book")+'빈 거리 수첩</button>':'')+
     dwellingLink()+
     (pin?'<button data-a="mapClear">표식 지우기</button>':'')+'<button data-a="mapHome">나의 집</button>'+(hiding()?'':'<button data-a="findCover">가까운 은신처</button>')+'<button data-a="caveStairs">지하 동굴</button>'+extra+'</div>'+
     (pin?'<button class="map-pin" data-ink="goal" aria-label="표식 확대"><span>◆ '+escH(pin.label)+' '+Math.ceil(hyp(pin.x-P.x,pin.y-P.y))+' m</span><b>확대</b></button>':'')+(G.ev.trip?routeButton("map","›"):"")+newsMap()+courierNews()+fieldReport()+codexMap()+trailMap()+discoveryMap()+settlersButton()+districtJournalHTML()+atlasList()+'</div>'
@@ -13914,7 +14749,7 @@ function grassDraw(fp){
   if(lesson||inCave()||G.over||P.sleep||hiding()||doorPeeking())return;
   var u=clamp(CH/470,.92,1.32),survey=listenState.left>0;
   if(survey)grassSurvey(fp,u);
-  if(grassBusy()||hordeAiming()||fightFocused())return;
+  if(grassBusy()||hordeAiming()||fightFocused()||SHOT||slingBusy()||P.bub||CTX[0]&&CTX[0].wardProp)return;
   var here=grassAt(I(P.x|0,P.y|0)),active=P.grassLeft>0;
   if(!active&&(!here||!P.sneak&&P.mv>.08))return;
   var lit=grassLit();
@@ -14319,18 +15154,156 @@ function drawHorde(){
 }
 
 // 입력과 조준은 저장하지 않는다. 패널을 열거나 창을 벗어나면 즉시 해제한다.
-/* 고정 조준. A bow and a sling are never loosed by a press. Holding the button
-   locks on to somebody in sight, a ring closes around them, and only when it
-   lies on the reticle does letting go send the shot. Letting go sooner puts
-   the arrow back. The first moment of the match is the best one. */
+// A sling can interrupt a rush before the long shot settles. An opening
+// belongs to the foe actually hit (a nearer foe can intercept), not the
+// outline under the reticle. The flight itself reveals nothing through rock.
+var slingGap=null,slingStroke=null,slingCast=null;
+function shotWindow(s){return s.it.id==="sling"&&knotSkill(3)?.7:.42}
+function stoneBearing(e,aim){
+  var d=hyp(e.x-P.x,e.y-P.y);
+  if(fpActive()){
+    // Looking down at the floor should release a distant lock. Keep both
+    // shoulder offsets and a crouched shot usable at close range.
+    if(fpPitch<-.5&&d>2.45||fpPitch<-.31&&d>4.1)return false;
+    var limit=d<1.8?.58:FOCUS.touch?.48:.4;
+    return Math.abs(angD(Math.atan2(e.y-P.y,e.x-P.x),aim))<=limit
+  }
+  return !shotLed()||Math.abs(angD(Math.atan2(e.y-P.y,e.x-P.x),aim))<.8
+}
+function snapReady(s){
+  return s.it.id==="sling"&&s.foe&&hyp(s.foe.x-P.x,s.foe.y-P.y)<=5&&
+    !(P.atkT>0||P.hurtT>0||P.shoveT>0||P.stumbleT>0||P.strike||s.gone)
+}
+function stoneContact(f,e,braced){
+  foleyPlay("peal",e.x,e.y,f.precision?1.03:.8,e.t==="brute"?.78:f.quick?1.09:.99,"pebble",.12);
+  slingGap=null;
+  if(braced||e.dead||e.faint||!(e.fall>0||e.stun>.6)||e.t==="rider"||!visE(e))return;
+  var span=Math.min(Math.max(e.fall||0,e.stun||0),f.precision?2.65:f.quick?1.74:2.18);
+  if(span<.72)return;
+  slingGap={owner:P,foe:e,span:span,left:span,perfect:!!f.precision,quick:!!f.quick}
+}
+function swingWood(it){
+  return !!(it&&it.c>0&&(it.id==="stick"||it.id==="staff"||it.id==="club"))
+}
+function rodItem(){
+  var item=P.eq.main;
+  if(swingWood(item))return item;
+  if(!item||item.id!=="sling")return;
+  return P.inv.find(function(it){return swingWood(it)&&it.id==="staff"})||P.inv.find(swingWood)
+}
+function rodMain(){
+  return slingStroke&&slingStroke.owner===P&&P.swing>0&&P.eq.main===slingStroke.it?
+    slingStroke.rod.id:P.eq.main&&P.eq.main.id
+}
+function rodReach(it){return IT[it.id].rng+.68+(knotSkill(2)?.30:0)}
+function rodGap(){
+  var a=slingGap;
+  if(!a||a.owner!==P||P.sleep||P.act||G.over||PANEL||hiding()||P.grabT>0||P.hurtT>0||
+     P.stumbleT>0||P.shoveT>0||P.strike||a.left<=0||P.sta<9||burdened())return;
+  var e=a.foe;
+  if(e.dead||e.faint||!(e.fall>0||e.stun>0)||!visE(e)||!meleeClear(P.x,P.y,e.x,e.y))return;
+  return a
+}
+function rodOpening(){
+  var a=rodGap();if(!a)return;
+  var it=rodItem();if(!it)return;
+  var e=a.foe,dx=e.x-P.x,dy=e.y-P.y;
+  if(hyp(dx,dy)>rodReach(it)+ET[e.t].r||Math.abs(angD(Math.atan2(dy,dx),P.fa))>(fpActive()?.86:1.13))return;
+  return e
+}
+function rodSwing(tx,ty,stomp){
+  var e=rodOpening();
+  if(!e||stomp&&e!==stomp||tx!=null&&hyp(tx-e.x,ty-e.y)>.75)return false;
+  var a=slingGap,it=rodItem(),aim=Math.atan2(e.y-P.y,e.x-P.x);
+  if(!fpActive())P.fa=aim;
+  // Keep the equipped sling, torch and belt intact. Borrow the actual
+  // stick until the recovery ends. The swing commits here, contact later.
+  walkTarget=hand.push=P.queueStrike=SHOT=fpBeat=slingGap=null;
+  P.combo=3;P.chainT=0;P.downBlow=e.fall>0;P.swDur=P.swing=.83;P.swA=0;
+  P.contactFrame=.41;P.atkT=.96*medSwing();P.fastT=P.riposteT=0;
+  P.sta-=9;P.sprinting=false;P.effortT=.6;P.missCue=null;
+  P.strike=slingStroke={owner:P,it:P.eq.main,w:IT[it.id],rod:it,target:e,aim:aim,heavy:true,down:P.downBlow,
+    perfect:a.perfect,quick:a.quick,move:MOVES[it.id]||MOVES.stick,delay:P.swDur*P.contactFrame};
+  foleyPlay("twirl",null,null,.64,.68,"rodSwing",.34);return true
+}
+function rodLand(s){
+  var e=s.target,it=s.rod,r=rodReach(it),half=1.16,reach=r+ET[e.t].r;
+  if(!P.inv.includes(it)||!swingWood(it)||P.grabT>0||P.hurtT>0||P.shoveT>0)return;
+  function caught(q,arc){
+    return !q.dead&&!q.faint&&q.t!=="rider"&&visE(q)&&
+      Math.abs(angD(Math.atan2(q.y-P.y,q.x-P.x),s.aim))<=arc&&meleeClear(P.x,P.y,q.x,q.y)
+  }
+  if(!EN.includes(e)||!caught(e,.94)||hyp(e.x-P.x,e.y-P.y)>reach){
+    handMiss(s.aim,.94,r,s.down);noise(P.x,P.y,2.5);return
+  }
+  var dmg=(s.w.dmg*1.66+(s.perfect?27:s.quick?12:18))*(1+.055*skill("fight"))*
+    (1+scriptureBonus("power")/100)*(P.buf.str>G.T?1.5:1);
+  combatArc(s.aim,half,r,it.id,3);
+  hitE(e,Math.round(dmg),2.44,true,"drive",s.aim,"smash",it.id);
+  // Knock aside only the enemies caught in the return sweep. A wall, a
+  // prone body or a closed door always keeps the people behind it safe.
+  var sides=EN.filter(function(q){
+    return q!==e&&!(q.fall>0)&&hyp(q.x-P.x,q.y-P.y)<=r+ET[q.t].r&&caught(q,half)
+  });
+  sides.sort(function(a,b){return hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y)});
+  sides.slice(0,knotSkill(2)?2:1).forEach(function(q){
+    hitE(q,Math.round(dmg*.36),1.88,false,"stick",s.aim,"cut",it.id);
+    if(!q.faint&&!q.dead&&q.t!=="brute")q.stun=Math.max(q.stun,.79)
+  });
+  fpStrikeBeat(e,s.down?"down":it.id,1.5,false);
+  foleyPlay("oak",e.x,e.y,1.12,it.id==="stick"?.94:.82,"rodImpact",.31);
+  P.impactT=.067;addXP("fight",1);noise(P.x,P.y,11);
+  if(--it.c<=0){rmInst(it);toast(s.w.n+"이 부서졌어요.","bad")}
+}
+function slingTick(dt){
+  if(slingStroke&&(slingStroke.owner!==P||P.swing<=0||P.eq.main!==slingStroke.it||P.strike&&P.strike!==slingStroke))slingStroke=null;
+  if(slingCast&&(slingCast.owner!==P||(slingCast.age+=dt)>.32))slingCast=null;
+  var a=slingGap;
+  if(a&&(a.owner!==P||a.foe.dead||a.foe.faint||(a.left-=dt)<=0||!EN.includes(a.foe)))slingGap=null
+}
+function slingPrompts(hud){
+  if(!hud)return;
+  var busy=!!SHOT||slingBusy()&&!(CTX[0]&&CTX[0].wardKey);
+  if(hud.classList.contains("casting")!==busy)hud.classList.toggle("casting",busy)
+}
+function slingBusy(){
+  return !!(slingStroke&&slingStroke.owner===P||slingGap&&rodItem()&&rodGap())
+}
+function slingHud(first){
+  if(ROOT)slingPrompts($s("svhud"));
+  if(OPT.sense===0||SHOT||P.sleep||G.over||P.act||hordeAiming())return;
+  var a=rodGap(),it=a&&rodItem();
+  if(!it||a.span-a.left<.16)return;
+  var e=a.foe,ready=!!rodOpening(),key=ROOT&&ROOT.classList.contains("touch")?"공격":OPT.oldKeys?"Space":"F";
+  var msg=ready?key+" · 후려치기":"다가가서 후려치기";
+  var x,y,size=first?clamp(CH*.025,12,17):clamp(11*Z,12,16);
+  if(first){
+    var point=fpProject(e.x,e.y,e.fall>0?.24:1);
+    if(!point||point.x<CW*.04||point.x>CW*.96||Math.abs(angD(Math.atan2(e.y-P.y,e.x-P.x),P.fa))>1.2)return;
+    x=clamp(point.x,CW*.26,CW*.74);y=CH*.60
+  }else{
+    x=clamp(sx(e.x,e.y),88,CW-88);
+    y=sy(e.x,e.y)-(e.fall>0?26:52)*Z;
+    if(y<24||y>CH-36)return
+  }
+  cx.save();cx.font="600 "+size+"px system-ui,sans-serif";cx.textAlign="center";cx.textBaseline="middle";
+  var w=cx.measureText(msg).width+22,h=size*1.94;
+  cx.fillStyle="rgba(17,14,12,.83)";cx.fillRect(x-w/2,y-h/2,w,h);
+  cx.fillStyle=ready?"#ffe0a3":"#e0cfb2";cx.fillText(msg,x,y);
+  cx.fillRect(x-w/2,y+h/2-1,w*a.left/a.span,2);cx.restore()
+}
+
+/* Hold to settle a long shot. At close range a sling may also snap
+   on release. A bow always needs a full draw. */
 var SHOT=null;
 function shotArmed(){return !!(P&&G&&armedForStrike()&&weapon().rngd)}
-function shotFinish(){return groundedFoe(P.fa,true)}
+function shotFinish(){return rodOpening()||groundedFoe(P.fa,true)}
 function shotHint(text){
   if(P.missCue&&P.missCue.until>TM)return;
   P.missCue={until:TM+1.1,text:text}
 }
 function shotSees(e,slack){
+  if(e.kind==="clay"&&(e.broken||inCave()||P.eq.main?.id!=="sling"||!jarInLight(e)))return false;
   return !e.dead&&!(e.faint&&spared(e))&&visE(e)&&hyp(e.x-P.x,e.y-P.y)<=weapon().rng+(slack||0)&&clearStrike(P.x,P.y,e.x,e.y)
 }
 // Whoever stands under the pointer.
@@ -14341,13 +15314,18 @@ function shotAt(p){
     var d=hyp(sx(e.x,e.y)-p[0],sy(e.x,e.y)-(e.fall>0?.25:.8)*VPM*Z-p[1]);
     if(d<near){near=d;best=e}
   });
+  if(P.eq.main?.id==="sling")jarEach(function(q){
+    if(!shotSees(q,0))return;
+    var d=hyp(sx(q.x,q.y)-p[0],sy(q.x,q.y)-VPM*Z-p[1]);
+    if(d<near){near=d;best=q}
+  });
   return best
 }
 // Lower is better. A drag or a pointer decides by direction, a plain press
 // takes the closest one roughly ahead.
 function shotRank(e,aim,led){
   var a=Math.abs(angD(Math.atan2(e.y-P.y,e.x-P.x),aim)),d=hyp(e.x-P.x,e.y-P.y);
-  if(fpActive()&&a>.62||led&&a>.8)return Infinity;
+  if(fpActive()&&a>.62||led&&a>.8||P.eq.main&&P.eq.main.id==="sling"&&!stoneBearing(e,aim))return Infinity;
   return d*(led||fpActive()?.12:.42)+a*(led||fpActive()?5:1.5)-(e.s==="chase"?.5:0)+(e.fall>0?2:0)
 }
 function shotPick(aim,led){
@@ -14355,6 +15333,13 @@ function shotPick(aim,led){
   EN.forEach(function(e){
     if(!shotSees(e,0))return;
     var q=shotRank(e,aim,led);if(q<score){score=q;best=e}
+  });
+  if(P.eq.main&&P.eq.main.id==="sling")jarEach(function(p){
+    if(!shotSees(p,0)||hyp(p.x-P.x,p.y-P.y)<.85)return;
+    // With no aim input, defend against the nearest threat first. With
+    // deliberate sights, allow a clean shot to either side of the guard.
+    if(best&&(!fpActive()&&!led||Math.abs(angD(Math.atan2(p.y-P.y,p.x-P.x),aim))>.22))return;
+    var q=shotRank(p,aim,led)+.48;if(q<score){score=q;best=p}
   });
   return best
 }
@@ -14366,18 +15351,24 @@ function shotDown(src,foe){
   if(!shotArmed()||hiding()||burdened()||G.over||P.sleep||PANEL)return false;
   var w=weapon();
   if(cnt(w.ammo)<1){
-    if(!P.dryT){toast(w.ammo==="stone"?"매끄러운 돌이 없어요":"화살이 없어요","bad");sfx("nope");P.dryT=1.6}
+    if(!P.dryT){toast(w.ammo==="stone"?"매끄러운 돌이 없어요":"화살이 없어요","bad");
+      if(w.ammo==="stone")foleyPlay("cloth",null,null,.57,.77,"emptySling",1.4);else sfx("nope");
+      P.dryT=1.6}
     return true
   }
   if(P.act)cancelAct();
   walkTarget=null;P.queueStrike=null;
   SHOT={src:src,it:P.eq.main,foe:foe||shotPick(fightBearing(),shotLed()),p:0,over:0,gone:0,spin:0};
-  sfx(w.ammo==="stone"?"rustle":"drawbow",.8);return true
+  if(ROOT)slingPrompts($s("svhud"));
+  if(w.ammo==="stone"){
+    SHOT.whirl=.11;foleyPlay("cloth",null,null,.5,1.3,"drawCord",.28)
+  }else sfx("drawbow",.8);
+  return true
 }
 function shotPace(){
   // Seconds until the ring lies on the reticle, standing still.
   var w=weapon(),mode=challenge(),stone=w.ammo==="stone";
-  return (stone?.86:1.02)*(mode==="story"?.8:mode==="hard"?1.12:1)*(1-.04*skill("fight"))*(stone&&profession("shepherd")?.76:1)*
+  return (stone?.86:1.02)*(stone&&knotSkill(1)?.8:1)*(mode==="story"?.8:mode==="hard"?1.12:1)*(1-.04*skill("fight"))*(stone&&profession("shepherd")?.76:1)*
     strikeDrag()
 }
 function shotTick(dt){
@@ -14392,11 +15383,12 @@ function shotTick(dt){
   if(s.foe&&!shotSees(s.foe,.5)){
     if((s.gone+=dt)>.3||s.foe.dead||s.foe.faint){s.foe=null;s.gone=0}
   }else s.gone=0;
-  var led=shotLed(),aim=fightBearing();
+  var led=shotLed(),aim=fightBearing(),stone=s.it.id==="sling";
+  if(stone&&s.foe&&!stoneBearing(s.foe,aim)){s.foe=null;s.p=s.gone=s.over=0}
   if(!s.foe||led||fpActive()){
     var next=shotPick(aim,led);
     if(next&&next!==s.foe&&(!s.foe||shotRank(next,aim,led)+.55<shotRank(s.foe,aim,led))){
-      s.foe=next;s.p=Math.min(s.p,.3);s.over=0;sfx("tap",.4)
+      s.foe=next;s.p=Math.min(s.p,.3);s.gone=s.over=0;if(!stone)sfx("tap",.4)
     }
   }
   if(!s.foe){s.p=Math.max(0,s.p-dt*2);s.over=0;return}
@@ -14404,45 +15396,77 @@ function shotTick(dt){
   if(fpActive()){
     // The eyes stay with the one who is locked on.
     var turn=angD(Math.atan2(s.foe.y-P.y,s.foe.x-P.x),P.fa);
-    if(Math.abs(turn)<.62)P.fa+=turn*(1-Math.exp(-(FOCUS.touch&&FOCUS.touch.aim?3:7)*dt))
+    if(Math.abs(turn)<.62)P.fa+=turn*(1-Math.exp(-(FOCUS.touch&&FOCUS.touch.aim?3:stone?4.4:7)*dt))
   }
   if(P.atkT>0)return;
   var walking=clamp((P.mv-.2)/1.6,0,1);
   s.p=Math.min(1,s.p+dt*(1-.55*walking)/shotPace());
+  if(stone&&(s.whirl-=dt)<=0&&s.spin<3.3){
+    foleyPlay("twirl",null,null,(s.p<1?.41:.23)*(.74+s.p*.26),.89+.37*s.p,"turnCord",.3);
+    s.whirl=s.p<1?.41:.64
+  }
   if(s.p<1)return;
-  if(!s.over){sfx("tock",.8);try{if(navigator.vibrate)navigator.vibrate(14)}catch(x){}}
+  if(!s.over){if(!stone)sfx("tock",.8);try{if(navigator.vibrate)navigator.vibrate(14)}catch(x){}}
   s.over+=dt
 }
 function shotUp(src){
   var s=SHOT;if(!s||src&&s.src!==src)return false;
   SHOT=null;
-  if(s.foe&&s.p>=1&&shotSees(s.foe,.7)){shotLoose(s.foe,s.over<=.42);return true}
+  if(!shotArmed()||P.eq.main!==s.it||PANEL||P.sleep||G.over||hiding()||burdened()||P.grabT>0||
+     P.shoveT>0||P.hurtT>0||P.stumbleT>0||P.strike||!cnt(weapon().ammo))return false;
+  var stone=s.it.id==="sling",quick=s.p<1;
+  if(stone&&P.atkT>0){shotHint("다음 돌을 꺼내는 중");return false}
+  if(s.foe&&shotSees(s.foe,quick?0:.7)&&(!stone||stoneBearing(s.foe,fightBearing()))){
+    if(!quick||snapReady(s)){shotLoose(s.foe,!quick&&s.over<=shotWindow(s),quick);return true}
+  }
+  if(stone){shotHint(s.foe?"5m 밖 · 원이 맞을 때 놓기":"보이는 적을 겨누세요");return false}
   shotHint(s.foe?"원이 맞을 때 떼세요":"겨눌 적이 없어요");return false
 }
-function shotLoose(foe,perfect){
+// Render a sling cast from the hand, independent of the shoulder camera's
+// eye height. The reticle and the far end of the arc share a target height.
+function aimHeight(foe){
+  return foe.fall>0?.25:foe.t==="rider"?1.5:foe.t==="brute"?1.25:1.02
+}
+function castPoint(f,back){
+  var len=Math.max(.1,f.distance),d=Math.max(0,hyp(f.x-f.originX,f.y-f.originY)-back);
+  var t=clamp(d/len,0,1),u=f.vx/f.speed,v=f.vy/f.speed;
+  var side=.195*(1-t),z=f.handZ*(1-t)+f.targetZ*t+4.905*d*Math.max(0,len-d)/(f.speed*f.speed);
+  return {x:f.x-u*back-v*side,y:f.y-v*back+u*side,z:z}
+}
+function shotLoose(foe,perfect,quick){
   var w=weapon(),id=P.eq.main.id,trained=id==="sling"&&profession("shepherd"),tired=P.sta<6||P.ene<12;
   P.combo=0;P.chainId=id;P.chainT=0;P.queueStrike=null;P.riposteT=0;
-  P.atkT=Math.max(.26,w.cd*.84)*(tired?1.32:1)*(trained?.93:1)*medSwing();
+  P.atkT=Math.max(.26,w.cd*(quick?.69:.84))*(tired?1.32:1)*(trained?.93:1)*medSwing();
   fpBeat=null;P.swDur=P.swing=Math.min(P.atkT*.96,.42);P.swA=0;
   P.sta=Math.max(0,P.sta-4.5*(trained?.8:1));P.effortT=.19;P.sprinting=false;P.fastT=0;
-  take(w.ammo,1);
-  var speed=id==="sling"?19:24,lead=foe.fall>0||foe.stun>0?0:hyp(foe.x-P.x,foe.y-P.y)/speed*Math.min(3.5,foe.vel||0);
+  take(w.ammo,1);P.missCue=null;P.downBlow=false;
+  slingGap=slingStroke=null;
+  if(id==="sling")slingCast={owner:P,foe:foe,age:0,power:quick?.59:1};
+  var speed=id==="sling"?quick?18:22:24,lead=foe.fall>0||foe.stun>0?0:hyp(foe.x-P.x,foe.y-P.y)/speed*Math.min(3.5,foe.vel||0);
   var aim=Math.atan2(foe.y-P.y+(foe.mvy||0)*lead,foe.x-P.x+(foe.mvx||0)*lead);
   if(!fpActive())P.fa=aim;
-  FX.push({k:"pj",originX:P.x,originY:P.y,x:P.x,y:P.y,vx:Math.cos(aim)*speed,vy:Math.sin(aim)*speed,t:0,max:(w.rng+.8)/speed,lock:foe,
-    am:w.ammo,dmg:w.dmg*(1+scriptureBonus("power")/100)*(1+.06*skill("fight"))*(P.buf.str>G.T?1.5:1),stun:w.stun,precision:perfect,steady:1});
-  if(perfect)FX.push({k:"ring",x:foe.x,y:foe.y,t:0,max:.34,c:"163,255,213",r:1.1});
-  FOCUS.hold=0;sfx(w.ammo==="stone"?"sling":"bow");noise(P.x,P.y,3)
+  FX.push({k:"pj",originX:P.x,originY:P.y,x:P.x,y:P.y,vx:Math.cos(aim)*speed,vy:Math.sin(aim)*speed,t:0,max:(quick?5.42:w.rng+.8)/speed,lock:foe,
+    speed:speed,distance:hyp(foe.x-P.x,foe.y-P.y),targetZ:aimHeight(foe),
+    handZ:P.sneak?.7:fpActive()&&!shoulderView()?.97:1.22,
+    am:w.ammo,quick:!!quick,dmg:w.dmg*(quick?.5:1)*(1+scriptureBonus("power")/100)*(1+.06*skill("fight"))*(P.buf.str>G.T?1.5:1),stun:quick?1.02:w.stun,precision:perfect,steady:1});
+  if(perfect&&id!=="sling")FX.push({k:"ring",x:foe.x,y:foe.y,t:0,max:.34,c:"163,255,213",r:1.1});
+  FOCUS.hold=0;
+  if(id==="sling"){
+    if(foleyClip("cast"))foleyPlay("cast",null,null,quick?.72:.98,quick?1.13:.95,"cast",.23);
+    else sfx("sling",.66)
+  }else sfx("bow");
+  noise(P.x,P.y,quick?2.6:3)
 }
 // The shot leans a little towards the one it was meant for.
 function shotSteer(f,dt){
   var e=f.lock;if(!e||e.dead)return;
   var v=hyp(f.vx,f.vy),a=Math.atan2(f.vy,f.vx),t=angD(Math.atan2(e.y-f.y,e.x-f.x),a);
   if(Math.abs(t)>.7)return;
-  a+=clamp(t,-3*dt,3*dt);f.vx=Math.cos(a)*v;f.vy=Math.sin(a)*v
+  var rate=f.am==="stone"?(f.quick?1.2:1.86):3;
+  a+=clamp(t,-rate*dt,rate*dt);f.vx=Math.cos(a)*v;f.vy=Math.sin(a)*v
 }
 function shotMark(x,y,size,s,top){
-  var ease=1-Math.pow(1-s.p,1.7),hit=s.p>=1,best=hit&&s.over<=.42,still=stillView&&stillView.matches;
+  var ease=1-Math.pow(1-s.p,1.7),hit=s.p>=1,best=hit&&s.over<=shotWindow(s),still=stillView&&stillView.matches;
   var hue=best?"#a3ffd5":hit?"#e6ffc9":"#ffd98a",ring=size*(1+2.5*(1-ease)),i;
   function arc(r,a,b,wide,color){
     cx.beginPath();cx.arc(0,0,r,a,b);cx.lineWidth=wide+2.2;cx.strokeStyle="rgba(20,14,10,.62)";cx.stroke();
@@ -14456,7 +15480,7 @@ function shotMark(x,y,size,s,top){
     cx.globalAlpha=.85
   }else{
     var beat=still?0:Math.sin(s.over*11)*.045;
-    if(best&&!still){cx.globalAlpha=1-s.over/.42;arc(size*(1+s.over*2.6),0,6.2832,1.6,"#dffff0");cx.globalAlpha=1}
+    if(best&&!still){cx.globalAlpha=1-s.over/shotWindow(s);arc(size*(1+s.over*2.6),0,6.2832,1.6,"#dffff0");cx.globalAlpha=1}
     arc(size*(1+beat),0,6.2832,2.9,hue)
   }
   for(i=0;i<4;i++){
@@ -14466,7 +15490,13 @@ function shotMark(x,y,size,s,top){
   cx.beginPath();cx.arc(0,0,2.9,0,6.2832);cx.fillStyle="rgba(20,14,10,.7)";cx.fill();
   cx.beginPath();cx.arc(0,0,1.8,0,6.2832);cx.fillStyle=hit?hue:"#fff3d0";cx.fill();
   cx.restore();
-  if(hit)halo("지금!",x,Math.max(26,(top==null?y-size:Math.min(top,y-size))-8),hue,fpActive()?clamp(size*.7,12,18):9.5)
+  if(s.it.id==="sling"&&s.foe){
+    var quick=snapReady(s),txt=(P.atkT>0?"준비 중":hit?best?"지금":"발사":quick?"견제":"조준 중")+" · 돌 "+cnt("stone");
+    if(!hit&&!(P.atkT>0)&&hyp(s.foe.x-P.x,s.foe.y-P.y)>5)txt="5m 밖 · 길게";
+    if(s.foe.kind==="clay"&&!(P.atkT>0))txt=hit||quick?"항아리 · 놓기":"항아리 · 길게";
+    var labelY=Math.max(26,(top==null?y-size:Math.min(top,y-size))-9);
+    fpText(txt,clamp(x,51,CW-51),labelY,hue,clamp(CH*.024,12,16))
+  }else if(hit)halo("지금!",x,Math.max(26,(top==null?y-size:Math.min(top,y-size))-8),hue,fpActive()?clamp(size*.7,12,18):9.5)
 }
 function shotHud(first){
   if(FOCUS.touch&&FOCUS.touch.cancel){
@@ -14474,7 +15504,7 @@ function shotHud(first){
     else halo("놓으면 취소",sx(P.x,P.y),sy(P.x,P.y)+24*Z,"#ff967e",10.5);
     return
   }
-  var s=SHOT,e=s.foe,tall=e&&(e.fall>0?.25:e.t==="rider"?1.5:e.t==="brute"?1.25:1.02);
+  var s=SHOT,e=s.gone?null:s.foe,tall=e&&aimHeight(e);
   if(!e){
     // Nobody yet: a faint mark where the arrow points.
     cx.save();cx.globalAlpha=.55;
@@ -14552,7 +15582,7 @@ function fightBind(){
   cv.addEventListener("lostpointercapture",drop);
   cv.addEventListener("pointercancel",drop);
   if(!btn)return;
-  btn.setAttribute("aria-label","공격 · 활과 물매는 꾹 눌러 겨누고 떼기");
+  btn.setAttribute("aria-label","공격 · 물매는 짧게 눌러 견제, 길게 눌렀다 떼면 정조준");
   btn.addEventListener("pointerdown",function(e){
     if(e.pointerType==="mouse"||!ready())return;
     e.preventDefault();e.stopPropagation();if(f.touch)return;
@@ -14706,7 +15736,7 @@ function fightHud(){
   var s=P.strike;
   if(!focus){
     if(P.missCue&&P.missCue.until>TM&&!(P.hurtT>0))halo(P.missCue.text,sx(P.x,P.y),sy(P.x,P.y)+19*Z,"#efc497",10);
-    if(!armedForStrike()||OPT.sense===0||P.strike||P.swing>0)return;
+    if(!armedForStrike()||OPT.sense===0||P.strike||P.swing>0||slingBusy())return;
     target=groundedFoe(a,false);
     if(!target||fightTarget(w,a,null,null,false,true))return;
   }
@@ -14748,7 +15778,7 @@ function fightHud(){
     if(finishing)halo("마무리",u,v+20*z,hue,10.5);
   }
   if(focus&&!finishing){
-    var label=cancel?"놓으면 취소":hint?hint:empty?(w.ammo==="stone"?"돌 없음":"화살 없음"):shoot?"꾹 눌러 겨누기  "+cnt(w.ammo):!armedForStrike()?"밀치기":steadyStrike?"자세 고정":FOCUS.touch?"놓아 공격":"조준";
+    var label=cancel?"놓으면 취소":hint?hint:empty?(w.ammo==="stone"?"돌 없음":"화살 없음"):shoot?(w.ammo==="stone"?"짧게 견제 · 길게 조준  ":"꾹 눌러 겨누기  ")+cnt(w.ammo):!armedForStrike()?"밀치기":steadyStrike?"자세 고정":FOCUS.touch?"놓아 공격":"조준";
     var baseline=y+24*z;
     halo(label,x,baseline,hue,10.5);
   }
@@ -14799,7 +15829,7 @@ function fortInReach(k){
   return inb(x,y)&&Math.max(Math.abs(x-(P.x|0)),Math.abs(y-(P.y|0)))<=1&&
     hyp(x+.5-P.x,y+.5-P.y)<=1.8&&los(P.x,P.y,x+.5,y+.5);
 }
-function fortReserved(k){if(mountBlock(k))return true;if(courierBag()&&countryCell(courierBag())===k)return true;if(codexReserved(k))return true;if(k===I(caveMouth().x|0,caveMouth().y|0))return true;if(settlersReserved(k))return true;
+function fortReserved(k){if(mountBlock(k)||wardReserved(k))return true;if(courierBag()&&countryCell(courierBag())===k)return true;if(codexReserved(k))return true;if(k===I(caveMouth().x|0,caveMouth().y|0))return true;if(settlersReserved(k))return true;
   var j=G.ev.journey;
   return !!(j&&[j.npc,j.base,j.target].some(function(p){return p&&I(p.x|0,p.y|0)===k}));
 }
@@ -15297,7 +16327,8 @@ function districtNew(){
     /* A walled-off market on an edited save must not prevent migration. */
     var pick=best[0];
     for(var i=0;i<Math.min(5,best.length);i++){
-      if(journeyRoute(I(47,47),best[i].k,false)){pick=best[i];break}
+      var start=townAt(best[i].k%MW,best[i].k/MW|0)||!G.ev.ward?I(47,47):countryCell(caveMouth());
+      if(journeyRoute(start,best[i].k,false)){pick=best[i];break}
     }
     var k=pick?pick.k:I(a[0],a[1]);
     sites.push({x:k%MW+.5,y:(k/MW|0)+.5,seen:false,read:false,taken:0})
@@ -16186,7 +17217,7 @@ function hudDetail(){
   if(HC.armed!==armed){
     HC.armed=armed;
     var button=$s("svatk");
-    button.setAttribute("aria-label",armed?"공격 · 활과 물매는 꾹 눌러 겨누고 떼기":"밀치기 · 끌어서 방향 선택");
+    button.setAttribute("aria-label",armed?"공격 · 물매는 짧게 눌러 견제, 길게 눌렀다 떼면 정조준":"밀치기 · 끌어서 방향 선택");
     button.parentNode.classList.toggle("unarmed",!armed);
     setHtml("svstance",ico(armed?"sword":"hand"));
   }
@@ -16512,7 +17543,8 @@ function footwork(dt,handful){
   P.backpedal=focused&&moving&&facing<(P.backpedal?-.38:-.52);
   P.strafe=focused&&moving?wy*Math.cos(P.fa)-wx*Math.sin(P.fa):0;
   var push=shovePose();
-  var contact=P.swing>0&&!weapon().rngd?clamp(1-Math.abs(P.swA/P.swDur-(P.combo===3?.39:.28))*2.7,0,1):0;
+  var contact=P.swing>0&&(!weapon().rngd||slingStroke&&slingStroke.owner===P)?
+    clamp(1-Math.abs(P.swA/P.swDur-(P.combo===3?.39:.28))*2.7,0,1):0;
   P.plant=Math.max(push*.85,contact*(P.combo===3?1:.73));
   // A measured walk in the close cameras. Running still clears the same
   // gap in a chase, and a mount keeps its own cadence and stamina.
@@ -20347,6 +21379,8 @@ function bindPull(){
 }
 /* The field HUD uses the same simple line icons at every zoom level. */
 function fieldCue(c){
+  if(c.wardProp)return /물매/.test(c.lb)?itemArt("sling"):sigil(c.ic);
+  if(c.ward)return c.ic==="lock"?sigil("lock"):itemArt(c.ic);
   if(c.door||c.table)return sigil(c.ic);
   var text=c.lb, icon=c.ic==="⌂"?"build":c.ic==="eye"?"peek":c.hide?"ear":/^밥 주기|오늘 밥/.test(text)?"bread":/^옥/.test(text)?"lock":/^풀어 주기/.test(text)?"unlock":/포도/.test(text)?"bread":/어린양/.test(text)?"heart":/봉화/.test(text)?"sun":/증언|필사/.test(text)?"book":/귀 기울이기|듣기/.test(text)?"ear":/물고기 표식|뒤지기|줍기|유품|열기 ·|수색/.test(text)?"pack":
     /대화|탈리아|돌보기|치료/.test(text)?"heart":/움막|집|바리케이드|건축|창문/.test(text)?"build":
@@ -20371,6 +21405,7 @@ function fieldState(){
   if(fpActive())setHtml("svkeys",(capturedLook()?'<b>Esc</b> 마우스 해제':'<b>드래그</b> 둘러보기')+' <b>왼쪽 클릭</b> '+(armedForStrike()?'공격':'밀치기')+'<br><b>WASD</b> 이동 <b>E</b> 행동 <b>Tab</b> 주변')
   sh.classList.toggle("alert",P.grabT>0||P.bleed>0||P.hp<35);
   sh.classList.toggle("braced",fightFocused());
+  slingPrompts(sh);
   sh.classList.toggle("pursued",EN.some(function(e){return !e.dead&&e.s==="chase"&&e.seen&&hyp(e.x-P.x,e.y-P.y)<9}));
   sh.classList.toggle("has-ailment",P.sta<64||P.hp<78||bodyAbed()||P.fear>=40||P.hun<42||P.thi<42||P.ene<28)
 }
@@ -21589,12 +22624,13 @@ function caveMouth(){
 }
 function caveStairs(){return inCave()?{x:28.5,y:64.5}:caveMouth()}
 function caveRelic(){return {x:71.5,y:31.5}}
-function caveLocate(){
+function caveLocate(oldCave){
   var data=G.ev.cave||(G.ev.cave={}),f=G.ev.flight;
   // Old slots keep their explored entrance. Only redirect an unfinished
   // first night still in the starting catacomb, before caveEnter swaps grids.
-  if(f&&(!data.mouth||(!data.rural&&f.below&&data.active&&!f.arrived&&firstSolitude()))){
-    var out=flightSpot(countryCell(f.home),false,true);
+  var origin=f?f.home:G.ev.ward&&!data.mouth&&BL[G.home]?journeyRoom(BL[G.home]):null;
+  if(origin&&(!data.mouth||oldCave||(!data.rural&&f&&f.below&&data.active&&!f.arrived&&firstSolitude()))){
+    var out=flightSpot(countryCell(origin),false,true);
     if(out){
       if(data.mouth&&G.ev.pin&&countryCell(G.ev.pin)===countryCell(data.mouth)){
         G.ev.pin.x=out.x;G.ev.pin.y=out.y
@@ -21670,7 +22706,10 @@ function passageStart(){
       var k=journeyQueue[head++],x=k%MW,y=k/MW|0;
       for(var j=0;j<4;j++){
         var nx=x+D8[j][0],ny=y+D8[j][1],q=I(nx,ny);
-        if(!inb(nx,ny)||reached[q]||!journeyPass(q,locked))continue;
+        if(!inb(nx,ny)||reached[q])continue;
+        // Survey the town as it will be after the gate key, while still
+        // rejecting a second lock on a house. Actual travel checks the gate.
+        if(!journeyPass(q,locked)&&!(lck[q]===CITY_LOCK&&st[q]===GATE&&!bhp[q]))continue;
         reached[q]=1;journeyQueue[tail++]=q
       }
     }
@@ -21742,7 +22781,7 @@ function passageContext(C,chosen){
   var a=passageSites();
   for(var i=0;i<a.length;i++)if(passageNear(a[i])){
     let s=a[i],warn=s.open&&passageWarning(s);
-    var label=flightGallery()?"잠긴 통로 · 지상 계단 이용":s.open?(inCave()?"오르기":"내려가기")+" · "+(warn||s.to):"비밀 통로 수리";
+    var label=flightGallery()?"잠긴 통로 · 지상 계단 이용":wardTunnel(s)?"성문부터 열기":s.open?(inCave()?"오르기":"내려가기")+" · "+(warn||s.to):"비밀 통로 수리";
     if(s.open&&inCave()&&G.ev.catacomb&&G.ev.catacomb.built)label+=" · 체류 시간 초기화";
     C.push({sc:countryCell(s)===chosen?-4.1:hyp(P.x-s.x,P.y-s.y)<.58?-1.13:.24,a:[{cell:countryCell(s),hatch:true,lb:label,ic:sigil("foot"),fn:function(){passageUse(s)}}]})
   }
@@ -21764,7 +22803,7 @@ function passageReady(f){
 function passageRepair(id,choice){
   if(PANEL!=="cellar"||P.act||choice!==0&&choice!==1)return;
   var s=passageHere(id),f=passageMethods[choice],other=passageTarget(id);
-  if(!passageNear(s)||s.open||!other||!passageReady(f))return;
+  if(!passageNear(s)||s.open||!other||wardTunnel(s)||!passageReady(f))return;
   closePanel();walkTarget=null;waitSpeed=1;
   startAct("비밀 통로 수리 중",f.secs,function(){
     if(!passageNear(s)||s.open||!passageReady(f))return;
@@ -21782,6 +22821,7 @@ function passageDropPin(s){
 function passageUse(s){
   if(!passageNear(s)||PANEL||P.act)return;
   if(flightGallery())return toast(flightSealed()?"여긴 막혔어요. 갈림길의 물고기 표식을 찾으세요.":"먼저 성 밖으로 이어지는 계단을 이용하세요.");
+  if(wardTunnel(s))return toast("성 안쪽에서 걸어 잠갔어요. 성문을 부수거나 그 성의 열쇠를 챙기세요.");
   if(P.grabT>0||P.swing>0||P.strike)return toast("공격을 피해 통로를 이용하세요.");
   walkTarget=null;goodsClear();waitSpeed=1;
   if(!s.open)return passageOffer(s);
@@ -21962,7 +23002,7 @@ function flightCaveStock(resume){
     var kept=[];
     EN=EN.filter(function(e){
       if(!blackHorde(e)||e.s==="chase")return true;
-      if(e.t==="shade"&&kept.length<(challenge()==="story"?2:3)&&
+      if(!flightGallery()&&e.t==="shade"&&kept.length<(challenge()==="story"?1:2)&&
          hyp(e.x-P.x,e.y-P.y)>=FLIGHT_BUFFER&&
          kept.every(function(o){return hyp(o.x-e.x,o.y-e.y)>=16})){
         kept.push(e);return true
@@ -22097,17 +23137,22 @@ function caveLeave(exit){
   if(exit)passageLanding(exit);
   var f=G.ev.flight;
   if(f&&f.below&&!f.left){
-    f.left=1;
+    f.left=1;f.emerged=G.T;
     if(!exit&&!profile().deaths){flightClear(p,FLIGHT_BUFFER);flightFace(f.home)}
   }
   flightWake();
-  mountStart();streetSetup();passagePause(exit);caveRefresh();hearthInit();if(!G.over&&!G.ev.fallen&&!codexState().result)routeRemember(3)
+  mountStart();streetSetup();
+  // On a cold load underground, stories are intentionally suspended. Build
+  // their surface indexes before caveRefresh asks for the first action.
+  if(taleEye.owner!==G)taleStart();
+  wardCamps();knotStart();passagePause(exit);caveRefresh();hearthInit();if(!G.over&&!G.ev.fallen&&!codexState().result)routeRemember(3)
 }
 function caveRefresh(){
   discovery=flinch=null;
   hordeRock=lurePulse=null;
   if(G.ev.stoneBag&&G.ev.stoneBag.cave!==inCave())delete G.ev.stoneBag;
   stepTrace.clear();
+  slingGap=slingStroke=slingCast=rattle=null;knotScan=0;
   resetControls();resetView();P.kvx=P.kvy=P.mv=P.grabT=P.swing=0;P.strike=null;
   P.running=P.sprinting=false;P.bub=null;P.act=null;
   hordeWorld=visionGame=journeyNav=null;
@@ -26251,7 +27296,7 @@ function raidRoute(w,from,to){
       if(journeyPrev[v]!==-1)continue;
       var b=w.bid[v];
       if(b>=0&&b!==start&&b!==goal)continue;
-      if(!raidOpen(w,v)&&w.st[v]!==DOOR&&w.st[v]!==GATE)continue;
+      if(w.lck[v]===CITY_LOCK||!raidOpen(w,v)&&w.st[v]!==DOOR&&w.st[v]!==GATE)continue;
       journeyPrev[v]=u;journeyQueue[tail++]=v
     }
   }
@@ -26268,7 +27313,7 @@ function raidKnock(w,ev,e,t,k){
   if(!t.door||t.door.cell!==k)t.door={cell:k,next:0,hits:0};
   var door=t.door;
   if(door.next>G.T)return;
-  var brace=w.bhp[k]>0||w.lck[k]===HOOK_BOLT||b&&b.prot;
+  var brace=w.bhp[k]>0||w.lck[k]===HOOK_BOLT||w.lck[k]===CITY_LOCK||b&&b.prot;
   var locked=s===DOOR&&w.lck[k]>0,hits=locked?5:1;
   door.next=G.T+4.05;e.at=.26;
   if(!inCave()){
@@ -28899,7 +29944,7 @@ function villageRepair(b){
     var k=I(x,y),s=st[k];
     if(s===DOORB){st[k]=DOOR;shp[k]=60}
     else if(s===WINB){st[k]=WIN;shp[k]=30}
-    if(isDoorish(st[k])&&lck[k]&&lck[k]!==HOOK_BOLT)lck[k]=0
+    if(isDoorish(st[k])&&lck[k]&&lck[k]!==HOOK_BOLT&&lck[k]!==CITY_LOCK)lck[k]=0
   }
   doorChanged();if(typeof hordeInvalidate==="function")hordeInvalidate()
 }
@@ -29167,7 +30212,7 @@ function faint(e,pushed){
   e.wind=e.grab=e.lunge=e.stun=0;e.second=false;e.contact=null;
   if(e.up<=most)addXP("fight",mild?3:2);
   if(!pushed)bodyDrop(e);
-  if(e.t==="legion")romanDrops(e);
+  if(e.t==="legion"){wardDrop(e);romanDrops(e)}
   if(informer(e)&&!lesson&&!G.ev.informTold){G.ev.informTold=1;toast("앞잡이가 기절했어요. 업어서 옥에 가둘 수 있어요.","good")}
   else if(!G.ev.faintTold){G.ev.faintTold=1;toast("기절했어요! 다시 일어나기 전에 달아나세요","good")}
   return true
@@ -29496,7 +30541,7 @@ function foleyMix(){
     f.paused=paused
   }
   var playing=!!ROOT&&!!OPT.snd&&!document.hidden&&STATE==="play"&&!!G&&!G.over;
-  var silent=playing&&echoTension()>0&&(!dread.cue.fx||dread.cue.tested&&!dread.cue.flinch);
+  var silent=playing&&(rattleTension()>.34||echoTension()>0&&(!dread.cue.fx||dread.cue.tested&&!dread.cue.flinch));
   var dip=playing&&(AC.currentTime<f.dipUntil||silent);
   if(playing!==f.playing||dip!==f.dip||silent!==f.silent){
     f.song.gain.setTargetAtTime(!playing?0:silent?.06:dip?.26:1,AC.currentTime,!playing?.012:silent?.21:dip?.057:f.dip?.48:.052);
@@ -29504,6 +30549,7 @@ function foleyMix(){
   }
   // Let quiet steps and close pursuers come forward without making them louder.
   var level=dread.hush&&P?.05:P&&hiding()?.25:AC.currentTime<f.threat?.53:P&&P.sneak?.71:1;
+  if(playing&&rattleTension()>.34)level=Math.min(level,.18);
   if(playing&&sweepDread()>.14)level=Math.min(level,sweepFeel.close>.5?.095:sweepFeel.p>.55?.3:.62);
   if(f.level!==level){
     [f.air,f.tune].forEach(function(n){n.gain.setTargetAtTime(level,AC.currentTime,level<f.level?dread.hush?.6:.084:.45)});f.level=level
@@ -29697,6 +30743,8 @@ function foleyLatch(k,gate,open,soft,fast){
     soft?.26:gate?1.05:fast?1.16:.84,gate?.78:soft?.86:fast?1.14:1,"door",.084)
 }
 function foleySearch(a){
+  var p=a.campFind;
+  if(p)return foleyPlay("chest",p.x,p.y,a.quiet?.31:.87,.85,"search",.46);
   var o=a.container;
   var mat=o.t==="jar"||o.t==="oven"?"jar":o.t==="smith"||o.t==="wchest"?"tools":
     o.t==="scrollbox"||o.t==="holy"||o.t==="shelf"?"paper":
@@ -30604,10 +31652,17 @@ function volleyStep(f,dt){
   var dx=f.vx/speed,dy=f.vy/speed,step=speed*dt;
   var stop=volleyLength(f.x,f.y,dx,dy,step);
   var first=volleyFirst(f.x,f.y,dx,dy,stop,false),hit=first?first.at:Infinity;
+  // Resolve scenery against the same travelled segment as a living body.
+  // A guard stepping in front, or a door closing, can spoil the diversion.
+  var jar=f.lock;
+  if(f.am==="stone"&&jar&&jar.kind==="clay"&&!jar.broken&&!inCave()&&G.ev.ward?.jars?.[jar.id]===jar){
+    var at=volleyContact(f.x,f.y,dx,dy,stop,jar,.28);
+    if(at<hit&&(stop===step||at<stop)){jarBreak(jar);return true}
+  }
   if(hit!==Infinity&&(stop===step||hit<stop)){
     f.x+=dx*hit;f.y+=dy*hit;
-      var e=first.foe,crit=f.precision||Math.random()<.06+.1*(f.steady||0)+.02*skill("fight");
-      hitE(e,Math.round(f.dmg*(crit?1.62:1)),1.08,crit,f.precision?"precision":f.am,null,null,f.am,Math.atan2(f.vy,f.vx));
+      var e=first.foe,braced=e.poise>0,crit=f.precision||!f.quick&&Math.random()<.06+.1*(f.steady||0)+.02*skill("fight");
+      hitE(e,Math.round(f.dmg*(crit?1.62:1)),f.quick?.57:1.08,crit,f.precision?"precision":f.am,null,null,f.am,Math.atan2(f.vy,f.vx));
       if(!e.dead){
         // A stone between the eyes drops the light in them for a moment.
         var daze=(f.stun||.5)*(e.poise>0?.25:e.t==="brute"?.8:1.7);
@@ -30615,7 +31670,9 @@ function volleyStep(f,dt){
         if(daze>1)e.poise=daze+2.4;
         if(f.originX!=null){e.seen=0;e.tx=f.originX;e.ty=f.originY;e.lk=0}
       }
-      dropAmmo(f,f.x,f.y,.6);noise(f.x,f.y,3.8);addXP("fight",1)
+      if(f.am==="stone")stoneContact(f,e,braced);
+      dropAmmo(f,f.x,f.y,f.am==="stone"&&f.precision&&knotSkill(4)?1:.6);
+      noise(f.x,f.y,f.quick?4.3:3.8);addXP("fight",1)
     return true
   }
   if(stop<step){
@@ -30634,10 +31691,12 @@ function volleyStep(f,dt){
 function volleyDraw(f,x,y){
   var dx=f.vx-f.vy,dy=(f.vx+f.vy)*.5,z=Z;
   cx.save();
+  var rock=f.am==="stone"&&f.distance&&castPoint(f,0);
+  if(rock){x=sx(rock.x,rock.y);y=sy(rock.x,rock.y)}
   // A travelling shadow ties the elevated arrow sprite to its floor contact.
   cx.translate(x,y);cx.rotate(Math.atan2(dy,dx));cx.scale(z,z);
   cx.fillStyle="#150e0b66";cx.fillRect(-9,-.65,10,1.3);cx.restore();
-  cx.save();cx.translate(x,y-17*z);cx.rotate(Math.atan2(dy,dx));cx.scale(z,z);
+  cx.save();cx.translate(x,y-(rock?VPM*rock.z:17)*z);cx.rotate(Math.atan2(dy,dx));cx.scale(z,z);
   cx.fillStyle="rgba(255,247,195,.46)";
   cx.beginPath();cx.moveTo(-22,0);cx.lineTo(0,-1.65);cx.lineTo(0,1.65);cx.fill();
   if(f.am==="stone"){circ(0,0,2.3,"#43382f");circ(-.5,-.75,1.36,"#f1dcbd")}
@@ -31863,8 +32922,22 @@ function courierBag(){
   var p=G&&G.ev.courier;
   return p&&!inCave()&&p.end>G.T&&!p.taken?p:null
 }
+function courierDispatch(){
+  // A first-night route order was left in some old saves. Defer an unclaimed
+  // one, never take an item or a timetable back from the player.
+  var p=G.ev.courier;
+  if(G.T<2*DAYMIN+9*60){
+    if(p&&p.key===0&&!p.taken){courierClearPin();delete G.ev.courier}
+    return
+  }
+  if(!p&&!inCave()&&G.ev.openCountry&&!G.ev.orders&&!(G.ev.courierRetry>G.T)){
+    courierPlace(null);
+    if(G.ev.courier)chronicleNote("집 근처 길가에 전령이 떨어뜨린 가방이 있다. 하루 안에 지도를 확인하자.");
+    else G.ev.courierRetry=G.T+60
+  }
+}
 function courierPlace(ev){
-  if(!G.ev.openCountry||lesson||G.over)return;
+  if(!G.ev.openCountry||lesson||G.over||G.T<2*DAYMIN+9*60)return;
   var w=raidSurface(),mouth=inCave()&&caveMouth(),room=w.BL[ev&&ev.passedHide?ev.shelterRoom:G.home]||w.BL[G.home];
   if(!room)return;
   var seed=(G.seed^(ev?ev.start:8117))|0,roll=mulberry(seed),entries=[];
@@ -31902,6 +32975,7 @@ function courierClearPin(){
   if(w.pin&&w.pin.courier!=null){delete w.pin;journeyNav=null}
 }
 function courierTick(){
+  if(!G.ev.courier&&!inCave()&&G.T>=2*DAYMIN+9*60)courierDispatch();
   var p=G.ev.courier;
   if(p&&!p.taken&&p.end<=G.T){courierClearPin();p.taken="expired";CTT=HUDT=0}
   if(G.ev.orders&&G.ev.orders.end<=G.T){delete G.ev.orders;HUDT=0}
@@ -32773,7 +33847,7 @@ function fpBind(){
     fpDrag.shared=!mouse&&!!(hand.touch||FOCUS.touch||hudTaps.size);
     fpDrag.dx=fpDrag.dy=fpDrag.dist=0;
     if(fpDrag.right&&!hiding()){FOCUS.right=true;FOCUS.angle=P.fa}
-    else if(mouse&&e.button===0&&!hordeAiming()&&shotArmed()&&!shotFinish()&&shotPick(P.fa,false))shotDown("mouse")
+    else if(mouse&&e.button===0&&!hordeAiming()&&shotArmed()&&!shotFinish()&&(capturedLook()||shotPick(P.fa,false)))shotDown("mouse")
   },true);
   cv.addEventListener("pointermove",function(e){
     if(!play())return;
@@ -32927,6 +34001,10 @@ function fpStrikeBeat(target,kind,power,push){
     foleyPlay("edge",target.x,target.y,.34,.73,"contact",.12)
 }
 function fpKick(){
+  if(slingCast&&slingCast.owner===P&&!fpAir.still&&!(stillView&&stillView.matches)){
+    var u=slingCast.age,breath=Math.sin(u*16)*Math.exp(-u*12)*slingCast.power;
+    cx.translate(-CH*.005*breath,CH*.022*breath)
+  }
   var beat=fpThump();
   if(!beat||fpAir.still||stillView&&stillView.matches)return;
   if(beat.push){
@@ -33061,7 +34139,7 @@ function shoulderDraw(){
       fpKick();fpWorld();strikeInWorld();fpCues();taleCues();civilianSpeech(true);fpFrames();fpEyes();
       grassDraw(true);drawStepWaves(true)
     }finally{cx.restore()}
-    waypostBadge(true);fpCombat();fpField();lureView();lureFeedback(true);fpEdges()
+    waypostBadge(true);fpCombat();fpField();slingHud(true);lureView();lureFeedback(true);fpEdges()
   }finally{cx.restore()}
 }
 function fpDraw(){
@@ -33079,7 +34157,7 @@ function fpDraw(){
     }finally{cx.restore()}
     waypostBadge(true);fpHands();
     if(hiding())drawStepWaves(true);
-    if(!hiding()){fpCombat();fpField();lureView();lureFeedback(true)}
+    if(!hiding()){fpCombat();fpField();slingHud(true);lureView();lureFeedback(true)}
     fpEdges()
   }finally{cx.restore()}
 }
@@ -33130,7 +34208,7 @@ function fpField(){
     var push=!armedForStrike(),hint=strikeHint(P.fa,swingHalf(push),push?pushReach:nextReach(weapon()),false);
     if(hint)fpText(hint,x,y+CH*.091,"#f4bd90",size)
   }
-  else if(!target&&CTX[0]&&CTX[0].cell===fpFocus()&&CTX[0].cell!=null&&!goods)
+  else if(!target&&!SHOT&&!slingBusy()&&CTX[0]&&!CTX[0].ward&&!CTX[0].wardProp&&CTX[0].cell===fpFocus()&&CTX[0].cell!=null&&!goods)
     fpText(CTX[0].door===DOOR&&CTX[0].ic==="lock"?"문 · 걸어서 밀기":CTX[0].lb,x,y+CH*.071,color,size);
   var thought=P.bub&&P.bub.t>0&&P.bub.txt;
   if(!thought&&(lesson||performance.now()>=fpHintUntil||P.act||PANEL||goods||P.hurtT||target||JS.on||
@@ -33235,7 +34313,7 @@ function startleEdges(near){
   cx.restore()
 }
 function fpEdges(){
-  fpDreadEdges();drawGlass();startleEdges(true);
+  fpDreadEdges();rattleEdges();drawGlass();startleEdges(true);
   var hit=P.hurtT>0?Math.min(.66,P.hurtT*1.85):0,low=clamp((32-P.hp)/32,0,1)*.4;
   if(hit||low){
     var edge=cx.createRadialGradient(CW/2,CH/2,CH*.17,CW/2,CH/2,CW*.58);
@@ -34067,7 +35145,7 @@ var fpFurniture=(function(){
     g.head=clamp(angD(P.fa,c.face)+glance,-.76,.76);
     var push=shovePose();
     var progress=work?work.p:P.swing>0?clamp((P.swA||0)/(P.swDur||.48),0,1):0;
-    var hit=P.combo===3?.39:.29;
+    var hit=P.combo===3?P.contactFrame||.39:.29;
     var reach=smoothUnit(progress/hit)*(1-smoothUnit((progress-hit)/.60));
     g.reach=Math.max(push,reach,P.grabT>0?.63:0);
     var job=JOB_PATHS[profile().job]?profile().job:"scout";
@@ -34075,7 +35153,7 @@ var fpFurniture=(function(){
     var actor={actor:P,kind:kind,hero:true,crew:"me",detail:detail,gait:g,distance:c.dist,
       pose:{x:P.x,y:P.y,fx:Math.cos(c.face),fy:Math.sin(c.face)},k:countryCell(P),
       mesh:model("@"+kind,detail,false),push:push,swing:reach,phase:progress,aim:c.aim,
-      main:work?work.id:P.eq.main&&P.eq.main.id,off:P.eq.off&&P.eq.off.id};
+      main:work?work.id:rodMain(),off:P.eq.off&&P.eq.off.id};
     if(flinch&&!busy){actor.recoil=flinch.brace;actor.avoid=flinch.side}
     if(!busy)actor.prepared=readyPose;
     actor.bones=rig(actor);
@@ -35585,7 +36663,7 @@ function playerSupport(id,m){
     var r=handLayer(),still=fpAir.still,dt=clamp(frameTime,.001,.069);
     var foreground=window.SVArt&&window.SVArt.hands();
     if(foreground)foreground.begin();
-    var main=P.eq.main&&P.eq.main.id,off=P.eq.off&&P.eq.off.id,work=workForm();
+    var main=rodMain(),off=P.eq.off&&P.eq.off.id,work=workForm();
     if(work){main=work.id;if(off==="shield"||work.form!=="lunge"&&off!=="torch"&&off!=="lamp")off=null}
     var foc=+!!fightFocused(),lit=!!lightR(),fine=!OPT.low;
     if(!drawViewBody||drawViewBody.hero!==P){
@@ -35892,14 +36970,29 @@ function playerSupport(id,m){
       }else empty(1,.35*release)
     }
     function sling(){
-      var shot=swing&&P.combo!==3,fling=shot?1-smoothUnit(phase):0;
-      var wind=Math.max(aim,fling),a=still?.4:TM*10;
-      var root=pose(1,.191-.093*fling,.435+.16*fling,-.117+.101*wind,-.34,.08,.34);
+      // Both fingers keep a cord while winding. At release only the loop
+      // stays on the hand. The loose end trails the pouch, then comes down
+      // to the grip as the next stone is set. Leave the sight line clear.
+      var shot=swing&&P.combo!==3,cast=shot?1-smoothUnit((phase-.13)/.87):0;
+      var punch=shot?Math.sin((.38+.62*phase)*Math.PI)*cast:0;
+      var spin=SHOT?SHOT.spin:0,wind=shot?0:aim*smoothUnit(spin/.23);
+      var a=still?.32:spin*(7.2+2.65*Math.min(spin,1.03));
+      var shift=still?0:Math.sin(a)*wind,around=still?0:Math.cos(a)*wind;
+      var root=pose(1,.212-.068*punch+.013*around,.452+.036*aim+.135*punch,
+        -.144+.074*aim+.033*cast+.018*shift,-.22-.26*cast+.078*shift,.10+.15*cast,.29+.071*around);
       arm(1,root,false);
-      var pouch=pose(1,.11+.12*wind*Math.cos(a),.52+.16*wind*Math.sin(a)+.15*fling,.009+.112*wind,0,.11,0);
+      var pouch=pose(1,.176+.060*aim+.089*around-.079*punch,.618+.046*aim-.048*around+.16*punch,
+        -.111+.13*aim+.106*shift+.034*cast,-.17*cast-.15*shift,.086+.45*around+.93*cast,.38*cast+.13*shift);
       if(!shot&&cnt("stone"))drawItem("stone",pouch);
       drawItem("pouch",pouch);
-      for(var side=-1;side<=1;side+=2)cable(point(root,0,0,.045*side),point(pouch,.05*side,0,0),"cord");
+      var loop=point(root,-.014,.026,-.034),tail=point(root,-.038,.021,.023);
+      var l=point(pouch,-.048,0,0),r=point(pouch,.048,0,0);
+      cable(loop,l,"cord");
+      if(shot&&cast>.01){
+        var end=[tail[0]+.104*cast,tail[1]+.139*cast,tail[2]-.093*cast];
+        var mid=[(end[0]+r[0])*.5+.033*cast,(end[1]+r[1])*.5,(end[2]+r[2])*.5-.025*cast];
+        cable(end,mid,"cord");cable(mid,r,"cord")
+      }else cable(tail,r,"cord");
       auxiliary()
     }
     if(loaded&&!grab&&push<0){
@@ -36949,6 +38042,7 @@ function wildStone(id,m){
     if(ship&&!OPT.low&&ship.distance<12){
       r.ship=ship;r.water=r.water||new Uint8Array(r.w*r.h);r.water.fill(0)
     }
+    wardForms(add);
     var mail=courierBag();
     if(mail)add(mail,"dispatch",.46,"#ffdc81",false,mail.angle==null?2.46:mail.angle);
     keepsakeRows().forEach(function(p){
@@ -38074,8 +39168,9 @@ function wildStone(id,m){
 // Refugee trail landmarks and street decorations, in the order used by
 // districtSprites. The local +Y face is the front of a notice or entrance.
 function districtMesh(id,m){
-  if(!/^site(?:[0-9]|1[01])$/.test(id))return false;
-  var kind=+id.slice(4),fine=m.detail,box=m.box,rod=m.beam,face=m.face;
+  var army=id==="wardCamp"||id==="wardEmpty";
+  if(!army&&!/^site(?:[0-9]|1[01])$/.test(id))return false;
+  var kind=army?4:+id.slice(4),fine=m.detail,box=m.box,rod=m.beam,face=m.face;
   var dark="#5d3325",oak="#af6638",honey="#d39354",ink="#34202a",iron="#464350";
   var stone="#cdb598",chalk="#f7dbac",ash="#a08b79",blue="#277580",sea="#65bbb0";
   var gold="#e5a337",copper="#af602f",red="#ab3336",brick="#bb522e",cream="#fff0cc";
@@ -38282,6 +39377,7 @@ function districtMesh(id,m){
       }
     }
   }else if(kind===4){
+    if(army){sea="#ab5831";blue="#752026";chalk="#d7ac6b";red="#892d28";gold="#c89345";honey="#966342"}
     // Tensioned fabric follows the ridge. The gap in the front reveals
     // the rug and supplies; the two end flaps fold around the opening.
     rod(0,-.898,1.346,0,.886,1.346,.042,honey,"wood",fine?8:4);
@@ -38313,6 +39409,27 @@ function districtMesh(id,m){
       }
       rod(-.077,-.72,1.134,-.077,-.72,1.851,.025,dark,"wood",5);
       face([[-.077,-.72,1.83],[-.475,-.69,1.701],[-.077,-.72,1.583]],red,"cloth")
+    }
+    if(army){
+      // A tall red standard, shield and chest identify the camp in either
+      // approach direction. A folded-back lid marks an emptied chest.
+      rod(.63,.53,.02,.63,.53,2.04,.033,dark,"wood",n);
+      rod(.63,.53,1.94,.63,.53,2.08,.048,gold,"metal",6);
+      var corners=[[.64,.54,1.93],[1.129,.46,1.83],[1.118,.47,1.41],[.64,.54,1.51]];
+      face(corners,red,"cloth",true);
+      for(i=0;i<2;i++)rod(.64,.544,1.845-i*.26,1.12,.467,1.76-i*.26,.012,gold,"cloth",5);
+      rod(.88,.49,1.652,.88,.51,1.652,.072,gold,"metal",6);
+      box(.65,-.21,.438,.08,.525,.829,iron,"metal");
+      box(.695,-.21,.438,.022,.469,.769,red,"wood");
+      box(.712,-.21,.438,.02,.049,.769,gold,"metal");
+      rod(.701,-.21,.45,.793,-.21,.45,.122,copper,"metal",n);
+      box(.03,.821,.161,.54,.373,.312,dark,"wood");
+      box(.03,.821,.322,.49,.313,.021,ink,"wood");
+      if(id==="wardCamp"){
+        box(.03,.821,.35,.56,.391,.047,honey,"wood");
+        for(s=-1;s<=1;s+=2)box(.03+.197*s,.821,.192,.049,.41,.38,iron,"metal");
+        box(.03,1.04,.253,.114,.052,.115,gold,"metal")
+      }else box(.03,.651,.486,.56,.039,.322,honey,"wood")
     }
   }else if(kind===5){
     for(s=-1;s<=1;s+=2){
@@ -38455,7 +39572,138 @@ function courierMesh(m){
   return true
 }
 
+// A red wool binding and dark oak recur on the flight stones, four
+// coffers and army chests. Their silhouettes and material passes are shared
+// with the isometric sprites, map illustrations and both field cameras.
+function knotMesh(id,m){
+  var n=m.detail?10:6,bronze="#d99139",gold="#ffdc82",iron="#463e3b",wood="#934a24",bone="#f0d799",
+      linen="#e1bf80",wine="#7d171b",red="#da3825",hide="#68321e",dark="#3b221c",i,j,s;
+  var rod=m.beam,box=m.box;
+  function pebble(x,y,z,r,c){
+    m.ball(x,y,z,1.16*r,.91*r,.66*r,c,"stone",n,m.detail?6:3)
+  }
+  function hoop(x,y,z,r,rim,c,mat){
+    for(var i=0;i<n;i++){
+      var a=6.283185*i/n,b=6.283185*(i+1)/n;
+      rod(x+r*Math.cos(a),y+r*Math.sin(a),z,x+r*Math.cos(b),y+r*Math.sin(b),z,rim,c,mat,5)
+    }
+  }
+  if(id==="clayAlarm"||id==="clayShards"){
+    var clay="#b15b34",rim="#df8e55";
+    for(s=-1;s<=1;s+=2){
+      rod(.52*s,.03,.01,.455*s,-.04,1.64,.04,hide,"wood",n);
+      rod(.4*s,-.19,.015,.48*s,-.047,.57,.024,wood,"wood",6);
+      rod(.47*s,-.04,1.47,.46*s,-.04,1.574,.057,linen,"cloth",n);
+      pebble(.45*s,-.07,.065,.113,"#796350")
+    }
+    rod(-.56,-.044,1.517,.596,-.044,1.538,.036,wood,"wood",n);
+    rod(-.127,-.044,1.525,.119,-.044,1.533,.052,red,"cloth",n);
+    m.face([[.109,-.066,1.522],[.041,-.071,1.463],[.37,-.089,1.246],[.389,-.083,1.379]],red,"cloth",true);
+    if(id==="clayAlarm"){
+      for(s=-1;s<=1;s+=2)rod(.039*s,-.043,1.54,.174*s,0,1.09,.014,linen,"cloth",6);
+      m.ball(0,0,.974,.258,.257,.266,clay,"stone",n,8);
+      rod(0,0,1.091,0,0,1.249,.132,rim,"stone",n);
+      hoop(0,0,1.241,.131,.022,clay,"stone");hoop(0,0,1.186,.144,.019,linen,"cloth");
+      hoop(0,0,1.019,.257,.051,red,"cloth");hoop(0,0,.95,.255,.014,bone,"stone");
+      hoop(0,0,1.084,.236,.014,bone,"stone");
+      for(i=0;i<4;i++)pebble(.064*Math.sin(i*2),.061*Math.cos(i*2),1.245,.048,"#6b5745")
+    }else{
+      rod(-.059,-.044,1.51,-.151,-.004,1.155,.013,linen,"cloth",5);
+      rod(.041,-.044,1.5,.152,.012,1.293,.012,linen,"cloth",5);
+      for(i=0;i<8;i++){
+        var a=i*2.4,x=.25*Math.sin(a),y=.21*Math.cos(a);
+        m.face([[x,y,.012],[x+.099,y+.057,.088],[x-.024,y+.149,.018]],i%2?rim:clay,"stone",true)
+      }
+      hoop(-.154,-.08,.028,.113,.021,rim,"stone")
+    }
+    return true
+  }
+  if(id==="gateWood"){
+    for(s=-1;s<=1;s+=2){
+      // Broken stiles stay at the jambs. Leave the middle clear for walking.
+      for(i=0;i<3;i++){
+        var x=s*(.95-i*.087),z=.51-i*.18;
+        rod(x,0,.022,x+.02*s,s*.04,z,.062,i===1?hide:wood,"wood",6);
+        rod(x,s*.04,z-.012,x-s*.04,s*.05,z+.08,.018,bone,"wood",5)
+      }
+      rod(.99*s,.03*s,.082,.17*s,.41*s,.074,.082,wood,"wood",6);
+      rod(.81*s,.11*s,.08,.74*s,.14*s,.08,.094,iron,"metal",6);
+      rod(.24*s,.38*s,.09,.06*s,.49*s,.06,.036,linen,"wood",5);
+      for(j=0;j<4;j++)rod((.26+.11*j)*s,(-.42+.08*j)*s,.023,
+        (.18+.06*j)*s,(-.21+.07*j)*s,.015,.015,j%2?hide:linen,"wood",4)
+    }
+    hoop(.53,-.36,.034,.112,.019,bronze,"metal");
+    box(.59,-.43,.048,.105,.125,.07,gold,"metal");
+    return true
+  }
+  if(id==="wardKey"){
+    // A notched bronze key on a torn red belt tab, legible in silhouette.
+    n=m.detail?16:9;
+    m.face([[-.168,-.079,.007],[.062,-.112,.006],[.096,.072,.013],[-.107,.083,.007]],wine,"cloth",true);
+    m.face([[.06,-.11,.006],[.152,-.061,.017],[.099,-.012,.009],[.165,.065,.007],[.096,.072,.013]],red,"cloth",true);
+    for(i=0;i<4;i++)rod(-.162+i*.01,-.064,.008,-.196+i*.017,-.046,.008,.006,red,"cloth",4);
+    hoop(-.09,0,.038,.057,.013,bronze,"metal");hoop(-.09,0,.044,.052,.006,gold,"metal");
+    rod(-.039,0,.042,.158,0,.042,.016,"#bd722c","metal",n);
+    for(i of [-.019,.002,.111,.151])rod(i,0,.042,i+.011,0,.042,.021,gold,"metal",n);
+    box(.124,.042,.042,.065,.027,.021,bronze,"metal");
+    box(.099,.028,.042,.017,.033,.023,bronze,"metal");
+    box(.147,.031,.042,.018,.049,.022,gold,"metal");
+    for(i of [.103,.127,.149])box(i,.06,.042,.013,.029,.021,gold,"metal");
+    return true
+  }
+  if(id==="slingStone"){
+    pebble(-.12,0,.118,.223,"#6c6451");pebble(.14,-.053,.092,.188,"#93836c");
+    pebble(-.013,.008,.286,.204,"#ae9976");pebble(-.035,.013,.437,.116,"#e6caa2");
+    // A forked stick laid against a cairn, with a torn strip tied to it.
+    rod(.372,-.176,.016,-.303,.086,1.051,.036,wood,"wood",n);
+    rod(-.152,.028,.822,-.083,.096,1.089,.023,hide,"wood",n);
+    rod(-.289,.08,1.03,-.301,.086,1.058,.034,bone,"wood",n);
+    for(i=0;i<5;i++)rod(-.26+i*.016,.075-i*.006,.985-i*.024,-.245+i*.016,.07-i*.006,.962-i*.024,.044,i===3?gold:red,"cloth",n);
+    m.face([[-.222,.083,.953],[-.206,.068,.842],[.117,.032,.748],[.189,.064,.871]],red,"cloth",true);
+    m.face([[.189,.064,.871],[.117,.032,.748],[.378,.114,.721],[.315,.131,.778],[.466,.129,.826]],wine,"cloth",true);
+    for(s=-1;s<=1;s+=2){
+      rod(-.21,.102,.91,-.16+.164*s,.226,.401,.013,bone,"cloth",5);
+      rod(-.16+.164*s,.226,.401,-.153,.257,.319,.031,hide,"hide",6)
+    }
+    pebble(-.159,.239,.382,.071,"#978677");
+    for(i=0;i<4;i++)pebble(.12+.098*(i%2),.24-.085*(i>>1),.035,.046,i%2?"#c9b59c":"#928475");
+    return true
+  }
+  var outer=id==="supplyRoll";
+  box(0,0,.151,.718,.424,.269,hide,"wood");
+  box(0,0,.289,.749,.45,.083,wood,"wood");
+  box(0,0,.027,.73,.422,.046,dark,"wood");
+  for(s=-1;s<=1;s+=2){
+    box(.253*s,0,.179,.056,.465,.314,iron,"metal");
+    box(.253*s,0,.326,.062,.468,.025,bronze,"metal");
+    box(0,.229*s,.187,.142,.035,.139,dark,"metal");
+    box(0,.251*s,.184,.085,.018,.101,gold,"metal");
+    box(0,.263*s,.184,.023,.013,.057,dark,"metal");
+    if(m.detail)for(i=0;i<2;i++)for(j=0;j<3;j++){
+      var x=(i?1:-1)*.253;
+      rod(x,.224*s,.06+j*.11,x,.246*s,.06+j*.11,.012,bronze,"metal",6)
+    }
+  }
+  if(outer){
+    rod(-.33,-.097,.46,.33,-.097,.46,.138,linen,"cloth",n);
+    rod(-.306,.135,.441,.306,.135,.441,.109,bone,"cloth",n);
+    for(s=-1;s<=1;s+=2){
+      var x=.192*s;
+      rod(x-.022,-.097,.46,x+.022,-.097,.46,.144,wine,"cloth",n);
+      rod(x-.022,.135,.441,x+.022,.135,.441,.117,red,"cloth",n);
+      rod(x,-.107,.585,x,.147,.543,.025,red,"cloth",5)
+    }
+    if(m.detail)for(i=0;i<3;i++)pebble(.29+i*.088,.246,.046,.058,"#bda98f")
+  }else{
+    rod(-.237,-.063,.381,.237,-.063,.381,.052,linen,"cloth",n);
+    rod(-.084,-.063,.381,.084,-.063,.381,.058,red,"cloth",n);
+    hoop(0,.108,.37,.088,.018,gold,"metal")
+  }
+  return true
+}
+
 function findMesh(id,m){
+  if(id==="clayAlarm"||id==="clayShards"||id==="gateWood"||id==="wardKey"||id==="slingStone"||id==="supplyRoll"||id==="sealedRoll")return knotMesh(id,m);
   if(id==="hatch")return passageArt.mesh(m);
   if(id==="dispatch")return courierMesh(m);
   var clue=id==="keepsake"||id==="keepsake0"||id==="keepsake1"||id==="keepsake2";
@@ -41934,7 +43182,7 @@ function fpMaterials(){
   var paint=["#9e492d","#376769","#904f33","#4d5053","#873f31"];
   for(i=0;i<10;i++){house(paint[i%5],i>=5);save("house"+i,true,.88)}
   var undercoat=g.getImageData(0,0,160,400);
-  for(var id of ["door","lock","fish","gate","arch","barred","window","drape","gap"]){
+  for(var id of ["door","lock","fish","gate","arch","barred","window","drape","gap","bolt"]){
     var win=id==="window"||id==="drape"||id==="gap",top=win?43:22,bottom=win?145:200;
     g.putImageData(undercoat,0,0);
     box(0,top-5,80,bottom-top+5,"#372218");
@@ -41984,7 +43232,7 @@ function fpMaterials(){
       }
       loop(59,116,6,"#210f119e",2.4);loop(59,113,6,"#4a2c1d",2.9);
       loop(59,112,6,"#dc9341",2.06);loop(59,111.5,5.8,"#ffd482",.71);rivet(59,106,2.35);
-      if(id==="lock"||id==="gate"){
+      if(id==="lock"||id==="gate"||id==="bolt"){
         shade(51,115,16,13,"#f1be64","#ad692a");box(51,116,16,.69,"#ffe7aa");
         oval(59,120,1.84,1.84,"#39211a");box(58,120,2,4.56,"#39211a")
       }
@@ -42002,7 +43250,27 @@ function fpMaterials(){
       plank(0,bottom,80,8,"#b78252",true);
       shade(0,bottom,80,2.5,"#fee2a7","#c99769");box(0,bottom+7,80,1,"#482e24")
     }
-    save(id,true,.73)
+    if(id==="bolt"){
+      // The bar itself splinters. Even without the hint the last blow is legible.
+      shade(0,144,80,13,"#160f0dc9","#180d0a00");
+      plank(0,126,80,20,"#995632",true);
+      box(0,125.5,80,1.1,"#e9ae63");box(0,144.5,80,2,"#48251b");
+      for(x of [8,65]){
+        shade(x-2,122,13,30,"#20131877","#2e14116e",true);
+        shade(x,121,9,29,"#9b7761","#352526",true);
+        box(x+.66,123,1,25,"#dfac77");
+        for(y of [124,147])rivet(x+4.5,y,1.76)
+      }
+      save("bolt0",true,.73);
+      var breaks=[[39,125,32,133,41,131,37,137],[37,137,44,135,36,146],[23,144,34,139,27,137,44,135,52,129,48,134,62,131]];
+      for(var stage=1;stage<=3;stage++){
+        var scar=breaks[stage-1];
+        line("#efba74",stage+1.19,scar);line("#230f0b",stage+.14,scar);
+        line("#eeb879",.83,[30+stage,130+stage,20,129+stage,24,127+stage]);
+        line("#2c130b",1.19,[42+stage,139,47,137+stage,58,138+stage]);
+        save("bolt"+stage,true,.73)
+      }
+    }else save(id,true,.73)
   }
   a.vista=fpSkyline();
   return a
@@ -42295,6 +43563,7 @@ function fpWallTex(k,s,closed){
   if(fortPiece(k)&&s===WIN)return atlas.timber;
   if(s===DOOR||s===GATE){
     if(bhp[k])return atlas.barred;
+    if(lck[k]===CITY_LOCK)return shp[k]===320?atlas.bolt0:shp[k]>160?atlas.bolt1:shp[k]>80?atlas.bolt2:atlas.bolt3;
     if(lck[k]&&lck[k]!==HOST_BOLT)return atlas.lock;
     if(s===GATE)return atlas.gate;
     return b&&b.id===G.home?atlas.fish:atlas.door
@@ -43342,11 +44611,12 @@ var fpCombat=(function(){
     var flying=f.k==="pj",stone=f.am==="stone",speed=flying?hyp(f.vx,f.vy):1;
     if(!speed)return;
     var u=flying?f.vx/speed:f.dx,v=flying?f.vy/speed:f.dy;
-    var high=fpEye-.09,arc=stone?.12*Math.sin(Math.PI*f.t/f.max):0;
-    var head=fpProject(f.x,f.y,high+arc);
+    var high=fpEye-.09,rock=flying&&stone&&f.distance,point=rock&&castPoint(f,0);
+    var head=point?fpProject(point.x,point.y,point.z):fpProject(f.x,f.y,high);
     if(!open(head)||head.y<0||head.y>CH)return;
     var l=stone?.21:.56,z=clamp(head.scale*.016,1.1*s,5*s);
-    var tail=fpProject(f.x-u*l,f.y-v*l,high+arc-.07);
+    var prev=rock&&castPoint(f,l);
+    var tail=prev?fpProject(prev.x,prev.y,prev.z):fpProject(f.x-u*l,f.y-v*l,high-.07);
     if(!flying)cx.globalAlpha=clamp(2-2*f.t/f.max,0,1);
     var x=head.x,y=head.y,col=stone?"#eeddb5":"#ffedba";
     if(open(tail)){
@@ -43383,6 +44653,7 @@ var fpCombat=(function(){
       for(i=FX.length-1;i>=0;i--){
         var f=FX[i];cx.globalAlpha=1;
         if(f.k==="pj"||f.k==="shaft")projectile(f);
+        else if(f.k==="chips")chipDraw(f,open);
         else if(f.k==="impact")impact(f)
       }
       cx.globalAlpha=1;
@@ -44077,7 +45348,7 @@ function vigilTick(now){
   if(dread.dark&&now>dread.dark){dread.dark=0;if(!dread.cue)dread.hush=dread.swell=0}
   if(!dread.dark&&!dread.cue&&dread.swell>0)dread.swell=Math.max(0,dread.swell-dt*.09);
   if(dread.cue){dreadCueTick(now,danger);return}
-  if(!dreadOn()||P.sleep||P.act||hiding()||danger||sweepDread()>.38||dread.dark||!(nk>.55||wxK()==="fog"||inCave())){
+  if(!dreadOn()||P.sleep||P.act||hiding()||danger||flightBreathingRoom()||sweepDread()>.38||dread.dark||!(nk>.55||wxK()==="fog"||inCave())){
     if(dread.next<now+9000)dread.next=now+9000;return
   }
   if(now>=dread.next)dreadCueStart(now)

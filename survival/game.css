@@ -3743,3 +3743,44 @@ body.svon nav{display:none}
  #sv #sv-prep .prep-jobs button{gap:5px;padding-inline:3px}
  #sv .prep .prep-jobs em{font-size:10px}
 }
+
+/* The field journal keeps the marked place, reward and action in one row.
+   Hangul stays in normal word groups, even in a short landscape window. */
+#sv .ward-book{width:min(548px,94%);padding:clamp(13px,3.2cqh,22px);letter-spacing:normal;background:linear-gradient(152deg,#27251f,#141a19 74%);border-color:#97794f;color:#f6e8cf}
+#sv .ward-book button{letter-spacing:normal;line-height:1.37;word-break:keep-all}
+#sv .ward-book nav{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 4px}
+#sv .ward-book nav button{padding:6px 10px;color:#dbcdb7;font-size:13px;background:#dad0b60d;border:1px solid #ceba8c42;border-radius:5px}
+#sv .ward-book nav button[aria-pressed=true]{border-color:#ceb27d;background:#b2894936;color:#ffdfa3}
+#sv .ward-book .ward-note{display:flex;gap:12px;align-items:center;margin:5px 0}
+#sv .ward-book .ward-note img{object-fit:contain;width:clamp(60px,14cqh,94px);max-height:96px;filter:drop-shadow(0 5px 8px #0008)}
+#sv .ward-note p{font-size:14px;line-height:1.55;letter-spacing:normal;word-break:keep-all;text-wrap:pretty}
+#sv .ward-rows{display:grid;gap:7px}
+#sv .ward-rows button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;column-gap:12px;row-gap:4px;background:#73512847;border:1px solid #c0996296;border-radius:6px;padding:12px;color:#ffdc9b}
+#sv .ward-rows button span{grid-area:2/1;color:#e6dcca;font-size:13px}
+#sv .ward-rows button b{font-size:15px}
+#sv .ward-rows button em{grid-area:1/2/3/3;font-size:13px;font-weight:700;font-style:normal;color:inherit;white-space:nowrap}
+#sv .ward-rows button:disabled{opacity:1;cursor:default;color:#aae3cb;background:#23504752;border-color:#77ab9970}
+#sv .ward-book button:enabled:is(:hover,:focus-visible){border-color:#ffe0a2;color:#ffe0a2}
+#sv .ward-book footer{line-height:1.5;letter-spacing:normal}
+#sv .ward-book footer button{flex:none;min-width:58px}
+#sv .map-tabs button.w-ribbon{border-color:#a77a4e;color:#ffd696}
+/* The lower right of a small landscape display is also in the line of
+   fire in the isometric camera. Keep item labels off the active reticle. */
+#sv #svhud.casting .cxb{visibility:hidden;transition:none;pointer-events:none}
+#sv #svhud.casting .cxb button{pointer-events:none}
+@container (max-height:480px){
+  #sv #svhud.casting #svtoast.nt .good{display:none}
+}
+@container (max-height:480px){
+  #sv .ward-book{max-height:94%;padding:11px 14px}
+  #sv .ward-book header small{display:none}
+  #sv .ward-book nav{margin-top:6px}
+  #sv .ward-book .ward-note p{margin:5px 0;font-size:13px;line-height:1.45}
+  #sv .ward-rows button{padding:8px 10px}
+  #sv .ward-book footer{margin-top:6px}
+}
+@container (max-width:480px){
+  #sv .ward-book .ward-note img{width:51px}
+  #sv .ward-book nav button{padding:6px 7px}
+  #sv .ward-rows button em{grid-area:3/1/4/2;margin-top:2px}
+}

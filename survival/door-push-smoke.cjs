@@ -151,6 +151,16 @@ function tests(){
     hitStruct(door,999);doorF(door)();move(60,.35);
     assert.equal(st[door],DOOR);assert.equal(lck[door],HOOK_BOLT);
     assert(!nearConts().includes(box));
+    const city=walledTowns.indexOf(townAt(rack.x,rack.y));
+    if(city>=0&&G.ev.ward){
+      assert.equal(journeyRoute(countryCell(P),countryCell(rack),false),null);
+      const camp=G.ev.ward.camps[city],t=walledTowns[city],side=camp.side;
+      approachRoute(countryCell(P),countryCell(camp));
+      wardTake(camp);finish();assert(G.ev.ward.keys[city]);
+      const g=siegeGates(t)[side],gate=wardCells(t,side)[0];
+      approachRoute(countryCell(P),gate+g[2]+g[3]*MW);
+      wardUse(gate);assert.equal(st[gate],GATEO)
+    }
     approachRoute(countryCell(P),countryCell(rack));
     lootSearch(rack,false);finish();assert(rack.srch);goodsClear();
     const hook=rack.inv.find(it=>it.id==="bronzeHook");

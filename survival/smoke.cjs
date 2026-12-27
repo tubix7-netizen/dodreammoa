@@ -2228,9 +2228,12 @@ console.log('all combat checks passed');
   function testCourierChoice(){
     setup={job:"scout",risk:"normal",trait:"plain",death:"legacy",view:"first"};
     newGame("d40",420);PANEL=null;resetControls();
+    assert(!courierBag()&&!G.ev.courier);
+    G.T=DAYMIN*2+539;courierTick();assert(!courierBag());
+    G.T++;G.lh=G.T/60|0;courierTick();
     let p=courierBag();
     assert(p&&p.key===0&&journeyRoute(countryCell(P),countryCell(p),false));
-    const opening=hasSave();
+    saveGame();const opening=hasSave();
     const settle=()=>{for(let j=0;j<64;j++)update(.04)};
     function open(a){
       P.x=p.x;P.y=p.y;computeVis();findCtx();assert(nearActions.some(c=>c.fn===courierTake));

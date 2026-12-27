@@ -214,9 +214,20 @@ function tests(){
     assert.deepEqual([MW,MH,NT],landWide()?[LANDW,LANDH,LANDW*LANDH]:[200,196,39200]);
     assert(ruinActive()&&openCountry()&&countryActive());
     assert(!inCave()&&!roadCurrent());
-    const from=countryCell(P),foot=flood(from,false),outside=flood(I(47,47),true);
-    assert(foot[I(47,47)]);
-    pinDistricts(from,outside);
+    // The ruined districts have to be accessible *before* city entry.
+    const from=countryCell(P),foot=flood(from,false),trailhead=countryCell(ruinDistricts()[0]);
+    assert(foot[trailhead]);assert.equal(!!foot[I(47,47)],!G.ev.ward);
+    pinDistricts(from,flood(trailhead,true));
+    // The pieces of evidence are in the original walled market.
+    if(G.ev.ward){
+      const camp=G.ev.ward.camps[0],t=walledTowns[0],g=siegeGates(t)[camp.side];
+      const k=wardCells(t,camp.side)[0],edge=k+g[2]+g[3]*MW;
+      assert(foot[countryCell(camp)]&&foot[edge]);
+      move(countryCell(camp));wardTake(camp);finish();
+      move(edge);wardUse(k);assert(flood(from,false)[I(47,47)]);
+      move(from)
+    }
+    const outside=flood(I(47,47),true);
     const scraps=OB.filter(o=>o.trace);
     assert.equal(scraps.length,3);
     for(const o of scraps){

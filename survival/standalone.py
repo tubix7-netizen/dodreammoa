@@ -28,6 +28,7 @@ for name in ("brute", "runner", "shade", "whisper"):
 for name in ('gate', 'profiles', 'sanctuary', 'shutter', 'morning', 'harbor'):
     css = css.replace('art/' + name + '.webp', assets.pop(name))
 # Sound files travel inside the page too; game.js reads window.SV_AUDIO first.
+credits = (here / "audio" / "CREDITS.txt").read_text(encoding="utf-8").replace("</", r"<\/")
 audio = {f.relative_to(here / "audio").with_suffix("").as_posix():
          "data:audio/mpeg;base64," + base64.b64encode(f.read_bytes()).decode("ascii")
          for f in sorted((here / "audio").rglob("*.mp3"))}
@@ -63,6 +64,9 @@ window.SV_MODELS={json.dumps(models)};
 {renderer}
 {js}
 survInit();
+</script>
+<script type="text/plain" id="credits">
+{credits}
 </script>
 </body></html>"""
 output = Path(sys.argv[1] if len(sys.argv) > 1 else "Survival.html")
