@@ -47,11 +47,30 @@ function exercise(){
     for(const t of walledTowns)for(let d=0;d<4;d++)for(const k of wardCells(t,d)){
       assert(wardGate(k));assert.equal(ecost(k),-1);assert(!journeyPass(k,false))
     }
+    // The first simulation frame can add a night patrol or a treasure
+    // guard even if the initial population was clear on both maps.
+    for(let frame=0;frame<20;frame++)update(.05);
+    assert(!EN.some(e=>e.watch||e.s==="chase"||hyp(e.x-P.x,e.y-P.y)<40),"early encounter "+seed);
     if(j===0)reload();
     assert(!G.ev.courier);G.T=2*DAYMIN+539;courierTick();assert(!G.ev.courier);
     G.T++;courierTick();assert(courierBag());const p=G.ev.courier;courierTick();assert.equal(p,G.ev.courier)
   }
   console.log("Remote starts, paths, three outside camps and day-three dispatch passed in",worlds,"seeds");
+  // A lone house next to this cave used to put a soldier 16 m from
+  // the stairs, and automatic guards could ambush the homeward path.
+  fresh(5555);assert(inCave());G.T+=45;caveLeave();
+  const nearHouse=watchDistrict(),flee=G.ev.flight;
+  assert(nearHouse&&nearHouse.id!==G.home);
+  const treasure=Object.values(keyState().at)[0];
+  treasure[0]=P.x+16;treasure[1]=P.y;treasure[4]=0;
+  for(let i=0;i<45;i++)update(.05);
+  assert.equal(treasure[4],0);assert(!EN.some(e=>e.watch||hyp(e.x-P.x,e.y-P.y)<40));
+  G.ev.pin={x:P.x,y:P.y};arrive(flee.home);nightWatchTick();
+  assert(flee.arrived&&EN.some(e=>e.watch&&e.watch.b===G.home),"home patrol missing with map pin");
+  treasure[0]=P.x+16;treasure[1]=P.y;keyTick(1);
+  assert.equal(treasure[4],0);
+  G.T=DAYMIN+360;keyTick(1);assert.equal(treasure[4],1);
+  console.log("Quiet emergence, pinned arrival, home patrol and dawn treasure guards passed");
   // Close the app in a catacomb. A new JS session has no surface story
   // index until the player comes up. Also exercise the older, shorter
   // rural exit and a suspended watch carried over from that build.

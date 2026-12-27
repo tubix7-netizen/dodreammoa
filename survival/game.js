@@ -1839,7 +1839,7 @@ function loadGame(o){
     delete G.ev.flight.rest;
     flightQuiet(out);
     if(resting.length)G.ev.flight.rest=resting.concat(G.ev.flight.rest);
-    if(G.ev.cave.active&&G.ev.flight.below)flightClear(out,FLIGHT_BUFFER+4)
+    if(G.ev.cave.active&&G.ev.flight.below)flightClear(out,FLIGHT_CLEARING)
   }
   if(G.ev.cave.relicUntil!=null){
     if(!G.ev.cave.active&&!G.ev.pin&&G.ev.cave.relicUntil>G.T&&!(codexState().found&8)){
@@ -11281,7 +11281,9 @@ function restPatch(k,terrain,key,minutes){
 /* A village in flight. World generation still works from the original
    homestead so the seed recreates the same buildings, loot and road network.
    The survivor's first position has its own random stream, never the map's. */
-var FLIGHT_HOUR=21,FLIGHT_BUFFER=36;
+// Extra space at placement lets wandering enemies move normally while
+// the player gets their bearings in the first 40 metres.
+var FLIGHT_HOUR=21,FLIGHT_BUFFER=36,FLIGHT_CLEARING=48;
 function flightProvisions(){
   // The household keeps its water, trade tools and any earned relic gifts.
   // Only what can be grabbed in one breath leaves with the survivor.
@@ -11414,7 +11416,7 @@ function flightQuiet(spot){
   f.rest=[];
   EN=EN.filter(function(e){
     if(e.dead||e.s==="chase"||e.siege||e.raid||e.t==="host")return true;
-    var far=hyp(spot.x-e.x,spot.y-e.y)>=FLIGHT_BUFFER+4&&hyp(mouth.x-e.x,mouth.y-e.y)>=FLIGHT_BUFFER+4&&
+    var far=hyp(spot.x-e.x,spot.y-e.y)>=FLIGHT_CLEARING&&hyp(mouth.x-e.x,mouth.y-e.y)>=FLIGHT_CLEARING&&
       !route.some(function(p){return hyp(p.x-e.x,p.y-e.y)<24});
     if(far&&(!blackHorde(e)||e.t==="shade"&&++n%every===0))return true;
     f.rest.push([countryCell(e),e.post||0,e.t]);return false
@@ -26734,6 +26736,14 @@ function watchOrder(b,state){
 }
 function nightWatchTick(){
   if(lesson||inCave()||G.over)return;
+  // A lone house can stand just beyond the cave mouth. Dispatching a
+  // watch there would repopulate the cleared road on the very first tick.
+  var f=G.ev.flight;
+  if(flightNight()&&!f.arrived&&!profile().deaths){
+    if(!tableHome())return;
+    // A map pin can hide flightGoal. Arrival must not depend on the HUD.
+    f.arrived=1;journeyNav=null
+  }
   var state=G.ev.nightWatch;
   if(!watchNight()){
     if(state&&state.active){
@@ -47694,13 +47704,19 @@ function keyGuard(p,after){
   }
   return made
 }
+// Merely passing a hidden treasure must not summon its guards through
+// the first-night clearing. Leave it dormant until dawn. Taking it on
+// purpose still makes noise and can draw pursuit at any hour.
+function guardApproach(p){
+  return !p[4]&&!flightNight()&&hyp(p[0]-P.x,p[1]-P.y)<27
+}
 function keyTick(dt){
   var K=keyState();if(!K||inCave())return;
   keyEye.t-=dt;if(keyEye.t>0)return;keyEye.t=.6;
   var b=bid[I(P.x|0,P.y|0)];
   for(var id in K.at){
     var p=K.at[id];if(K.got[id])continue;
-    if(!p[4]&&hyp(p[0]-P.x,p[1]-P.y)<27){p[4]=1;keyWake(id,false)}
+    if(guardApproach(p)){p[4]=1;keyWake(id,false)}
     if(p[3]===b&&keyEye.b!==b&&VIS[I(p[0]|0,p[1]|0)]===VST){keyEye.b=b;say("저기, 무언가 천에 덮여 있다…");sfx("holy",.25)}
   }
   if(b<0)keyEye.b=-1;
@@ -48100,7 +48116,7 @@ function bondTick(dt){
   bondEye.t-=dt;if(bondEye.t>0)return;bondEye.t=.5;joyTick();
   var b=bid[I(P.x|0,P.y|0)];
   bondThings().forEach(function(m){
-    var p=m.bond.at;if(!p[4]&&hyp(p[0]-P.x,p[1]-P.y)<27){p[4]=1;keyGuard(p,false)}
+    var p=m.bond.at;if(guardApproach(p)){p[4]=1;keyGuard(p,false)}
     if(p[3]===b&&bondEye.seen!==b&&VIS[I(p[0]|0,p[1]|0)]===VST){bondEye.seen=b;say("저기, 무언가 천에 덮여 있다…");sfx("holy",.25)}
   });
   if(b<0)bondEye.seen=-1
