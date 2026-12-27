@@ -82,5 +82,9 @@ Music and sound effects for 드림모아, made with sound-lab/ in this repositor
 - foley/twirl, cast, peal, oak, pouch, strain, hollow, scrape and gasp
   use sounds generated with OpenAI Sound for this game. Leather, stone,
   wood, iron, air and breath were timed, filtered and mixed in mono.
+- foley/hasp, latch, mooring, watchiron and wardhush use original
+  sounds generated with OpenAI Sound for this game. Wood, chains,
+  iron and low strings were filtered and mixed for spatial playback.
+  The alert layers reversed harbour and watchtower sounds under strings.
 - Everything else: modelled in sound-lab/foley.py, sound-lab/survival_amb.py,
   sound-lab/survival_wild.py and sound-lab/somang_air.py.

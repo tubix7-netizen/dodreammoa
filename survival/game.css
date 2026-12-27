@@ -3784,3 +3784,67 @@ body.svon>nav{display:none}
   #sv .ward-book nav button{padding:6px 7px}
   #sv .ward-rows button em{grid-area:3/1/4/2;margin-top:2px}
 }
+
+/* 장인의 궤 */
+#sv .ward-book.workshop{--fabric:#d3a053;--braid:#f9d998;--dye:#ce8f2c16;width:min(558px,95%);background:linear-gradient(115deg,var(--dye),transparent 75%),#161b1a;word-break:keep-all}
+#sv .workshop.towntone-1{--fabric:#6daea0;--braid:#a5e6d9;--dye:#3192861f}
+#sv .workshop.towntone-2{--fabric:#d28063;--braid:#ffc39c;--dye:#b447301e}
+#sv #svpan .workshop-link{color:#ffdb95;border-color:#b28b59;background:#86532530}
+#sv .workshop header small{color:var(--braid)}
+#sv .workshop nav button[aria-pressed=true]{background:var(--dye);border-color:var(--fabric);color:var(--braid)}
+#sv .workshop .craft-note{font:600 15px/1.62 var(--serif);margin:10px 0;text-wrap:pretty}
+#sv .workshop .vault-entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;margin-top:7px;padding:11px;text-align:left;border:1px solid var(--fabric);border-radius:5px;background:var(--dye);color:var(--braid);opacity:1}
+#sv .workshop .vault-entry:disabled{background:#0d100f48;color:#dbd0ba;border-color:#d0b98c44;cursor:default}
+#sv .workshop .found b{color:#b6d8c1}
+#sv .workshop .vault-entry-art{width:51px;display:block;filter:drop-shadow(0 4px 3px #0007)}
+#sv .workshop .vault-entry-art svg{display:block;width:100%;height:auto}
+#sv .workshop .vault-entry-detail{display:grid;gap:2px}
+#sv .workshop .vault-entry b{font-size:16px}
+#sv .workshop .vault-entry-detail span{font-size:13px;color:#eee6d5}
+#sv .workshop small{font-size:12px;color:#cabfa9}
+#sv .workshop .vault-entry em{font-size:13px;font-weight:700;font-style:normal;white-space:nowrap}
+#sv .workshop .provision{display:flex;gap:10px;align-items:center;margin:10px 2px;color:#e8dabc;font-size:13px;line-height:1.5}
+#sv .workshop .provision svg{width:30px;height:30px;flex:none}
+#sv .workshop .provision small{display:block}
+#sv .workshop footer span{flex:1}
+@container (max-height:480px){
+  #sv .workshop .vault-entry{margin-top:4px;padding:5px 8px}
+  #sv .workshop .vault-entry-art{width:39px}
+  #sv .workshop .vault-entry b{font-size:14px}
+  #sv .workshop .vault-entry-detail{gap:0}
+  #sv .workshop .craft-note{margin:5px 0;font-size:13px;line-height:1.4}
+  #sv .workshop .provision{margin:5px 2px}
+}
+@container (max-width:480px){
+  #sv .workshop .vault-entry{grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:8px}
+  #sv .workshop .vault-entry em{grid-column:2}
+  #sv .workshop .vault-entry-art{width:39px}
+  #sv .workshop footer{flex-wrap:wrap}
+  #sv .workshop footer span{flex-basis:100%}
+}
+@container (max-height:375px) and (min-width:520px){
+  #sv .ward-book.workshop{padding:8px 12px}
+  #sv .workshop nav{position:absolute;top:9px;right:60px;margin:0}
+  #sv .workshop .craft-note{margin:4px 0}
+  #sv .workshop .vault-entry{padding:4px 8px}
+  #sv .workshop footer{margin-top:3px}
+  #sv .workshop footer button{padding:6px 10px}
+}
+#sv #svhud #svtoast.nt .vault-pick{
+  --trim:#edc070;display:flex;gap:9px;padding:8px 11px;align-items:center;text-align:left;line-height:1.42;
+  background:linear-gradient(105deg,#332b1fee,#101719f2 76%);border:1px solid #eacd8a61;border-left:3px solid var(--trim);letter-spacing:normal;color:#fff2d8
+}
+#sv #svhud #svtoast.nt .vault-pick.seal-1{--trim:#8ed7c8;background:linear-gradient(105deg,#173734f2,#11181bf2)}
+#sv #svhud #svtoast.nt .vault-pick.seal-2{--trim:#f7aa88;background:linear-gradient(105deg,#381d18f2,#181616f2)}
+#sv .vault-pick svg{width:35px;height:35px;flex:none;filter:drop-shadow(0 2px 3px #0008)}
+#sv .vault-pick b{display:block;color:var(--trim);font-size:14px}
+#sv .vault-pick small{font-size:12px}
+@container (width < 1000px) or (height < 500px){
+  #sv #svhud #svtoast.nt .vault-pick{gap:6px;padding:4px 6px}
+  #sv .vault-pick svg{width:26px;height:26px}
+  #sv .vault-pick b{font-size:12px}
+  #sv .vault-pick small{font-size:11px}
+}
+@container (width < 720px) or (height < 340px){
+  #sv #svhud #svtoast.nt .vault-pick small{display:none}
+}
