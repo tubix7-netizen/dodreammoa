@@ -73,7 +73,11 @@ function exercise(){
   const camp=i=>G.ev.ward.camps[i],knot=i=>G.ev.ward.knots[i];
   EN=[];NZ=[];
   arrive(knot(0));assert(CTX[0].wardProp);pressNearby(0);tick(1);cancelAct();tick(18);assert(!cnt("sling"));
-  pressNearby(0);tick(21);
+  const rewards=[],prevSfx=sfx;sfx=function(k){rewards.push(k)};
+  G.ev.joy={};P.fear=35;pressNearby(0);tick(21);
+  const beforeKit=P.fear;joyTick();sfx=prevSfx;
+  assert(G.ev.joy.sling&&P.fear===Math.max(0,beforeKit-8));
+  assert(!rewards.includes("lvl")&&!rewards.includes("holy"));
   assert.equal(P.eq.main.id,"sling");assert.equal(cnt("stone"),5);assert.equal(cnt("stick"),1);assert(torchBurns());
   assert(knotKnown(knot(1))&&!knotKnown(knot(2)));reload();assert.equal(cnt("stone"),5);assert(knot(0).open);
   arrive(knot(0));wardVisit(knot(0));assert(!P.act);
@@ -117,7 +121,7 @@ function exercise(){
   EN=[];arrive(dropped);findCtx();assert(CTX[0].lb.includes("열쇠"));pressNearby(0);tick(9);
   assert(!G.ev.ward.drops[1]&&G.ev.ward.keys[1]&&!G.ev.ward.keys[2]);g=door(1,1);wardUse(g.k);
   assert(g.pair.every(k=>st[k]===GATEO));
-  for(const [i,id,hits] of [[0,"hammer",4],[1,"axe",3],[2,"mattock",2]]){
+  for(const [i,id,hits] of [[0,"hammer",4],[1,"axe",3],[2,"mattock",2],[3,"ironaxe",2]]){
     g=door(2,i);P.eq.main=give(id,1);const tool=P.eq.main,c=tool.c;
     wardStrike(g);assert(P.strike&&P.strike.gate===g);
     P.eq.main=null;tick(35);assert.equal(shp[g.k],320);P.eq.main=tool;
@@ -129,10 +133,10 @@ function exercise(){
     }
     assert(g.pair.every(k=>!lck[k]&&st[k]===GATEB))
   }
-  reload();assert.equal(G.ev.ward.broken.length,3);
+  reload();assert.equal(G.ev.ward.broken.length,4);
   assert(G.ev.ward.broken.every(p=>!wardCan(p)&&!solid(p.k)));
   assert(g.pair.every(k=>st[k]===GATEB));assert(!window.__svErr);
-  console.log("Quiet camp, dropped key, paired leaves, nonlethal trip, tool swap, wear and three breaches passed");
+  console.log("Quiet camp, dropped key, paired leaves, nonlethal trip, tool swap, wear and all four tools passed");
   fresh(7);const post=camp(0),duty=-200-post.side;
   const guard=EN.find(e=>e.post===duty);assert(guard);
   const total=EN.length;

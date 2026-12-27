@@ -390,7 +390,7 @@ rope:{n:"밧줄",c:"m",w:.3,at:"fisher:4x1,stores:4x2,farm:2x1,ruins:2x1",d:"굵
 reed:{n:"갈대",c:"m",w:.05,at:"fisher:5x4,farm:3x3,weave:2x2",d:"물가에서 베어 엮는 갈대예요."},
 flax:{n:"아마 다발",c:"m",w:.15,at:"weave:6x2,farm:3x2",d:"두드리고 빗으면 고운 실이 돼요 (잠 31:13)."},
 sinew:{n:"힘줄",c:"m",w:.03,at:"shep:3x2,arms:3x1,camp:2x1",d:"질기고 잘 늘어나는 끈이에요."},
-ironaxe:{n:"쇠도끼",c:"w",w:1.5,tool:1,dmg:22,rng:1.15,cd:.78,dur:130,kb:1.1,like:"axe",at:"smith:1x1,arms:1x1,carp:.8x1",tip:"벌목 · 공격 22",d:"물에 빠지면 누구나 울상이 될 귀한 쇠도끼예요 (왕하 6:5)."},
+ironaxe:{n:"쇠도끼",c:"w",w:1.5,tool:1,dmg:22,rng:1.15,cd:.78,dur:130,kb:1.1,like:"axe",at:"smith:1x1,arms:1x1,carp:.8x1",tip:"벌목 · 성문 2회 · 공격 22",d:"잠긴 성문의 빗장을 두 번에 부숴요. 물에 빠뜨리지 마세요 (왕하 6:5)."},
 club:{n:"가시 몽둥이",c:"w",w:1,dmg:17,rng:1.1,cd:.66,dur:55,kb:1.2,like:"pestle",at:"camp:1.4x1,shep:1.4x1,ruins:1x1",tip:"공격 17",d:"참나무 옹이를 그대로 살린 몽둥이예요."},
 dagger:{n:"청동 단검",c:"w",w:.35,dmg:15,rng:1,cd:.4,dur:75,kb:.4,like:"knife",at:"guard:1.6x1,arms:2x1,trade:1x1",tip:"빠른 공격 15",d:"품에 숨기기 좋은 짧은 칼이에요."},
 /* 고급 */
@@ -3827,7 +3827,7 @@ function wardClose(g){
 }
 function wardTool(){
   var it=P.eq.main;
-  return it&&it.c>0&&/^(axe|mattock|hammer)$/.test(it.id)?it:null
+  return it&&it.c>0&&/^(axe|ironaxe|mattock|hammer)$/.test(it.id)?it:null
 }
 function wardPower(it){return it.id==="hammer"?80:it.id==="axe"?110:160}
 function wardSwings(g,it){return Math.ceil(shp[g.k]/wardPower(it))}
@@ -4194,7 +4194,7 @@ function knotTake(p){
         journalLine(entry[0]+" 쪽지에 적혀 있다. ‘"+entry[2]+"’");
         toast(list+" · 안쪽 쇠고리는 소리가 나요.")
       }
-      foleyPlay("pouch",null,null,.88,.92,"stock",.35);WCACHE=invW()
+      foleyPlay("pouch",null,null,.88,.92,"stock",.85);WCACHE=invW()
     }else{
       p.open=1;
       journalLine("목자의 매듭을 풀었다. "+entry[0]+" · "+entry[1]+".");
@@ -4402,7 +4402,7 @@ function wardBook(town,selected){
       if(drop&&drop.seen)rows+=row(drop,"떨어진 열쇠","쓰러진 병사 옆에서 직접 주워야 해요.");
       if(camp)rows+=row(camp,t.n+" "+sentryGates[camp.side]+" 밖","몸을 낮추면 천막의 궤짝을 조용히 열어요.")
     }
-    line+=" 도구를 손에 들고 빗장을 쳐도 돼요. 곡괭이 두 번, 도끼 세 번, 망치 네 번이면 부서져요. 한 번 부순 문은 다시 닫을 수 없어요."
+    line+=" 도구를 손에 들고 빗장을 쳐도 돼요. 곡괭이와 쇠도끼는 두 번, 도끼는 세 번, 망치는 네 번이면 부서져요. 한 번 부순 문은 다시 닫을 수 없어요."
   }else{
     var a=w.knots,p=a[selected];
     if(!knotKnown(p))p=a.find(function(q){return knotKnown(q)&&!q.open})||a[0];
@@ -9617,7 +9617,7 @@ var HELP='<div class="help"><p>“세상에서는 너희가 환난을 당하나 
 '<h3>마당에 짓기</h3><p>V에서 건물을 고르고 <b>터를 잡은 뒤</b> 재료를 나르세요. 한 번에 다 없어도 돼요. 세 단계로 올라가고, 지을수록 목공이 늘어 다음 건물이 열려요. 같은 건물은 하나씩만 지을 수 있어요. 취소하면 아직 쓰지 않은 재료는 모두, 쓴 재료는 절반을 돌려받아요.</p>'+
 '<h3>몰래 다니기</h3><p>• 설정(⋯)에서 시야·소리·수색 표시를 켜면 적의 시야가 부채꼴로 보여요. 머리 위 <b>노란 눈</b> 둘레가 차오르다 <b>빨간 느낌표</b>가 뜨면 추격이 시작돼요.<br>• 한 명에게 들키면 소리를 듣고 다른 무리도 몰려와요. 시야를 벗어나도 <b>발소리</b>를 듣고 따라오니 모퉁이를 돈 뒤에는 꼭 몸을 낮추고 걸으세요. 눈 표시가 옅어질 때까지 조용히 멀어지면 놓쳐요. 창문에는 천을 쳐야 시선을 가릴 수 있어요.<br>• 발밑 <b>파란 점선</b>은 소리가 퍼지는 최대 거리예요. 벽과 닫힌 문은 소리를 줄여 줘요.<br>• 들키기 전에 반대편으로 돌을 던져 보세요. <b>푸른 막대</b>가 뜬 적은 소리를 따라가요. 그동안 등 뒤로 살금살금 지나가세요.</p>'+
 '<h3>길에서 만난 사람들</h3><p>낮에 골목이나 들길을 걷다가 이름이 보이면 가까이 가서 말을 걸어 보세요. 헤어진 뒤 하루에서 사흘쯤 지나면 다시 길에서 만나 그날의 뒷이야기를 들을 수 있어요. 만났던 사람의 위치와 대화는 <b>성읍 소식</b>에서 확인하세요.</p>'+
-'<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 지도에서 <b>성문 열쇠</b>를 누르세요. 성 밖의 붉은 야영지를 조용히 뒤지거나 넘어진 로마병이 떨어뜨린 열쇠를 직접 주우세요. 곡괭이 2번, 도끼 3번, 망치 4번으로도 문을 부술 수 있지만 소리가 크게 나요.</p>'+
+'<h3>세 성읍과 외딴 마을</h3><p>새 여정의 집은 성읍에서 멀리 떨어진 작은 마을에 있어요. 옛 성읍과 바닷가 성읍, 산성 요새는 성문마다 로마병이 지키는 대신 창고와 병기고가 넉넉합니다. <b>청동 조각</b>과 <b>세마포</b>는 성벽 안에만 있어요. 지도에서 <b>성문 열쇠</b>를 누르세요. 성 밖의 붉은 야영지를 조용히 뒤지거나 넘어진 로마병이 떨어뜨린 열쇠를 직접 주우세요. 곡괭이나 쇠도끼 2번, 도끼 3번, 망치 4번으로도 문을 부술 수 있지만 소리가 크게 나요.</p>'+
 '<h3>사연이 있는 집</h3><p>마을과 성읍의 집, 가게, 망대에 사람들이 남긴 기록이 있어요. 끝까지 읽으면 두려움이 가라앉고 남겨 둔 것을 받습니다. <b>편지, 깎다 만 배, 뒤집힌 조개</b>는 챙겨서 기다리는 집에 놓아 주세요. 지도에 자리가 표시되고, 하루 뒤 다시 가 보면 달라진 것이 있어요. <b>지도 → 사연</b>에서 다시 읽을 수 있습니다.</p><p>• 읽은 사연은 <b>단서</b>가 됩니다. 갈 곳은 지도에 노란 표로 나오고, 어떤 것은 알고만 있어도 도움이 돼요. 단서끼리 이어지면 새 단서가 열립니다.<br>• 집 안의 흔적이 <b>문밖으로 이어지면</b> 따라가 보세요. 숨겨 둔 꾸러미와 다음 사연이 있는 집을 알 수 있어요.</p>'+
 '<h3>파밍 장소</h3><p>집 · 시장 · 대장간 · 목공소 · 회당 · 망대 · 농가 말고도 길가의 버려진 수레와 쓰러진 낙타, 주인 잃은 짐보따리, 감람원 기름틀, 바위 굴, 남은 자의 은신처(창문이 막힌 집)가 있어요. 잠긴 집은 도끼나 망치로 자물쇠를 따세요. 맨손으로도 풀 수 있지만 오래 걸리고 시끄러워요. 방울이 달린 문은 조심하세요. 쪽지나 일기를 읽으면 <b>밭에 감추인 보화</b>가 지도에 ✖로 표시돼요. 들판에서 반짝이는 나물·우슬초·새알도 찾아보세요.</p>'+
 '<h3>홀로 맞는 첫밤</h3><p>마을을 덮친 로마병에게 쫓겨 <b>밤 9시</b>에 혼자 출발합니다. 빵 하나와 횃불만 남았어요. 지하에서 출발했다면 갈림길의 <b>물고기 표식</b>을 비추세요. 돌문 고리와 예비 횃불을 얻습니다. 준비되면 계단에서 <b>E</b>나 <b>계단 오르기</b>를 누르세요. 들판과 동굴에서는 첫밤에 잠들 수 없어요. 물과 직업별 짐은 집의 나무 궤에 있어요. O로 물과 식량, 바깥문을 확인하세요. 창살에 불빛이 닿으면 <b>L</b>로 불을 끄고 <b>C</b>로 몸을 낮춘 채 멈추세요. 베 조각으로 창에 가림막을 달 수도 있어요.</p>'+
@@ -48064,6 +48064,13 @@ function joyTick(){
     // A first pickup can coincide with a knockout. Keep the relief and
     // journal state without layering a reward jingle over the struggle.
     if(closeCombat())return;
+    // In the field the audible reward is leather and the latch. Share the
+    // stock group with the cache, so taking a tool makes only one sound.
+    if(it.id==="sling"||it.id==="axe"||it.id==="ironaxe"||
+       !PANEL&&(inCave()||bid[countryCell(P)]<0||nightK()>.4||dangerNear())){
+      foleyPlay("pouch",null,null,.62,.87,"stock",.55);
+      return
+    }
     function chime(name,level,delay){
       setTimeout(function(){
         if(G&&P===owner&&!G.over&&STATE==="play"&&!closeCombat())sfx(name,level)
